@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * The ledger stores exactly one class of data (exploration decision 4):
+ * The ledger stores exactly one class of data:
  * hashes, opaque identifiers, bounded literals, and typed outcomes. Every
  * field on these schemas is a `Sha256Hex`-derived brand, a `LiteralKit`
  * member, a branded semantic version, a sequence number, or a timestamp —
@@ -620,7 +620,7 @@ export type ChainVerification = typeof ChainVerification.Type;
  * rewritten and resealed, or any suffix deleted, and the result still verifies
  * intact. `chain-intact` is tamper evidence only relative to an externally
  * anchored tail hash and expected length — which this slice deliberately does
- * not ship (anchoring is a separate candidate packet). Read it as "these
+ * not ship. Read it as "these
  * records are mutually consistent," never as "nothing was removed."
  *
  * **Example** (Empty chain verifies intact)

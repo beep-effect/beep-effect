@@ -524,7 +524,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         expect(countBy(decided, (key) => key)).toEqual({
           "cost-p50": 14,
           "first-red-share": 5,
-          "declaration-index": 5,
+          "declaration-index": 4,
           "lane-class": 1,
         });
         expect(
@@ -555,7 +555,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         );
         expect(countBy(handoff.lanes, (lane) => lane.costBasis)).toEqual({
           "a1-lane-row": 13,
-          "a1-proxy-row": 13,
+          "a1-proxy-row": 12,
         });
         expect(
           A.sort(
@@ -565,12 +565,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             ),
             Order.String
           )
-        ).toEqual([
-          "fallow:health",
-          "quality:doctest",
-          "repo-sanity:config-typecheck",
-          "repo-sanity:goals-ops-typecheck",
-        ]);
+        ).toEqual(["fallow:health", "quality:doctest", "repo-sanity:config-typecheck"]);
       })
     );
 

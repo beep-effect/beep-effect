@@ -2,7 +2,7 @@ import { fcRuns } from "@beep/fc-runs";
 import { IdentityEntry, IdentityRegistry } from "@beep/identity";
 import { $SemanticWebId } from "@beep/identity/packages";
 import { iri } from "@beep/identity/Registry";
-import { makeNamedNode, NamedNode } from "@beep/rdf/Rdf";
+import { makeNamedNode } from "@beep/rdf/Rdf";
 import {
   DefaultIdentityRdfBinding,
   datasetToEntries,
@@ -10,15 +10,8 @@ import {
   IdentityEntryIriError,
   IdentityFiberPathError,
   IdentityRdfBinding,
-  IdentityShapePolicy,
   layerDataset,
-  projectShapes,
 } from "@beep/semantic-web";
-import {
-  ShaclValidationRequest,
-  ShaclValidationResult,
-  ShaclValidationService,
-} from "@beep/semantic-web/services/shacl-validation";
 import { it } from "@beep/test-runner";
 import { assert, describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -28,20 +21,14 @@ import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import * as SchemaIssue from "effect/SchemaIssue";
-import type { ShaclNodeShape } from "@beep/semantic-web/services/shacl-validation";
 
-const decodeShaclValidationRequest = S.decodeEffect(ShaclValidationRequest);
 const decodeIdentityRdfBindingResult = S.decodeResult(IdentityRdfBinding);
-const decodeIdentityShapePolicyResult = S.decodeResult(IdentityShapePolicy);
-const encodeShaclValidationRequest = S.encodeEffect(ShaclValidationRequest);
 const isIdentityEntryIriError2 = S.is(IdentityEntryIriError);
 const isIdentityFiberPathError = S.is(IdentityFiberPathError);
 
@@ -75,8 +62,6 @@ const collidingBindingInput = {
   curiePath: DefaultIdentityRdfBinding.identifierPath,
   fiberPaths: { label: labelPath },
 };
-const duplicatePolicyInput = { requiredFibers: ["label", "label"] };
-const sameNamedNode = S.toEquivalence(NamedNode);
 
 const bindingPredicateValues = (value: IdentityRdfBinding): ReadonlyArray<string> =>
   pipe(
@@ -124,22 +109,6 @@ describe("identity RDF binding", () => {
     }
   });
 
-  it("rejects duplicate required fibers during construction and decoding", () => {
-    expectSchemaMakeToFail(
-      () => IdentityShapePolicy.make(duplicatePolicyInput),
-      "Required identity fibers must be unique."
-    );
-
-    const decoded = decodeIdentityShapePolicyResult(duplicatePolicyInput);
-    pipe(Result.isFailure(decoded), assertTrue);
-    if (Result.isFailure(decoded)) {
-      assert.include(
-        SchemaIssue.makeFormatterDefault()(decoded.failure.issue),
-        "Required identity fibers must be unique."
-      );
-    }
-  });
-
   it.prop(
     "derives only pairwise-distinct predicate bindings",
     [Arbitrary.schema(IdentityRdfBinding)],
@@ -147,20 +116,6 @@ describe("identity RDF binding", () => {
       const predicates = bindingPredicateValues(generated);
 
       assert.strictEqual(HashSet.size(HashSet.fromIterable(predicates)), A.length(predicates));
-
-      return true;
-    },
-    { arbitrary: fcRuns(40) }
-  );
-
-  it.prop(
-    "derives only unique required-fiber policies",
-    [Arbitrary.schema(IdentityShapePolicy)],
-    ([generated]) => {
-      assert.strictEqual(
-        HashSet.size(HashSet.fromIterable(generated.requiredFibers)),
-        A.length(generated.requiredFibers)
-      );
 
       return true;
     },
@@ -196,26 +151,18 @@ describe("identity RDF binding", () => {
   );
 
   it.effect(
-    "fails encoding and projection when a fiber predicate is unmapped",
+    "fails encoding when a fiber predicate is unmapped",
     Effect.fnUntraced(function* () {
       const encodingError = yield* entriesToDataset(DefaultIdentityRdfBinding)([entry]).pipe(Effect.flip);
-      const projectionError = yield* projectShapes(
-        DefaultIdentityRdfBinding,
-        IdentityShapePolicy.make({ requiredFibers: ["label"] })
-      )([entry]).pipe(Effect.flip);
       pipe(isIdentityFiberPathError(encodingError), assertTrue);
       if (isIdentityFiberPathError(encodingError)) {
         assert.strictEqual(encodingError.fiber, "label");
-      }
-      pipe(isIdentityFiberPathError(projectionError), assertTrue);
-      if (isIdentityFiberPathError(projectionError)) {
-        assert.strictEqual(projectionError.fiber, "label");
       }
     })
   );
 
   it.effect(
-    "fails encoding and projection with a typed error for an invalid entry IRI",
+    "fails encoding with a typed error for an invalid entry IRI",
     Effect.fnUntraced(function* () {
       const invalidIri = "not an iri";
       const invalidEntry = IdentityEntry.make({
@@ -225,13 +172,8 @@ describe("identity RDF binding", () => {
         fibers: {},
       });
       const encodingError = yield* entriesToDataset(binding)([invalidEntry]).pipe(Effect.flip);
-      const projectionError = yield* projectShapes(
-        binding,
-        IdentityShapePolicy.make({ requiredFibers: [] })
-      )([invalidEntry]).pipe(Effect.flip);
 
       expectIdentityEntryIriError(encodingError, invalidEntry.identity, invalidIri);
-      expectIdentityEntryIriError(projectionError, invalidEntry.identity, invalidIri);
     })
   );
 
@@ -259,59 +201,6 @@ describe("identity RDF binding", () => {
       })
     );
   });
-
-  it.effect(
-    "decodes projected shapes through the request contract and reaches a mock service",
-    Effect.fnUntraced(function* () {
-      const dataset = yield* entriesToDataset(binding)([entry]);
-      const shapes = yield* projectShapes(
-        binding,
-        IdentityShapePolicy.make({ requiredFibers: ["label", "route"] })
-      )([entry]);
-      const encodedRequest = yield* encodeShaclValidationRequest(ShaclValidationRequest.make({ dataset, shapes }));
-      const request = yield* decodeShaclValidationRequest(encodedRequest);
-      const receivedShapes = yield* Ref.make<ReadonlyArray<ShaclNodeShape>>([]);
-      const mock = ShaclValidationService.of({
-        validate: Effect.fn("IdentityRdfBindingTest.validate")(function* (received: ShaclValidationRequest) {
-          yield* Ref.set(receivedShapes, received.shapes);
-          return ShaclValidationResult.make({ conforms: true, violations: [], truncated: false });
-        }),
-      });
-      const result = yield* ShaclValidationService.use((service) => service.validate(request)).pipe(
-        Effect.provideService(ShaclValidationService, mock)
-      );
-
-      pipe(result.conforms, assertTrue);
-      const got = yield* Ref.get(receivedShapes);
-      assert.deepStrictEqual(got, shapes);
-      assert.deepStrictEqual(request.shapes, shapes);
-      const shape = request.shapes[0];
-      assert.isDefined(shape);
-      assert.strictEqual(shape.targetNode._tag, "Some");
-      assert.strictEqual(shape.properties.length, 6);
-
-      const addressProperties = pipe(
-        shape.properties,
-        A.filter(
-          (property) =>
-            sameNamedNode(property.path, binding.identifierPath) || sameNamedNode(property.path, binding.curiePath)
-        )
-      );
-      assert.lengthOf(addressProperties, 4);
-      pipe(
-        A.every(addressProperties, (property) => O.isSome(property.minCount)),
-        assertTrue
-      );
-      assert.lengthOf(
-        A.filter(addressProperties, (property) => O.isSome(property.maxCount) && O.isNone(property.hasValue)),
-        2
-      );
-      assert.lengthOf(
-        A.filter(addressProperties, (property) => O.isNone(property.maxCount) && O.isSome(property.hasValue)),
-        2
-      );
-    })
-  );
 });
 
 it.effect.prop(

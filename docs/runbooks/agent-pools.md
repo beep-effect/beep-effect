@@ -4,7 +4,9 @@
 
 Binding pool-order doctrine for token-heavy agent lanes in beep-effect. Orchestrators read
 `AGENTS.md` for the rule and this runbook for copy-paste launch recipes, meters, and failure
-signatures. Goal B (`beep agent-pool pick`) automates the picker; until then, choose lanes by hand.
+signatures. No command picks a lane: choose it by hand from the order below.
+The D-numbers in the Cursor sections are the decisions in
+[the Cursor pool record](../../goals/agent-pool-doctrine/research/cursor-agent-pool/DECISIONS.md).
 
 ## Pool order
 
@@ -180,7 +182,7 @@ hold stdin for about 40 s.
 | `rateLimits.secondary` | Secondary window with the same shape when present. |
 | `rateLimitsByLimitId` | Per-alias limits keyed by quota id (this workstation: `codex`, `codex_bengalfox`). |
 
-The picker (Goal B) evaluates the union: CLI account via the probe above; proxy accounts via
+Judge headroom over the union: CLI account via the probe above; proxy accounts via
 CLIProxyAPI management API when it exposes quota, else probe fallback (D8).
 
 ### Cursor
@@ -209,7 +211,7 @@ Do not ship a usage scraper in this public repo (D17).
 
 ### Cloud (Claude cloud session credit)
 
-The fourth meter (packet `goals/cloud-agent-readiness`, SPEC D6). It changes no pool order:
+The fourth meter. It changes no pool order:
 it only says which surface a Claude lane should run on while promotional cloud credit lasts.
 VM setup, network and MCP expectations live in
 [cloud environments](./cloud-environments.md).
@@ -234,7 +236,7 @@ operator reads them from the account's usage settings; `bun run beep accounts st
 cloud-credit balance and expiry when the proxy login reports them. The board shows them only within a
 week of the expiry or on a used-up account.
 Never record per-account balances, account emails, session ids or private handoff contents in
-this public repo; packet notes cite this runbook and the public article instead.
+this public repo; cite this runbook and the public article instead.
 
 **Admission.** The credit is a reason to prefer the cloud surface, never a reason to admit a
 lane. Every other gate still applies: lane ownership and task boundaries, a working environment
@@ -355,7 +357,7 @@ secrets may enter any Cursor lane prompt.
 tighter of the cgroup limit and installed memory. A ceiling below the admission envelope (20 GiB
 by default) is `worker`; anything else is `workstation`. `BEEP_COMPUTE_PROFILE=worker` may tighten
 the probe; it can never loosen it to `workstation`. Hosted runners are posture `hosted` and never
-resolve a compute profile (D5). Goal packet: `goals/compute-profile-gate-routing/`.
+resolve a compute profile.
 
 | Host | Installed memory | cgroup ceiling | Profile | Source |
 | --- | --- | --- | --- | --- |
@@ -363,13 +365,13 @@ resolve a compute profile (D5). Goal packet: `goals/compute-profile-gate-routing
 | dankserver worker slice | 15 GiB | 7 GiB `memory.high` / 8 GiB `memory.max` on `user-1001.slice` | `worker` | measured 2026-11-07; probe `ceilingGib: 7`, `source: probe` 2026-11-13 |
 | beep-worker | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
 | tom-pc-1-wsl | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
-| hosted runners | n/a | n/a | posture `hosted`, never a profile (D5) | — |
+| hosted runners | n/a | n/a | posture `hosted`, never a profile | — |
 
 On 2026-11-08 a T3 thread ran `yeet final-check` on dankserver; its `cheap-gates` step
 (`beep laws effect-imports --check`) held 4.97 GB in the slice for more than 100 minutes and
 stalled `t3 serve`.
 
-Gate routes (D6). The table in `packages/tooling/tool/cli/src/internal/repo-run/GateRoute.schemas.ts`
+Gate routes. The table in `packages/tooling/tool/cli/src/internal/repo-run/GateRoute.schemas.ts`
 is the truth; this copy is rendered by hand from it.
 
 | Gate | `workstation` | `worker` | Hosted check run |
@@ -401,10 +403,9 @@ budget, is refused: final-check prints the measurement and where it is recorded,
 with `bun run beep yeet open --body-file <md>` and let hosted CI prove it, and skips the gate with
 the reason `compute-profile=worker`. Refusing is the correct result on a 7 GiB slice. A run that
 forced nothing writes `forceLocal: false`. The table in `GateRoute.schemas.ts`
-(`workerForcedRouteTable`) is the truth; the decision of 2026-11-13 ("A forced gate on a worker
-completes serially inside its measured budget or refuses with the reason") records why. Figures
-come only from `goals/compute-profile-gate-routing/research/2026-11-13-worker-host-acceptance.md`
-(first run), its `-repeat.md` sibling (repeat run) and the 2026-11-08 repo-sanity decision.
+(`workerForcedRouteTable`) is the truth. The rule: a forced gate on a worker completes serially
+inside its measured budget or refuses with the reason. The figures below come from two measured
+runs on dankserver on 2026-11-13; a new figure needs a new measured run on that host.
 
 | Gate | `--force-local` on `worker` | Measured on dankserver |
 | --- | --- | --- |
@@ -434,7 +435,7 @@ Give each worker account a git identity (`git config --global user.name` and `us
 identity that account commits as). Without it a commit fails with `empty ident name` and needs
 `GIT_AUTHOR_*` and `GIT_COMMITTER_*` set by hand.
 
-The `gh` wrapper's `op://` reference may name its 1Password item with spaces since P3; names with
+The `gh` wrapper's `op://` reference may name its 1Password item with spaces; names with
 other characters than letters, digits, `-`, `_`, `.` and spaces still need the item's ID.
 
 ## Cursor lane recipe v2
@@ -552,7 +553,7 @@ An interpreter that assembles a name at runtime (a Python or Node string) stays 
 reach. The post-lane git state check below catches git writes from that route. `sudo` still needs a
 YubiKey touch on a per-terminal ticket, which a headless lane cannot supply.
 
-### Transcript verification (tsgo-045 D13)
+### Transcript verification
 
 After a Cursor lane, the orchestrator verifies no git commands ran:
 
@@ -597,12 +598,11 @@ never sit on the allow/continue critical path (D9, D14, D19). A seventh entry,
 | `beforeSubmitPrompt` | UserPromptSubmit | registered; GAP — did not fire headless |
 
 **Observed in the smoke test, not wired** (`cursor-agent` 2026.09.10, 65 s wall): `sessionStart`
-(no `HookPulseEvent` literal; deliberately unwired, D14/SPEC), `afterFileEdit` (no output
+(no `HookPulseEvent` literal; deliberately unwired, D14), `afterFileEdit` (no output
 channel, so not the law-pulse hook), `beforeShellExecution`, `afterShellExecution`. law-pulse
 belongs on `postToolUse`, the only Cursor event that returns `additional_context`, matched on
 write tools (Cursor's write `tool_input` carries `path`/`fileText`, not `file_path`); it and the
-yeet-inbox P0 deny on `preToolUse` are Goal A follow-on work (`goals/agent-pool-doctrine/PLAN.md`),
-not shipped.
+yeet-inbox P0 deny on `preToolUse` are not wired.
 
 **GAPs (D13):** `stop`, `beforeSubmitPrompt`, and any Notification analogue do not fire headless.
 UserPromptSubmit and Notification pulses are absent; wait attribution stays comparable only within
@@ -634,7 +634,7 @@ Artifacts: [explorations/cursor-agent-pool/ops/hooks-smoke/](https://github.com/
   `.cursorignore`.
 - **Writable `.cursor` subdirs:** `rules/`, `commands/`, `worktrees/`, `skills/`, `agents/`.
 - **Git binary:** not blocked by the sandbox; structural deny in `cli.json` handles no-git (D21).
-- **Never `--sandbox disabled`** (SPEC stop condition). If a lane cannot run under the sandbox,
+- **Never `--sandbox disabled`.** If a lane cannot run under the sandbox,
   stop and report the blocked path; `--trust`/`--force` are not a substitute for the boundary.
 - **Linux:** process remapped to UID 0 inside user namespace; use `$CURSOR_ORIG_UID` /
   `$CURSOR_ORIG_GID` for Docker `--user` (https://cursor.com/docs/agent/security/run-modes).

@@ -385,7 +385,6 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/law-practice/server/src/Citation.ts", ["sast"]],
   ["packages/ecosystem/drizzle/src/index.ts", ["ecosystem", "sast"]],
   ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
-  // The manifest defines the `generate:check` script, so it is a drift input.
   ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
@@ -403,7 +402,6 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   // GitHub driver's transport), so Security runs on those sources too.
   ["packages/tooling/tool/cli/src/commands/Ci/LaneTimings.ts", ["codegen", "sast", "security"]],
   ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
-  // The HTML generator imports identity, schema and utils.
   ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
@@ -436,9 +434,6 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 secon
       })
     );
 
-    // A lane whose job executes workspace code must run when any workspace in that code's dependency
-    // closure changes: Security's GitHub policy reads and SAST's dispatcher run through `bun run
-    // beep`, and Codegen runs the HTML generator and the CLI's `worktree prepare`.
     it.effect(
       "covers each lane's executed workspace closure in its relevance row",
       Effect.fnUntraced(function* () {

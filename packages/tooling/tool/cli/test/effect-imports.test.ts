@@ -229,7 +229,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             "vendor",
             "packages/demo/.repos",
             "packages/demo/coverage",
-            "apps/x/storybook-static",
           ]) {
             yield* writeProjectFile(`${directory}/ignored.ts`, demoSource);
             yield* writeProjectFile(`${directory}/ignored.md`, '```ts\nimport { Effect } from "effect";\n```\n');
@@ -1464,9 +1463,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    // LINT-04 P55 parity gate (goals/heavy-pool-diet): every node kind the single raw visitor must
-    // reach, planted in one file. The check-mode summary below is the one the pre-#3019 descendant
-    // walks produced on this exact file; comments and string literals contribute nothing.
     it.effect("reports the exact rows for every planted root-import node kind in check mode", () =>
       Effect.andThen(
         temporaryWorkingDirectory,

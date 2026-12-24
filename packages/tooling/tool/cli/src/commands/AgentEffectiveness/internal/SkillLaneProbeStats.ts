@@ -1,7 +1,7 @@
 /**
  * Arithmetic for the skill lane probe.
  *
- * Implements the Decision Rule of `goals/skill-lane-probe/SPEC.md`: lane
+ * Implements the probe's decision rule: lane
  * fraction per run, task differences C minus B, a within-task permutation
  * test with a fixed seed, the fixed-task interval, Holm-adjusted family tests
  * and the four outcomes in their order.

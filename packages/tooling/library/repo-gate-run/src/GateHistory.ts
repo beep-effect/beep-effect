@@ -1,8 +1,8 @@
 /**
  * The history slot: the contract a history service fills with a label per
  * failing item and a delta since the previous run, read under a deadline so
- * slow history never hides the verdict. `goals/gate-run-history` implements it;
- * this package ships the no-op layer and the test layers.
+ * slow history never hides the verdict. This package ships the no-op layer and
+ * the test layers.
  *
  * @packageDocumentation
  * @since 0.0.0

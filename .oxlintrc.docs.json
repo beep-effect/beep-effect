@@ -20,7 +20,6 @@
     "**/dist/**",
     "**/docs/**",
     "**/node_modules/**",
-    "**/storybook-static/**",
     "**/.turbo/**",
     "**/*.d.ts",
     "**/*.test.ts",

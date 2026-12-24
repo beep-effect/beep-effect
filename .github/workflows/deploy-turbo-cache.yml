@@ -4,7 +4,7 @@ name: Deploy turbo cache
 # packages/tooling/infra/turbo-cache (@beep/infra-turbo-cache): the Turborepo
 # remote cache as a Cloudflare Worker over an R2 bucket
 # (https://beep-turbo-cache.beep-effect.workers.dev). State lives in the repo's
-# shared AWS S3 state store (goals/infra-alchemy-rebuild); its stage lease plus
+# shared AWS S3 state store; its stage lease plus
 # this concurrency group serialize every prod deploy and never cancel one
 # mid-apply. The plan step runs first without `--yes` and fails on a missing
 # or outdated store, so the store stays operator-bootstrapped. AWS credentials

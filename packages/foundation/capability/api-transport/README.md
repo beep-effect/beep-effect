@@ -1,17 +1,10 @@
 # @beep/api-transport
 
-Shared hand-authored HTTP transport transformer (auth, rate-limit, retry) for
-gov/legal data drivers, built on native `effect/http` primitives
-(`HttpClient.mapRequest`, `HttpClient.withRateLimiter`, `HttpClient.retryTransient`
-with a jittered exponential `Schedule`). Codegen never emits transport — value
-models + operation descriptors stay in each driver's `src/_generated/*`, and
-transport is composed here and applied via `HttpApiClient.make`'s `transformClient`
-seam (keyed drivers) or over a raw `HttpClient` (keyless drivers).
+The shared error for a governed HTTP boundary that refuses a destination.
 
 ## Consumer
 
-`packages/ontology/server` imports `EgressDenied`. No package imports
-`makeApiTransport`.
+`packages/ontology/server` imports `EgressDenied`.
 
 ## Egress denial vocabulary
 
@@ -37,20 +30,11 @@ bun add @beep/api-transport
 ## Usage
 
 ```ts
-import * as Effect from "effect/Effect";
-import * as RateLimiter from "effect/persistence/RateLimiter"
-import { ApiAuth, ApiTransportOptions, makeApiTransport } from "@beep/api-transport"
+import { EgressDenied } from "@beep/api-transport"
 
-const program = Effect.gen(function* () {
-  const transport = yield* makeApiTransport(ApiTransportOptions.make({
-    auth: ApiAuth.NoAuth(),
-    key: "example",
-    rateLimit: { limit: 1000, window: "1 hour" },
-  }))
-  return transport.transformClient
-}).pipe(Effect.provide(RateLimiter.layerStoreMemory))
+const denial = EgressDenied.make({})
 
-void program
+console.log(EgressDenied.is(denial)) // true
 ```
 
 ## Development

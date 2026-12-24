@@ -12,15 +12,12 @@ earlier emergency pause blocked PR job pickup.
 (`packages/tooling/infra/ci-runners`, stage `prod`), whose labels are
 `beep-fleet-heavy` and `beep-fleet-overflow`. The runner groups keep their
 older names (`beep-ec2-heavy`, `beep-shard-overflow`), so a label and its
-group differ. The Pulumi fleet it replaced (`beep-ci-runners/production`) was
-destroyed at cutover step 6 and its program left the repository with `infra/`
-in P6 (cutover decision
-`goals/infra-alchemy-rebuild/decisions/2026-11-14-ci-runners-cutover-from-pulumi.md`).
+group differ.
 Pool instance types, caps and the Spot budget live in `src/Config.ts`; the
 pools are listed in [Shard overflow pool](#shard-overflow-pool). The dated
-deployment evidence sections at the end record the Pulumi fleet. On 2026-11-29
-the operator raised the production heavy cap from 2 to 5.
-[Capacity ruling](../../goals/main-verdict-every-commit/decisions/2026-11-29-raise-heavy-fleet-cap.md).
+deployment evidence sections at the end record the destroyed Pulumi fleet. The
+operator set the production heavy cap to 5 on 2026-11-29; the Spot quota allows
+at most 8 while the overflow cap is 48.
 
 Keep 64 GiB instance choices and ephemeral one-job-per-VM teardown. A budget
 alert does not enforce a monthly worker-hour limit. Diagnose interrupted jobs
@@ -54,8 +51,7 @@ one stays `required-red`, a green one is `required-shadowed`. Optional checks
 keep their newest run in any suite, so their reds still count. Fork admission
 still needs the admission label event itself. Throughput is
 still heavy duration times queue depth. The operator controls the VM cap and
-purchase model. Admission controls which runs enter the queue
-(time-to-certainty ruling 57).
+purchase model. Admission controls which runs enter the queue.
 
 ## Documentation and planning changes
 
@@ -81,10 +77,8 @@ root (`ciCodeShapedPathPatterns`):
   `.gitignore`, `.gitattributes`, Biome, Turbo, docgen, `components.json` and
   oxlintrc files.
 
-Goal paths that tests read, spawn or import (`ciGoalDataConsumers`) also stay on
-the code route. A mixed PR with product code or CI configuration keeps full
-verification, and missing or unreadable diff evidence never grants the
-documentation exemption.
+A mixed PR with product code or CI configuration keeps full verification, and
+missing or unreadable diff evidence never grants the documentation exemption.
 
 A `docs_only` pull request runs only the checks a documentation diff can fail:
 
@@ -232,8 +226,7 @@ The explicit pull-request workflow list is Check, Heavy Admit, Vercel
 Deploy, Job Context Contract PR, Hub pipe security, and Skills Update
 Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
-for those runs. This is a documented coverage gap from its former unfiltered
-branch collector; see the packet's phase 3a workflow decision before cutover.
+for those runs.
 
 - Only a completed failed run and failed jobs are classified. Shape and
   annotation evidence come first; log requests are limited to failed jobs
@@ -314,22 +307,28 @@ tracked as a follow-up.
 The `CiRunners` termination watcher roles read the GitHub App parameters
 through an IAM inline policy that grants `kms:Decrypt` with a
 `kms:EncryptionContext:PARAMETER_ARN` condition, owned by
-`@beep/alchemy-github-runners`. The six KMS grants the Pulumi
-`CiFleetController` carried for the upstream module are gone with that fleet
-(decision D19, `KmsGrant` not needed).
+`@beep/alchemy-github-runners`. The fleet needs no KMS grants.
 
 ## Shard overflow pool
 
-The shard overflow pool (`goals/ci-lane-economics`, #3256) takes Test Unit
-shards Test Plan routes away from a long hosted queue. It was built as a second
-Pulumi `CiFleetController`; the `CiRunners` overflow pool took its place at
-cutover step 4. The ordered enablement list, with its commands and the
-disable path, is in
-`goals/ci-lane-economics/research/shard-overflow-routing-2026-11-13.md`.
+The shard overflow pool takes Test Unit shards Test Plan routes away from a long
+hosted queue. The repository variable `BEEP_SHARD_OVERFLOW` is the switch, and
+only the value `on` routes. `BEEP_SHARD_OVERFLOW_WAIT_SECONDS` (default 600) sets
+the hosted wait above which Test Plan routes.
 
-Since cutover step 4 the workflows target the `CiRunners` fleet
-(`packages/tooling/infra/ci-runners`, stage `prod`). Its pools, from
-`src/Config.ts` and `src/Names.ts`:
+To switch it on, run the preflight with the operator's `gh` login and set the
+variable only after it prints `shard-overflow-preflight: ok`:
+
+```sh
+bun run beep ci shard-overflow-preflight --webhook-url <webhookUrl stack output>
+gh variable set BEEP_SHARD_OVERFLOW --body on --repo beep-effect/beep-effect
+```
+
+To switch it off, set the variable to `off`. The next Test Plan runs every
+partition hosted, and shards already queued or running finish on the pool.
+
+The pools of the `CiRunners` fleet (`packages/tooling/infra/ci-runners`, stage
+`prod`), from `src/Config.ts` and `src/Names.ts`:
 
 | | Heavy pool | Overflow pool |
 | --- | --- | --- |
@@ -344,8 +343,7 @@ Since cutover step 4 the workflows target the `CiRunners` fleet
 | IAM path | `/beep-fleet/prod/` | the same path |
 
 Overflow routing reads its pool size from `BEEP_SHARD_OVERFLOW_POOL_SIZE`
-(default 48). The `CiRunners` overflow pool's cap is 2 while the stack is in
-`overlap` and 48 once it is `primary`.
+(default 48), the overflow pool's cap in the `primary` phase.
 `beep ci shard-overflow-preflight --webhook-url <url>` takes the stack's
 `webhookUrl` and finds the group by its name, `beep-shard-overflow`, not by the
 label.
@@ -353,14 +351,10 @@ label.
 ### Webhook delivery
 
 `workflow_job` events reach the fleet through one repository webhook,
-714397446, on the function URL. Cutover step 6b (2026-11-26T03:35Z) deleted the
-Pulumi controllers' two `execute-api` hooks, 663255260 (heavy) and 711445970
-(overflow), and set the runner App's webhook (`beep-ci-fleet-controller`)
-inactive. The App keeps minting installation tokens and JIT configs. The
-missed-event check reads repository hook deliveries; an App's deliveries need
-its JWT, which is why the App webhook was not moved to the function URL. The
-plan is
-`goals/infra-alchemy-rebuild/decisions/2026-11-25-ci-runners-6b-delete-execute-api-hooks.md`.
+714397446, on the function URL. The runner App (`beep-ci-fleet-controller`)
+mints installation tokens and JIT configs, and its own webhook stays inactive:
+the missed-event check reads repository hook deliveries, and an App's deliveries
+need its JWT.
 
 Neither pool's `ghr:environment` value may start with the other's. The termination watcher matches
 instances whose `ghr:environment` tag starts with its own prefix, so an

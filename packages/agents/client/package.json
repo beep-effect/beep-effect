@@ -1,7 +1,7 @@
 {
   "name": "@beep/agents-client",
   "version": "0.0.0",
-  "description": "Agents client adapter package: desktop chat surface atoms.",
+  "description": "Agents client adapter package: chat surface atoms.",
   "license": "MIT",
   "private": true,
   "type": "module",

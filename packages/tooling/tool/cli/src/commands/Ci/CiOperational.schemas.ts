@@ -142,111 +142,6 @@ export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { rea
   )
 ) {}
 
-/**
- * How a test reaches a goal-packet path it consumes.
- *
- * **Example** (Check a consumption mode)
- *
- * ```ts
- * import { CiGoalDataConsumerMode } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(CiGoalDataConsumerMode)("spawn")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CiGoalDataConsumerMode = LiteralKit(["read", "spawn", "import", "turbo-input"]).pipe(
-  $I.annoteSchema("CiGoalDataConsumerMode", {
-    description: "How a test reads, spawns or imports a goal path, or a turbo.json declares it.",
-  })
-);
-
-/**
- * The decoded type of {@link CiGoalDataConsumerMode}.
- *
- * @category models
- * @since 0.0.0
- */
-export type CiGoalDataConsumerMode = typeof CiGoalDataConsumerMode.Type;
-
-/**
- * One goal or exploration packet path family that a test consumes, kept off the docs-only route.
- *
- * **Details**
- *
- * `pattern` is an anchored, `grep -E` compatible expression over repo-relative paths; it is
- * joined into {@link ciOperationalPatterns}' `codeRoots`, so a matching path is never docs-only.
- * Every `evidence` file must contain `reference`, the text it uses to reach the paths, so a
- * consumer that stops reading them leaves a stale row the goal-data census test rejects.
- *
- * **Example** (Describe one consumed probe)
- *
- * ```ts
- * import { CiGoalDataConsumer } from "@beep/repo-cli/commands/Ci"
- *
- * const consumer = CiGoalDataConsumer.make({
- *   pattern: "^goals/demo/ops/probe\\.py$",
- *   reference: "goals/demo/ops/probe.py",
- *   consumers: ["@beep/demo"],
- *   modes: ["spawn"],
- *   evidence: ["packages/demo/test/Probe.test.ts"],
- * })
- * console.log(consumer.modes) // ["spawn"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CiGoalDataConsumer extends S.Opaque<CiGoalDataConsumer, { readonly brand: unique symbol }>()(
-  S.Struct({
-    pattern: S.NonEmptyString.annotateKey({ description: "Anchored expression over the consumed goal paths." }),
-    reference: S.NonEmptyString.annotateKey({ description: "Text each evidence file uses to reach the paths." }),
-    consumers: S.NonEmptyArray(S.NonEmptyString).annotateKey({
-      description: "Workspace packages whose tests consume the paths.",
-    }),
-    modes: S.NonEmptyArray(CiGoalDataConsumerMode).annotateKey({ description: "How the consumers reach the paths." }),
-    evidence: S.NonEmptyArray(S.NonEmptyString).annotateKey({ description: "Repo-relative consumer files." }),
-  }).pipe(
-    $I.annoteSchema("CiGoalDataConsumer", {
-      description: "A goal-packet path family a test reads, spawns or imports, kept on the code route.",
-    })
-  )
-) {}
-
-/**
- * Goal and exploration packet paths that tests read, spawn or import, or that a package `turbo.json` declares.
- *
- * **Details**
- *
- * The rows close the #2999 widening for consumed paths (ROUT-03): each `pattern` joins
- * `codeRoots`, so a change to one of these files is never classified docs-only and the heavy
- * matrix and Test Unit still run. `packages/tooling/tool/cli/test/goal-data-consumer-census.test.ts`
- * regenerates the consumer list from test sources and per-package `turbo.json` inputs and fails
- * when a consumed path is missing here or a row goes stale.
- *
- * **Example** (List the consumer packages)
- *
- * ```ts
- * import { ciGoalDataConsumers } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(ciGoalDataConsumers.flatMap((row) => row.consumers).includes("@beep/repo-cli")) // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const ciGoalDataConsumers: A.NonEmptyReadonlyArray<CiGoalDataConsumer> = [
-  CiGoalDataConsumer.make({
-    pattern: "^goals/[^/]+/ops/.+\\.ts$",
-    reference: "goals/*/ops/**/*.ts",
-    consumers: ["@beep/repo-cli"],
-    modes: ["import"],
-    evidence: ["packages/tooling/tool/cli/test/goals-ops-typecheck.test.ts"],
-  }),
-];
-
 // JavaScript and TypeScript sources and their module variants.
 const JS_TS_SOURCES = "^.*\\.[cm]?[jt]sx?$";
 // Dependency manifests and lockfiles: every file GitHub's dependency graph recognizes (dependency
@@ -421,18 +316,8 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
   // Goal packets include temporary helpers; root governance inventories retain verification.
-  // Product roots, code-shaped files and the goal-data consumer rows remain excluded by
-  // codeRoots even inside a docs root.
   docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
-  codeRoots: A.join(
-    [
-      "^(packages|apps|infra)/",
-      ...ciCodeShapedPathPatterns,
-      ...ciTestedDocumentPatterns,
-      ...A.map(ciGoalDataConsumers, (row) => row.pattern),
-    ],
-    "|"
-  ),
+  codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns, ...ciTestedDocumentPatterns], "|"),
   skills: relevance(
     "^\\.claude/skills/",
     // `.agents/skills` is a tracked symlink, so a diff names the bare path and never a file under it.
@@ -447,12 +332,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // Root dependency resolution changes the resolved generator or formatter, so the root
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
-    codegen: relevance(
-      "^\\.gitattributes$",
-      // The generator is `@beep/html`'s and the job's merge-driver bootstrap runs `beep worktree
-      // prepare`; both workspace closures sit inside the CLI closure, which ci-docs-policy.test.ts checks.
-      REPO_CLI_RUNTIME_CLOSURE
-    ),
+    codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
@@ -484,7 +364,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  *
  * `docs/**`, `goals/<packet>/**`, `explorations/**` and `research/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
- * Root goal governance inventories, the goal paths tests consume ({@link ciGoalDataConsumers})
+ * Root goal governance inventories, code-shaped files ({@link ciCodeShapedPathPatterns})
  * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown
  * outside product roots also qualify. Paths under `packages/` and `apps/`
  * retain verification, including their Markdown files. The tier-1

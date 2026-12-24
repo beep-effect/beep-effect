@@ -2,10 +2,9 @@
 
 The pinned corpus covers 8,321 heads and has 36 disagreement groups. Packet inputs live in
 their owning packages. The citation engine and its integration shards are gone, so the 27
-sharded law-practice groups are one `law-practice` group. Only general goal operations still
-select CI work through the goal data registry.
+sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `d5868016639c6d306479748bfab24e508fd6aa4b98b2f3107fce8d538bcd8fe7`
+Corpus admission SHA-256: `fc9dc73fd745554886155aab67ba8e37ec7ebedbb9900c66c9c8abe58d5a5bfc`
 
 ## Turbo inputs
 

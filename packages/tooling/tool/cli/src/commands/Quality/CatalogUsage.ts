@@ -27,7 +27,7 @@ import * as O from "@beep/utils/Option";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
+import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
@@ -61,21 +61,6 @@ export { CatalogUsageError } from "./Quality.errors.ts";
 const gitTrackedPackageJsonPathspecs = [":(glob)**/package.json"] as const;
 const normalizePath = Str.replaceAll("\\", "/");
 const stripTrailingSlashes = Str.replace(/\/+$/g, "");
-const canonicalTrackedPaths: (paths: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
-  A.map(Str.trim),
-  A.filter(Str.isNonEmpty),
-  A.dedupe,
-  A.sort(Order.String)
-);
-
-const readWorkspacePatterns = Effect.fn("CatalogUsage.readWorkspacePatterns")(function* (
-  repoRoot: string
-): Effect.fn.Return<ReadonlyArray<string>, CatalogUsageError, FileSystem.FileSystem | Path.Path> {
-  return yield* WorkspacePatterns.read(repoRoot).pipe(
-    Effect.mapError((error) => CatalogUsageError.new(error, error.message, error.path))
-  );
-});
-
 const stripLeadingDotSegments = Str.replace(/^(?:\.\/)+/, "");
 
 const packageJsonGlob = (pattern: string): string =>
@@ -84,40 +69,20 @@ const packageJsonGlob = (pattern: string): string =>
 const packageJsonGlobForWorkspacePattern = (pattern: string): string =>
   Str.startsWith("!")(pattern) ? `!${packageJsonGlob(Str.slice(1)(pattern))}` : packageJsonGlob(pattern);
 
-const collectTrackedPaths = Effect.fn("CatalogUsage.collectTrackedPaths")(function* (
-  repoRoot: string,
-  pathspec: ReadonlyArray<string>
-): Effect.fn.Return<ReadonlyArray<string>, CatalogUsageError, Git> {
-  const git = yield* Git;
-  const entries = yield* git.lsFiles(repoRoot, { pathspec }).pipe(
-    Effect.mapError(
-      adaptGitKitError(GitCommand.lsFiles(pathspec), {
-        onSpawnFailure: (commandLine) => CatalogUsageError.new(`Failed to run ${commandLine}.`),
-        onNonZeroExit: ({ commandLine, exitCode }) =>
-          CatalogUsageError.make({ message: `${commandLine} failed with exit code ${exitCode}.` }),
-        onTruncated: O.none(),
-      })
-    )
-  );
-  return canonicalTrackedPaths(A.map(entries, (entry) => entry.path));
-});
-
 const collectWorkspacePackageJsonFiles = Effect.fn("CatalogUsage.collectWorkspacePackageJsonFiles")(function* (
   repoRoot: string
-): Effect.fn.Return<
-  ReadonlyArray<string>,
-  CatalogUsageError,
-  FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
-> {
-  const readWorkspacePatterns1 = yield* readWorkspacePatterns(repoRoot);
-  const workspaceManifests = yield* GlobSet.compile(
-    A.map(readWorkspacePatterns1, packageJsonGlobForWorkspacePattern)
-  ).pipe(Effect.mapError((error) => CatalogUsageError.new(error, error.message)));
-  const tracked = yield* collectTrackedPaths(repoRoot, gitTrackedPackageJsonPathspecs);
+) {
+  const git = yield* Git;
+  const patterns = yield* WorkspacePatterns.read(repoRoot);
+  const workspaceManifests = yield* GlobSet.compile(A.map(patterns, packageJsonGlobForWorkspacePattern));
+  const tracked = yield* git.lsFiles(repoRoot, { pathspec: gitTrackedPackageJsonPathspecs });
 
   return pipe(
     tracked,
-    A.filter((file) => file !== "package.json" && workspaceManifests.matches(file))
+    A.map((entry) => entry.path),
+    A.filter((file) => file !== "package.json" && workspaceManifests.matches(file)),
+    A.dedupe,
+    A.sort(Order.String)
   );
 });
 

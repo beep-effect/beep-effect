@@ -1,8 +1,8 @@
 name: Fleet Missed-Event Check
 
 # The standing, read-only check for fleet jobs GitHub queued and no runner
-# served: `bun run beep ci fleet-missed-event-check`. Specification:
-# goals/infra-alchemy-rebuild/decisions/2026-11-23-standing-missed-event-check.md.
+# served: `bun run beep ci fleet-missed-event-check`. Its App identity:
+# docs/ops/beep-fleet-watch-app.md.
 #
 # Triggers: the cron, a manual dispatch, and the request of a workflow that
 # queues fleet jobs. GitHub throttles the cron to about one run every 7-10

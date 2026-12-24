@@ -12,12 +12,6 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 
-// Heavy / Coverage Regression downloads every `unit-coverage-<run>-*` artifact with
-// actions/download-artifact v8.0.2, which extracts each artifact into its own named directory only when
-// two or more match. A lone match (one planned Test Unit partition) is extracted straight into the path.
-// These cases run the checked-in normalisation step over each layout in a scratch directory, with the
-// real bash, jq and coreutils.
-
 const checkWorkflowText = import.meta.glob<string>("../../../../../.github/workflows/check.yml", {
   eager: true,
   import: "default",
@@ -53,7 +47,6 @@ const isStepNamed =
 const stepScript = (steps: ReadonlyArray<unknown>, name: string): string =>
   pipe(A.findFirst(steps, isStepNamed(name)), O.map(yamlAt(["run"])), O.filter(isText), O.getOrThrow);
 
-// The fields of a producer manifest the script reads; the comparison command validates the rest.
 const manifest = (partitionId: string, runId: string, runAttempt: number) => ({
   schemaVersion: "coverage-producer/v1",
   partitionId,
@@ -61,14 +54,12 @@ const manifest = (partitionId: string, runId: string, runAttempt: number) => ({
   packages: [],
 });
 
-// `accepted`: the layout is normalised, or left alone. `refused`: the normalisation step fails.
 type Verdict = "accepted" | "refused";
 type Layout = {
   readonly name: string;
   // What the download left under the input directory: a manifest, or raw text.
   readonly files: ReadonlyArray<readonly [path: string, content: unknown]>;
   readonly verdict: Verdict;
-  // Every file under the input directory once the script ran, sorted bytewise.
   readonly after: ReadonlyArray<string>;
 };
 
@@ -161,9 +152,6 @@ const LAYOUTS: ReadonlyArray<Layout> = [
   },
 ];
 
-// Writes the layout read from stdin (NUL-separated path and content pairs) into a scratch directory, runs
-// the normalisation there, prints the verdict and lists what the input holds. The listing strips find's
-// leading `./` instead of using GNU find's `-printf`, so it also runs on BSD find.
 const HARNESS = `set -uo pipefail
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT

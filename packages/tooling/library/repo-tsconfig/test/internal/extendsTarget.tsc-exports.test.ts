@@ -1,8 +1,7 @@
 /**
  * `exports` resolution against tsc's verdicts. Every row was measured with tsgo 7.0.2
- * (`tsc --showConfig` plus `--listFilesOnly`) on real temp packages; corpus B of
- * `goals/effected-promotion/ops/repo-tsconfig-differential.ts` replays the same rows as synthetic
- * specifiers. `expected` is the file tsc picked, or `Option.none()` where tsc reports TS6053.
+ * (`tsc --showConfig` plus `--listFilesOnly`) on real temp packages. `expected` is the file tsc
+ * picked, or `Option.none()` where tsc reports TS6053.
  */
 import { resolveExtendsTarget } from "@beep/repo-tsconfig/internal/extendsTarget";
 import { describe, it } from "@effect/vitest";

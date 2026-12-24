@@ -45,4 +45,4 @@
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
 ignoreUntil = 2027-01-14T00:00:00Z
-reason = "GHSA-fc5q-39xc-vjpf (CVE-2026-112366): no fixed npm release at the 2026-11-17 recheck (micromatch/picomatch#194 open; latest 4.0.7 is affected). Advisory-wide so that no other picomatch advisory is hidden; the lock holds picomatch 4.0.7 only. Consumer/owner: repository build, test and deploy tooling (vite, vitest, alchemy, TanStack Start); patterns are developer-authored config and CLI globs, never request input. Exit: a fixed picomatch release passes install and OSV. Recheck by 2027-01-14; receipt: goals/repository-simplification-residue/history/receipts/hold-register.md."
+reason = "GHSA-fc5q-39xc-vjpf (CVE-2026-112366): no fixed npm release at the 2026-11-17 recheck (micromatch/picomatch#194 open; latest 4.0.7 is affected). Advisory-wide so that no other picomatch advisory is hidden; the lock holds picomatch 4.0.7 only. Consumer/owner: repository build, test and deploy tooling (vite, vitest, alchemy, TanStack Start); patterns are developer-authored config and CLI globs, never request input. Exit: a fixed picomatch release passes install and OSV. Recheck by 2027-01-14."

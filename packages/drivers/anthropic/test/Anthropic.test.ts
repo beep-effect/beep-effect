@@ -8,7 +8,6 @@ import {
   AnthropicTurnPlan,
   makeAnthropicLanguageModelLayer,
   makeAnthropicLanguageModelLiveLayer,
-  RepairError,
 } from "@beep/anthropic";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -28,18 +27,14 @@ const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive in
 
 const ApproximatePriceArbitrary = Arbitrary.schema(AnthropicApproximatePrice);
 const LanguageModelOptionsArbitrary = Arbitrary.schema(AnthropicLanguageModelOptions);
-const RepairErrorArbitrary = Arbitrary.schema(RepairError);
 
 const encodeApproximatePrice = S.encodeResult(AnthropicApproximatePrice);
 const decodeApproximatePrice = S.decodeUnknownResult(AnthropicApproximatePrice);
 const encodeLanguageModelOptions = S.encodeResult(AnthropicLanguageModelOptions);
 const decodeLanguageModelOptions = S.decodeUnknownResult(AnthropicLanguageModelOptions);
-const encodeRepairError = S.encodeResult(RepairError);
-const decodeRepairError = S.decodeUnknownResult(RepairError);
 
 const sameApproximatePrice = S.toEquivalence(AnthropicApproximatePrice);
 const sameLanguageModelOptions = S.toEquivalence(AnthropicLanguageModelOptions);
-const sameRepairError = S.toEquivalence(RepairError);
 
 describe("@beep/anthropic", () => {
   it("pins the generated-catalog-safe default model", () => {
@@ -66,10 +61,6 @@ describe("@beep/anthropic", () => {
       maxTokens: PosInt.make(1024),
       model: "claude-opus-4-6",
     });
-    const error = RepairError.make({
-      message: "repair call failed",
-      operation: "generate_tool_json",
-    });
 
     expect(Result.getOrThrow(encodeApproximatePrice(price))).toEqual({
       inputPerMillionTokensUsd: 15,
@@ -84,22 +75,15 @@ describe("@beep/anthropic", () => {
       maxTokens: 1024,
       model: "claude-opus-4-6",
     });
-    expect(Result.getOrThrow(encodeRepairError(error))).toEqual({
-      _tag: "RepairError",
-      message: "repair call failed",
-      operation: "generate_tool_json",
-    });
   });
 
   it.prop(
     "round-trips schema-derived Anthropic payloads through encoded form",
-    [ApproximatePriceArbitrary, LanguageModelOptionsArbitrary, RepairErrorArbitrary],
-    ([price, options, error]) => {
+    [ApproximatePriceArbitrary, LanguageModelOptionsArbitrary],
+    ([price, options]) => {
       expect(price.inputPerMillionTokensUsd).toBeGreaterThanOrEqual(0);
       expect(price.outputPerMillionTokensUsd).toBeGreaterThanOrEqual(0);
       expect(options.maxTokens).toBeGreaterThan(0);
-      expect(error.message.length).toBeGreaterThan(0);
-      expect(error.operation.length).toBeGreaterThan(0);
 
       expect(
         sameApproximatePrice(
@@ -112,9 +96,6 @@ describe("@beep/anthropic", () => {
           encodeLanguageModelOptions(options).pipe(Result.getOrThrow, decodeLanguageModelOptions, Result.getOrThrow),
           options
         )
-      ).toBe(true);
-      expect(
-        sameRepairError(error.pipe(encodeRepairError, Result.getOrThrow, decodeRepairError, Result.getOrThrow), error)
       ).toBe(true);
     },
     { arbitrary: fcRuns(50) }

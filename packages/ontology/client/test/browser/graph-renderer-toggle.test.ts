@@ -2,7 +2,7 @@
  * Browser-mode integration test for the workbench 2D/3D renderer toggle:
  * cosmos mounts by default, `ontologyGraphRendererAtom` swaps to the 3D
  * renderer and back, and selection changes flow through the bridge without
- * errors — the P2 toggle contract from goals/graph-3d-view.
+ * errors.
  */
 
 import {

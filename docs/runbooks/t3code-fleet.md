@@ -2,8 +2,9 @@
 
 Every live worker host runs the same fork build of T3 Code as a systemd user
 service, installed through T3's own updater from a tailnet-only mirror that
-DankStation publishes after each fork sync. Packet:
-`goals/t3code-fleet-rollout`. Versioned scripts: that packet's `ops/`.
+DankStation publishes after each fork sync. The versioned scripts are in the
+public archive repository, in
+[goals/t3code-fleet-rollout/ops](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/goals/t3code-fleet-rollout/ops).
 
 ## How it fits together
 
@@ -11,8 +12,8 @@ DankStation publishes after each fork sync. Packet:
 | --- | --- | --- |
 | `update-t3code-source` | DankStation `$HOME/.local/bin` (out of repo) | Timer at login (+4 min) and daily at 08:00: merge upstream into the fork, stamp one fork version, build the hub AppImage, publish the CLI archive, push the fork, install the hub build. The fork is `beep-effect/t3code`, the only fork of upstream in use. The primary checkout's `main` is fast-forwarded when it is clean. `T3CODE_SYNC_FORCE=1` rebuilds the current commit. Logs: `$HOME/.local/state/t3code-sync/`. |
 | `t3code-restart-prompt` | DankStation `$HOME/.local/bin` (out of repo) | Launched detached by the sync when the hub app is open (it starts before the login timer fires): a Plasma notification offers "Restart T3 Code now"; on click it stops only the hub's Electron main, waits up to 30 s, and relaunches `t3code` with the old session environment. |
-| `t3code-fork-publish` | DankStation `$HOME/.local/bin`; source `ops/t3code-fork-publish.sh` | Builds the resource monitor, the server single-executable and the Linux x64 CLI archive; writes `v<version>/{archive,SHA256SUMS}` and `latest.json` under `$HOME/.local/opt/t3code/publish`; serves that directory tailnet-only with Tailscale Serve (no Funnel). |
-| `t3code-fork-pull` | each host `$HOME/.local/bin`; source `ops/t3code-fork-pull.sh` + timer units | Every 30 min: read `latest.json`; when the version differs from the service's `activeVersion`, run `t3 update <version> --yes`, which verifies `SHA256SUMS`, trials the runtime, rolls back on failure and restarts the service. |
+| `t3code-fork-publish` | DankStation `$HOME/.local/bin`; source `t3code-fork-publish.sh` in the archive | Builds the resource monitor, the server single-executable and the Linux x64 CLI archive; writes `v<version>/{archive,SHA256SUMS}` and `latest.json` under `$HOME/.local/opt/t3code/publish`; serves that directory tailnet-only with Tailscale Serve (no Funnel). |
+| `t3code-fork-pull` | each host `$HOME/.local/bin`; source `t3code-fork-pull.sh` + timer units in the archive | Every 30 min: read `latest.json`; when the version differs from the service's `activeVersion`, run `t3 update <version> --yes`, which verifies `SHA256SUMS`, trials the runtime, rolls back on failure and restarts the service. |
 | `$HOME/.config/t3code-fork/pull.env` | each host, mode 600, never committed | `T3CODE_FORK_MIRROR=https://<hub>.<tailnet>.ts.net:<port>` |
 | `$HOME/.t3/service.env` | each host | The pull script pins `T3CODE_RELEASE_BASE_URL` to the mirror, so a remote "Update server" can only resolve fork versions; official releases are unreachable by construction. |
 
@@ -29,8 +30,9 @@ per connection. No sudo is needed: the service, linger and the slice already
 exist on beep-worker and dankserver.
 
 ```sh
-# from the beep-effect checkout, <wrapper> = ssh-beep-worker | ssh-dankserver-worker
-ops=goals/t3code-fleet-rollout/ops
+# <wrapper> = ssh-beep-worker | ssh-dankserver-worker
+git clone --depth 1 https://github.com/beep-effect/beep-effect-goals-archive.git
+ops=beep-effect-goals-archive/goals/t3code-fleet-rollout/ops
 tar -C "$ops" -cf - t3code-fork-pull.sh t3code-fork-pull.service t3code-fork-pull.timer \
   | <wrapper> 'd=$(mktemp -d) && tar -C "$d" -xf - \
     && mkdir -p $HOME/.local/bin $HOME/.config/systemd/user $HOME/.config/t3code-fork \
@@ -109,7 +111,7 @@ Linux user `agent`, `/mnt/c` automount and Windows interop off, systemd on, and
 hostname `tom-pc-1-wsl`. The existing `Ubuntu` distro stays untouched. The
 distro runs its own `tailscaled` and is its own tailnet node, because the
 Windows node already carries an unrelated Funnel route and must not gain a T3
-listener (decision 2026-11-06). All steps run over the PC's key-auth SSH
+listener. All steps run over the PC's key-auth SSH
 (`<windows-user>@tom-pc-1`, PowerShell), never through the Desktop remote-control task.
 
 1. Install: `wsl --install Ubuntu-26.04 --name t3-agent --no-launch --location C:\WSL\t3-agent`.
@@ -129,7 +131,7 @@ listener (decision 2026-11-06). All steps run over the PC's key-auth SSH
 4. Join the tailnet: `tailscale up --hostname tom-pc-1-wsl --ssh=false` prints
    a login URL; the operator approves it in the admin console.
 5. Install T3 in the distro as `agent` with the mirror pinned (`$HOME` is that
-   account's home): stage `ops/t3code-fork-pull.sh` and its units under
+   account's home): stage the archive's `t3code-fork-pull.sh` and its units under
    `$HOME/.local/bin` and `~/.config/systemd/user`, write
    `~/.config/t3code-fork/pull.env`, then
    `T3CODE_RELEASE_BASE_URL=<mirror> T3CODE_VERSION=<published version> sh install.sh`
@@ -142,12 +144,35 @@ listener (decision 2026-11-06). All steps run over the PC's key-auth SSH
    (fleet links are Full access). Then pair the desktop app the same way as
    the other hosts and register the checkout with `t3 project add <checkout>`
    in the distro, so the host shows up in "Run on".
-7. Access and worker setup (2026-11-07): the distro's own YubiKey-only sshd,
-   the `agent` and `agentadmin` accounts, touch-to-sudo for `agentadmin`, and
-   the workstation wrapper `ssh-tom-pc-1-wsl`. The route and its boundaries
-   are in `.claude/skills/remote-development-agents/references/hosts.md`; the
-   build steps and proofs are in
-   `goals/cloud-agent-readiness/history/2026-11-07-tom-pc-1-wsl-worker-access.md`.
+7. Set up access and the worker: the distro's own YubiKey-only sshd, the
+   `agent` and `agentadmin` accounts, touch-to-sudo for `agentadmin`, and the
+   workstation wrapper `ssh-tom-pc-1-wsl`. The route and its boundaries are in
+   `.claude/skills/remote-development-agents/references/hosts.md`. The build
+   steps, as root in the distro unless a step says otherwise:
+   - PAM module: copy `libpam_rssh.so`, the module dankserver and tbk-worker
+     run, to `/lib/x86_64-linux-gnu/security/`. Check with `ldd` that every
+     library resolves.
+   - Accounts: create `agentadmin` in group `sudo`. Lock the passwords of
+     `agent` and `agentadmin`, so a missed touch has no password fallback.
+   - sudo: in `/etc/pam.d/sudo`, above `common-auth`, add the dankserver line
+     `auth sufficient libpam_rssh.so auth_key_file=/etc/security/authorized_keys/${user} cue`
+     with that host's remaining options. Keep `/etc/security/authorized_keys/agentadmin`
+     owned by root. In `/etc/sudoers.d/10-ssh-auth-sock` keep `SSH_AUTH_SOCK`
+     for `agentadmin` only. Check with `visudo -c`.
+   - sshd: install `openssh-server`. In `05-yubikey-only.conf` accept only
+     `sk-ssh-ed25519@openssh.com` keys with `touch-required`. In
+     `70-agent-distro.conf` limit `AllowUsers` to both accounts from the tailnet
+     ranges; allow no root, password or keyboard-interactive login; let
+     `agentadmin` forward an agent; let `agent` forward no agent, and local ports
+     to loopback only. Put the keys under `/etc/ssh/authorized_keys/`. Check with
+     `sshd -t`.
+   - Worker side, as `agent`: install `mise`; clone the public beep-effect
+     repository at the same home-relative path as on DankStation; run
+     `mise install` and `bun install --frozen-lockfile`. Install
+     `agent-runs.slice` (6 GiB max, 5 GiB high, 256 MiB swap, 300% CPU, 512
+     tasks) and `t3code.service.d/10-worker-boundary.conf`
+     (`Slice=agent-runs.slice`, `UnsetEnvironment=SSH_AUTH_SOCK OP_*`, an explicit
+     `PATH`). Then run `t3 project add` on the checkout.
 
 Rollback: `wsl --unregister t3-agent`, delete the `T3AgentWSL` task and
 `C:\WSL`, and delete the `tom-pc-1-wsl` node in the Tailscale admin console.
@@ -156,9 +181,7 @@ Rollback: `wsl --unregister t3-agent`, delete the `T3AgentWSL` task and
 
 The Grok Bot's persistent cloud computer is a Cursor-hosted Firecracker microVM
 (Debian 13, 8 cores, 15 GiB, user `box`) that the operator joined to the tailnet
-by hand. It became a fleet host on 2026-11-08 (decision
-`grok-bot-vm-in-scope` in `goals/t3code-fleet-rollout`), with three properties
-no other host has:
+by hand. It has three properties no other host has:
 
 - **It sleeps.** The hosting side hibernates the VM a few minutes after the
   Grok Bot app's computer view closes, whatever SSH is doing. Keep the view
@@ -205,13 +228,13 @@ needed.
 
 ## tbk-worker
 
-The operator released tbk-worker's protective-stop latch on 2026-11-07, so the
-gated steps this section used to hold have run. The guest uses the same pull as
+Start, stop, limits and credentials of the guest are in
+[tbk-worker operation](tbk-worker.md). The guest uses the same pull as
 beep-worker, keeps its T3 listener on loopback under `agent-runs.slice`, and is
 published with Serve on its own tagged tailnet node, not through an SSH forward.
 Its grants admit only hub SSH, hub to Serve, and guest to the hub mirror. Receipt:
-[goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md). A later stop
-latch is still the operator's to release; agents do not clear it as job cleanup.
+[goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md).
+A protective-stop latch is the operator's to release; agents do not clear it as job cleanup.
 
 ## Host budget
 
@@ -246,8 +269,7 @@ for its first ten seconds even when its PID looks dead. CI skips the registry. S
 
 Every harness on every host has a user-scope MCP entry named `t3-code` that points
 at **that host's own** loopback T3 (`http://127.0.0.1:3773/mcp`). Linked environments
-carry calls on to the other hosts. This replaced the planned shared `t3-hub` entry
-(decision `per-host-t3-code-replaces-t3-hub` in `goals/t3code-harness-mcp`).
+carry calls on to the other hosts. There is no shared hub entry.
 
 | Harness | Where the entry lives | Header key |
 | --- | --- | --- |

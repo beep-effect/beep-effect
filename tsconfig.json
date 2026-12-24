@@ -703,7 +703,6 @@
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
       "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/schema/Xml": ["./packages/foundation/modeling/schema/src/Xml.ts"],
       "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
       "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
       "@beep/schema/test/Markdown": [
@@ -1031,7 +1030,6 @@
       "@beep/epistemic-tables/entities/Evidence": [
         "./packages/epistemic/tables/src/entities/Evidence/index.ts"
       ],
-      "@beep/cosmos/browser": ["./packages/drivers/cosmos/src/browser.ts"],
       "@beep/ontology-use-cases/worker": [
         "./packages/ontology/use-cases/src/worker.ts"
       ],

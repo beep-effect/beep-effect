@@ -74,9 +74,9 @@ export const PACKET_EVENTS_SEGMENTS = ["ops", "events"] as const;
  * import { PacketStreamLocator } from "@beep/repo-cli/test/Goals"
  *
  * const locator = PacketStreamLocator.make({
- *   packet: "packet-control-plane-core",
+ *   packet: "demo-packet",
  *   root: "goals",
- *   packetPath: "goals/packet-control-plane-core",
+ *   packetPath: "goals/demo-packet",
  * })
  * console.log(locator.root) // "goals"
  * ```

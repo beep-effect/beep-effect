@@ -2,8 +2,7 @@
 
 A hold records a temporary repo decision that should end one day: a held
 dependency, an exact pin, an override, a patch or an OSV exception. Each hold
-carries the probe that would show it is no longer needed. Contract:
-[`goals/hold-ledger/SPEC.md`](../goals/hold-ledger/SPEC.md).
+carries the probe that would show it is no longer needed.
 
 | File | Contents | Writers |
 | --- | --- | --- |

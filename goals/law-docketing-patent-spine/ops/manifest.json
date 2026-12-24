@@ -12,12 +12,12 @@
   "lifecycle": "paused",
   "mission": "Deliver the US Patent Office-Action Approval Spine from official evidence through attorney-approved durable reconciliation and one-way Outlook reminders.",
   "statusNote": "Paused 2026-11-13 by operator ruling (finish board): Real product value but nothing started and paired with an unstarted reliability goal. Resume with `bun run beep goals set-status law-docketing-patent-spine active` when it is picked up. Before the ruling: Paired acceptance: patent v1 is blocked until goals/law-docketing-reliability proves the independent kill-app alert and restore/backfill/reconciliation path.",
-  "dependencies": ["goals/m365-driver", "goals/law-docketing-reliability"],
-  "blockedBy": ["goals/m365-driver", "goals/law-docketing-reliability"],
+  "dependencies": ["goals/law-docketing-reliability"],
+  "blockedBy": ["goals/law-docketing-reliability"],
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
-    "exploration": "explorations/solo-firm-docketing",
+    "exploration": "goals/law-docketing-patent-spine/research/solo-firm-docketing",
     "graduated": "2026-07-14"
   },
   "completionGate": {
@@ -35,11 +35,14 @@
     "goals/law-docketing-patent-spine/PLAN.md",
     "goals/law-docketing-patent-spine/GOAL.md",
     "goals/law-docketing-patent-spine/research/SOURCES.md",
-    "explorations/solo-firm-docketing/BRIEF.md",
-    "explorations/solo-firm-docketing/MAP.md",
-    "explorations/solo-firm-docketing/DECISIONS.md"
+    "goals/law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md",
+    "goals/law-docketing-patent-spine/research/solo-firm-docketing/DECISIONS.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": [
+    "research/SOURCES.md",
+    "research/solo-firm-docketing/BRIEF.md",
+    "research/solo-firm-docketing/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

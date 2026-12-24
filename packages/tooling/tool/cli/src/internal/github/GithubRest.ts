@@ -311,9 +311,6 @@ export const GithubStackLinkOutcome = S.TaggedUnion({
  */
 export type GithubStackLinkOutcome = typeof GithubStackLinkOutcome.Type;
 
-// The Stacks endpoints' shared body: the list form carries these fields and the
-// create and get forms add more (observed 2026-11-13:
-// goals/yeet-async-merge-and-stacks/research/stack-p0-probes-2026-11.md).
 const StackWire = S.Struct({
   number: S.Int,
   open: S.Boolean,
@@ -555,8 +552,7 @@ const WorkflowRunWire = S.Struct({
  *
  * `direct_merge` merges now, `merge_queue` adds the pull request to the base
  * branch's merge queue, and `default` lets GitHub pick the queue when the base
- * has one. Yeet sends `direct_merge`; the queue action stays reachable for
- * `explorations/github-merge-queue`.
+ * has one. Yeet sends `direct_merge`.
  *
  * **Example** (Check an action)
  *
@@ -855,7 +851,6 @@ const CommentWire = S.Struct({ id: S.Int, html_url: S.String });
 const LabelWire = S.Struct({ name: S.String });
 
 // The one body `merge-async` and its poll answer with, on 202, 200, 400 and 409 alike
-// (observed 2026-11-10: goals/yeet-async-merge-and-stacks/research/merge-async-p0-probes-2026-11.md).
 const AsyncMergeWire = S.Struct({
   status: S.Literals(["pending", "enqueued", "merged", "failed"]),
   details: S.Struct({

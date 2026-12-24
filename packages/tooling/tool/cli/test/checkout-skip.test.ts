@@ -1,10 +1,4 @@
 import { CheckoutPruneDeclaration } from "@beep/repo-cli-kit/CheckoutPrune";
-import * as S from "effect/Schema";
-// The shared skip step of every tolerant fixture surface (goals/prunable-product-leaves, seam 1):
-// it skips, naming each pruned subject, only when the checkout pruned a declared product leaf, and
-// is a no-op otherwise, including for a missing name nobody declared prunable. A recording context
-// stands in for Vitest's, so every path is observed.
-
 import {
   CheckoutInventory,
   loadCheckoutInventory,
@@ -23,6 +17,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import { skipWhenCheckoutPathsPruned, skipWhenCheckoutPruned, skipWhenPruned } from "./support/CheckoutSkip.ts";
 import { NodeTestLayer, writeProjectFile } from "./support/CommandTest.ts";
 

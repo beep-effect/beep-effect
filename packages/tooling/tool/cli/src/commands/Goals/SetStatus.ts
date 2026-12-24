@@ -1,7 +1,7 @@
 /**
  * `beep goals set-status` — the single writer for goal-packet status.
  *
- * Per-slug mode atomically updates the manifest (`initiative.status`,
+ * It atomically updates the manifest (`initiative.status`,
  * `lifecycle` when present, `initiative.updated`), rewrites the README
  * `Lifecycle:` line, and regenerates `goals/INDEX.md` in one operation,
  * refusing with typed errors on unknown slugs/statuses or READMEs without a
@@ -13,9 +13,7 @@
  * derived `ops/trace.json` projection before the manifest edit — refusing
  * before any manifest edit on a moved tip, fork, or integrity issue (an
  * interrupted multi-event append leaves only valid chain events behind, never
- * a projection or manifest change). `--migrate` runs the
- * mechanical census-locked migration over every packet (dry-run by default,
- * `--write` to apply).
+ * a projection or manifest change).
  *
  * `completed-retained` binds the goal's final PR in the same write: it sets
  * `closeout`, marks the final in `completionGate.pullRequests` (demoting any
@@ -48,7 +46,6 @@ import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { GoalFinalPullRequestState, goalFinalPullRequestResolver } from "./FinalPullRequest.ts";
@@ -73,7 +70,6 @@ import {
   parseGoalManifestText,
   rewriteReadmeLifecycleToken,
 } from "./Inventory.ts";
-import { planGoalPacketMigration } from "./Migration.ts";
 import { PacketStreamError } from "./PacketCore/PacketCore.errors.ts";
 import { isPacketSlug, isPacketStage } from "./PacketCore/PacketCore.schemas.ts";
 import { PacketEventStore, PacketStreamLocator } from "./PacketCore/PacketEventStore.ts";
@@ -86,85 +82,10 @@ import { PORTFOLIO_INDEX_PATH, writePortfolioIndex } from "./PortfolioIndex.ts";
 import type { GoalFinalPullRequestResolverShape } from "./FinalPullRequest.ts";
 import type { GoalCompletionGate, GoalManifest, GoalPhase, GoalPullRequestRef } from "./Goals.schemas.ts";
 import type { GoalPacketRecord } from "./Inventory.ts";
-import type { GoalPacketMigration } from "./Migration.ts";
 import type { PacketStage } from "./PacketCore/PacketCore.schemas.ts";
 import type { PacketTransitionPlan } from "./PacketCore/PacketTransitionWriter.ts";
 
 const STATUS_DOMAIN = A.join(GoalStatus.literals, " | ");
-
-const applyMigrationPlan = Effect.fn("Goals.applyMigrationPlan")(function* (
-  record: GoalPacketRecord,
-  plan: GoalPacketMigration,
-  write: boolean
-) {
-  for (const edit of plan.edits) {
-    yield* Console.log(`[goals:migrate] ${plan.slug}: ${edit}`);
-  }
-  if (write && plan.manifestText !== undefined) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    yield* fs.makeDirectory(path.dirname(record.manifestPath), { recursive: true });
-    yield* fs.writeFileString(record.manifestPath, plan.manifestText);
-  }
-  if (write && plan.readmeText !== undefined) {
-    const fs = yield* FileSystem.FileSystem;
-    yield* fs.writeFileString(record.readmePath, plan.readmeText);
-  }
-});
-
-type GoalsMigrationCounts = {
-  readonly backfills: number;
-  readonly changedManifests: number;
-  readonly changedReadmes: number;
-  readonly parked: number;
-};
-
-const emptyGoalsMigrationCounts: GoalsMigrationCounts = {
-  backfills: 0,
-  changedManifests: 0,
-  changedReadmes: 0,
-  parked: 0,
-};
-
-const addGoalsMigrationCounts = (left: GoalsMigrationCounts, right: GoalsMigrationCounts): GoalsMigrationCounts => ({
-  backfills: left.backfills + right.backfills,
-  changedManifests: left.changedManifests + right.changedManifests,
-  changedReadmes: left.changedReadmes + right.changedReadmes,
-  parked: left.parked + right.parked,
-});
-
-const processGoalMigration = Effect.fn("Goals.processGoalMigration")(function* (
-  record: GoalPacketRecord,
-  write: boolean
-) {
-  const plan = planGoalPacketMigration(record);
-  if (plan.parked !== undefined) {
-    yield* Console.error(`[goals:migrate] PARKED ${plan.slug}: ${plan.parked}`);
-    return { ...emptyGoalsMigrationCounts, parked: 1 };
-  }
-
-  yield* applyMigrationPlan(record, plan, write);
-  return {
-    backfills: plan.manifestText !== undefined && plan.isBackfill === true ? 1 : 0,
-    changedManifests: plan.manifestText !== undefined && plan.isBackfill !== true ? 1 : 0,
-    changedReadmes: plan.readmeText === undefined ? 0 : 1,
-    parked: 0,
-  };
-});
-
-const runGoalsMigration = Effect.fn("Goals.runGoalsMigration")(function* (options: { readonly write: boolean }) {
-  const records = yield* listGoalPackets();
-  let counts = emptyGoalsMigrationCounts;
-  for (const record of records) {
-    const processGoalMigration1 = yield* processGoalMigration(record, options.write);
-    counts = addGoalsMigrationCounts(counts, processGoalMigration1);
-  }
-
-  const mode = options.write ? "applied" : "planned (dry-run; rerun with --write to apply)";
-  yield* Console.log(
-    `[goals:migrate] ${mode}: ${counts.changedManifests} manifest edit(s), ${counts.backfills} backfill(s), ${counts.changedReadmes} README edit(s), ${counts.parked} parked.`
-  );
-});
 
 const stageTokenOf = (phase: GoalPhase, index: number): PacketStage => {
   const id = phase.id;
@@ -356,7 +277,7 @@ export const loadGoalPacketManifest = Effect.fn("Goals.loadGoalPacketManifest")(
   if (manifestText === undefined) {
     return yield* GoalPacketNotFoundError.new(
       slug,
-      `"${record.manifestPath}" is missing; backfill it (see \`bun run beep goals set-status --migrate\`) before running a goals writer.`
+      `"${record.manifestPath}" is missing; add the manifest that \`bun run beep goals bootstrap\` writes for a packet before running a goals writer.`
     );
   }
   const parsed = parseGoalManifestText(manifestText);
@@ -794,14 +715,6 @@ const statusArgument = Argument.String("status").pipe(
   Argument.withDescription(`Canonical status: ${STATUS_DOMAIN}`),
   Argument.optional
 );
-const migrateFlag = Flag.Boolean("migrate").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Run the mechanical census-locked status migration over every packet")
-);
-const migrateWriteFlag = Flag.Boolean("write").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Apply --migrate edits (default is a dry-run report)")
-);
 const previewFlag = Flag.Boolean("preview").pipe(
   Flag.withDefault(false),
   Flag.withDescription("Print the guarded transition plan (fold, events to append, derived state) without writing")
@@ -818,9 +731,7 @@ const adoptMergedFlag = Flag.Boolean("adopt-merged").pipe(
 );
 
 type SetStatusInput = {
-  readonly migrate: boolean;
   readonly preview: boolean;
-  readonly write: boolean;
   readonly slug: O.Option<string>;
   readonly status: O.Option<string>;
   readonly finalPr: O.Option<string>;
@@ -843,27 +754,7 @@ const parseCloseoutRequest = Effect.fn("Goals.parseCloseoutRequest")(function* (
   return { finalPullRequest, adoptMerged: input.adoptMerged } satisfies CloseoutRequest;
 });
 
-const runMigrateMode = Effect.fn("Goals.runMigrateMode")(function* (input: SetStatusInput) {
-  if (O.isSome(input.slug) || O.isSome(input.status)) {
-    return yield* GoalStatusInputError.new("--migrate takes no slug/status arguments; it migrates every packet.");
-  }
-  if (O.isSome(input.finalPr) || input.adoptMerged) {
-    return yield* GoalStatusInputError.new(
-      "--migrate binds no final; --final-pr and --adopt-merged apply to one packet's completed-retained transition."
-    );
-  }
-  if (input.preview) {
-    return yield* GoalStatusInputError.new(
-      "--migrate has its own dry-run default; --preview applies to per-slug transitions."
-    );
-  }
-  return yield* runGoalsMigration({ write: input.write });
-});
-
 const runSetStatusProgram = Effect.fn("Goals.runSetStatusProgram")(function* (input: SetStatusInput) {
-  if (input.migrate) {
-    return yield* runMigrateMode(input);
-  }
   const request = yield* parseCloseoutRequest(input);
   if (O.isNone(input.slug) || O.isNone(input.status)) {
     return yield* GoalStatusInputError.new(
@@ -923,14 +814,12 @@ export const goalsSetStatusCommand = Command.make(
   {
     slug: slugArgument,
     status: statusArgument,
-    migrate: migrateFlag,
-    write: migrateWriteFlag,
     preview: previewFlag,
     finalPr: finalPrFlag,
     adoptMerged: adoptMergedFlag,
   },
-  Effect.fn(function* ({ adoptMerged, finalPr, migrate, preview, slug, status, write }) {
-    return yield* runSetStatusProgram({ adoptMerged, finalPr, migrate, preview, slug, status, write }).pipe(
+  Effect.fn(function* ({ adoptMerged, finalPr, preview, slug, status }) {
+    return yield* runSetStatusProgram({ adoptMerged, finalPr, preview, slug, status }).pipe(
       Effect.catchTags({
         GoalStatusInputError: reportSetStatusFailure,
         GoalPacketNotFoundError: reportSetStatusFailure,
@@ -943,7 +832,7 @@ export const goalsSetStatusCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Set a packet's canonical status (manifest + README + INDEX), binding the final PR on completed-retained, or run --migrate"
+    "Set a packet's canonical status (manifest + README + INDEX), binding the final PR on completed-retained"
   ),
   Command.provide(PacketCoreLive)
 );

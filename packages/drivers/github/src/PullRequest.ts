@@ -512,7 +512,7 @@ export interface PullRequestShape {
    * inputs do not exist on this call. An App installation token can enqueue
    * without a "merge queues" permission, and the queue merges a pull request
    * that edits workflow files even when the enqueuer has no `workflows`
-   * permission (`goals/merge-queue-lab` findings 10c).
+   * permission.
    *
    * **Example** (Queue a pull request at its read head)
    *

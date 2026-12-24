@@ -443,8 +443,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     readonly rootDir: string;
   };
 
-  // Without a root biome config the fixture gets biome's default tab indentation, which
-  // desynchronizes generated JSON from the repo's canonical two-space renderer.
   const TestRootBiomeConfig = {
     formatter: { enabled: true, lineWidth: 120, indentStyle: "space", indentWidth: 2 },
     json: {

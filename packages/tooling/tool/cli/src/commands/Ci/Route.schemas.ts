@@ -1,7 +1,7 @@
 /**
  * Schemas for the verification route: the change taxonomy, the per-lane
  * footprint, the route plan, the hosted corpus, and the census and replay
- * reports (`goals/verification-route`, slice 1).
+ * reports.
  *
  * **Details**
  *

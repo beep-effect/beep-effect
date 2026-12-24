@@ -1,4 +1,4 @@
-import { resolveLawsPackageScope, scanLawsPackage } from "@beep/repo-cli/commands/Laws/LawsPackage";
+import { resolveLawsPackageScope, scanLawsPackage, scanLawsPackages } from "@beep/repo-cli/commands/Laws/LawsPackage";
 import {
   LawsPackageFinding,
   LawsPackageLaw,
@@ -15,6 +15,7 @@ import { assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -130,6 +131,33 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
           ({ project }) => project.getSourceFiles().length
         );
         expect(inspectProject6).toBe(2);
+      })
+    );
+  });
+
+  it.layer(TSMorphServiceLive, { concurrent: false, timeout: "30 seconds" })((it) => {
+    it.effect(
+      "gives each package of a sweep the report a scan of that package alone gives",
+      Effect.fnUntraced(function* () {
+        const { repoRoot } = yield* fixture("packages/fixture", true);
+        yield* write(repoRoot, "apps/demo/package.json", '{"name":"@beep/demo"}');
+        yield* write(repoRoot, "apps/demo/tsconfig.json", '{"include":["src"]}');
+        yield* write(repoRoot, "apps/demo/src/index.ts", "export const names = new Set();");
+        const packageDirs = ["packages/fixture", "apps/demo"];
+        const alone = yield* Effect.forEach(
+          packageDirs,
+          (packageDir) =>
+            resolveLawsPackageScope(repoRoot, packageDir).pipe(
+              Effect.flatMap(scanLawsPackage),
+              Effect.exit,
+              Effect.map((exit) => [packageDir, exit] as const)
+            ),
+          { concurrency: 1 }
+        );
+        const swept = yield* scanLawsPackages(repoRoot, packageDirs);
+        expect(swept).toEqual(alone);
+        const reports = A.getSomes(A.map(swept, ([, exit]) => Exit.getSuccess(exit)));
+        expect(A.map(reports, (report) => report.projectSourceFileCount)).toEqual([2, 1]);
       })
     );
   });

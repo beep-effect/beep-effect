@@ -9,7 +9,7 @@
  */
 
 /**
- * Identity registry RDF binding and SHACL policy projection exports.
+ * Identity registry RDF binding exports.
  *
  * @category codecs
  * @since 0.0.0

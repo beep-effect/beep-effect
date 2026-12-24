@@ -8,8 +8,7 @@ at `effect@4.0.0-rc.117`. The kit targets one protocol revision, the stateless
 `2026-07-28` adapter, and owns the two protocol lists a host chooses from:
 `statelessMcpProtocols` for a host only stateless clients reach, and
 `handshakeMcpProtocols` (stateless first, then the handshake-era adapters) for
-a host that a handshake client such as Claude Desktop launches
-(`goals/mcp-stateless-kit-and-drivers`).
+a host that a handshake client such as Claude Desktop launches.
 
 ## Consumers (`foundation/capability` ≥2-consumer gate)
 

@@ -1,4 +1,4 @@
-// Entity kit freeze baseline (decision D3, explorations/alchemy-domain-adoption/DECISIONS.md).
+// Entity kit freeze baseline.
 // Files listed here may keep importing the frozen entity kit in packages/shared/domain/src/entity/;
 // any other importer fails `bun run beep laws entity-kit-freeze --check`. The list only
 // ratchets down: `bun run beep laws entity-kit-freeze --write` prunes files that stopped

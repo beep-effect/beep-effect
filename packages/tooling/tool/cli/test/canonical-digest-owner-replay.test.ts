@@ -1,25 +1,3 @@
-// Slice A of goals/canonical-digest-owner: the stored-digest replay for
-// PacketCore events.
-//
-// Every stored packet event is re-read the way `PacketEventStore` reads it
-// (parse, upcast, decode, re-encode) and its digest is recomputed through the
-// owner, `JsoncFingerprint.hash` (RFC 8785 plus SHA-256). The digest in the
-// file name must equal the owner's digest. A mismatch is not repaired here: per
-// the decision `coerced-history-keeps-its-function` it gets a legacy row in
-// `goals/canonical-digest-owner/research/encoder-census.md` and is listed in
-// `legacyRows` below.
-//
-// Two sources, both checked in under this package's test tree:
-// - `fixtures/canonical-digest-owner/stored-packet-events.jsonl`: every event
-//   file ever added on main, one line per event with its source commit. That
-//   is the 4 events in the tree, the 71 held by the goals archive repository
-//   and the one that exists only in this repository's history (decision
-//   `2026-11-12-replay-covers-archived-events`). The tree's events are
-//   snapshotted too, not read live: a test that reads packet data has to be
-//   registered as a goal-data consumer, which would put every packet-event
-//   pull request on the code route.
-// - the valid PacketCore fixture streams, which add the `stage-entered` body
-//   that no stored event carries.
 import { JsoncCanonicalizeError, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import {
   canonicalJsonText,

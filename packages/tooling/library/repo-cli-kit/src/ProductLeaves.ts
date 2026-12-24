@@ -1,29 +1,29 @@
 /**
- * The product leaves a checkout may remove, and the packets that go with them.
+ * The product leaves a checkout may remove.
  *
  * **Details**
  *
- * `goals/prunable-product-leaves` defines the product leaves: the
- * law-practice, documents, workspace and architecture-lab slices, the legal and
- * office drivers, and the apps that depend on them. A checkout that removes
- * them (a downstream fork, a trimmed cloud lane) must still install, typecheck,
- * lint and test. Checks that read a real repository file skip only for a
- * subject listed here whose directory is gone (see `CheckoutSubject.ts`); every
- * other absent subject still fails. Keep this list in step with the packet's
- * definition when a leaf is added, renamed or retired.
+ * The product leaves are the law-practice, documents, workspace and
+ * architecture-lab slices, the legal and office drivers, and the apps that
+ * depend on them. A checkout that removes them (a downstream fork, a trimmed
+ * cloud lane) must still install, typecheck, lint and test. Checks that read a
+ * real repository file skip only for a subject listed here whose directory is
+ * gone (see `CheckoutSubject.ts`); every other absent subject still fails.
+ * Change this list when a leaf is added, renamed or retired. No packet belongs
+ * to a leaf: a checkout that removes a packet says so in its prune declaration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
 import * as A from "effect/Array";
-import { PacketRoot, PrunableLeaves, PrunableWorkspace } from "./CheckoutSubject.ts";
+import { PrunableLeaves, PrunableWorkspace } from "./CheckoutSubject.ts";
 
 const workspace = ([packageName, directory]: readonly [string, string]): PrunableWorkspace =>
   PrunableWorkspace.make({ packageName, directory });
 
 /**
- * The product leaves and their packets.
+ * The product leaves.
  *
  * **Example** (Check whether a package is a product leaf)
  *
@@ -70,5 +70,5 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
     ] as const,
     workspace
   ),
-  packets: [PacketRoot.make("explorations/legal-ontology-landscape")],
+  packets: [],
 });

@@ -579,8 +579,6 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
       })
     );
 
-    // goals/prunable-product-leaves, seam 1b: the checkout's own prune declaration skips the rows of
-    // what it pruned or owns; an undeclared, kept or present subject keeps its rows stale.
     it.effect(
       "skips the rows of subjects the checkout's declaration prunes or owns, and no other",
       Effect.fnUntraced(function* () {

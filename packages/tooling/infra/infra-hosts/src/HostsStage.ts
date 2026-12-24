@@ -6,9 +6,9 @@
  * The host stacks invert the rule every other Alchemy stack follows: their
  * `prod` stage reaches dankserver and the operator workstation only over the
  * YubiKey-gated SSH and sudo routes, so `prod` runs from the operator
- * workstation and refuses to run in CI (goals/infra-alchemy-rebuild D21, SPEC
- * Exception Ledger). The shared S3 state store's stage lease is the only
- * overlap guard; there is no deploy workflow for these stacks.
+ * workstation and refuses to run in CI. The shared S3 state store's stage
+ * lease is the only overlap guard; there is no deploy workflow for these
+ * stacks.
  *
  * @packageDocumentation
  * @since 0.0.0

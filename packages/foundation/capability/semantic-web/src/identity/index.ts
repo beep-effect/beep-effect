@@ -1,5 +1,5 @@
 /**
- * Identity registry RDF codecs, dataset layer, and SHACL policy projection.
+ * Identity registry RDF codecs and dataset layer.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -19,10 +19,3 @@ export * from "./IdentityRdfBinding.ts";
  * @since 0.0.0
  */
 export * from "./IdentityRegistryDataset.ts";
-/**
- * Identity policy to bounded SHACL shape projection exports.
- *
- * @category projections
- * @since 0.0.0
- */
-export * from "./IdentityShaclProjection.ts";

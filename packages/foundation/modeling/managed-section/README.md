@@ -123,7 +123,7 @@ Inside the package, `bun run check`, `bun run lint`, `bun run lint:laws`, `bun r
 
 ## Provenance
 
-Ported from upstream `@effected/templates` (MIT, C. Spencer Beggs) through the effected port, then promoted into this workspace package by `goals/effected-promotion`. The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
+Ported from upstream `@effected/templates` (MIT, C. Spencer Beggs) through the effected port, then promoted into this workspace package. The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
 
 ## Port notes
 
@@ -136,7 +136,7 @@ Ported from upstream `@effected/templates` (MIT, C. Spencer Beggs) through the e
 
 ### Added exports
 
-- `SectionMarkers` and `LiteralMarkerDialect` (`SectionDialect` leaf): fixed per-key marker spellings, so repo-cli's pre-existing generated regions (`BEGIN GENERATED: ...`, `beep-models:begin ...`) are managed byte for byte without a marker migration (effected-promotion R8).
+- `SectionMarkers` and `LiteralMarkerDialect` (`SectionDialect` leaf): fixed per-key marker spellings, so repo-cli's pre-existing generated regions (`BEGIN GENERATED: ...`, `beep-models:begin ...`) are managed byte for byte without a marker migration.
 - `CommentStyle.comment`: the one spelling of a commented-out marker line, used by both marker forms.
 - `SectionDialect.spellings` and `SectionDialect.literalMatchers` (internal): the hooks `LiteralMarkerDialect` overrides; both are empty on a ruled dialect.
 

@@ -127,7 +127,6 @@
         "!$TURBO_ROOT$/**/build/**/package.json",
         "!$TURBO_ROOT$/**/.next/**/package.json",
         "!$TURBO_ROOT$/**/coverage/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "!$TURBO_ROOT$/**/.turbo/**/package.json",
         "!$TURBO_ROOT$/**/.beep/**/package.json",
         ".env",
@@ -152,14 +151,12 @@
         "!**/docs/**",
         "!**/.next/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.turbo/**",
         "!$TURBO_ROOT$/**/node_modules/**/package.json",
         "!$TURBO_ROOT$/**/dist/**/package.json",
         "!$TURBO_ROOT$/**/build/**/package.json",
         "!$TURBO_ROOT$/**/.next/**/package.json",
         "!$TURBO_ROOT$/**/coverage/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "!$TURBO_ROOT$/**/.turbo/**/package.json",
         "!$TURBO_ROOT$/**/.beep/**/package.json",
         ".env",
@@ -183,7 +180,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!docs/generated/**",
         "!docs/_internal/**",
         "!{apps,packages}/**/docs/**",
@@ -205,7 +201,6 @@
         "!**/coverage/**/package.json",
         "!**/dist/**/package.json",
         "!**/node_modules/**/package.json",
-        "!**/storybook-static/**/package.json",
         ".fallowrc.jsonc",
         ".oxlintrc.circular.json",
         ".oxlintrc.deprecated-apis.jsonc",
@@ -435,6 +430,55 @@
         "turbo.json"
       ]
     },
+    "@beep/repo-cli#lint:policy-fingerprint:decisions": {
+      "cache": true,
+      "outputs": [],
+      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:shared"],
+      "inputs": [
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/package.json",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/Frontmatter.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/FrontmatterSource.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/MarkdownEdit.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/MarkdownNode.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/YamlFrontmatter.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/internal/blocks/frontmatter.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/internal/nodes.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/package.json",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/Yaml.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/YamlDiagnostic.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/YamlDocument.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/YamlNode.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/block-scalar.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/anchors.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/block.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/comments.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/document.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/flow.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/scalars.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/state.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/composer/tags.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/cst-parser.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/cst.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/diagnostics.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/equal.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/fold.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/lexer.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/options.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/raw-document.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/stringifier.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/token.ts",
+        "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/ExitCodeError.ts",
+        "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Json.ts",
+        "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Printer.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Decisions/Decisions.command.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Decisions/Decisions.errors.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Decisions/Decisions.schemas.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Decisions/Decisions.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/internal/TrackedTextFiles.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/decisions/DecisionFile.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/repo-run/GitExec.ts"
+      ]
+    },
     "@beep/repo-cli#lint:policy-fingerprint:goals": {
       "cache": true,
       "outputs": [],
@@ -577,15 +621,6 @@
         "$TURBO_ROOT$/packages/foundation/modeling/lockfiles/src/internal/pnpmEnv.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/lockfiles/src/internal/shared.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/lockfiles/src/internal/yarn.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/package.json",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/CommentStyle.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/Section.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/SectionDialect.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/SectionDocument.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/SectionOutcome.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/internal/attributes.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/internal/reconcile.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/managed-section/src/internal/scan.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/markdown/package.json",
         "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/Frontmatter.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/markdown/src/FrontmatterSource.ts",
@@ -828,14 +863,11 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RouteFootprints.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.service.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Explore/Atlas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateCheck.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateHistoryRuntime.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateRoot.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateRuntime.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateTest.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Bootstrap.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/CloseoutCheck.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Completion.ts",
@@ -851,11 +883,8 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Graph.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Inventory.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/ManifestProjection.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketDigest.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketEventStore.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketFold.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/RedAttribution.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/IdiomIndex/IdiomIndex.model.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
@@ -924,6 +953,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/GraphqlBudget.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobShape.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/TestRunLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/index.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/quality/SchemaFirstPolicyFinding.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/ratchet/RatchetDiff.ts",
@@ -1028,8 +1058,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/ExitCodeError.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/FsGuards.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/OptionRecord.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Bootstrap.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Graph.mermaid.ts",
@@ -1565,14 +1593,12 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RouteFootprints.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.service.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Explore/Atlas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateCheck.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateHistoryRuntime.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateRoot.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateRuntime.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateTest.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Bootstrap.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/CloseoutCheck.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Completion.ts",
@@ -1722,6 +1748,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/GraphqlBudget.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobShape.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/TestRunLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/index.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/quality/SchemaFirstPolicyFinding.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/ratchet/RatchetDiff.ts",
@@ -2871,7 +2898,6 @@
         "!$TURBO_ROOT$/**/coverage/**/package.json",
         "!$TURBO_ROOT$/**/dist/**/package.json",
         "!$TURBO_ROOT$/**/node_modules/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "$TURBO_ROOT$/.oxlintrc.circular.json",
         "$TURBO_ROOT$/.oxlintrc.deprecated-apis.jsonc",
         "$TURBO_ROOT$/.oxlintrc.docs.json",
@@ -3176,10 +3202,7 @@
         "$TURBO_ROOT$/packages/foundation/modeling/yaml/src/internal/token.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/OptionRecord.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/PolicyFindingLogger.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/ReflectionArtifact.ts"
       ]
     },
@@ -3354,9 +3377,7 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/limits.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/manifestFields.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/traverse.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Explore/Atlas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Bootstrap.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Graph.mermaid.ts",
@@ -3961,6 +3982,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/GraphqlBudget.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/JobShape.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/TestRunLog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/github/index.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/quality/SchemaFirstPolicyFinding.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/internal/quality/TestTypecheckCoverage.ts",
@@ -4021,8 +4043,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/PathContainment.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Flags.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
@@ -4103,8 +4123,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/PathContainment.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Flags.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
@@ -4173,8 +4191,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/PathContainment.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Flags.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
@@ -4243,8 +4259,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/PathContainment.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Flags.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
@@ -4313,8 +4327,6 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/PathContainment.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/cli/Flags.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Codex/Findings.capture.schemas.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Archive.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/Goals.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketCore.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
@@ -4643,7 +4655,6 @@
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/TerritoryCode.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/URL.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/WellFormedText.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/schema/src/Xml.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/index.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/internal/ProtobufInt64Input.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/internal/ProtobufNumber.ts",
@@ -5465,7 +5476,6 @@
         "!**/build/**/package.json",
         "!**/coverage/**/package.json",
         "!**/.next/**/package.json",
-        "!**/storybook-static/**/package.json",
         "!.claude/worktrees/**"
       ]
     },
@@ -5548,7 +5558,6 @@
         "!**/.turbo/**",
         "!**/.beep/**/package.json",
         "!**/.next/**/package.json",
-        "!**/storybook-static/**/package.json",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5576,7 +5585,6 @@
         "!**/build/**",
         "!**/vendor/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.git/**",
         "!**/.beep/**",
         "!**/worktrees/**",
@@ -5640,7 +5648,6 @@
         "!**/.next/**",
         "!**/.turbo/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5690,7 +5697,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
         "!{apps,packages,tooling}/**/docs/modules/**"
       ]
@@ -5699,11 +5705,7 @@
       "cache": false,
       "outputs": [],
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:goals-doctor"],
-      "inputs": [
-        "goals/**",
-        "explorations/**",
-        "goals/goals-doctor.baseline.jsonc"
-      ]
+      "inputs": ["goals/**", "explorations/**"]
     },
     "//#lint:roadmap-refs": {
       "cache": true,
@@ -5729,8 +5731,6 @@
         "!**/.git/**",
         "!.turbo/**",
         "!**/.turbo/**",
-        "!packages/drivers/*/openapi.json",
-        "!packages/drivers/*/spec/*.json",
         "!explorations/*/CAPTURE.md",
         "!patches/*.patch",
         "!research/**",
@@ -5744,7 +5744,6 @@
         "!dist/**",
         "!coverage/**",
         "!.next/**",
-        "!**/storybook-static/**",
         "!.beep/**",
         "!.fallow/**",
         "!explorations/**",
@@ -5791,7 +5790,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**"
       ]
     },
@@ -5826,7 +5824,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5862,7 +5859,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5898,7 +5894,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5934,7 +5929,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5970,7 +5964,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6006,7 +5999,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6030,7 +6022,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6050,7 +6041,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/test/fixtures/**"
       ]
     },
@@ -6072,7 +6062,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/test/fixtures/**"
       ]
     },
@@ -6152,7 +6141,6 @@
         "!**/build/**",
         "!**/vendor/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.git/**",
         "!**/.beep/**",
         "!**/worktrees/**",
@@ -6180,7 +6168,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6200,7 +6187,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6220,7 +6206,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6240,7 +6225,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6260,7 +6244,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6274,6 +6257,24 @@
         "!.git/**",
         "!**/.git/**",
         "!.repos/**",
+        "!**/node_modules/**",
+        "!**/.beep/**",
+        "!**/.turbo/**",
+        "!**/dist/**",
+        "!**/coverage/**",
+        "!**/.next/**",
+        "!.claude/worktrees/**"
+      ]
+    },
+    "//#lint:decisions": {
+      "cache": false,
+      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
+      "outputs": [],
+      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:decisions"],
+      "inputs": [
+        "{apps,packages}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "{apps,packages}/**/decisions/*.md",
+        "{apps,packages}/**/package.json",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",
@@ -6320,7 +6321,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6339,7 +6339,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/_generated/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
@@ -6364,8 +6363,7 @@
         "!**/.turbo/**",
         "!**/dist/**",
         "!**/coverage/**",
-        "!**/.next/**",
-        "!**/storybook-static/**"
+        "!**/.next/**"
       ]
     },
     "//#lint:ecosystem-polarity": {
@@ -6429,7 +6427,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6454,7 +6451,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6476,7 +6472,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6497,7 +6492,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6521,7 +6515,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6562,7 +6555,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6580,7 +6572,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",

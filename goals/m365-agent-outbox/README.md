@@ -75,5 +75,5 @@ attorney sends prepared drafts in Outlook.
   write scopes; do not plan around it for attachments.
 
 Research intake: [unknown send-outcome correction](research/RESEARCH-CORPUS-2026-10.md)
-from [research-corpus-synthesis](../../explorations/research-corpus-synthesis/README.md),
+from the research-corpus-synthesis exploration,
 with SPEC D-28 and a fixture-phase checkpoint. D-29 retired both on 2026-12-24.

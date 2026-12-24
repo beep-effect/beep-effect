@@ -1,6 +1,0 @@
-{
-  "@id": "https://folio.openlegalstandard.org/RDQy4rbUg82ScgiiXEQ7ZBU",
-  "@type": "owl:Class",
-  "rdfs:label": "Email Communication",
-  "skos:definition": "A communication that occurs via email."
-}

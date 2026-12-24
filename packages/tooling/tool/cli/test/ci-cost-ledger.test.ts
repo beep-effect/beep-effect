@@ -1,8 +1,3 @@
-// The MEAS-05 cost ledger (goals/certainty-scorecard, PLAN slice 15). `fixtures/ci-cost-ledger/reference-runs.json`
-// is a minimal capture of three Check runs read on 2026-11-14 (steps and runner names dropped): 43604442987, a
-// push to main that allocated every partition; 43585338714, a documentation-only pull request; and 43605277972,
-// a pull request whose Test Plan allocated the catch-all `int-rest` partition with no selected task.
-
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {

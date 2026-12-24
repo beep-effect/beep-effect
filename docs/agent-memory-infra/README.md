@@ -3,7 +3,7 @@
 Comparative research on six agent-memory products for two distinct roles in this repo:
 
 - **Role A — product-runtime memory**: memory subsystem candidates for the agents of
-  `goals/agentic-professional-runtime`, evaluated under the binding
+  goals/agentic-professional-runtime, evaluated under the binding
   `standards/memory-architecture/` doctrine (deterministic-first; semantic memory is a
   managed cache, never source of truth; external services live behind `drivers/*`).
   Products are scored as capability donors / operational caches / projection engines —
@@ -50,4 +50,4 @@ References section citing exact file paths (clone lanes) or URLs (docs lanes) fo
 material claim.
 
 Related prior art: `standards/memory-architecture/`, `docs/BEEPGRAPH_ARCHITECTURE.md`,
-`explorations/agent-memory-tiers-bitemporal-edges/`.
+explorations/agent-memory-tiers-bitemporal-edges/.

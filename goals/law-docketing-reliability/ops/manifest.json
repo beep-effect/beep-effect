@@ -16,7 +16,7 @@
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
-    "exploration": "explorations/solo-firm-docketing",
+    "exploration": "goals/law-docketing-patent-spine/research/solo-firm-docketing",
     "graduated": "2026-07-14"
   },
   "completionGate": {
@@ -34,9 +34,8 @@
     "goals/law-docketing-reliability/PLAN.md",
     "goals/law-docketing-reliability/GOAL.md",
     "goals/law-docketing-reliability/research/SOURCES.md",
-    "explorations/solo-firm-docketing/BRIEF.md",
-    "explorations/solo-firm-docketing/MAP.md",
-    "explorations/solo-firm-docketing/DECISIONS.md"
+    "goals/law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md",
+    "goals/law-docketing-patent-spine/research/solo-firm-docketing/DECISIONS.md"
   ],
   "researchReports": ["research/SOURCES.md"],
   "agentLaunchers": [

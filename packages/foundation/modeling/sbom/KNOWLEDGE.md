@@ -7,8 +7,8 @@ decisions live in README.md → Port notes, not here.
 Upstream paths map onto this repository as follows. `packages/sbom/src/` is split: its eight pure modules
 (`SbomDocument`, `Sbom`, `SbomMetadataSource`, `NtiaReport`, `InTotoStatement`, `SlsaProvenance`, `SigstoreBundle`,
 `IdentityToken`) are `packages/foundation/modeling/sbom/src/` here, and `SigstoreSigner.ts` is the deferred
-`@beep/sigstore` half, deleted from the effected lab when the packet closed (effected-promotion W4-b, W4-m; last held
-at `bb2134fcb952e07580c4cebf2586c901f090ef5b`). `packages/sbom/__test__/` is `test/` here for the pure half, with
+`@beep/sigstore` half, which this repository does not carry (last held at
+`bb2134fcb952e07580c4cebf2586c901f090ef5b`). `packages/sbom/__test__/` is `test/` here for the pure half, with
 `test/support/` helpers; the signer's tests left with it. Upstream package names map the same way: `@effected/sbom` is
 `@beep/sbom` (plus the deferred signer), and `@effected/spdx`, `@effected/package-json` and `@effected/github` are
 `@beep/spdx`, `@beep/package-json` and `@beep/github`; `@effected/github-actions` is `@beep/github-actions` (wave 5).

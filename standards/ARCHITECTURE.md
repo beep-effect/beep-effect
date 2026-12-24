@@ -76,8 +76,7 @@ workspace API.
 The `@beep/beep` app is the one repo-operations app. It composes the
 `beep` command line from `@beep/beep-<group>` command tools, may depend on any
 tooling package, publishes no TypeScript API, and nothing depends on it
-(DECISIONS 2026-10-28). Until `goals/beep-cli-composition` completes,
-`@beep/repo-cli` still holds that role.
+(DECISIONS 2026-10-28). Until that app exists, `@beep/repo-cli` holds the role.
 
 The core vocabulary is deliberately small at the entry point: slice (bounded
 context), contract, model, host, web, Module, integration fact, adapter,
@@ -341,10 +340,10 @@ A slice is a bounded context: it owns a language, its data and its
 invariants. Its write and reaction model is one `Domain.Model` from
 `@alchemy.run/domain` by default. A second Model in the same context is allowed
 only for an independent event lifecycle or storage placement. How much fits in
-an agent's context window is not a boundary test (D2). Decision numbers in this
-section cite `explorations/model-first-slices/DECISIONS.md`, the source of
-truth for this shape; the dated record is "Slices Are Model-First Bounded
-Contexts In Four Packages" (2026-11-18) in `standards/architecture/DECISIONS.md`.
+an agent's context window is not a boundary test (D2). The record of this shape
+is "Slices Are Model-First Bounded Contexts In Four Packages" (2026-11-18) in
+`standards/architecture/DECISIONS.md`. Decision numbers such as D2 are defined
+in the full text that record links.
 
 This is the target shape. Every new slice uses it, and no new slice migration
 to `@alchemy.run/domain` starts on the seven-package shape (D17). Slices built
@@ -391,7 +390,7 @@ capabilities. Its client Apis are `Domain.Api` declarations over a catalog
 shaped like a Model that holds the context's commands, view read contracts and
 queries and no aggregate. The typed nested client survives, and a parity test
 asserts that each contract Api's RPC group equals the model Api's group (D9, as
-amended in phase 1 of the exploration).
+amended).
 
 An Api over a catalog is a client contract only; serving it, or calling
 `clientInProcess` on it, has no model behind it and fails. The library builds an
@@ -579,10 +578,9 @@ proven in process, and their cluster cases have not run yet:
   receipt (D55).
 
 Effect Cluster meets them with library fixes that are not yet in an Alchemy
-release. Goal work adds those fixes as root patches in `patchedDependencies`
-(`goals/effect-cluster-host`), and they come out when a release includes them
-(D61).
-`Domain.InMemory` hosts stories and tests.
+release. Those fixes are root patches in `patchedDependencies`, and they come
+out when a release includes them (D61). `Domain.InMemory` hosts stories and
+tests.
 
 ### Between Contexts
 
@@ -675,15 +673,16 @@ evidence. The inventory is rendered from data and a check fails on drift (D8).
 
 ### Scaffolding And Checks
 
-`bun run beep architecture` will generate a four-package context through
-`bun run beep create-package`, which stays the only package bootstrap, once
-`goals/model-first-standard` retargets it (P1 step 2); until then it emits only
-the legacy shape and is not used for a new context. The
+`bun run beep architecture create context <context> <Module>` generates the
+contract, model and host packages of a context with its first Module and
+registers them. It does not generate the web package, which waits for the
+bindings generator. `bun run beep create-package` is the bootstrap for every
+other package. The
 shell `create-package` emits is the package skeleton law, and every package
-with tests type-checks its test tree. Checkers for role suffix and placement,
-exact exports and imports between contexts start from a day-one baseline of the
-legacy slices' violations and only ratchet down; a slice leaves the baseline
-with its own migration (D17). A syntactic check is a Biome GritQL rule; a check
+with tests type-checks its test tree. `bun run beep lint model-first` checks
+role suffix and placement, exact exports and imports between contexts. Its
+baselines hold the legacy slices' violations and only ratchet down; a slice
+leaves the baseline with its own migration (D17). A syntactic check is a Biome GritQL rule; a check
 that needs the import graph, the file system or generation lives in the repo
 CLI.
 
@@ -1120,8 +1119,8 @@ and `index.ts` as the curated public facade. Use earned semantic roles such as
 backed settings and `<Group>.layer.ts` for non-trivial layer variants.
 Each command tool exposes its package root and explicit `/commands/<Group>`
 facades only; deep role files are private, and package-local tests use
-source-only `/test/<Group>` aliases rather than package exports. Until
-`goals/beep-cli-composition` completes, every command group still lives in
+source-only `/test/<Group>` aliases rather than package exports. Until the
+`@beep/beep` app exists, every command group lives in
 `@beep/repo-cli`, so today those surfaces are
 `@beep/repo-cli/commands/<Group>` and `@beep/repo-cli/test/<Group>`.
 
@@ -2146,7 +2145,7 @@ A slice whose write model is event-sourced declares it with
 `Aggregate`, `View`, `Policy`, `Saga`, `Projection`, `Stream`,
 `ExternalSystem`, `RequestContext`, `Api` and `Model`. Slice packages import it
 directly; there is no shared-kernel facade over it. The first such slice is
-`documents` vault-sync (`goals/alchemy-vault-sync-slice`).
+`documents` vault-sync.
 
 Placement follows purity. Declarative constructors describe; Layers host.
 
@@ -2582,10 +2581,10 @@ High-risk rules get an explicit lane and current status:
 | App Layer boundaries | `Doctrine` + `Review Gate` | Docs-only ownership test | No private reach-through imports from app runtime helpers |
 | Migration posture | `Doctrine` | Docs-only taxonomy | Repo-check reporting by bucket |
 | Browser capability routing | `Doctrine` + future `Hard Check` | Docs-only routing table | Browser-root and driver-root import checks |
-| Model-first role suffix and placement | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Repo CLI checker with a day-one baseline for legacy slices |
-| Exact package exports | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Export-map lint with a day-one baseline |
-| Imports between contexts and package closures | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Import-graph checker with a day-one baseline |
-| Handler registry and proof inventory | `Generated Default` + `Hard Check` | Doctrine; generators land with `goals/model-first-standard` | Generators with `--check` drift mode and executed-outcome coverage |
+| Model-first role suffix and placement | `Hard Check` | `bun run beep lint model-first` | Repo CLI checker with a day-one baseline for legacy slices |
+| Exact package exports | `Hard Check` | `bun run beep lint model-first` | Export-map lint with a day-one baseline |
+| Imports between contexts and package closures | `Hard Check` | `bun run beep lint model-first` | Import-graph checker with a day-one baseline |
+| Handler registry and proof inventory | `Generated Default` + `Hard Check` | Doctrine; the generators are not built yet | Generators with `--check` drift mode and executed-outcome coverage |
 | Context naming, capability scope, public facts, retention | `Review Gate` | Doctrine | An independent reviewer that did not write the change |
 | No new slice migration on the seven-package shape | `Doctrine` | Doctrine | The scaffolder generates only the four-package shape for new contexts |
 

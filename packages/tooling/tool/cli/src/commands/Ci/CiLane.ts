@@ -341,9 +341,6 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
 /**
  * Hosted lane inventory for check and heavy workflows.
  *
- * Order mirrors the packet parity table
- * (`goals/one-round-loop/research/ci-lane-parity.md`).
- *
  * **Details**
  *
  * Every partitioned lane takes both `--plan-partitions` and `--planned-partitions`, so it can plan
@@ -763,8 +760,7 @@ const rootTaskStep = (repoRoot: string, label: string, task: string, base?: stri
     }),
   });
 
-const CI_LANE_PARTITION_REPAIR =
-  "Regenerate the deterministic LPT placement from goals/ci-lane-economics/research/tail-attribution.md and update the partition table.";
+const CI_LANE_PARTITION_REPAIR = "Regenerate the deterministic LPT placement and update the partition table.";
 
 const ciLanePartitionError = (
   reason: CiLanePartitionError["reason"],
@@ -1235,15 +1231,6 @@ const partitionExecutionArgs = (
     ]
   );
 
-const shardedLanePackages = (laneId: PartitionedCiLane): ReadonlyArray<string> =>
-  pipe(
-    CI_LANE_PARTITIONS,
-    A.filter((partition) => partition.lane === laneId && partition.shard !== undefined),
-    A.flatMap((partition) => partition.packages),
-    A.dedupe,
-    A.sort(Order.String)
-  );
-
 // decision: integration-rest-partition
 const isIntegrationRestPartition = (laneId: PartitionedCiLane, shard: O.Option<CiLanePartitionShard>): boolean =>
   laneId === "test-integration" && O.isNone(shard);
@@ -1257,11 +1244,7 @@ const integrationRestLaneStep = (
     repoRoot,
     `ci:test-integration:${partition}`,
     "test",
-    [
-      "--integration",
-      ...A.map(shardedLanePackages("test-integration"), (name) => `--filter=!${name}`),
-      ...turboShapeArgs(options),
-    ],
+    ["--integration", ...turboShapeArgs(options)],
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
   );
 
@@ -1799,8 +1782,6 @@ export const ciLaneStepsForTesting: {
             "check-census",
             "--stamp-only",
           ]),
-          // Required on every head: Heavy / Lint Policy also runs the law on
-          // code PRs, but it is not a required context.
           homePaths,
           bunRunStep(repoRoot, "lint:comment-law", [
             "beep",
@@ -2555,7 +2536,12 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
     coveragePlan === undefined
       ? selectedTaskPackages
       : A.sort(
-          A.dedupe(A.appendAll(selectedTaskPackages, A.map(coveragePlan.owners, (owner) => owner.packageName))),
+          A.dedupe(
+            A.appendAll(
+              selectedTaskPackages,
+              A.map(coveragePlan.owners, (owner) => owner.packageName)
+            )
+          ),
           Order.String
         );
   return { coveragePlan, selectedPackages, taskPackageNames, workspacePackageNames };

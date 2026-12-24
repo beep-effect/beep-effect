@@ -764,6 +764,18 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
 const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
 const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code";
 
+const GH_STEP_LINE_PATTERN = /^[^\t]*\t([^\t]*)\t/u;
+const GITHUB_ERROR_MARKER = "##[error]";
+
+const ghStepOf = (line: string): O.Option<string> =>
+  O.flatMap(Str.match(GH_STEP_LINE_PATTERN)(line), (match) => O.fromNullishOr(match[1]));
+
+const lacksStepError = (output: string): boolean => {
+  const lines = Str.split(output, "\n");
+  const errored = A.dedupe(A.getSomes(A.map(A.filter(lines, Str.includes(GITHUB_ERROR_MARKER)), ghStepOf)));
+  return A.some(lines, (line) => O.exists(ghStepOf(line), (step) => !A.contains(errored, step)));
+};
+
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
 /**
@@ -823,13 +835,16 @@ export type YeetJobLogRead = typeof YeetJobLogRead.Type;
  * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
  * versions exit 0 without printing a line. Others cannot match the log to its
  * steps and print the whole job under `UNKNOWN STEP`, which overruns the
- * capture bound and loses its middle. A failure, or a blank, unsliced or
- * truncated answer, falls back to the per-job endpoint
+ * capture bound and loses its middle. `gh` 2.46 also stops a step at its
+ * first line over 64 KiB, such as Turbo's dry-run JSON, and still exits 0; that
+ * step then lacks its `##[error]` line. A failure, or a blank, unsliced, cut
+ * or truncated answer, falls back to the per-job endpoint
  * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
  * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
  * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
  * to the primary read's bound, so a job reads the same mid-run as it will
- * after. The merge loop and `beep ci failures` both read logs through this
+ * after. A container action fails without an error line, so `gh`'s answer
+ * stands when the endpoint names no failing step either. The merge loop and `beep ci failures` both read logs through this
  * route.
  *
  * **Example** (Build the read)
@@ -872,7 +887,8 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
       truncated: primary.truncated,
       raw: primary.output,
     });
-  if (answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output)) {
+  const sliced = answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output);
+  if (sliced && !lacksStepError(primary.output)) {
     return logFailed();
   }
   const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
@@ -881,7 +897,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
   }
   const raw = fallback.value;
   return O.match(isolateYeetMonitorJobLogFailure(raw), {
-    onNone: () => YeetJobLogRead.cases.EndpointUnbounded.make({ raw }),
+    onNone: () => (sliced ? logFailed() : YeetJobLogRead.cases.EndpointUnbounded.make({ raw })),
     onSome: (region) =>
       YeetJobLogRead.cases.EndpointRegion.make({
         region,
@@ -1373,8 +1389,6 @@ const settleChecksOf = (snapshot: YeetStatusSnapshot): ReadonlyArray<YeetSettleC
     YeetSettleCheck.make({ name: check.name, outcome: check.outcome, required: check.required })
   );
 
-// One head's push → row → ack line (pr-event-awareness W1), printed when the
-// loop leaves a head it never announced ready and beside the final gate line.
 const reportMonitorPushToAck = Effect.fn("YeetMonitorLoop.reportPushToAck")(function* (
   context: RepoRunContext,
   timeline: YeetHeadTimeline,
@@ -2298,9 +2312,6 @@ interface MonitorWaveEscalation {
   readonly redSet: Ref.Ref<string>;
 }
 
-// The dead-owner escalation a loop runs (goals/yeet-pr-events W9): only a
-// detached until-ready loop, the one process that knows no owner is attached,
-// and by default only inside a detached job.
 const monitorWaveEscalation = Effect.fn("YeetMonitorLoop.waveEscalation")(function* (
   options: YeetMonitorUntilMergedOptions
 ) {

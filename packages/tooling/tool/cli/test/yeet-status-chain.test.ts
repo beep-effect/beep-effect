@@ -30,12 +30,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { commandArgs } from "./support/commandArgs.ts";
 import { provideLegacyGh } from "./support/YeetGithub.ts";
 
-// W10 (goals/yeet-pr-events): the `--until-ready` poll reads its snapshot
-// through collectYeetStatus. Before the collapse the remote half ran five gh
-// round-trips back to back (pr view, pr checks, pr checks --required, the
-// review-thread GraphQL page, run list); after it, only the view precedes the
-// other four, which start together. The subprocess count is unchanged.
-
 const HEAD = "c051bba853c051bba853c051bba853c051bba853";
 const link = (job: number) => `https://github.com/beep/beep/actions/runs/77/job/${job}`;
 
@@ -349,8 +343,7 @@ const PRE_CHANGE_SNAPSHOT_JSON = A.join(
     'standards/jsdoc-totals.regression-baseline.jsonc does not exist"},{"status":"unproven","gateId":"',
     'knip-ratchet","detail":"standards/knip.regression-baseline.jsonc does not exist"},{"status":"',
     'unproven","gateId":"test-typecheck-blindspot","detail":"standards/test-typecheck.blindspot-baseline.',
-    'jsonc does not exist"},{"status":"unproven","gateId":"goals-doctor","detail":"goals/goals-doctor.',
-    'baseline.jsonc does not exist"},{"status":"unproven","gateId":"jsdoc-documentation-inventory","',
+    'jsonc does not exist"},{"status":"unproven","gateId":"jsdoc-documentation-inventory","',
     'detail":".beep/ci/jsdoc-documentation.inventory.jsonc does not exist"},{"status":"unproven","gateId',
     '":"fallow-health","detail":"standards/fallow.health.regression-baseline.jsonc does not exist"},{"',
     'status":"unproven","gateId":"schema-first-inventory","detail":"standards/schema-first.inventory.',

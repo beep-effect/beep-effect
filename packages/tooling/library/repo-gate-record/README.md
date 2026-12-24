@@ -52,7 +52,7 @@ Tests import through `@beep/repo-gate-record/<Module>`; the store's rules run ag
 
 ## Provenance
 
-This package belongs to the port of the MIT project vitest-agent by C. Spencer Beggs into the gate report contract (`goals/gate-report-core`). It holds no copied upstream code; its rules are rebuilt from upstream invariants: the record file sits beside the run, a restored report is recognizable, and persistence never decides what a console renders. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
+This package belongs to the port of the MIT project vitest-agent by C. Spencer Beggs into the gate report contract. It holds no copied upstream code; its rules are rebuilt from upstream invariants: the record file sits beside the run, a restored report is recognizable, and persistence never decides what a console renders. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
 
 ### Attribution
 

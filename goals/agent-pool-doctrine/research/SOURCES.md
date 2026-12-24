@@ -1,7 +1,7 @@
 # Sources
 
 Carried from the exploration ledger [explorations/cursor-agent-pool/research/SOURCES.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/research/SOURCES.md) (primary);
-this copy reproduces the corpus for implementation. Lane reports live in the exploration packet.
+this copy reproduces the corpus for implementation. Lane reports live in the archived exploration.
 
 ## In-repo bricks
 
@@ -26,7 +26,7 @@ this copy reproduces the corpus for implementation. Lane reports live in the exp
 
 ## External citations
 
-Full per-lane `## Sources` sections live in `research/2026-09-16-L*-*.md`; the merged table follows.
+Full per-lane `## Sources` sections live in the archived exploration's `research/2026-09-16-L*-*.md`; the merged table follows.
 
 ## External citations (merged from lane sidecars, accessed 2026-09-16)
 

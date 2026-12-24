@@ -1145,7 +1145,7 @@ export const ciCertaintyFleetLocalProof = (rows: ReadonlyArray<EconomicsModeDura
  * before runner allocation and Docs Policy, which only a docs_only change profile creates, marks
  * the head with any conclusion but `skipped`. check.yml cancels in-progress runs in the same second
  * its successor's run is created, so a cancelled head is superseded on a tie while a red head keeps
- * the strict comparison (D5 monotonicity, `goals/certainty-scorecard/SPEC.md`). An incomplete
+ * the strict comparison. An incomplete
  * push-run listing leaves a main commit unread, never `no-run`.
  *
  * **Example** (Score an empty corpus)
@@ -1990,7 +1990,7 @@ export const readCiCertaintyFleetLocalProof = (
  * {@link CI_CERTAINTY_LOCAL_PROOF_CENSOR_REASON}.
  * An uncertified report is printed in full and then the command exits non-zero
  * naming every refusal, unless `--preview` accepts an uncertified run. The
- * reads are background reads under `goals/github-budget-ledger`'s reserve
+ * reads are background reads under the GitHub budget ledger's reserve
  * signal: run them by hand and bounded until that signal lands.
  *
  * **Example** (Reference the command)

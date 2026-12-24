@@ -1,6 +1,6 @@
 name: Heavy Admit
 
-# Label-triggered tier-2 admission (time-to-certainty B8, ruling 51).
+# Label-triggered tier-2 admission.
 # Applying `ready-for-heavy` runs only the admission decision and the heavy
 # matrix for the labelled head. It never restarts Check's tier-1 jobs (a
 # `labeled` type on check.yml would cancel and re-run them), and it never
@@ -85,7 +85,7 @@ jobs:
       docs_only: ${{ steps.decide.outputs.docs_only || steps.docs.outputs.docs_only }}
       route_skips: ${{ steps.decide.outputs.route_skips }}
       route_receipt: ${{ steps.decide.outputs.route_receipt }}
-      # HOST-06 (goals/heavy-pool-diet): heavy lanes that skip for a reason other than the route.
+      # Heavy lanes that skip for a reason other than the route.
       lane_skips: ${{ steps.decide.outputs.lane_skips }}
     steps:
       # A later label never decides admission again: it repeats a passing proof
@@ -264,6 +264,6 @@ jobs:
       # same route skips and receipt as check.yml.
       route_skips: ${{ needs.admission.outputs.route_skips }}
       route_receipt: ${{ needs.admission.outputs.route_receipt }}
-      # HOST-06 (goals/heavy-pool-diet slice 6): every lane on a goals-only pull request, and
-      # Docgen on a pull request with no Docgen-relevant path, skip at job level before a runner boots.
+      # Every lane on a goals-only pull request, and Docgen on a pull request with no
+      # Docgen-relevant path, skip at job level before a runner boots.
       lane_skips: ${{ needs.admission.outputs.lane_skips }}

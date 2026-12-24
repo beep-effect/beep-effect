@@ -1787,8 +1787,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     );
   });
 
-  // goals/prunable-product-leaves, seam 1b: a registration whose workspace the checkout pruned or
-  // owns is skipped and counted; every other ownerless registration still fails.
   describe("identity-registry lint in a trimmed checkout", { concurrent: false }, () => {
     const declare = Effect.fnUntraced(function* (declaration: unknown) {
       const fs = yield* FileSystem.FileSystem;

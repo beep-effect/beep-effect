@@ -2,8 +2,7 @@
 
 The `InfraGithub` Alchemy stack: the `beep-effect/beep-effect` repository settings, its
 `main` ruleset (with the beep-reviewer advisory switch), the deploy environments and their
-variables, repository variables and labels. Packet: `goals/infra-alchemy-rebuild` (P3, D10,
-D20). Runbook: `docs/runbooks/alchemy-infra.md`.
+variables, repository variables and labels. Runbook: `docs/runbooks/alchemy-infra.md`.
 
 Status: built and planned read-only against the live repository. Not deployed; the deploy
 workflow ships disarmed until the reviewed live adoption.
@@ -27,17 +26,17 @@ Design order is schema, typed configuration, then resources.
 
 | Object | Disposition | Why |
 | --- | --- | --- |
-| Repository settings sent by `GitHub.Repository` | adopted (`adopt(true)`, `protect()`) | singleton (D20); converged by name |
+| Repository settings sent by `GitHub.Repository` | adopted (`adopt(true)`, `protect()`) | singleton; converged by name |
 | Settings `GitHub.Repository` does not send (squash/merge commit title and message, update-branch, signoff, security and analysis) and `description`, `visibility` | unmanaged | provider gap; the stack never sends them |
-| Ruleset `main` (10240248) | adopted (`adopt(true)`, `protect()`) | singleton (D20); same-name ruleset reads as `Unowned` |
-| Ruleset `queue-lab` (26917133) | unmanaged | `goals/merge-queue-lab` parks it and `merge-group-parity` re-arms it by a live edit |
+| Ruleset `main` (10240248) | adopted (`adopt(true)`, `protect()`) | singleton; same-name ruleset reads as `Unowned` |
+| Ruleset `queue-lab` (26917133) | unmanaged | the merge queue test ruleset, parked at build concurrency 0; it is re-armed by a live edit, which owning it would revert |
 | Environments `beep-effect-web-prod`, `turbo-cache-prod`, `turbo-cache-write` | owned, adopted by name | Alchemy deploy environments; branch policy `main` |
 | Environment `fleet-watch` | owned, created by the stack | the fleet missed-event check (`fleet-missed-event-check.yml`); branch policy `main` |
 | Environment `professional-desktop-release` | unmanaged | its policy is a tag pattern; the provider recreates missing policies as branch policies |
 | Environment `storybook-prod` and its variable `ALCHEMY_STATE_ROLE_ARN` | unmanaged | left by the destroyed Storybook stack; deleting it is an attended act |
 | Vercel-created environments (`Preview*`, `Production*`, `vercel-*`, 22 in all) | unmanaged | owned by the Vercel App; the OIP stack (P4) decides |
 | Env variable `ALCHEMY_STATE_ROLE_ARN` on `beep-effect-web-prod` and `turbo-cache-prod` | owned | value is known and non-secret |
-| Repo variables `KNOWLEDGE_MINT_APP_CLIENT_ID`, `KNOWLEDGE_MINT_APP_SLUG` | owned | App config fed as stack config (D10) |
+| Repo variables `KNOWLEDGE_MINT_APP_CLIENT_ID`, `KNOWLEDGE_MINT_APP_SLUG` | owned | App config fed as stack config |
 | Repo variable `BEEP_SHARD_OVERFLOW` | unmanaged | an operator switch flipped live |
 | Repo variables `TURBO_*` | unmanaged | the turbo cache cutover sets them |
 | All 26 labels | owned, adopted by name | `GitHub.Label` observes by name and updates |
@@ -68,13 +67,13 @@ deploy can read its value. On day one the stack manages none:
   `beep-effect-web-prod`, `turbo-cache-prod` (each stack's deploy). The same two
   names also remain on `storybook-prod`, whose stack is destroyed.
 
-Ruling (packet gate, 2026-11-13): every secret stays unmanaged on day one, and no
+Ruling (2026-11-13): every secret stays unmanaged on day one, and no
 1Password service-account token goes into CI for this stack. The lists above are what a
 later decision works from. Amended 2026-11-14 for one credential, the deploy identity. The
 `beep-infra-github` App's private key is an environment secret on `infra-github-prod`
 (`main`-only branch policy). It enters CI only in the token-mint step, which exchanges it
 for a one-hour installation token. It is never a repository secret, and the operator mints
-and stores it (decision `2026-11-14-packet-gate-ruling-the-infra-github-app-key-is-the-one-credential-that-enters-ci`).
+and stores it.
 
 ### Secrets from a workstation: `InfraGithubSecrets`
 
@@ -111,10 +110,10 @@ that is one secret, `fleet-watch/FLEET_WATCH_APP_PRIVATE_KEY`, from the
 
 The workflow's own `GITHUB_TOKEN` cannot administer rulesets, environments or variables, and
 no installed App has those permissions (`beep-ci-fleet-controller` has administration but is
-the runner fleet's identity). Accepted (packet gate, 2026-11-13): a dedicated App
+the runner fleet's identity). Accepted (2026-11-13): a dedicated App
 `beep-infra-github`, minted by `bun run beep github app mint beep-infra-github` from the
-manifest checked in under the repo-configs policy data (`github-apps/beep-infra-github.manifest.json`,
-D10), installed on `beep-effect/beep-effect` only, with repository permissions
+manifest checked in under the repo-configs policy data (`github-apps/beep-infra-github.manifest.json`),
+installed on `beep-effect/beep-effect` only, with repository permissions
 `administration` (settings, rulesets), `environments`, `actions_variables` and `issues`
 (labels) at write and `metadata` at read; no secrets permission while no secret is managed.
 The mint is the operator's; the steps are in the runbook's InfraGithub section. Its id is the

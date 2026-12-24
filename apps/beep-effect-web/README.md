@@ -47,8 +47,7 @@ CLOUDFLARE_ACCOUNT_ID="op://BEEP_SECRETS/BEEP_SECRETS/CLOUD_CLOUDFLARE_ACCOUNT_I
 ```
 
 Swap `deploy` for `plan` to preview, or `destroy` to remove the personal stage.
-Decisions and the rollout plan are recorded in `goals/beep-effect-web-alchemy`
-(archived) and `goals/infra-alchemy-rebuild` (state store move).
+Runbook: `docs/runbooks/alchemy-infra.md`. Decisions are in `decisions/`.
 
 ## License
 

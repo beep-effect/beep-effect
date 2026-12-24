@@ -1192,7 +1192,6 @@ const sourceBoundExamples = [
 ];
 
 const generatedSourcePath = "packages/example/test/generated.test.ts";
-const generatedJsonlPath = "goals/effect-vitest-canon/ops/inventory/detector/beep_example.jsonl";
 const generatedInventoryPath = "standards/effect-vitest.inventory.jsonc";
 const generatedFinding = (source: string, evidence: string): EffectVitestFinding =>
   EffectVitestFinding.make({
@@ -1213,7 +1212,6 @@ const generatedFinding = (source: string, evidence: string): EffectVitestFinding
     status: "open",
   });
 const generatedDocuments = Effect.fnUntraced(function* (finding: EffectVitestFinding) {
-  const row = yield* encodeEffectVitestFindingJson(finding);
   const inventory = yield* encodeEffectVitestInventoryDocument(
     EffectVitestInventoryDocument.make({
       schemaVersion: "effect-vitest-inventory/v1",
@@ -1223,14 +1221,13 @@ const generatedDocuments = Effect.fnUntraced(function* (finding: EffectVitestFin
     })
   );
   return {
-    [generatedJsonlPath]: row,
     [generatedInventoryPath]: `// Generated inventory\n${yield* formatJsonc(inventory)}`,
   };
 });
 
 describe("knowledge refs source-bound generated evidence", () => {
   it.effect(
-    "retains all eight temp and ten home observations as verified data, including two truncated anchors",
+    "retains all four temp and five home observations as verified data, including two truncated anchors",
     Effect.fnUntraced(function* () {
       let temp = 0;
       let home = 0;
@@ -1261,13 +1258,13 @@ describe("knowledge refs source-bound generated evidence", () => {
         expect(knowledgeRefsLiveDebt(report).length).toBe(0);
         expect(A.every(unverified, (row) => row.classification !== "audit-pattern-literal")).toBe(true);
       }
-      expect(temp).toBe(8);
-      expect(home).toBe(10);
+      expect(temp).toBe(4);
+      expect(home).toBe(5);
     })
   );
 
   it.effect(
-    "keeps adjacent reason and command anchors gated through escaped JSON and CRLF",
+    "keeps an adjacent reason anchor gated through escaped JSON and CRLF",
     Effect.fnUntraced(function* () {
       const source = 'consume("quoted \\"name\\" /tmp/data");';
       const evidence = 'consume("quoted \\"name\\" /tmp/data")';
@@ -1276,15 +1273,13 @@ describe("knowledge refs source-bound generated evidence", () => {
         reason: O.some("/home/operator/guidance"),
       });
       const docs = yield* generatedDocuments(finding);
-      const row = `${Str.slice(0, -1)(docs[generatedJsonlPath])},"command":"/tmp/real-work"}`;
       const report = yield* scanFixture({
-        [generatedJsonlPath]: row,
         [generatedInventoryPath]: Str.replaceAll("\n", "\r\n")(docs[generatedInventoryPath]),
         [generatedSourcePath]: source,
       });
       const hosts = hostObservations(report);
-      expect(A.filter(hosts, (row) => row.classification === "audit-pattern-literal").length).toBe(2);
-      expect(knowledgeRefsLiveDebt(report).length).toBe(3);
+      expect(A.filter(hosts, (row) => row.classification === "audit-pattern-literal").length).toBe(1);
+      expect(knowledgeRefsLiveDebt(report).length).toBe(1);
       expect(A.every(knowledgeRefsLiveDebt(report), (row) => row.ref.kind === "host-path")).toBe(true);
     })
   );
@@ -1301,7 +1296,7 @@ describe("knowledge refs source-bound generated evidence", () => {
         { unreadable: [generatedSourcePath] },
       ]) {
         const report = yield* scanFixture({ ...docs, [generatedSourcePath]: source }, options);
-        expect(knowledgeRefsLiveDebt(report).length).toBe(2);
+        expect(knowledgeRefsLiveDebt(report).length).toBe(1);
       }
       for (const modified of [
         EffectVitestFinding.make({ ...finding, line: 2, endLine: O.some(2) }),
@@ -1310,18 +1305,18 @@ describe("knowledge refs source-bound generated evidence", () => {
         EffectVitestFinding.make({ ...finding, file: "packages/missing/test/source.test.ts" }),
       ]) {
         const report = yield* scanFixture({ ...(yield* generatedDocuments(modified)), [generatedSourcePath]: source });
-        expect(knowledgeRefsLiveDebt(report).length).toBe(2);
+        expect(knowledgeRefsLiveDebt(report).length).toBe(1);
       }
-      const row = docs[generatedJsonlPath];
+      const inventory = docs[generatedInventoryPath];
       for (const content of [
-        `${row} malformed`,
-        Str.replace('"detector"', '"forged-producer"')(row),
-        `${Str.slice(0, -1)(row)},"evidence":"consume(\\"/tmp/data\\")"}`,
-        '{"evidence":"consume(\\"/tmp/data\\")"}',
+        Str.replace('"detector"', '"forged-producer"')(inventory),
+        Str.replace('"evidence":', '"evidence": "consume(\\"/tmp/data\\")", "evidence":')(inventory),
+        '{"findings":[{"evidence":"consume(\\"/tmp/data\\")"}]}',
       ]) {
-        const report = yield* scanFixture({ [generatedJsonlPath]: content, [generatedSourcePath]: source });
+        const report = yield* scanFixture({ [generatedInventoryPath]: content, [generatedSourcePath]: source });
         expect(A.every(hostObservations(report), (row) => row.classification !== "audit-pattern-literal")).toBe(true);
       }
+      const row = yield* encodeEffectVitestFindingJson(finding);
       for (const content of [source, '/* consume("/tmp/data") */', 'consume("/tmp/stale")', 'consume("/tmp/data)']) {
         const report = yield* scanFixture({
           "docs/quoted.jsonl": row,
@@ -1330,13 +1325,13 @@ describe("knowledge refs source-bound generated evidence", () => {
         });
         expect(knowledgeRefsLiveDebt(report).length).toBe(2);
       }
-      const wrongSchema = Str.replace('"effect-vitest-inventory/v1"', '"other/v1"')(docs[generatedInventoryPath]);
+      const wrongSchema = Str.replace('"effect-vitest-inventory/v1"', '"other/v1"')(inventory);
       const scanFixture4 = yield* scanFixture({ [generatedInventoryPath]: wrongSchema, [generatedSourcePath]: source });
       expect(knowledgeRefsLiveDebt(scanFixture4).length).toBe(1);
       const comment = '/* consume("/tmp/data") */';
       const commentDocs = yield* generatedDocuments(generatedFinding(comment, comment));
       const scanFixture5 = yield* scanFixture({ ...commentDocs, [generatedSourcePath]: comment });
-      expect(knowledgeRefsLiveDebt(scanFixture5).length).toBe(2);
+      expect(knowledgeRefsLiveDebt(scanFixture5).length).toBe(1);
     })
   );
 });
@@ -1349,17 +1344,12 @@ it.effect(
     const docs = yield* generatedDocuments(generatedFinding(source, evidence));
     const scanFixture6 = yield* scanFixture({ ...docs, [generatedSourcePath]: source });
     const hosts = hostObservations(scanFixture6);
-    expect(hosts).toHaveLength(2);
-    expect(A.map(hosts, (row) => [row.location.path, row.classification])).toEqual(
-      expect.arrayContaining([
-        [generatedJsonlPath, "audit-pattern-literal"],
-        [generatedInventoryPath, "audit-pattern-literal"],
-      ])
-    );
-    expect(A.every(hosts, (row) => row.classification === "audit-pattern-literal")).toBe(true);
+    expect(A.map(hosts, (row) => [row.location.path, row.classification])).toEqual([
+      [generatedInventoryPath, "audit-pattern-literal"],
+    ]);
     for (const invalid of [evidence, `/* ${source} */`, Str.replace("closed-path", "different-path")(source)]) {
       const scanFixture7 = yield* scanFixture({ ...docs, [generatedSourcePath]: invalid });
-      expect(knowledgeRefsLiveDebt(scanFixture7).length).toBe(2);
+      expect(knowledgeRefsLiveDebt(scanFixture7).length).toBe(1);
     }
   })
 );
@@ -1407,15 +1397,14 @@ it.effect(
       },
     });
     const hosts = hostObservations(report);
-    expect(hosts.length).toBe(4);
+    expect(hosts.length).toBe(2);
     expect(
       A.map(
         A.filter(hosts, (row) => row.classification === "audit-pattern-literal"),
         (row) => (row.ref.kind === "host-path" ? row.ref.raw : "")
       )
-    ).toEqual(["/tmp/data", "/tmp/data"]);
+    ).toEqual(["/tmp/data"]);
     expect(A.map(knowledgeRefsLiveDebt(report), (row) => (row.ref.kind === "host-path" ? row.ref.raw : ""))).toEqual([
-      "/home/operator/guidance",
       "/home/operator/guidance",
     ]);
     expect(A.filter(reads, (file) => file === generatedSourcePath).length).toBe(1);
@@ -1436,6 +1425,6 @@ it.effect(
             O.getOrElse(() => 0)
           )
       )
-    ).toEqual([5, 5, 5, 0]);
+    ).toEqual([5, 0]);
   })
 );

@@ -1054,9 +1054,8 @@ const gitAdapter: GitCommandErrorAdapter<KnowledgeOperationalError> = {
  * **Details**
  *
  * A clone-local `info/attributes` file outranks every attribute layer the canonical archive
- * contract pins and no git invocation can disable it
- * (`goals/knowledge-surface-automation/research/p3-hermetic-lane-decisions.md`, "Measured
- * residual"), so both tree-materializing entry points run this guard before writing any archive.
+ * contract pins and no git invocation can disable it,
+ * so both tree-materializing entry points run this guard before writing any archive.
  * An absent or empty file passes; a non-empty file fails with
  * {@link KnowledgeCloneAttributesError}; a stat failure other than not-found fails closed as
  * {@link KnowledgeOperationalError}.

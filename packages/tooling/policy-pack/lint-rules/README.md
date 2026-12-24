@@ -31,12 +31,12 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `prefer-identity-annote-pipe` | error | all | Pipe identity annotations: `X.pipe($I.annoteSchema(...))`, not `.annotate($I.annote(...))`. |
 | `no-hand-built-identity-annotation` | error | all | No annotation object whose `identifier` is built from a `$I` composer; use `$I.annote(...)`. |
 | `prefer-exact-optional-key` | error | all | Schema fields use exact optional keys (EF-40). |
-| `no-hand-rolled-canonical-json` | error | `**/src/**` except `@beep/jsonc` | No JSON object text built as braces around a join of members; canonical bytes come from `JsoncFingerprint.canonicalizeResult` (`goals/canonical-digest-owner`). |
-| `no-hand-rolled-git-gh-spawn` | error | repo-cli and ai-metrics `src/**` | No hand-rolled `git`/`gh` spawn (program literal plus argv, `{ command, args }` runner spec, Bun argv, `ghOutput`); use `@beep/git`, `@beep/github`, `@beep/commands`, or `biome-ignore ...: KEEP (D-nn): <reason>` (`goals/repo-cli-gh-git-consolidation`, D-23). |
+| `no-hand-rolled-canonical-json` | error | `**/src/**` except `@beep/jsonc` | No JSON object text built as braces around a join of members; canonical bytes come from `JsoncFingerprint.canonicalizeResult`. |
+| `no-hand-rolled-git-gh-spawn` | error | repo-cli and ai-metrics `src/**` | No hand-rolled `git`/`gh` spawn (program literal plus argv, `{ command, args }` runner spec, Bun argv, `ghOutput`); use `@beep/git`, `@beep/github`, `@beep/commands`, or `biome-ignore ...: KEEP (D-nn): <reason>`. |
 | `no-unrecorded-spawner-double` | error | repo-cli and ai-metrics `test/**` | No hand-rolled `ChildProcessSpawner.make(...)` double; use `ScriptedSpawner`, or `biome-ignore ...: Own double: <reason>` (D-14). Never-spawn `Effect.die` guards are exempt. |
 | `prefer-schema-make-option` | error | `packages/**`, `apps/**` | An `Option` of a schema value comes from `X.makeOption(...)`, not `O.some(X.make(...))` (EF-35b). Receivers rooted at a non-Schema `effect/<Module>` namespace import are allowed; any other non-schema receiver, or a fail-closed site whose `None` reads as a pass (a guard, refusal or gate), takes `biome-ignore lint/plugin/prefer-schema-make-option: <reason>`. |
 | `no-annotation-after-decoding-default` | error | all | Annotate a schema field before `withDecodingDefault*`; an annotation after the default never reaches `toJsonSchemaDocument`. |
-| `no-replaced-archive-xml-imports` | error | production `src/**` and `apps/**/server/**`, except the two repo-cli files that keep `fast-xml-validator` | No `fflate`, `saxes` or `fast-xml-validator` import; use `effect/encoding/Zip` and `effect/encoding/Xml`, and keep the libraries in tests (`goals/effect-encoding-adoption`). |
+| `no-replaced-archive-xml-imports` | error | production `src/**`, except the two repo-cli files that keep `fast-xml-validator` | No `fflate`, `saxes` or `fast-xml-validator` import; use `effect/encoding/Zip` and `effect/encoding/Xml`, and keep the libraries in tests. |
 
 Scope is set where the root `biome.jsonc` registers the rule: the top-level
 `plugins` array for `all`, an `overrides` entry otherwise. The presets in
@@ -92,5 +92,4 @@ flat preset cannot express.
   oxlint fixtures, and enable them in the root `.oxlintrc.json`.
 - Rules ship advisory (`severity = "warn"`) and flip to `"error"` once their subsystem is
   clean. Rules introduced with zero violations may be mandatory immediately.
-- See `goals/lint-toolchain-modernization/` for the initiative contract and the
-  decisions on which checks stay in `ts-morph`.
+- A check that needs types or more than one file at a time stays in `ts-morph`.

@@ -317,9 +317,6 @@ const lanePackages = (laneId: "lint" | "test-unit"): ReadonlyArray<string> =>
     A.flatMap((partition) => partition.packages)
   );
 
-// Executable packages of the live workspace, the inventory the lane
-// proves against. Deriving expectations from it keeps these tests green when a
-// workspace package is created without a partition-table edit.
 const liveTaskPackages = Effect.fn(function* (task: "lint" | "test") {
   const repoRoot = yield* findRepoRoot();
   const workspaces = yield* workspaceManifests(repoRoot);
@@ -2325,8 +2322,6 @@ it.layer(fallowCiLayer(concurrentFallowProbe), { timeout: "10 seconds" })("fallo
   );
 });
 
-// goals/compute-profile-gate-routing P3: `yeet final-check --force-local` on a worker passes
-// `--serial`, so one Fallow project graph (about 0.7 GB with its wrappers) is held at a time.
 const serialFallowProbe = fallowLaneProbe();
 it.layer(fallowCiLayer(serialFallowProbe, undefined, 1), { timeout: "10 seconds" })("fallow lane serial", (it) => {
   it.effect("runs the seven sub-lanes one at a time with serial", () =>

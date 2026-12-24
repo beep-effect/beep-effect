@@ -1,17 +1,11 @@
 # @beep/codegen-kit
 
-This package owns the shared code-generation pipeline:
-
-```text
-fetch -> patch -> generate(onEnter) -> postProcess -> format -> write | drift
-```
+This package owns the drift check for generated TypeScript modules: format in memory, compare with the committed file, print the diff, fail.
 
 ## Laws
 
-- URL sources require a committed cache and a release pin. On refresh, `url-embedded` pins must occur in the URL and `info-version` pins must equal the downloaded OpenAPI `info.version`; when omitted, the policy derives from whether the URL contains the pin. Normal runs and `--check` stay offline; only `--refresh` may download.
-- Normalize refreshed JSON to two-space indentation and run the pinned Biome binary before writing it.
-- Drift checks compare generated outputs only. They never compare upstream cache byte layout.
-- Keep transforms pure and registered by `NamedTransform`.
-- Preserve schema identity annotations, codec statics, and docgen-valid Example blocks in generated schema modules.
+- A check never writes to the generated file or creates its directory.
+- Format with the repository's Biome configuration, so a check agrees with the committed format.
+- Report every missing and changed module in one failure.
 - Use `ChildProcessSpawner` with `node_modules/.bin/biome`; do not add runtime formatter downloads.
 - Root `AGENTS.md` and `standards/ARCHITECTURE.md` govern all other package behavior.

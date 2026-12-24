@@ -1,6 +1,6 @@
 # 13 — Onboarding the minimum viable slice
 
-The fastest way into the architecture: the smallest legal model-first slice, the first fact another context reads, and a 60-second guide to reading any slice path. Decision numbers cite `explorations/model-first-slices/DECISIONS.md`.
+The fastest way into the architecture: the smallest legal model-first slice, the first fact another context reads, and a 60-second guide to reading any slice path. Decision numbers name rulings of the 2026-11-18 record in `DECISIONS.md`.
 
 ## 1. Before a legal slice
 
@@ -90,10 +90,9 @@ The stories run on `Domain.InMemory` with the model alone: no host, no
 database. A story fails on any event, rejection or external call it does not
 account for, and coverage counts the declared outcomes that executed.
 
-`bun run beep architecture` will generate this shape through
-`bun run beep create-package` once `goals/model-first-standard` retargets it
-(P1 step 2); until then it emits only the legacy shape, so do not use it for a
-new context. Once it does, do not hand-author the packages.
+`bun run beep architecture create context <context> <Module>` generates this
+shape: the contract, model and host packages with the first Module. Do not
+hand-author those packages.
 
 ## 3. Adding the first fact another context reads
 
@@ -173,8 +172,8 @@ in memory and on a cluster.
 | web | `.machine.ts`, `.controller.ts` | a screen's pure state machine and the code that runs its intents |
 
 The full vocabulary is in `standards/ARCHITECTURE.md`, "File Grammar". A path
-that matches no kind in that table is a violation of the role topology; the
-role-suffix checker that reports it lands with `goals/model-first-standard`.
+that matches no kind in that table is a violation of the role topology, and
+`bun run beep lint model-first` reports it.
 
 ### Reading a legacy slice
 

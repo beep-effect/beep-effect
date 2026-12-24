@@ -1,15 +1,15 @@
 # Opportunities & friction receipts
 
-Two receipts from the opening sitting were appended to the predecessor's ledger on 2026-10-13 and
-stay there: attorney markup PDFs arriving through the connector as text only, and the USPTO Guide
-sitting behind bot walls (`goals/design-figure-generation/research/OPPORTUNITIES.md`).
+Two receipts from the opening sitting, 2026-10-13. Attorney markup PDFs came through the mail
+connector as text only, without the drawing or the file bytes; `beep drawings intake` prevents it.
+The USPTO Guide sits behind bot walls; the edition ids in [`SOURCES.md`](SOURCES.md) save the search.
 
 ## 2026-10-13 — a judge P1 on claim scope was overridden by an agent ruling
 
 - **Doing:** reading the predecessor's live judge rounds against the attorney's round-1 markup.
 - **Evidence:** live judge round 2 raised the missing interior fastening features as P1 (R2-01 in the
-  `goals/design-figure-generation/history/live-matter/evidence.json`). On 2026-10-06 the predecessor's Decision Log
-  left them out "as unclaimed". The same day's reflection carried a codification TODO to route
+  predecessor's live-matter evidence record, linked in the README of this packet). On 2026-10-06
+  the predecessor's Decision Log left them out "as unclaimed". The same day's reflection carried a codification TODO to route
   claim-scope findings to the attorney as questions, but the drawing judge prompt never gained that
   rule. One of the attorney's requests (F5) was to show them.
 - **Would have prevented it:** the claim-scope rule in the judge prompt and a review-loop

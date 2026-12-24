@@ -15,25 +15,13 @@ Status: `pending`
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 <!--
-Phase ids MUST match ops/manifest.json `phases[]` exactly. Until 2026-08-06 this
-table listed four phases ending at `P3 Close` while the manifest listed five
-(P3 Yeet, P4 Close), so every packet scaffolded from it inherited a plan that
-disagreed with its own machine state — an executor following both could close
-out before the PR was mergeable, or skip P4 entirely.
-
-Audited 2026-08-06 across all 112 packets carrying both files: exactly **four**
-had inherited this contradiction (identity-iri-core, law-docketing-patent-spine,
-law-docketing-reliability, law-time-capture-spine) and all four are now fixed.
-A packet may legitimately use its own scheme — M1–M4 milestones, P1a/P1b
-sub-phases, bolded ids, or prose instead of a table — so equality of phase-id
-sequences is NOT the rule; the rule is that a plan must not contradict its own
-manifest. A naive id-sequence comparison flags 8 packets, half of them false
-positives, which is why this is a review concern rather than an automated gate.
+Phase ids must match ops/manifest.json `phases[]`. A plan that contradicts its
+manifest lets an executor close out before the pull request is mergeable.
 -->
 
 ## P4 Closeout Checklist
 
-Before marking the packet closed (and `status` → `completed-retained` / `complete`):
+Steps 1 to 3 close the goal. Step 4 deletes its folder.
 
 1. Write a closeout reflection via the `/reflect` skill (or copy
    `_template/history/reflections/_TEMPLATE.md`) to
@@ -52,12 +40,16 @@ Before marking the packet closed (and `status` → `completed-retained` / `compl
    `bun run beep goals completion refresh --slug <slug>` must print verified;
    name any red required check in a committed decision file
    (`redAttribution`).
+4. Once it prints verified, open a last pull request: move each durable decision
+   to the owning package's `decisions/`, then delete `goals/<slug>/` and the
+   exploration it came from. Git history keeps both. Steps:
+   [`goals/README.md`](../README.md#deletion).
 
 ## Execution Notes
 
 - Preserve unrelated worktree changes.
 - Keep `SPEC.md` normative and update it only when the contract changes.
-- Keep this plan current; archive old run outputs under `history/`.
+- Keep this plan current; put old run outputs under `history/`.
 - Status checkpoints are `kind: checkpoint` files under `decisions/`
   (`bun run beep goals decisions add <slug> --kind checkpoint ...`),
   rendered into the Checkpoints block at the end of this plan.

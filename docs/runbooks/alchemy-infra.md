@@ -2,8 +2,8 @@
 
 Operating notes for every Alchemy stack in this repo: the app stacks beside
 `apps/<app>/alchemy.run.ts` and the `@beep/infra-*` packages under
-`packages/tooling/infra/`. Binding decisions: `explorations/pulumi-to-alchemy/DECISIONS.md`
-(D1–D21) and `goals/infra-alchemy-rebuild/decisions/`.
+`packages/tooling/infra/`. Each package's README and `decisions/` folder hold its
+design and rulings.
 
 ## One state store
 
@@ -58,8 +58,8 @@ Every plan also reads the store-format object `__alchemy_store__.json` at the
 bucket root, so a role scoped to its own prefix needs `s3:GetObject` on that
 one object (inline policy `alchemy-state-store-format`). The CI runners role
 carries both as `StateKey` and `StateFormat` in its policy as code, which
-since then spans three managed policies. Decision: "Alchemy
-beta.88 state key alias/alchemy-state is a bootstrap singleton".
+spans three managed policies. The key is a bootstrap singleton: no stack
+declares it, and it stays for as long as the pinned Alchemy version needs it.
 
 `export-credentials` runs the profile's `credential_process` (aws-vault) and
 prints shell exports; `eval` keeps the values out of logs. Never `aws login`,
@@ -70,7 +70,7 @@ or outdated store, while `deploy --yes` would create or upgrade it in CI
 a missing or outdated store is an operator action, not a workflow retry.
 
 Teardown is `alchemy state teardown --backend aws` after every stack has been
-destroyed; the decision file that recorded the bootstrap carries the receipt.
+destroyed.
 
 ## CI identity for the store
 
@@ -125,18 +125,16 @@ decision file per object).
 | --- | --- | --- | --- | --- |
 | `BeepEffectWeb` | `apps/beep-effect-web/alchemy.run.ts` | `deploy-beep-effect-web.yml` | `beep-effect-web-prod` | `https://beep-effect.com` (custom domain, `www` redirect) |
 | `CostControls` | `packages/tooling/infra/cost-controls/alchemy.run.ts` | `deploy-cost-controls.yml` | `cost-controls-prod` | AWS account budget, services anomaly monitor and subscription, cost allocation tags, Compute Optimizer and Cost Optimization Hub enrollment |
-| `CiRunners` | `packages/tooling/infra/ci-runners/alchemy.run.ts` | `deploy-ci-runners.yml` (disarmed: `CI_RUNNERS_DEPLOY_ARMED`) | `ci-runners-prod` | Self-hosted runner fleet: network, heavy and shard-overflow pools, reaper (P5; not yet deployed) |
+| `CiRunners` | `packages/tooling/infra/ci-runners/alchemy.run.ts` | `deploy-ci-runners.yml` (runs only while `CI_RUNNERS_DEPLOY_ARMED=true`) | `ci-runners-prod` | Self-hosted runner fleet: network, heavy and shard-overflow pools, reaper |
 | `InfraGithub` | `packages/tooling/infra/github/alchemy.run.ts` | `deploy-infra-github.yml` (armed by repo variable `INFRA_GITHUB_DEPLOY_ARMED=true`, 2026-11-18) | `infra-github-prod` | settings, `main` ruleset, deploy environments, variables, labels of `beep-effect/beep-effect` |
-| `HostsAiMetrics` | `packages/tooling/infra/infra-hosts/alchemy.run.ts` | none (operator workstation only, D21) | none | Arize Phoenix on dankserver behind Tailscale Serve |
-| `HostsOpenClaw` | `packages/tooling/infra/infra-hosts/openclaw.alchemy.run.ts` | none (operator workstation only, D21) | none | the OpenClaw generation on the operator workstation |
+| `HostsAiMetrics` | `packages/tooling/infra/infra-hosts/alchemy.run.ts` | none (operator workstation only) | none | Arize Phoenix on dankserver behind Tailscale Serve |
+| `HostsOpenClaw` | `packages/tooling/infra/infra-hosts/openclaw.alchemy.run.ts` | none (operator workstation only) | none | the OpenClaw generation on the operator workstation |
 | `OipWeb` | `apps/oip-web/alchemy.run.ts` | `deploy-oip-web-infra.yml` (armed by repo variable `OIP_WEB_INFRA_DEPLOY=enabled`) | `oip-web-infra-prod` | oip.law Vercel project settings, variables and domains, their Cloudflare DNS records, the assets buckets (stages `staging` then `prod`) |
 
 ## Cost controls
 
-`CostControls` (`@beep/infra-cost-controls`) replaces the Pulumi
-`AccountCostControls` component of `beep-ci-runners/production`. Design and
-resource table: the package README. Decisions:
-`goals/infra-alchemy-rebuild/decisions/*-cost-controls-*.md`.
+`CostControls` (`@beep/infra-cost-controls`) owns the account budget, the cost
+alerts and the cost settings. Design and resource table: the package README.
 
 Deploy identity. The stack manages AWS resources, so it does not use the
 state role. Its workflow assumes `beep-alchemy-cost-controls-deploy` (variable
@@ -148,8 +146,10 @@ writes only the budget `beep-account-monthly-cost`, the adopted services
 monitor and anomaly subscriptions, and reads and writes state objects only
 under `CostControls/` in the state bucket. Budgets and Cost Explorer are
 global services on the `us-east-1` endpoint; Cost Optimization Hub exists only
-in `us-east-1`; the stack pins that region. Exact `aws iam` commands and their
-reversal: decision "Cost controls deploys through a stack-scoped OIDC role".
+in `us-east-1`; the stack pins that region. The role is a bootstrap singleton:
+no stack declares it, and its live policy is the record (`aws iam
+get-role-policy --role-name beep-alchemy-cost-controls-deploy --policy-name
+cost-controls-deploy`).
 
 Personal stage (plan only needs no recipients; the stage is always silent):
 
@@ -178,97 +178,14 @@ the CI goals driver through the orchestrator. The stack declares no budget
 action, SCP, quota change or anomaly response (no enforcement without a new
 ruling from the CI window owner).
 
-Phases. `prod` ran `silent` beside the Pulumi budget and subscription (the
-new budget without notifications, no new anomaly subscription) and is now
-`live`: the budget carries its four notifications and `AnomalyAlerts` mails
-the daily anomaly digest. The environment secret
-`COST_CONTROLS_NOTIFICATION_EMAILS` (comma-separated) is set at bootstrap,
-piped from the encrypted Pulumi config key `accountCostControls:notificationEmailAddresses`
-without printing it (deploy-role decision). Pulumi commands take the
-passphrase only as
-`PULUMI_CONFIG_PASSPHRASE=op://BEEP_SECRETS/BEEP_SECRETS/PULUMI_ENCRYPTION_PASSPHRASE op run -- pulumi ...`.
+Notifications. `prod` runs `live`: the budget carries its four notifications and
+`AnomalyAlerts` mails the daily anomaly digest. The environment secret
+`COST_CONTROLS_NOTIFICATION_EMAILS` (comma-separated) holds the recipients; set
+it by pipe and never print it. To stop the mails, open one PR that sets
+`notifications` back to `silent`. Its plan deletes the stack's own
+`AnomalyAlerts` subscription, the only delete the gate allows (by logical id,
+`delete` only); the nine adopted settings still may not change.
 The `prod` plan runs only in the workflow, never from a workstation.
-
-Cutover from Pulumi (decision "Cost controls cutover from Pulumi"), `live`
-first and the Pulumi destroy second (packet gate ruling, 2026-11-14), so the
-account, already over its budget, is never without alerts. Steps 1 to 3 ran
-on 2026-11-14 (decision "Cost controls Pulumi cutover executed"): `live`
-deploy run 43560670140, the old budget and subscription destroyed, eleven
-state entries removed, `beep-ci-runners/production` down from 367 to 354
-resources with nothing else changed. From 2026-11-14T05:22:55Z until the
-component-removal PR merges, no `pulumi preview` or `pulumi up` runs on that
-stack: the program still declares the component and would plan it again.
-
-1. Merge the `live` PR. Its deploy adds the budget notifications and creates
-   `AnomalyAlerts`; the gate accepts a budget update and an `AnomalyAlerts`
-   create while the nine singletons stay no-op.
-2. Verify: the gate step printed the nine singletons as `noop`, the budget
-   lists four notifications, and `beep-account-anomaly-alerts` exists beside
-   the old `beep-account-daily-anomalies`. Until step 3, recipients get one
-   duplicate burst: the new budget's threshold mails on creation and at most
-   one duplicate daily anomaly digest.
-3. The packet gate session exports `beep-ci-runners/production` to
-   `~/.local/state/beep/infra-archives/pulumi-exports/`, unprotects the
-   component's twelve state entries, `pulumi destroy --target`s only the old
-   budget and subscription (preview first: exactly two deletes), then
-   `pulumi state delete`s the monitor, the six tags, the two enrollments,
-   the component provider and the component. Never `pulumi destroy` a tag,
-   an enrollment or the monitor: Pulumi would deactivate the tag, opt the
-   account out, or delete the services monitor Alchemy now owns. No step
-   runs the program and none needs `pulumi up`.
-4. The PR deleting the component from the program merges after `live` has
-   been green for 24 hours, and before the next `pulumi preview` of that
-   stack. It keeps `accountCostControls:notificationEmailAddresses` and
-   `decodeNotificationRecipients` (then `infra/src/NotificationRecipients.ts`, removed in P6),
-   which the AWS turbo cache's throttle alarm reads. After it merges, the
-   first `pulumi preview --expect-no-changes` must be clean. The cutover's
-   export archives stay until the packet closes: the rollback imports the
-   BEFORE export and compares against the AFTER export.
-
-Rollback (decision "Cost controls cutover from Pulumi"). This is the record: the
-stack `beep-ci-runners/production` was destroyed at the CI runners cutover's
-step 6, and the program left the repository with `infra/` in P6, so a Pulumi
-step below needs a checkout of a commit before P6, such as `dd10bba55d3`.
-
-
-- Before step 3, leave `live`: one PR back to `silent`. Its plan deletes the
-  stack's own `AnomalyAlerts` subscription, the only delete the gate allows
-  (by logical id, `delete` only); the nine adopted settings still may not
-  change. The Pulumi pair is still live, so nothing else is needed.
-- After step 3, before the component-removal PR merges, restore the Pulumi
-  budget and subscription. Name the stack in full on every command
-  (`--stack organization/beep-ci-runners/production`). First take `prod` back
-  to `silent` (first case), so only one set mails and the Alchemy stage is
-  disarmed before Pulumi state changes. Then check whether the stack moved
-  after the AFTER export: `pulumi stack export` it to a new archive (record
-  its size and sha256) and compare that with
-  `~/.local/state/beep/infra-archives/pulumi-exports/beep-ci-runners-production-2026-11-14T0524Z-after.json`
-  on the deployment version and checkpoint (`.version`,
-  `.deployment.manifest`) and the resource URN set. Bytes are not comparable:
-  the CLI re-encrypts secrets on every state rewrite.
-  - Unchanged since AFTER: `pulumi stack import` the BEFORE export
-    `~/.local/state/beep/infra-archives/pulumi-exports/beep-ci-runners-production-2026-11-14T0520Z-before.json`
-    (367 resources, sha256
-    `2c5933f882423d165f2a7469d85131305369bedf3d4ec8ef44dccc567291d00c`).
-  - Moved since AFTER: never import BEFORE wholesale, because it would roll
-    back every later fleet and cache change. `pulumi import` cannot restore
-    the pair either, because both were destroyed in AWS. Splice the 13
-    `AccountCostControls` URNs from BEFORE into the current export instead
-    (the `jq` filter is in the decision): every current resource stays as it
-    is, and the 13 are appended in BEFORE's order, so parents precede
-    children. Check for the current count plus 13. Then run the reference
-    check (its `jq` filter is beside the splice filter in the decision):
-    every resource's `parent`, `dependencies`, `propertyDependencies` and the
-    URN part of `provider` must name a resource earlier in the spliced list.
-    It prints only the violation count; on any violation, stop and do not
-    import. Import the spliced file only at 0.
-  - Either way: `pulumi refresh --target` the old budget and subscription
-    URNs, which drops the destroyed pair from state; then `pulumi preview`
-    and `pulumi up --target` them with `--target-dependents` (the preview
-    must show exactly two creates), and check both exist in AWS.
-- After the component-removal PR merged, `pulumi up` no longer sees the old
-  declarations: revert that PR first, then run the rollback above from its
-  stack-moved check.
 
 ## InfraGithub
 
@@ -393,9 +310,9 @@ Without `--diff-only` the deploy refuses every difference except the two removal
 
 ### One-time setup before arming
 
-The deploy workflow stays disarmed until the packet gate says otherwise. Arming needs
+The deploy workflow stays disarmed until the orchestrator says otherwise. Arming needs
 the App below and the reviewer-switch CLI change merged. Record the live settings
-changes in the goal plan and coordinate ruleset changes with the orchestrator.
+changes in the package's `decisions/` and coordinate ruleset changes with the orchestrator.
 Keep the production release gate in force.
 
 1. Mint the App from its checked-in manifest. The web registration uses `kriegcloud`:
@@ -441,23 +358,27 @@ Keep the production release gate in force.
      | gh secret set INFRA_GITHUB_APP_PRIVATE_KEY --env infra-github-prod
    ```
 
-   The key is the one credential that enters CI for this stack (decision
-   `2026-11-14-packet-gate-ruling-the-infra-github-app-key-is-the-one-credential-that-enters-ci`).
+   The key is the one credential that enters CI for this stack.
    It is an environment secret, never a repository secret, and only the token-mint step reads it.
 5. Create the stack-scoped deploy role `beep-alchemy-infra-github-deploy` under the aws-vault
-   profile, and point the environment at it. Its trust names only
-   `repo:beep-effect/beep-effect:environment:infra-github-prod`. Its policy reads the state
-   bucket's configuration and reads and writes state objects only under `InfraGithub/`; it
-   has nothing else in AWS. The exact commands and policy JSON are in decision
-   `2026-11-14-infra-github-deploy-role`. The shared `beep-alchemy-state-rw` gains no trust
-   subject. Then:
+   profile (one-hour sessions, inline policy `infra-github-deploy`), and point the environment
+   at it. Its trust names the GitHub OIDC provider, audience `sts.amazonaws.com` and only the
+   subject `repo:beep-effect/beep-effect:environment:infra-github-prod`. Its policy has:
+   - on the state bucket: `s3:ListBucket`, `s3:GetBucketLocation`, `s3:GetBucketVersioning`,
+     `s3:GetBucketOwnershipControls`, `s3:GetBucketPublicAccessBlock` and
+     `s3:GetEncryptionConfiguration`;
+   - on `InfraGithub/*` in that bucket: `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject`;
+   - the two state-store policies named under "Bootstrap" above.
+
+   It has nothing else in AWS, so a drifted bucket setting fails the deploy instead of being
+   changed by it. The shared `beep-alchemy-state-rw` gains no trust subject. Then:
 
    ```sh
    gh variable set ALCHEMY_STATE_ROLE_ARN --env infra-github-prod \
      --body arn:aws:iam::832907639880:role/beep-alchemy-infra-github-deploy
    ```
 6. Show the orchestrator an empty `ruleset-guard.ts --diff-only` (section above). Then, only
-   on the gate's word: `gh variable set INFRA_GITHUB_DEPLOY_ARMED --body true`.
+   when the orchestrator says so: `gh variable set INFRA_GITHUB_DEPLOY_ARMED --body true`.
 
 ### Rotating the App key
 
@@ -521,7 +442,8 @@ and repeat the `after` capture and compare until the diff is empty again.
 
 ## Host stacks (`@beep/infra-hosts`, workstation only)
 
-Two stacks, no deploy workflow (D21, SPEC Exception Ledger):
+Two stacks, no deploy workflow, because only the operator workstation reaches
+both targets:
 
 | Stack | Entry | Target | Config file variable |
 | --- | --- | --- | --- |
@@ -536,8 +458,7 @@ loopback port `phoenix.rehearsalPort`, 16006 by default; OpenClaw: renders the
 generation and runs nothing). One AI metrics rehearsal at a time per port:
 Preflight refuses a port another container or process holds and names it; set
 `phoenix.rehearsalPort` in the config file to run two.
-Design and resource graphs: the package README and the 2026-11-13 decision
-files in `goals/infra-alchemy-rebuild/decisions/`.
+Design and resource graphs: the package README.
 
 ### Configuration files
 
@@ -674,11 +595,8 @@ snapshot); `alchemy destroy` leaves the workstation untouched by design.
 
 `apps/oip-web/alchemy.run.ts` owns the configuration around the oip.law site; Vercel
 deployments themselves stay with `.github/workflows/vercel-deploy.yml` (see
-[Vercel deploys](vercel-deploys.md)). It replaced the Pulumi project `opip-web`
-(stacks `production` and `staging`, backend `s3://oip-law-pulumi-state`; both stacks removed
-2026-11-14, see "Cutover from Pulumi" below). Design and
-rulings: the app README's "Infrastructure" section and the 2026-11-14 P4 decision files in
-`goals/infra-alchemy-rebuild/decisions/`.
+[Vercel deploys](vercel-deploys.md)). Design and rulings: the app README's "Infrastructure"
+section.
 
 | Stage | Vercel project | Domains (adopted) | DNS records (adopted) | Assets bucket (new) |
 | --- | --- | --- | --- | --- |
@@ -691,7 +609,7 @@ state-held instance id. The configuration schema refuses a personal stage that n
 live project, a live or retiring bucket, any domain or the HubSpot secret.
 
 On `prod` and `staging` every adopted object (the project, its three variables, the domains
-and the DNS records) is adopted per object (`adopt(true)`, D20) and, with the bucket, carries
+and the DNS records) is adopted per object (`adopt(true)`) and, with the bucket, carries
 `RemovalPolicy.protect()`: a plan, deploy or `alchemy destroy` that would replace or delete
 one fails before anything is applied. Never try to work around it with `destroy`: after
 adoption a destroy would delete the live objects.
@@ -749,8 +667,10 @@ The `oip-web-infra-prod` environment (branch policy `main`) carries:
 | `CLOUDFLARE_ACCOUNT_ID` | secret | `op://BEEP_SECRETS/BEEP_SECRETS/CLOUD_CLOUDFLARE_ACCOUNT_ID` |
 | `CRM_HUBSPOT_SERVICE_KEY` | secret | `op://BEEP_SECRETS/OIP_SECRETS/CRM_HUBSPOT_SERVICE_KEY` (one token serves both stages) |
 
-The exact bootstrap commands and their reversal are in the decision file
-"OipWeb bootstrap: deploy role, environment, secrets and the Cloudflare grant".
+The deploy role is a bootstrap singleton. To rebuild the environment, create it with a
+custom branch policy that admits only `main`, set the variable, then pipe each secret from
+its reference (`op read <reference> | gh secret set <name> --env oip-web-infra-prod`).
+Never use the account IaC token for Cloudflare.
 
 ### Personal stage
 
@@ -771,8 +691,8 @@ run without `CI=true`.
 ### Live write rehearsal
 
 Run this before arming after any change to a write path of `@beep/alchemy-vercel`. The fake Vercel API
-only encodes rules someone has observed; the first arm failed on one it did not know (decision
-`2026-11-14-first-armed-oipweb-deploy-failed-on-a-sensitive-variable-edit`).
+only encodes rules someone has observed; the first arm failed on one it did not know, an edit of a
+sensitive variable.
 
 - **Stack:** `apps/oip-web/test/live/rehearsal.alchemy.run.ts`, the `OipWebRehearsal` stack.
 - **Objects:** a scratch project `oip-web-rehearsal-<stage>` with three variables shaped like the stack's
@@ -798,7 +718,7 @@ never a real secret. Run each step with `bunx alchemy <plan|deploy|destroy> test
 
 Then deploy and destroy the real `OipWeb` personal stage, which covers its project, variables and bucket.
 
-Known limits, recorded when the cutover lane retired (2026-11-14):
+Known limits:
 
 - **Never exercised against a live stage.**
   - A variable key rename (create first): rehearsed on a scratch project only.
@@ -813,68 +733,28 @@ Known limits, recorded when the cutover lane retired (2026-11-14):
   - A redirect to a domain that is not on the project.
   - The exact error codes of the refusals it does encode.
 
-### Cutover from Pulumi (done 2026-11-14)
-
-The packet gate session ran the cutover on 2026-11-14, staging first, with no downtime and no
-change to any project, domain or DNS record. Decision:
-`goals/infra-alchemy-rebuild/decisions/2026-11-14-oipweb-pulumi-cutover-done-both-stacks-removed.md`.
-
-1. **Archive.** Both Pulumi stacks were exported to
-   `~/.local/state/beep/infra-archives/pulumi-exports/opip-web-<stack>-2026-11-14.json`:
-   staging has 18 resources, production 22. The step snapshots, comparisons, destroy previews and
-   logs, and the cutover script (`oip-web-pulumi-cutover.sh`) and its steps file sit beside them.
-   They are kept until P6.
-2. **Arm and deploy.** The first dispatch (run 43585534113) stopped on staging at a sensitive
-   variable edit and was disarmed. After the fix (#3339), run 43591525409 deployed both stages:
-   - staging `Plan: 1 to create`. A failed create leaves a `creating` checkpoint, which plans as
-     `create` and is adopted at apply time.
-   - prod `Plan: 8 to create, 5 to adopted`.
-
-   `OIP_WEB_INFRA_DEPLOY` stays `enabled`: every matching push to `main` deploys.
-3. **Detach and remove.** Per stack:
-   - `pulumi state delete` of the adopted URNs: the DNS records, domains, variables and project.
-   - `pulumi state unprotect` and a targeted `pulumi destroy` of the empty old bucket
-     (`staging-assets.oip.law`, `assets.oip.law`) and its four dependents.
-   - `pulumi state delete` of the component, then `pulumi stack rm --force --preserve-config`.
-
-   Each step was checked against a fresh `pulumi stack export`. Afterwards `pulumi stack ls -a` on
-   `s3://oip-law-pulumi-state` lists only `organization/beep-ci-runners/production` (354 resources,
-   untouched). The Pulumi program (infra/oip-web (removed in #3341) and infra/src/OipWeb.ts (removed in #3341)) was deleted after the
-   cutover, together with the Storybook program and infra/src/Vercel.ts (removed in #3341).
-
-**Rollback** (re-creates Pulumi state; the live objects never left Alchemy):
-
-1. Disarm with `gh variable delete OIP_WEB_INFRA_DEPLOY -R beep-effect/beep-effect`.
-2. Check out a commit that still has infra/oip-web (removed in #3341), such as `6e393d55c29`.
-3. Run the archived script's `rollback <stack> --preview`, then `--apply --confirmed`. It runs
-   `pulumi stack init`, then `pulumi stack import` of the archive, then
-   `pulumi refresh --target <bucket urn> --target-dependents`, which drops the destroyed bucket
-   from state. `pulumi up` then recreates the empty bucket under its old name if that name is free.
-4. Leave Alchemy's `OipWeb/<stage>` rows in place unless Pulumi takes the objects over for good.
-   Then remove them state-only: `bunx alchemy state delete OipWeb/<stage> -r` from `apps/oip-web`.
+### Handing an object back
 
 To hand one object back without deleting it, `alchemy state delete` its row. Never
-`alchemy destroy` a live stage. Rewording the DNS comment to name Alchemy is its own deploy and
-needs DNS · Edit.
+`alchemy destroy` a live stage. The DNS records still carry the comment
+`Managed by Pulumi for oip.law Vercel routing.`; rewording it to name Alchemy is its own
+deploy and needs DNS · Edit.
 
 ## CI runners
 
-`CiRunners` (`@beep/infra-ci-runners`) replaces the Pulumi runner fleet of
-`beep-ci-runners/production`: the network, the heavy and shard-overflow pools
-through `RunnerFleet`, the runner IAM policies and the reaper. Design and
-resource table: the package README. Decisions:
-`goals/infra-alchemy-rebuild/decisions/*-ci-runners-*.md`. Not deployed: the
-workflow `deploy-ci-runners.yml` ships disarmed, its job running only while the
-repository variable `CI_RUNNERS_DEPLOY_ARMED` is `true` (unset, a merge, push or
-dispatch deploys nothing). The packet gate arms it for cutover step 1, after the
-deploy role and the `ci-runners-prod` environment exist and the orchestrator
-confirms the heavy burst cap is 6.
+`CiRunners` (`@beep/infra-ci-runners`) is the self-hosted runner fleet: the
+network, the heavy and shard-overflow pools through `RunnerFleet`, the runner
+IAM policies and the reaper. Design and resource table: the package README. The
+job of `deploy-ci-runners.yml` runs only while the repository variable
+`CI_RUNNERS_DEPLOY_ARMED` is `true`; otherwise a merge, push or dispatch deploys
+nothing. A push run also needs `CI_RUNNERS_ROUTINE_ARMED=true`. The orchestrator
+arms both.
 
 Personal stage. A plan needs AWS credentials for the configured account and
 region (the state store and the account guard read them), but no GitHub App
 credentials. A deploy builds a fleet that cannot launch or register a runner.
-Rehearsals that launch runners are deferred while the overlap budget holds the
-whole Spot quota (personal-stage fence decision):
+Every pool cap of a personal stage is 0, and it registers repository runners
+only, so it can never join the organization runner groups:
 
 ```sh
 eval "$(aws configure export-credentials --profile elpresidank-vault --format env)"
@@ -887,13 +767,13 @@ The stage name must be canonical (`[a-z0-9-]`, equal to its slug; `dev_$USER`
 is refused) and its fleet name must not prefix `beep-fleet-prod` or start
 with it (`requireDistinctStage`).
 
-Bootstrap (cutover step 1a): the first deploy is a `workflow_dispatch` with
-`mode: bootstrap`, which excludes `DefaultSecurityGroup` from both the plan
+Bootstrap a new fleet in two steps. The first deploy is a `workflow_dispatch`
+with `mode: bootstrap`, which excludes `DefaultSecurityGroup` from both the plan
 and the deploy and accepts creates only, because the deploy role's
 default-group grant is scoped to the new VPC and that VPC does not exist yet.
-After the gate scopes the role to the new VPC (policy v2 from
+After the role is scoped to the new VPC (policy v2 from
 `src/DeployRolePolicy.ts`), a dispatch with `mode: default-security-group`
-accepts exactly the one `DefaultSecurityGroup` create (step 1b). Pushes run as
+accepts exactly the one `DefaultSecurityGroup` create. Pushes run as
 `routine`.
 
 Read a saved personal plan log with `bun plan-check.ts log <plan log>`.
@@ -960,8 +840,8 @@ Resuming a stopped bootstrap. A deploy that stops part-way leaves a state row
 as `resumed create`, with the bindings the stopped run saved as `noop` or
 `update`. One row kind shows `resumed create (replace of an empty
 generation)`: an event-source mapping checkpointed before its queue existed,
-which Alchemy plans as a replace although no mapping was ever made. Step 1a
-takes these; every other expectation refuses the replace
+which Alchemy plans as a replace although no mapping was ever made. The
+`bootstrap` mode takes these; every other mode refuses the replace
 (`ResumeKind` in `src/CheckedDeploy.ts`). Before relaying such a plan, check
 that no mapping targets a `beep-fleet-prod-*` function and that CloudTrail
 shows no `CreateEventSourceMapping` since the stopped run. Never delete a
@@ -978,34 +858,27 @@ instead; a run with neither flag, or with both, fails
 (`DeployPolicyVersionUnstated`) rather than silently writing v1. Apply a
 version with `aws iam create-policy-version --set-as-default` on each, delete
 the oldest non-default version first when a policy already has five, then run
-the principal simulations on the live role. Which call needs which statement,
-and what is deliberately not granted:
-`goals/infra-alchemy-rebuild/research/p5-ci-runners-deploy-role-coverage.md`.
+the principal simulations on the live role. `src/DeployRolePolicy.ts` names each
+statement after what it covers. A call the policy lacks fails the deploy closed;
+add the grant there, held to the fleet's own names or tags. Never grant
+`iam:DeleteRolePermissionsBoundary` (the role could free a fleet role from its
+boundary), `iam:UpdateAssumeRolePolicy`, or a KMS action that changes key state
+or key policy.
 
 User data. The post-install travels gzip-compressed and base64-encoded and is
 sourced by the user data shell (`packPostInstall`); inline it would push the
 rendered user data past EC2's 16 KiB limit. `test/RunnerBootstrap.test.ts`
-keeps the rendered size under the limit, and cutover step 3 proves each pool
-boots and completes a real job.
+keeps the rendered size under the limit. After a change here, check that a fresh
+runner of each pool boots and completes a real job.
 
-Workflow move (cutover step 4, option A; decision "CI runners workflows end
-on the beep-fleet labels"). Every workflow job that ran on the Pulumi fleet
-requests the fleet's labels: `heavy.yml`'s nine jobs, `cache-warm.yml` and the
-`fleet-lane-probe.yml` default request `beep-fleet-heavy`, and
-`shard-overflow.yml` requests `beep-fleet-overflow`. `fleet-shadow-check.yml`
-probed the overlap and was deleted with the Pulumi program in P6 (decision
-"fleet-shadow-check is repointed for the overlap and deleted at the Pulumi
-cleanup").
-The runner groups keep their names, so a label and its group differ: the
-CLI's `SHARD_OVERFLOW_RUNNER_LABEL` is `beep-fleet-overflow` and
-`SHARD_OVERFLOW_RUNNER_GROUP` is `beep-shard-overflow`, and
+Labels. `heavy.yml`, `cache-warm.yml` and the `fleet-lane-probe.yml` default
+request `beep-fleet-heavy`, and `shard-overflow.yml` requests
+`beep-fleet-overflow`. The runner groups have other names, so a label and its
+group differ: the CLI's `SHARD_OVERFLOW_RUNNER_LABEL` is `beep-fleet-overflow`
+and `SHARD_OVERFLOW_RUNNER_GROUP` is `beep-shard-overflow`, and
 `beep ci shard-overflow-preflight --webhook-url <url>` finds the group by its
 name and expects the stack output `webhookUrl` (the Lambda function URL
-`deploy-ci-runners.yml` prints as `webhookUrl=<url>`). The stack stays in
-`overlap` until the phase PR, so jobs queue on the overlap caps (heavy 1,
-overflow 2) in between; the phase moves to `primary` only after the drain
-checks of step 4. Rollback is the step 4 rollback list, ending with a revert
-of the workflow PR.
+`deploy-ci-runners.yml` prints as `webhookUrl=<url>`).
 
 Outside IaC, owned by the operator: the org runner groups `beep-ec2-heavy` and
 `beep-shard-overflow` (selected workflows only; the jobs in them request
@@ -1013,8 +886,7 @@ Outside IaC, owned by the operator: the org runner groups `beep-ec2-heavy` and
 exactly this repository's `shard-overflow.yml` and the seven `fleet-*.yml`
 workflows of `beep-effect/inventory-import`, all at `refs/heads/main`, and
 exactly those two repositories, which the preflight checks) and the GitHub App and webhook
-that deliver `workflow_job` events to the fleet's function URL. Cutover order,
-checks and rollback: decision "CI runners cutover from the Pulumi fleet".
+that deliver `workflow_job` events to the fleet's function URL.
 
 Shared overflow accounting. Test Plan predicts hosted wait from this repository
 alone. For each Check request, `shard-overflow-usage.yml` runs the default
@@ -1069,9 +941,7 @@ Runner image. `productionConfig.image.amiId` in `src/Config.ts` pins the AMI.
 `bun run beep runners bake` writes a fresh image's id there and its receipt to
 `runner-image.json` beside it; the merge of that pin deploys it through the
 workflow above, and `check.yml`'s Repo Sanity job warns when the receipt does not match the pin
-or the current lockfile and Bun (`bake --check --manifest`). The Pulumi fleet
-(`beep-ci-runners/production`) was destroyed at cutover step 6, and its program
-left the repository with `infra/` in P6.
+or the current lockfile and Bun (`bake --check --manifest`).
 
 ## Acceptance evidence
 
@@ -1086,17 +956,17 @@ Personal stages (`live_$USER`, `dev_$USER`) use the same store. Export AWS
 credentials for the bucket into the environment (the `export-credentials`
 recipe above), pass the provider credentials through `op run` with `op://`
 references, and always pass `--stage`. `prod` refuses to
-run without `CI=true`, except `@beep/infra-hosts` (D21).
+run without `CI=true`, except `@beep/infra-hosts`, which refuses to run with it.
 
 ## Pins and patches
 
 `alchemy`, `@alchemy.run/*` and `@distilled.cloud/*` are root catalog entries
 pinned to exact versions; a bump is its own PR with `alchemy plan` no-op on
-every stack (D13). An upstream fix merged but unreleased rides as a bun
+every stack. An upstream fix merged but unreleased rides as a bun
 `patchedDependencies` patch on the pinned version and is dropped in the bump
-that ships it. Current: `patches/alchemy@2.0.0-beta.85.patch` carries the
-`Artifacts.cached` fix (waiters settle on failure; verify at bump time with
-`grep -n onExit node_modules/alchemy/lib/Artifacts.js`).
+that ships it. Current, in `patches/`: the `@alchemy.run/aws` patch keeps the
+permissions boundary on a role until `DeleteRole` and adds a boundary property
+for Lambda function roles.
 
 ## Adding an infra package
 
@@ -1109,8 +979,7 @@ Then add `alchemy.run.ts` at the package root declaring the shared store, the
 concurrency group. Every repo law applies: schema-first, `effect/<Module>`
 leaves, tests on the `@alchemy.run/test` harness, `package-verify` before
 handoff. Use the shipped primitive first; a repo-owned resource exists only
-where `goals/infra-alchemy-rebuild/research/use-this-never-roll-that.md`
-records a verified gap.
+where Alchemy has a verified gap, recorded in the package's `decisions/`.
 
 ## Turbo cache
 
@@ -1126,8 +995,7 @@ protocol and the cache-input review: the package README.
 package tests, plan, deploy, then a smoke check that the Worker answers an
 anonymous status request with 401 and an unknown path with 404. The
 workflow also takes a bare `workflow_dispatch`; never dispatch it in a loop
-during a busy hour, because each run takes a hosted runner slot (the condition
-the ci-lane-economics window-5 owner cleared it on). The
+during a busy hour, because each run takes a hosted runner slot. The
 environment holds `ALCHEMY_STATE_ROLE_ARN`, `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID` and, optionally, `TURBO_CACHE_ALERT_EMAIL` (comma
 separated; unset means no error alert).
@@ -1177,11 +1045,8 @@ Pipe a trusted workstation's cache token from the mint into a 1Password
 item template and store it through the PATH `op` shim. Retain the reference to
 the corresponding item field.
 
-P6 deleted the AWS cache's credentials (variables `TURBO_API` and `TURBO_TEAM`,
-secrets `TURBO_READ_TOKEN`, `TURBO_TEAM` and `turbo-cache-write/TURBO_TOKEN`)
-once cutover step 6(d) had destroyed that cache. `@beep/infra-github` lists the
-Worker's secrets as unmanaged (the values come from this stack's state, not
-from 1Password).
+`@beep/infra-github` lists the Worker's secrets as unmanaged (the values come
+from this stack's state, not from 1Password).
 
 ### Rotate or revoke a token
 
@@ -1222,18 +1087,11 @@ pushes write; same-repository pull requests and `schedule` or
 token only); forks and every other event stay local. The one caller that runs
 only on schedule or dispatch, `property-laws-nightly.yml`, passes
 `turbo-remote-cache`, `turbo-api`, `turbo-team` and `turbo-read-token` and
-never a write token. It ran local-only from stage 2 until the follow-on chain landed: the `job-env`
-read grant, the `beep-ci` pin bump that ships it (`beep-ci-69e898ef9350`), then
-the restore of these inputs. The scheduled `cache-warm.yml` pass writes the Worker cache too
+never a write token. The scheduled `cache-warm.yml` pass writes the Worker cache too
 (`TURBO_CACHE_WRITE_TOKEN`), so the 30-day bucket expiry never leaves CI cold;
 its R2 adapter now starts only for the explicit `r2_probe` qualification
 dispatch.
 
-The AWS Lambda cache is gone: cutover step 6(d) destroyed it on 2026-11-26, and
-P6 deleted its names (`vars.TURBO_API`, `vars.TURBO_TEAM`,
-`secrets.TURBO_READ_TOKEN`, `secrets.TURBO_TEAM` and the `turbo-cache-write`
-environment's `TURBO_TOKEN`). A checkout whose `.env` still
-points `TURBO_API` at the AWS host only loses its remote reads. The R2 pilot
-(`vars.TURBO_R2_*`, `secrets.TURBO_R2_*`) stays enrolled for
-`@beep/infra-turbo-cache`'s `r2-pilot`. Rollback of stage 2 no longer has an
-old cache to fall back to: restore the Worker callers instead.
+A checkout whose `.env` still points `TURBO_API` at an AWS host only loses its
+remote reads. The R2 pilot (`vars.TURBO_R2_*`, `secrets.TURBO_R2_*`) stays
+enrolled for `@beep/infra-turbo-cache`'s `r2-pilot`.

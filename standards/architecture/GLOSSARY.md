@@ -235,9 +235,8 @@ Membership.command-client.ts
 ## Concept Scheme
 
 A SKOS concept scheme: a named set of concepts with broader and narrower links
-and labels, owned by `@beep/ontology` or loaded from a pinned edition. In
-repo-owned schemes `skos:broader` is acyclic; an imported scheme's cycle is
-recorded, since SKOS permits it.
+and labels. The assembly fold of `@beep/ontology` warns about a SKOS concept
+that belongs to no scheme.
 
 ## Config Contract
 
@@ -577,8 +576,8 @@ namespace the repo speaks, external ones included (`prov:`, `oa:`, `nif:`,
 closed-world. An instance that is not content-addressed is minted under a
 declared namespace (`Registry.mint("practice-kg:client", id)`), not under a
 code path. An external namespace's pin (source, license, version, digest)
-is a `NamespacePin` keyed by prefix in `@beep/rdf`, because `@beep/identity`
-imports `effect` only.
+is a row of `NamespacePins.data.ts` keyed by prefix in `@beep/rdf`, because
+`@beep/identity` imports `effect` only.
 
 ## Occurrence
 
@@ -640,9 +639,7 @@ span without depending on another slice. Consuming slices wrap it (e.g.
 epistemics `EvidencePosition` = a `TextAnchor` + an extractor-confidence
 signal). Beside it,
 `@beep/text` holds the [`Selector`](#selector) union and
-[`OccurrenceId`](#occurrence), the one text-occurrence identity, which P2 of
-`goals/text-knowledge-stack-rebuild` added when it retired the former
-provenance package.
+[`OccurrenceId`](#occurrence), the one text-occurrence identity.
 
 ## Published Stream
 
@@ -1061,7 +1058,7 @@ they are product/application concepts. Runtime workflow handlers belong in
 
 ## Verdict family (epistemic vocabulary law)
 
-Ratified 2026-08-17 at the `epistemic-belief-view-revision` graduation. The
+Ratified 2026-08-17. The
 canonical stems for evaluation outcomes, and the ownership law binding them:
 
 | Concern | Canonical stem | Owner |

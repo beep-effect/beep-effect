@@ -378,22 +378,6 @@
       "reason": "Compile-time authoring grammar: datatype is the RegistryCurie | AbsoluteIri closed literal union, which a runtime schema cannot express without widening to string and losing the typo-is-a-compile-error property (D3). The runtime validation lives in the internal TypedLiteralValue schema inside TripleValue."
     },
     {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "CpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<CpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "IpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<IpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
       "file": "packages/foundation/modeling/schema/src/SemanticVersion.ts",
       "symbol": "SemanticVersionSchema",
       "kind": "exported-interface",
@@ -454,66 +438,6 @@
       "status": "exception",
       "owner": "@beep/ui",
       "reason": "Mixed React render configuration: id is data, while each Step carries ReactNode content and Popover component-prop values consumed directly by TourProvider."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "extractPatentFigures",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1314,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure in-memory parser over optional API image maps and Markdown content; it normalizes directly into the schema-backed PatentFigure model and neither decodes nor persists the transient option bag."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "extractPatentNumber",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1477,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure in-memory text parser whose required content and optional title are already strings; the transient option bag is call-site ergonomics and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getKindCodeExplanation",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 910,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure lookup over optional in-memory office and kind-code strings; it returns Effect Option and the transient option bag is never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getPatentDisplay",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1070,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure projection from optional API metadata and content into the schema-backed PatentDisplay model; the transient option bag is assembled in-process and never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getStatusFromKindCode",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 827,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure lookup over optional in-memory country text and an Effect Option kind code; it returns the schema-backed PatentStatus literal and the transient option bag is never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "parsePatentSections",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1405,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure parser over in-memory content plus schema-backed PatentSectionKind values; it returns the schema-backed PatentSections model and the transient option bag is never decoded or persisted."
     },
     {
       "file": "packages/law-practice/server/test/CandorRecord.test.ts",

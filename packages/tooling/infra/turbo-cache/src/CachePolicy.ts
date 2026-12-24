@@ -1,7 +1,7 @@
 /**
  * Who may read and who may write the Turborepo remote cache.
  * The policy carries the signed-policy semantics of the AWS cache and the R2
- * pilot (goals/infra-alchemy-rebuild, D7) as data: every team owns its own
+ * pilot as data: every team owns its own
  * artifacts, and every principal of a team holds its own token of one access
  * class. Protected `main` CI and named trusted workstations hold `write`
  * tokens; same-repository pull-request jobs hold a `read` token; forks receive

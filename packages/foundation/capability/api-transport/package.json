@@ -1,7 +1,7 @@
 {
   "name": "@beep/api-transport",
   "version": "0.0.0",
-  "description": "Shared hand-authored HTTP transport transformer (auth, rate-limit, retry) for gov/legal data drivers.",
+  "description": "Reason-free egress denial error shared by governed HTTP boundaries and their callers.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -20,7 +20,6 @@
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
     "docgen": "bun run beep:docgen",
-    "doctest": "bun run beep:doctest",
     "lint": "bun run beep:lint",
     "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
     "lint:fix": "bun run beep:lint:fix",
@@ -66,13 +65,10 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/schema": "workspace:^",
-    "@beep/utils": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

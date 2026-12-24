@@ -217,7 +217,7 @@ export type FailureKind = typeof FailureKind.Type;
  *
  * **Details**
  *
- * The model renders the label slot; the history goal computes the values.
+ * The model renders the label slot; the history service computes the values.
  * Upstream `new-failure` corresponds to `introduced-on-lane`.
  *
  * **Example** (Read the labels in dominance order)

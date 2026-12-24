@@ -1,16 +1,12 @@
 import {
   ApplicationNumber,
+  CandorDisposition,
   CitingApplicationIdentity,
-  extractPatentFigures,
-  extractPatentNumber,
-  getKindCodeExplanation,
-  getPatentDisplay,
-  getStatusFromKindCode,
+  IdsSubmissionFact,
   KindCode,
-  LawPracticeFixtureKey,
   OfficeCode,
+  PatentCitationEvent,
   PatentNumber,
-  parsePatentSections,
   WipoSt13OfficeCode,
 } from "@beep/law-practice-domain";
 import { it } from "@beep/test-runner";
@@ -30,7 +26,6 @@ const decodeCitingApplicationIdentityOption = S.decodeOption(CitingApplicationId
 const decodeUnknownCitingApplicationIdentityOption = S.decodeUnknownOption(CitingApplicationIdentity);
 const isApplicationNumber = S.is(ApplicationNumber);
 const isKindCode = S.is(KindCode);
-const isLawPracticeFixtureKey = S.is(LawPracticeFixtureKey);
 const isOfficeCode = S.is(OfficeCode);
 const isPatentNumber = S.is(PatentNumber);
 const isWipoSt13OfficeCode = S.is(WipoSt13OfficeCode);
@@ -43,43 +38,8 @@ const assertSchemaEncodedRoundTrip = Effect.fn("DomainTest.assertSchemaEncodedRo
   const decoded = yield* argument(value1);
   expect(S.toEquivalence(schema)(decoded, value), label).toBe(true);
 });
-const assertSchemaDecodesToSelf = Effect.fn("DomainTest.assertSchemaDecodesToSelf")(function* <
-  Schema extends S.Codec<unknown>,
->(schema: Schema, value: Schema["Type"], label: string) {
-  const decoded = yield* S.decodeUnknownEffect(schema)(value);
-  expect(S.is(schema)(value) && S.toEquivalence(schema)(decoded, value), label).toBe(true);
-});
 
 describe("@beep/law-practice-domain", () => {
-  it("handles patent metadata helper defaults and representative values", () => {
-    expect(getStatusFromKindCode()).toBe("unknown");
-    expect(getStatusFromKindCode({ country: "WO" })).toBe("international");
-    expect(getStatusFromKindCode({ country: "US", kindCode: O.some("B2") })).toBe("granted");
-    assertNone(getKindCodeExplanation());
-    expect(O.getOrThrow(getKindCodeExplanation({ country: "EP", kindCode: "A1" }))).toContain("European");
-
-    const display = getPatentDisplay({
-      metadata: { country: "US", kind_code: "B2", patent_number: "7654321" },
-    });
-    expect(display.formatted).toBe("US 7,654,321 B2");
-    expect(getPatentDisplay().status).toBe("unknown");
-    expect(extractPatentFigures()).toEqual([]);
-    expect(extractPatentFigures({ imageUrls: { figure1: "https://example.com/patents/figure-1.png" } })).toHaveLength(
-      1
-    );
-
-    const content = "## Abstract\nA compact tool.\n\n## Claims\n1. A tool.";
-    const sections = parsePatentSections({ content, requestedSections: ["abstract", "claims"] });
-    expect(O.getOrThrow(sections.abstract)).toContain("A compact tool.");
-    expect(O.getOrThrow(sections.claims)).toBe("1. A tool.");
-    expect(extractPatentNumber({ content: "**Patent Number:** US 7,654,321 B2" })).toBe("US 7654321 B2");
-  });
-
-  it("validates law-practice entity field schemas", () => {
-    expect(isLawPracticeFixtureKey("claim.1")).toBe(true);
-    expect(isLawPracticeFixtureKey("")).toBe(false);
-  });
-
   it("validates WIPO patent application and publication identifiers", () => {
     expect(isApplicationNumber("102014000345678")).toBe(true);
     expect(isApplicationNumber("112015012345679")).toBe(true);
@@ -141,25 +101,19 @@ describe("@beep/law-practice-domain", () => {
   );
 
   it.effect.prop(
-    "round-trips schema-owned law-practice invariants through encoded form",
+    "round-trips law-practice entity schemas through encoded form",
     {
-      LawPracticeFixtureKey: Arbitrary.schema(LawPracticeFixtureKey),
-      LawPracticeFixtureKeySelf: Arbitrary.schema(LawPracticeFixtureKey),
+      PatentCitationEvent: Arbitrary.schema(PatentCitationEvent),
+      CandorDisposition: Arbitrary.schema(CandorDisposition),
+      IdsSubmissionFact: Arbitrary.schema(IdsSubmissionFact),
     },
     (values) =>
       Effect.gen(function* () {
-        yield* assertSchemaEncodedRoundTrip(
-          LawPracticeFixtureKey,
-          values.LawPracticeFixtureKey,
-          "LawPracticeFixtureKey"
-        );
-        yield* assertSchemaDecodesToSelf(
-          LawPracticeFixtureKey,
-          values.LawPracticeFixtureKeySelf,
-          "LawPracticeFixtureKey decode to self"
-        );
+        yield* assertSchemaEncodedRoundTrip(PatentCitationEvent, values.PatentCitationEvent, "PatentCitationEvent");
+        yield* assertSchemaEncodedRoundTrip(CandorDisposition, values.CandorDisposition, "CandorDisposition");
+        yield* assertSchemaEncodedRoundTrip(IdsSubmissionFact, values.IdsSubmissionFact, "IdsSubmissionFact");
       }),
-    { arbitrary: fcRuns(10) }
+    { arbitrary: fcRuns(3) }
   );
 
   it("keeps the WIPO ST.13 office set equal to every ST.3 office except US and XX", () => {

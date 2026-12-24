@@ -1,6 +1,6 @@
 # Practice Mail Backfill — Sources & Provenance
 
-- **Source exploration:** `explorations/practice-office-provisioning` —
+- **Source exploration:** practice-office provisioning —
   primary ledger:
   [explorations/practice-office-provisioning/research/SOURCES.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/practice-office-provisioning/research/SOURCES.md)
   (per-lane URL registry in
@@ -41,16 +41,16 @@ disk):
 
 | Brick | Path | Mark |
 |-------|------|------|
-| Exploration decision log (mail modality, SKU, import-rights path) | `explorations/practice-office-provisioning/DECISIONS.md` | binding |
+| Exploration decision log (mail modality, SKU, import-rights path) | `goals/practice-mail-backfill/research/practice-office-provisioning/DECISIONS.md` | binding |
 | Salvage estate preservation (source PSTs) | `goals/oppold-corpus-salvage-restoration` | upstream dependency (preserved media only; no corpus processing needed) |
 
 ## 5. Cross-links & provenance
 
-- Exploration: [`explorations/practice-office-provisioning`](../../../explorations/practice-office-provisioning/README.md)
-  — `DECISIONS.md` (binding), `BRIEF.md` (sketch point 3 + the appetite
-  carve-out), `MAP.md` (sequencing: P0 runs immediately in parallel).
-- Sibling goals: [`goals/practice-m365-contacts`](../../practice-m365-contacts/README.md)
-  (the only other approved M365 write surface),
-  [`goals/practice-box-provisioning`](../../practice-box-provisioning/README.md).
+- Exploration: [`DECISIONS.md`](./practice-office-provisioning/DECISIONS.md) (binding). The
+  [archived packet](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/practice-office-provisioning)
+  holds `BRIEF.md` (sketch point 3 + the appetite carve-out) and `MAP.md`
+  (sequencing: P0 runs immediately in parallel).
+- Sibling goals: practice-m365-contacts (the only other approved M365 write
+  surface) and practice-box-provisioning.
 - Downstream: curated per-matter mail filing into Box belongs to the corpus
   chain, not this goal.

@@ -1,12 +1,16 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
+import { Git } from "@beep/git/Git";
 import {
   failedReplyOutcomes,
   failYeetReplyOnFailedOutcomes,
   findReplyThread,
+  initYeetReplyDrafts,
+  loadReplyDrafts,
   markReplyThreadStates,
   PrCloseoutOptions,
   planReplyActions,
   REPLY_DRAFTS_FILE_NAME,
+  REPLY_INIT_COMMAND,
   REPLY_REPORT_FILE_NAME,
   REPLY_RERUN_COMMAND,
   ReplyDraft,
@@ -47,7 +51,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { expectReportedExit } from "./support/CommandTest.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import { githubCallLine, isGraphql, recordedGithub } from "./support/YeetGithub.ts";
+import { githubCallLine, isGraphql, recordedGithub, restPullRequest } from "./support/YeetGithub.ts";
 import type { ReplyAction } from "@beep/repo-cli/test/Yeet";
 import type { GithubAnswer, GithubRoutes } from "./support/YeetGithub.ts";
 
@@ -62,7 +66,7 @@ const closedPageInfo = { endCursor: null, hasNextPage: false };
 
 const openThread = ReplyLiveThread.make({
   comments: ReplyThreadCommentConnection.make({
-    nodes: [ReplyThreadComment.make({ databaseId: OPEN_COMMENT_ID, id: "PRRC_open" })],
+    nodes: [ReplyThreadComment.make({ body: "", databaseId: OPEN_COMMENT_ID, id: "PRRC_open" })],
     pageInfo: closedPageInfo,
   }),
   id: "PRRT_open",
@@ -74,7 +78,7 @@ const openThread = ReplyLiveThread.make({
 
 const resolvedThread = ReplyLiveThread.make({
   comments: ReplyThreadCommentConnection.make({
-    nodes: [ReplyThreadComment.make({ databaseId: RESOLVED_COMMENT_ID, id: "PRRC_resolved" })],
+    nodes: [ReplyThreadComment.make({ body: "", databaseId: RESOLVED_COMMENT_ID, id: "PRRC_resolved" })],
     pageInfo: closedPageInfo,
   }),
   id: "PRRT_resolved",
@@ -91,8 +95,8 @@ const resolvedThread = ReplyLiveThread.make({
 const outdatedThread = ReplyLiveThread.make({
   comments: ReplyThreadCommentConnection.make({
     nodes: [
-      ReplyThreadComment.make({ databaseId: null, id: "PRRC_outdated_legacy" }),
-      ReplyThreadComment.make({ databaseId: OUTDATED_COMMENT_ID, id: "PRRC_outdated" }),
+      ReplyThreadComment.make({ body: "", databaseId: null, id: "PRRC_outdated_legacy" }),
+      ReplyThreadComment.make({ body: "", databaseId: OUTDATED_COMMENT_ID, id: "PRRC_outdated" }),
     ],
     pageInfo: closedPageInfo,
   }),
@@ -110,12 +114,19 @@ const followUpThread = ReplyLiveThread.make({
   comments: ReplyThreadCommentConnection.make({
     nodes: [
       ReplyThreadComment.make({
+        body: "",
         databaseId: FOLLOW_UP_COMMENT_ID,
         id: "PRRC_followup_reviewer",
         author: { login: "reviewer" },
       }),
-      ReplyThreadComment.make({ databaseId: 2_284_119_005, id: "PRRC_followup_author", author: { login: "octocat" } }),
       ReplyThreadComment.make({
+        body: "",
+        databaseId: 2_284_119_005,
+        id: "PRRC_followup_author",
+        author: { login: "octocat" },
+      }),
+      ReplyThreadComment.make({
+        body: "",
         databaseId: 2_284_119_006,
         id: "PRRC_followup_again",
         author: { login: "reviewer" },
@@ -140,7 +151,12 @@ const followUpThread = ReplyLiveThread.make({
 const acknowledgedThread = ReplyLiveThread.make({
   comments: ReplyThreadCommentConnection.make({
     nodes: [
-      ReplyThreadComment.make({ databaseId: ACKNOWLEDGED_COMMENT_ID, id: "PRRC_ack", author: { login: "octocat" } }),
+      ReplyThreadComment.make({
+        body: "",
+        databaseId: ACKNOWLEDGED_COMMENT_ID,
+        id: "PRRC_ack",
+        author: { login: "octocat" },
+      }),
     ],
     pageInfo: closedPageInfo,
   }),
@@ -341,6 +357,101 @@ describe("planReplyActions", () => {
     expect(outcome?.detail).toContain("src/commands/Yeet/internal/Verdict.ts:7");
   });
 
+  it("answers a settled thread only when the draft asks to and a reviewer spoke last", () => {
+    const [reviewerLast, authorLast, unknownLast] = markReplyThreadStates(
+      [
+        ReplyLiveThread.make({ ...acknowledgedThread, resolvedBy: { login: "coderabbitai" } }),
+        ReplyLiveThread.make({
+          ...acknowledgedThread,
+          id: "PRRT_author_last",
+          latest: ReplyThreadLatestConnection.make({
+            nodes: [ReplyThreadLatestComment.make({ author: { login: "octocat" } })],
+          }),
+        }),
+        resolvedThread,
+      ],
+      O.some("octocat")
+    );
+    assertDefined(reviewerLast);
+    assertDefined(authorLast);
+    assertDefined(unknownLast);
+    const planOne = (thread: ReplyLiveThread, answerResolved: boolean) =>
+      planReplyActions(
+        draftsOf([ReplyDraft.make({ threadId: O.some(thread.id), body: "Fixed in 0123456.", answerResolved })]),
+        [thread]
+      );
+
+    expect(reviewerLast.state).toBe("resolved-answered");
+    expect(postThreadIds(planOne(reviewerLast, true))).toEqual(["PRRT_acknowledged"]);
+    const [declined] = settledOutcomes(planOne(reviewerLast, false));
+    expect(declined?.status).toBe("stale");
+    expect(declined?.detail).toContain('set "answerResolved": true');
+    for (const thread of [authorLast, unknownLast]) {
+      const [refused] = settledOutcomes(planOne(thread, true));
+      expect(refused?.status).toBe("stale");
+      expect(refused?.detail).toContain("the pull request author's or its author is unknown");
+      const [silent] = settledOutcomes(planOne(thread, false));
+      expect(silent?.detail).not.toContain("answerResolved");
+    }
+  });
+
+  it("refuses a settled thread that already carries the reply, or is too long to tell", () => {
+    const answered = ReplyLiveThread.make({
+      ...acknowledgedThread,
+      comments: ReplyThreadCommentConnection.make({
+        nodes: [ReplyThreadComment.make({ body: "Fixed in\r\n0123456.\n", databaseId: null, id: "PRRC_answer" })],
+        pageInfo: closedPageInfo,
+      }),
+      reviewerSpokeLast: true,
+    });
+    const truncated = ReplyLiveThread.make({
+      ...acknowledgedThread,
+      comments: ReplyThreadCommentConnection.make({
+        nodes: acknowledgedThread.comments.nodes,
+        pageInfo: { endCursor: null, hasNextPage: true },
+      }),
+      reviewerSpokeLast: true,
+    });
+    const outcomeFor = (thread: ReplyLiveThread) =>
+      settledOutcomes(
+        planReplyActions(
+          draftsOf([
+            ReplyDraft.make({ threadId: O.some(thread.id), body: "Fixed in\n0123456.", answerResolved: true }),
+          ]),
+          [thread]
+        )
+      )[0];
+
+    expect(outcomeFor(answered)?.status).toBe("stale");
+    expect(outcomeFor(answered)?.detail).toContain("this reply is already on the thread");
+    expect(outcomeFor(truncated)?.status).toBe("stale");
+    expect(outcomeFor(truncated)?.detail).toContain("longer than one page");
+  });
+
+  it("posts an answer that differs from an earlier one only in the spacing inside its code", () => {
+    const corrected = ReplyLiveThread.make({
+      ...acknowledgedThread,
+      comments: ReplyThreadCommentConnection.make({
+        nodes: [ReplyThreadComment.make({ body: 'Now returns "a b".', databaseId: null, id: "PRRC_answer" })],
+        pageInfo: closedPageInfo,
+      }),
+      reviewerSpokeLast: true,
+    });
+    const actions = planReplyActions(
+      draftsOf([
+        ReplyDraft.make({ threadId: O.some(corrected.id), body: 'Now returns "a  b".', answerResolved: true }),
+      ]),
+      [corrected]
+    );
+
+    expect(postThreadIds(actions)).toEqual(["PRRT_acknowledged"]);
+  });
+
+  it("never treats a reviewer as last speaker when the pull request author is unknown", () => {
+    const [marked] = markReplyThreadStates([acknowledgedThread], O.none());
+    expect(marked?.reviewerSpokeLast).toBe(false);
+  });
+
   it("settles an unknown thread id as failed and quotes the handle", () => {
     const [outcome] = settledOutcomes(
       planReplyActions(draftsOf([ReplyDraft.make({ threadId: O.some("PRRT_gone"), body: "ack" })]), liveThreads)
@@ -485,11 +596,11 @@ const stubSpawner = (stubs: ReadonlyArray<readonly [string, CommandStub]>) =>
 const repoViewJson = `{"name":"beep-effect","owner":{"login":"YeeBois"}}`;
 
 // The GraphQL page `ReviewThread.list` reads, in the kit's selection.
-const wireComment = (id: string, databaseId: number | null, author: unknown = null) => ({
+const wireComment = (id: string, databaseId: number | null, author: unknown = null, body = "") => ({
   id,
   databaseId,
   author,
-  body: "",
+  body,
   path: "src/commands/Yeet/internal/Reply.ts",
   line: null,
   originalLine: null,
@@ -709,6 +820,179 @@ describe("runYeetReply", () => {
   });
 });
 
+describe("answering a thread the review bot resolved by itself", () => {
+  const reviewBot = { __typename: "Bot", login: "review-bot" };
+  const finding = wireComment("PRRC_finding", ACKNOWLEDGED_COMMENT_ID, reviewBot);
+  const answerBy = (login: string) =>
+    wireComment("PRRC_answer", null, { __typename: "User", login }, "Fixed in 0123456.");
+  const githubWith = (comments: ReadonlyArray<ReturnType<typeof wireComment>>) =>
+    recordedGithub(
+      replyRoutes(
+        threadsPage("octocat", [
+          wireThread(
+            {
+              id: "PRRT_bot_resolved",
+              isResolved: true,
+              path: "src/commands/Yeet/internal/Handler.ts",
+              line: 3,
+              resolvedBy: "review-bot",
+            },
+            comments
+          ),
+        ])
+      )
+    );
+  const contextWithAnswer = Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped();
+    const context = replyContext(root);
+    yield* writeDrafts(
+      context,
+      draftsOf([
+        ReplyDraft.make({ threadId: O.some("PRRT_bot_resolved"), body: "Fixed in 0123456.", answerResolved: true }),
+      ])
+    );
+    return context;
+  });
+  const statusesOf = (report: { readonly outcomes: ReadonlyArray<ReplyDraftOutcome> }) =>
+    A.map(report.outcomes, (outcome) => outcome.status);
+
+  it.layer(replyTestLayer(repoViewStubs), { timeout: "30 seconds" })((it) => {
+    it.effect("posts the reply without re-resolving the thread", () =>
+      Effect.gen(function* () {
+        const context = yield* contextWithAnswer;
+        const github = githubWith([finding]);
+
+        const report = yield* runYeetReply(context).pipe(github.provide);
+
+        expect(statusesOf(report)).toEqual(["posted"]);
+        expect(report.outcomes[0]?.detail).toContain("already resolved, so nothing was re-resolved");
+        expect(A.map(github.calls, githubCallLine)).toEqual([
+          "graphql reviewThreads",
+          "graphql addPullRequestReviewThreadReply",
+        ]);
+      })
+    );
+
+    for (const { after, comments } of [
+      { after: "the author's answer", comments: [finding, answerBy("octocat")] },
+      {
+        after: "the bot acknowledged the answer",
+        comments: [finding, answerBy("octocat"), wireComment("PRRC_thanks", null, reviewBot, "Thanks.")],
+      },
+      { after: "an answer posted under another login", comments: [finding, answerBy("yeet-app")] },
+    ]) {
+      it.effect(`posts nothing on a second run after ${after}`, () =>
+        Effect.gen(function* () {
+          const context = yield* contextWithAnswer;
+          const github = githubWith(comments);
+
+          const report = yield* runYeetReply(context).pipe(github.provide);
+
+          expect(statusesOf(report)).toEqual(["stale"]);
+          expect(report.outcomes[0]?.detail).toContain("this reply is already on the thread");
+          expect(A.map(github.calls, githubCallLine)).toEqual(["graphql reviewThreads"]);
+        })
+      );
+    }
+  });
+});
+
+describe("initYeetReplyDrafts", () => {
+  const initStubs: ReadonlyArray<readonly [string, CommandStub]> = [
+    ["remote get-url", ok("git@github.com:beep-effect/beep-effect.git")],
+  ];
+  const openPullRequests = (pulls: ReadonlyArray<unknown>) =>
+    recordedGithub((call) => (call.path === "{repo}/pulls" ? { body: pulls } : undefined)).provide;
+  const branchPullRequest = openPullRequests([
+    restPullRequest({ number: 558, head: { ref: "feat/merge-loop", sha: "abc1234def" } }),
+  ]);
+  const initLayer = Layer.effect(Git, Git.make).pipe(Layer.provideMerge(replyTestLayer(initStubs)));
+
+  it.layer(initLayer, { timeout: "30 seconds" })((it) => {
+    it.effect("writes an empty file the reply pass can load, creating the packet directory", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const context = RepoRunContext.make({ ...replyContext(root), packetDir: `${root}/nested/yeet` });
+
+        const draftsPath = yield* initYeetReplyDrafts(context).pipe(branchPullRequest);
+
+        const expectedPath = yield* replyDraftsPathForContext(context);
+        const loaded = yield* loadReplyDrafts(context);
+
+        expect(draftsPath).toBe(expectedPath);
+        expect(loaded).toEqual(draftsOf([]));
+      })
+    );
+
+    it.effect("refuses to overwrite drafts that are already there", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const context = replyContext(root);
+        const existing = draftsOf([ReplyDraft.make({ threadId: O.some("PRRT_open"), body: "Fixed in 0123456." })]);
+        yield* writeDrafts(context, existing);
+
+        const error = yield* Effect.flip(initYeetReplyDrafts(context).pipe(branchPullRequest));
+
+        const kept = yield* loadReplyDrafts(context);
+
+        expect(error.message).toContain("nothing was overwritten");
+        expect(kept).toEqual(existing);
+      })
+    );
+
+    it.effect("writes nothing when the branch has no open pull request", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const context = replyContext(root);
+
+        const error = yield* Effect.flip(initYeetReplyDrafts(context).pipe(openPullRequests([])));
+        const missing = yield* Effect.flip(loadReplyDrafts(context));
+
+        expect(error.message).toContain('needs an open pull request for branch "feat/merge-loop"');
+        expect(missing.message).toContain(REPLY_INIT_COMMAND);
+      })
+    );
+
+    it.effect("reports a packet directory that is a file, or lies under one, as a failed write", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        yield* fs.writeFileString(`${root}/occupied`, "");
+        const initIn = (packetDir: string) =>
+          Effect.flip(
+            initYeetReplyDrafts(RepoRunContext.make({ ...replyContext(root), packetDir })).pipe(branchPullRequest)
+          );
+
+        const itself = yield* initIn(`${root}/occupied`);
+        const below = yield* initIn(`${root}/occupied/yeet`);
+
+        for (const error of [itself, below]) {
+          expect(error.message).toContain("Failed to write");
+          expect(error.message).not.toContain("already exist");
+        }
+      })
+    );
+
+    it.effect("names the schemaVersion key when a drafts file uses another one", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const context = replyContext(root);
+        const draftsPath = yield* replyDraftsPathForContext(context);
+        yield* fs.writeFileString(draftsPath, '{"schema":"yeet-reply-drafts/v1","prNumber":558,"drafts":[]}');
+
+        const error = yield* Effect.flip(loadReplyDrafts(context));
+
+        expect(error.message).toContain('"schemaVersion": "yeet-reply-drafts/v1"');
+      })
+    );
+  });
+});
+
 describe("reply operator surfaces", () => {
   it("renders a body-free resolve retry for a thread left open", () => {
     const command = replyResolveRetryCommand("PRRT_open");
@@ -721,6 +1005,7 @@ describe("reply operator surfaces", () => {
     expect(REPLY_DRAFTS_FILE_NAME).toBe("reply-drafts.json");
     expect(REPLY_REPORT_FILE_NAME).toBe("reply-report.json");
     expect(REPLY_RERUN_COMMAND).toBe("bun run beep yeet reply");
+    expect(REPLY_INIT_COMMAND).toBe("bun run beep yeet reply --init");
   });
 });
 

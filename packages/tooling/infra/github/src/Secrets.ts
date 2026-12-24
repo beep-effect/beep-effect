@@ -2,7 +2,7 @@
  * The `InfraGithubSecrets` stack: GitHub Actions environment secrets whose
  * values live in 1Password. It deploys from a workstation only, under
  * `op run`, so no credential that can read 1Password ever enters CI
- * (packet-gate ruling 2026-11-13).
+ * (operator ruling 2026-11-13).
  *
  * @packageDocumentation
  * @since 0.0.0

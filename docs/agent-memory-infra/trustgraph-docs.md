@@ -78,7 +78,7 @@ Activity: the GitHub page fetched during this run showed a public repository wit
 
 Role A verdict: PASS as a donor/cache/projection pattern source; FAIL as system of record. The repo requires durable truth to stay repo-native, schema-first, evidence-backed, provenance-tracked, and replayable, with graph/RAG/semantic memory only producing candidates, caches, context packets, retrieval hints, and inspection UX. Local doctrine checked: `standards/memory-architecture/05-context-graph-capability-assessment.md` sections "Decision" and "Authority Model"; `standards/memory-architecture/README.md` sections "Core Thesis" and "Three Imperatives".
 
-Architecture fit is good behind a driver boundary. TrustGraph's API gateway, Context Cores, named graphs, and retrieval traces can be represented as rebuildable projections over accepted runtime claims and evidence. This aligns with the product runtime's local-first governed workspace where durable assertions carry evidence, provenance, lifecycle, and cost. Sources: https://docs.trustgraph.ai/overview/architecture.html, https://docs.trustgraph.ai/overview/explainability.html, https://docs.trustgraph.ai/guides/context-cores/, `goals/agentic-professional-runtime/README.md` section "Product Thesis".
+Architecture fit is good behind a driver boundary. TrustGraph's API gateway, Context Cores, named graphs, and retrieval traces can be represented as rebuildable projections over accepted runtime claims and evidence. This aligns with the product runtime's local-first governed workspace where durable assertions carry evidence, provenance, lifecycle, and cost. Sources: https://docs.trustgraph.ai/overview/architecture.html, https://docs.trustgraph.ai/overview/explainability.html, https://docs.trustgraph.ai/guides/context-cores/, goals/agentic-professional-runtime/README.md section "Product Thesis".
 
 Storage and retrieval patterns worth borrowing: context-core packaging; separate source/retrieval/fact graphs; import/export of triples and embeddings; REST/WebSocket APIs; async document ingestion; GraphRAG/DocumentRAG/OntologyRAG service shape; SPARQL and triples query surfaces. Sources: https://docs.trustgraph.ai/guides/context-cores/, https://docs.trustgraph.ai/overview/explainability.html, https://docs.trustgraph.ai/reference/apis/rest.html.
 
@@ -143,7 +143,7 @@ Repo context and prior assessments checked:
 
 - `standards/memory-architecture/README.md`
 - `standards/memory-architecture/01-memory-layer-taxonomy.md`
-- `goals/agentic-professional-runtime/README.md`
+- goals/agentic-professional-runtime/README.md
 - `standards/memory-architecture/03-saas-landscape-assessment.md`
 - `standards/memory-architecture/05-context-graph-capability-assessment.md`
 - [explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md)

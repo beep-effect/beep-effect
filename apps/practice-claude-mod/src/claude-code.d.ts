@@ -2,10 +2,9 @@
  * The subset of the Claude Code mods API (`claude-code`) this plugin uses.
  *
  * The engine ships the full declarations with every build; this file copies
- * only the members the plugin calls, with shapes taken from
- * `goals/practice-claude-mod/history/2026-10-14-engine-contract.md`
- * (Claude Code 2.1.295). The import is type-only: at run time the engine
- * provides `$`.
+ * only the members the plugin calls, with shapes taken from the engine
+ * declarations of Claude Code 2.1.295. The import is type-only: at run time the
+ * engine provides `$`.
  */
 declare module "claude-code" {
   export type RenderSurface = "terminal" | "desktop" | "mobile" | "vscode";

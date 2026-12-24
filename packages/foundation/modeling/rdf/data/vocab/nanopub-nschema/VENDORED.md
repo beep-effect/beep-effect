@@ -13,7 +13,7 @@
 | sha256 | `1275f6a00121f54248899b9a4c39b2511fdbb65b2925a4dc6f4a13174059f649` |
 
 The file is byte-for-byte the upstream file at the commit above. Its sha256 is
-the digest the `np` NamespacePin records
+the digest the `np` namespace pin records
 (`packages/foundation/modeling/rdf/src/Vocab/generated/namespace-pins.data.json`),
 so a changed byte breaks the pin. Do not reformat it. `LICENSE` is the
 Creative Commons legal code exactly as published at

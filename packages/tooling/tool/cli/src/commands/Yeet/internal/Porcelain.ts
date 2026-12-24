@@ -47,7 +47,12 @@ import {
 import { readCurrentProofJobRecord, updateProofJobBookkeeping } from "./ProofJobLauncher.ts";
 import { recordMonitoredPrSession } from "./ProvenanceFooter.ts";
 import { runGhPullRequestView } from "./PullRequest.ts";
-import { renderYeetReplyFailureVerdict, replyReportPathForContext, runYeetReply } from "./Reply.ts";
+import {
+  initYeetReplyDrafts,
+  renderYeetReplyFailureVerdict,
+  replyReportPathForContext,
+  runYeetReply,
+} from "./Reply.ts";
 import {
   YeetRetireSweepPlan,
   YeetRetireSweepPlanJson,
@@ -522,6 +527,33 @@ export const runYeetReplyPass = Effect.fn("Yeet.runReplyCommand")(function* (
   const report = yield* runYeetReply(context);
   const replyReportPathForContext5 = yield* replyReportPathForContext(context);
   yield* failYeetReplyOnFailedOutcomes(report, replyReportPathForContext5);
+});
+
+/**
+ * Write an empty reply drafts file for the current branch's pull request.
+ *
+ * **Example** (Build the init runner effect)
+ *
+ * ```ts
+ * import { runYeetReplyInit } from "@beep/repo-cli/test/Yeet"
+ * import * as Effect from "effect/Effect";
+ * const program = Effect.succeed(runYeetReplyInit)
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @param options - Parsed `yeet reply` flag values.
+ * @returns Void once the drafts file exists; fails when one is already there.
+ * @category commands
+ * @since 0.0.0
+ */
+export const runYeetReplyInit = Effect.fn("Yeet.runReplyInitCommand")(function* (
+  options: YeetPorcelainOptions
+): Effect.fn.Return<
+  void,
+  YeetCommandError,
+  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
+> {
+  yield* hydrateYeetReadOnlyContext(options).pipe(Effect.flatMap(initYeetReplyDrafts));
 });
 
 /**

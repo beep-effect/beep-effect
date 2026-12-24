@@ -10,8 +10,6 @@ VM; each vendor dashboard carries only a one-line setup script that calls it.
 Environments are per account on Claude and Codex, so a fleet of subscriptions
 means one dashboard entry per account, each pasted from this page.
 
-Packet of record: [`explorations/cloud-environment-fanout`](../../explorations/cloud-environment-fanout/README.md).
-
 ## What the bootstrap does
 
 `scripts/cloud/bootstrap.sh` prepares the pinned core toolchain and workspace:
@@ -40,8 +38,8 @@ tree. Tool probes and optional fetches can still run on cached images; cold or
 cached duration is not guaranteed by the stamps. A bootstrap result is
 preparation evidence, not agent inference, authentication or workflow proof.
 
-This vendor-VM contract is separate from the broader Linux-worker parity
-workflow in `goals/cloud-agent-readiness/SPEC.md`; it does not install every
+This vendor-VM contract is separate from the Linux worker hosts, which the
+`remote-development-agents` skill covers; it does not install every
 workstation utility or qualify a Linux worker.
 
 Without a cloud marker (`CLAUDE_CODE_REMOTE=true`, a `CODEX_ENV_*` variable, or
@@ -124,7 +122,7 @@ nothing here can be shared or exported.
    start and resume, and it sees only the environment variables, so set
    `BEEP_CLOUD_SKIP_OP=1` here too or SessionStart retries the optional `op`
    fetch. `BEEP_AGENT_HOST=cloud` is the explicit host marker hooks and docs key
-   off (packet decision D3). The two timeouts lift the Bash tool's default to
+   off. The two timeouts lift the Bash tool's default to
    10 minutes and its ceiling to 30 minutes, so long installs and package
    proofs are not cut off.
 
@@ -150,14 +148,13 @@ nothing here can be shared or exported.
    predate the session and SessionStart logs `skipping install`), `bun run beep
    --help` exits 0, and the package proof exits 0. A setup failure that
    SessionStart later repaired still counts as a failed setup script: fix the
-   dashboard entry. Evidence:
-   [`2026-11-01-claude-cloud-smoke`](../../goals/cloud-agent-readiness/history/2026-11-01-claude-cloud-smoke.md).
+   dashboard entry.
 
 Known gotchas:
 
 - Bun has documented fetch problems behind the Claude security proxy. The
   bootstrap retries `bun install` three times and fails loud; if it fails on
-  every attempt in a fresh session, record the error in the packet and fall
+  every attempt in a fresh session, report the error in the PR and fall
   back to a setup script of `npm install -g bun@<pin>` plus `bun install` with
   `HTTPS_PROXY` honoured, or run that lane on Codex instead.
 - A denied required download host (`github.com` for Bun, `nodejs.org` for
@@ -185,7 +182,7 @@ Known gotchas:
 - Some `.mcp.json` servers fail to connect in the VM. They are optional; the
   session continues without them and nothing in the bootstrap or package proof
   depends on them. See [MCP availability in a Claude cloud session](#mcp-availability-in-a-claude-cloud-session).
-- Publishing follows the packet's D4 handoff: commit, push the assigned branch,
+- To publish, commit, push the assigned branch,
   open a draft PR through the session's GitHub integration with the proof
   output in the body, and request `ready-for-heavy` plus the Yeet closeout
   there. `monitor --until-ready`, the label and `sweep --retire` stay
@@ -193,13 +190,12 @@ Known gotchas:
 
 ### MCP availability in a Claude cloud session
 
-Packet decision D7: workstation-only servers are documented as expected
+Workstation-only servers are documented as expected
 failures, not forked out of `.mcp.json`. No documented host-conditional MCP
-setting exists in the sources reviewed for the packet (Claude Code `2.1.316`
+setting was found in the sources reviewed (Claude Code `2.1.316`
 help and the official `mcp`, `managed-mcp`, `settings`, `settings-reference`,
 `cloud-environments` and `claude-code-on-the-web` pages), so none is used here.
-That is a bounded negative, not proof that no mechanism exists; research:
-[`2026-11-02-mcp-scoping-hook-evidence`](../../goals/cloud-agent-readiness/history/2026-11-02-mcp-scoping-hook-evidence.md).
+That is a bounded negative, not proof that no mechanism exists.
 The routes that do exist are a per-machine split by file location (local or
 user scope never reaches the VM) and organization-managed MCP; neither is
 applied.
@@ -209,12 +205,9 @@ outside a project thread, reading the committed `.mcp.json` and
 `.claude/settings.json` (`enabledMcpjsonServers`, `disabledMcpjsonServers`)
 at `main` `14a4596d`. A project thread applies none of the repo settings, so
 the approval column does not hold there. Observations are vendor session
-start reports. The counts below come from the **two recorded starts** in the
-[#2510 receipt](../../goals/cloud-agent-readiness/history/2026-11-02-mcp-scoping-hook-evidence.md)
-(one session on 2026-11-02: a startup and a cold resume). A third start, in
-another session the same day, was reported by this table's author with the
-same pattern as the cold resume; no receipt for it is retained, so it is
-attributed separately and not counted. The observations are evidence for those
+start reports. The counts below come from **two recorded starts**
+(one session on 2026-11-02: a startup and a cold resume). The observations are
+evidence for those
 starts, not a guarantee. They record whether a server connected at
 session start only; no row is a tool-execution or workflow qualification.
 Hermetic or simulated runs are not counted.
@@ -222,7 +215,7 @@ Hermetic or simulated runs are not counted.
 | Server | Transport | Committed approval | Observed (2026-11-02) | Cloud expectation |
 | --- | --- | --- | --- | --- |
 | `nlp` | stdio (`bun`) | — | connected in both recorded starts | expected to connect after the bootstrap installs dependencies (connection only; tool calls not exercised) |
-| `fallow` | stdio (`node_modules/.bin`) | — | connected in both recorded starts | expected to connect after the bootstrap (connection only; tool calls not exercised); fails `ENOENT` before it (packet F11) |
+| `fallow` | stdio (`node_modules/.bin`) | — | connected in both recorded starts | expected to connect after the bootstrap (connection only; tool calls not exercised); fails `ENOENT` before it |
 | `shadcn` | stdio (`bunx`) | — | connected at startup; 30 s connect timeout at the cold resume, which reinstalled dependencies | optional, can time out; cause not established |
 | `next-devtools` | stdio (`bunx`) | — | same as `shadcn` | optional, can time out; cause not established |
 | `beep-m365-outbox` | stdio (`op`) | — | failed: `op` not found, every start | expected failure: Claude cloud lanes skip `op` (`BEEP_CLOUD_SKIP_OP=1`) and carry no secrets |
@@ -246,14 +239,13 @@ Names outside the table:
 - **Retired, never re-add:** `basic-memory` and `codegraph` (removed
   2026-08-29) and the `graft` code graph (removed 2026-10-28); see
   `standards/memory-architecture/04-decision-log.md`.
-- **Historical:** D7's original 2026-10-01 list (`serena`, `webstorm`,
-  `phoenix`, `phoenix-docs`, `chrome-devtools`) predates the committed
-  rejections. Four of those are now disabled by settings; `phoenix-docs` is
-  enabled and fails at the proxy.
+- **Workstation-only:** `serena`, `webstorm`, `phoenix` and `chrome-devtools`
+  are disabled by the committed settings; `phoenix-docs` is enabled and fails
+  at the proxy.
 
 A failed optional server is a connection error, not a repo-hook or bootstrap
 failure: do not block a lane on it, and do not expand the allowlist or add
-secrets to make one connect without a packet decision. Re-check this table
+secrets to make one connect without a decision by Benjamin. Re-check this table
 when `.mcp.json` or the approval lists change.
 
 ## Codex cloud: per-account setup
@@ -323,13 +315,13 @@ check `Settings → Usage` on each Claude account and the Codex usage page befor
 fanning out. The Claude cloud promotional credit, its exclusions and its
 expiry are metered in [agent-pools, Cloud](./agent-pools.md#cloud-claude-cloud-session-credit).
 
-Qualification status (no account count is claimed beyond receipts):
+Qualification status:
 
-| Vendor | Status | Receipt |
-| --- | --- | --- |
-| Claude cloud | Smoke passed on two accounts with public receipts (account 1 ran the full D4 loop; account 2, workstation-reported, ran `--help` and the package proof); two more smokes were reported privately and are not counted | [`2026-11-01-claude-cloud-smoke`](../../goals/cloud-agent-readiness/history/2026-11-01-claude-cloud-smoke.md), [`2026-11-01-fleet-cloud-setup`](../../goals/cloud-agent-readiness/history/2026-11-01-fleet-cloud-setup.md) |
-| Codex cloud | Bootstrap and package proof passed; publishing the reusable environment failed twice without diagnostics, so it is **not claimed runnable** | same fleet note |
-| Cursor Cloud Agent | Bootstrap snapshot only; **no agent package proof** | same fleet note |
+| Vendor | Status |
+| --- | --- |
+| Claude cloud | Smoke passed on two accounts: one went from the branch through a draft PR to the Yeet closeout, the other ran `--help` and the package proof |
+| Codex cloud | Bootstrap and package proof passed; publishing the reusable environment failed twice without diagnostics, so it is **not claimed runnable** |
+| Cursor Cloud Agent | Bootstrap snapshot only; **no agent package proof** |
 
 ## Sources
 

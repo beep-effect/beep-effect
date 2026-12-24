@@ -122,8 +122,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       git(["commit", "-q", "-m", "rename source to docs"]);
       const renamedSource = git(["rev-parse", "HEAD"]);
 
-      // The two profile lines come first; one `<lane>_relevant` line per relevance lane follows,
-      // true for the lanes named.
       const profileLines = (goals: boolean, docs: boolean, relevant: ReadonlyArray<string> = A.empty<string>()) =>
         A.join(
           [

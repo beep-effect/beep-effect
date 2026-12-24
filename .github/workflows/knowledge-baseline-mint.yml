@@ -1,17 +1,16 @@
-# Knowledge-doctor baseline mint (knowledge-surface-automation C Stage-2 PR 5).
+# Knowledge-doctor baseline mint.
 #
 # Mints goals/knowledge-doctor.baseline.jsonc at the default-branch HEAD with
 # `beep knowledge doctor mint --write` (the file's only writer) and opens or
 # updates a pull request from automation/knowledge-baseline-mint whose diff is
 # that one file. The pull request is authored by the mint GitHub App, so its
 # checks run (GITHUB_TOKEN pull requests start no workflows) and the Lint
-# Policy lane's seal guard can admit it under C8: condition (i) is this branch
+# Policy lane's seal guard can admit it: condition (i) is this branch
 # plus the App author, (ii) the baseline-only diff, (iii) mintedAt an ancestor
 # of the merge-base, and (iv) the byte-for-byte re-mint. The first such pull
 # request is the initial seal.
 #
-# Operator prerequisites (goals/knowledge-surface-automation/research/
-# p4-knowledge-doctor-design.md, "Mint App prerequisite"):
+# Operator prerequisites (docs/ops/beep-knowledge-mint-app.md):
 # repository variables KNOWLEDGE_MINT_APP_CLIENT_ID and KNOWLEDGE_MINT_APP_SLUG
 # and the secret KNOWLEDGE_MINT_APP_PRIVATE_KEY. Without them the token step
 # fails and no pull request is opened.
@@ -20,7 +19,7 @@ name: Knowledge Baseline Mint
 on:
   workflow_dispatch:
   schedule:
-    # Mondays 06:17 UTC (K32): weekly absorbs promotions and drops resolved
+    # Mondays 06:17 UTC: weekly absorbs promotions and drops resolved
     # entries without a pull request per main push.
     - cron: "17 6 * * 1"
 

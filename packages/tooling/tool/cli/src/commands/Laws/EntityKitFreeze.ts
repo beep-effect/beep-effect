@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * Decision D3 of `explorations/alchemy-domain-adoption/DECISIONS.md` forbids
+ * The law forbids
  * the hand-rolled entity kit in `packages/shared/domain/src/entity/` in new
  * work. This law scans every git-tracked `.ts`/`.tsx` file under `packages/`
  * and `apps/` for an import or re-export of a frozen kit specifier, or of a
@@ -82,7 +82,7 @@ const WRITE_COMMAND = "bun run beep laws entity-kit-freeze --write";
 
 const baselineHeader = A.join(
   [
-    "// Entity kit freeze baseline (decision D3, explorations/alchemy-domain-adoption/DECISIONS.md).",
+    "// Entity kit freeze baseline.",
     "// Files listed here may keep importing the frozen entity kit in packages/shared/domain/src/entity/;",
     "// any other importer fails `bun run beep laws entity-kit-freeze --check`. The list only",
     `// ratchets down: \`${WRITE_COMMAND}\` prunes files that stopped`,

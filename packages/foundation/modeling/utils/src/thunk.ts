@@ -228,26 +228,6 @@ export const thunkEmptyArray = <A = never>(): LazyArg<Array<A>> => A.empty<A>;
 export const thunkEmptyReadonlyArray = <A = never>(): LazyArg<ReadonlyArray<A>> => A.empty<A>;
 
 /**
- * Lifts an Effect value into a thunk that returns it unchanged.
- *
- * **Example** (Lift Effect into thunk)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { thunkEffect } from "@beep/utils/thunk"
- *
- * const getEffect = thunkEffect(Effect.succeed(42))
- * const eff = getEffect()
- *
- * console.log(eff)
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const thunkEffect = <T>(effect: T) => thunk(effect);
-
-/**
  * A thunk that returns `Effect.void`.
  *
  * **Example** (Thunk of Effect.void)
@@ -266,27 +246,6 @@ export const thunkEffect = <T>(effect: T) => thunk(effect);
  * @since 0.0.0
  */
 export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void;
-
-/**
- * Creates a thunk that returns `Effect.succeed(a)`.
- *
- * **Example** (Thunk of Effect.succeed)
- *
- * ```ts
- * import { thunkEffectSucceed } from "@beep/utils/thunk"
- *
- * const getEffect = thunkEffectSucceed("hello")
- * const eff = getEffect()
- *
- * console.log(eff)
- * ```
- *
- * @effects Creates a pure `Effect.succeed` value for callers to execute later;
- * no services are required while constructing the thunk.
- * @category constructors
- * @since 0.0.0
- */
-export const thunkEffectSucceed = <A>(a: A) => thunkEffect(Effect.succeed(a));
 
 /**
  * A thunk that returns `Effect.succeed(null)`.

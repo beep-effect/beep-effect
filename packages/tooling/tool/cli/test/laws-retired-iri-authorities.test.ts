@@ -193,8 +193,6 @@ describe("retired IRI authority law", () => {
     );
   });
 
-  // LINT-04 S2 parity gate (goals/heavy-pool-diet): the pre-filter is generated from the rows, and it
-  // never drops a file the rule would report.
   describe("rule 1 pre-filter", () => {
     // The two pre-filters it replaced, kept here to show the findings did not move:
     // #3019's hand-written host shape and the `beep` substring before it.

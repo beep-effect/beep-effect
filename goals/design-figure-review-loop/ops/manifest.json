@@ -14,21 +14,8 @@
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
-    "exploration": "explorations/patent-drawing-pipeline",
     "graduated": "2026-10-13"
   },
-  "relatedPackets": [
-    {
-      "id": "design-figure-generation",
-      "relation": "predecessor",
-      "notes": "Completed-retained 2026-10-06 (#1439). This packet reverses its 2026-10-06 unclaimed-fastening-features row and promotes its carried lit-threshold and label-font follow-ups; its sign-off rules stay in force."
-    },
-    {
-      "id": "agentic-cad-patent-tooling",
-      "relation": "sibling",
-      "notes": "Owns D9; its scoped D9 exception was widened on 2026-10-13 to cover this packet's mailbox intake into the corpus root."
-    }
-  ],
   "completionGate": {
     "operator": "yeet",
     "requiresPullRequest": true,
