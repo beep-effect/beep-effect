@@ -96,8 +96,8 @@ cloud session credits with their expiry, metered under Cloud below; ChatGPT cred
 A poll that fails keeps the account's last good reading, marked with its age. A reading over five
 minutes old, or from before one of its windows reset, ranks as `unknown`, and its unused limit
 resets are unknown once a window has reset since they were counted. A plan T3 Code runs on a
-sign-in that reports no usage, such as a Claude setup token, shows as `unreadable`; it can still
-take work. `bun run beep accounts
+sign-in that reports no usage, such as a Claude setup token, shows as `unreadable`, as does the
+Antigravity login; both can still take work. `bun run beep accounts
 status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
 provider). Muse reports no windows while its five-hour window is idle. Kimi Code shows its
 five-hour window as the session, the monthly total as the cycle, the monthly coding limit as a

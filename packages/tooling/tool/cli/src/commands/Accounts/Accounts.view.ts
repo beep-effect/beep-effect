@@ -187,8 +187,6 @@ const labelOf = (section: AccountSection, row: AccountRanking): string =>
 
 type Status = readonly [label: string, tone: (text: string) => string];
 
-const isLoginOnly = (row: AccountRanking): boolean => row.usage.account.provider === "antigravity";
-
 const statusOf = (row: AccountRanking, palette: Palette): Status =>
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: (): Status => ["needs login", palette.bad],
@@ -197,7 +195,7 @@ const statusOf = (row: AccountRanking, palette: Palette): Status =>
       AccountAvailability.match(row.availability, {
         "weekly-exhausted": (): Status => ["week used up", palette.bad],
         "session-capped": (): Status => ["session full", palette.warn],
-        ready: (): Status => (isLoginOnly(row) ? ["signed in", palette.good] : ["ready", palette.good]),
+        ready: (): Status => ["ready", palette.good],
         unknown: (): Status => ["unknown", palette.warn],
         unavailable: (): Status => ["no credits", palette.bad],
       }),
@@ -257,16 +255,21 @@ const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[numb
 ];
 const LOW_SESSION_PERCENT = 20;
 
+const windowLeft = (row: AccountRanking, name: string, window: UsageWindow): string =>
+  row.availability === "unknown"
+    ? `${name} was ${percent(leftOf(window))} left`
+    : `${name} ${percent(leftOf(window))} left`;
+
 const sessionDetail = (row: AccountRanking, now: DateTime.Utc, palette: Palette): O.Option<string> =>
   O.map(sessionWindow(row), (window) =>
-    window.usedPercent >= 100
+    row.availability !== "unknown" && window.usedPercent >= 100
       ? palette.warn(
           O.match(window.resetsAt, {
             onNone: () => "session full",
             onSome: (at) => `session back in ${renderHours(hoursUntil(now, at))}`,
           })
         )
-      : (leftOf(window) < LOW_SESSION_PERCENT ? palette.warn : palette.dim)(`session ${percent(leftOf(window))} left`)
+      : (leftOf(window) < LOW_SESSION_PERCENT ? palette.warn : palette.dim)(windowLeft(row, "session", window))
   );
 
 const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
@@ -274,7 +277,12 @@ const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
   const headline = A.findFirst(windows, isAccountWide);
   return A.map(
     A.filter(windows, (window) => isScoped(window) || (isAccountWide(window) && !O.contains(headline, window))),
-    (window) => `${O.getOrElse(window.scope, () => window.kind)} ${percent(leftOf(window))} left`
+    (window) =>
+      windowLeft(
+        row,
+        O.getOrElse(window.scope, () => window.kind),
+        window
+      )
   );
 };
 
@@ -308,9 +316,8 @@ const ageDetail = (row: AccountRanking, palette: Palette): ReadonlyArray<string>
 
 const lastReadHeadline = (row: AccountRanking): ReadonlyArray<string> =>
   row.availability === "unknown"
-    ? A.map(
-        O.toArray(A.findFirst(windowsOf(row), isAccountWide)),
-        (window) => `${window.kind === "cycle" ? "cycle" : "week"} was ${percent(leftOf(window))} left`
+    ? A.map(O.toArray(A.findFirst(windowsOf(row), isAccountWide)), (window) =>
+        windowLeft(row, window.kind === "cycle" ? "cycle" : "week", window)
       )
     : A.empty<string>();
 
@@ -330,13 +337,7 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
       ...O.toArray(sessionDetail(row, now, palette)),
       ...A.map(
         [
-          ...(A.isReadonlyArrayEmpty(windows)
-            ? [
-                isLoginOnly(row)
-                  ? "quota not readable: Google serves it only to its own clients"
-                  : "no usage reported (idle)",
-              ]
-            : A.empty<string>()),
+          ...(A.isReadonlyArrayEmpty(windows) ? ["no usage reported (idle)"] : A.empty<string>()),
           ...A.map(
             A.filter(
               windows,
@@ -398,12 +399,12 @@ const columnsFor = (width: number, labels: ReadonlyArray<string>): Columns => {
 const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
-const expandedClaude = (row: AccountRanking) =>
-  row.usage.account.provider === "claude" &&
-  row.usage.outcome._tag === "Ok" &&
-  (row.usage.outcome.resetDetails !== undefined ||
-    A.some(row.usage.outcome.windows, isScoped) ||
-    A.isReadonlyArrayNonEmpty(row.usage.outcome.credits));
+const wrapsDetails = (row: AccountRanking) =>
+  row.usage.outcome._tag !== "Ok" ||
+  (row.usage.account.provider === "claude" &&
+    (row.usage.outcome.resetDetails !== undefined ||
+      A.some(row.usage.outcome.windows, isScoped) ||
+      A.isReadonlyArrayNonEmpty(row.usage.outcome.credits)));
 const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
   let line = Fmt.width(part) > width ? Fmt.stripControls(part) : part;
   while (Fmt.width(line) > width) {
@@ -473,7 +474,7 @@ const rowLines = (
   );
   const details = detailsOf(row, now, palette);
   const indent = "   ";
-  if (expandedClaude(row)) {
+  if (wrapsDetails(row)) {
     return wrapDetails(head, details, columns, palette, indent);
   }
   const detailLine = joinWholePartsThatFit(details, columns.inner - indent.length);

@@ -242,12 +242,12 @@ const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown
   if (isUnsupported(unavailable))
     return Failed.makeOption({
       reason: "unsupported",
-      detail: "usage unreadable: this sign-in (such as a setup token) reports no limits",
+      detail: "this sign-in, such as a setup token, reports no usage",
     });
   if (needsUsageAccess === true)
     return Failed.makeOption({
       reason: "needs-usage-access",
-      detail: "usage unreadable: this sign-in lacks usage access",
+      detail: "this sign-in lacks usage access",
     });
   return unavailable === undefined
     ? O.none()
@@ -1143,6 +1143,49 @@ export const refreshClaudeDetails =
     });
   };
 
+const observedBy =
+  (generatedAt: DateTime.Utc) =>
+  (usage: AccountUsage): AccountUsage =>
+    AccountUsage.make({ ...usage, polledAt: O.orElseSome(usage.polledAt, () => generatedAt) });
+
+/**
+ * Rank a report again as of a later instant, so a reading that has gone stale
+ * since the report was made stops ranking as ready or used up. Borrowed figures
+ * past the same limit are dropped first, as on every poll.
+ *
+ * **Example** (Rank an empty report again)
+ *
+ * ```ts
+ * import { AccountsStatusReport, rerankAccountsReport } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const report = AccountsStatusReport.make({ generatedAt: DateTime.makeUnsafe(0), groups: [] })
+ * console.log(DateTime.toEpochMillis(rerankAccountsReport(report, DateTime.makeUnsafe(5)).generatedAt)) // 5
+ * ```
+ *
+ * @param report - The report as it was made.
+ * @param now - The instant to rank from.
+ * @returns The same accounts ranked at `now`, for display.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const rerankAccountsReport: {
+  (now: DateTime.Utc): (report: AccountsStatusReport) => AccountsStatusReport;
+  (report: AccountsStatusReport, now: DateTime.Utc): AccountsStatusReport;
+} = dual(2, (report: AccountsStatusReport, now: DateTime.Utc): AccountsStatusReport => {
+  const rows = A.flatMap(report.groups, (group) => group.rows);
+  const signedIn = A.map(
+    A.filter(rows, (row) => row.signedIn),
+    (row) => SignedInLogin.make(row.usage.account)
+  );
+  const usages = A.map(rows, (row) => pipe(row.usage, expireClaudeDetails(now), observedBy(report.generatedAt)));
+  return AccountsStatusReport.make({
+    ...report,
+    generatedAt: now,
+    groups: groupAccounts(rankAccounts(usages, now), signedIn),
+  });
+});
+
 const sameWindow = (left: UsageWindow, right: UsageWindow) =>
   left.kind === right.kind && O.getOrUndefined(left.scope) === O.getOrUndefined(right.scope);
 
@@ -1406,13 +1449,9 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         onSome: (login) =>
           login.token.refresh_token === undefined
             ? antigravitySignedOut
-            : AccountUsageOutcome.cases.Ok.make({
-                identity: O.fromNullishOr(login.id_token_email),
-                plan: O.none(),
-                windows: [],
-                credits: [],
-                limitResets: O.none(),
-                asOf: O.none(),
+            : AccountUsageOutcome.cases.Failed.make({
+                reason: "unsupported",
+                detail: "signed in; Google serves quota only to its own clients",
               }),
       })
     ),

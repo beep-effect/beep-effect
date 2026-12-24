@@ -281,8 +281,6 @@ export class CreditBalance extends S.Opaque<CreditBalance, { readonly brand: uni
 ) {}
 
 /**
- * Why an account's usage could not be read.
- *
  * **Details**
  *
  * `unsupported` is a sign-in the provider reports no usage for, such as a
@@ -1056,45 +1054,3 @@ export const groupAccounts: {
     );
   }
 );
-
-const observedBy =
-  (generatedAt: DateTime.Utc) =>
-  (usage: AccountUsage): AccountUsage =>
-    AccountUsage.make({ ...usage, polledAt: O.orElseSome(usage.polledAt, () => generatedAt) });
-
-/**
- * Rank a report again as of a later instant, so a reading that has gone stale
- * since the report was made stops ranking as ready or used up.
- *
- * **Example** (Rank an empty report again)
- *
- * ```ts
- * import { AccountsStatusReport, rerankAccountsReport } from "@beep/repo-cli/test/Accounts"
- * import * as DateTime from "effect/DateTime"
- *
- * const report = AccountsStatusReport.make({ generatedAt: DateTime.makeUnsafe(0), groups: [] })
- * console.log(DateTime.toEpochMillis(rerankAccountsReport(report, DateTime.makeUnsafe(5)).generatedAt)) // 5
- * ```
- *
- * @param report - The report as it was made.
- * @param now - The instant to rank from.
- * @returns The same accounts ranked at `now`, for display.
- * @category utilities
- * @since 0.0.0
- */
-export const rerankAccountsReport: {
-  (now: DateTime.Utc): (report: AccountsStatusReport) => AccountsStatusReport;
-  (report: AccountsStatusReport, now: DateTime.Utc): AccountsStatusReport;
-} = dual(2, (report: AccountsStatusReport, now: DateTime.Utc): AccountsStatusReport => {
-  const rows = A.flatMap(report.groups, (group) => group.rows);
-  const signedIn = A.map(
-    A.filter(rows, (row) => row.signedIn),
-    (row) => SignedInLogin.make(row.usage.account)
-  );
-  const usages = A.map(rows, (row) => observedBy(report.generatedAt)(row.usage));
-  return AccountsStatusReport.make({
-    ...report,
-    generatedAt: now,
-    groups: groupAccounts(rankAccounts(usages, now), signedIn),
-  });
-});

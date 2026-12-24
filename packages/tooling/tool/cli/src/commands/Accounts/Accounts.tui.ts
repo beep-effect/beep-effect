@@ -33,9 +33,8 @@ import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 import * as Terminal from "effect/Terminal";
 import { readAccountHeadroomSnapshot, stageAccountHeadroomReport } from "../Palantiri/Palantiri.service.ts";
-import { rerankAccountsReport } from "./Accounts.schemas.ts";
 import { AccountsBoardLayout, renderAccountsBoard } from "./Accounts.view.ts";
-import { loadAccountsReport } from "./AccountsUsage.service.ts";
+import { loadAccountsReport, rerankAccountsReport } from "./AccountsUsage.service.ts";
 import type { AccountsStatusReport } from "./Accounts.schemas.ts";
 
 const ENTER_SCREEN = "\u001b[?1049h\u001b[?25l\u001b[?7l";

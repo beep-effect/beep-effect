@@ -698,6 +698,43 @@ describe("last good reading", () => {
   });
 });
 
+describe("details of accounts whose quota is unknown", () => {
+  it("wraps a long failure reason instead of dropping it", () => {
+    const detail = `the provider refused: ${Str.repeat("why ", 30)}end`;
+    const usage = AccountUsage.make({
+      account: account("refused", "codex"),
+      outcome: AccountUsageOutcome.cases.Failed.make({ detail }),
+    });
+    const board = plainBoard(reportOf([usage]), 64);
+    expect(board).toContain("the provider refused");
+    expect(board).toContain("end");
+    expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+  });
+
+  it("gives last-read figures in the past tense, with no countdown", () => {
+    const full = UsageWindow.make({ kind: "session", scope: O.none(), usedPercent: 100, resetsAt: inHours(-0.01) });
+    const board = plainBoard(reportOf([ok("stale", [full, weekly(30, inHours(5))], "codex", inHours(-0.02))]));
+    expect(board).toContain("week was 70% left · session was 0% left");
+    expect(board).not.toContain("session back in");
+  });
+
+  it("drops a borrowed session window from a redraw once it is over five minutes old", () => {
+    const borrowed = UsageWindow.make({ ...session(100), borrowedAt: DateTime.subtract(now, { minutes: 4 }) });
+    const usage = AccountUsage.make({ ...ok("me", [weekly(10, inHours(9)), borrowed]), polledAt: O.some(now) });
+    const at = (minutes: number) =>
+      A.map(
+        A.flatMap(
+          rerankAccountsReport(reportOf([usage]), DateTime.add(now, { minutes })).groups,
+          (group) => group.rows
+        ),
+        (row) => row.availability
+      );
+    expect(at(0)).toEqual(["session-capped"]);
+    expect(at(2)).toEqual(["ready"]);
+    expect(at(6)).toEqual(["unknown"]);
+  });
+});
+
 describe("accounts only T3 Code knows", () => {
   const previousAt = DateTime.makeUnsafe("2026-01-04T23:00:00.000Z");
   const known = fromT3(ok("t3-only", [weekly(20, inHours(5))], "claude", O.some(previousAt)));
@@ -990,7 +1027,7 @@ describe("accounts board rendering", () => {
     ];
     const board = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-1))]), 64);
     expect(board).toContain("as of 1h 0m ago · too old to rank · week was 70% left");
-    expect(board).toContain("session full · weekly-scoped 85% left");
+    expect(board).toContain("session was 0% left · weekly-scoped was 85% left");
     const recent = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-0.05))]), 64);
     expect(recent).toContain("session full · week (all models) 70% left");
     expect(recent).toContain("as of 3m ago");
@@ -1604,7 +1641,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("account snapshot and cre
           );
         const board = plainBoard(reportOf(usages));
         expect(board).toMatch(/token +unreadable/);
-        expect(board).toContain("usage unreadable: this sign-in (such as a setup token) reports no limits");
+        expect(board).toContain("this sign-in, such as a setup token, reports no usage");
         expect(usages).toContainEqual(
           expect.objectContaining({ account: expect.objectContaining({ label: "anonymous" }) })
         );
@@ -1944,7 +1981,9 @@ failover: {enabled: true, waitForReset: true, pools: []}
       ]);
       const board = plainBoard(reportOf(usages));
       expect(board).toMatch(/· Cursor +unknown +│/);
-      expect(board).toContain("as of 3h 0m ago · too old to rank · cycle was 86% left · Auto 89% left · plan Ultra");
+      expect(board).toContain(
+        "as of 3h 0m ago · too old to rank · cycle was 86% left · Auto was 89% left · plan Ultra"
+      );
     })
   );
 
@@ -3282,12 +3321,16 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
         pollAccounts
       );
       expect(A.map(signedIn, (usage) => [usage.account.provider, usage.account.label, usage.outcome._tag])).toEqual([
-        ["antigravity", "g@example.com", "Ok"],
+        ["antigravity", "g@example.com", "Failed"],
       ]);
       expect(A.map(signedOut, (usage) => usage.outcome._tag)).toEqual(["NeedsLogin"]);
-      expect(plainBoard(reportOf(A.map(signedIn, (row) => AccountUsage.make({ ...row, polledAt: O.none() }))))).toMatch(
-        /g@example\.com +signed in/
-      );
+      expect(rankAccount(A.getUnsafe(signedIn, 0), now)).toMatchObject({
+        availability: "unknown",
+        reading: O.some({ _tag: "Unreadable", reason: "unsupported" }),
+      });
+      const board = plainBoard(reportOf(signedIn), 64);
+      expect(board).toMatch(/g@example\.com +unreadable/);
+      expect(board).toContain("signed in; Google serves quota only to its own clients");
       const googleCalls = yield* Ref.get(calls);
       expect(googleCalls).toBe(0);
       expect(accountSection("antigravity")).toBe("antigravity");
