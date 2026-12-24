@@ -8,12 +8,15 @@ import {
   M365Auth,
   M365ClientSecretCredential,
   M365CreateDraftMessageRequest,
+  M365CreateResponseDraftRequest,
   M365DeleteDraftMessageRequest,
   M365GetMessageRequest,
   M365MailAddress,
   M365MailBody,
   M365MailDraft,
+  M365MailDraftPatch,
   M365SendDraftMessageRequest,
+  M365UpdateDraftMessageRequest,
 } from "@beep/m365";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -240,6 +243,17 @@ const attachmentRequest = (content: Uint8Array, userId: O.Option<string> = O.som
   });
 
 const sendRequest = M365SendDraftMessageRequest.make({ messageId: "message-id", userId: O.some(MAILBOX) });
+
+const subjectPatch = M365MailDraftPatch.make({ subject: O.some("Fixture subject, corrected") });
+
+const replyRequest = M365CreateResponseDraftRequest.make({
+  comment: O.some("Synthetic comment for a fixture."),
+  kind: "reply",
+  messageId: "source-id",
+  userId: O.some(MAILBOX),
+});
+
+const SOURCE_URL = `${MAILBOX_URL}/messages/source-id`;
 
 describe("@beep/m365 mail outbound verbs", () => {
   it("accepts only addresses with one @ and no whitespace", () => {
@@ -663,6 +677,158 @@ describe("@beep/m365 mail outbound verbs", () => {
     );
   });
 
+  it("takes recipients for a forward and none for a reply", () => {
+    const accepts = S.is(M365CreateResponseDraftRequest);
+    const request = (kind: string, toRecipients: ReadonlyArray<string>) => ({
+      comment: O.none(),
+      kind,
+      messageId: "source-id",
+      toRecipients,
+      userId: O.some(MAILBOX),
+    });
+
+    expect(
+      A.map(
+        [
+          request("reply", []),
+          request("reply-all", []),
+          request("forward", ["first@example.test"]),
+          request("reply", ["first@example.test"]),
+          request("reply-all", ["first@example.test"]),
+          request("forward", []),
+          request("send", []),
+        ],
+        accepts
+      )
+    ).toStrictEqual([true, true, true, false, false, false, false]);
+  });
+
+  it("refuses a draft patch that changes nothing", () => {
+    const decode = S.decodeUnknownOption(M365MailDraftPatch);
+
+    assertNone(decode({}));
+    expect(O.isSome(decode({ toRecipients: [] }))).toBe(true);
+    assertNone(decode({ toRecipients: ["not-an-address"] }));
+  });
+
+  it.layer(appOnlyLayer(), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "creates reply, reply-all and forward drafts through their Graph actions",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith(() => Effect.succeed(jsonResponse(draftResponse, 201)));
+
+        const reply = yield* m365.createResponseDraft(replyRequest);
+        yield* m365.createResponseDraft(
+          M365CreateResponseDraftRequest.make({ kind: "reply-all", messageId: "source-id", userId: O.some(MAILBOX) })
+        );
+        yield* m365.createResponseDraft(
+          M365CreateResponseDraftRequest.make({
+            comment: O.some("Synthetic comment for a fixture."),
+            kind: "forward",
+            messageId: "source-id",
+            toRecipients: ["first@example.test"],
+            userId: O.some(MAILBOX),
+          })
+        );
+        const captures = yield* testHttp.captures;
+
+        expect(routes(captures)).toStrictEqual([
+          `POST ${SOURCE_URL}/createReply`,
+          `POST ${SOURCE_URL}/createReplyAll`,
+          `POST ${SOURCE_URL}/createForward`,
+        ]);
+        expect(A.map(captures, (request) => request.headers.authorization)).toStrictEqual(
+          A.replicate(`Bearer ${TOKEN}`, 3)
+        );
+        expect(A.map(captures, (request) => request.json)).toStrictEqual([
+          O.some({ comment: "Synthetic comment for a fixture." }),
+          O.some({}),
+          O.some({
+            comment: "Synthetic comment for a fixture.",
+            toRecipients: [{ emailAddress: { address: "first@example.test" } }],
+          }),
+        ]);
+        expect(reply.id).toBe("message-id");
+        assertSome(reply.isDraft, true);
+        assertSome(reply.subject, "Fixture subject");
+      })
+    );
+  });
+
+  it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "never replays a response draft after a transport failure",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith(transportFailure);
+
+        const reason = yield* reasonOf(m365.createResponseDraft(replyRequest));
+
+        assertSome(reason, "ambiguous write");
+        const replyCaptures = yield* testHttp.captures;
+        expect(replyCaptures).toHaveLength(1);
+      })
+    );
+  });
+
+  it.layer(appOnlyLayer(), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "patches only the named draft fields under If-Match and reports a stale change key",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith((_request, index) =>
+          Effect.succeed(index < 2 ? jsonResponse({ ...draftResponse, changeKey: "ck-2" }) : jsonResponse({}, 412))
+        );
+        const request = (patch: M365MailDraftPatch) =>
+          M365UpdateDraftMessageRequest.make({
+            changeKey: O.some("ck-1"),
+            messageId: "message-id",
+            patch,
+            userId: O.some(MAILBOX),
+          });
+
+        const updated = yield* m365.updateDraftMessage(request(subjectPatch));
+        yield* m365.updateDraftMessage(
+          request(
+            M365MailDraftPatch.make({
+              bccRecipients: O.some([]),
+              body: M365MailBody.makeOption({ content: "Synthetic body, corrected.", contentType: "html" }),
+              ccRecipients: O.some(["copy@example.test"]),
+              toRecipients: O.some(["first@example.test"]),
+            })
+          )
+        );
+        const stale = yield* failureOf(m365.updateDraftMessage(request(subjectPatch)));
+        const captures = yield* testHttp.captures;
+
+        expect(routes(captures)).toStrictEqual(A.replicate(`PATCH ${MESSAGE_URL}`, 3));
+        expect(A.map(captures, (capture) => capture.headers["if-match"])).toStrictEqual(A.replicate('W/"ck-1"', 3));
+        expect(A.map(A.take(captures, 2), (capture) => capture.json)).toStrictEqual([
+          O.some({ subject: "Fixture subject, corrected" }),
+          O.some({
+            bccRecipients: [],
+            body: { content: "Synthetic body, corrected.", contentType: "html" },
+            ccRecipients: [{ emailAddress: { address: "copy@example.test" } }],
+            toRecipients: [{ emailAddress: { address: "first@example.test" } }],
+          }),
+        ]);
+        assertSome(updated.changeKey, "ck-2");
+        assertSome(
+          O.map(stale, (error) => error.reason),
+          "response status"
+        );
+        assertSome(
+          O.flatMap(stale, (error) => error.status),
+          412
+        );
+      })
+    );
+  });
+
   it.layer(appOnlyLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "refuses every mail verb without a mailbox before any HTTP call",
@@ -681,11 +847,19 @@ describe("@beep/m365 mail outbound verbs", () => {
             ),
             reasonOf(m365.sendDraftMessage(M365SendDraftMessageRequest.make({ messageId: "message-id" }))),
             reasonOf(m365.deleteDraftMessage(M365DeleteDraftMessageRequest.make({ messageId: "message-id" }))),
+            reasonOf(
+              m365.createResponseDraft(M365CreateResponseDraftRequest.make({ kind: "reply", messageId: "message-id" }))
+            ),
+            reasonOf(
+              m365.updateDraftMessage(
+                M365UpdateDraftMessageRequest.make({ messageId: "message-id", patch: subjectPatch })
+              )
+            ),
           ],
           { concurrency: 1 }
         );
 
-        expect(reasons).toStrictEqual(A.replicate(O.some("request encoding"), 5));
+        expect(reasons).toStrictEqual(A.replicate(O.some("request encoding"), 7));
         const captures9 = yield* testHttp.captures;
         expect(captures9).toHaveLength(0);
       })

@@ -1026,7 +1026,7 @@ export const m365AllDayWindow: {
   })
 );
 
-const eventOpt = <Sch extends S.Top>(schema: Sch, description: string) =>
+const patchOpt = <Sch extends S.Top>(schema: Sch, description: string) =>
   S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
 
 /**
@@ -1065,10 +1065,10 @@ export class M365EventDraft extends S.Opaque<M365EventDraft, { readonly brand: u
       S.annotateKey({ description: "Outlook category display names to apply." }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
-    body: eventOpt(M365EventBody, "Event body."),
-    isReminderOn: eventOpt(S.Boolean, "Whether a reminder alert is set."),
-    reminderMinutesBeforeStart: eventOpt(S.Natural, "Minutes before the start at which the reminder fires."),
-    showAs: eventOpt(GraphEventShowAs, "Free/busy status to show."),
+    body: patchOpt(M365EventBody, "Event body."),
+    isReminderOn: patchOpt(S.Boolean, "Whether a reminder alert is set."),
+    reminderMinutesBeforeStart: patchOpt(S.Natural, "Minutes before the start at which the reminder fires."),
+    showAs: patchOpt(GraphEventShowAs, "Free/busy status to show."),
   }).pipe($I.annoteSchema("M365EventDraft", { description: "Fields of a new Outlook event." }))
 ) {}
 
@@ -1096,15 +1096,15 @@ export class M365EventDraft extends S.Opaque<M365EventDraft, { readonly brand: u
  */
 export class M365EventPatch extends S.Opaque<M365EventPatch, { readonly brand: unique symbol }>()(
   S.Struct({
-    body: eventOpt(M365EventBody, "Replacement event body."),
-    categories: eventOpt(S.Array(S.NonEmptyString), "Replacement for the whole category list."),
-    end: eventOpt(M365EventDateTime, "Replacement event end."),
-    isAllDay: eventOpt(S.Boolean, "Whether the event spans whole days."),
-    isReminderOn: eventOpt(S.Boolean, "Whether a reminder alert is set."),
-    reminderMinutesBeforeStart: eventOpt(S.Natural, "Minutes before the start at which the reminder fires."),
-    showAs: eventOpt(GraphEventShowAs, "Free/busy status to show."),
-    start: eventOpt(M365EventDateTime, "Replacement event start."),
-    subject: eventOpt(S.NonEmptyString, "Replacement event subject."),
+    body: patchOpt(M365EventBody, "Replacement event body."),
+    categories: patchOpt(S.Array(S.NonEmptyString), "Replacement for the whole category list."),
+    end: patchOpt(M365EventDateTime, "Replacement event end."),
+    isAllDay: patchOpt(S.Boolean, "Whether the event spans whole days."),
+    isReminderOn: patchOpt(S.Boolean, "Whether a reminder alert is set."),
+    reminderMinutesBeforeStart: patchOpt(S.Natural, "Minutes before the start at which the reminder fires."),
+    showAs: patchOpt(GraphEventShowAs, "Free/busy status to show."),
+    start: patchOpt(M365EventDateTime, "Replacement event start."),
+    subject: patchOpt(S.NonEmptyString, "Replacement event subject."),
   }).pipe($I.annoteSchema("M365EventPatch", { description: "Fields to change on an existing Outlook event." }))
 ) {}
 
@@ -1806,6 +1806,176 @@ export class M365DeleteDraftMessageRequest extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Guard a response kind)
+ *
+ * ```ts
+ * import { M365DraftResponseKind } from "@beep/m365"
+ *
+ * console.log(M365DraftResponseKind.is.forward("forward")) // true
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const M365DraftResponseKind = LiteralKit(["reply", "reply-all", "forward"]).pipe(
+  $I.annoteSchema("M365DraftResponseKind", {
+    description: "How a new draft answers an existing message: reply to the sender, reply to all, or forward.",
+  })
+);
+
+/**
+ * **Example** (Type a response kind)
+ *
+ * ```ts
+ * import type { M365DraftResponseKind } from "@beep/m365"
+ *
+ * const kind: M365DraftResponseKind = "reply-all"
+ * console.log(kind)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type M365DraftResponseKind = typeof M365DraftResponseKind.Type;
+
+/**
+ * **Details**
+ *
+ * Graph fills the subject, the quoted original and, for a reply, the
+ * recipients. A forward names its recipients here; a reply names none. The
+ * create is not replayed after an ambiguous failure: on an
+ * `"ambiguous write"` error, list the Drafts folder before creating again.
+ * Nothing is sent.
+ *
+ * **Example** (Draft a reply to all)
+ *
+ * ```ts
+ * import { M365CreateResponseDraftRequest } from "@beep/m365"
+ * import * as O from "effect/Option"
+ *
+ * const request = M365CreateResponseDraftRequest.make({
+ *   comment: O.some("Received, thank you."),
+ *   kind: "reply-all",
+ *   messageId: "message-id",
+ *   userId: O.some("mailbox-id")
+ * })
+ * console.log(request.toRecipients.length) // 0
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class M365CreateResponseDraftRequest extends S.Opaque<
+  M365CreateResponseDraftRequest,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    comment: patchOpt(S.String, "Text placed above the quoted original (never logged in spans)."),
+    kind: M365DraftResponseKind.annotateKey({ description: "Reply, reply to all, or forward." }),
+    messageId: GraphPathSegment.annotateKey({ description: "Graph id of the message being answered." }),
+    toRecipients: mailRecipients("Forward recipients: at least one for a forward, none for a reply."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+  })
+    .check(
+      S.makeFilter(
+        (request) => M365DraftResponseKind.is.forward(request.kind) === A.isReadonlyArrayNonEmpty(request.toRecipients),
+        $I.annote("M365CreateResponseDraftRequestRecipientsCheck", {
+          title: "Response draft recipients",
+          description: "Graph addresses a reply itself and requires the recipients of a forward.",
+          message: "Expected recipients for a forward and none for a reply",
+        })
+      )
+    )
+    .pipe(
+      $I.annoteSchema("M365CreateResponseDraftRequest", {
+        description: "Request for creating a reply, reply-all or forward draft from an existing message.",
+      })
+    )
+) {}
+
+const patchRecipients = (description: string) => patchOpt(S.Array(M365MailAddress), description);
+
+/**
+ * **Example** (Change only the subject)
+ *
+ * ```ts
+ * import { M365MailDraftPatch } from "@beep/m365"
+ * import * as O from "effect/Option"
+ *
+ * const patch = M365MailDraftPatch.make({ subject: O.some("Filing receipt, corrected") })
+ * console.log(O.isNone(patch.body)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly brand: unique symbol }>()(
+  S.Struct({
+    bccRecipients: patchRecipients("Replacement blind-carbon-copy list; an empty list clears it."),
+    body: patchOpt(M365MailBody, "Replacement body; it replaces any quoted original too."),
+    ccRecipients: patchRecipients("Replacement carbon-copy list; an empty list clears it."),
+    subject: patchOpt(S.NonEmptyString, "Replacement subject (never logged in spans)."),
+    toRecipients: patchRecipients("Replacement primary recipient list; an empty list clears it."),
+  })
+    .check(
+      S.makeFilter(
+        (patch) =>
+          O.isSome(patch.bccRecipients) ||
+          O.isSome(patch.body) ||
+          O.isSome(patch.ccRecipients) ||
+          O.isSome(patch.subject) ||
+          O.isSome(patch.toRecipients),
+        $I.annote("M365MailDraftPatchNonEmptyCheck", {
+          title: "Non-empty draft patch",
+          description: "A draft update changes at least one field.",
+          message: "Expected at least one field to change",
+        })
+      )
+    )
+    .pipe($I.annoteSchema("M365MailDraftPatch", { description: "Fields to change on an existing mail draft." }))
+) {}
+
+/**
+ * **Details**
+ *
+ * Graph changes these fields only on a draft and answers `400` for a sent
+ * message. A stale `changeKey` fails with status `412`.
+ *
+ * **Example** (Update draft request)
+ *
+ * ```ts
+ * import { M365MailDraftPatch, M365UpdateDraftMessageRequest } from "@beep/m365"
+ * import * as O from "effect/Option"
+ *
+ * const request = M365UpdateDraftMessageRequest.make({
+ *   changeKey: O.some("change-key"),
+ *   messageId: "message-id",
+ *   patch: M365MailDraftPatch.make({ subject: O.some("Filing receipt, corrected") }),
+ *   userId: O.some("mailbox-id")
+ * })
+ * console.log(request.messageId)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class M365UpdateDraftMessageRequest extends S.Opaque<
+  M365UpdateDraftMessageRequest,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    changeKey: patchOpt(S.NonEmptyString, "Optional change key from the last read; sent as `If-Match`."),
+    messageId: GraphPathSegment.annotateKey({ description: "Graph id of the draft message." }),
+    patch: M365MailDraftPatch.annotateKey({ description: "Fields to change." }),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+  }).pipe(
+    $I.annoteSchema("M365UpdateDraftMessageRequest", {
+      description: "Request for changing the subject, body or recipients of a draft message.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Construct downloaded content)
  *
  * ```ts
@@ -2159,6 +2329,7 @@ export type M365Shape = {
   readonly createMasterCategory: (
     request: M365CreateMasterCategoryRequest
   ) => Effect.Effect<GraphOutlookCategory, M365Error>;
+  readonly createResponseDraft: (request: M365CreateResponseDraftRequest) => Effect.Effect<GraphMessage, M365Error>;
   readonly deleteDraftMessage: (request: M365DeleteDraftMessageRequest) => Effect.Effect<void, M365Error>;
   readonly deleteEvent: (request: M365DeleteEventRequest) => Effect.Effect<void, M365Error>;
   readonly deltaDriveItems: (request: M365DeltaDriveItemsRequest) => Effect.Effect<M365DriveItemCollection, M365Error>;
@@ -2196,6 +2367,7 @@ export type M365Shape = {
   readonly listMessages: (request: M365ListMessagesRequest) => Effect.Effect<M365MessageCollection, M365Error>;
   readonly listSites: (request: M365ListSitesRequest) => Effect.Effect<M365SiteCollection, M365Error>;
   readonly sendDraftMessage: (request: M365SendDraftMessageRequest) => Effect.Effect<void, M365Error>;
+  readonly updateDraftMessage: (request: M365UpdateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
   readonly updateEvent: (request: M365UpdateEventRequest) => Effect.Effect<GraphEvent, M365Error>;
   readonly updateMessageCategories: (
     request: M365UpdateMessageCategoriesRequest
@@ -2639,6 +2811,37 @@ const draftMessageBody = (draft: M365MailDraft) => ({
   toRecipients: graphRecipients(draft.toRecipients),
 });
 
+const RESPONSE_DRAFT_ACTION = {
+  forward: "createForward",
+  reply: "createReply",
+  "reply-all": "createReplyAll",
+} satisfies Record<M365DraftResponseKind, string>;
+
+const presentField = <A>(key: string, value: O.Option<A>): Readonly<Record<string, A>> =>
+  O.match(value, { onNone: () => ({}), onSome: (present) => ({ [key]: present }) });
+
+const responseDraftBody = (request: M365CreateResponseDraftRequest) => ({
+  ...presentField("comment", request.comment),
+  ...presentField(
+    "toRecipients",
+    pipe(request.toRecipients, O.liftPredicate(A.isReadonlyArrayNonEmpty), O.map(graphRecipients))
+  ),
+});
+
+const draftPatchBody = (patch: M365MailDraftPatch) => ({
+  ...presentField("bccRecipients", O.map(patch.bccRecipients, graphRecipients)),
+  ...presentField(
+    "body",
+    O.map(patch.body, (body) => ({ content: body.content, contentType: body.contentType }))
+  ),
+  ...presentField("ccRecipients", O.map(patch.ccRecipients, graphRecipients)),
+  ...presentField("subject", patch.subject),
+  ...presentField("toRecipients", O.map(patch.toRecipients, graphRecipients)),
+});
+
+const patchRecipientCount = (patch: M365MailDraftPatch): number =>
+  pipe([patch.bccRecipients, patch.ccRecipients, patch.toRecipients], A.getSomes, A.flatten, A.length);
+
 const FILE_ATTACHMENT_ODATA_TYPE = "#microsoft.graph.fileAttachment";
 const UPLOAD_CHUNK_CONTENT_TYPE = "application/octet-stream";
 const UPLOAD_CHUNK_RESOURCE = "attachmentUploadChunks";
@@ -3068,6 +3271,30 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
     const request = yield* decodeRequest(M365CreateMasterCategoryRequest, "masterCategories")(rawRequest);
     return yield* createMasterCategory(runtime, request.userId, M365MasterCategoryDraft.make(request.category));
   }),
+  createResponseDraft: Effect.fn("M365.createResponseDraft")(function* (rawRequest) {
+    const request = yield* decodeRequest(M365CreateResponseDraftRequest, "messages")(rawRequest);
+    const url = yield* mailboxUrl(
+      runtime.config,
+      request.userId,
+      `messages/${request.messageId}/${RESPONSE_DRAFT_ACTION[request.kind]}`,
+      "messages"
+    );
+    yield* Effect.annotateCurrentSpan({
+      m365_recipient_count: A.length(request.toRecipients),
+      m365_response_kind: request.kind,
+    });
+    return yield* executeJsonWrite(
+      runtime,
+      M365WriteCall.make({
+        body: O.some(responseDraftBody(request)),
+        headers: NO_HEADERS,
+        method: "POST",
+        resource: "messages",
+        url,
+      }),
+      GraphMessage
+    );
+  }),
   deleteDraftMessage: Effect.fn("M365.deleteDraftMessage")(function* (rawRequest) {
     const request = yield* decodeRequest(M365DeleteDraftMessageRequest, "messages")(rawRequest);
     const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
@@ -3273,6 +3500,23 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
     const request = yield* decodeRequest(M365SendDraftMessageRequest, "messages")(rawRequest);
     const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}/send`, "messages");
     yield* executeBodilessWrite(runtime, "POST", "messages", url);
+  }),
+  updateDraftMessage: Effect.fn("M365.updateDraftMessage")(function* (rawRequest) {
+    const request = yield* decodeRequest(M365UpdateDraftMessageRequest, "messages")(rawRequest);
+    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
+    const patch = M365MailDraftPatch.make(request.patch);
+    yield* Effect.annotateCurrentSpan({ m365_recipient_count: patchRecipientCount(patch) });
+    return yield* executeJsonWrite(
+      runtime,
+      M365WriteCall.make({
+        body: O.some(draftPatchBody(patch)),
+        headers: changeKeyHeaders(request.changeKey),
+        method: "PATCH",
+        resource: "messages",
+        url,
+      }),
+      GraphMessage
+    );
   }),
   updateEvent: Effect.fn("M365.updateEvent")(function* (rawRequest) {
     const request = yield* decodeRequest(M365UpdateEventRequest, "events")(rawRequest);

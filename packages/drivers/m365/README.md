@@ -63,12 +63,14 @@ const program = Effect.gen(function* () {
 
 ### Mail outbound
 
-Four verbs prepare and send mail from a mailbox on the app-only lane; reading a
+Six verbs prepare and send mail from a mailbox on the app-only lane; reading a
 draft back is the existing `getMessage`, which returns `bccRecipients` too.
 
 | Verb | Graph call |
 | --- | --- |
 | `createDraftMessage` | `POST /users/{id}/messages` (lands in Drafts; nothing is sent) |
+| `createResponseDraft` | `POST .../messages/{id}/createReply`, `createReplyAll` or `createForward`, chosen by `kind` (lands in Drafts; nothing is sent) |
+| `updateDraftMessage` | `PATCH .../messages/{id}` with only the named fields, under `If-Match` when a change key is given |
 | `addMessageAttachment` | `POST .../messages/{id}/attachments`, or an upload session |
 | `sendDraftMessage` | `POST .../messages/{id}/send` |
 | `deleteDraftMessage` | `DELETE .../messages/{id}` (Outlook moves it to Deleted Items) |
