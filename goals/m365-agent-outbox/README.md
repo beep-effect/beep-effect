@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Resumed on 2026-12-24 by operator approval; it is one of the five law goals that
 survive the great deletion. Decision:
@@ -35,12 +35,16 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement. Slices 0, 1 and 2 are merged (#1454, #1471 as `fa90e642f1`) and
-the live smoke passed on the firm tenant. Slice 3 lands in two PRs: the driver
-verbs for reply, reply-all and forward drafts and for draft update, then the two
-outbox tools built on them. After slice 3: the read-only server's removal once
-the practice gateway is deleted, outbox coverage, the closeout reflection and
-the flip to `completed-retained`.
+Closed. Slices 0 to 3 are merged: #1454, #1471 (`fa90e642f1`), then slice 3 as
+#3848 (driver verbs for reply, reply-all and forward drafts and for draft
+update), #3855 (the two outbox tools built on them) and #3859 (outbox coverage).
+The live smoke passed on the firm tenant.
+
+The read-only `beep-m365` server in the same package is not this goal's to
+remove. The great deletion removes it together with `apps/practice-gateway`,
+its last importer; D-30
+([`decisions/2026-12-24-d-30-the-read-only-server-leaves-with-the-practice-gateway-so-its-tool-list-criterion-is-retired.md`](./decisions/2026-12-24-d-30-the-read-only-server-leaves-with-the-practice-gateway-so-its-tool-list-criterion-is-retired.md))
+lists exactly what goes and what stays.
 
 Agent sending stays closed and the D-28 reconciliation is retired (D-29,
 [`decisions/2026-12-24-send-stays-closed-d28-retired.md`](./decisions/2026-12-24-send-stays-closed-d28-retired.md)).
@@ -55,6 +59,12 @@ attorney sends prepared drafts in Outlook.
   `@beep/m365-mcp`.
 - 2026-10-06: live smoke passed on the firm tenant, read, write and one
   self-send (`history/2026-10-06-live-smoke.md`).
+- 2026-12-24: slice 3 merged as #3848 (`e592cfb9f8a`) and #3855
+  (`e2af412db28`); outbox coverage as #3859 (`90ad56b344a`). All 13 required
+  hosted checks passed on each head. No live draft or send was made; the tests
+  use fixtures only.
+- 2026-12-24: closeout reflection,
+  `history/reflections/2026-12-24-claude.md`.
 
 ## Notes
 
@@ -66,4 +76,4 @@ attorney sends prepared drafts in Outlook.
 
 Research intake: [unknown send-outcome correction](research/RESEARCH-CORPUS-2026-10.md)
 from [research-corpus-synthesis](../../explorations/research-corpus-synthesis/README.md),
-with SPEC D-28 and a fixture-phase checkpoint. Lifecycle is unchanged.
+with SPEC D-28 and a fixture-phase checkpoint. D-29 retired both on 2026-12-24.
