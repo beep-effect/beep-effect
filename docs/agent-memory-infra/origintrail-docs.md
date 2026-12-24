@@ -192,7 +192,7 @@ because outbound DNS resolution for `docs.origintrail.io` failed.
 `<beep-effect-repo>/standards/memory-architecture/01-memory-layer-taxonomy.md`.
 
 [R4] Product authority:
-`<beep-effect-repo>/goals/agentic-professional-runtime/README.md`.
+\<beep-effect-repo>/goals/agentic-professional-runtime/README.md.
 
 Unfollowed OriginTrail links due to unavailable network/DNS. These are listed as
 gaps, not cited as page evidence:

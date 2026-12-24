@@ -7,4 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-Anchor for `goals/infra-alchemy-rebuild/decisions/2026-11-09-shared-s3-state-store-bootstrap.md` (D6, D17), which records the bucket, its encryption and how credentials reach it. Runbook: `docs/runbooks/alchemy-infra.md`.
+The store is the account's one regional default bucket. Its objects are encrypted under the AWS-managed S3 key, which needs no key-policy grant for the CI state role. Credentials come from the environment. Runbook: `docs/runbooks/alchemy-infra.md`.
+
+Rejected: a customer-managed KMS key for the bucket, which needs that grant.

@@ -4,8 +4,7 @@ Machine-generated research intelligence from the nightly research routine.
 Distinct from [`explorations/`](../explorations/README.md) (the human fuzzy
 front end) and from the private out-of-repo knowledge vault managed by the
 `beep research` vault subcommands. Decision record:
-`standards/architecture/DECISIONS.md` (2026-08-08). Build packet:
-[`goals/nightly-research-routine`](../goals/nightly-research-routine/README.md).
+`standards/architecture/DECISIONS.md` (2026-08-08).
 
 ## Layout
 

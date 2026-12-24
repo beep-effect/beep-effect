@@ -126,8 +126,8 @@ import { YouTubeEmbed } from "@beep/editor/youtube-embed";
 
 ## Capability profiles
 
-`@beep/editor/capability` is the schema-backed contract ratified by the
-`lexical-playground-capability-atlas` goal.
+`@beep/editor/capability` is the schema-backed contract of the editor's
+capabilities.
 
 - **Ownership.** `@beep/editor` owns `CapabilityDescriptor`s, the
   `editorCapabilityCatalog`, and `resolveEditorProfile`; applications and

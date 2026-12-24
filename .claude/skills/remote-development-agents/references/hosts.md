@@ -1,25 +1,29 @@
 # Host profiles
 
-These are routing records, not live health attestations. Last reconciled:
-2026-11-09 (tom-pc-1 gets its SSH/sudo wrapper, a beep-effect checkout registered as a T3 project, GitHub push and update-harnesses coverage; all five hosts at Full access, links and `t3-code` MCP tokens renew by 2027-05-07; grok-bot host in scope; fork T3 build everywhere). The canonical Beep packet is `goals/cloud-agent-readiness` at the
-repository containing this skill's real path. Read `SPEC.md` before changing a
-boundary. Host-specific receipts are under that packet's `history/` directory.
+These are routing records, not live health attestations. This file is the
+canonical host profile. Update it when a host's access or limits change. A wider
+boundary (a new credential, network peer or allocation) needs a decision by
+Benjamin first.
+
+The tracked sources of the workstation wrappers and the worker service files are
+in the operator's private dankstation-ops records, under `config/fleet-hosts/`.
+The installed copies on each host are what runs.
 
 | Target | T3 route | Ordinary workstation connection | Readiness and boundary |
 | --- | --- | --- | --- |
 | `beep-worker` | `environmentId: <beep-worker>` (Full access, renew by 2027-05-07; id in the private handoff) | `ssh-beep-worker-yubi` | Existing headless development worker; default wrapper disables forwarding. Runs the fork T3 build as `t3code.service` (pulled from the DankStation mirror by `t3code-fork-pull.timer`; `docs/runbooks/t3code-fleet.md`). Recheck current provider and workload readiness. |
-| `tbk-worker` | `environmentId: <tbk-worker>` (Full access, renew by 2027-05-07; id in the private handoff) | `ssh-tbk-worker` | Separate KVM guest, account `worker`, no sudo; initial serialized development verified. Runs the fork T3 build as `t3code.service` on loopback under `agent-runs.slice`, reached through Serve on the guest's own tailnet node; its tagged node has grants only for hub SSH, hub to Serve, and guest to the hub mirror (`history/2026-11-07-tbk-worker-link.md` in `goals/t3code-fleet-rollout`). |
+| `tbk-worker` | `environmentId: <tbk-worker>` (Full access, renew by 2027-05-07; id in the private handoff) | `ssh-tbk-worker` | Separate KVM guest, account `worker`, no sudo; initial serialized development verified. Runs the fork T3 build as `t3code.service` on loopback under `agent-runs.slice`, reached through Serve on the guest's own tailnet node; its tagged node has grants only for hub SSH, hub to Serve, and guest to the hub mirror. |
 | `dankserver` | `environmentId: <dankserver>` (Full access, renew by 2027-05-07; id in the private handoff) | `ssh-dankserver-worker` | Dedicated bare-metal account `worker`; initial serialized development verified. Runs the fork T3 build as `t3code.service` on loopback (same pull timer), reached through an administrator-owned tailnet-only Serve route on HTTPS 8448. Claude, Codex, Grok and Cursor signed in; Junie registered, not signed in. |
 | `tom-pc-1` | `environmentId: <tom-pc-1-wsl>` (Full access, renew by 2027-05-07; id in the private handoff) | `ssh-tom-pc-1-wsl` (account `agent`, no sudo, nothing forwarded); `ssh-tom-pc-1-wsl --admin -tt` for the separate `agentadmin` account with touch-to-sudo | Dedicated WSL distro `t3-agent` (user `agent`, automount and interop off, own tailnet node `tom-pc-1-wsl`), kept alive by the `T3AgentWSL` logon task; runs the fork T3 build as `t3code.service` under `agent-runs.slice` with the same pull timer. Public beep-effect clone with the pinned toolchain, registered as a T3 project; GitHub push through a `gh` login; no 1Password agent credential. Claude, Codex, Grok and Muse signed in; the Cursor CLI is signed in, but T3's Cursor provider needs its own sign-in; Junie and Kimi need Install in T3's Settings → Providers. One job at a time on an in-use PC. Strict tier: no client data in the repo. |
-| `grok-bot` (the Grok Bot computer; tailnet node `grok-bot-box` since its 2026-12-01 reinstall) | `environmentId: <grok-bot>` (Full access, renew by 2027-05-29; id in the private handoff) | `ssh-grok-bot` (Tailscale SSH as `box`; `--admin` forwards the YubiKey agent for `pam_rssh` sudo) | Cursor-hosted Debian 13 microVM, 8 cores / 15 GiB, no systemd, sleeps minutes after the Grok Bot app's computer view closes; in scope since 2026-11-08 (decision `grok-bot-vm-in-scope`). T3 runs as `t3 serve` reconciled from the hub's `grok-bot-ensure.timer` while awake; everything re-runnable from `/workspace/bootstrap`. T3 projects `beep-effect` and `inventory-import` live under `/workspace/YeeBois/` (`~/YeeBois` symlinks there). Keep a Bot running `/workspace/bootstrap/keepalive.sh` while agents work. Attended worker only; see the runbook's grok-bot section. |
+| `grok-bot` (the Grok Bot computer; tailnet node `grok-bot-box` since its 2026-12-01 reinstall) | `environmentId: <grok-bot>` (Full access, renew by 2027-05-29; id in the private handoff) | `ssh-grok-bot` (Tailscale SSH as `box`; `--admin` forwards the YubiKey agent for `pam_rssh` sudo) | Cursor-hosted Debian 13 microVM, 8 cores / 15 GiB, no systemd, sleeps minutes after the Grok Bot app's computer view closes; in scope since 2026-11-08. T3 runs as `t3 serve` reconciled from the hub's `grok-bot-ensure.timer` while awake; everything re-runnable from `/workspace/bootstrap`. T3 projects `beep-effect` and `inventory-import` live under `/workspace/YeeBois/` (`~/YeeBois` symlinks there). Keep a Bot running `/workspace/bootstrap/keepalive.sh` while agents work. Attended worker only; see the runbook's grok-bot section. |
 
 ## T3 route
 
 A host's T3 route is its `environmentId` as `t3_environment_links` lists it from
 the DankStation hub environment (hub and spoke; the hosts do not link to each
-other). The `<name>` placeholders above are filled in by
-`goals/t3code-fleet-rollout` per host; until a host is listed there, its T3
-route does not exist and the SSH wrapper is the only route. Linked environments
+other). The `<name>` placeholders above stand for those ids. Until
+`t3_environment_links` lists a host, its T3 route does not exist and the SSH
+wrapper is the only route. Linked environments
 is a beta setting that must be on at both ends. The link's access level caps
 what a remote thread may do; a full-access link runs unfenced as the remote
 worker account, which is acceptable only on hosts already provisioned as agent
@@ -32,17 +36,15 @@ they live in the private orchestrator handoff.
 only. Its forwarded fleet identity must never enter development jobs. Ordinary
 access uses the same hardware key for SSH authentication without forwarding it.
 
-Read `history/2026-10-14-linux-worker-readiness.md` for the original baseline and
-the current installed slices for actual limits. Versioned initial proof-slice
-settings are in `ops/agent-runs-worker.slice`: 8 GiB aggregate maximum, 200% CPU,
-512 tasks and 256 MiB maximum swap. Control/observation has a separate 1 GiB
-slice. Do not copy these values to another host or assume they are unchanged.
+Read the installed slices on the host for the actual limits. The proof slice
+`agent-runs.slice` started at 8 GiB aggregate maximum, 200% CPU, 512 tasks and
+256 MiB maximum swap. Control/observation has a separate 1 GiB slice. Do not
+copy these values to another host or assume they are unchanged.
 Use the installed `beep-worker-yeet` wrapper for Beep proof jobs.
 
 ## tbk-worker
 
-Read `ops/tbk-worker-runbook.md` and
-`history/2026-10-23-tbk-worker-design.md` in the packet.
+Read `docs/runbooks/tbk-worker.md` in the Beep repository.
 
 - Host boundaries (as of 2026-12-03): twelve vCPUs pinned to six physical
   cores, 48 GiB guest RAM, `tbk.slice` MemoryMax 52G, a 10-CPU quota on the
@@ -56,10 +58,10 @@ Read `ops/tbk-worker-runbook.md` and
 - Development: one substantive job at a time; rootless Docker; shared agent
   workload slice 8 GiB, 200% CPU, 512 tasks, no swap. Observation is separate.
 - Credentials: independently revocable account with read-only access to
-  `BEEP_SECRETS` and `tbk-worker-development`; repository-limited GitHub token
-  expires November 22, 2026. Cloud tools are installed but
+  `BEEP_SECRETS` and `tbk-worker-development`; repository-limited GitHub token.
+  Cloud tools are installed but
   cloud sign-ins/deployment use is not authorized. Shared-vault credentials
-  remain technically readable by worker jobs (D40); no item-level exclusion
+  remain technically readable by worker jobs; no item-level exclusion
   is enforced. Never copy another host's auth files.
 - Native Codex/Claude/Grok/Muse inference and four proxy wrappers passed their
   bounded setup checks. Cursor authentication and sandbox startup passed, but
@@ -125,8 +127,7 @@ pins. `claudem` is configured but remains unqualified for inference under the
 same Meta quota hold. After proxy restart, all four credentials and model
 families remained available and all 22 worker-boundary checks passed. Model
 listing is persistence evidence, not proof of Meta inference.
-Read `history/2026-10-23-dankserver-development.md`
-for the evidence boundary. OpenClaw was disabled with its data retained.
+OpenClaw was disabled with its data retained.
 
 The worker's dedicated service account can read `BEEP_SECRETS` and
 `dankserver-worker-development`, with no environment or vault-creation access.
@@ -140,21 +141,18 @@ every credential in it or performing cloud deployments.
 ## tom-pc-1
 
 A Windows PC whose agent environment is the dedicated WSL distro `t3-agent`
-(exploration ruling 2026-11-01, provisioned 2026-11-06): Ubuntu 26.04, Linux
+(provisioned 2026-11-06): Ubuntu 26.04, Linux
 user `agent` with its own credentials, `/mnt/c` automount and Windows interop
-off, systemd on, hostname `tom-pc-1-wsl`, its own `tailscaled` node (decision
-2026-11-06: the Windows node carries an unrelated Funnel route and gains no T3
-listener). The existing `Ubuntu` distro is untouched. A logon scheduled task
+off, systemd on, hostname `tom-pc-1-wsl`, its own `tailscaled` node, because
+the Windows node carries an unrelated Funnel route and gains no T3
+listener. The existing `Ubuntu` distro is untouched. A logon scheduled task
 (`T3AgentWSL`) keeps the distro running, which is also how it returns after a
 reboot. Strict-tier rules apply: no Funnel, a tailnet-only or loopback
-listener, no client data in the repo. Provisioning, the T3 service and the
-link were `goals/t3code-fleet-rollout` work (now archived); the steps are in
-`docs/runbooks/t3code-fleet.md`. The host is reachable only while the PC is on
-and its Windows user is signed in.
+listener, no client data in the repo. The steps for provisioning, the T3
+service and the link are in `docs/runbooks/t3code-fleet.md`. The host is
+reachable only while the PC is on and its Windows user is signed in.
 
-Access (2026-11-07, receipt
-`goals/cloud-agent-readiness/history/2026-11-07-tom-pc-1-wsl-worker-access.md`):
-the distro runs its own sshd on its tailnet node, ED25519-SK keys only with
+Access: the distro runs its own sshd on its tailnet node, ED25519-SK keys only with
 touch required, no password or keyboard-interactive login, no root login, and
 `AllowUsers` limited to tailnet source addresses. Authorized keys live under
 `/etc/ssh/authorized_keys/`, not in home directories. Two accounts, like
@@ -172,9 +170,7 @@ tbk-worker:
   passwords are locked, so a missed touch has no password fallback. End the
   administrative shell before launching an agent.
 
-Worker state (2026-11-09, receipt
-`goals/cloud-agent-readiness/history/2026-11-09-tom-pc-1-wsl-fleet-parity.md`):
-the public beep-effect clone sits at the same home-relative path as on
+Worker state: the public beep-effect clone sits at the same home-relative path as on
 DankStation and is registered with `t3 project add`, which is what lists the
 host in the desktop composer's "Run on". Push goes through a `gh` login for
 `agent`; there is no 1Password agent credential, so `BEEP_SECRETS` reads are

@@ -1,15 +1,14 @@
 ---
 title: Changed-scope policy state width uses the remaining Turbo slots
 date: 2026-12-21
-reversal: Revert the LINT-02 slice 2 commit to restore a fixed one-slot state graph.
+reversal: Give the state graph one fixed slot again and drop POLICY_UNSCOPED_STATE_MAX_WIDTH.
 governs:
   - src/commands/Quality/Tasks.ts#POLICY_UNSCOPED_STATE_MAX_WIDTH
 enforcedBy:
   - test/quality-policy-width.test.ts
 ---
 
-Supersedes `2026-11-28-policy-unscoped-state-width-one.md`, whose reversal names
-heavy-pool-diet LINT-02 slice 2. Reserve two Turbo slots for medium, give state
+Reserve two Turbo slots for medium, give state
 the remaining slots up to a ceiling of two, then return unused slots to medium.
 Both Turbo graphs retain their tasks, filters, proof base and failure behavior.
 
@@ -20,4 +19,4 @@ respect that limit and report the unmet gate instead of increasing the budget.
 `policyLint` bounds Turbo tasks. The doctor remains outside that slot count,
 as in the existing doctor placement; its process and archive children still
 contribute to the hosted memory and latency gate. Full-scope planning is unchanged.
-No savings are established without the packet's qualified hosted A/B.
+No savings are established without a qualified hosted A/B.

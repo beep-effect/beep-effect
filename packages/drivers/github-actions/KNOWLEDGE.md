@@ -5,7 +5,7 @@ Relative `okf/...` links refer to that checkout. Content is carried verbatim; po
 decisions live in README.md → Port notes, not here.
 
 The reporting suite (`CheckState`, `ManagedDocument`, `GitHubMarkdown`, `CheckDocument`) ships as
-`@beep/github-reporting` since wave 3-1 of `goals/effected-promotion`, and its interface document
+`@beep/github-reporting`, and its interface document
 (`okf/interfaces/actions-reporting.md`) moved with it to
 `packages/foundation/modeling/github-reporting/KNOWLEDGE.md`. The mentions of those four modules
 below are upstream text and still describe the upstream package.

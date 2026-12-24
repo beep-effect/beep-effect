@@ -25,7 +25,7 @@ are in `README.md`. Keep the two files in step.
 ## Design decisions
 
 D1 to D12 come from the gap-map critique; D13 to D43 from the implementation
-SPEC; D44 to D59 record what implementation changed or learned. D60 onward are
+design; D44 to D59 record what implementation changed or learned. D60 onward are
 designs settled by `/grill-with-docs` for open issues: each names its issue
 and describes code that does not exist until that issue closes.
 

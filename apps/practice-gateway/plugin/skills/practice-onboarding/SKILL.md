@@ -6,7 +6,7 @@ compatibility: Needs the Beep Practice Gateway extension (its setup_onboarding_g
 metadata:
   version: "0.1.0"
   status: draft
-  owner: goals/practice-gateway
+  owner: "@beep/practice-gateway"
 ---
 
 # Practice onboarding

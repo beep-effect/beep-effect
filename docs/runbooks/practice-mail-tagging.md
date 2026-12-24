@@ -57,8 +57,7 @@ One screen for the attended session. Details are in the sections below.
       `undo --run <runId> --yes`, then `report` shows them under `undone`.
 - [ ] In Outlook, the same three messages are back to their earlier
       categories.
-- [ ] Record both JSON lines (counts only) in
-      `goals/practice-mail-tagging/history/`.
+- [ ] Keep both JSON lines (counts only) in the state directory.
 - [ ] Stop here unless the orchestrator gave the slot for the full backfill;
       the full apply and the unit are step 6.
 
@@ -159,8 +158,8 @@ Do these in order. Do not enable the unit before step 6.
    practice-mail-tagging dry-run --max-pages 4
    ```
 
-   Then run it unbounded and keep the JSON line; that is the record for
-   `goals/practice-mail-tagging/history/`.
+   Then run it unbounded and keep the JSON line beside the job's state
+   directory.
 
 3. **Attorney spot-check of the counts.** Go through the report with the
    attorney before anything is written. See [what each count means](#3-what-each-count-means).

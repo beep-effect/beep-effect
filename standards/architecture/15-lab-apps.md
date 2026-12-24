@@ -25,7 +25,7 @@ Labs are exempt from publishing docgen surfaces and the JSDoc ratchet.
 They participate in root `lint`, `check`, `test`,
 and `coverage`, including coverage disposition, minimums, and per-file ratchets.
 Generated lab manifests require a coverage script. This posture was amended by
-the operator on 2026-10-20 (lab-apps-lifecycle D15).
+the operator on 2026-10-20.
 
 Hosted product lint/test partitions still select labs separately through the
 labs lane; that lane must pass for a new or changed lab and remains non-required

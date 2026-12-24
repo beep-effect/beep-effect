@@ -1,9 +1,8 @@
 # @beep/infra-cost-controls
 
 The `CostControls` Alchemy stack: the AWS account's cost controls, replacing
-the Pulumi `AccountCostControls` component of `beep-ci-runners/production`
-(`goals/infra-alchemy-rebuild`, phase P3). It never stops or resizes a
-workload; it only budgets, alerts, tags and enrolls.
+the Pulumi `AccountCostControls` component of `beep-ci-runners/production`. It
+never stops or resizes a workload; it only budgets, alerts, tags and enrolls.
 
 ## Design
 
@@ -61,10 +60,10 @@ side until the cutover. The services monitor is not recreated: AWS allows one
 `DIMENSIONAL`/`SERVICE` monitor per account, so `prod` adopts the live one by
 name. The stack ran `silent` beside the Pulumi pair (no budget notifications,
 no subscription) and then went `live` before the Pulumi budget and
-subscription were destroyed (packet gate ruling, 2026-11-14): the account is
+subscription were destroyed (operator ruling, 2026-11-14): the account is
 never left without alerts, at the cost of one duplicate burst of mails until
-the old pair is destroyed right after the `live` deploy is verified. Cutover
-and rollback: `docs/runbooks/alchemy-infra.md`, section "Cost controls".
+the old pair is destroyed right after the `live` deploy is verified. Operating
+steps: `docs/runbooks/alchemy-infra.md`, section "Cost controls".
 
 The stack output names the budget, its ARN, the phase, the monitor and
 subscription ARNs, the tag keys and both enrollment statuses. It never
@@ -119,7 +118,7 @@ bunx alchemy plan --stage "dev_$USER" --env-file /dev/null
 ```
 
 `prod` deploys only from `.github/workflows/deploy-cost-controls.yml`. Deploy
-role, cutover from Pulumi and rollback: `docs/runbooks/alchemy-infra.md`,
+role, pre-deploy gate and notifications: `docs/runbooks/alchemy-infra.md`,
 section "Cost controls".
 
 ## Tests

@@ -505,15 +505,14 @@ If you touch this, load or run this first. Do not hand-author around it.
   `goals set-status <slug> completed-retained` writes the `closeout` record
   naming it, and that commit ships with the work and the reflection. After
   the merge, `goals completion refresh --slug <slug>` verifies it from hosted
-  facts alone, at any later time: merged; every required check green at the
-  merged head, or each red named with its cause and fix PR in a committed
-  `decisions/` file (`redAttribution`); no outstanding review thread.
-  `goals doctor --online` and `yeet sweep --retire` (a P0 inbox row) block on
-  a merged, unverified closeout. A goal is done once `origin/main`'s manifest
-  has `closeout.status == initiative.status` and refresh prints verified, or
-  a `decisions/` file records the operator's ruling (`operatorRuling`);
-  GitHub lists rule suites for one month, so an older unverified final needs
-  that ruling.
+  facts: merged; every required check green at the merged head, or each red
+  named with its cause and fix PR in a `decisions/` file (`redAttribution`);
+  no outstanding review thread. A goal is done once that prints verified or a
+  `decisions/` file records the operator's ruling (`operatorRuling`; a final
+  over one month old needs it). `goals doctor --online` and
+  `yeet sweep --retire` block on a merged, unverified closeout.
+- When a goal's closeout is verified, its folder is deleted, and git history
+  keeps it; a durable decision moves to the owning package's `decisions/` first.
 - Friction is a first-class output: when work is slower, harder, or riskier
   than it should be, record a receipt — what you were doing, the evidence
   (command, error text, PR/file), what would have prevented it — in the

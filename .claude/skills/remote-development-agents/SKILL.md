@@ -42,7 +42,7 @@ that instance for the target environment, then use `delegate_task` with
    `orchestrator_capabilities` with that `environmentId`, then `delegate_task`
    with `target.environmentId` (and `projectId`) or `t3_thread_launch` with
    `environmentId`; `t3_thread_send`, `t3_thread_wait` and `t3_thread_read`
-   carry the same id. Until `goals/t3code-fleet-rollout` links a host, or for
+   carry the same id. Until `t3_environment_links` lists a host, or for
    the shell steps a T3 thread cannot do, use the profile's canonical
    workstation SSH wrapper. Announce hardware touches; serialize requests to the
    physical key. Resume a pending terminal instead of opening another. Retry
@@ -101,8 +101,9 @@ approved `op` shim. Jobs run as that same account and can also read its protecte
 service-account store. Mode 0600 and environment cleanup do not isolate secrets
 from same-user jobs. Shared-vault administrative, deployment and review-signing
 credentials retain their upstream powers; use only what the task authorizes.
-D40 records the operator-approved broad grant and how to revoke or narrow it.
-Do not describe task-use restrictions as technical credential denial.
+The operator approved this broad read-only grant. To reduce it for one host,
+revoke that host's service account or replace it with one that has a narrower
+vault grant. Do not describe task-use restrictions as technical credential denial.
 
 - Use the host's approved `op` shim from `PATH`; verification reads go to
   `/dev/null`. On an agent-side failure run `op-doctor` once, then stop that path
@@ -115,7 +116,7 @@ Do not describe task-use restrictions as technical credential denial.
 - Keep development servers on loopback. Any forwarding or network exception
   must fit the task's authorization and the host profile. A working SSH session
   does not authorize public exposure or access to other fleet machines.
-- On a tbk protective stop, follow its runbook and leave the guest stopped.
+- On a tbk protective stop, follow `docs/runbooks/tbk-worker.md` and leave the guest stopped.
   Never relax the guard, start the VM directly or restart staking services.
 
 ## Examples

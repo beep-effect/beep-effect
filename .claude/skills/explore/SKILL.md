@@ -117,16 +117,17 @@ in the goal manifest `researchReports[]` + `currentSourceOfTruth[]` with
 exploration status to `graduated` once every promised-now goal exists —
 gated/queued candidates do NOT hold the packet open; they stay in `MAP.md`
 as re-entry points, and a fired gate reopens the packet at `decompose`
-(ratified 2026-08-13; see `explorations/README.md` Graduation Contract). Run
+(ratified 2026-08-13; see `explorations/README.md` Graduation Contract). The
+exploration is deleted with the goal it became, so what must last goes into the
+goal or the owning package's `decisions/`. Run
 the Atlas writer after the manifest and authored README changes.
 
 ## Guardrails
 
 - Parking and killing are first-class outcomes. Park with a dated reason in
-  `DECISIONS.md`; kill with a one-line epitaph in tracked `DECISIONS.md` or the
-  README Trail. Offer
-  them when momentum or conviction dies — never let a packet rot as fake
-  "active".
+  `DECISIONS.md`; kill with a one-line reason in `DECISIONS.md`, then delete the
+  folder (`explorations/README.md`, "Deletion"). Offer them when momentum or
+  conviction dies — never let a packet rot as fake "active".
 - Align asks in frontier rounds per `/grilling`: batch every
   currently-unblocked question, never a question whose prerequisite is still
   open this round.

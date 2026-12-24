@@ -58,7 +58,7 @@ equal, and a local opaque field does the same with
 `SchemaUtils.alwaysEquivalent` is the one shared always-true equivalence thunk;
 do not repeat `() => () => true` at the field. The former Defect and
 OpaqueUnknown wrappers from @beep/schema wrapped exactly these forms; they were
-retired with the Opaque concept in #1347 (goal `effect-schema-parity`), so fields
+retired with the Opaque concept in #1347, so fields
 spell the forms above directly. The schema-first rule `SFV4-opaque-wrapper`
 tracked their uses until that retirement.
 Excluding a field from equivalence at the class is not a pattern; the field's

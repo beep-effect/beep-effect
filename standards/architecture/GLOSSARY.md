@@ -650,9 +650,7 @@ span without depending on another slice. Consuming slices wrap it (e.g.
 epistemics `EvidencePosition` = a `TextAnchor` + an extractor-confidence
 signal). Beside it,
 `@beep/text` holds the [`Selector`](#selector) union and
-[`OccurrenceId`](#occurrence), the one text-occurrence identity, which P2 of
-`goals/text-knowledge-stack-rebuild` added when it retired the former
-provenance package.
+[`OccurrenceId`](#occurrence), the one text-occurrence identity.
 
 ## Published Stream
 
@@ -1075,7 +1073,7 @@ they are product/application concepts. Runtime workflow handlers belong in
 
 ## Verdict family (epistemic vocabulary law)
 
-Ratified 2026-08-17 at the `epistemic-belief-view-revision` graduation. The
+Ratified 2026-08-17. The
 canonical stems for evaluation outcomes, and the ownership law binding them:
 
 | Concern | Canonical stem | Owner |

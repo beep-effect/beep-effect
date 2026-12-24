@@ -2,9 +2,8 @@
 
 Alchemy resources for Vercel over `@distilled.cloud/vercel`: `Vercel.Project`,
 `Vercel.EnvVar` and `Vercel.Domain`, wired by `Vercel.providers`. Alchemy ships
-no Vercel provider, so this package fills that gap
-(`goals/infra-alchemy-rebuild`, D3, D14) and follows Alchemy's own provider
-conventions so it can go upstream.
+no Vercel provider, so this package fills that gap and follows Alchemy's own
+provider conventions so it can go upstream.
 
 ## Usage
 

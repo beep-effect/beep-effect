@@ -70,7 +70,7 @@ or an integration fact it reads from the provider's published stream into its
 inbox (see `10-cross-slice-coordination.md`).
 
 The rules are in `standards/ARCHITECTURE.md`, "Model-First Slice Topology".
-Decision numbers cite `explorations/model-first-slices/DECISIONS.md`: the
+Decision numbers name rulings of the 2026-11-18 record in `DECISIONS.md`: the
 context as the unit (D2), the four packages (D3), the contract over a catalog
 (D9 as amended), the file grammar (D10) and facts between contexts (D11, D33).
 

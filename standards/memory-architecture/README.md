@@ -6,7 +6,7 @@
 > is **superseded**: repo-memory v0 was a *learning vehicle* and is **archived**
 > (`archive/pre-repo-architecture-automation-2026-04-27`; the git-dated prune is traced in
 > [explorations/atlas-synthesis/synthesis/90-archaeology-pruned-repo-intel.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/atlas-synthesis/synthesis/90-archaeology-pruned-repo-intel.md)). The
-> **product** is the solo IP-law firm flywheel (`goals/agentic-professional-runtime`,
+> **product** is the solo IP-law firm flywheel (goals/agentic-professional-runtime,
 > prose-to-proof). The No-Escape Theorem and the four-layer taxonomy now govern
 > **law-domain** memory; the *principles* — exact/deterministic records as authority,
 > semantic layers as managed caches, provenance verification — remain **binding**, but
@@ -60,7 +60,7 @@ _(2026-06-17: the original "until repo-memory v0 is running" gate is superseded 
 |---|---|
 | `standards/effect-first-development.md` | Effect patterns govern all memory service implementation |
 | `standards/effect-laws-v1.md` | Effect laws constrain all memory service code |
-| `goals/canonical-slice-factory/` | Current architecture automation path; the pre-automation memory packets live only in git history and the archive branch |
+| goals/canonical-slice-factory/ | Current architecture automation path; the pre-automation memory packets live only in git history and the archive branch |
 
 ## Anti-Goals
 

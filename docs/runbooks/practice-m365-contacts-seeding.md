@@ -112,7 +112,7 @@ survive a later rename. The state location defaults to
 
 3. Export every contact in every folder before any write. The target must be
    outside the checkout and must not exist; its parent and file use modes 0700
-   and 0600. Record the count and full sha256 in SPEC. Do not print the content.
+   and 0600. Record the count and full sha256 beside the export. Do not print the content.
 
    ```sh
    op run --env-file=apps/practice-m365-contacts/contacts.env -- bun run apps/practice-m365-contacts/src/bin.ts export --out <corpus-home>/ops/practice-contacts/<YYYY-MM-DD>/export.jsonl

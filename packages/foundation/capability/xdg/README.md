@@ -142,7 +142,7 @@ The capability gate for `foundation/capability` requires at least two importing 
 - `@beep/m365-mcp`: `OutboxConfig` resolves the default attachment staging root and the audit directory through `XdgBase.dir("data")` and `XdgBase.dir("state")`.
 - `@beep/repo-cli`: `internal/state/WorkstationState.ts` `resolveWorkstationStateDir` resolves the workstation state root through `XdgBase.require("state")` for its five callers (Accounts, Palantiri, Session Register, SessionLedger and the Yeet PR-session registry).
 
-The adoption PR 4-X-A moved nine further sites onto `XdgBase`: `@beep/repo-ai-metrics` (`data-root.ts` `aiMetricsStateHome` and the forwarder's hook-evidence root), `@beep/repo-cli` (`BeepCacheRoot`, the Fleet scanner cache, the HarnessLedger hook-pulse directory, the ai-metrics command data root through `aiMetricsStateHome`, and the `files match-person` cache), `@beep/docket-intake` (`stateDirectory`) and `@beep/practice-m365-contacts` (the contacts state root). `aiMetricsStateHome` and the person-match cache keep their Windows branches beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain, each with a recorded reason in `goals/effected-promotion/history/reuse-ledger.md`: `apps/practice-mail-tagging`, `apps/practice-gateway` and `apps/practice-kg-mcp` are deployed practice services that would change directory under a new rule, and `@beep/repo-workspaces` `configDependencyResolution` mirrors pnpm's own store lookup rather than resolving a beep directory.
+The adoption PR 4-X-A moved nine further sites onto `XdgBase`: `@beep/repo-ai-metrics` (`data-root.ts` `aiMetricsStateHome` and the forwarder's hook-evidence root), `@beep/repo-cli` (`BeepCacheRoot`, the Fleet scanner cache, the HarnessLedger hook-pulse directory, the ai-metrics command data root through `aiMetricsStateHome`, and the `files match-person` cache), `@beep/docket-intake` (`stateDirectory`) and `@beep/practice-m365-contacts` (the contacts state root). `aiMetricsStateHome` and the person-match cache keep their Windows branches beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain, each for a reason: `apps/practice-mail-tagging`, `apps/practice-gateway` and `apps/practice-kg-mcp` are deployed practice services that would change directory under a new rule, and `@beep/repo-workspaces` `configDependencyResolution` mirrors pnpm's own store lookup rather than resolving a beep directory.
 
 ## Development
 
@@ -157,7 +157,7 @@ bun run test
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays; `goals/effected-promotion/ops/xdg-systemd-differential.ts` regenerates it (`--golden`) and compares the live `systemd-path` with `XdgBase` and `Xdg.layer` (record: `goals/effected-promotion/research/xdg-systemd-differential-w4.json`). `test/rootClosure.test.ts` walks the raw `src` modules (`test/support/rawModules.ts`) and pins that the root barrel never loads `XdgConfig`, `@beep/config-file` or `@beep/walker`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays. `test/rootClosure.test.ts` walks the raw `src` modules (`test/support/rawModules.ts`) and pins that the root barrel never loads `XdgConfig`, `@beep/config-file` or `@beep/walker`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -196,7 +196,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 ## Provenance
 
-Ported from upstream `@effected/xdg` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 4, PR 4-X). The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/xdg/*` to `@beep/xdg/*`.
+Ported from upstream `@effected/xdg` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/xdg/*` to `@beep/xdg/*`.
 
 ### Attribution
 

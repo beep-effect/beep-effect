@@ -65,3 +65,6 @@ only when this passes and `goals completion refresh --slug <slug>` prints
 verified, when this passes under an operator ruling in `decisions/`, or when an
 operator blocker is reported with evidence:
 `git show origin/main:goals/<slug>/ops/manifest.json | jq -e '.closeout.status == .initiative.status'`
+
+After it verifies, delete `goals/<slug>/` as step 4 of the `PLAN.md` closeout
+checklist says.

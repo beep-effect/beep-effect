@@ -53,8 +53,8 @@ One application with four faces, all over the same graph:
 ## 5. What it is *not*
 
 - **Not a multi-tenant SaaS.** It is one practice's workbench. Model providers may be hosted or local, as the attorney configures them; client matters are protected by authorization at every access path, and the real corpus stays out of the repository. (The competitive landscape is telling: the tools that cite their sources well do not ground rigorously against exact source text, and none are IP-specialized — see [the PRD](./product/prose-to-proof.md).)
-- **Not a replacement for systems of record.** It does not replace email, calendar, billing, docketing, or the USPTO. It connects to them and keeps *its own* claims, evidence, drafts, approvals, and provenance (`goals/agentic-professional-runtime/SPEC.md`).
-- **Not an autonomous lawyer.** Agents *propose*. The attorney *approves*. Legal advice, filings, and client-facing judgment stay behind a strict human approval gate (`goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md`).
+- **Not a replacement for systems of record.** It does not replace email, calendar, billing, docketing, or the USPTO. It connects to them and keeps *its own* claims, evidence, drafts, approvals, and provenance (goals/agentic-professional-runtime/SPEC.md).
+- **Not an autonomous lawyer.** Agents *propose*. The attorney *approves*. Legal advice, filings, and client-facing judgment stay behind a strict human approval gate (goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md).
 - **Not a place for privileged data in the repo.** Real client material lives outside git (the machine-local Oppold corpus home); the repository carries only synthetic fixtures.
 
 ## 6. Five principles
@@ -85,7 +85,7 @@ Each turn of the wheel, the system knows more of what Tom knows, in a form it ca
 
 **Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
 
-**Next (MVP).** Turn the chat app into the **document portal**: ingest one matter's documents, extract claims and anchor them to occurrences, surface them in the Lexical editor with hover-card subgraph links, and gate everything behind attorney approval — the same **runtime data loop** already locked as the first proof (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`), extended from email to documents. Detailed in [the PRD](./product/prose-to-proof.md).
+**Next (MVP).** Turn the chat app into the **document portal**: ingest one matter's documents, extract claims and anchor them to occurrences, surface them in the Lexical editor with hover-card subgraph links, and gate everything behind attorney approval — the same **runtime data loop** already locked as the first proof (goals/agentic-professional-runtime/docs/runtime-data-loop.md), extended from email to documents. Detailed in [the PRD](./product/prose-to-proof.md).
 
 **Horizon (GA).** The full graph: FalkorDB projection for Cypher traversal, GraphRAG ask-and-check, cross-matter conflict checks, the legal-ontology TBox with a sound reasoner, and the AI librarian ingesting the full corpus. The architecture that gets us there — effect-ontology as the typed authority spine, TrustGraph as the projection/retrieval shell — is proposed in [BeepGraph](./BEEPGRAPH_ARCHITECTURE.md); the binding doctrine is the knowledge-stack chapter (`standards/architecture/16-knowledge-stack.md`).
 

@@ -1,13 +1,13 @@
 # @beep/practice-gateway
 
-The practice gateway `.mcpb` (goals/practice-gateway): setup tools for a
+The practice gateway `.mcpb`: setup tools for a
 lawyer's Windows workstation plus the providers the saved practice profile
 selects, over one `effect/ai/McpServer` stdio server.
 
 ## Surface
 
 - See `src/index.ts` barrel — do not hand-maintain inventory tables here.
-- Tool contract: `goals/practice-gateway/history/p1/gateway-tools.md`.
+- Tool contract: the schemas in `src/SetupTools.ts`.
 
 ## Laws
 

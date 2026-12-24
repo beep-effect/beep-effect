@@ -1,10 +1,10 @@
 ---
 title: Repo Sanity runs a narrower step set on documentation-only diffs
 date: 2026-11-26
-reversal: Follow the reversal in goals/route-soundness-repair/decisions/2026-11-12-rout-02-docs-policy-landed.md.
+reversal: Run the full step set on documentation-only diffs again.
 governs:
   - src/commands/Ci/CiLane.ts#ciLaneStepsForTesting
 enforcedBy: []
 ---
 
-Anchor for goals/route-soundness-repair/decisions/2026-11-12-rout-02-docs-policy-landed.md (ROUT-02), which records the docs-only Repo Sanity path, and goals/ci-lane-economics/decisions/2026-11-13-repo-sanity-owns-the-skills-lock-check.md for the skills-lock step on both paths.
+Repo Sanity is a required check and Docs Policy is not, so the documentation path keeps the checks a documentation change can fail: the home path law, the model-first lint, the repository scans and the skills lock. A `SKILL.md` edit is a documentation diff, which is why the skills lock check runs on both paths. It runs with `--offline` because the plain check fetches upstream through a rate-limited API.

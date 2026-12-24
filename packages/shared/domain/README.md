@@ -160,7 +160,7 @@ project entity models with `toPgTable`.
   admission constructor helper. Only authority's trusted boundary builds an
   Invocation. Schema decoding is not proof of admission; the later construction
   scan must enumerate its known gaps. Events encode Provenance only.
-- **Coupling acceptors:** exploration D7/D24/D27 and the merged model-first
+- **Coupling acceptors:** rulings D7, D24 and D27 of the merged model-first
   doctrine (#3391); implementation review remains pending.
 - **Removal trigger:** retire when a replacement shared contract replaces this
   vocabulary and all consuming models migrate; preserve read compatibility for
