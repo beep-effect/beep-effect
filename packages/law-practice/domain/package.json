@@ -69,8 +69,7 @@
     "dist/**/*.js",
     "dist/**/*.js.map",
     "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map",
-    "assets/vocabulary/**"
+    "dist/**/*.d.ts.map"
   ],
   "sideEffects": [],
   "dependencies": {
