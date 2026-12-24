@@ -85,20 +85,6 @@ const TsconfigPaths = S.Struct({
 const TsconfigIncludes = S.Struct({
   include: S.Array(S.String),
 });
-const StoriesTsconfig = S.Struct({
-  include: S.Array(S.String),
-  compilerOptions: S.Struct({
-    module: S.tag("ESNext"),
-    moduleResolution: S.tag("Bundler"),
-    rootDir: S.String,
-    types: S.Array(S.String),
-  }),
-});
-const encodeStoriesTsconfigEffect = S.encodeEffect(StoriesTsconfig);
-const StoriesDirectoryTsconfig = S.Struct({
-  extends: S.tag("../tsconfig.stories.json"),
-});
-const encodeStoriesDirectoryTsconfigEffect = S.encodeEffect(StoriesDirectoryTsconfig);
 const TypeScriptPluginsConfig = S.Struct({
   compilerOptions: S.Struct({
     plugins: S.Array(S.Record(S.String, S.Unknown)),
@@ -171,8 +157,6 @@ const decodeRootPackage = S.decodeUnknownEffect(RootPackage);
 const decodeTsconfigReferences = S.decodeUnknownEffect(TsconfigReferences);
 const decodeTsconfigPaths = S.decodeUnknownEffect(TsconfigPaths);
 const decodeTsconfigIncludes = S.decodeUnknownEffect(TsconfigIncludes);
-const decodeStoriesTsconfig = S.decodeUnknownEffect(StoriesTsconfig);
-const decodeStoriesDirectoryTsconfig = S.decodeUnknownEffect(StoriesDirectoryTsconfig);
 const decodeTypeScriptPluginsConfig = S.decodeUnknownEffect(TypeScriptPluginsConfig);
 const decodePackageScripts = S.decodeUnknownEffect(PackageScripts);
 const ToolPackageManifest = S.Struct({
@@ -188,8 +172,6 @@ const decodeEcosystemPackageMetadata = S.decodeUnknownEffect(EcosystemPackageMet
 const decodeEcosystemProductionTsconfig = S.decodeUnknownEffect(EcosystemProductionTsconfig);
 const decodeEcosystemTestTsconfig = S.decodeUnknownEffect(EcosystemTestTsconfig);
 const decodeUnknownRecord = S.decodeUnknownEffect(S.Record(S.String, S.Unknown));
-const StoriesTsconfigArbitrary = Arbitrary.schema(StoriesTsconfig);
-const StoriesDirectoryTsconfigArbitrary = Arbitrary.schema(StoriesDirectoryTsconfig);
 const TestRootTypeScriptPlugins = [
   {
     name: "@effect/language-service",
@@ -265,11 +247,6 @@ const ExpectedGeneratedQualityScripts = {
   test: "bun run beep:test",
   "test:integration": "bun run beep:test:integration",
 } as const;
-const ExpectedGeneratedStoriesQualityScripts = {
-  ...ExpectedGeneratedQualityScripts,
-  "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:stories",
-  "beep:check:stories": "tsrs -p tsconfig.stories.json --noEmit",
-} as const;
 const ExpectedNextjsAppScripts = {
   dev: "portless marketing-web.beep next dev --turbopack",
   "beep:build": "next build --turbopack",
@@ -313,14 +290,13 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
   describe("create-package script writers", () => {
     it("renders the literal canonical block for library, tool and ecosystem packages", () => {
       for (const kind of ["library", "ecosystem"] as const) {
-        expect(CreatePackageScripts.package(kind, false)).toEqual(ExpectedGeneratedQualityScripts);
+        expect(CreatePackageScripts.package(kind)).toEqual(ExpectedGeneratedQualityScripts);
       }
       // A tool has no `test:integration` task, and since #2526 removed `beep:audit` (the only script that
       // called `bun run beep:test:integration`) nothing pulls that implementation into the block either.
-      expect(CreatePackageScripts.package("tool", false)).toEqual(
+      expect(CreatePackageScripts.package("tool")).toEqual(
         pipe(ExpectedGeneratedQualityScripts, R.remove("test:integration"), R.remove("beep:test:integration"))
       );
-      expect(CreatePackageScripts.package("library", true)).toEqual(ExpectedGeneratedStoriesQualityScripts);
     });
     it("renders application and lab blocks without codegen placeholders or unneeded derived tasks", () => {
       expect({
@@ -655,18 +631,12 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     });
 
     it.effect.prop(
-      "property: Storybook tsconfig schemas round-trip derived values",
-      [StoriesTsconfigArbitrary, StoriesDirectoryTsconfigArbitrary],
+      "round-trips generated project references through JSON",
+      [Arbitrary.schema(TsconfigReferences)],
       flow(
-        Effect.fnUntraced(function* ([storiesTsconfig, storiesDirectory]) {
-          const encodedStoriesTsconfigEffect = yield* encodeStoriesTsconfigEffect(storiesTsconfig);
-          const decodedStoriesTsconfig = yield* decodeStoriesTsconfig(encodedStoriesTsconfigEffect);
-          expect(decodedStoriesTsconfig).toEqual(storiesTsconfig);
-          const encodedStoriesDirectoryTsconfigEffect = yield* encodeStoriesDirectoryTsconfigEffect(storiesDirectory);
-          const decodedStoriesDirectoryTsconfig = yield* decodeStoriesDirectoryTsconfig(
-            encodedStoriesDirectoryTsconfigEffect
-          );
-          expect(decodedStoriesDirectoryTsconfig).toEqual(storiesDirectory);
+        Effect.fnUntraced(function* ([references]) {
+          const json = yield* encodeJson(references);
+          expect(yield* decodeTsconfigReferences(yield* decodeUnknownJson(json))).toEqual(references);
         }),
         Effect.provideServiceEffect(Console.Console, TestConsole.make)
       ),
@@ -850,7 +820,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
 
             const readJsonFile6 = yield* readJsonFile(path.join(rootDir, "packages", "example-tool", "package.json"));
             const manifest = yield* decodeToolPackageManifest(readJsonFile6);
-            expect(manifest.scripts).toEqual(CreatePackageScripts.package("tool", false));
+            expect(manifest.scripts).toEqual(CreatePackageScripts.package("tool"));
             expect(manifest.dependencies["@effect/platform-node"]).toBe("catalog:");
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -1369,108 +1339,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(syncpackConfig).not.toContain(`"packages/foundation/modeling/schema-kit/package.json"`);
 
             yield* expectIdentityRegistration({ fs, path, rootDir }, "schema-kit", "SchemaKit");
-          })
-        ).pipe(
-          Effect.provideServiceEffect(Console.Console, TestConsole.make),
-          Effect.orDie,
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-      CreatePackageTestTimeoutMs
-    );
-
-    it.effect(
-      "generates opt-in Storybook story typecheck config for foundation ui-system packages",
-      () =>
-        Effect.andThen(
-          temporaryRepository,
-          Effect.gen(function* () {
-            const path = yield* Path.Path;
-            const rootDir = process.cwd();
-
-            yield* bootstrapFoundationIdentityRoot(rootDir);
-
-            yield* runCreatePackageCommand([
-              "design-kit",
-              "--family",
-              "foundation",
-              "--kind",
-              "ui-system",
-              "--description",
-              "A UI system package",
-              "--with-stories-tsconfig",
-            ]);
-
-            const packageDir = path.join(rootDir, "packages", "foundation", "ui-system", "design-kit");
-            const readJsonFile43 = yield* readJsonFile(path.join(packageDir, "package.json"));
-            const generatedPackage = yield* decodeFoundationPackageMetadata(readJsonFile43);
-            expect(generatedPackage.beep).toEqual({
-              family: "foundation",
-              kind: "ui-system",
-            });
-            expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedStoriesQualityScripts);
-
-            const readJsoncFile44 = yield* readJsoncFile(path.join(packageDir, "tsconfig.stories.json"));
-            const storiesTsconfig = yield* decodeStoriesTsconfig(readJsoncFile44);
-            expect(storiesTsconfig.include).toEqual(["src", "stories"]);
-            expect(storiesTsconfig.compilerOptions).toMatchObject({
-              module: "ESNext",
-              moduleResolution: "Bundler",
-              rootDir: "../../../../.",
-              types: ["node", "vite/client"],
-            });
-            const readJsoncFile63 = yield* readJsoncFile(path.join(packageDir, "stories", "tsconfig.json"));
-            const decodedStoriesDirectoryTsconfig45 = yield* decodeStoriesDirectoryTsconfig(readJsoncFile63);
-            expect(decodedStoriesDirectoryTsconfig45).toEqual({
-              extends: "../tsconfig.stories.json",
-            });
-
-            yield* runCreatePackageCommand([
-              "story-dry-run",
-              "--family",
-              "foundation",
-              "--kind",
-              "ui-system",
-              "--description",
-              "A dry-run UI system package",
-              "--with-stories-tsconfig",
-              "--dry-run",
-            ]);
-            const logLines46 = yield* TestConsole.logLines;
-            const dryRunOutput = A.join(A.map(logLines46, String), "\n");
-            expect(dryRunOutput).toContain("tsconfig.stories.json");
-            expect(dryRunOutput).toContain("stories/tsconfig.json");
-          })
-        ).pipe(
-          Effect.provideServiceEffect(Console.Console, TestConsole.make),
-          Effect.orDie,
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-      CreatePackageTestTimeoutMs
-    );
-
-    it.effect(
-      "rejects stories tsconfig generation outside foundation ui-system package scaffolds",
-      () =>
-        Effect.andThen(
-          temporaryRepository,
-          Effect.gen(function* () {
-            const result = yield* runCreatePackageCommand([
-              "schema-kit",
-              "--family",
-              "foundation",
-              "--kind",
-              "modeling",
-              "--description",
-              "A schema helper package",
-              "--with-stories-tsconfig",
-            ]).pipe(
-              Effect.match({
-                onFailure: toFailureMessage,
-                onSuccess: () => "success",
-              })
-            );
-
-            expect(result).toContain("--with-stories-tsconfig is only valid for --family foundation --kind ui-system");
           })
         ).pipe(
           Effect.provideServiceEffect(Console.Console, TestConsole.make),
