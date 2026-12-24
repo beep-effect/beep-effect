@@ -120,20 +120,6 @@
       "!packages/law-practice/use-cases/test/fixtures/eyecite/vocabulary-mapping.json",
       "!packages/law-practice/use-cases/test/fixtures/eyecite/regex-adversarial-corpus.json",
       "!scratchpad",
-      // beep-ci-operational-ontology §4b: digest-locked run evidence. The
-      // adapter engine bytes are pinned by a sha256 sidecar and the archived
-      // run manifest, and the runs/ tree (manifest, observations, vendored
-      // judging engine incl. JSON contract bytes) is captured provenance —
-      // a format sweep rewriting any of it falsifies the recorded run
-      // (PR #865 reformatted the adapter and broke its engine check).
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/adapters",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/runs",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run3-fleet",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run3-checkout-identity",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run3b-fleet",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run3b-synthetic",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet",
-      "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-ledger",
       // ciops lab: the gate-order handoff fixture is pinned by sha256 (goal ciops-ontology-pipeline P2 Ruling 2).
       "!apps/labs/ciops/test/fixtures",
       "!**/modeling/html/data",
@@ -1280,18 +1266,11 @@
       ]
     },
     {
-      // Qualification evidence references exact file bytes. Format changes would
-      // invalidate accepted historical receipts without changing their meaning.
-      // The ciops KPI reading and adoption table are rendered by the lab, pinned by
-      // sha256 and compared byte-for-byte by its check-by-default scripts and tests.
       "includes": [
-        "goals/turborepo-task-qualification/research/**/*.json",
         // Claim references and prior rounds are byte-bound to critic/attorney receipts.
         "packages/law-practice/domain/test/fixtures/claim-element/positive/**/*.json",
         "packages/epistemic/server/test/fixtures/retention-calibration/protocol-v1.json",
         "packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1.json",
-        "goals/ciops-ontology-pipeline/research/kpi-reading.json",
-        "goals/ciops-ontology-pipeline/research/kpi-adoption-table.json",
         // Sealed knowledge-doctor mint: `verify-mint` compares the exact
         // JSON.stringify(..., 2) bytes, which Biome collapses.
         "goals/knowledge-doctor.baseline.jsonc"
