@@ -14,6 +14,7 @@ import {
   routeLaneDecisions,
 } from "@beep/repo-cli/commands/Ci";
 import { ChangedPathStatus, pathAtomKind } from "@beep/repo-cli/commands/Ci/RouteClassify";
+import { oncePerKey } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service";
 import {
   LintPolicyChangeFacts,
   planCoverageAffectedScope,
@@ -118,8 +119,9 @@ const readHookSelectors = Effect.fnUntraced(function* (source: string) {
         const exclude = yield* Effect.forEach(asPatterns(command.exclude ?? []), compileHookGlob, { concurrency: 1 });
         return [
           name,
-          (path: string) =>
-            A.some(include, (glob) => glob.matches(path)) && !A.some(exclude, (glob) => glob.matches(path)),
+          oncePerKey(
+            (path) => A.some(include, (glob) => glob.matches(path)) && !A.some(exclude, (glob) => glob.matches(path))
+          ),
         ] as const;
       }),
     { concurrency: 1 }
@@ -254,8 +256,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           A.map(workspacesByPath, ({ directory }) => directory),
           Order.mapInput(Order.Number, (directory: string) => -directory.length)
         );
+        const workspaceHoldingFolder = oncePerKey((folder) =>
+          A.findFirst(directories, (directory) => folder === directory || Str.startsWith(`${directory}/`)(folder))
+        );
         const pathFacts = A.map(files, (file) => {
-          const directory = A.findFirst(directories, (directory) => Str.startsWith(`${directory}/`)(file));
+          const directory = workspaceHoldingFolder(path.dirname(file));
           return {
             file,
             directory,

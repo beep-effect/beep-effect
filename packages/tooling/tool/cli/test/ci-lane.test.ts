@@ -2080,15 +2080,15 @@ describe("ciLaneStepsForTesting", () => {
     const withoutFlag = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(withoutFlag, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
+      "ci:repo-sanity",
+      "ci:repo-sanity:repo-scans",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
       "lint:comment-law",
       "lint:coverage-owners",
-      "ci:repo-sanity",
       "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:skills-lock",
     ]);
     expect(firstOf(withoutFlag)).toMatchObject({
@@ -2131,32 +2131,44 @@ describe("ciLaneStepsForTesting", () => {
     );
     expect(A.map(withFlag, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
+      "ci:repo-sanity",
+      "ci:repo-sanity:repo-scans",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
       "lint:comment-law",
       "lint:coverage-owners",
-      "ci:repo-sanity",
       "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:changeset-status",
       "ci:repo-sanity:skills-lock",
     ]);
     for (const steps of [withoutFlag, withFlag]) {
       expect(steps[1]).toMatchObject({
+        label: "ci:repo-sanity",
+        command: "bun",
+        args: ["run", "beep", "quality", "github-checks", "repo-sanity", "--collect-all"],
+        cwd: REPO_ROOT,
+      });
+      expect(steps[2]).toMatchObject({
+        label: "ci:repo-sanity:repo-scans",
+        command: "bun",
+        args: ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
+        cwd: REPO_ROOT,
+      });
+      expect(steps[3]).toMatchObject({
         label: "lint:model-first",
         command: "bun",
         args: ["run", "beep", "lint", "model-first"],
         cwd: REPO_ROOT,
       });
-      expect(steps[2]).toMatchObject({
+      expect(steps[4]).toMatchObject({
         label: "ci:repo-sanity:catalog-usage",
         command: "bun",
         args: ["run", "beep", "quality", "catalog-usage"],
         cwd: REPO_ROOT,
       });
-      expect(steps[3]).toMatchObject({
+      expect(steps[5]).toMatchObject({
         label: "ci:repo-sanity:check-census-stamp",
         command: "bun",
         args: ["run", "beep", "quality", "check-census", "--stamp-only"],
@@ -3077,6 +3089,29 @@ it.layer(ciExecutionLayer(docsPolicy), { timeout: "10 seconds" })("Docs Policy C
     })
   );
 });
+
+for (const githubActions of ["true", "false"]) {
+  const probe = ScriptedSpawner.make(() => ({ stdout: "ran" }));
+  it.layer(storybookCiLayer(probe), { timeout: "10 seconds" })(
+    `repo-sanity step output (GITHUB_ACTIONS=${githubActions})`,
+    (it) => {
+      it.effect("runs every step, and holds their output back to run them abreast only on GitHub Actions", () =>
+        Effect.gen(function* () {
+          yield* runCiLane("repo-sanity", baseOptions).pipe(
+            Effect.provideService(
+              ConfigProvider.ConfigProvider,
+              ConfigProvider.fromUnknown({ GITHUB_ACTIONS: githubActions })
+            )
+          );
+
+          expect(probe.spawns).toHaveLength(A.length(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)));
+          const output = yield* consoleOutput;
+          expect(Str.includes("[beep-cli] lint:model-first output:\nran")(output)).toBe(githubActions === "true");
+        })
+      );
+    }
+  );
+}
 
 const fallow = ciSpawner([]);
 const fallowReports: ReadonlyArray<readonly [string, string]> = [
