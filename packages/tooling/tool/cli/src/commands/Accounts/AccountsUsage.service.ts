@@ -64,12 +64,15 @@ import {
   CreditBalance,
   CreditUnit,
   groupAccounts,
+  isSameAccountAmong,
   rankAccount,
   rankAccounts,
   SignedInLogin,
   UsageReading,
   UsageWindow,
   UsageWindowKind,
+  withKnownAccountId,
+  withLastAccountId,
 } from "./Accounts.schemas.ts";
 import {
   AntigravityLoginFileJson,
@@ -275,7 +278,7 @@ const t3Label = (email: string | undefined, instanceId: string, manifest: Accoun
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
 const codexAccountId = (provider: string, id: string | null | undefined): { readonly accountId?: string } =>
-  provider === "codex" && P.isNotNullish(id) ? { accountId: id } : {};
+  provider === "codex" && P.isNotNullish(id) && Str.isNonEmpty(id) ? { accountId: id } : {};
 const isMissingResetCount = S.is(S.Struct({ creditStatus: S.Struct({ unavailable: S.Struct({}) }) }));
 const isUnsupported = S.is(S.Struct({ reason: S.tag("unsupported") }));
 const t3Unreadable = (
@@ -1124,28 +1127,18 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
   });
 };
 
-const sameLogin = (left: AccountUsage, right: AccountUsage): boolean =>
-  left.account.provider === right.account.provider && left.account.label === right.account.label;
+const accountOf = (usage: AccountUsage): AccountRef => usage.account;
 
-const accountIdOf = (usage: AccountUsage): O.Option<string> => O.fromUndefinedOr(usage.account.accountId);
-
-const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
-  sameLogin(left, right) && !O.exists(O.all([accountIdOf(left), accountIdOf(right)]), ([one, other]) => one !== other);
-
-const accountIdAmong =
-  (usages: ReadonlyArray<AccountUsage>) =>
-  (usage: AccountUsage): O.Option<string> =>
-    O.orElse(accountIdOf(usage), () => {
-      const known = A.dedupe(
-        A.getSomes(
-          A.map(
-            A.filter(usages, (other) => sameLogin(usage, other)),
-            accountIdOf
-          )
-        )
-      );
-      return known.length === 1 ? A.head(known) : O.none();
-    });
+const nameAsBefore = (
+  usages: ReadonlyArray<AccountUsage>,
+  previous: ReadonlyArray<AccountUsage>
+): ReadonlyArray<AccountUsage> => {
+  const named = withLastAccountId(A.map(previous, accountOf));
+  return A.map(usages, (usage) => {
+    const account = named(usage.account);
+    return account === usage.account ? usage : AccountUsage.make({ ...usage, account });
+  });
+};
 
 type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
 const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
@@ -1415,7 +1408,15 @@ const rejectedLogin = (
 
 const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<AccountUsage> =>
   A.some(twins, (row) => row.account.origin === "t3")
-    ? A.head(A.sort(twins, Order.mapInput(Order.Number, unreadableRank)))
+    ? A.head(
+        A.sort(
+          twins,
+          Order.combine(
+            Order.mapInput(Order.Number, unreadableRank),
+            Order.mapInput(Order.Boolean, ({ account }: AccountUsage) => account.accountId === undefined)
+          )
+        )
+      )
     : O.none();
 
 /**
@@ -1434,8 +1435,9 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  * report still counts as current.
  *
  * Two Codex logins with one email are separate accounts when their account ids
- * differ. A login without an id joins the only id known for its email; when there
- * are several, it keeps a row of its own.
+ * differ. A login without an id joins the only id known for its email, and the row
+ * that stays carries that id; when there are several, it keeps a row of its own.
+ * See {@link isSameAccountAmong}.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1459,11 +1461,10 @@ export const dedupeAccountUsages: {
   (args) => A.isArray(args[0]),
   (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
     const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
-    const accountId = accountIdAmong(usages);
-    const areTwins = (left: AccountUsage, right: AccountUsage) =>
-      sameLogin(left, right) && O.getOrUndefined(accountId(left)) === O.getOrUndefined(accountId(right));
+    const accounts = A.map(usages, accountOf);
+    const isSameAccount = isSameAccountAmong(accounts);
     return A.flatMap(usages, (usage, index) => {
-      const twins = A.filter(usages, (other) => areTwins(usage, other));
+      const twins = A.filter(usages, (other) => other === usage || isSameAccount(usage.account, other.account));
       const readable = A.filter(twins, isOk);
       const ordered = A.sort(readable, newestFirst);
       const preferred = O.getOrElse(
@@ -1475,7 +1476,7 @@ export const dedupeAccountUsages: {
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
-      return [AccountUsage.make({ ...usage, outcome, polledAt })];
+      return [AccountUsage.make({ ...usage, account: withKnownAccountId(accounts)(usage.account), outcome, polledAt })];
     });
   }
 );
@@ -2060,8 +2061,8 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
   const readOptional = (file: string) =>
     fs.readFileString(file).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>));
 
-  const signedInAs = (provider: string, label: O.Option<string>) =>
-    O.map(label, (value) => SignedInLogin.make({ provider, label: value }));
+  const signedInAs = (provider: string, label: O.Option<string>, accountId?: string | null) =>
+    O.map(label, (value) => SignedInLogin.make({ provider, label: value, ...codexAccountId(provider, accountId) }));
 
   const signedIn = Effect.gen(function* () {
     const home = yield* Config.String("HOME").pipe(Config.withDefault(""));
@@ -2076,7 +2077,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         "claude",
         O.map(claude, (config) => config.oauthAccount.emailAddress)
       ),
-      signedInAs("codex", O.flatMap(codex, codexSignedInEmail)),
+      signedInAs("codex", O.flatMap(codex, codexSignedInEmail), O.getOrUndefined(codex)?.tokens.account_id),
     ]);
   }).pipe(Effect.orElseSucceed(A.empty<SignedInLogin>), Effect.withSpan("AccountsUsage.signedIn"));
 
@@ -2149,19 +2150,17 @@ const readingTimeOf = (usage: AccountUsage): O.Option<DateTime.Utc> =>
 export const recentReading: {
   (account: AccountRef, now: DateTime.Utc): (known: ReadonlyArray<AccountUsage>) => O.Option<AccountUsage>;
   (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage>;
-} = dual(
-  3,
-  (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage> =>
-    O.flatMap(pollFloorOf(account.provider), (floor) =>
-      A.findFirst(
-        known,
-        (row) =>
-          row.account.provider === account.provider &&
-          row.account.label === account.label &&
-          O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
-      ).pipe(O.map(expireClaudeDetails(now)))
-    )
-);
+} = dual(3, (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage> => {
+  const isSameAccount = isSameAccountAmong([account, ...A.map(known, accountOf)]);
+  return O.flatMap(pollFloorOf(account.provider), (floor) =>
+    A.findFirst(
+      known,
+      (row) =>
+        isSameAccount(row.account, account) &&
+        O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
+    ).pipe(O.map(expireClaudeDetails(now)))
+  );
+});
 
 const newestFirst = Order.mapInput(
   Order.Number,
@@ -2183,7 +2182,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(A.appendAll(polled, snapshots), now);
+  return dedupeAccountUsages(nameAsBefore(A.appendAll(polled, snapshots), previous), now);
 });
 
 /**
@@ -2223,15 +2222,18 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
     }),
   });
 
+const hasOnlyKeptId = (usage: AccountUsage, kept: ReadableUsage): boolean =>
+  usage.account.accountId === undefined && kept.account.accountId !== undefined;
+
 const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
   isOk(usage) &&
   O.exists(observationTime(usage), DateTime.isLessThan(O.getOrElse(observationTime(kept), () => previousAt)));
 
 const isMissingFromT3 =
-  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
+  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc, isSameAccount: ReturnType<typeof isSameAccountAmong>) =>
   (row: ReadableUsage): boolean =>
     row.account.origin === "t3" &&
-    !A.some(next, (other) => sameAccount(row, other) || row.account.source === other.account.source) &&
+    !A.some(next, ({ account }) => isSameAccount(row.account, account) || row.account.source === account.source) &&
     O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, now), T3_RETENTION));
 
 /**
@@ -2253,7 +2255,9 @@ const isMissingFromT3 =
  * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
  * definite answer too. An account only T3 Code knows keeps its last good reading
  * until that reading is seven days old at `now`, after its usage file stops
- * yielding a row; by then every window in that reading is over.
+ * yielding a row; by then every window in that reading is over. A row without an
+ * account id takes the one its file had before. If it had none, it gets no reading
+ * back while several accounts share its email.
  *
  * **Example** (Nothing to keep)
  *
@@ -2291,21 +2295,33 @@ export const retainLastGood: {
     previous: ReadonlyArray<AccountUsage>,
     previousAt: DateTime.Utc,
     now: DateTime.Utc
-  ): ReadonlyArray<AccountUsage> =>
-    A.appendAll(
-      A.map(next, (usage) =>
+  ): ReadonlyArray<AccountUsage> => {
+    const rows = nameAsBefore(next, previous);
+    const isSameAccount = isSameAccountAmong(A.map(A.appendAll(rows, previous), accountOf));
+    const readings = A.filter(previous, isOk);
+    return A.appendAll(
+      A.map(rows, (usage) =>
         O.match(
           A.findFirst(
-            A.filter(previous, isOk),
-            (kept) => sameAccount(usage, kept) && (isTransientFailure(usage) || isOlderThan(usage, kept, previousAt))
+            readings,
+            (kept) =>
+              isSameAccount(usage.account, kept.account) &&
+              (isTransientFailure(usage) || isOlderThan(usage, kept, previousAt))
           ),
-          { onNone: () => usage, onSome: (kept) => asLastGood(kept, usage, previousAt) }
+          {
+            onNone: () => usage,
+            onSome: (kept) =>
+              asLastGood(
+                kept,
+                AccountUsage.make({ ...usage, account: hasOnlyKeptId(usage, kept) ? kept.account : usage.account }),
+                previousAt
+              ),
+          }
         )
       ),
-      A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, now)), (kept) =>
-        asLastGood(kept, kept, previousAt)
-      )
-    )
+      A.map(A.filter(readings, isMissingFromT3(rows, now, isSameAccount)), (kept) => asLastGood(kept, kept, previousAt))
+    );
+  }
 );
 
 /**

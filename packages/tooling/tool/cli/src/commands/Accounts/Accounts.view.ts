@@ -188,6 +188,22 @@ const identityOf = (row: AccountRanking): O.Option<string> =>
     Failed: O.none<string>,
   });
 
+const planNameOf = (row: AccountRanking): O.Option<string> =>
+  AccountUsageOutcome.match(row.usage.outcome, {
+    Ok: ({ plan }) => O.map(plan, (value) => accountPlan(row.usage.account.provider, value).name),
+    NeedsLogin: O.none<string>,
+    Failed: O.none<string>,
+  });
+
+const labelWithPlanIfShared = (group: AccountGroup, row: AccountRanking): string => {
+  const { label } = row.usage.account;
+  const sharing = A.filter(group.rows, (other) => other.usage.account.label === label);
+  return O.match(sharing.length > 1 ? planNameOf(row) : O.none(), {
+    onNone: () => label,
+    onSome: (plan) => `${label} (${plan})`,
+  });
+};
+
 const productLabel = (group: AccountGroup, { provider, label }: AccountRef): string => {
   const product = productName[provider] ?? provider;
   const logins = A.filter(group.rows, (row) => row.usage.account.provider === provider);
@@ -548,7 +564,7 @@ const panelHint = (
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
-      const label = row.usage.account.label;
+      const label = labelWithPlanIfShared(group, row);
       if (row.signedIn) return O.some(palette.good(Fmt.truncate(`stay on ${label}`, room)));
       return O.some(
         A.some(group.rows, (other) => other.signedIn)

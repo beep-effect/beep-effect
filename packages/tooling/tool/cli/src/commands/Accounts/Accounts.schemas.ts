@@ -173,6 +173,108 @@ export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique sy
   }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
 
+type AccountIdentity = Pick<AccountRef, "provider" | "label" | "accountId">;
+
+const isSameLogin = (left: AccountIdentity, right: AccountIdentity): boolean =>
+  left.provider === right.provider && left.label === right.label;
+
+const hasSameId = (left: AccountIdentity, right: AccountIdentity): boolean =>
+  isSameLogin(left, right) && left.accountId !== undefined && left.accountId === right.accountId;
+
+const knownAccountIds = (accounts: ReadonlyArray<AccountIdentity>, account: AccountIdentity): ReadonlyArray<string> =>
+  A.dedupe(
+    A.flatMap(accounts, (other) =>
+      isSameLogin(account, other) && other.accountId !== undefined ? [other.accountId] : []
+    )
+  );
+
+/**
+ * Tell whether two rows or logins are one account, judged among every account in view.
+ *
+ * **Details**
+ *
+ * A provider and label settle it while at most one account id is known for them. Once
+ * several are known, only two equal ids match, so an account without an id matches none.
+ *
+ * **Example** (One email, two accounts)
+ *
+ * ```ts
+ * import { isSameAccountAmong, SignedInLogin } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = SignedInLogin.make({ provider: "codex", label: "me@example.com" })
+ * const first = SignedInLogin.make({ ...unnamed, accountId: "acct-1" })
+ * const second = SignedInLogin.make({ ...unnamed, accountId: "acct-2" })
+ * console.log(isSameAccountAmong([unnamed, first])(unnamed, first)) // true
+ * console.log(isSameAccountAmong([unnamed, first, second])(unnamed, first)) // false
+ * ```
+ *
+ * @param accounts - Every account in view, the two compared ones included.
+ * @returns The comparison to use for those accounts.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const isSameAccountAmong =
+  (accounts: ReadonlyArray<AccountIdentity>) =>
+  (left: AccountIdentity, right: AccountIdentity): boolean =>
+    hasSameId(left, right) || (isSameLogin(left, right) && A.length(knownAccountIds(accounts, left)) < 2);
+
+/**
+ * Give an account without an id the one its own file had in the last report.
+ *
+ * **Details**
+ *
+ * T3 Code leaves the id out of a usage file when it cannot read the usage. Without this, two
+ * failed reads would make two accounts that share an email look like one.
+ *
+ * **Example** (Remember the id of a file)
+ *
+ * ```ts
+ * import { AccountRef, withLastAccountId } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/codex.json" })
+ * const last = AccountRef.make({ ...unnamed, accountId: "acct-1" })
+ * console.log(withLastAccountId([last])(unnamed).accountId) // "acct-1"
+ * ```
+ *
+ * @param previous - The accounts of the last report.
+ * @returns A function that names an account, or returns it as it is when its file had no id.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withLastAccountId =
+  (previous: ReadonlyArray<AccountRef>) =>
+  (account: AccountRef): AccountRef =>
+    account.accountId === undefined
+      ? withKnownAccountId(A.filter(previous, (last) => last.source === account.source))(account)
+      : account;
+
+/**
+ * Give an account without an id the only id known for its provider and label.
+ *
+ * **Example** (Take over the one known id)
+ *
+ * ```ts
+ * import { AccountRef, withKnownAccountId } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/codex.json" })
+ * const named = AccountRef.make({ ...unnamed, source: "/auth/codex.json", accountId: "acct-1" })
+ * console.log(withKnownAccountId([unnamed, named])(unnamed).accountId) // "acct-1"
+ * ```
+ *
+ * @param accounts - Every account in view.
+ * @returns A function that names an account, or returns it as it is when no id or several are known.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withKnownAccountId =
+  (accounts: ReadonlyArray<AccountIdentity>) =>
+  (account: AccountRef): AccountRef => {
+    const [only, ...others] = knownAccountIds(accounts, account);
+    return account.accountId !== undefined || only === undefined || A.isReadonlyArrayNonEmpty(others)
+      ? account
+      : AccountRef.make({ ...account, accountId: only });
+  };
+
 /**
  * **Example** (Narrow a kind)
  *
@@ -555,9 +657,13 @@ export const accountSection = (provider: string): AccountSection => sectionOfPro
  * @since 0.0.0
  */
 export class SignedInLogin extends S.Opaque<SignedInLogin, { readonly brand: unique symbol }>()(
-  S.Struct({ provider: AccountProviderName, label: AccountLabel }).pipe(
-    $I.annoteSchema("SignedInLogin", { description: "The account a provider's CLI is signed in to." })
-  )
+  S.Struct({
+    provider: AccountProviderName,
+    label: AccountLabel,
+    accountId: S.String.annotateKey({
+      description: "The ChatGPT account the Codex CLI uses, when its login file names one.",
+    }).pipe(S.optionalKey),
+  }).pipe($I.annoteSchema("SignedInLogin", { description: "The account a provider's CLI is signed in to." }))
 ) {}
 
 /**
@@ -996,7 +1102,10 @@ const mostUrgentFirst = (rows: ReadonlyArray<AccountRanking>) => {
           () => -1
         )
     ),
-    Order.mapInput(Order.String, (row) => `${row.usage.account.provider}/${row.usage.account.label}`),
+    Order.mapInput(
+      Order.String,
+      ({ usage: { account } }) => `${account.provider}/${account.label}/${account.accountId ?? ""}`
+    ),
   ]);
 };
 
@@ -1011,7 +1120,7 @@ const mostUrgentFirst = (rows: ReadonlyArray<AccountRanking>) => {
  * with a known reset time always runs down, because Anthropic resets it at a fixed time. Then the
  * highest burn rate, weighted by the size of the plan, comes first: the quota most at risk of
  * expiring unused. A plan of unknown size counts as the largest one its provider has here.
- * Provider and label break ties, so the order is stable between polls.
+ * Provider, label and account id break ties, so the order is stable between polls.
  *
  * **Example** (Rank nothing)
  *
@@ -1047,13 +1156,14 @@ const sectionOrder: ReadonlyArray<AccountSection> = [
   "other",
 ];
 
-const isSignedIn =
-  (signedIn: ReadonlyArray<SignedInLogin>) =>
-  (row: AccountRanking): boolean =>
-    A.some(
-      signedIn,
-      (login) => login.provider === row.usage.account.provider && login.label === row.usage.account.label
+const isSignedIn = (rows: ReadonlyArray<AccountRanking>, signedIn: ReadonlyArray<SignedInLogin>) => {
+  const accounts = A.map(rows, (row) => row.usage.account);
+  const isSameAccount = isSameAccountAmong([...signedIn, ...accounts]);
+  return ({ usage: { account } }: AccountRanking): boolean =>
+    A.some(signedIn, (login) =>
+      A.some(accounts, (other) => hasSameId(login, other)) ? hasSameId(login, account) : isSameAccount(login, account)
     );
+};
 
 /**
  * Split ranked accounts into provider panels and mark the signed-in ones.
@@ -1062,7 +1172,8 @@ const isSignedIn =
  *
  * Panels come in a fixed order (Claude, Codex, SuperGrok Heavy, Muse,
  * JetBrains AI, Kimi Code, Antigravity, then anything else) and keep the input order inside each panel, so pass rows from
- * {@link rankAccounts}. A panel with no accounts is left out.
+ * {@link rankAccounts}. A panel with no accounts is left out. When several accounts share the
+ * signed-in email, only the one with the CLI's account id is marked, and none when that id is unknown.
  *
  * **Example** (Group nothing)
  *
@@ -1084,9 +1195,8 @@ export const groupAccounts: {
 } = dual(
   2,
   (rows: ReadonlyArray<AccountRanking>, signedIn: ReadonlyArray<SignedInLogin>): ReadonlyArray<AccountGroup> => {
-    const marked = A.map(rows, (row) =>
-      isSignedIn(signedIn)(row) ? AccountRanking.make({ ...row, signedIn: true }) : row
-    );
+    const isMarked = isSignedIn(rows, signedIn);
+    const marked = A.map(rows, (row) => (isMarked(row) ? AccountRanking.make({ ...row, signedIn: true }) : row));
     return A.filter(
       A.map(sectionOrder, (section) =>
         AccountGroup.make({

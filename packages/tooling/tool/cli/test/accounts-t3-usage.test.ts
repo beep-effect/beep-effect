@@ -13,6 +13,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
@@ -23,7 +24,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
-import type { AccountsUsage } from "@beep/repo-cli/test/Accounts";
+import type { AccountsStatusReport, AccountsUsage } from "@beep/repo-cli/test/Accounts";
 
 const now = DateTime.makeUnsafe("2026-01-05T00:00:00.000Z");
 
@@ -64,6 +65,7 @@ const connectionFile = t3File("codex", `${mailbox},"plan":"ChatGPT"`, "", unsupp
 
 const antigravityLogin = `{"token":{"access_token":"a","refresh_token":"r"},"auth_method":"consumer","id_token_email":"me@example.com"}`;
 const codexLogin = `{"type":"codex","email":"me@example.com","access_token":"codex-token","account_id":"acct-1"}`;
+const idToken = `a.${Buffer.from(`{${mailbox}}`).toString("base64url")}.c`;
 const codexBody = `{"plan_type":"promax","rate_limit":{"primary_window":{"used_percent":20,"limit_window_seconds":604800,"reset_after_seconds":10,"reset_at":1767916800},"secondary_window":null}}`;
 
 const withFiles = Effect.fnUntraced(function* <Value, E>(
@@ -297,6 +299,69 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
       const ambiguous = yield* shownWith({ "auth/codex-2.json": second, "t3/codex.json": codexFile }, 401);
       expect(ambiguous).toHaveLength(3);
       expect(ambiguous).toEqual(expect.arrayContaining(["needs login", "needs login", [71, 10]]));
+    })
+  );
+
+  it.effect("keeps two Codex accounts with one email apart through repeated failed reads", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const readBy = (accountId: string, usedPercent: string) =>
+        pipe(
+          codexFile,
+          Str.replace(mailbox, `${mailbox},"organizationId":"${accountId}"`),
+          Str.replace(`"usedPercent":71`, `"usedPercent":${usedPercent}`)
+        );
+      const unread = t3File("codex", mailbox, "", `,"unavailable":{"reason":"error","message":"Demo"}`);
+      const rowsOf = (report: AccountsStatusReport) =>
+        R.fromIterableWith(
+          A.flatMap(report.groups, (group) => group.rows),
+          ({ usage }) => [usage.account.accountId ?? "no id", { source: usage.account.source, shown: shownBy(usage) }]
+        );
+      const polls = yield* withFiles(
+        { "t3/a.json": readBy("acct-1", "10"), "t3/b.json": readBy("acct-2", "90") },
+        Effect.gen(function* () {
+          const first = yield* loadAccountsReport(O.none());
+          const sources = R.map(rowsOf(first), ({ source }) => source);
+          yield* Effect.forEach(R.values(sources), (source) => fs.writeFileString(source, unread), { concurrency: 1 });
+          const second = yield* loadAccountsReport(O.some(first));
+          const third = yield* loadAccountsReport(O.some(second));
+          yield* fs.writeFileString(sources["acct-1"] ?? "", readBy("acct-1", "12"));
+          const fourth = yield* loadAccountsReport(O.some(third));
+          return A.map([first, second, third, fourth], rowsOf);
+        })
+      );
+      const [first, second, third, fourth] = polls;
+      expect(first).toMatchObject({ "acct-1": { shown: [10, 10] }, "acct-2": { shown: [90, 10] } });
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+      expect(fourth).toEqual({ ...first, "acct-1": { ...first?.["acct-1"], shown: [12, 10] } });
+    })
+  );
+
+  it.effect("marks the Codex account the CLI's login file names, not every account with its email", () =>
+    Effect.gen(function* () {
+      const second = Str.replace("acct-1", "acct-2")(codexLogin);
+      const markedWith = (accountId: string) =>
+        withFiles(
+          {
+            ".codex/auth.json": `{"tokens":{"id_token":"${idToken}"${accountId}}}`,
+            "auth/codex.json": codexLogin,
+            "auth/codex-2.json": second,
+          },
+          loadAccountsReport(O.none())
+        ).pipe(
+          Effect.map((report) =>
+            A.flatMap(report.groups, (group) =>
+              A.flatMap(group.rows, (row) => (row.signedIn ? [row.usage.account.accountId] : []))
+            )
+          )
+        );
+      const named = yield* markedWith(`,"account_id":"acct-2"`);
+      expect(named).toEqual(["acct-2"]);
+      const unknown = yield* markedWith(`,"account_id":null`);
+      expect(unknown).toEqual([]);
+      const absent = yield* markedWith("");
+      expect(absent).toEqual([]);
     })
   );
 

@@ -6,6 +6,7 @@ governs:
   - src/commands/Accounts/AccountsUsage.service.ts#T3Driver
   - src/commands/Accounts/AccountsUsage.service.ts#t3Usage
   - src/commands/Accounts/AccountsUsage.service.ts#borrowPlan
+  - src/commands/Accounts/Accounts.schemas.ts#isSameAccountAmong
 enforcedBy: []
 ---
 
@@ -16,6 +17,6 @@ The newest reading also wins between polls: when a source fails and only an olde
 A rejected proxy login for any provider but Claude shows as `needs login` unless T3 Code has a reading the report counts as current (seven minutes old at most, with no window reset since), because nothing else would ask for the sign-in. Claude keeps its older rule: a setup token in T3 Code works without the proxy login.
 An Antigravity login T3 Code has not read counts as a failed read, not as a sign-in without usage, so it never replaces a reading T3 Code took earlier.
 A Claude instance on a custom API endpoint gets no row: it runs on the local proxy, whose accounts already have theirs. Its organization id belongs to one of them, so accounts are never matched by organization alone.
-Two Codex logins that share an email can still draw on different quotas. T3 Code writes the ChatGPT account id as the organization id, and the proxy login has the same id, so rows with the same email but different ids stay apart. A row without an id joins the only id its email has, or keeps its own row when there are several.
+Two Codex logins that share an email can still draw on different quotas. T3 Code writes the ChatGPT account id as the organization id, and the proxy login has the same id, so rows with the same email but different ids stay apart. `isSameAccountAmong` is the one rule for this. Merging rows, keeping a last good reading, reusing a recent poll and marking the signed-in account all use it. While at most one id is known for an email, the email decides. Once several are known, only equal ids match, so a row without an id keeps its own row and gets nobody else's quota, and a CLI login without an id marks no account. T3 Code leaves the id out when it cannot read the usage, so a row without one first takes the id its own file had in the last report; otherwise two failed reads in a row would turn two accounts into one.
 Antigravity meters Claude and GPT models in a second session window. It keeps the kind `session` with a scope, and only the unscoped session can mark an account as capped.
 Rejected: a new window kind for scoped sessions, because the Palantiri parcel decodes the kinds strictly; showing windows whose id is not in the table, because their meaning is unknown.

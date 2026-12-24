@@ -32,16 +32,17 @@ bun .claude/skills/auth-environments/scripts/auth_env.ts status
 bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 ```
 
-`status` lists the account each host is signed in to now. A host that cannot
-be reached within the 10 s ssh connect timeout prints `[host] unreachable:
+`status` lists the account each host is signed in to now. A host that cannot be
+reached within the 10 s ssh connect timeout prints `[host] unreachable:
 <reason>`, shows `unreachable` in the summary, and makes the run exit 1; the
-other hosts are still checked. Choose the account
-the board recommends for that provider (`use`, `switch to` or `stay on`), and
-name it by its label, not by a Palantiri number such as `codex #4`. Do not pick
-by the highest percentage: the board weighs each plan's size, so 30% of a large
-plan can rank ahead of 91% of a small one. If the board recommends none, ask the
-operator with `AskUserQuestion`. Leave the local DankStation login alone unless the operator
-asks: a local switch is plain `claude auth login`.
+other hosts are still checked. Choose the account the board recommends for that
+provider (`use`, `switch to` or `stay on`), and name it by its label (the board
+adds the plan when two accounts share an email), not by a Palantiri number such
+as `codex #4`. Do not pick by the highest percentage: the board weighs each
+plan's size, so 30% of a large plan can rank ahead of 91% of a small one. If
+the board recommends none, ask the operator with `AskUserQuestion`. Leave the
+local DankStation login alone unless the operator asks: a local switch is plain
+`claude auth login`.
 
 **The browser decides the account.** The OAuth page admits whichever claude.ai
 account the default browser is signed in to; `--email` is only a hint. Before

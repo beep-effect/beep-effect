@@ -56,7 +56,10 @@ export const AccountHeadroomSpec = ParcelSpec.make({
   sources: ["accounts-poll", "accounts-retained"],
 });
 
-const byLabel: Order.Order<AccountsReportRow> = Order.mapInput(Order.String, (row) => row.usage.account.label);
+const byLabelThenId: Order.Order<AccountsReportRow> = Order.combine(
+  Order.mapInput(Order.String, (row: AccountsReportRow) => row.usage.account.label),
+  Order.mapInput(Order.String, (row: AccountsReportRow) => row.usage.account.accountId ?? "")
+);
 
 const toWindow = (window: AccountsReportWindow): HeadroomWindow =>
   HeadroomWindow.make({
@@ -137,8 +140,8 @@ const rowsByProvider = (report: AccountsReportInput) =>
  *
  * **Details**
  *
- * Each provider's accounts are numbered from 1 in label order. The label is
- * read only for that ordering. A live reading's `asOf` is the report's
+ * Each provider's accounts are numbered from 1 in label order, then by account
+ * id. Both are read only for that ordering. A live reading's `asOf` is the report's
  * `generatedAt`; a retained reading keeps its own. An item is `Fresh` when
  * its reading is within the 7-minute bound of `now`, `Unknown{stale}` when
  * older, when the report marks it `estimated`, or when one of its windows has
@@ -169,7 +172,7 @@ export const accountHeadroomItems: {
   2,
   (report: AccountsReportInput, now: DateTime.Utc): ReadonlyArray<AccountHeadroom> =>
     A.flatMap(rowsByProvider(report), ([provider, rows]) =>
-      A.map(A.sort(rows, byLabel), toItem(now, report.generatedAt, provider))
+      A.map(A.sort(rows, byLabelThenId), toItem(now, report.generatedAt, provider))
     )
 );
 
@@ -212,7 +215,7 @@ const firstChoices = (report: AccountsReportInput, items: ReadonlyArray<AccountH
   A.match(
     A.flatMap(rowsByProvider(report), ([provider, ranked]) => {
       const own = A.filter(items, (item) => item.provider === provider);
-      const numbered = A.sort(ranked, byLabel);
+      const numbered = A.sort(ranked, byLabelThenId);
       return A.take(
         A.flatMap(ranked, (row) =>
           O.toArray(
