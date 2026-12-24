@@ -3959,6 +3959,7 @@
     {"name":"TmpfsReap.runTmpfsReap","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"TombstoneWriter.apply","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Toolchain.pruneTsgoBackups","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Toolchain.requirePinnedCompiler","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"TrackedShellAllowlist.runTrackedShellAllowlist","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"TrackedTextFiles.listTrackedRegularFiles","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"TrackedTextFiles.scanTrackedTextFiles","owner":"@beep/repo-cli","family":"tooling","conforms":true},
