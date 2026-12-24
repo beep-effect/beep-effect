@@ -98,6 +98,8 @@ const runSweepCommand = Effect.fnUntraced(function* (
 const prefix = "packages/tooling/tool/cli";
 const lawAbidingSource = "export const value = 1;\n";
 const nativeSetSource = "export const value = new Set();\n";
+const wordyThunkSource =
+  'import * as A from "effect/Array";\nexport const helper = { onNone: () => A.empty<string>() };\n';
 const lawsFixturePackage = (name: string, source: string, scripts = '{ "lint:laws": "beep-cli lint laws" }') => ({
   [`packages/${name}/package.json`]: `{ "name": "@beep/${name}", "scripts": ${scripts} }\n`,
   [`packages/${name}/tsconfig.test.json`]: '{ "include": ["src"] }\n',
@@ -951,6 +953,7 @@ describe("thin lint workers", { concurrent: false }, () => {
           expect(all.swept).toEqual(["packages/alpha", "packages/beta", "packages/gamma"]);
           expect(all.failing).toEqual(["packages/alpha", "packages/gamma"]);
           expect(all.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
+          expect(all.lines).toContain("  - packages/alpha native-runtime: failed; findings=1");
           expect(all.lines).toContain("lint laws: swept 3 package(s); failed=2");
 
           const first = yield* runLaws(["--all-packages", "--shard", "1/2"]);
@@ -988,6 +991,25 @@ describe("thin lint workers", { concurrent: false }, () => {
           expect(outcome.lines).toContain("[lint:laws] the scan itself failed in 1 package(s):");
           expect(A.filter(outcome.lines, Str.startsWith("  - packages/broken: "))).toHaveLength(1);
           expect(outcome.lines).toContain("lint laws: swept 3 package(s); failed=3");
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "prints an advisory finding of a laws sweep without failing it",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture(lawsFixturePackage("wordy", wordyThunkSource));
+        selection.root = root;
+        try {
+          const outcome = yield* runLaws(["--all-packages"]);
+          expect(outcome.passed).toBe(true);
+          expect(outcome.failing).toEqual([]);
+          expect(outcome.lines).toContain("lint laws: packages/wordy terse-effect; findings=1; advisory=true");
+          expect(A.filter(outcome.lines, Str.startsWith("lint laws: packages/wordy terse-effect: "))).toHaveLength(1);
+          expect(outcome.lines).toContain("lint laws: swept 1 package(s); failed=0");
         } finally {
           selection.root = "";
         }

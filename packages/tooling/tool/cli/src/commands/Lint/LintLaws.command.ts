@@ -75,11 +75,10 @@ type SweptPackage = readonly [packageDir: string, report: LawsPackageReport];
 
 const strictFindingLines =
   (packageDir: string) =>
-  ({ law, diagnostics }: LawsPackageFinding): ReadonlyArray<string> =>
-    A.match(diagnostics, {
-      onEmpty: () => [`  - ${packageDir} ${law}: failed without a diagnostic`],
-      onNonEmpty: (lines) => A.map(lines, (diagnostic) => `  - ${packageDir} ${law}: ${diagnostic}`),
-    });
+  ({ diagnostics, findingCount, law }: LawsPackageFinding): ReadonlyArray<string> => [
+    `  - ${packageDir} ${law}: failed; findings=${findingCount}`,
+    ...A.map(diagnostics, (diagnostic) => `  - ${packageDir} ${law}: ${diagnostic}`),
+  ];
 
 const strictFailureLines = ([packageDir, { findings }]: SweptPackage): ReadonlyArray<string> =>
   A.flatMap(
