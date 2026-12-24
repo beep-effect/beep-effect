@@ -38,6 +38,7 @@ import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -1133,18 +1134,21 @@ const expireClaudeDetails =
   (row: AccountUsage): AccountUsage => {
     if (row.account.provider !== "claude" || !isOk(row)) return row;
     const { borrowedAt = {}, resetDetails, ...ok } = row.outcome;
+    const { plan: planReadAt, ...readings } = borrowedAt;
     const fresh = isFreshAt(now);
-    const stamps: Readonly<Record<string, DateTime.Utc>> = borrowedAt;
+    const stamps: Readonly<Record<string, DateTime.Utc>> = readings;
     const expired = (at: DateTime.Utc | undefined) => at !== undefined && !fresh(at);
     const windows = A.filter(ok.windows, (window) => !expired(window.borrowedAt));
     if (windows.length === ok.windows.length && !A.some(R.values(stamps), expired)) return row;
-    const kept = R.filter(stamps, fresh);
+    const kept: Readonly<Record<string, DateTime.Utc>> = {
+      ...R.filter(stamps, fresh),
+      ...(planReadAt === undefined ? {} : { plan: planReadAt }),
+    };
     return AccountUsage.make({
       ...row,
       outcome: AccountUsageOutcome.cases.Ok.make({
         ...ok,
         windows,
-        plan: expired(borrowedAt.plan) ? O.none() : ok.plan,
         credits: expired(borrowedAt.credits) ? [] : ok.credits,
         limitResets: expired(borrowedAt.limitResets) ? O.none() : ok.limitResets,
         ...optionalResetDetails(resetDetails, expired(borrowedAt.resetDetails)),
@@ -1303,24 +1307,61 @@ const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<Re
     return supplementReading(reading, withoutSupersededResets(primary.outcome, other.outcome, at.value), at.value);
   });
 
-const borrowPlan = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>): ReadableUsage["outcome"] =>
+const minuteOfWeek = (at: DateTime.Utc): number =>
+  at.pipe(
+    DateTime.toEpochMillis,
+    Duration.millis,
+    Duration.toMinutes,
+    Num.round(0),
+    Num.remainder(Duration.toMinutes(Duration.weeks(1)))
+  );
+
+const mayShareWeek =
+  (primary: ReadableUsage) =>
+  (other: ReadableUsage): boolean =>
+    !O.exists(
+      O.all([weeklyReset(primary), weeklyReset(other)]),
+      ([left, right]) => minuteOfWeek(left) !== minuteOfWeek(right)
+    );
+
+const borrowPlan = (
+  outcome: ReadableUsage["outcome"],
+  candidates: ReadonlyArray<ReadableUsage>
+): ReadableUsage["outcome"] =>
   O.match(
-    O.isSome(primary.outcome.plan)
-      ? O.none<ReadableUsage>()
-      : A.findFirst(candidates, (row) => O.isSome(row.outcome.plan)),
+    O.isSome(outcome.plan) ? O.none<ReadableUsage>() : A.findFirst(candidates, (row) => O.isSome(row.outcome.plan)),
     {
-      onNone: () => primary.outcome,
+      onNone: () => outcome,
       onSome: (twin) =>
         AccountUsageOutcome.cases.Ok.make({
-          ...primary.outcome,
+          ...outcome,
           plan: twin.outcome.plan,
-          ...O.match(observationTime(twin), { onNone: () => ({}), onSome: (at) => ({ borrowedAt: { plan: at } }) }),
+          ...O.match(
+            O.orElse(O.fromUndefinedOr(twin.outcome.borrowedAt?.plan), () => observationTime(twin)),
+            { onNone: () => ({}), onSome: (at) => ({ borrowedAt: { ...outcome.borrowedAt, plan: at } }) }
+          ),
         }),
     }
   );
 
+const isAntigravityPlaceholder = (row: AccountUsage): boolean =>
+  row.account.provider === "antigravity" && row.account.origin !== "t3";
+
 const unreadableRank = (row: AccountUsage): number =>
-  row.outcome._tag === "NeedsLogin" ? 2 : row.account.origin === "t3" ? 1 : 0;
+  row.outcome._tag === "NeedsLogin" || isAntigravityPlaceholder(row) ? 2 : row.account.origin === "t3" ? 1 : 0;
+
+const rejectedLogin = (
+  twins: ReadonlyArray<AccountUsage>,
+  newest: ReadableUsage | undefined,
+  now: DateTime.Utc | undefined
+): O.Option<AccountUsage> => {
+  const logins = A.filter(twins, (row) => row.account.origin !== "t3");
+  const isStale = (row: ReadableUsage) => now !== undefined && O.exists(observationTime(row), P.not(isFreshAt(now)));
+  return (newest === undefined || isStale(newest)) &&
+    A.every(logins, (row) => row.account.provider !== "claude" && row.outcome._tag === "NeedsLogin")
+    ? A.head(logins)
+    : O.none();
+};
 
 const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<AccountUsage> =>
   A.some(twins, (row) => row.account.origin === "t3")
@@ -1334,10 +1375,12 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  * **Details**
  *
  * Other providers borrow only a missing plan, from their newest twin that names one.
+ * A plan does not age as a reading does, so it is borrowed however old the twin is.
  * A limit-reset count read before the newest reading's current window started
  * is not borrowed: a grant may have been spent on that reset, so the count is
  * unknown. An account T3 Code runs but nobody can read keeps one row, and a
- * rejected proxy login does not stand for it: T3 Code can still use its own.
+ * rejected Claude proxy login does not stand for it: T3 Code can still use its own.
+ * For the other providers a rejected login shows unless T3 Code has a fresh reading.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1365,7 +1408,10 @@ export const dedupeAccountUsages: {
       const twins = A.filter(usages, (other) => sameAccount(usage, other));
       const readable = A.filter(twins, isOk);
       const ordered = A.sort(readable, newestFirst);
-      const preferred = ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage);
+      const preferred = O.getOrElse(
+        rejectedLogin(twins, ordered[0], now),
+        () => ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage)
+      );
       if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
         return [];
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
@@ -1374,10 +1420,10 @@ export const dedupeAccountUsages: {
       const outcome = !isOk(usage)
         ? usage.outcome
         : usage.account.provider !== "claude"
-          ? borrowPlan(usage, ordered)
+          ? borrowPlan(usage.outcome, ordered)
           : at === undefined
             ? usage.outcome
-            : mergeClaudeDetails(usage, ordered, at);
+            : borrowPlan(mergeClaudeDetails(usage, ordered, at), A.filter(ordered, mayShareWeek(usage)));
       return [AccountUsage.make({ ...usage, outcome, polledAt })];
     });
   }
@@ -1513,7 +1559,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
           login.token.refresh_token === undefined
             ? antigravitySignedOut
             : AccountUsageOutcome.cases.Failed.make({
-                reason: "unsupported",
+                reason: "read-failed",
                 detail: "signed in; T3 Code has not read its quota",
               }),
       })
@@ -2125,6 +2171,10 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
     }),
   });
 
+const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
+  isOk(usage) &&
+  O.exists(observationTime(usage), DateTime.isLessThan(O.getOrElse(observationTime(kept), () => previousAt)));
+
 const isMissingFromT3 =
   (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
   (row: ReadableUsage): boolean =>
@@ -2140,7 +2190,9 @@ const isMissingFromT3 =
  * A failed poll (a timeout, a rate limit, a network blip) would otherwise
  * blank the account's row until the next poll. The previous reading stays
  * instead, stamped with the time it was taken so the row shows its age; a
- * reading that was already old keeps its original stamp. Only a `Failed`
+ * reading that was already old keeps its original stamp. When the newest source
+ * fails and an older one answers in its place, the previous reading stays too, as
+ * long as it is the newer of the two. Only a `Failed`
  * outcome falls back: a rejected login (`NeedsLogin`) is a definite answer and
  * shows at once, so a revoked login is never advertised as ready. Junie
  * rotation, a rejected refresh grant and an inactive licence are `NeedsLogin`
@@ -2190,12 +2242,13 @@ export const retainLastGood: {
   ): ReadonlyArray<AccountUsage> =>
     A.appendAll(
       A.map(next, (usage) =>
-        isTransientFailure(usage)
-          ? O.match(
-              A.findFirst(A.filter(previous, isOk), (other) => sameAccount(usage, other)),
-              { onNone: () => usage, onSome: (kept) => asLastGood(kept, usage, previousAt) }
-            )
-          : usage
+        O.match(
+          A.findFirst(
+            A.filter(previous, isOk),
+            (kept) => sameAccount(usage, kept) && (isTransientFailure(usage) || isOlderThan(usage, kept, previousAt))
+          ),
+          { onNone: () => usage, onSome: (kept) => asLastGood(kept, usage, previousAt) }
+        )
       ),
       A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, now)), (kept) =>
         asLastGood(kept, kept, previousAt)

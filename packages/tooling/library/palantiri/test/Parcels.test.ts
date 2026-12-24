@@ -173,7 +173,26 @@ describe("reduceAccountHeadroom", () => {
         DateTime.makeUnsafe("2026-10-14T02:00:00.000Z")
       );
       expect(parcel.summary).toBe(
-        "2 of 5 accounts fresh; 1 stale (grok-bot), 2 unreachable (codex, grok); most weekly headroom: claude #2 at 60%"
+        "2 of 5 accounts fresh; 1 stale (grok-bot), 2 unreachable (codex, grok); use first: claude #2 (60% left)"
+      );
+    })
+  );
+
+  it.effect("names the first account in the report's own order that is fresh and has quota left, per provider", () =>
+    Effect.gen(function* () {
+      const report = yield* decodeReport(
+        accountsStatusJson(NOON, [
+          row("codex", "used-up", ok([window("weekly", 100)])),
+          row("codex", "capped", ok([window("weekly", 5), window("session", 100)])),
+          row("codex", "z-large-plan", ok([window("weekly", 70), { ...window("session", 100), scope: "other" }])),
+          row("codex", "a-small-plan", ok([window("weekly", 9)])),
+          row("cursor", "old", ok([window("cycle", 1)], "2026-10-14T02:00:00.000Z")),
+          row("claude", "only", ok([window("weekly", 45)])),
+        ])
+      );
+      const parcel = reduceAccountHeadroom(inputOf(["claude", "codex", "cursor"])(report), NOON_TIME, 20);
+      expect(parcel.summary).toBe(
+        "5 of 6 accounts fresh; 1 stale (cursor); use first: claude #1 (55% left), codex #4 (30% left)"
       );
     })
   );

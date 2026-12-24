@@ -1,5 +1,6 @@
 import * as NodeURL from "node:url";
 import { Git } from "@beep/git/Git";
+import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { sessionCommand } from "@beep/repo-cli";
 import { parseProcStatStartTime } from "@beep/repo-cli/commands/Worktree";
 import {
@@ -44,6 +45,7 @@ import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -579,7 +581,7 @@ describe("session presence", () => {
 
 describe("SessionStart hot parcels", () => {
   it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })((it) => {
-    it.effect("prints a fresh line as stale once its reading is over five minutes old", () =>
+    it.effect("prints a fresh line as stale once its reading is older than the account parcel allows", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -587,12 +589,18 @@ describe("SessionStart hot parcels", () => {
         const now = yield* TestClock.withLive(DateTime.now);
         const recent = DateTime.formatIso(DateTime.subtract(now, { minutes: 1 }));
         const old = DateTime.formatIso(DateTime.subtract(now, { minutes: 90, seconds: 5 }));
+        const margin = Duration.seconds(30);
+        const readBefore = (age: Duration.Duration) => DateTime.formatIso(DateTime.subtractDuration(now, age));
+        const inside = readBefore(Duration.subtract(AccountHeadroomSpec.freshnessBound, margin));
+        const outside = readBefore(Duration.sum(AccountHeadroomSpec.freshnessBound, margin));
         const line = (parcel: string, text: string, asOf: string | null) => ({ parcel, text, asOf });
         const hot = yield* encodeJson({
           schemaVersion: "palantiri-hot/v2",
           writtenAt: recent,
           lines: [
             line("recent", `1 of 1 fresh (fresh as of ${recent})`, recent),
+            line("inside", `4 of 4 fresh (fresh as of ${inside})`, inside),
+            line("outside", `5 of 5 fresh (fresh as of ${outside})`, outside),
             line("old", `2 of 2 fresh (fresh as of ${old})`, old),
             line("undated", `3 of 3 fresh (fresh as of ${old})`, null),
             line("unknown", "no ledger (unknown (no-source): none)", old),
@@ -611,6 +619,8 @@ describe("SessionStart hot parcels", () => {
         );
         expect(A.filter(Str.split(output, "\n"), Str.startsWith("- "))).toEqual([
           `- recent: 1 of 1 fresh (fresh as of ${recent})`,
+          `- inside: 4 of 4 fresh (fresh as of ${inside})`,
+          `- outside: 5 of 5 fresh (stale since ${outside}, read 7m ago)`,
           `- old: 2 of 2 fresh (stale since ${old}, read 90m ago)`,
           "- undated: 3 of 3 fresh (stale: reading time unknown)",
           "- unknown: no ledger (unknown (no-source): none)",

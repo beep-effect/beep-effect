@@ -1,3 +1,4 @@
+import chalk from "@beep/chalk";
 import { Fmt } from "@beep/cli-kit/Fmt";
 import { TestTerminal } from "@beep/cli-kit/testing";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
@@ -573,7 +574,7 @@ describe("account ranking", () => {
     const small = onPlan("small", "plus", [weekly(9, inHours(163))]);
     const large = onPlan("large", "promax", [weekly(80, inHours(65))]);
     expect(labelsRanked([small, large])).toEqual(["large", "small"]);
-    expect(labelsRanked([onPlan("small", "free", [weekly(9, inHours(163))]), small])).toEqual(["small", "small"]);
+    expect(labelsRanked([onPlan("free", "free", [weekly(9, inHours(163))]), small])).toEqual(["small", "free"]);
     const rows = rankAccounts([small, large], now);
     expect(A.map(rows, (row) => O.getOrNull(row.burnRate))).toEqual([20 / 65, 91 / 163]);
   });
@@ -584,6 +585,18 @@ describe("account ranking", () => {
     const small = onPlan("small", "plus", [weekly(0.5, inHours(10))]);
     expect(labelsRanked([small, large, unnamed])).toEqual(["unnamed", "large", "small"]);
     expect(labelsRanked([small, unnamed])).toEqual(["small", "unnamed"]);
+    const go = onPlan("go", "go", [weekly(10, inHours(48))]);
+    expect(labelsRanked([ok("unnamed", [weekly(50, inHours(48))], "codex"), go])).toEqual(["go", "unnamed"]);
+  });
+
+  it("leaves accounts with no weekly rate in label order, whatever the size of their plans", () => {
+    const idle = [onPlan("small", "plus", []), onPlan("big", "promax", []), ok("unnamed", [], "codex")];
+    expect(labelsRanked(idle)).toEqual(["big", "small", "unnamed"]);
+    const old = A.map(["promax", "plus", "free"], (plan) =>
+      AccountUsage.make({ ...onPlan(`on-${plan}`, plan, [weekly(9, inHours(9))]), polledAt: inHours(-1) })
+    );
+    expect(labelsRanked(old)).toEqual(["on-free", "on-plus", "on-promax"]);
+    expect(labelsRanked([...old, ok("no-plan", [weekly(9, inHours(9))], "codex", inHours(-1))])[0]).toBe("no-plan");
   });
 
   it("caps an account on its own session window only, not on a model-scoped one", () => {
@@ -732,6 +745,23 @@ describe("last good reading", () => {
     expect(A.map(kept, (usage) => usage.outcome._tag)).toEqual(["NeedsLogin"]);
   });
 
+  it("keeps the previous reading when its source fails and only an older one answers", () => {
+    const at = (minutes: number) => O.some(DateTime.subtract(now, { minutes }));
+    const live = AccountUsage.make({ ...ok("me", [weekly(90, inHours(5))], "codex"), polledAt: at(1) });
+    const older = fromT3(ok("me", [weekly(20, inHours(5))], "codex", at(200)));
+    const newer = fromT3(ok("me", [weekly(91, inHours(5))], "codex", at(0)));
+    const shownAfter = (twin: AccountUsage) =>
+      A.map(
+        retainLastGood(dedupeAccountUsages([failed("me", "codex"), twin], now), [live], previousAt, now),
+        (usage) =>
+          usage.outcome._tag === "Ok"
+            ? [A.map(usage.outcome.windows, (window) => window.usedPercent), usage.outcome.asOf]
+            : []
+      );
+    expect(shownAfter(older)).toEqual([[[90], at(1)]]);
+    expect(shownAfter(newer)).toEqual([[[91], at(0)]]);
+  });
+
   it("keeps an older stamp, and leaves a failure with no earlier reading as it is", () => {
     const older = DateTime.makeUnsafe("2026-01-04T20:00:00.000Z");
     const kept = retainLastGood([ok("x", [])], previousAt, now)([failed("me"), failed("new")]);
@@ -760,6 +790,19 @@ describe("details of accounts whose quota is unknown", () => {
     expect(board).toContain("the provider refused");
     expect(board).toContain("end");
     expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+    const { level } = chalk;
+    chalk.level = 3;
+    const colored = renderAccountsBoard(
+      reportOf([usage]),
+      AccountsBoardLayout.make({ width: 64, color: true, status: "" })
+    );
+    chalk.level = level;
+    const reasonLines = A.filter(linesOf(colored), Str.includes("why"));
+    expect(reasonLines.length).toBeGreaterThan(1);
+    for (const line of reasonLines) {
+      expect(Str.split(line, /the provider|why/)[0], "each wrapped line starts with its own ink").toMatch(/\[[\d;]+m$/);
+      expect(Fmt.stripControls(line), "a line breaks between words").toMatch(/(why|end) +│$/);
+    }
   });
 
   it("gives last-read figures in the past tense, counting down only to the week's own reset", () => {
@@ -932,15 +975,25 @@ describe("limit-reset counts", () => {
     expect(boardOf(2)).toContain("2 limit resets unused (2 Weekly)");
   });
 
-  it("names the kinds and the first expiry in one part", () => {
+  it("names the kinds and the first expiry, and never breaks either inside a narrow board", () => {
     const boardOf = (hours: number, ...options: ReadonlyArray<readonly [string, number]>) =>
       plainBoard(reportOf([holding(options, DateTime.add(now, { hours }))]));
-    expect(boardOf(25, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expires in 1d 1h");
+    expect(boardOf(25, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly) · reset expires in 1d 1h");
     expect(boardOf(25, ["Fable reset", 1], ["Full reset", 1], ["Weekly reset", 0])).toContain(
-      "2 limit resets unused (Fable, Full), first expires in 1d 1h"
+      "2 limit resets unused (Fable, Full) · first reset expires in 1d 1h"
     );
-    expect(boardOf(200, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expires Jan 13");
-    expect(boardOf(-1, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expired");
+    expect(boardOf(200, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly) · reset expires in 8d 8h");
+    expect(boardOf(-1, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly) · reset expired");
+    const two = holding(
+      [
+        ["Weekly reset", 1],
+        ["Session reset", 1],
+      ],
+      DateTime.add(now, { hours: 28 })
+    );
+    const narrow = linesOf(plainBoard(reportOf([two]), 64));
+    expect(A.some(narrow, Str.includes("2 limit resets unused (Weekly, Session)"))).toBe(true);
+    expect(A.some(narrow, Str.includes("first reset expires in 1d 4h"))).toBe(true);
   });
 });
 
@@ -1154,11 +1207,35 @@ describe("accounts board rendering", () => {
     expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
   });
 
-  it("shows only the date of a reading over a week old, beside its status", () => {
-    const old = ok("me@example.com", [weekly(44, inHours(-900)), session(9)], "grok-bot", inHours(-1000));
-    const board = plainBoard(reportOf([old]));
-    expect(board).toMatch(/· Grok Bot +unknown +no reading since Nov 24 +│/);
-    expect(board).not.toContain("% left");
+  it("shows only the age and plan of a reading over a week old, beside its status", () => {
+    const old = ok("me@example.com", [weekly(44, inHours(-900)), session(9)], "codex", inHours(-1000));
+    const board = (plan: O.Option<string>) =>
+      plainBoard(
+        reportOf([
+          AccountUsage.make({
+            ...old,
+            outcome:
+              old.outcome._tag === "Ok" ? AccountUsageOutcome.cases.Ok.make({ ...old.outcome, plan }) : old.outcome,
+          }),
+        ])
+      );
+    expect(board(O.none())).toMatch(/me@example\.com +unknown +no reading for 41 days +│/);
+    expect(board(O.some("promax"))).toMatch(/unknown +no reading for 41 days · plan Pro 500 +│/);
+    expect(board(O.some("promax"))).not.toContain("% left");
+  });
+
+  it("tells two logins of one SuperGrok tool apart and titles the panel with the address", () => {
+    const board = plainBoard(
+      reportOf([
+        ok("cursor", [weekly(5, inHours(20))], "cursor"),
+        ok("me@example.com", [weekly(5, inHours(200))], "cursor"),
+        ok("me@example.com", [weekly(5, inHours(200))], "grok"),
+      ])
+    );
+    expect(board).toMatch(/SuperGrok Heavy ─+ me@example\.com ─╮/);
+    expect(board).toContain("· Cursor cursor ");
+    expect(board).toContain("· Cursor me@example.com ");
+    expect(board).toMatch(/· Grok Build {3}/);
   });
 
   it("puts the reason for a missing reading beside the status when it fits, and below when it does not", () => {
@@ -1667,12 +1744,12 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
         const reused = O.getOrThrow(recentReading([recent], row.account, later));
         const after = yield* S.encodeEffect(AccountUsageOutcome)(reused.outcome);
         expect(after).toMatchObject({
-          plan: null,
+          plan: "Pro",
           credits: [],
           limitResets: null,
           windows: [{ kind: "session", usedPercent: 20 }, { usedPercent: 35 }],
         });
-        expect(after).not.toHaveProperty("borrowedAt");
+        expect(after).toHaveProperty("borrowedAt", { plan: "2026-01-04T23:54:00.000Z" });
         expect(after).not.toHaveProperty("resetDetails");
         const primary = AccountUsage.make({
           ...ok(row.account.label, [session(25), weekly(40, inHours(72))]),
@@ -1682,7 +1759,8 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
         const current = yield* S.encodeEffect(AccountUsageOutcome)(merged.outcome);
         expect(current).toMatchObject({
           windows: [{ usedPercent: 25 }, { usedPercent: 40 }],
-          plan: null,
+          plan: "Pro",
+          borrowedAt: { plan: "2026-01-04T23:54:00.000Z" },
           credits: [],
         });
         const fs = yield* FileSystem.FileSystem;
@@ -1700,17 +1778,22 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
       })
     );
 
-    it.effect("drops stale or different-cycle T3 fields even when the statusline is only a minute old", () =>
+    it.effect("drops stale or different-cycle T3 fields, but keeps the plan name while the week resets alike", () =>
       Effect.gen(function* () {
         yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
         const expired = yield* readClaudeSources("2026-01-04T23:53:00Z", "2026-01-08T00:00:00Z");
+        const lastWeek = yield* readClaudeSources("2025-12-30T00:00:00Z", "2026-01-01T00:00:00.400Z");
         const otherCycle = yield* readClaudeSources("2026-01-04T23:58:00Z", "2026-01-07T00:00:00Z");
-        for (const report of [expired, otherCycle]) {
+        for (const [report, plan] of [
+          [expired, "Pro"],
+          [lastWeek, "Pro"],
+          [otherCycle, null],
+        ] as const) {
           const outcome = yield* claudeFixtureOutcome(report);
           expect(outcome).toMatchObject({
             _tag: "Ok",
             windows: [{ usedPercent: 20 }, { usedPercent: 35 }],
-            plan: null,
+            plan,
             credits: [],
             limitResets: null,
           });
@@ -2095,7 +2178,8 @@ failover: {enabled: true, waitForReset: true, pools: []}
             for (const part of [
               "60% left",
               "Fable 80% left",
-              "2 limit resets unused (Weekly, Fable), first expires in 3d 0h",
+              "2 limit resets unused (Weekly, Fable)",
+              "first reset expires in 3d 0h",
               "$50 prepaid",
               "API credits",
               "$135.14 of $200.00",
@@ -3498,7 +3582,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
       expect(A.map(signedOut, (usage) => usage.outcome._tag)).toEqual(["NeedsLogin"]);
       const ranked = rankAccount(A.getUnsafe(signedIn, 0), now);
       expect(ranked.availability).toBe("unknown");
-      expect(O.getOrNull(ranked.reading)).toMatchObject({ _tag: "Unreadable", reason: "unsupported" });
+      expect(O.getOrNull(ranked.reading)).toMatchObject({ _tag: "Unreadable", reason: "read-failed" });
       const board = plainBoard(reportOf(signedIn), 64);
       expect(board).toMatch(/g@example\.com +unreadable/);
       expect(board).toContain("signed in; T3 Code has not read its quota");

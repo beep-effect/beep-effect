@@ -25,6 +25,7 @@ import { accountPlan } from "./AccountsPlan.logic.ts";
 import type {
   AccountGroup,
   AccountRanking,
+  AccountRef,
   AccountSection,
   AccountsStatusReport,
   CreditBalance,
@@ -187,10 +188,16 @@ const identityOf = (row: AccountRanking): O.Option<string> =>
     Failed: O.none<string>,
   });
 
-const labelOf = (section: AccountSection, row: AccountRanking): string =>
-  section === "supergrok"
-    ? (productName[row.usage.account.provider] ?? row.usage.account.provider)
-    : section === "kimi"
+const productLabel = (group: AccountGroup, { provider, label }: AccountRef): string => {
+  const product = productName[provider] ?? provider;
+  const logins = A.filter(group.rows, (row) => row.usage.account.provider === provider);
+  return logins.length > 1 ? `${product} ${label}` : product;
+};
+
+const labelOf = (group: AccountGroup, row: AccountRanking): string =>
+  group.section === "supergrok"
+    ? productLabel(group, row.usage.account)
+    : group.section === "kimi"
       ? O.getOrElse(identityOf(row), () => row.usage.account.label)
       : row.usage.account.label;
 
@@ -350,9 +357,8 @@ const limitResetKinds = (details: OkOutcome["resetDetails"]): string => {
 
 const limitResetExpiry = (count: number, at: DateTime.Utc, now: DateTime.Utc): string => {
   const hours = hoursUntil(now, at);
-  const first = count > 1 ? "first " : "";
-  if (hours <= 0) return `, ${first}expired`;
-  return `, ${first}expires ${hours > HOURS_PER_WEEK ? shortDate(at) : `in ${renderHours(hours)}`}`;
+  const reset = count > 1 ? "first reset" : "reset";
+  return hours <= 0 ? `${reset} expired` : `${reset} expires in ${renderHours(hours)}`;
 };
 
 const limitResetDetail = (
@@ -367,8 +373,8 @@ const limitResetDetail = (
       const expiry = O.fromNullishOr(resetDetails?.nextExpiresAt);
       const soon = O.exists(expiry, (at) => hoursUntil(now, at) < EXPIRES_SOON_HOURS);
       const text = `${count} limit reset${count === 1 ? "" : "s"} unused${limitResetKinds(resetDetails)}`;
-      const until = O.match(expiry, { onNone: () => "", onSome: (at) => limitResetExpiry(count, at, now) });
-      return [(soon ? palette.warn : palette.dim)(`${text}${until}`)];
+      const until = O.map(expiry, (at) => limitResetExpiry(count, at, now));
+      return inkEach([text, ...O.toArray(until)], soon ? palette.warn : palette.dim);
     },
   });
 
@@ -380,10 +386,8 @@ const isWorthShowing =
 const planDetail = (row: AccountRanking, plan: O.Option<string>): ReadonlyArray<string> =>
   O.toArray(O.map(plan, (value) => `plan ${accountPlan(row.usage.account.provider, value).name}`));
 
-const oldReadingDetails = (row: AccountRanking, ok: OkOutcome, now: DateTime.Utc, palette: Palette) => [
-  ...O.toArray(
-    O.map(row.dataAgeHours, (hours) => palette.warn(`no reading since ${shortDate(DateTime.subtract(now, { hours }))}`))
-  ),
+const oldReadingDetails = (row: AccountRanking, ok: OkOutcome, palette: Palette) => [
+  ...O.toArray(O.map(row.dataAgeHours, (hours) => palette.warn(`no reading for ${Math.floor(hours / 24)} days`))),
   ...inkEach(planDetail(row, ok.plan), palette.dim),
 ];
 
@@ -408,7 +412,7 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: ({ detail }) => [palette.dim(detail)],
     Failed: ({ detail }) => [palette.dim(detail)],
-    Ok: (ok) => (isOverAWeekOld(row) ? oldReadingDetails : readingDetails)(row, ok, now, palette),
+    Ok: (ok) => (isOverAWeekOld(row) ? oldReadingDetails(row, ok, palette) : readingDetails(row, ok, now, palette)),
   });
 
 const SEPARATOR = " · ";
@@ -444,13 +448,22 @@ const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
 const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
-  let line = Fmt.width(part) > width ? Fmt.stripControls(part) : part;
+  if (Fmt.width(part) <= width) return part;
+  const plain = Fmt.stripControls(part);
+  const [open, close] = Str.split(part, plain);
+  const inked = (text: string) => (close === undefined ? text : `${open}${text}${close}`);
+  let line = plain;
   while (Fmt.width(line) > width) {
     const chunk = Fmt.truncate(line, width, { ellipsis: "" });
-    lines.push(chunk);
-    line = Str.slice(chunk.length)(line);
+    const wordEnd = Str.lastIndexOf(" ")(Str.slice(0, chunk.length + 1)(line));
+    const end = O.getOrElse(
+      O.filter(wordEnd, (index) => index > 0),
+      () => chunk.length
+    );
+    lines.push(inked(Str.slice(0, end)(line)));
+    line = Str.trimStart(Str.slice(end)(line));
   }
-  return line;
+  return inked(line);
 };
 
 const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
@@ -473,7 +486,7 @@ const DETAIL_INDENT = "   ";
 const besideStatus = (details: ReadonlyArray<string>, width: number): O.Option<string> =>
   O.liftPredicate(A.join(details, SEPARATOR), (line) => Fmt.width(line) <= width);
 const rowLines = (
-  section: AccountSection,
+  group: AccountGroup,
   row: AccountRanking,
   index: number,
   firstReady: O.Option<AccountRanking>,
@@ -481,13 +494,13 @@ const rowLines = (
   now: DateTime.Utc,
   palette: Palette
 ): ReadonlyArray<string> => {
-  const isNext = isRanked(section) && O.exists(firstReady, (ready) => ready === row);
-  const marker = isRanked(section)
+  const isNext = isRanked(group.section) && O.exists(firstReady, (ready) => ready === row);
+  const marker = isRanked(group.section)
     ? isNext
       ? palette.accent("▶ ")
       : palette.dim(fit(`${index + 1}`, 2))
     : palette.dim("· ");
-  const name = fit(labelOf(section, row), columns.label - 2);
+  const name = fit(labelOf(group, row), columns.label - 2);
   const signed = row.signedIn ? palette.accent(" ●") : "  ";
   const [status, tone] = statusOf(row, palette);
   const left = O.match(row.weeklyRemainingPercent, {
@@ -525,7 +538,13 @@ const panelHint = (
   palette: Palette
 ) => {
   if (group.section === "supergrok")
-    return O.map(A.head(group.rows), (row) => palette.dim(Fmt.truncate(row.usage.account.label, room)));
+    return O.map(
+      O.orElse(
+        A.findFirst(group.rows, (row) => Str.includes("@")(row.usage.account.label)),
+        () => A.head(group.rows)
+      ),
+      (row) => palette.dim(Fmt.truncate(row.usage.account.label, room))
+    );
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
@@ -563,7 +582,7 @@ const panelHint = (
 const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palette: Palette): ReadonlyArray<string> => {
   const columns = columnsFor(
     width,
-    A.map(group.rows, (row) => labelOf(group.section, row))
+    A.map(group.rows, (row) => labelOf(group, row))
   );
   const firstReady = A.findFirst(group.rows, (row) => row.availability === "ready");
   const title = ` ${sectionTitle[group.section]} `;
@@ -573,7 +592,7 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
   const bottom = palette.border(`╰${Str.repeat(width - 2)("─")}╯`);
   return [
     top,
-    ...A.flatMap(group.rows, (row, index) => rowLines(group.section, row, index, firstReady, columns, now, palette)),
+    ...A.flatMap(group.rows, (row, index) => rowLines(group, row, index, firstReady, columns, now, palette)),
     bottom,
   ];
 };
@@ -596,7 +615,7 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
  * identity. The reset column stays blank while the account-wide window has no known reset time
  * (an unstarted week). A row without a bar gives its details on the same line when they fit. A
  * stale account shows `unknown` with its age first and its last figures in the past tense, never a
- * bar; a reading over a week old shows only the date it was taken. An account whose usage could
+ * bar; a reading over a week old shows only its age and the plan. An account whose usage could
  * not be read shows `unreadable` and the reason.
  *
  * **Example** (Render an empty report)

@@ -968,14 +968,14 @@ const planSizeOf = (row: AccountRanking): O.Option<number> =>
 
 const weeklySizeOf = (rows: ReadonlyArray<AccountRanking>) => (row: AccountRanking) =>
   O.getOrElse(planSizeOf(row), () =>
-    A.reduce(
-      A.filter(rows, (other) => other.usage.account.provider === row.usage.account.provider),
-      1,
-      (largest, other) =>
-        Math.max(
-          largest,
-          O.getOrElse(planSizeOf(other), () => 1)
+    A.match(
+      A.getSomes(
+        A.map(
+          A.filter(rows, (other) => other.usage.account.provider === row.usage.account.provider),
+          planSizeOf
         )
+      ),
+      { onEmpty: () => 1, onNonEmpty: A.max(Order.Number) }
     )
   );
 
@@ -985,7 +985,14 @@ const mostUrgentFirst = (rows: ReadonlyArray<AccountRanking>) => {
   return Order.combineAll<AccountRanking>([
     Order.mapInput(Order.Number, (row) => availabilityRank[row.availability]),
     Order.mapInput(Order.Number, (row) => (isUntouched(row) ? 1 : 0)),
-    Order.mapInput(Order.Number, (row) => -O.getOrElse(row.burnRate, () => -1) * sizeOf(row)),
+    Order.mapInput(
+      Order.Number,
+      (row) =>
+        -O.getOrElse(
+          O.map(row.burnRate, (rate) => rate * sizeOf(row)),
+          () => -1
+        )
+    ),
     Order.mapInput(Order.String, (row) => `${row.usage.account.provider}/${row.usage.account.label}`),
   ]);
 };

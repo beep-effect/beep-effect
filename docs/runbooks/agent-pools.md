@@ -100,7 +100,7 @@ resets with their kinds and first expiry, and the plan. An empty balance without
 A poll that fails keeps the account's last good reading, marked with its age. A reading over seven
 minutes old, or from before one of its windows reset, ranks as `unknown`, and its unused limit
 resets are unknown once a window has reset since they were counted, or when T3 Code could not check
-them. A reading over a week old shows only its date. A plan T3 Code runs on a
+them. A reading over a week old shows only its age and plan. A plan T3 Code runs on a
 sign-in that reports no usage, such as a Claude setup token or a ChatGPT connection, shows as
 `unreadable`, as does an Antigravity login T3 Code has not read; all can still take work. `bun run beep accounts
 status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per

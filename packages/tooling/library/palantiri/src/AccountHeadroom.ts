@@ -120,6 +120,17 @@ const toItem =
         }),
     });
 
+const rowsByProvider = (report: AccountsReportInput) =>
+  A.sort(
+    R.toEntries(
+      A.groupBy(
+        A.flatMap(report.groups, (group) => group.rows),
+        (row) => row.usage.account.provider
+      )
+    ),
+    Order.mapInput(Order.String, ([provider]: readonly [string, unknown]) => provider)
+  );
+
 /**
  * Every account of a report as an anonymized headroom item with its own
  * freshness, ordered by provider then ordinal.
@@ -129,7 +140,7 @@ const toItem =
  * Each provider's accounts are numbered from 1 in label order. The label is
  * read only for that ordering. A live reading's `asOf` is the report's
  * `generatedAt`; a retained reading keeps its own. An item is `Fresh` when
- * its reading is within the 5-minute bound of `now`, `Unknown{stale}` when
+ * its reading is within the 7-minute bound of `now`, `Unknown{stale}` when
  * older, when the report marks it `estimated`, or when one of its windows has
  * reset since, and `Unknown{unreachable}` when its poll failed or needs a login.
  *
@@ -157,17 +168,8 @@ export const accountHeadroomItems: {
 } = dual(
   2,
   (report: AccountsReportInput, now: DateTime.Utc): ReadonlyArray<AccountHeadroom> =>
-    A.flatMap(
-      A.sort(
-        R.toEntries(
-          A.groupBy(
-            A.flatMap(report.groups, (group) => group.rows),
-            (row) => row.usage.account.provider
-          )
-        ),
-        Order.mapInput(Order.String, ([provider]: readonly [string, unknown]) => provider)
-      ),
-      ([provider, rows]) => A.map(A.sort(rows, byLabel), toItem(now, report.generatedAt, provider))
+    A.flatMap(rowsByProvider(report), ([provider, rows]) =>
+      A.map(A.sort(rows, byLabel), toItem(now, report.generatedAt, provider))
     )
 );
 
@@ -192,33 +194,48 @@ const isAccountWide = (window: HeadroomWindow): boolean => window.kind === "week
 export const freshAccountHeadroom = (items: ReadonlyArray<AccountHeadroom>): ReadonlyArray<AccountHeadroom> =>
   A.filter(items, isFreshItem);
 
-const bestAccountWide = (items: ReadonlyArray<AccountHeadroom>): O.Option<string> =>
-  O.map(
-    A.match(
-      A.flatMap(freshAccountHeadroom(items), (item) =>
-        A.map(A.filter(item.windows, isAccountWide), (window) => ({ item, remaining: window.remainingPercent }))
-      ),
-      {
-        onEmpty: O.none,
-        onNonEmpty: (candidates) =>
-          O.some(
-            A.max(
-              candidates,
-              Order.mapInput(Num.Order, (candidate: { readonly remaining: number }) => candidate.remaining)
+const limitsWholeAccount = (window: HeadroomWindow): boolean =>
+  isAccountWide(window) || (window.kind === "session" && O.isNone(window.scope));
+
+const roomLeft = (item: AccountHeadroom): O.Option<string> =>
+  isFreshItem(item) && A.every(item.windows, (window) => !limitsWholeAccount(window) || window.remainingPercent > 0)
+    ? O.map(
+        A.findFirst(item.windows, isAccountWide),
+        (window) => `${item.provider} #${item.account} (${Num.round(window.remainingPercent, 0)}% left)`
+      )
+    : O.none();
+
+const firstChoices = (report: AccountsReportInput, items: ReadonlyArray<AccountHeadroom>): string =>
+  A.match(
+    A.flatMap(rowsByProvider(report), ([provider, ranked]) => {
+      const own = A.filter(items, (item) => item.provider === provider);
+      const numbered = A.sort(ranked, byLabel);
+      return A.take(
+        A.flatMap(ranked, (row) =>
+          O.toArray(
+            A.findFirstIndex(numbered, (other) => other === row).pipe(
+              O.flatMap((index) => A.get(own, index)),
+              O.flatMap(roomLeft)
             )
-          ),
-      }
-    ),
-    ({ item, remaining }) => `; most weekly headroom: ${item.provider} #${item.account} at ${Num.round(remaining, 0)}%`
+          )
+        ),
+        1
+      );
+    }),
+    { onEmpty: () => "", onNonEmpty: (choices) => `; use first: ${A.join(choices, ", ")}` }
   );
 
-const summarize = (items: ReadonlyArray<AccountHeadroom>, missing: O.Option<ReadonlyArray<string>>): string => {
+const summarize = (
+  report: AccountsReportInput,
+  items: ReadonlyArray<AccountHeadroom>,
+  missing: O.Option<ReadonlyArray<string>>
+): string => {
   const parts = A.appendAll(
     unknownSplit(items, (item) => item.provider),
     missing.pipe(attributionGap, A.fromOption)
   );
   const split = A.match(parts, { onEmpty: () => "", onNonEmpty: (some) => `; ${A.join(some, ", ")}` });
-  return `${freshAccountHeadroom(items).length} of ${items.length} accounts fresh${split}${O.getOrElse(bestAccountWide(items), () => "")}`;
+  return `${freshAccountHeadroom(items).length} of ${items.length} accounts fresh${split}${firstChoices(report, items)}`;
 };
 
 const missingProviders = (
@@ -263,12 +280,14 @@ const envelopeFreshness = (
  *
  * Freshness has two levels. Each item carries its own (see
  * {@link accountHeadroomItems}). The envelope's describes the read itself:
- * `Fresh` when the poll or snapshot it served from is within 5 minutes,
+ * `Fresh` when the poll or snapshot it served from is within 7 minutes,
  * `Unknown{stale}` when that report is older (a cached reading served without
  * a refresh, or after a failed live poll), and `Unknown{attribution-incomplete}` when an
  * expected provider produced no item or the provider listing itself failed.
  * The summary leads with the split, such
- * as `11 of 13 accounts fresh; 1 stale (grok-bot), 1 unreachable (codex)`.
+ * as `11 of 13 accounts fresh; 1 stale (grok-bot), 1 unreachable (codex)`,
+ * then names the account to use first for each provider: the highest one in the
+ * report's own ranking with a fresh reading and quota left.
  * At most `budget` items are kept, with an N-of-M receipt.
  *
  * **Example** (Reduce an empty report)
@@ -304,7 +323,7 @@ export const reduceAccountHeadroom: {
       spec: AccountHeadroomSpec,
       readAt: now,
       freshness: envelopeFreshness(input, now, missing),
-      summary: summarize(items, missing),
+      summary: summarize(input.report, items, missing),
       items,
       budget,
     })

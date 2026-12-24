@@ -61,6 +61,7 @@ const codexFile = t3File(
 );
 const connectionFile = t3File("codex", `${mailbox},"plan":"ChatGPT"`, "", unsupported);
 
+const antigravityLogin = `{"token":{"access_token":"a","refresh_token":"r"},"auth_method":"consumer","id_token_email":"me@example.com"}`;
 const codexLogin = `{"type":"codex","email":"me@example.com","access_token":"codex-token","account_id":"acct-1"}`;
 const codexBody = `{"plan_type":"promax","rate_limit":{"primary_window":{"used_percent":20,"limit_window_seconds":604800,"reset_after_seconds":10,"reset_at":1767916800},"secondary_window":null}}`;
 
@@ -98,6 +99,26 @@ const withFiles = Effect.fnUntraced(function* <Value, E>(
         },
       })
     )
+  );
+});
+
+const shownBy = (usage: AccountUsage) =>
+  AccountUsageOutcome.match(usage.outcome, {
+    Ok: ({ windows }) => A.map(windows, (window) => window.usedPercent),
+    NeedsLogin: () => "needs login",
+    Failed: ({ detail }) => detail,
+  });
+
+const shownAfter = Effect.fnUntraced(function* (
+  before: Readonly<Record<string, string>>,
+  after: Readonly<Record<string, string>>,
+  status = 200
+) {
+  const first = yield* withFiles(before, loadAccountsReport(O.none()));
+  const second = yield* withFiles(after, loadAccountsReport(O.some(first)), status);
+  return A.map(
+    A.flatMap(second.groups, (group) => group.rows),
+    (row) => shownBy(row.usage)
   );
 });
 
@@ -218,23 +239,55 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
 
   it.effect("shows an unreadable ChatGPT connection only when nothing else reads its account", () =>
     Effect.gen(function* () {
-      const detailOf = (usage: AccountUsage) =>
-        AccountUsageOutcome.match(usage.outcome, {
-          Ok: ({ windows }) => A.map(windows, (window) => window.usedPercent),
-          NeedsLogin: ({ detail }) => detail,
-          Failed: ({ detail }) => detail,
-        });
       const alone = yield* withFiles({ "t3/connection.json": connectionFile }, pollAccounts);
-      expect(A.map(alone, detailOf)).toEqual(["no usage data for a ChatGPT connection"]);
+      expect(A.map(alone, shownBy)).toEqual(["no usage data for a ChatGPT connection"]);
       const files = {
         "auth/codex.json": codexLogin,
         "t3/connection.json": connectionFile,
         "t3/codex.json": codexFile,
       };
       const live = yield* withFiles(files, pollAccounts);
-      expect(A.map(live, detailOf)).toEqual([[20]]);
+      expect(A.map(live, shownBy)).toEqual([[20]]);
       const offline = yield* withFiles(files, pollAccounts, 500);
-      expect(A.map(offline, detailOf)).toEqual([[71, 10]]);
+      expect(A.map(offline, shownBy)).toEqual([[71, 10]]);
+    })
+  );
+
+  it.effect("asks for a sign-in when the proxy's Codex login is rejected and T3 Code has no fresh reading", () =>
+    Effect.gen(function* () {
+      const stale = Str.replace("2026-01-04T23:59", "2026-01-04T20:00")(codexFile);
+      const shownWith = (file: string) =>
+        withFiles({ "auth/codex.json": codexLogin, "t3/codex.json": file }, pollAccounts, 401).pipe(
+          Effect.map(A.map(shownBy))
+        );
+      const connection = yield* shownWith(connectionFile);
+      expect(connection).toEqual(["needs login"]);
+      const old = yield* shownWith(stale);
+      expect(old).toEqual(["needs login"]);
+      const fresh = yield* shownWith(codexFile);
+      expect(fresh).toEqual([[71, 10]]);
+    })
+  );
+
+  it.effect("keeps a live Codex reading over an older file when the next poll fails", () =>
+    Effect.gen(function* () {
+      const files = { "auth/codex.json": codexLogin, "t3/codex.json": codexFile };
+      const shown = yield* shownAfter(files, files, 500);
+      expect(shown).toEqual([[20]]);
+    })
+  );
+
+  it.effect("keeps the last Antigravity reading when T3 Code's file fails or goes, though the CLI is signed in", () =>
+    Effect.gen(function* () {
+      const login = { ".gemini/antigravity-cli/antigravity-oauth-token": antigravityLogin };
+      const read = { ...login, "t3/antigravity.json": antigravityFile };
+      const failing = t3File("antigravity", mailbox, "", `,"unavailable":{"reason":"error","message":"Demo"}`);
+      const afterFailure = yield* shownAfter(read, { ...login, "t3/antigravity.json": failing });
+      expect(afterFailure).toEqual([[4, 1, 100, 30]]);
+      const afterRemoval = yield* shownAfter(read, login);
+      expect(afterRemoval).toEqual([[4, 1, 100, 30]]);
+      const neverRead = yield* shownAfter(login, { ...login, "t3/antigravity.json": failing });
+      expect(neverRead).toEqual(["T3 Code could not read its usage"]);
     })
   );
 
