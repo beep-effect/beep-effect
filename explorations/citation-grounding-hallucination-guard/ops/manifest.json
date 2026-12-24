@@ -7,10 +7,7 @@
     "stage": "graduate",
     "openQuestions": [],
     "links": {
-      "goals": [
-        "goals/citation-verified-span-substrate",
-        "goals/citation-extraction-engine"
-      ],
+      "goals": [],
       "docs": ["docs/product/citation-grounding.md"],
       "supersededBy": null
     },

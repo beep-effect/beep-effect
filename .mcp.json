@@ -22,11 +22,6 @@
         "--project-from-cwd"
       ]
     },
-    "nlp": {
-      "type": "stdio",
-      "command": "bun",
-      "args": ["run", "./packages/drivers/nlp-mcp/src/bin.ts"]
-    },
     "beep-m365-outbox": {
       "type": "stdio",
       "command": "op",

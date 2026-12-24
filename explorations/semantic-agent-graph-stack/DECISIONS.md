@@ -19,7 +19,7 @@ proposer or judge seat, no pack compiler and no graph store.
 [`legal-document-intake`](../../goals/legal-document-intake/README.md) owns
 document-to-knowledge-graph work and its decision D6 fixes the graph as a
 Postgres projection. [`langextract-capability`](../../goals/langextract-capability/README.md)
-is complete and [`citation-extraction-engine`](../../goals/citation-extraction-engine/README.md)
+is complete and `citation-extraction-engine`
 is active. The 2026-11-06 research marked the pipeline NOT FOUND; the
 2026-11-10 re-baseline in [`RESEARCH.md`](RESEARCH.md) corrects that.
 Rejected: a second pipeline here, which would duplicate three packets.

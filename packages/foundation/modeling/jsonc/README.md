@@ -216,7 +216,6 @@ Digests are always exactly 64 lowercase hexadecimal characters, with no `sha256:
 | Encoder | Source | In-source anchor | Why it is pinned |
 | --- | --- | --- | --- |
 | PartyKey v1 (census E5) | `packages/party/domain/src/values/PartyKey/PartyKey.behavior.ts` (`canonicalJson`, `canonicalBytes`) | `biome-ignore lint/plugin/no-hand-rolled-canonical-json: census E5, pinned: PartyKey v1 bytes` | stored PartyKey v1 digests; `party/domain/test/PartyKey.test.ts` holds the owner-parity test |
-| eyecite 2.7.6 parity (census E6) | `packages/law-practice/server/src/internal/Citation/RuntimeHashEncoding.ts`, `PublicationResourceHash.ts`, `CaseResourceHash.ts` | `biome-ignore lint/plugin/no-hand-rolled-canonical-json: census E6, pinned: eyecite 2.7.6 json.dumps bytes` | resource hashes must equal Python eyecite 2.7.6 `json.dumps` output |
 | `LogicalEdgeIdentity` key | `packages/foundation/modeling/epistemics/src/LogicalEdgeIdentity/LogicalEdgeIdentity.model.ts` (`makeLogicalEdgeKey`) | the pinned-encoder note above `makeLogicalEdgeKey` | the escaped, `\|`-joined preimage behind the logical edge key stored in SQL; it is not JSON, so the Biome plugin never fires on it |
 
 ## Features

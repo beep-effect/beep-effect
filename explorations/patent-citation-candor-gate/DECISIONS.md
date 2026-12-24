@@ -28,8 +28,8 @@ authoritative resume point). Campaign-level decisions from the same session
 file:line map of `PatentMetadata`, `PriorArtReference`, `Claim`,
 `TextAnchor`/`VerifiedTextAnchor`, `ProfessionalRuntime` contracts
 (`RuntimeCandidateDraft`/`RuntimeApprovalGate`), `ExecutionLedger`, plus the
-SPEC contracts of `goals/citation-extraction-engine`,
-`goals/citation-verified-span-substrate`, and `goals/uspto-prosecution-read`,
+SPEC contracts of goals/citation-extraction-engine,
+goals/citation-verified-span-substrate, and `goals/uspto-prosecution-read`,
 reconciled against nuggets `T2-F2`/`T3-F7`/`ADHD-1` →
 `research/01-repo-surfaces.md`. Lane B: bounded legal grounding over PUBLIC
 primary sources only — 37 CFR 1.56 / 1.97 / 1.98, MPEP 2001 / 609, and the
@@ -109,7 +109,7 @@ live?
 `Claim`, `PatentDocumentTriplet`, and `DurableLocator`. It composes
 `TextAnchor`/`VerifiedTextAnchor` for optional exact-span deepening and never
 replaces them (T3-F7). No generic locator abstraction is created now;
-shared-kernel promotion happens only if `goals/citation-extraction-engine`
+shared-kernel promotion happens only if goals/citation-extraction-engine
 later needs the contract, through the normal promotion-record gate.
 
 **Rationale:** `foundation/modeling/provenance` is explicitly domain-agnostic

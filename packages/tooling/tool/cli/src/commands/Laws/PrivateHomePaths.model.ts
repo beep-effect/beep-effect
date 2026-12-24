@@ -333,13 +333,9 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
   )
 ) {}
 
-const CITATION_EVIDENCE = "goals/citation-extraction-engine/history/evidence";
-const CLAIM_CHECK_RESEARCH = "goals/claim-check-performance/research";
 const OPENCLAW_SPIKE_4_CONFIGS = "goals/openclaw-workstation-agent/history/p0/spike-4-upgrade-rollback/configs";
 const OPENCLAW_CONFIG_PREFIX_REASON =
   "archived config; 16-hex sha256 prefix pinned by logs/v2-setup.log:13-14 and v3-adjudication-of-v2.md:120";
-const RUNTIME_FREEZE_REASON =
-  "runtime freeze self-sealed by implementationDigest; freeze-runtime-closure.py verify compares bunExecutablePath with the executing bun";
 
 /**
  * Sealed archives whose recorded home paths stay.
@@ -348,8 +344,7 @@ const RUNTIME_FREEZE_REASON =
  *
  * Each file's bytes are pinned by a digest that no repository command
  * regenerates: a captured source or transcript listed in an `artifact-hashes`
- * or re-grounding artifact manifest, a runtime freeze bound by its own
- * `implementationDigest` and by later freezes, or an archived config whose
+ * or re-grounding artifact manifest, or an archived config whose
  * sha256 prefix a run log and its adjudication record. Editing one breaks its
  * seal, so the row keeps the recorded paths and the law fails if the count
  * changes.
@@ -359,7 +354,7 @@ const RUNTIME_FREEZE_REASON =
  * ```ts
  * import { privateHomePathExemptions } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
  *
- * console.log(privateHomePathExemptions.length) // 15
+ * console.log(privateHomePathExemptions.length) // 2
  * ```
  *
  * @category constants
@@ -367,59 +362,6 @@ const RUNTIME_FREEZE_REASON =
  */
 export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = A.map(
   [
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/effect-boundary-audit.md.txt`,
-      4,
-      "captured source retained byte-for-byte; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/typed-prototype.ts.txt`,
-      1,
-      "executed capture source; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-selection/capture.ts.txt`,
-      1,
-      "archived capture source; sha256 pinned by six-form-selection/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-smoke/screen.ts.txt`,
-      1,
-      "copied capture source; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
-    [
-      "goals/citation-extraction-engine/history/research/2026-11-08-re-grounding/grok-first-pass.txt",
-      3,
-      "raw model transcript; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/composition-candidate-measurement-001.json`,
-      3,
-      "historical measurement pinned by composition-candidate-review-locations-001.json, which supplies the ~ aliases",
-    ],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-coverage-001.json`, 2, RUNTIME_FREEZE_REASON],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-integrated-policy-001.json`,
-      3,
-      `${RUNTIME_FREEZE_REASON}; sha256 pinned by the accepted-main metadata chain`,
-    ],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-nominal-001.json`, 1, RUNTIME_FREEZE_REASON],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-owner-integrated-003.json`, 1, RUNTIME_FREEZE_REASON],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-parent-001.json`,
-      1,
-      `${RUNTIME_FREEZE_REASON}; baseline of implementation-runtime-coverage-001.json`,
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-policy-work-002.json`,
-      2,
-      `${RUNTIME_FREEZE_REASON}; baseline of implementation-runtime-integrated-policy-001.json`,
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-predicates-001.json`,
-      1,
-      `${RUNTIME_FREEZE_REASON}; baseline of the integrated-policy and policy-work freezes`,
-    ],
     [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-A.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
     [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-B.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
   ] as const,

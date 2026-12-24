@@ -85,7 +85,7 @@ non-goal.
 
 **Recommended:** The **verbatim-verification gate, not the parser.** Slice 1
 extends the Apache-2.0 in-repo `@beep/langextract` `Alignment`
-(`packages/foundation/capability/langextract/src/Alignment/index.ts`) to
+(packages/foundation/capability/langextract/src/Alignment/index.ts) to
 **collapse to VERIFIED-with-location | NOT-FOUND** (drop `match_fuzzy`, and per
 Q7 `match_lesser`) and ships the net-new **verified `TextAnchor`
 constructor/decoder** that fails unless `source.slice(startChar, endChar)`
@@ -303,7 +303,7 @@ verified `TextAnchor` only when the final raw slice exactly equals the emitted
 quote. Carry the result into one law-practice candidate or epistemic admission
 seam and fail closed when the anchor is absent, ambiguous, stale, or
 cross-matter. Consume `GroundedExtraction[]` directly: the current
-`packages/foundation/capability/langextract/src/Handoff/index.ts`
+packages/foundation/capability/langextract/src/Handoff/index.ts
 `toAnnotatedDocument` path drops extraction spans while constructing entities
 and emits no `Mention` collection.
 
@@ -374,7 +374,7 @@ imports.
 one vocabulary, and does `NO_CITATION` create a durable entity?
 
 **Answer:** Keep two vocabularies. Use canonical resolution data from
-`packages/law-practice/domain/src/values/Citation/Citation.resolution.ts` for
+packages/law-practice/domain/src/values/Citation/Citation.resolution.ts for
 durable law-practice bookkeeping, with warnings kept in separate run diagnostics.
 The former ResolutionResult and CitationWarning models were retired by the citation engine. Define a separate driver codec for transient 200/300/400/404/429
 wire statuses and an explicit adapter at the boundary. Do not change
@@ -403,7 +403,7 @@ the exact raw source slice and require `source.slice(start, end) === quote`.
 Retain source identity plus digest/version. Ambiguous occurrences fail unless
 context disambiguates deterministically. Canonical offsets are half-open UTF-16
 code units; every boundary adapter converts explicitly. Use `NormalizedTextWithRawOffsets` from
-`packages/foundation/capability/langextract/src/VerifiedSpan/VerifiedSpan.normalization.ts`
+packages/foundation/capability/langextract/src/VerifiedSpan/VerifiedSpan.normalization.ts
 for locator mapping, then verify the mapped range through the canonical
 `@beep/langextract/VerifiedSpan` adapter. The former law-practice Span model is retired.
 

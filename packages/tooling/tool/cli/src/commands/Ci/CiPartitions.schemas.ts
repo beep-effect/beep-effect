@@ -21,30 +21,6 @@ import { CiLanePartitionId } from "./CiLanePartitions.ts";
 const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
 
 /**
- * File-time budget of one sharded partition that runs a single Vitest worker, in seconds.
- *
- * **Details**
- *
- * With one worker a shard's wall is its file-time sum plus about 110 s of job overhead (checkout,
- * install, discovery, artifact upload; law-practice-1..3 on run 42554761567 measured 101-120 s),
- * so 480 s of file time keeps a shard under the ten-minute target. The integration shards run this
- * way. Sharded Test Unit families run two workers and carry their own budget
- * (`CiShardedPartitionSource.fileBudgetSeconds`).
- *
- * **Example** (Judge a shard estimate)
- *
- * ```ts
- * import { CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(388 <= CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS = 480;
-
-/**
  * Serial package-wall budget of one Test Unit bin, in seconds.
  *
  * **Details**
@@ -147,7 +123,7 @@ export class VitestShardPlan extends S.Opaque<VitestShardPlan, { readonly brand:
 ) {}
 
 /**
- * Stable names of the two sharded Test Unit families.
+ * Stable name of the sharded Test Unit family.
  *
  * **Example** (Recognize a family)
  *
@@ -160,7 +136,7 @@ export class VitestShardPlan extends S.Opaque<VitestShardPlan, { readonly brand:
  * @category models
  * @since 0.0.0
  */
-export const CiShardedPartitionFamily = LiteralKit(["repo-cli", "law-practice"]).pipe(
+export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
   $I.annoteSchema("CiShardedPartitionFamily", {
     description: "Partition id prefix of one sharded Test Unit package.",
   })
@@ -174,7 +150,7 @@ export const CiShardedPartitionFamily = LiteralKit(["repo-cli", "law-practice"])
  * ```ts
  * import type { CiShardedPartitionFamily } from "@beep/repo-cli/commands/Ci"
  *
- * const family: CiShardedPartitionFamily = "law-practice"
+ * const family: CiShardedPartitionFamily = "repo-cli"
  * console.log(family)
  * ```
  *
@@ -192,8 +168,7 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  * runs two Vitest workers, so the budget is what a p95 hosted runner (1.28 times the median)
  * finishes inside ten minutes: 373 s of Vitest after 90 s of checkout and setup and 25 s before
  * Vitest starts, divided by the Vitest seconds one planned second cost on the first two-worker
- * run (42732848457: repo-cli 2,678 s for 3,526 planned, 0.76; law-practice 2,421 s for 4,512
- * planned, 0.54). Re-derive both after a rebalance changes what a planned second means.
+ * run (42732848457: repo-cli 2,678 s for 3,526 planned, 0.76).
  *
  * **Example** (Describe the repo-cli family)
  *
@@ -249,13 +224,6 @@ export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSourc
     packagePath: "packages/tooling/tool/cli",
     planPath: "packages/tooling/tool/cli/vitest.shards.json",
     fileBudgetSeconds: 490,
-  }),
-  CiShardedPartitionSource.make({
-    family: "law-practice",
-    packageName: "@beep/law-practice-server",
-    packagePath: "packages/law-practice/server",
-    planPath: "packages/law-practice/server/vitest.shards.json",
-    fileBudgetSeconds: 690,
   }),
 ];
 
@@ -452,7 +420,7 @@ export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type;
  * import { CiPartitionBudgetRow } from "@beep/repo-cli/commands/Ci"
  *
  * const row = CiPartitionBudgetRow.make({
- *   partitionId: "law-practice-1",
+ *   partitionId: "law-practice",
  *   estimatedSeconds: 388.3,
  *   weightSeconds: 388,
  *   budgetSeconds: 480,

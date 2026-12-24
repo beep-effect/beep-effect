@@ -8,8 +8,7 @@
  * `ToolkitComposition` seam: the toolkit's `soft` gate never vanishes at
  * composition (`composeGatedLayers` always folds it in), so the actual
  * `api_key_required` degradation happens at call time inside
- * {@link UsptoHandlers.UsptoToolkitHandlersLive}. Server bootstrap mirrors
- * `packages/drivers/nlp-mcp/src/Server.ts:101-107`'s `Layer.mergeAll` seam.
+ * {@link UsptoHandlers.UsptoToolkitHandlersLive}.
  *
  * @since 0.0.0
  * @packageDocumentation

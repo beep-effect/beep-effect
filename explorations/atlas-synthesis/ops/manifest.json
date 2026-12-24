@@ -7,10 +7,7 @@
     "stage": "graduate",
     "openQuestions": [],
     "links": {
-      "goals": [
-        "goals/epistemic-claim-lifecycle-gate",
-        "goals/law-practice-office-action-spike"
-      ],
+      "goals": ["goals/epistemic-claim-lifecycle-gate"],
       "docs": [
         "docs/PROSE_TO_PROOF_VISION.md",
         "docs/product/prose-to-proof.md",

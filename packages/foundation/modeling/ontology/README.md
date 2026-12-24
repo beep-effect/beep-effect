@@ -85,9 +85,7 @@ MIT
 `TaxonomyLoader` reads a manifest of digest-pinned rows into a `LoadedPack`:
 `ConceptScheme` values, vetted alignments, the broader-profile exceptions of
 vendor schemes and verified payload bytes. `LoadedPack.schemeFor` takes an
-exact `ConceptSchemePin`; there is no latest version. The legal vocabularies
-(docketing, party kinds, legal roles and legal intake) live in the
-`@beep/law-practice-domain` asset pack, not in this package.
+exact `ConceptSchemePin`; there is no latest version.
 
 ## gUFO typing and mapping sets
 

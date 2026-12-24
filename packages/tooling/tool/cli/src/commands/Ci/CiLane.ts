@@ -465,7 +465,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--partition", "--dry-run", ...PARTITION_PLAN_FLAGS],
     notes:
-      "Hosted partitions since 2026-11-09: `lps-int-N` runs one Vitest shard of @beep/law-practice-server's integration suite and `int-rest` runs the root integration lane for every other package; a fail-closed check.yml aggregate reports the context the heavy pool used to own.",
+      "The int-rest partition runs the root integration lane. The check.yml aggregate reports Heavy / Test Integration.",
   }),
   CiLaneDescriptor.make({
     id: "coverage",
@@ -1292,20 +1292,10 @@ const partitionDryRunArgs = (laneId: PartitionedCiLane, options: CiLaneRunOption
     [...(options.affected ? ["--affected"] : A.empty<string>()), LABS_TURBO_EXCLUDE_FILTER, "--only", "--dry-run=json"]
   );
 
-// decision: integration-shard-one-worker
-const INTEGRATION_SHARD_VITEST_ARGS: ReadonlyArray<string> = ["--maxWorkers=1"];
-
-const shardPassThroughArgs = (
-  laneId: PartitionedCiLane,
-  shard: O.Option<CiLanePartitionShard>
-): ReadonlyArray<string> =>
+const shardPassThroughArgs = (shard: O.Option<CiLanePartitionShard>): ReadonlyArray<string> =>
   O.match(shard, {
     onNone: A.empty<string>,
-    onSome: ({ index, total }) => [
-      "--",
-      `--shard=${index}/${total}`,
-      ...(laneId === "test-integration" ? INTEGRATION_SHARD_VITEST_ARGS : A.empty<string>()),
-    ],
+    onSome: ({ index, total }) => ["--", `--shard=${index}/${total}`],
   });
 
 const partitionExecutionArgs = (
@@ -1328,17 +1318,8 @@ const partitionExecutionArgs = (
             ...ciCoverageTestArgs,
             ...O.match(shard, { onNone: A.empty<string>, onSome: ({ index, total }) => [`--shard=${index}/${total}`] }),
           ]
-        : shardPassThroughArgs(laneId, shard)),
+        : shardPassThroughArgs(shard)),
     ]
-  );
-
-const shardedLanePackages = (laneId: PartitionedCiLane): ReadonlyArray<string> =>
-  pipe(
-    CI_LANE_PARTITIONS,
-    A.filter((partition) => partition.lane === laneId && partition.shard !== undefined),
-    A.flatMap((partition) => partition.packages),
-    A.dedupe,
-    A.sort(Order.String)
   );
 
 // decision: integration-rest-partition
@@ -1354,11 +1335,7 @@ const integrationRestLaneStep = (
     repoRoot,
     `ci:test-integration:${partition}`,
     "test",
-    [
-      "--integration",
-      ...A.map(shardedLanePackages("test-integration"), (name) => `--filter=!${name}`),
-      ...turboShapeArgs(options),
-    ],
+    ["--integration", ...turboShapeArgs(options)],
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
   );
 

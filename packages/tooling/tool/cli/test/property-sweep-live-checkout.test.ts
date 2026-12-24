@@ -18,20 +18,7 @@ import * as R from "effect/Record";
 import * as Str from "effect/String";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
-const CAPPED_SITES_WITH_MS_PER_RUN = [
-  [
-    "packages/law-practice/server/test/CitationBuiltinCleaners.test.ts 20",
-    "about 140 ms a run: spawns native worker processes",
-  ],
-  [
-    "packages/law-practice/server/test/CitationLiteralUnicodeComposition.test.ts 25",
-    "about 90 ms a run: spawns native worker processes",
-  ],
-  [
-    "packages/law-practice/server/test/CitationRendering.test.ts 20",
-    "about 310 ms a run: spawns native worker processes",
-  ],
-] as const;
+const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
 const SEED_LITERAL = /\bseed: (\d+)/gu;
 

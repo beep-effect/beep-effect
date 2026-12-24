@@ -7,10 +7,10 @@ rebuilding them). Date sections; research goes stale.
 -->
 
 Dated 2026-11-12. Path prefixes used below: `C/` is
-`packages/law-practice/server/src/internal/Citation/`, `L` is
-`packages/law-practice/server/src/CitationEngine/CitationEngine.layer.ts`, `T/`
+packages/law-practice/server/src/internal/Citation/, `L` is
+packages/law-practice/server/src/CitationEngine/CitationEngine.layer.ts, `T/`
 is `packages/law-practice/server/test/`, `G/` is
-`goals/citation-extraction-engine/`. Effect citations are against the Effect
+goals/citation-extraction-engine/. Effect citations are against the Effect
 4.1.4 reference checkout (commit `9ef5cd04d2ec`); `E/` is the `src` directory
 of that repository's `effect` package.
 
@@ -255,7 +255,7 @@ per request.
   `makeCitationCanonicalExtractionReplay`
   (`T/CitationCanonicalExtractionRuntime.fixtures.ts:37`) with
   `concurrentOperations: 1` (`T/CitationDefaultConfiguration.fixtures.ts:108`).
-  Recorded file times (`packages/law-practice/server/vitest.shards.json`):
+  Recorded file times (packages/law-practice/server/vitest.shards.json):
   FullSpan 245 s, ExtractionLoop 305 s, PinSpan 145 s, PageCorrection 129 s,
   ParsedEquality 70 s.
 - `makeCitationObservedSpawner` (`T/CitationNativeSpawner.fixtures.ts:214`)

@@ -1,75 +1,42 @@
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import { ContentDigest, OperationId } from "@beep/file-processing/Artifact";
-import {
-  ClaimInputCollection,
-  ClaimInputRecord,
-  inspectClaimInput,
-} from "@beep/law-practice-domain/values/ClaimElement";
 import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
-import {
-  normalizePatentApplicationDocument,
-  normalizePatentClaims,
-  PatentApplicationDocument,
-  PatentApplicationSection,
-} from "@beep/law-practice-domain/values/PatentDocument";
 import {
   attributeDocuments,
   buildDuckDb,
   buildPracticeKgBundle,
   indexDuckDbDocuments,
-  LawPracticeServerLive,
   PRACTICE_KG_MCP_INSTRUCTIONS,
   PracticeKgAttributeDocumentsInput,
   PracticeKgBundle,
   PracticeKgBundleContext,
   PracticeKgBundleManifest,
   PracticeKgCatalogRow,
-  PracticeKgClaimsCarry,
-  PracticeKgClaimsCarryWrite,
-  PracticeKgClaimsOptions,
   PracticeKgDocketReferenceRow,
   PracticeKgEnrichmentRow,
   PracticeKgMatterLookup,
   PracticeKgMatterLookupLive,
   PracticeKgNumberMentionRow,
   PracticeKgOptions,
-  PracticeKgPatentDocumentInput,
   PracticeKgProjectionsLive,
   PracticeKgQueries,
   PracticeKgReadScope,
   PracticeKgResolveAnchorsInput,
   PracticeKgToolkit,
   PracticeKgToolkitLayer,
-  practiceKgClaimsPhysicalColumns,
   practiceKgMcpProtocols,
-  readPracticeKgClaimsCarry,
   reconcileAnchors,
   resolveAnchors,
-  runPracticeKgClaimsBatch,
   verifyPracticeKgBundle,
-  writePracticeKgClaimsCarry,
 } from "@beep/law-practice-server";
 import { runPracticeKgSelfCheck } from "@beep/law-practice-server/PracticeKgHost";
 import { DbSchema } from "@beep/law-practice-tables";
-import {
-  ClaimInspectionPage,
-  ClaimInspectionPageRequest,
-  ClaimSelfCheckInput,
-} from "@beep/law-practice-use-cases/ClaimSelfCheck";
 import { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall";
-import { OfficeActionReview } from "@beep/law-practice-use-cases/OfficeActionReview";
 import {
-  ClaimSelfCheckReviewRequest,
-  ClaimSelfCheckReviewResult,
-  PracticeKgCandidateClaimsNotLoadedResult,
-  PracticeKgCandidateClaimsResult,
-  PracticeKgCandidateClaimToolRow,
   PracticeKgMatterLookupRequest,
   PracticeKgToolError,
   PracticeKgToolResult,
 } from "@beep/law-practice-use-cases/server";
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance";
-import { Md } from "@beep/md";
 import * as Pglite from "@beep/pglite";
 import { it } from "@beep/test-runner";
 import { fcRuns, provideScopedLayer } from "@beep/test-utils";
@@ -79,19 +46,13 @@ import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertSome, assertTrue } from "@effect/vitest/utils";
 import { getColumns } from "drizzle-orm";
 import * as A from "effect/Array";
-import * as LanguageModel from "effect/ai/LanguageModel";
 import { McpServerClient } from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
-import * as Model from "effect/ai/Model";
-import * as Response from "effect/ai/Response";
 import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import { identity, pipe } from "effect/Function";
+import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
@@ -100,30 +61,18 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Tracer from "effect/Tracer";
-import { OFFICE_ACTION_FIXTURE } from "./fixture.ts";
-import { matterWallGrantingEveryScopeLayer, matterWallGrantingLayer } from "./MatterWall.fixtures.ts";
-import type { DuckDbShape } from "@beep/duckdb";
+import { matterWallGrantingLayer } from "./MatterWall.fixtures.ts";
 import type { TestContext } from "@effect/vitest";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
 
-class ConcurrentClaimsReader extends Context.Service<ConcurrentClaimsReader, DuckDbShape>()(
-  "@beep/law-practice-server/test/PracticeKg.projections.test/ConcurrentClaimsReader"
-) {}
-class ConcurrentClaimsOptions extends Context.Service<ConcurrentClaimsOptions, PracticeKgClaimsOptions>()(
-  "@beep/law-practice-server/test/PracticeKg.projections.test/ConcurrentClaimsOptions"
-) {}
-
 const encodeJson = S.encodeUnknownEffect(UnknownJson);
 const json = (value: unknown): Effect.Effect<string> => Effect.orDie(encodeJson(value));
 
-const isPracticeKgCandidateClaimsNotLoadedResult = S.is(PracticeKgCandidateClaimsNotLoadedResult);
 const isString = S.is(S.String);
 
 class FixtureSourceRow extends S.Opaque<FixtureSourceRow, { readonly brand: unique symbol }>()(
@@ -187,30 +136,8 @@ const decodeManifestJson = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBund
 const decodeToolTextResult = S.decodeUnknownEffect(ToolTextResult);
 const decodeToolErrorJson = S.decodeUnknownEffect(S.fromJsonString(PracticeKgToolError));
 const decodeToolResultJson = S.decodeUnknownEffect(S.fromJsonString(PracticeKgToolResult));
-const decodeCandidateClaimsJson = S.decodeUnknownEffect(S.fromJsonString(PracticeKgCandidateClaimsResult));
-const decodeCandidateClaimRows = S.decodeUnknownEffect(S.Array(PracticeKgCandidateClaimToolRow));
 const decodePracticeKgOptions = S.decodeEffect(PracticeKgOptions);
-const decodeContentDigest = S.decodeUnknownEffect(ContentDigest);
-const decodeClaimsCarry = S.decodeUnknownEffect(PracticeKgClaimsCarry);
-const carriedRowBase = {
-  createdAt: 1,
-  createdByPrincipal: "{}",
-  orgId: 1,
-  rowVersion: 1,
-  schemaVersion: "1",
-  source: "fixture",
-  updatedAt: 1,
-  updatedByPrincipal: "{}",
-};
-const carriedCandidate = (publicId: string, snapshot: string, sourceFile: string | null) => ({
-  ...carriedRowBase,
-  entityType: "EpistemicCandidateClaim",
-  fixtureKey: `claim:${publicId}`,
-  lifecycle: "candidate",
-  publicId,
-  snapshot,
-  sourceFile,
-});
+
 const decodePracticeKgToolResult = S.decodeEffect(PracticeKgToolResult);
 const decodeUnknownPracticeKgToolResult = S.decodeUnknownEffect(PracticeKgToolResult);
 const declaredColumnNames = (columns: Readonly<Record<string, { readonly name: string }>>): ReadonlyArray<string> =>
@@ -218,69 +145,6 @@ const declaredColumnNames = (columns: Readonly<Record<string, { readonly name: s
     A.map(R.values(columns), (column) => column.name),
     Order.String
   );
-
-const fixtureModelOutput = `{"extractions":[{"label":"office_action","text":"Office Action"},{"label":"claim","text":"A widget comprising a lid and a base."},{"label":"rejection_reference","text":"Smith"},{"label":"distinction","text":"a hinge coupling the lid to the base"}]}`;
-const fixtureRejectionlessOutput = `{"extractions":[{"label":"office_action","text":"Office Action"},{"label":"claim","text":"A widget comprising a lid and a base."}]}`;
-const fixtureUsage = Response.Usage.make({
-  inputTokens: { cacheRead: undefined, cacheWrite: undefined, total: 0, uncached: 0 },
-  outputTokens: { reasoning: undefined, text: 0, total: 0 },
-});
-const fixtureLanguageModel = Model.make(
-  "test",
-  "stub-model",
-  Layer.effect(
-    LanguageModel.LanguageModel,
-    LanguageModel.make({
-      generateText: (options) =>
-        Effect.succeed([
-          Response.makePart("text", {
-            text: options.prompt.pipe(
-              S.encodeUnknownResult(UnknownJson),
-              Result.getOrThrowWith(identity),
-              Str.includes("without office action rejections")
-            )
-              ? fixtureRejectionlessOutput
-              : fixtureModelOutput,
-          }),
-          Response.makePart("finish", { reason: "stop", response: undefined, usage: fixtureUsage }),
-        ]),
-      streamText: () => Stream.empty,
-    })
-  )
-);
-
-const normalizedPatentFixture = Md.make([
-  Md.h1("TITLE OF THE INVENTION"),
-  Md.p("  Optical sensor alert system  "),
-  Md.h1("CROSS-REFERENCE TO RELATED APPLICATIONS"),
-  Md.p("Not applicable."),
-  Md.h1("STATEMENT REGARDING FEDERALLY SPONSORED RESEARCH OR DEVELOPMENT"),
-  Md.p("Not applicable."),
-  Md.h1("NAMES OF THE PARTIES TO A JOINT RESEARCH AGREEMENT"),
-  Md.p("Not applicable."),
-  Md.h1("INCORPORATION BY REFERENCE"),
-  Md.p("Not applicable."),
-  Md.h1("STATEMENT REGARDING PRIOR DISCLOSURES BY THE INVENTOR OR A JOINT INVENTOR"),
-  Md.p("Not applicable."),
-  Md.h1("BACKGROUND OF THE INVENTION"),
-  Md.p("Optical sensors may detect changes in ambient light."),
-  Md.h1("BRIEF SUMMARY OF THE INVENTION"),
-  Md.p("A processor emits an alert in response to an optical sensor."),
-  Md.h1("BRIEF DESCRIPTION OF THE DRAWINGS"),
-  Md.p("Figure 1 depicts the sensor system."),
-  Md.h1("DETAILED DESCRIPTION OF THE INVENTION"),
-  Md.p(
-    "The claim text A sensor system comprising an optical sensor and a processor. is quoted here before the claims section."
-  ),
-  Md.h1("CLAIMS"),
-  Md.p("1. A sensor system comprising an optical sensor\nand a processor."),
-  Md.p("2. The sensor system of claim 1, wherein the optical sensor detects light."),
-  Md.p("3. The sensor system of claim 2, wherein the processor emits an alert."),
-  Md.h1("ABSTRACT"),
-  Md.p("An optical sensor alert system is disclosed."),
-  Md.h1("SEQUENCE LISTING"),
-  Md.p("Not applicable."),
-]);
 
 const fixtureMatterWall = matterWallGrantingLayer(
   GrantedScopes.make({
@@ -918,11 +782,6 @@ const callToolText = Effect.fn("PracticeKgTest.callToolText")(function* (
   return A.headNonEmpty(decoded.content).text;
 });
 
-const claimSelfCheckReviewResultJson = S.fromJsonString(ClaimSelfCheckReviewResult);
-const claimInputInspectionReportJson = S.fromJsonString(ClaimInspectionPage);
-const encodeClaimInspectionInput = S.encodeEffect(ClaimInspectionPageRequest);
-const decodeClaimInspectionReport = S.decodeEffect(claimInputInspectionReportJson);
-
 describe("practice KG projections", () => {
   describe("generates schema-valid fixture source rows", () => {
     it.prop(
@@ -1290,146 +1149,6 @@ describe("practice KG projections", () => {
       { timeout: "2 minutes" }
     )((it) => {
       it.effect(
-        "serves failure-preserving source inspection over MCP without fetching or storing candidates",
-        Effect.fnUntraced(function* () {
-          const texts = A.make(
-            "A fixture comprising a panel.",
-            "Unsupported fragment.",
-            "A fixture comprising a sensor.",
-            "Fixture of claim 2 wherein a relay."
-          );
-          const input = ClaimInputCollection.make({
-            sourceKey: "synthetic-local-ledger",
-            records: A.map(texts, (canonicalText, index) =>
-              ClaimInputRecord.cases.text.make({
-                sourceOrdinal: index + 1,
-                numberText: O.some(`${index + 1}`),
-                sourceText: canonicalText,
-                canonicalText,
-              })
-            ),
-          });
-          const before = yield* callToolText("kg_candidate_claims", {});
-          const wire = yield* encodeClaimInspectionInput(ClaimInspectionPageRequest.make({ input }));
-          const encoded = yield* callToolText("claim_inspect_input", wire);
-          const report = yield* decodeClaimInspectionReport(encoded);
-          expect(report.input).toStrictEqual(input);
-          expect(report.indexStatus).toBe("incomplete");
-          expect(A.map(report.records, ({ status }) => status)).toStrictEqual([
-            "partial",
-            "unchecked",
-            "partial",
-            "unchecked",
-          ]);
-          const unavailable = ClaimInputCollection.make({
-            sourceKey: "synthetic-all-unusable",
-            records: [
-              ClaimInputRecord.cases.unavailable.make({
-                sourceOrdinal: 1,
-                numberText: O.none(),
-                sourceText: "&broken;",
-                reason: "invalid-text",
-              }),
-            ],
-          });
-          const failedWire = yield* encodeClaimInspectionInput(ClaimInspectionPageRequest.make({ input: unavailable }));
-          const failedEncoded = yield* callToolText("claim_inspect_input", failedWire);
-          const failedReport = yield* decodeClaimInspectionReport(failedEncoded);
-          expect(failedReport.input).toStrictEqual(unavailable);
-          expect(A.map(failedReport.records, ({ status }) => status)).toStrictEqual(["unchecked"]);
-          const largeInput = ClaimInputCollection.make({
-            ...input,
-            sourceKey: "synthetic-large-MCP-source",
-            records: A.map(input.records, (record) =>
-              ClaimInputRecord.make({ ...record, sourceText: Str.repeat(50_000)("界") })
-            ),
-          });
-          const full = yield* inspectClaimInput(largeInput);
-          const largeWire = yield* encodeClaimInspectionInput(ClaimInspectionPageRequest.make({ input: largeInput }));
-          const largeEncoded = yield* callToolText("claim_inspect_input", largeWire);
-          expect(new TextEncoder().encode(largeEncoded).byteLength).toBeLessThanOrEqual(1024 * 1024);
-          let page = yield* decodeClaimInspectionReport(largeEncoded);
-          expect(page.deliveryStatus).toBe("incomplete");
-          let collected = page.records;
-          while (O.isSome(page.nextCursor)) {
-            const nextWire = yield* encodeClaimInspectionInput(
-              ClaimInspectionPageRequest.make({ input: largeInput, cursor: page.nextCursor.value })
-            );
-            const nextEncoded = yield* callToolText("claim_inspect_input", nextWire);
-            expect(new TextEncoder().encode(nextEncoded).byteLength).toBeLessThanOrEqual(1024 * 1024);
-            const next = yield* decodeClaimInspectionReport(nextEncoded);
-            expect(next.range.startSourceOrdinal).toBe(page.range.endSourceOrdinal + 1);
-            expect(next.input).toStrictEqual(largeInput);
-            expect(next.summary).toStrictEqual(page.summary);
-            collected = A.appendAll(collected, next.records);
-            page = next;
-          }
-          expect(page.deliveryStatus).toBe("complete");
-          expect(collected).toStrictEqual(full.records);
-          const after = yield* callToolText("kg_candidate_claims", {});
-          expect(after).toBe(before);
-        })
-      );
-
-      it.effect(
-        "serves source-quoted advisory claim findings over MCP without storing candidates",
-        Effect.fnUntraced(function* () {
-          const claimText = "A camera comprising a sensor and the shutter.";
-          const heading = "CLAIMS\n";
-          const content = `1. ${claimText}`;
-          const text = heading + content;
-          const claims = yield* normalizePatentClaims([["1", claimText]]);
-          const document = PatentApplicationDocument.make({
-            claims,
-            sourceText: text,
-            sections: [
-              PatentApplicationSection.make({
-                role: "claims",
-                heading: "CLAIMS",
-                content,
-                sourceStart: Str.length(heading),
-                sourceEnd: Str.length(text),
-              }),
-            ],
-          });
-          const request = ClaimSelfCheckReviewRequest.make({
-            input: ClaimSelfCheckInput.make({
-              document,
-              docket: "90001US01",
-              entitySeed: 7,
-              digest: ContentDigest.make("sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"),
-              identityDigest: ContentDigest.make(
-                "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
-              ),
-              operationId: OperationId.make(
-                "operation:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
-              ),
-              sourceFile: "90001US01-claims.md",
-            }),
-          });
-          const before = yield* callToolText("kg_candidate_claims", {});
-          const wire = yield* S.encodeEffect(ClaimSelfCheckReviewRequest)(request);
-          const result = yield* callToolText("claim_self_check", wire).pipe(
-            Effect.flatMap(S.decodeEffect(claimSelfCheckReviewResultJson))
-          );
-          expect(result.items).toHaveLength(1);
-          expect(result.candidates).toHaveLength(1);
-          expect(result.undecomposed).toHaveLength(0);
-          const item = yield* Effect.fromOption(A.head(result.items));
-          const mapped = yield* Effect.fromOption(A.head(result.candidates));
-          expect(item.kind).toBe("claim-finding");
-          expect(item.claimId).toBe(mapped.candidate.id);
-          expect(item.text).toContain(claimText);
-          expect(item.text).toContain("the shutter");
-          expect(item.sourceRefs).toHaveLength(0);
-          expect(mapped.evidence.span).toMatchObject({ position: { quote: "the shutter" } });
-          expect(mapped.candidate.lifecycle).toBe("candidate");
-          const callToolText3 = yield* callToolText("kg_candidate_claims", {});
-          expect(callToolText3).toBe(before);
-        })
-      );
-
-      it.effect(
         "serves the ten graph and document tools from the synthetic fixture bundle and degrades oversized results",
         Effect.fnUntraced(function* () {
           const { manifest } = yield* PracticeKgBundle;
@@ -1589,15 +1308,6 @@ describe("practice KG projections", () => {
             A.zip(digestProvenance.data.columns, O.getOrThrow(A.head(digestProvenance.data.rows)))
           );
           expect(provenanceRow.sourceOriginChain).toContain("base:fixture-source:alpha-response.txt");
-          const candidate = yield* callToolText("kg_candidate_claims", { family: "20001" }).pipe(
-            Effect.flatMap(decodeCandidateClaimsJson)
-          );
-          pipe(isPracticeKgCandidateClaimsNotLoadedResult(candidate), assertTrue);
-          if (isPracticeKgCandidateClaimsNotLoadedResult(candidate)) {
-            pipe(candidate.available, assertFalse);
-            expect(candidate.bundle_version).toBe(manifest.bundleVersion);
-            expect(candidate.reason).toBe("claims batch not yet loaded");
-          }
 
           const degraded = yield* callToolText("kg_docket_family", {
             budgetBytes: 90,
@@ -2129,696 +1839,6 @@ describe("practice KG projections", () => {
 
         expect(error._tag).toBe("PracticeKgProjectionError");
         expect(error.message).toBe(`Docket register "${registerPath}" line 2 is not a valid register row.`);
-      }),
-      { timeout: 120_000 }
-    );
-  });
-
-  it.layer(Layer.fresh(testLayer), { timeout: "10 seconds" })((it) => {
-    const claimsReaderLayer = (bundleName: string) =>
-      Layer.unwrap(
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const corpusRoot = yield* makeFixtureCorpus();
-          const bundleOut = path.join(corpusRoot, bundleName);
-          yield* runBuild(graphOptions(corpusRoot, bundleOut), bundleOut);
-          const inputs = yield* fs.makeTempDirectoryScoped({ prefix: "practice-kg-concurrent-claims-" });
-          const document = yield* normalizePatentApplicationDocument(normalizedPatentFixture);
-          const readers = yield* Layer.build(
-            DuckDb.makeNodeLayer(
-              DuckDbConnectionOptions.make({
-                databasePath: path.join(bundleOut, "practice.duckdb"),
-                databaseOptions: { access_mode: "READ_ONLY" },
-              })
-            )
-          );
-          return Layer.mergeAll(
-            Layer.succeed(ConcurrentClaimsReader, Context.get(readers, DuckDb)),
-            Layer.succeed(
-              ConcurrentClaimsOptions,
-              PracticeKgClaimsOptions.make({
-                bundleOut,
-                inputs,
-                patentDocuments: [
-                  PracticeKgPatentDocumentInput.make({
-                    docket: "20001US05",
-                    document,
-                    sourceFile: "20001US05-patent.md",
-                  }),
-                ],
-              })
-            ),
-            Layer.succeed(
-              OfficeActionReview,
-              OfficeActionReview.of({
-                extractCandidate: Effect.fn("OfficeActionReview.extractCandidate")(() =>
-                  Effect.die("Normalized patent claims must not invoke extraction.")
-                ),
-                review: Effect.fn("OfficeActionReview.review")(() =>
-                  Effect.die("Normalized patent claims must not invoke review.")
-                ),
-              })
-            ),
-            Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") })
-          );
-        })
-      );
-
-    it.layer(claimsReaderLayer("bundle-concurrent-claims-readers"), {
-      timeout: "120 seconds",
-    })((it) => {
-      it.effect(
-        "resolves standalone claims while an independent cached read-only connection remains open",
-        Effect.fnUntraced(function* () {
-          const reader = yield* ConcurrentClaimsReader;
-          const options = yield* ConcurrentClaimsOptions;
-          const openReader = reader.query("SELECT digest FROM documents ORDER BY digest");
-          yield* openReader;
-          const [summary, rows] = yield* Effect.all(
-            [runPracticeKgClaimsBatch(options), reader.query("SELECT digest FROM documents ORDER BY digest")],
-            { concurrency: 2 }
-          );
-          expect(summary).toMatchObject({ claims: 3, failedFiles: 0, files: 1 });
-          expect(
-            rows.length,
-            "opening is lazy, so the independent reader is established before the standalone lookup"
-          ).toBeGreaterThan(0);
-          const query18 = yield* reader.query("SELECT digest FROM documents ORDER BY digest");
-          expect(
-            query18,
-            "each concurrent block owns its bundle, claims store and reader, so no block's claims reach another's counts"
-          ).toStrictEqual(rows);
-        }),
-        { timeout: 120_000 }
-      );
-    });
-
-    it.layer(claimsReaderLayer("bundle-shared-claims-reader"), {
-      timeout: "120 seconds",
-    })((it) => {
-      it.effect(
-        "resolves claims through a DuckDb connection the caller already holds",
-        Effect.fnUntraced(function* () {
-          const reader = yield* ConcurrentClaimsReader;
-          const options = yield* ConcurrentClaimsOptions;
-
-          const summary = yield* runPracticeKgClaimsBatch(options).pipe(Effect.provideService(DuckDb, reader));
-
-          expect(
-            summary,
-            "no catalogued document has the `20001US05-patent` stem, so the lookup takes its not-found path"
-          ).toMatchObject({ failedFiles: 0, files: 1 });
-        }),
-        { timeout: 120_000 }
-      );
-
-      it.effect(
-        "resolves a catalogued source document through a DuckDb connection the caller already holds",
-        Effect.fnUntraced(function* () {
-          const reader = yield* ConcurrentClaimsReader;
-          const options = yield* ConcurrentClaimsOptions;
-          const document = yield* normalizePatentApplicationDocument(normalizedPatentFixture);
-          const matched = PracticeKgClaimsOptions.make({
-            bundleOut: options.bundleOut,
-            inputs: options.inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US01",
-                document,
-                sourceFile: "Response OA - 20001US01.txt",
-              }),
-            ],
-          });
-
-          const summary = yield* runPracticeKgClaimsBatch(matched).pipe(Effect.provideService(DuckDb, reader));
-          const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          const unsafe19 = yield* sql.unsafe(PracticeKgQueries.candidateClaims(unwalledRead), [
-            null,
-            `${fixtureClients.alpha}.20001`,
-            null,
-          ]);
-          const rows = yield* decodeCandidateClaimRows(unsafe19);
-
-          expect(summary).toMatchObject({ failedFiles: 0, files: 1 });
-          expect(
-            A.map(rows, (row) => row.sourceDocumentDigest),
-            "the docket fixture is catalogued as Response OA - 20001US01.txt"
-          ).toContain(fixtureDigests.docket);
-        }),
-        { timeout: 120_000 }
-      );
-    });
-
-    it.effect(
-      "persists docket-scoped normalized patents with exact claims-section evidence and bounded input",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const patentCorpusRoot = yield* makeFixtureCorpus();
-        const bundleOut = path.join(patentCorpusRoot, "bundle-patents");
-        yield* runBuild(graphOptions(patentCorpusRoot, bundleOut), bundleOut);
-        const inputs = yield* fs.makeTempDirectoryScoped({ prefix: "practice-kg-patent-inputs-" });
-        const document = yield* normalizePatentApplicationDocument(normalizedPatentFixture);
-        const forbiddenReview = OfficeActionReview.of({
-          extractCandidate: Effect.fn("OfficeActionReview.extractCandidate")(() =>
-            Effect.die("Normalized patent claims must not invoke office-action extraction.")
-          ),
-          review: Effect.fn("OfficeActionReview.review")(() =>
-            Effect.die("Normalized patent claims must not invoke office-action review.")
-          ),
-        });
-        const claimsLayer = Layer.mergeAll(
-          Layer.succeed(OfficeActionReview, forbiddenReview),
-          Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") })
-        );
-        const deniedDuckDbCheckFileSystem = {
-          ...fs,
-          exists: (filePath: string) =>
-            Equal.equals(filePath, path.join(bundleOut, "practice.duckdb"))
-              ? fs.stat(path.join(bundleOut, "missing-duckdb")).pipe(Effect.as(true))
-              : fs.exists(filePath),
-        };
-
-        const summary = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US05",
-                document,
-                sourceDocumentDigest: yield* decodeContentDigest(fixtureDigests.beta),
-                sourceFile: "20001US05-patent.md",
-              }),
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US06",
-                document,
-                sourceFile: "20001US06-patent.md",
-                sourceDocumentDigest: ContentDigest.make(`sha256:${Str.repeat(64)("a")}`),
-              }),
-            ],
-          })
-        ).pipe(provideScopedLayer(claimsLayer));
-
-        expect(summary).toMatchObject({ claims: 6, failedFiles: 0, files: 2 });
-
-        const bundleDirWithoutDuckDbStoreYet = yield* fs.makeTempDirectoryScoped({
-          prefix: "practice-kg-patent-bare-",
-        });
-        const acceptedClaimsCarryingNoCataloguedSource = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut: bundleDirWithoutDuckDbStoreYet,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({ docket: "20001US05", document, sourceFile: "20001US05-patent.md" }),
-            ],
-          })
-        ).pipe(
-          provideScopedLayer(
-            Layer.mergeAll(
-              Layer.succeed(OfficeActionReview, forbiddenReview),
-              Pglite.makeLayer({ dataDir: path.join(bundleDirWithoutDuckDbStoreYet, "kg.pglite") })
-            )
-          )
-        );
-        expect(acceptedClaimsCarryingNoCataloguedSource).toMatchObject({ claims: 3, failedFiles: 0, files: 1 });
-        const missingDuckDbSummary = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US10",
-                document,
-                sourceFile: "20001US10-patent.md",
-              }),
-            ],
-          })
-        ).pipe(
-          Effect.provideService(FileSystem.FileSystem, deniedDuckDbCheckFileSystem),
-          provideScopedLayer(claimsLayer)
-        );
-        expect(missingDuckDbSummary).toMatchObject({ claims: 9, failedFiles: 0, files: 1 });
-        const rows = yield* Effect.gen(function* () {
-          const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          return yield* Effect.forEach(
-            ["20001US05", "20001US06"],
-            (docket) =>
-              sql
-                .unsafe(PracticeKgQueries.candidateClaims(unwalledRead), [docket, null, null])
-                .pipe(Effect.flatMap(decodeCandidateClaimRows)),
-            { concurrency: 1 }
-          ).pipe(Effect.map(A.flatten));
-        }).pipe(provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") })));
-
-        expect(
-          A.dedupe(A.map(rows, ({ docket, sourceDocumentDigest }) => [docket, sourceDocumentDigest]))
-        ).toStrictEqual([
-          ["20001US05", fixtureDigests.beta],
-          ["20001US06", fixtureDigests.docket],
-        ]);
-        expect(A.map(rows, ({ claimText }) => claimText)).toStrictEqual(
-          A.appendAll(
-            A.map(document.claims, ({ claimText }) => claimText),
-            A.map(document.claims, ({ claimText }) => claimText)
-          )
-        );
-        expect(O.getOrThrow(A.head(rows)).sourceDocumentDigest).toBe(fixtureDigests.beta);
-        pipe(
-          A.every(
-            rows,
-            ({ evidenceQuote, sourceFile }) =>
-              A.contains(["20001US05-patent.md", "20001US06-patent.md"], sourceFile) && evidenceQuote.length > 0
-          ),
-          assertTrue
-        );
-        pipe(
-          A.every(
-            rows,
-            ({ endChar, evidenceQuote, startChar }) =>
-              Str.slice(startChar, endChar)(document.sourceText) === evidenceQuote
-          ),
-          assertTrue
-        );
-        const claimsSectionStart = O.getOrElse(Str.indexOf("\nCLAIMS\n")(document.sourceText), () => 0);
-        pipe(
-          A.every(rows, ({ startChar }) => startChar > claimsSectionStart),
-          assertTrue
-        );
-
-        const missingCatalogSupportedEvenWhenProbeFails = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(
-          Effect.provideService(FileSystem.FileSystem, {
-            ...fs,
-            exists: () => Effect.fail(PlatformError.badArgument({ module: "FileSystem", method: "exists" })),
-          }),
-          provideScopedLayer(claimsLayer)
-        );
-        expect(missingCatalogSupportedEvenWhenProbeFails).toMatchObject({
-          files: 0,
-          failedFiles: 0,
-          claims: missingDuckDbSummary.claims,
-        });
-
-        yield* fs.writeFileString(path.join(bundleOut, "practice.duckdb"), "not a DuckDB database");
-        const corruptCatalogFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US09",
-                document,
-                sourceFile: "20001US09-patent.md",
-              }),
-            ],
-          })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(
-          corruptCatalogFailure.message,
-          "a corrupt catalog reports source resolution failure instead of losing provenance"
-        ).toContain("Failed resolving the source document");
-        yield* fs.remove(path.join(bundleOut, "practice.duckdb"));
-
-        const oversizedDocument = PatentApplicationDocument.make({
-          claims: document.claims,
-          sections: document.sections,
-          sourceText: `${document.sourceText}\n${Str.repeat(2 * 1024 * 1024 + 1)("x")}`,
-        });
-        const oversizedFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US07",
-                document: oversizedDocument,
-                sourceFile: "20001US07-oversized-patent.md",
-              }),
-            ],
-          })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(oversizedFailure.message).toContain("Normalized patent document exceeds 2097152 bytes");
-
-        const byteOversizedDocument = PatentApplicationDocument.make({
-          claims: document.claims,
-          sections: document.sections,
-          sourceText: `${document.sourceText}\n${Str.repeat(1_100_000)("é")}`,
-        });
-        const byteOversizedFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({
-            bundleOut,
-            inputs,
-            patentDocuments: [
-              PracticeKgPatentDocumentInput.make({
-                docket: "20001US08",
-                document: byteOversizedDocument,
-                sourceFile: "20001US08-byte-oversized-patent.md",
-              }),
-            ],
-          })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(byteOversizedFailure.message).toContain("Normalized patent document exceeds 2097152 bytes");
-      }),
-      { timeout: 120_000 }
-    );
-  });
-
-  it.layer(Layer.fresh(testLayer), { timeout: "10 seconds" })((it) => {
-    it.effect(
-      "extracts, persists, and serves span-resolvable candidate claims with fixture model output",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const corpusRoot = yield* makeFixtureCorpus();
-        const bundleOut = path.join(corpusRoot, "bundle-claims");
-        const inputs = path.join(corpusRoot, "claims-inputs");
-        yield* runBuild(graphOptions(corpusRoot, bundleOut), bundleOut);
-        yield* fs.makeDirectory(inputs, { recursive: true });
-        yield* fs.writeFileString(
-          path.join(inputs, "0_Assignment - 20001US03.txt"),
-          "assignment fixture without office action rejections"
-        );
-        yield* fs.writeFileString(path.join(inputs, "1_Response OA - 20001US01.txt"), OFFICE_ACTION_FIXTURE);
-        yield* fs.writeFileString(
-          path.join(inputs, "10013 OA memo.txt"),
-          `${OFFICE_ACTION_FIXTURE}\nleading bare docket fallback exercise`
-        );
-        yield* fs.writeFileString(
-          path.join(inputs, "2_Letter - 20001US04.txt"),
-          "letter fixture with unalignable content"
-        );
-        yield* fs.writeFileString(
-          path.join(inputs, "US7699009-fulltext.txt"),
-          "patent fulltext reference without a docket"
-        );
-
-        const claimsLayer = Layer.mergeAll(
-          LawPracticeServerLive,
-          Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") })
-        ).pipe(
-          Layer.provide(fixtureLanguageModel),
-          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ BEEP_LANGEXTRACT_ALLOW_REMOTE: "true" }))),
-          Layer.provide(matterWallGrantingEveryScopeLayer)
-        );
-        const summary = yield* runPracticeKgClaimsBatch(PracticeKgClaimsOptions.make({ bundleOut, inputs })).pipe(
-          provideScopedLayer(claimsLayer)
-        );
-        expect(summary.claims).toBe(2);
-        expect(summary.files).toBe(2);
-        expect(summary.failedFiles).toBe(2);
-
-        const carriedOut = path.join(corpusRoot, "bundle-claims-carried");
-        yield* runBuild(graphOptions(corpusRoot, carriedOut), carriedOut);
-        const carry = yield* readPracticeKgClaimsCarry.pipe(
-          provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") }))
-        );
-        const carryWrite = PracticeKgClaimsCarryWrite.make({ bundleOut: carriedOut, carry });
-        const carried = yield* writePracticeKgClaimsCarry(carryWrite).pipe(
-          provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(carriedOut, "kg.pglite") }))
-        );
-        expect(
-          [carried.claims, carried.evidence, carried.withSourceDocument],
-          "a rebuilt bundle starts with no claims; lifting them from the old store reproduces them without the model"
-        ).toStrictEqual([2, 2, 1]);
-        const recarried = yield* Effect.gen(function* () {
-          yield* writePracticeKgClaimsCarry(carryWrite);
-          const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          return yield* sql.unsafe(PracticeKgQueries.candidateClaims(unwalledRead), [
-            null,
-            `${fixtureClients.alpha}.20001`,
-            null,
-          ]);
-        }).pipe(provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(carriedOut, "kg.pglite") })));
-        const recarriedRows = yield* decodeCandidateClaimRows(recarried);
-        expect(A.map(recarriedRows, (row) => [row.client, row.familyKey, row.sourceDocumentDigest])).toStrictEqual([
-          [fixtureClients.alpha, `${fixtureClients.alpha}.20001`, fixtureDigests.docket],
-        ]);
-        const duckDbPath = path.join(bundleOut, "practice.duckdb");
-        const duckDbBackupPath = path.join(bundleOut, "practice.duckdb.backup");
-        yield* fs.rename(duckDbPath, duckDbBackupPath);
-        yield* fs.writeFileString(duckDbPath, "invalid DuckDB fixture");
-        const sourceLookupFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(
-          Effect.flip,
-          provideScopedLayer(claimsLayer),
-          Effect.ensuring(
-            Effect.gen(function* () {
-              yield* fs.remove(duckDbPath);
-              yield* fs.rename(duckDbBackupPath, duckDbPath);
-            }).pipe(Effect.orDie)
-          )
-        );
-        expect(sourceLookupFailure.message).toContain("Failed resolving the source document");
-        const oversizedReadPath = path.join(inputs, "00_Response OA - 20001US09.txt");
-        yield* fs.writeFileString(oversizedReadPath, OFFICE_ACTION_FIXTURE);
-        const oversizedReadFileSystem = {
-          ...fs,
-          readFile: (filePath: string) =>
-            Equal.equals(filePath, oversizedReadPath)
-              ? Effect.succeed(new Uint8Array(2 * 1024 * 1024 + 1))
-              : fs.readFile(filePath),
-        };
-        const oversizedReadFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(
-          Effect.provideService(FileSystem.FileSystem, oversizedReadFileSystem),
-          Effect.flip,
-          provideScopedLayer(claimsLayer),
-          Effect.ensuring(fs.remove(oversizedReadPath).pipe(Effect.orDie))
-        );
-        expect(oversizedReadFailure.message).toContain("Claims input exceeds 2097152 bytes");
-        const invalidClaimsPath = path.join(inputs, "00_Response OA - 20001US09.pdf");
-        yield* fs.writeFileString(invalidClaimsPath, "unsupported extension");
-        const unsupportedExtensionFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(unsupportedExtensionFailure.message).toContain("Unsupported claims input extension");
-        yield* fs.remove(invalidClaimsPath);
-
-        const directoryClaimsPath = path.join(inputs, "00_Response OA - 20001US09.txt");
-        yield* fs.makeDirectory(directoryClaimsPath);
-        const directoryClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(directoryClaimsFailure.message).toContain("not a bounded regular file");
-        yield* fs.remove(directoryClaimsPath, { recursive: true });
-
-        const invalidUtf8Path = path.join(inputs, "00_Response OA - 20001US09.txt");
-        yield* fs.writeFile(invalidUtf8Path, Uint8Array.of(0xff));
-        const invalidUtf8Failure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(invalidUtf8Failure.message).toContain("not valid UTF-8");
-        yield* fs.remove(invalidUtf8Path);
-
-        const oversizedClaimsPath = path.join(inputs, "00_Response OA - 20001US09.md");
-        yield* fs.writeFile(oversizedClaimsPath, new Uint8Array(2 * 1024 * 1024 + 1));
-        const oversizedClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(oversizedClaimsFailure.message).toContain("not a bounded regular file");
-        yield* fs.remove(oversizedClaimsPath);
-
-        yield* fs.writeFileString(oversizedClaimsPath, "bounded at stat time");
-        const grownClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(
-          Effect.flip,
-          Effect.provideService(FileSystem.FileSystem, {
-            ...fs,
-            readFile: (file) =>
-              file === oversizedClaimsPath ? Effect.succeed(new Uint8Array(2 * 1024 * 1024 + 1)) : fs.readFile(file),
-          }),
-          provideScopedLayer(claimsLayer)
-        );
-        expect(
-          grownClaimsFailure.message,
-          "a file grown between stat and read is rejected on its actual payload"
-        ).toContain("Claims input exceeds 2097152 bytes");
-        yield* fs.remove(oversizedClaimsPath);
-
-        const insideClaimsTarget = path.join(inputs, "inside-claims-target.txt");
-        const insideClaimsLink = path.join(inputs, "00_Response OA - 20001US09.txt");
-        yield* fs.writeFileString(insideClaimsTarget, OFFICE_ACTION_FIXTURE);
-        yield* fs.symlink(insideClaimsTarget, insideClaimsLink);
-        const insideLinkedClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(insideLinkedClaimsFailure.message).toContain("must not traverse a symbolic link");
-        yield* fs.remove(insideClaimsLink);
-        yield* fs.remove(insideClaimsTarget);
-
-        const outsideClaimsPath = path.join(corpusRoot, "outside-claims.txt");
-        const linkedClaimsPath = path.join(inputs, "9_Response OA - 20001US09.txt");
-        yield* fs.writeFileString(outsideClaimsPath, "private file outside the claims input root");
-        yield* fs.symlink(outsideClaimsPath, linkedClaimsPath);
-        const linkedClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut, inputs })
-        ).pipe(Effect.flip, provideScopedLayer(claimsLayer));
-        expect(linkedClaimsFailure.message).toBe("Practice KG claims batch failed.");
-        expect(linkedClaimsFailure.cause).toBeDefined();
-        yield* fs.remove(linkedClaimsPath);
-        const rerunSummary = yield* runPracticeKgClaimsBatch(PracticeKgClaimsOptions.make({ bundleOut, inputs })).pipe(
-          provideScopedLayer(claimsLayer)
-        );
-        expect(rerunSummary.claims).toBe(2);
-
-        const emptyBundleOut = path.join(corpusRoot, "bundle-claims-empty");
-        const emptyInputs = path.join(corpusRoot, "claims-empty-inputs");
-        yield* runBuild(graphOptions(corpusRoot, emptyBundleOut), emptyBundleOut);
-        yield* fs.makeDirectory(emptyInputs, { recursive: true });
-        yield* fs.writeFileString(
-          path.join(emptyInputs, "0_Assignment - 20001US03.txt"),
-          "assignment fixture without office action rejections"
-        );
-        const emptyClaimsLayer = Layer.mergeAll(
-          LawPracticeServerLive,
-          Pglite.makeLayer({ dataDir: path.join(emptyBundleOut, "kg.pglite") })
-        ).pipe(
-          Layer.provide(fixtureLanguageModel),
-          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ BEEP_LANGEXTRACT_ALLOW_REMOTE: "true" }))),
-          Layer.provide(matterWallGrantingEveryScopeLayer)
-        );
-        const zeroClaimsFailure = yield* runPracticeKgClaimsBatch(
-          PracticeKgClaimsOptions.make({ bundleOut: emptyBundleOut, inputs: emptyInputs })
-        ).pipe(Effect.flip, provideScopedLayer(emptyClaimsLayer));
-        expect(zeroClaimsFailure.message).toContain("zero claims");
-
-        const persistedRows = yield* Effect.gen(function* () {
-          const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          yield* Effect.forEach(
-            [
-              [
-                "epistemic_candidate_claim",
-                declaredColumnNames(practiceKgClaimsPhysicalColumns.epistemic_candidate_claim),
-              ],
-              ["epistemic_evidence", declaredColumnNames(practiceKgClaimsPhysicalColumns.epistemic_evidence)],
-            ] as const,
-            ([tableName, declared]) =>
-              Effect.gen(function* () {
-                const columnRows = yield* sql
-                  .unsafe(
-                    `SELECT column_name AS "columnName" FROM information_schema.columns WHERE table_name = $1 ORDER BY column_name`,
-                    [tableName]
-                  )
-                  .pipe(Effect.flatMap(decodeColumnRows));
-                expect(A.map(columnRows, (row) => row.columnName)).toStrictEqual(declared);
-              }),
-            { concurrency: 1 }
-          );
-          return yield* sql.unsafe(PracticeKgQueries.candidateClaims(unwalledRead), ["20001US01", null, null]);
-        }).pipe(provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") })));
-        expect(A.length(persistedRows)).toBe(1);
-
-        const manifest = yield* fs
-          .readFileString(path.join(bundleOut, "bundle.manifest.json"))
-          .pipe(Effect.flatMap(decodeManifestJson));
-        const bundleContext = PracticeKgBundleContext.make({ bundleDir: bundleOut, corpusRoot, manifest });
-        const resources = Layer.mergeAll(
-          Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") }),
-          DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: path.join(bundleOut, "practice.duckdb") })),
-          Layer.succeed(PracticeKgBundle, PracticeKgBundle.of(bundleContext))
-        );
-        const host = Layer.mergeAll(McpServer.McpServer.layer, PracticeKgToolkitLayer).pipe(
-          Layer.provideMerge(resources)
-        );
-        const result = yield* callToolText("kg_candidate_claims", { docket: "20001US01" }).pipe(
-          Effect.flatMap(decodeToolResultJson),
-          provideScopedLayer(host)
-        );
-        const filtered = yield* Effect.gen(function* () {
-          const byFamily = yield* callToolText("kg_candidate_claims", {
-            family: `${fixtureClients.alpha}.20001`,
-          }).pipe(Effect.flatMap(decodeToolResultJson));
-          const byDigest = yield* callToolText("kg_candidate_claims", { digest: "sha256:not-a-claim" }).pipe(
-            Effect.flatMap(decodeToolResultJson)
-          );
-          const verified = yield* verifyPracticeKgBundle;
-          return { byDigest: byDigest.total, byFamily: byFamily.total, verified };
-        }).pipe(provideScopedLayer(host));
-        expect([filtered.byFamily, filtered.byDigest], "family and digest filters reach the same claim").toStrictEqual([
-          1, 0,
-        ]);
-        expect(
-          [filtered.verified.ok, filtered.verified.claims, filtered.verified.claimsWithSourceDocument],
-          "a claims-bearing bundle still passes the acceptance sweep"
-        ).toStrictEqual([true, 2, 1]);
-        expect(result.epistemic_status).toBe("candidate-unreviewed");
-        expect(result.total).toBe(1);
-        const row = R.fromEntries(A.zip(result.data.columns, O.getOrThrow(A.head(result.data.rows))));
-        expect(row.label).toBe("candidate-unreviewed");
-        expect(row.claimText).toBe("A widget comprising a lid and a base.");
-        expect(row.evidenceQuote).toBe("A Hinge Coupling The Lid To The Base");
-        expect(row.sourceFile).toBe("1_Response OA - 20001US01.txt");
-        expect(row.sourceDocumentDigest).toBe(fixtureDigests.docket);
-        expect(Str.slice(Number(row.startChar), Number(row.endChar))(OFFICE_ACTION_FIXTURE)).toBe(row.evidenceQuote);
-        expect(row.activityOperation).toContain("operation:");
-      }),
-      { timeout: 120_000 }
-    );
-  });
-
-  it.layer(Layer.fresh(testLayer), { timeout: "10 seconds" })((it) => {
-    it.effect(
-      "reports claims-carry failures by cause and carries claims that name no source file",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const corpusRoot = yield* makeFixtureCorpus();
-        const bundleOut = path.join(corpusRoot, "bundle-carry-edges");
-        yield* runBuild(graphOptions(corpusRoot, bundleOut), bundleOut);
-        const target = Pglite.makeLayer({ dataDir: path.join(bundleOut, "kg.pglite") });
-
-        const neverHadClaimsCannotBeCarrySource = yield* Effect.flip(
-          readPracticeKgClaimsCarry.pipe(provideScopedLayer(target))
-        );
-        expect(neverHadClaimsCannotBeCarrySource.message).toBe(
-          "Failed reading candidate claims from the source bundle."
-        );
-
-        const snapshot = '{"claimText":"x","docket":"20001US01","evidenceFixtureKey":"e1","family":"20001"}';
-        const unnamed = yield* decodeClaimsCarry({
-          candidates: [carriedCandidate("claim_unnamed", snapshot, null)],
-          evidence: [],
-        });
-        const unnamedSummary = yield* writePracticeKgClaimsCarry(
-          PracticeKgClaimsCarryWrite.make({ bundleOut, carry: unnamed })
-        ).pipe(provideScopedLayer(target));
-        expect([unnamedSummary.claims, unnamedSummary.withSourceDocument]).toStrictEqual([1, 0]);
-
-        const malformed = yield* decodeClaimsCarry({
-          candidates: [carriedCandidate("claim_malformed", "not-json", null)],
-          evidence: [],
-        });
-        const storeFailure = yield* Effect.flip(
-          writePracticeKgClaimsCarry(PracticeKgClaimsCarryWrite.make({ bundleOut, carry: malformed })).pipe(
-            provideScopedLayer(target)
-          )
-        );
-        expect(storeFailure.message, "a store-level failure is reported as a carry failure, not leaked raw").toBe(
-          "Failed carrying candidate claims into the bundle."
-        );
-
-        const brokenBundle = path.join(corpusRoot, "bundle-carry-broken");
-        yield* fs.makeDirectory(brokenBundle, { recursive: true });
-        yield* fs.writeFileString(path.join(brokenBundle, "practice.duckdb"), "this is not a duckdb file");
-        const named = yield* decodeClaimsCarry({
-          candidates: [carriedCandidate("claim_named", snapshot, "1_Response OA - 20001US01.txt")],
-          evidence: [],
-        });
-        const brokenBundleFailure = yield* Effect.flip(
-          writePracticeKgClaimsCarry(PracticeKgClaimsCarryWrite.make({ bundleOut: brokenBundle, carry: named })).pipe(
-            provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(brokenBundle, "kg.pglite") }))
-          )
-        );
-        expect(
-          brokenBundleFailure.message,
-          "an unreadable DuckDB store names the file whose document could not be resolved"
-        ).toContain("Failed resolving the source document");
       }),
       { timeout: 120_000 }
     );

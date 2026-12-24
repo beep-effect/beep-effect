@@ -1,6 +1,5 @@
 import { CandorRecordReadError } from "@beep/law-practice-use-cases/CandorPolicy";
 import { CandorRecordRepositoryUnavailable } from "@beep/law-practice-use-cases/CandorRecord";
-import { IrToLawExtractionError } from "@beep/law-practice-use-cases/IrToLaw";
 import { LegalPositionRecordRepositoryUnavailable } from "@beep/law-practice-use-cases/LegalPositionRecord";
 import { LegalPositionRelatorAdmissionError } from "@beep/law-practice-use-cases/LegalPositionRelatorPolicy";
 import { MailTaggingPortError, MailTaggingStateError } from "@beep/law-practice-use-cases/MailTagging";
@@ -36,24 +35,6 @@ describe("law-practice use-case tagged-error declared equivalence", () => {
     });
     const different = CandorRecordRepositoryUnavailable.during("readSnapshot", "repository timed out", {
       diagnostic: "first",
-    });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares IrToLawExtractionError by declared fields", () => {
-    const same = S.toEquivalence(IrToLawExtractionError);
-    const first = IrToLawExtractionError.fromReason("required-extraction-missing", {
-      label: "distinction",
-      message: "Required extraction is missing.",
-    });
-    const second = IrToLawExtractionError.fromReason("required-extraction-missing", {
-      label: "distinction",
-      message: "Required extraction is missing.",
-    });
-    const different = IrToLawExtractionError.fromReason("required-extraction-missing", {
-      label: "distinction",
-      message: "Required extraction is unavailable.",
     });
 
     expectDeclaredEquivalence(same, first, second, different);

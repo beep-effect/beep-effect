@@ -57,9 +57,7 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "colors",
   "data",
   "identity",
-  "langextract",
   "md",
-  "nlp-processing",
   "observability",
   "ontology",
   "rdf",
@@ -127,9 +125,7 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "hubspot",
   "phoenix",
   "ai-sync",
-  "nlp-mcp",
   "rdf-canonize",
-  "wink",
   "file-processing",
   "tika",
   "libpff",
@@ -245,7 +241,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "execution-authority-tables",
   "execution-authority-server",
   "execution-authority-config",
-  "eyecite",
   "agent-memory-store",
   "sqlite",
   "infra-turbo-cache",
@@ -279,8 +274,8 @@ const generatedLabComposers = {};
  * **Details**
  *
  * The type is read off the `$I.compose(...)` registry groups, so it names
- * every slug the identity-registry lint and `beep create-package` maintain,
- * plus the `$LangExtractId` casing alias. {@link RepoPkgs} has this type.
+ * every slug the identity-registry lint and `beep create-package` maintain.
+ * {@link RepoPkgs} has this type.
  *
  * **Example** (Read a composer type from the registry)
  *
@@ -295,15 +290,11 @@ const generatedLabComposers = {};
  * @category models
  * @since 0.0.0
  */
-export type RegisteredComposers = typeof generatedComposers &
-  typeof generatedLabComposers & {
-    readonly $LangExtractId: typeof generatedComposers.$LangextractId;
-  };
+export type RegisteredComposers = typeof generatedComposers & typeof generatedLabComposers;
 
 const registeredComposers = (): RegisteredComposers => ({
   ...generatedComposers,
   ...generatedLabComposers,
-  $LangExtractId: generatedComposers.$LangextractId,
 });
 
 // GENERATED LAB EXPORTS START — synced from apps/labs/* workspace manifests by beep; do not edit by hand. On merge conflict, rerun `bun run beep lint identity-registry --fix`.
@@ -664,40 +655,6 @@ export const $SharedTablesId: Identity.IdentityComposer<"@beep/shared-tables"> =
  * @since 0.0.0
  */
 export const $SemanticWebId: Identity.IdentityComposer<"@beep/semantic-web"> = /*#__PURE__*/ $I.create("semantic-web");
-/**
- * Identity composer for the `@beep/nlp-processing` package.
- *
- * **Example** (Make NLP processing package ID)
- *
- * ```ts import.meta.vitest name="Make NLP processing package ID"
- * import { $NlpProcessingId } from "@beep/identity/packages"
- *
- * const id = $NlpProcessingId.make("Tokenizer")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $NlpProcessingId: Identity.IdentityComposer<"@beep/nlp-processing"> = /*#__PURE__*/ $I.create(
-  "nlp-processing"
-);
-
-/**
- * Identity composer for the `@beep/langextract` package.
- *
- * **Example** (Make langextract package ID)
- *
- * ```ts import.meta.vitest name="Make langextract package ID"
- * import { $LangExtractId } from "@beep/identity/packages"
- *
- * const id = $LangExtractId.make("Extraction")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $LangExtractId: Identity.IdentityComposer<"@beep/langextract"> = /*#__PURE__*/ $I.create("langextract");
-
 /**
  * Identity composer for the `@beep/observability` package.
  *
@@ -1538,23 +1495,6 @@ export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__
 export const $BoxId: Identity.IdentityComposer<"@beep/box"> = /*#__PURE__*/ $I.create("box");
 
 /**
- * Identity composer for `@beep/nlp-mcp`.
- *
- * **Example** (Make NLP MCP package ID)
- *
- * ```ts import.meta.vitest name="Make NLP MCP package ID"
- * import { $NlpMcpId } from "@beep/identity/packages"
- *
- * const id = $NlpMcpId.make("NlpMcp")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $NlpMcpId: Identity.IdentityComposer<"@beep/nlp-mcp"> = /*#__PURE__*/ $I.create("nlp-mcp");
-
-/**
  * Identity composer for `@beep/rdf-canonize`.
  *
  * **Example** (Make RDF canonize package ID)
@@ -1570,23 +1510,6 @@ export const $NlpMcpId: Identity.IdentityComposer<"@beep/nlp-mcp"> = /*#__PURE__
  * @since 0.0.0
  */
 export const $RdfCanonizeId: Identity.IdentityComposer<"@beep/rdf-canonize"> = /*#__PURE__*/ $I.create("rdf-canonize");
-
-/**
- * Identity composer for `@beep/wink`.
- *
- * **Example** (Make Wink package ID)
- *
- * ```ts import.meta.vitest name="Make Wink package ID"
- * import { $WinkId } from "@beep/identity/packages"
- *
- * const id = $WinkId.make("Wink")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $WinkId: Identity.IdentityComposer<"@beep/wink"> = /*#__PURE__*/ $I.create("wink");
 
 /**
  * Identity composer for `@beep/file-processing`.
@@ -3619,23 +3542,6 @@ export const $ExecutionAuthorityServerId: Identity.IdentityComposer<"@beep/execu
  */
 export const $ExecutionAuthorityConfigId: Identity.IdentityComposer<"@beep/execution-authority-config"> =
   /*#__PURE__*/ $I.create("execution-authority-config");
-
-/**
- * Identity composer for `@beep/eyecite`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $EyeciteId } from "@beep/identity/packages"
- *
- * const id = $EyeciteId.make("Eyecite")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $EyeciteId: Identity.IdentityComposer<"@beep/eyecite"> = /*#__PURE__*/ $I.create("eyecite");
 
 /**
  * Identity composer for `@beep/agent-memory-store`.

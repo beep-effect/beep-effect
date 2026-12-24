@@ -5,14 +5,11 @@
  * @since 0.0.0
  */
 import * as Toolkit from "effect/ai/Toolkit";
-import { ClaimInspectionTool } from "./ClaimInspection.tools.ts";
-import { ClaimSelfCheckTool } from "./ClaimSelfCheck.tools.ts";
 import {
   CorpusGetDocumentTool,
   CorpusSearchTextTool,
   EmailSearchTool,
   KgApplicationLookupTool,
-  KgCandidateClaimsTool,
   KgClientsTool,
   KgCorrespondentLookupTool,
   KgDocketFamilyTool,
@@ -22,14 +19,14 @@ import {
 } from "./PracticeKg.tools.ts";
 
 /**
- * Complete thirteen-tool read-only practice toolkit declaration.
+ * Complete ten-tool read-only practice toolkit declaration.
  *
  * **Example** (Count toolkit tools)
  *
  * ```ts
  * import { PracticeKgToolkit } from "@beep/law-practice-use-cases/server"
  *
- * console.log(Object.keys(PracticeKgToolkit.tools).length) // 13
+ * console.log(Object.keys(PracticeKgToolkit.tools).length) // 10
  * ```
  *
  * @category tools
@@ -43,9 +40,6 @@ export const PracticeKgToolkit = Toolkit.make(
   CorpusSearchTextTool,
   CorpusGetDocumentTool,
   EmailSearchTool,
-  KgCandidateClaimsTool,
-  ClaimSelfCheckTool,
-  ClaimInspectionTool,
   KgProvenanceTool,
   KgMatterLookupTool,
   KgCorrespondentLookupTool

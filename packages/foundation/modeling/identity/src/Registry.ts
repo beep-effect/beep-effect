@@ -165,7 +165,9 @@ export interface RegistryView {
 type RegistryData = {
   readonly vocab: VocabShape;
   readonly bindings: Readonly<Record<string, { readonly iri: string }>>;
-  readonly deprecations: Readonly<Record<string, { readonly replacement?: string | undefined }>>;
+  readonly deprecations: Readonly<
+    Record<string, { readonly since: string; readonly replacement?: string | undefined }>
+  >;
 };
 
 const curieOf = (term: Term): string => `${term.namespace}:${term.local}`;
@@ -282,7 +284,7 @@ export const view = (table: RegistryTable): RegistryView => {
     deprecations: R.fromEntries(
       A.map(table.deprecations, (deprecation) => [
         deprecation.term,
-        { replacement: O.getOrUndefined(deprecation.replacement) },
+        { since: deprecation.since, replacement: O.getOrUndefined(deprecation.replacement) },
       ])
     ),
   });

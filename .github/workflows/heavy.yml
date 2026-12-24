@@ -300,10 +300,6 @@ jobs:
       BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
 
-  # Test Integration left this pool on 2026-11-09: check.yml runs it as hosted
-  # `Test Integration (<partition>)` jobs and reports `Heavy / Test Integration`
-  # from a fail-closed aggregate (goals/citation-extraction-engine decision).
-
   docgen:
     name: Docgen
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}

@@ -11,7 +11,7 @@ dated heading at the bottom.
 
 Operator-approved lane, relayed by the orchestrator session. Topic: citation
 engine per-request installation and regex worker reuse in
-`packages/law-practice/server/src/internal/Citation`. Take it from capture
+packages/law-practice/server/src/internal/Citation. Take it from capture
 through research, align and shape, design the schemas and services first, then
 graduate it into goal packets. Implementation follows in those goals.
 

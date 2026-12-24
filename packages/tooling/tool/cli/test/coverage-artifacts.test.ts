@@ -2045,7 +2045,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           CoverageProducerWriteOptions.make({
             artifactRoot: ".beep/unsealed-only",
             identity: f.identity,
-            partitionId: "law-practice-1",
+            partitionId: "repo-cli-1",
             packages: [],
             unsealedRuns: [CoverageUnsealedRun.make({ selection, actualTestFiles: A.take(listed, 1) })],
           })

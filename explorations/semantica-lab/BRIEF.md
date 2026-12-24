@@ -197,7 +197,7 @@ Each is patched here or graduates as an explicit constraint the goal packet inhe
 1. **Span canonicalization drift (amended M1).** Every bake-off review found no sheet named the
    thing spans address. The repo already does: `SourceTextIdentity` (textDigest + extractor
    name/version) + `TextAnchor` (UTF-16 half-open, width-checked) + `verifyTextAnchor` own span
-   meaning, and `goals/citation-verified-span-substrate` constraint 4 makes the extracted raw text
+   meaning, and goals/citation-verified-span-substrate constraint 4 makes the extracted raw text
    canonical with normalization locator-only. Patch: `CanonicalText` = `ResolvedSourceText`; no
    raw→canonical loss map (a second normalized text would make spans unprovable); every stage
    maps spans as `TextAnchor`s or declares itself lossy in the type. C0's pass criterion is

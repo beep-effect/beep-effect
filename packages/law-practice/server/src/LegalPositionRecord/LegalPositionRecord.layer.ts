@@ -49,10 +49,7 @@ export const LegalPositionRecordRepositoryInMemory: Layer.Layer<LegalPositionRec
  *
  * **Gotchas**
  *
- * This layer is deliberately not merged into `LawPracticeServerLive`, following
- * the candor record layers: a durable store is composed by whoever needs it,
- * so that booting the slice's service surface never opens a database
- * connection nobody asked for.
+ * Compose this layer only when the host needs a durable store.
  *
  * **Example** (Read the layer's declared dependency)
  *

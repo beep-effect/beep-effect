@@ -127,7 +127,6 @@ const isolatedSuites = [
   "test/session-ledger.test.ts",
   "test/skills-command.test.ts",
   "test/skills-publication-recovery.test.ts",
-  "test/sync-data-to-ts.test.ts",
   "test/terse-effect.test.ts",
   "test/tsconfig-sync.test.ts",
   "test/worktree-command.test.ts",

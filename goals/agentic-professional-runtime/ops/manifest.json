@@ -119,28 +119,7 @@
       "id": "law-practice-office-action-rung-0",
       "status": "merged",
       "date": "2026-06-18",
-      "evidence": "PR #262 merged the synthetic/public office-action loop through @beep/file-processing, @beep/tika, span-bearing GroundedExtraction[], law entities, and the epistemic gate/projection public surface.",
-      "nextRung": "Add multi-reference section 103 plus section 101/112 extraction, mapping, and review handling while preserving deterministic tests and the privilege wall."
-    }
-  ],
-  "implementationRungs": [
-    {
-      "id": "law-office-action-service-extraction",
-      "status": "complete",
-      "target": "packages/law-practice/use-cases/src/OfficeActionReview/OfficeActionReview.service.ts",
-      "summary": "Replace the fixed OfficeActionReviewSpikeCandidates workflow input with provider-neutral @beep/langextract extraction over an injected LLM while preserving grounded spans."
-    },
-    {
-      "id": "law-office-action-non-happy-paths",
-      "status": "complete",
-      "target": "packages/law-practice/server/test/LawPracticeServer.test.ts",
-      "summary": "Reject missing and unaligned required extraction output before epistemic admission."
-    },
-    {
-      "id": "law-office-action-doctrine-breadth",
-      "status": "pending",
-      "target": "packages/law-practice/use-cases/src/OfficeActionReview",
-      "summary": "Add multi-reference section 103 plus section 101/112 extraction, mapping, and review behavior with deterministic fixtures and non-happy-path coverage."
+      "evidence": "PR #262 merged the synthetic/public office-action loop through @beep/file-processing, @beep/tika, span-bearing GroundedExtraction[], law entities, and the epistemic gate/projection public surface. The loop was deleted on 2026-12-24 with the unused law code; no office-action rung is open."
     }
   ],
   "phases": [

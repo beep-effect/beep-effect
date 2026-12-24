@@ -8,8 +8,7 @@
 
 import { $LawPracticeUseCasesId } from "@beep/identity/packages";
 import * as Context from "effect/Context";
-import type { ScopeRef } from "@beep/law-practice-domain/values/LawClaim";
-import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
+import type { MatterAccessKind, PracticeKgFamilyKey, ScopeRef } from "@beep/law-practice-domain/values/MatterScope";
 import type * as Shared from "@beep/shared-domain/identity/Shared";
 import type * as Effect from "effect/Effect";
 import type { GrantedScopes, MatterAccess } from "./MatterWall.values.ts";

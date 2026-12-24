@@ -167,7 +167,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   ["biome.jsonc", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
-  ["packages/law-practice/server/vitest.shards.json", "@beep/repo-cli"],
   ["packages/foundation/**/package.json", "@beep/repo-cli"],
   ...A.map(COVERAGE_SCANNED_OWNER_ROWS, ([, pattern, owner]) => [pattern, owner] as const),
 ];
@@ -187,9 +186,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string
   ["apps/architecture-lab-proof/", "@beep/repo-cli"],
   ["packages/_internal/db-admin/", "@beep/repo-cli"],
   ["packages/agents/", "@beep/agents-domain"],
-  ["packages/law-practice/use-cases/test/fixtures/", "@beep/law-practice-server"],
-  ["packages/law-practice/domain/test/fixtures/claim-element/", "@beep/law-practice-server"],
-  ["packages/law-practice/server/test/", "@beep/repo-cli"],
   ...A.map(
     // Register coverage-executed reads, not any test read. Epistemic explicitly
     // includes ContradictionTriage.pglite; law-practice reads from top-level tests.
@@ -269,7 +265,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/execution-authority-server": 3.6,
   "@beep/execution-authority-tables": 2.2,
   "@beep/execution-authority-use-cases": 2.4,
-  "@beep/eyecite": 2.5,
   "@beep/fc-runs": 1.2,
   "@beep/ffmpeg": 2.7,
   "@beep/file-processing": 4.4,
@@ -289,9 +284,8 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/identity": 6.7,
   "@beep/jsonc": 4.9,
   "@beep/jsonl": 3.9,
-  "@beep/langextract": 5.1,
   "@beep/law-practice-domain": 157.8,
-  "@beep/law-practice-server": 2679.9,
+  "@beep/law-practice-server": 118,
   "@beep/law-practice-tables": 5,
   "@beep/law-practice-use-cases": 11.9,
   "@beep/lexical-schema": 3.9,
@@ -307,8 +301,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/md": 33.6,
   "@beep/memfs": 4.2,
   "@beep/n3": 2.6,
-  "@beep/nlp-mcp": 3.3,
-  "@beep/nlp-processing": 4,
   "@beep/npm-spec": 4.1,
   "@beep/obs": 2.2,
   "@beep/observability": 9,
@@ -385,7 +377,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/utils": 6.7,
   "@beep/walker": 4.9,
   "@beep/windows-secrets": 2.6,
-  "@beep/wink": 14,
   "@beep/workspace-domain": 4.4,
   "@beep/workspace-server": 5.4,
   "@beep/workspace-tables": 3,

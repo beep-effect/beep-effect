@@ -1,6 +1,10 @@
 import { ResolvedSourceText, ResolveSourceTextRequest, SourceTextResolver } from "@beep/file-processing/SourceText";
-import { LawPrincipalId } from "@beep/law-practice-domain/values/LawClaim";
-import { MatterGrant, MatterScope, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
+import {
+  LawPrincipalId,
+  MatterGrant,
+  MatterScope,
+  PracticeKgFamilyKey,
+} from "@beep/law-practice-domain/values/MatterScope";
 import {
   AuthorizedSourceTextResolver,
   EmptyMatterAuthorityConfig,

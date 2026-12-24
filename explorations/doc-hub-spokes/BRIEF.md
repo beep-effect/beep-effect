@@ -47,7 +47,7 @@ coverage and profiles that every judge, codec and domain can share.
 3. **Generic profile:** WHATWG author conformance and the deny-by-default policy from
    `@beep/html`, heading order (proven by the html spoke, D-10), URL policy, a small theme
    token vocabulary. No law.
-4. **Patent profile, stacked:** consume `goals/claim-element-antecedent-check`'s
+4. **Patent profile, stacked:** consume goals/claim-element-antecedent-check's
    `AntecedentFinding` stream (D-06) over the same documents, including .docx claim sets,
    mapping its kinds into `Finding` and `pattern-not-covered` into `Coverage`. Domain
    structure is a separate graph keyed by path (D-09).

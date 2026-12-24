@@ -7,8 +7,7 @@
 
 import { SourceTextResolver, SourceTextResolverError } from "@beep/file-processing/SourceText";
 import { $LawPracticeServerId } from "@beep/identity/packages";
-import { LawPrincipalId } from "@beep/law-practice-domain/values/LawClaim";
-import { MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope";
+import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope";
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
