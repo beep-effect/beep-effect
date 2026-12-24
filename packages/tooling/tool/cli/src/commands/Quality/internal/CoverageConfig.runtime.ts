@@ -71,7 +71,7 @@ const configuredSources = Effect.fnUntraced(function* (provider: IstanbulCoverag
  * console.log(Effect.isEffect(CoverageConfig.inspectCoverageRuntimeSources(["vitest", "run"])))
  * ```
  * @internal
- * @category discovery
+ * @category use-cases
  * @since 0.0.0
  */
 export const inspectCoverageRuntimeSources = Effect.fn("CoverageConfig.inspectSources")(function* (
@@ -200,7 +200,7 @@ const listInvocation = Effect.fnUntraced(function* ({ argv, provider }: Coverage
  * @param requests - The commands to resolve, all with this process's runtime and environment.
  * @returns The runtime of this process and one entry per request, in request order.
  * @internal
- * @category discovery
+ * @category use-cases
  * @since 0.0.0
  */
 export const inspectCoverageCensus = Effect.fn("CoverageConfig.inspectCensus")(function* (
@@ -233,7 +233,7 @@ export const inspectCoverageCensus = Effect.fn("CoverageConfig.inspectCensus")(f
  * ```
  * @param argv - Child process arguments followed by the canonical Vitest invocation.
  * @internal
- * @category runtime
+ * @category processes
  * @since 0.0.0
  */
 export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): void => {
@@ -255,7 +255,7 @@ export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): 
  *
  * @param argv - Child process arguments: the executable, then the encoded requests.
  * @internal
- * @category runtime
+ * @category processes
  * @since 0.0.0
  */
 export const runCoverageCensusProcess = (argv: ReadonlyArray<string>): void => {
