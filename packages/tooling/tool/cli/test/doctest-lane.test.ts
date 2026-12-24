@@ -4,24 +4,27 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspaceManifests } from "@beep/repo-cli/test/SharedInternals";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { FsUtils, FsUtilsLive, findRepoRoot, readPackageJsonFile, toSortedRecord } from "@beep/repo-utils";
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 // vitest 5: `resolveConfig` returns Vite's ResolvedConfig; the `test` key is a module augmentation from "vitest/config".
 import "vitest/config";
 import { resolveConfig } from "vitest/node";
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts";
+import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
+const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer));
 const fixture = NodeURL.fileURLToPath(new URL("./fixtures/doctest-lane/package/", import.meta.url));
 
 // These packages' configs override test.include (coverage.include is a different selector). Each is
@@ -39,17 +42,17 @@ const ResolvedDoctestConfig = S.Struct({
   globalSetup: S.Array(S.String),
   testTimeout: S.Finite,
 });
-const decodeConfig = S.decodeEffect(S.fromJsonString(ResolvedDoctestConfig));
-const decodeTurboInputs = S.decodeEffect(
-  S.fromJsonString(
-    S.Struct({
-      tasks: S.Array(S.Struct({ taskId: S.String, inputs: S.Record(S.String, S.String) })),
-    })
-  )
-);
+const ConfigOrFailure = S.Union([ResolvedDoctestConfig, S.String]);
+const decodeConfigs = S.decodeEffect(S.fromJsonString(S.Record(S.String, ConfigOrFailure)));
+const TurboTask = S.Struct({ taskId: S.String, inputs: S.Record(S.String, S.String) });
+const decodeTurboInputs = S.decodeEffect(S.fromJsonString(S.Struct({ tasks: S.Array(TurboTask) })));
 // A fresh config process observes the startup flag exactly as the package script does.
 // Vite and Effect retain boot snapshots in a long-lived test worker.
-const resolvedConfig = Effect.fn("DoctestTest.resolvedConfig")(function* (root: string, active: boolean) {
+const resolvedConfigs = Effect.fn("DoctestTest.resolvedConfigs")(function* (
+  root: string,
+  packageRoots: ReadonlyArray<string>,
+  active: boolean
+) {
   const child = yield* StepExec.runCaptured({
     command: "bun",
     args: [
@@ -58,27 +61,100 @@ const resolvedConfig = Effect.fn("DoctestTest.resolvedConfig")(function* (root: 
       import { resolveConfig } from "vitest/node";
       import { jsonStringifyPretty } from "@beep/repo-utils/JsonUtils";
       import * as Effect from "effect/Effect";
-      const { test: c } = await resolveConfig({ root: process.argv[1], config: process.argv[1] + "/vitest.config.ts", watch: false });
-      console.log(await Effect.runPromise(jsonStringifyPretty({
-        pool: c.pool, include: c.include, includeSource: c.includeSource ?? [], exclude: c.exclude,
-        passWithNoTests: c.passWithNoTests, setupFiles: c.setupFiles, globalSetup: c.globalSetup,
-        testTimeout: c.testTimeout,
-      })));
+      const launchEnvironment = { ...process.env };
+      const restoreLaunchEnvironment = () => {
+        for (const name of Object.keys(process.env)) if (!(name in launchEnvironment)) delete process.env[name];
+        Object.assign(process.env, launchEnvironment);
+      };
+      const resolveRoot = async (root) => {
+        restoreLaunchEnvironment();
+        process.chdir(root);
+        const { test: c } = await resolveConfig({ root, config: root + "/vitest.config.ts", watch: false });
+        return {
+          pool: c.pool, include: c.include, includeSource: c.includeSource ?? [], exclude: c.exclude,
+          passWithNoTests: c.passWithNoTests, setupFiles: c.setupFiles, globalSetup: c.globalSetup,
+          testTimeout: c.testTimeout,
+        };
+      };
+      const resolved = {};
+      for (const root of process.argv.slice(1)) {
+        resolved[root] = await resolveRoot(root).catch((error) => String(error?.stack ?? error));
+      }
+      console.log(await Effect.runPromise(jsonStringifyPretty(resolved)));
     `,
-      root,
+      ...packageRoots,
     ],
     cwd: root,
     source: "stdout",
-    timeout: "30 seconds",
+    timeout: "120 seconds",
     env: { BEEP_VITEST_DOCTEST: active ? "1" : "0", VITEST_COVERAGE_REPORT_ONLY: "1" },
     extendEnv: true,
   });
   expect(child.exitCode, child.output).toBe(0);
-  return yield* decodeConfig(child.output);
+  return yield* decodeConfigs(child.output);
+});
+
+const doctestTasks = Effect.fn("DoctestTest.doctestTasks")(function* (root: string, names: ReadonlyArray<string>) {
+  const path = yield* Path.Path;
+  const probe = yield* StepExec.runCaptured({
+    command: path.join(root, "node_modules/.bin/turbo"),
+    args: ["run", "doctest", ...A.map(names, (name) => `--filter=${name}`), "--dry-run=json", "--cache=local:rw"],
+    cwd: root,
+    source: "stdout",
+    timeout: "120 seconds",
+    env: { TURBO_TELEMETRY_DISABLED: "1" },
+    extendEnv: true,
+  });
+  expect(probe.exitCode, probe.output).toBe(0);
+  const summary = yield* decodeTurboInputs(probe.output);
+  return summary.tasks;
 });
 
 const isDoctestOwner = (scripts: Readonly<Record<string, string>>): boolean =>
   "doctest" in scripts || "beep:doctest" in scripts;
+
+class DoctestResolutions extends Context.Service<
+  DoctestResolutions,
+  {
+    readonly configOf: (directory: string, active: boolean) => typeof ConfigOrFailure.Type | undefined;
+    readonly tasks: ReadonlyArray<typeof TurboTask.Type>;
+  }
+>()("@beep/repo-cli/test/doctest-lane.test/DoctestResolutions") {}
+
+// decision: cli-tests-share-immutable-fixtures
+const DoctestResolutionsLive = Layer.effect(
+  DoctestResolutions,
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+    const root = yield* findRepoRoot();
+    const inventory = yield* currentCheckoutInventory;
+    const workspaces = yield* workspaceManifests(root);
+    const owners = A.filter(A.fromIterable(workspaces), ([, workspace]) =>
+      pipe(workspace.manifest.scripts, toSortedRecord, isDoctestOwner)
+    );
+    const overrides = A.map(
+      A.getSomes(A.map(includeOverrides, (name) => HashMap.get(inventory.workspaces, name))),
+      (relative) => path.join(root, relative)
+    );
+    const active = A.dedupe([...A.map(owners, ([, workspace]) => workspace.dir), ...overrides]);
+    const ownerNames = A.map(owners, ([name]) => name);
+    const [doctest, ordinary, tasks] = yield* Effect.all(
+      [resolvedConfigs(root, active, true), resolvedConfigs(root, overrides, false), doctestTasks(root, ownerNames)],
+      { concurrency: "unbounded" }
+    );
+    const configOf = (directory: string, inDoctestMode: boolean) => (inDoctestMode ? doctest : ordinary)[directory];
+    return { configOf, tasks };
+  })
+);
+
+const resolvedConfig = Effect.fn("DoctestTest.resolvedConfig")(function* (directory: string, active: boolean) {
+  const { configOf } = yield* DoctestResolutions;
+  const config = configOf(directory, active);
+  if (config === undefined || P.isString(config)) {
+    return yield* Effect.die(`${directory}: doctest mode ${active}: ${config ?? "config was never resolved"}`);
+  }
+  return config;
+});
 
 // Every source that spells the marker must carry a marked fence (Amendment 1 parity).
 const expectMarkedFencesOnly = Effect.fn("DoctestLaneTest.expectMarkedFencesOnly")(function* (
@@ -99,31 +175,22 @@ const expectMarkedFencesOnly = Effect.fn("DoctestLaneTest.expectMarkedFencesOnly
 
 // Production Turbo input expansion must cover every resolved setup/global setup file.
 const expectSetupInputsCovered = Effect.fn("DoctestLaneTest.expectSetupInputsCovered")(function* (
-  root: string,
   dir: string,
   name: string,
   setupFiles: ReadonlyArray<string>
 ) {
   const path = yield* Path.Path;
-  const probe = yield* StepExec.runCaptured({
-    command: path.join(root, "node_modules/.bin/turbo"),
-    args: ["run", "doctest", `--filter=${name}`, "--dry-run=json", "--cache=local:rw"],
-    cwd: root,
-    source: "stdout",
-    timeout: "30 seconds",
-    env: { TURBO_TELEMETRY_DISABLED: "1" },
-    extendEnv: true,
-  });
-  expect(probe.exitCode, probe.output).toBe(0);
-  const summary = yield* decodeTurboInputs(probe.output);
-  const task = O.getOrThrow(A.findFirst(summary.tasks, (entry) => entry.taskId === `${name}#doctest`));
+  const { tasks } = yield* DoctestResolutions;
+  const task = O.getOrThrow(A.findFirst(tasks, (entry) => entry.taskId === `${name}#doctest`));
   for (const setup of setupFiles) {
     const relative = path.relative(dir, setup);
     expect(task.inputs[relative], `${name}: ${relative}`).toBeDefined();
   }
 });
 
-it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("doctest lane fixture", (it) => {
+const DoctestLaneLayer = Layer.provideMerge(DoctestResolutionsLive, PlatformLayer);
+
+it.layer(DoctestLaneLayer, { concurrent: false, timeout: "150 seconds" })("doctest lane fixture", (it) => {
   it("admits only workspace source files under src, in either TypeScript flavour", () => {
     expect(isDoctestSourcePath("packages/example/src/index.ts")).toBe(true);
     expect(isDoctestSourcePath("apps/example/src/App.tsx")).toBe(true);
@@ -166,7 +233,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("doctest l
         );
         expect(marked.length, name).toBeGreaterThan(0);
         yield* expectMarkedFencesOnly(dir, name);
-        yield* expectSetupInputsCovered(root, dir, name, [...config.setupFiles, ...config.globalSetup]);
+        yield* expectSetupInputsCovered(dir, name, [...config.setupFiles, ...config.globalSetup]);
       }
       yield* Console.log(`doctest discovery: ${owners} owners with non-empty source discovery and covered setup files`);
       expect(owners).toBeGreaterThan(0);

@@ -47,7 +47,6 @@ import { livePolicySourceTree, readPolicyWorkspaces } from "../Lint/PolicyFinger
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type { PolicySourceTree } from "../Lint/internal/PolicyFingerprintGraph.ts";
-import type { PolicyWorkspace } from "../Lint/PolicyFingerprint.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiBinaryClosure");
 
@@ -173,8 +172,11 @@ const tsconfigChain = Effect.fnUntraced(function* (tree: PolicySourceTree, start
 const listFiles = (tree: PolicySourceTree, directory: string) =>
   tree.files(directory).pipe(Effect.mapError(CiCommandError.new(`Cannot list ${directory}.`)));
 
-const closurePaths = Effect.fnUntraced(function* (tree: PolicySourceTree, workspaces: ReadonlyArray<PolicyWorkspace>) {
-  const graph = makePolicyGraph({ tree, workspaces });
+type PolicyGraphSource = Parameters<typeof makePolicyGraph>[0];
+
+const closurePaths = Effect.fnUntraced(function* (source: PolicyGraphSource) {
+  const { tree } = source;
+  const graph = makePolicyGraph(source);
   const reached = yield* graph
     .moduleClosure([CI_BINARY_ENTRY])
     .pipe(Effect.mapError(CiCommandError.new("Failed to walk the CI binary import closure.")));
@@ -229,26 +231,22 @@ const closurePaths = Effect.fnUntraced(function* (tree: PolicySourceTree, worksp
  * console.log(Effect.isEffect(ciBinaryClosureOf({ tree, workspaces: [] }))) // true
  * ```
  *
- * @param source - The source tree and its workspaces.
+ * @param source - The source tree, its workspaces, and an optional module parser shared across
+ *   closures of nearly the same tree.
  * @returns The closure with its digest.
  * @category use-cases
  * @since 0.0.0
  */
-export const ciBinaryClosureOf: (source: {
-  readonly tree: PolicySourceTree;
-  readonly workspaces: ReadonlyArray<PolicyWorkspace>;
-}) => Effect.Effect<CiBinaryClosure, CiCommandError, Digest.Digest> = Effect.fn("Ci.ciBinaryClosureOf")(function* ({
-  tree,
-  workspaces,
-}: {
-  readonly tree: PolicySourceTree;
-  readonly workspaces: ReadonlyArray<PolicyWorkspace>;
-}) {
-  const paths = yield* closurePaths(tree, workspaces);
+export const ciBinaryClosureOf: (
+  source: PolicyGraphSource
+) => Effect.Effect<CiBinaryClosure, CiCommandError, Digest.Digest> = Effect.fn("Ci.ciBinaryClosureOf")(function* (
+  source: PolicyGraphSource
+) {
+  const paths = yield* closurePaths(source);
   const files = yield* Effect.forEach(
     paths,
     (path) =>
-      Effect.flatMap(readRequired(tree, path), (text) =>
+      Effect.flatMap(readRequired(source.tree, path), (text) =>
         Effect.map(sha256Hex(text), (sha256) => CiBinaryClosureFile.make({ path, sha256 }))
       ),
     { concurrency: 1 }
