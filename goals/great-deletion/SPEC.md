@@ -235,6 +235,12 @@ lands. Until then the current standard describes the code that exists.
 
 Reverse: Restore the model-first standard and its decision-log entry
 
+### Legal engines go before the database packages, 2026-12-24
+
+P5 runs before P4. Once the claim tools, the claims batch and the scaffold entities are gone, law-practice has almost no user of the shared entity helpers or the table definitions. The database phase then deletes them instead of rewriting them. P5 merges wait for the docket intake decision.
+
+Reverse: None needed; this only changes the order of two phases.
+
 ### AI metrics and the agent memory store go, 2026-12-24
 
 Question: do the AI metrics pipeline and the agent memory store go?

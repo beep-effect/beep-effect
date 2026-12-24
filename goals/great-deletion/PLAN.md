@@ -63,8 +63,8 @@ holds the central list.
   `main` and commit per group.
 - Root `package.json`, `turbo.json`, `Quality/Tasks.ts` and
   `TurboConfigProof.ts` name the scratchpad. Change them in the same PR.
-- Five files in shared domain extend effect-drizzle base classes. Rewrite them
-  before P4.
+- Five files in shared domain extend effect-drizzle base classes. After P5, delete
+  what has no user left and rewrite the rest before P4.
 - `runtime-env` has six surviving users. Trim it instead of deleting it.
 - The review hub imports the docket-intake module for one date function.
 - The desktop extension cannot ship an update until its bundle is rebuilt at
