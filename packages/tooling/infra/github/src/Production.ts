@@ -163,7 +163,6 @@ export const productionConfig: StackConfig = StackConfig.make({
   }),
   environments: [
     mainOnly("beep-effect-web-prod", [stateRoleVariable]),
-    mainOnly("storybook-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-write", []),
     mainOnly("fleet-watch", [VariableSpec.make({ name: "FLEET_WATCH_APP_CLIENT_ID", value: "Iv23libfygPGvZKKcDb4" })]),
@@ -304,7 +303,7 @@ export const productionConfig: StackConfig = StackConfig.make({
       ],
       unmanaged("secret", "Produced by the turbo cache stack; not duplicated here.")
     ),
-    ...A.flatMap(["beep-effect-web-prod", "storybook-prod", "turbo-cache-prod"], (environment) =>
+    ...A.flatMap(["beep-effect-web-prod", "turbo-cache-prod"], (environment) =>
       A.map(
         [`${environment}/CLOUDFLARE_API_TOKEN`, `${environment}/CLOUDFLARE_ACCOUNT_ID`],
         unmanaged("secret", "Cloudflare deploy credentials for that stack; not duplicated here.")
@@ -349,8 +348,6 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
     "Repository",
     "Environment-beep-effect-web-prod",
     "EnvironmentVariable-beep-effect-web-prod-ALCHEMY_STATE_ROLE_ARN",
-    "Environment-storybook-prod",
-    "EnvironmentVariable-storybook-prod-ALCHEMY_STATE_ROLE_ARN",
     "Environment-turbo-cache-prod",
     "EnvironmentVariable-turbo-cache-prod-ALCHEMY_STATE_ROLE_ARN",
     "Environment-turbo-cache-write",

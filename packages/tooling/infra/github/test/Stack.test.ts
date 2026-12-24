@@ -180,7 +180,7 @@ scenario("updates converge labels, variables and environment branch policies", (
           : variable
       ),
       environments: A.map(productionConfig.environments, (environment) =>
-        environment.name === "storybook-prod"
+        environment.name === "beep-effect-web-prod"
           ? EnvironmentSpec.make({ ...environment, branches: ["main", "release"] })
           : environment
       ),
@@ -193,7 +193,7 @@ scenario("updates converge labels, variables and environment branch policies", (
     expect(O.getOrThrow(MutableHashMap.get(fake.variables, "KNOWLEDGE_MINT_APP_SLUG"))).toMatchObject({
       value: "renamed-slug",
     });
-    const policies = O.getOrThrow(MutableHashMap.get(fake.branchPolicies, "storybook-prod"));
+    const policies = O.getOrThrow(MutableHashMap.get(fake.branchPolicies, "beep-effect-web-prod"));
     expect(A.map(policies, (policy) => policy.name)).toEqual(["main", "release"]);
   })
 );

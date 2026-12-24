@@ -80,7 +80,9 @@ and write the state bucket and its bucket configuration, and use the state
 key `alias/alchemy-state` for data keys, nothing else. Its
 trust policy lists one subject per deploying environment, today
 `repo:beep-effect/beep-effect:environment:beep-effect-web-prod` and
-`repo:beep-effect/beep-effect:environment:storybook-prod`.
+`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. A subject for the
+deleted Storybook app's environment is still on the live role; removing it, and
+that GitHub environment, is an attended act.
 
 Workflow shape (see `.github/workflows/deploy-beep-effect-web.yml`):
 

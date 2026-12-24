@@ -318,7 +318,7 @@ export class VariableSpec extends S.Opaque<VariableSpec, { readonly brand: uniqu
  * ```ts
  * import { EnvironmentSpec } from "@beep/infra-github/Config"
  *
- * const env = EnvironmentSpec.make({ name: "storybook-prod", branches: ["main"], variables: [] })
+ * const env = EnvironmentSpec.make({ name: "beep-effect-web-prod", branches: ["main"], variables: [] })
  * console.log(env.branches) // ["main"]
  * ```
  *
