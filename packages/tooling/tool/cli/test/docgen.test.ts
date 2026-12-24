@@ -1132,6 +1132,136 @@ export const ProofFixture = 1;
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
   });
 
+  it.effect("starts repo-cli docgen in its own Turbo run beside every other package", () => {
+    const spawner = recordingSpawner();
+    return Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedCheckWorkspace;
+      yield* seedCheckPackage("schema", "@beep/schema", documentedCheckSource);
+      yield* seedCheckPackage("repo-cli", "@beep/repo-cli", documentedCheckSource);
+      const turboDocgen = `${process.cwd()}/node_modules/.bin/turbo run docgen`;
+      const cacheArgs = expectedTurboCacheArgs(["--concurrency=6"]);
+      const plan = yield* runDocgenLocal({
+        allowFull: false,
+        base: "origin/main",
+        full: true,
+        head: "HEAD",
+        json: false,
+        packageSelector: O.none(),
+        parallel: 6,
+        plan: false,
+      }).pipe(provideSpawner(spawner));
+
+      expect(plan.mode).toBe("full");
+      const lines = spawnedLines(spawner);
+      expect(lines).toHaveLength(3);
+      expect(lines).toContain(
+        A.join([turboDocgen, ...cacheArgs, "--filter=@beep/repo-cli", "--concurrency=1", "--ui=stream"], " ")
+      );
+      expect(lines).toContain(
+        A.join([turboDocgen, ...cacheArgs, "--concurrency=6", "--filter=!@beep/repo-cli", "--ui=stream"], " ")
+      );
+      expect(lines[2]).toBe("bun run docs:aggregate");
+      const logLines = yield* TestConsole.logLines;
+      expect(A.join(A.filter(logLines, isString), "\n")).toContain(
+        "- full turbo order: @beep/repo-cli starts first in its own Turbo run, beside every other package"
+      );
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
+  });
+
+  it.effect("keeps one Turbo run when the concurrency is one", () => {
+    const spawner = recordingSpawner();
+    return Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedCheckWorkspace;
+      yield* seedCheckPackage("schema", "@beep/schema", documentedCheckSource);
+      yield* seedCheckPackage("repo-cli", "@beep/repo-cli", documentedCheckSource);
+      const repoRoot = process.cwd();
+      yield* runDocgenLocal({
+        allowFull: false,
+        base: "origin/main",
+        full: true,
+        head: "HEAD",
+        json: false,
+        packageSelector: O.none(),
+        parallel: 1,
+        plan: false,
+      }).pipe(provideSpawner(spawner));
+
+      expect(spawnedLines(spawner)).toEqual([
+        A.join(
+          [
+            `${repoRoot}/node_modules/.bin/turbo run docgen`,
+            ...expectedTurboCacheArgs(["--concurrency=1"]),
+            "--concurrency=1",
+          ],
+          " "
+        ),
+        "bun run docs:aggregate",
+      ]);
+      const logLines = yield* TestConsole.logLines;
+      expect(A.join(A.filter(logLines, isString), "\n")).not.toContain("- full turbo order:");
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
+  });
+
+  it.effect("splits a scoped run that reaches repo-cli and keeps its selection", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      yield* seedCheckWorkspace;
+      yield* seedCheckPackage("schema", "@beep/schema", documentedCheckSource);
+      yield* seedCheckPackage("repo-cli", "@beep/repo-cli", documentedCheckSource);
+      yield* Effect.forEach(
+        ["schema", "repo-cli"],
+        Effect.fnUntraced(function* (directory) {
+          const modulesDir = path.join(
+            process.cwd(),
+            "packages",
+            "foundation",
+            "modeling",
+            directory,
+            "docs",
+            "modules"
+          );
+          yield* fs.makeDirectory(modulesDir, { recursive: true });
+          yield* fs.writeFileString(path.join(modulesDir, "index.ts.md"), "---\nparent: Modules\n---\n");
+        }),
+        { concurrency: 1, discard: true }
+      );
+      const turbo = `${process.cwd()}/node_modules/.bin/turbo`;
+      const dryRun = yield* encodeJson({
+        tasks: [
+          { package: "@beep/schema", task: "docgen", taskId: "@beep/schema#docgen" },
+          { package: "@beep/repo-cli", task: "docgen", taskId: "@beep/repo-cli#docgen" },
+        ],
+      });
+      const spawner = ScriptedSpawner.make(() => ({ stdout: dryRun }));
+      const plan = yield* runDocgenLocal({
+        allowFull: false,
+        base: "origin/main",
+        full: false,
+        head: "HEAD",
+        json: false,
+        packageSelector: O.some("@beep/schema"),
+        parallel: 6,
+        plan: false,
+      }).pipe(provideSpawner(spawner));
+
+      const scopedArgs = A.drop(plan.turboArgs, 1);
+      const unselectedArgs = A.filter(
+        scopedArgs,
+        (arg) => arg !== "--filter=...@beep/schema" && arg !== "--concurrency=6"
+      );
+      expect(scopedArgs).toContain("--filter=...@beep/schema");
+      const lines = spawnedLines(spawner);
+      expect(lines).toHaveLength(3);
+      expect(lines[0]).toBe(A.join([turbo, ...scopedArgs, "--dry-run=json"], " "));
+      expect(lines).toContain(A.join([turbo, ...unselectedArgs, "--filter=@beep/repo-cli", "--concurrency=1"], " "));
+      expect(lines).toContain(A.join([turbo, ...scopedArgs, "--filter=!@beep/repo-cli"], " "));
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
   it.effect("fails full docgen on invalid JSDoc metadata before spawning Turbo", () => {
     const spawner = recordingSpawner();
     return Effect.gen(function* () {

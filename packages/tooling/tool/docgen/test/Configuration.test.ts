@@ -157,7 +157,7 @@ describe("Configuration", () => {
                 enforceDescriptions: false,
                 enforceExamples: false,
                 enforceVersion: true,
-                tscExecutable: "tsc",
+                tscExecutable: "tsrs",
                 include: [],
                 exclude: [],
                 parseCompilerOptions: Configuration.defaultCompilerOptions,
@@ -208,7 +208,7 @@ describe("Configuration", () => {
                 enforceDescriptions: false,
                 enforceExamples: false,
                 enforceVersion: true,
-                tscExecutable: "tsc",
+                tscExecutable: "tsrs",
                 include: [],
                 exclude: [],
                 parseCompilerOptions: {

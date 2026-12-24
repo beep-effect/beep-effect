@@ -82,6 +82,8 @@ const DEFAULT_LOCAL_PARALLEL = 1 as const;
 const DOCGEN_FULL_COMMAND = "bun run docgen" as const;
 const DOCGEN_FULL_AGGREGATE_ARGS = ["run", "docs:aggregate"] as const;
 const DOCGEN_FULL_METADATA_CHECK_SCOPE = "every package with a canonical docgen.json outDir" as const;
+const DOCGEN_LARGEST_PACKAGE = "@beep/repo-cli" as const;
+const DOCGEN_STREAM_UI_ARG = "--ui=stream" as const;
 const DOCGEN_LOCAL_PACKAGE_INPUT_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".md", ".mdx"] as const;
 const DOCGEN_LOCAL_PACKAGE_INPUT_PREFIXES = ["src/", "docs/"] as const;
 const DOCGEN_LOCAL_PACKAGE_INPUT_FILES = [
@@ -456,7 +458,7 @@ const turboArgsForSelectedPackages = (
     ...A.map(selectedPackages, turboFilterForPackage),
     `--concurrency=${localParallel(parallel)}`,
     ...(ci ? ["--summarize"] : []),
-    "--ui=stream",
+    DOCGEN_STREAM_UI_ARG,
     "--no-daemon",
   ];
   return ["turbo", "run", "docgen", ...localTurboCacheArgs(args, ci), ...args];
@@ -466,6 +468,39 @@ const fullTurboArgs = (parallel: number): ReadonlyArray<string> => {
   const args = [`--concurrency=${localParallel(parallel)}`];
   return ["run", "docgen", ...localTurboCacheArgs(args, isCiSync()), ...args];
 };
+
+type DocgenTurboRun = {
+  readonly args: ReadonlyArray<string>;
+  readonly label: string;
+};
+
+const isTurboSelectionOrWidthArg = (arg: string): boolean => hasPrefix(["--filter=", "--concurrency="], arg);
+
+// decision: docgen-starts-the-largest-package-first
+const turboRunsForPackages = (
+  run: DocgenTurboRun,
+  packages: ReadonlyArray<DocgenWorkspacePackage>,
+  parallel: number
+): ReadonlyArray<DocgenTurboRun> =>
+  localParallel(parallel) > 1 &&
+  A.length(packages) > 1 &&
+  A.some(packages, (pkg) => pkg.name === DOCGEN_LARGEST_PACKAGE)
+    ? [
+        {
+          label: `${run.label} (${DOCGEN_LARGEST_PACKAGE})`,
+          args: A.dedupe([
+            ...A.filter(run.args, P.not(isTurboSelectionOrWidthArg)),
+            `--filter=${DOCGEN_LARGEST_PACKAGE}`,
+            "--concurrency=1",
+            DOCGEN_STREAM_UI_ARG,
+          ]),
+        },
+        {
+          label: `${run.label} (every other package)`,
+          args: A.dedupe([...run.args, `--filter=!${DOCGEN_LARGEST_PACKAGE}`, DOCGEN_STREAM_UI_ARG]),
+        },
+      ]
+    : [run];
 
 const discoverConfiguredPackages = Effect.fn("DocgenLocal.discoverConfiguredPackages")(function* () {
   yield* assertNoOrphanDocgenConfigPaths();
@@ -883,6 +918,11 @@ const renderPlan = Effect.fn("DocgenLocal.renderPlan")(function* (plan: DocgenLo
   yield* Console.log(`- full proof: ${plan.fallbackCommand}`);
   if (plan.mode === "full") {
     yield* Console.log(`- full turbo command: node_modules/.bin/turbo ${A.join(fullTurboArgs(plan.parallel), " ")}`);
+    if (plan.parallel > 1) {
+      yield* Console.log(
+        `- full turbo order: ${DOCGEN_LARGEST_PACKAGE} starts first in its own Turbo run, beside every other package`
+      );
+    }
     yield* Console.log(`- full aggregate command: bun ${A.join(DOCGEN_FULL_AGGREGATE_ARGS, " ")}`);
     yield* Console.log(`- full JSDoc metadata check: ${DOCGEN_FULL_METADATA_CHECK_SCOPE}`);
   }
@@ -1064,10 +1104,8 @@ const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (repoRoot
   const packages = yield* discoverFullMetadataCheckPackages(parallel);
   yield* Console.log(`docgen:local: checking JSDoc metadata for ${A.length(packages)} package(s)`);
   yield* checkPackageDocumentation(packages, parallel);
-  yield* runStepWithStallWatchdog(
-    "full turbo docgen",
-    turboBinaryPath(repoRoot),
-    fullTurboArgs(parallel),
+  yield* runTurboDocgen(
+    turboRunsForPackages({ label: "full turbo docgen", args: fullTurboArgs(parallel) }, packages, parallel),
     repoRoot,
     fullDocgenStepBudget
   );
@@ -1138,6 +1176,19 @@ const runStepWithStallWatchdog = Effect.fn("DocgenLocal.runStepWithStallWatchdog
   }
 
   yield* Console.log(`docgen:local: ${label} retry succeeded after the first attempt stalled.`);
+});
+
+// decision: docgen-starts-the-largest-package-first
+const runTurboDocgen = Effect.fn("DocgenLocal.runTurboDocgen")(function* (
+  runs: ReadonlyArray<DocgenTurboRun>,
+  repoRoot: string,
+  budget: DocgenStepBudget
+) {
+  yield* Effect.forEach(
+    runs,
+    (run) => runStepWithStallWatchdog(run.label, turboBinaryPath(repoRoot), run.args, repoRoot, budget),
+    { concurrency: "unbounded", discard: true }
+  );
 });
 
 /**
@@ -1237,10 +1288,8 @@ const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (plan
     const selectedPackages = selectDirectDocgenPackagesForTesting(packages, plan.selectedPackages);
     const metadataCheckPackages = yield* filterDocgenMetadataCheckPackagesForTesting(selectedPackages, plan.parallel);
     yield* checkPackageDocumentation(metadataCheckPackages, plan.parallel);
-    yield* runStepWithStallWatchdog(
-      "turbo docgen",
-      turboBinaryPath(repoRoot),
-      directTurboArgs(plan.turboArgs),
+    yield* runTurboDocgen(
+      turboRunsForPackages({ label: "turbo docgen", args: directTurboArgs(plan.turboArgs) }, packages, plan.parallel),
       repoRoot,
       scopedDocgenStepBudget
     );
