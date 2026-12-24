@@ -21,7 +21,7 @@ import {
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -707,7 +707,8 @@ describe("@beep/m365 mail outbound verbs", () => {
     const decode = S.decodeUnknownOption(M365MailDraftPatch);
 
     assertNone(decode({}));
-    expect(O.isSome(decode({ toRecipients: [] }))).toBe(true);
+    const clearedRecipients = decode({ toRecipients: [] });
+    assertTrue(O.isSome(clearedRecipients));
     assertNone(decode({ toRecipients: ["not-an-address"] }));
   });
 
@@ -742,13 +743,13 @@ describe("@beep/m365 mail outbound verbs", () => {
         expect(A.map(captures, (request) => request.headers.authorization)).toStrictEqual(
           A.replicate(`Bearer ${TOKEN}`, 3)
         );
-        expect(A.map(captures, (request) => request.json)).toStrictEqual([
-          O.some({ comment: "Synthetic comment for a fixture." }),
-          O.some({}),
-          O.some({
+        expect(A.getSomes(A.map(captures, (request) => request.json))).toStrictEqual([
+          { comment: "Synthetic comment for a fixture." },
+          {},
+          {
             comment: "Synthetic comment for a fixture.",
             toRecipients: [{ emailAddress: { address: "first@example.test" } }],
-          }),
+          },
         ]);
         expect(reply.id).toBe("message-id");
         assertSome(reply.isDraft, true);
@@ -807,14 +808,14 @@ describe("@beep/m365 mail outbound verbs", () => {
 
         expect(routes(captures)).toStrictEqual(A.replicate(`PATCH ${MESSAGE_URL}`, 3));
         expect(A.map(captures, (capture) => capture.headers["if-match"])).toStrictEqual(A.replicate('W/"ck-1"', 3));
-        expect(A.map(A.take(captures, 2), (capture) => capture.json)).toStrictEqual([
-          O.some({ subject: "Fixture subject, corrected" }),
-          O.some({
+        expect(A.getSomes(A.map(A.take(captures, 2), (capture) => capture.json))).toStrictEqual([
+          { subject: "Fixture subject, corrected" },
+          {
             bccRecipients: [],
             body: { content: "Synthetic body, corrected.", contentType: "html" },
             ccRecipients: [{ emailAddress: { address: "copy@example.test" } }],
             toRecipients: [{ emailAddress: { address: "first@example.test" } }],
-          }),
+          },
         ]);
         assertSome(updated.changeKey, "ck-2");
         assertSome(
