@@ -953,7 +953,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "ignores sources outside root JSDoc scan scope while retaining lab manifest discovery",
+      "ignores sources outside root JSDoc scan scope while retaining app manifest discovery",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
         const id = "//#lint:jsdoc:root";
@@ -961,7 +961,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const excludedSources = [
           "scripts/check.ts",
           "tools/check.ts",
-          "apps/labs/probe/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.tsx",
           "apps/probe/check.js",
@@ -974,7 +973,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         for (const file of excludedSources) {
           expect(R.has(rowFor(changed, id).inputs, file), file).toBe(false);
         }
-        const manifest = "apps/labs/probe/package.json";
+        const manifest = "apps/probe/package.json";
         yield* writeFile(root, manifest, "{}\n");
         const discovered = yield* dryRun(root, binary, [id], false);
         expect(R.has(rowFor(discovered, id).inputs, manifest)).toBe(true);
@@ -991,7 +990,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts"),
           Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/build/check.ts"),
           Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/.beep/check.ts"),
-          Tuple.make("//#lint:jsdoc:root", "apps/standalone/src-tauri/gen/check.ts"),
+          Tuple.make("//#lint:jsdoc:root", "apps/standalone/src/gen/check.ts"),
           Tuple.make(
             "//#lint:effect-imports-markdown",
             "packages/foundation/primitive/fixture/src/generated/bindings.ts"

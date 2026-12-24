@@ -1,5 +1,5 @@
 /**
- * Coverage artifacts produced by the hosted unit and Labs test executions.
+ * Coverage artifacts produced by the hosted unit test executions.
  *
  * @internal
  * @packageDocumentation
@@ -7,7 +7,6 @@
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { isLabsWorkspaceDir } from "@beep/repo-cli-kit/cli/Labs/index";
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { toSortedRecord } from "@beep/repo-utils";
@@ -438,7 +437,7 @@ export const ciCoveragePlan = Effect.fn("CiCoverage.plan")(function* (repoRoot: 
  * **Details**
  *
  * A bin's curated `startFirst` packages lead its two-at-a-time steps (`ciLaneStartOrder`), and
- * a partition the table does not name, such as labs, keeps its order.
+ * a partition the table does not name keeps its order.
  *
  * **Example** (Inspect the unit producer)
  *
@@ -482,10 +481,7 @@ const unsealedSelectedOwners = Effect.fn("CiCoverage.unsealedSelectedOwners")(fu
   const owners = yield* workspaceCoverageScopeOwners(repoRoot).pipe(
     CiCommandError.mapError("Failed to read the workspace owners of a coverage partition.")
   );
-  return A.filter(
-    owners,
-    (owner) => owner.hasCoverage && A.contains(remaining, owner.packageName) && !isLabsWorkspaceDir(owner.packagePath)
-  );
+  return A.filter(owners, (owner) => owner.hasCoverage && A.contains(remaining, owner.packageName));
 });
 
 const runAndWrite = Effect.fn("CiCoverage.runAndWrite")(function* (
@@ -696,56 +692,6 @@ const runCompoundSegment = Effect.fnUntraced(function* ([step, entry]: readonly 
 });
 
 /**
- * Labs retain their own test execution and artifact rather than disappearing from the unit split.
- *
- * **Example** (Inspect the Labs producer)
- *
- * ```ts
- * import { runCiLabsCoverage } from "@beep/repo-cli/commands/Ci/CiCoverage"
- * console.log(typeof runCiLabsCoverage) // function
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const runCiLabsCoverage = Effect.fn("CiCoverage.runLabs")(function* (
-  repoRoot: string,
-  options: CiLaneRunOptions,
-  checks: ReadonlyArray<QualityTaskStep>
-) {
-  const plan = yield* ciCoveragePlan(repoRoot, options);
-  const owners = A.filter(plan.owners, (owner) => isLabsWorkspaceDir(owner.packagePath));
-  if (!options.coverageOnly) yield* runQualityTaskStreamingStepGroup("ci:labs:checks", checks);
-  const packages = yield* discoverCoveragePackages(repoRoot, owners);
-  const step = A.isReadonlyArrayEmpty(packages)
-    ? undefined
-    : QualityTaskStep.make({
-        label: "ci:labs:test",
-        command: "bunx",
-        cwd: repoRoot,
-        args: [
-          "turbo",
-          "run",
-          ...A.map(packages, (entry) => `${entry.packageName}#test`),
-          "--only",
-          "--force",
-          "--concurrency=2",
-          ...A.map(packages, (entry) => `--filter=${entry.packageName}`),
-          ...ciCoverageTestArgs,
-        ],
-      });
-  yield* runAndWrite(
-    repoRoot,
-    options,
-    plan,
-    "labs",
-    packages,
-    step,
-    A.map(packages, (entry) => entry.packageName)
-  );
-});
-
-/**
  * Artifact comparison only: no test producer or fallback can be reached through this route.
  *
  * **Details**
@@ -771,21 +717,15 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
   const workspaces = yield* workspaceManifests(repoRoot).pipe(
     CiCommandError.mapError("Failed to read coverage partition inventory.")
   );
-  const path = yield* Path.Path;
-  const testOwners = A.filter(
-    workspaces.pipe(HashMap.entries, A.fromIterable),
-    ([, entry]) =>
-      !isLabsWorkspaceDir(normalize(path.relative(repoRoot, entry.dir))) && HashMap.has(entry.manifest.scripts, "test")
+  const testOwners = A.filter(workspaces.pipe(HashMap.entries, A.fromIterable), ([, entry]) =>
+    HashMap.has(entry.manifest.scripts, "test")
   );
   const partitions = withCiLaneDefaultPlacements(
     A.filter(CI_LANE_PARTITIONS, (entry) => entry.lane === "test-unit"),
     A.map(testOwners, ([name]) => name)
   );
   const executableNames = A.map(testOwners, ([name]) => name);
-  const missing = A.filter(
-    plan.owners,
-    (owner) => !isLabsWorkspaceDir(owner.packagePath) && !A.contains(executableNames, owner.packageName)
-  );
+  const missing = A.filter(plan.owners, (owner) => !A.contains(executableNames, owner.packageName));
   if (A.isReadonlyArrayNonEmpty(missing)) {
     return yield* CiCommandError.make({
       message: `Coverage owners have no unit test task: ${A.join(
@@ -813,7 +753,6 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
       ),
     })
   );
-  const labs = A.filter(discovered, (entry) => isLabsWorkspaceDir(entry.packagePath));
   yield* compareCoverageProducerArtifacts(
     repoRoot,
     CoverageProducerCompareOptions.make({
@@ -821,10 +760,7 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
       identity: plan.identity,
       scoped: plan.scoped,
       ...(options.affected && Str.isNonEmpty(options.base) ? { base: options.base } : {}),
-      expectedPartitions: A.append(
-        expectedPartitions,
-        CoverageProducerPartition.make({ partitionId: "labs", packages: labs })
-      ),
+      expectedPartitions,
     })
   ).pipe(
     Effect.mapError(coverageCommandError("Coverage producer artifacts are incomplete or failed regression comparison"))

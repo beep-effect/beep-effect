@@ -433,7 +433,6 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
   const check = yield* workflowJobs(documents.workflow);
 
   return [
-    [check, "labs", true],
     [check, "lint-shard", true],
     [check, "test-unit-shard", true],
     [check, "property-laws-shard", true],
@@ -514,7 +513,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const fs = yield* FileSystem.FileSystem;
       const root = yield* findRepoRoot();
       for (const [file, jobs] of [
-        ["check.yml", ["labs", "test-unit-shard", "coverage-regression"]],
+        ["check.yml", ["test-unit-shard", "coverage-regression"]],
         ["shard-overflow.yml", ["test-unit-shard"]],
       ] as const) {
         const source = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
@@ -622,7 +621,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(hosted.env).toEqual({ GH_TOKEN: "${{ github.token }}" });
       expect(hosted.if).toBeUndefined();
       expect(hosted.run).toContain("bun run beep ci ruleset --check");
-      expect(hosted.run).toContain("bun run beep ci settings --check");
       expect(hosted.run).toContain("bun run beep ci held-group");
       assert.isAbove(
         stepIndexByName(securitySteps, "Check hosted settings policy"),
@@ -1049,10 +1047,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const fullProfile = {
         goals_only: "false",
         docs_only: "false",
-        desktop_rust_relevant: "true",
         codegen_relevant: "true",
         ecosystem_relevant: "true",
-        desktop_ipc_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
       };
@@ -1076,7 +1072,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.include(git(["diff", "--name-only", `${base}...HEAD`]), "packages/example/main.ts");
       const docsProfile = yield* profile(base, docsHead);
       assert.strictEqual(docsProfile.docs_only, "true");
-      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
       assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead);
       const pushProfile = yield* profile(base, docsHead, "push");
       assert.deepStrictEqual(pushProfile, fullProfile);
@@ -1205,7 +1200,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             const baselineProfile = yield* profile("pull_request");
             assert.strictEqual(baselineProfile.goals_only, "false");
             assert.strictEqual(baselineProfile.docs_only, "false");
-            assert.strictEqual(baselineProfile.desktop_rust_relevant, "false");
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# goals-only\n");
             git(["add", "."]);
             git(["commit", "-m", "goals-only"]);
@@ -1320,194 +1314,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // Quality-lane audit D15: the src-tauri crate is compiled (cargo check +
-  // clippy -D warnings) inside desktop-ipc only when the crate, the workflow,
-  // or the gate itself changed on a pull request; pushes always compile.
-  it.effect(
-    "gates the desktop-ipc cargo steps on src-tauri changes",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
-      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const workflow = parseWorkflowYaml(workflowText);
-      const git = gitIn(tempRoot);
-      const profile = (eventName: string) => changeProfile(tempRoot, eventName);
-      const writeAndCommit = Effect.fnUntraced(function* (relativePath: string, content: string, message: string) {
-        yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
-        yield* fs.writeFileString(path.join(tempRoot, relativePath), content);
-        git(["add", "."]);
-        git(["commit", "-m", message]);
-      });
-
-      git(["init"]);
-      git(["config", "user.email", "ci-profile@example.test"]);
-      git(["config", "user.name", "CI Profile Test"]);
-      git(["config", "commit.gpgsign", "false"]);
-      // The gate reads its path expression from the checkout's pattern data; keep the
-      // copy out of the fixture commits so every diff stays the one under test.
-      const patternPath = "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json";
-      yield* fs.makeDirectory(path.dirname(path.join(tempRoot, patternPath)), { recursive: true });
-      yield* fs.copyFile(path.join(repoRoot, patternPath), path.join(tempRoot, patternPath));
-      yield* fs.writeFileString(path.join(tempRoot, ".git/info/exclude"), `${patternPath}\n`, { flag: "a" });
-      yield* writeAndCommit("README.md", "# baseline\n", "baseline");
-      const cratePath = "apps/professional-desktop/src-tauri/src/lib.rs";
-      yield* writeAndCommit(cratePath, "pub fn baseline() {}\n", "baseline crate");
-      git(["update-ref", "refs/remotes/origin/main", git(["rev-parse", "HEAD"])]);
-      const baseline = git(["rev-parse", "HEAD"]);
-
-      yield* writeAndCommit("docs/notes.md", "# docs only\n", "docs only");
-      const docsHead = git(["rev-parse", "HEAD"]);
-      const docsProfile = yield* profile("pull_request");
-      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
-      const docsPushProfile = yield* profile("push");
-      assert.strictEqual(docsPushProfile.desktop_rust_relevant, "true");
-
-      git(["reset", "--hard", baseline]);
-      yield* writeAndCommit("apps/professional-desktop/src-tauri/src/lib.rs", "pub fn main() {}\n", "crate change");
-      const crateProfile = yield* profile("pull_request");
-      assert.strictEqual(crateProfile.desktop_rust_relevant, "true");
-
-      git(["reset", "--hard", baseline]);
-      yield* writeAndCommit(".github/workflows/check.yml", "name: Check\n", "workflow change");
-      const workflowProfile = yield* profile("pull_request");
-      assert.strictEqual(workflowProfile.desktop_rust_relevant, "true");
-
-      git(["reset", "--hard", baseline]);
-      yield* writeAndCommit("apps/professional-desktop/src/index.ts", "export {}\n", "desktop frontend change");
-      const frontendProfile = yield* profile("pull_request");
-      assert.strictEqual(frontendProfile.desktop_rust_relevant, "false");
-
-      const workflowJobs8 = yield* workflowJobs(workflow);
-      const steps = jobSteps(workflowJobs8, "professional-desktop-ipc-stdio");
-      const gateScript = Str.replaceAll(
-        "beep ci change-profile",
-        'bun "$BEEP_CI_PROFILE_ENTRY" ci change-profile'
-      )(stepRun(steps, "Determine lane execution"));
-      const gate = Effect.fnUntraced(function* (head: string, event = "pull_request") {
-        const outputPath = path.join(tempRoot, ".git/desktop-gate-output");
-        yield* fs.writeFileString(outputPath, "");
-        const result = Bun.spawnSync(["bash", "-c", gateScript], {
-          cwd: tempRoot,
-          env: {
-            ...process.env,
-            GITHUB_EVENT_NAME: event,
-            GITHUB_BASE_REF: "main",
-            GITHUB_OUTPUT: outputPath,
-            BEEP_CI_PR_BASE_SHA: baseline,
-            BEEP_CI_PR_HEAD_SHA: head,
-            BEEP_CI_PROFILE_ENTRY: cliEntry,
-          },
-          stderr: "pipe",
-          stdout: "pipe",
-        });
-        assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        const output = yield* fs.readFileString(outputPath);
-        return parseProfileOutput(output);
-      });
-      git(["reset", "--hard", baseline]);
-      yield* fs.makeDirectory(path.join(tempRoot, "docs"), { recursive: true });
-      git(["mv", cratePath, "docs/moved.md"]);
-      git(["commit", "-m", "move crate source into docs"]);
-      const renameHead = git(["rev-parse", "HEAD"]);
-      git(["checkout", "--detach", baseline]);
-      yield* writeAndCommit("packages/foundation/example/src/index.ts", "export {};\n", "main advances");
-      const advancedMain = git(["rev-parse", "HEAD"]);
-      git(["update-ref", "refs/remotes/origin/main", advancedMain]);
-      git(["merge", "--no-ff", docsHead, "-m", "synthetic docs merge"]);
-      const docsGate = yield* gate(docsHead);
-      assert.strictEqual(docsGate.should_run, "false");
-      assert.strictEqual(docsGate.rust_should_run, "false");
-      git(["checkout", "--detach", advancedMain]);
-      git(["merge", "--no-ff", renameHead, "-m", "synthetic renamed crate merge"]);
-      const renameGate = yield* gate(renameHead);
-      assert.strictEqual(renameGate.should_run, "true");
-      assert.strictEqual(renameGate.rust_should_run, "true");
-      const pushGate = yield* gate(renameHead, "push");
-      assert.strictEqual(pushGate.should_run, "true");
-      assert.strictEqual(pushGate.rust_should_run, "true");
-      const laneGate = "steps.lane-gate.outputs.should_run == 'true'";
-      const rustGate = `${laneGate} && steps.lane-gate.outputs.rust_should_run == 'true'`;
-      for (const name of ["Install Tauri Linux system dependencies", "Check Rust crate", "Lint Rust crate"]) {
-        assert.strictEqual(stepByName(steps, name).if, rustGate, name);
-      }
-      // build-sidecar.ts and sidecar-ipc-stdio.test.ts read the host target
-      // triple from `rustc -vV`, so the toolchain is provisioned whenever the
-      // lane runs, ahead of the IPC proof; only the Tauri packages and the
-      // cargo steps wait on the crate gate.
-      assert.strictEqual(stepByName(steps, "Setup Rust toolchain").if, laneGate);
-      assert.isBelow(
-        stepIndexByName(steps, "Setup Rust toolchain"),
-        stepIndexByName(steps, "Run desktop IPC stdio proof")
-      );
-      assert.strictEqual(stepByName(steps, "Setup Rust toolchain").with?.components, "clippy");
-      assert.strictEqual(
-        stepByName(steps, "Setup Rust toolchain").with?.["cache-workspaces"],
-        "apps/professional-desktop/src-tauri"
-      );
-      // The ~500 MB cargo cache restores and saves only when cargo runs (audit M13).
-      assert.strictEqual(
-        stepByName(steps, "Setup Rust toolchain").with?.cache,
-        "${{ steps.lane-gate.outputs.rust_should_run }}"
-      );
-      assert.include(workflowText, 'eval "$(beep ci change-profile');
-      assert.include(workflowText, 'rust_should_run="$desktop_rust_relevant"');
-      assert.include(workflowText, "run: cargo check --locked");
-      assert.include(workflowText, "run: cargo clippy --locked -- -D warnings");
-      assert.include(workflowText, "working-directory: apps/professional-desktop/src-tauri");
-      assertUsesAptInstall(stepByName(steps, "Install Tauri Linux system dependencies"), [
-        "libwebkit2gtk-4.1-dev",
-        "libgtk-3-dev",
-        "librsvg2-dev",
-        "libayatana-appindicator3-dev",
-        "libssl-dev",
-        "build-essential",
-        "pkg-config",
-      ]);
-      assert.strictEqual(stepByName(steps, "Install Tauri Linux system dependencies").with?.["deb-cache"], "true");
-      // The fetched binary is on PATH before the lane gate and the apt pruning.
-      assert.strictEqual(stepByName(steps, "Fetch beep CI binary").uses, FETCH_BEEP_CI_ACTION);
-      assert.isBelow(
-        stepIndexByName(steps, "Fetch beep CI binary"),
-        stepIndexByName(steps, "Determine lane execution")
-      );
-      // tauri-build needs the sidecar binary, so the cargo steps follow the
-      // IPC proof that builds it.
-      assert.isBelow(stepIndexByName(steps, "Run desktop IPC stdio proof"), stepIndexByName(steps, "Check Rust crate"));
-      assert.isBelow(stepIndexByName(steps, "Check Rust crate"), stepIndexByName(steps, "Lint Rust crate"));
-    })
-  );
-
-  // TTC ruling 58: the labs lane gained a Turbo input digest without losing its
-  // pull-request path gate; pushes still run the full labs set, and the hosted
-  // argv carries the --summarize that the digest folds.
-  it.effect(
-    "keeps the labs lane path gate and its summarized hosted argv",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const readFileString9 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const workflow = parseWorkflowYaml(readFileString9);
-      const workflowJobs10 = yield* workflowJobs(workflow);
-      const steps = jobSteps(workflowJobs10, "labs");
-      const gate = stepRun(steps, "Determine lane execution");
-
-      assert.strictEqual(yamlAt(workflow, ["jobs", "labs", "name"]), "Labs");
-      assert.include(gate, 'if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then');
-      assert.include(
-        gate,
-        "grep -Eq '(^apps/labs/|^\\.github/workflows/check\\.yml$|^(bun\\.lock|package\\.json|turbo\\.json)$)'"
-      );
-      assert.include(gate, "labs_checks=false");
-      assert.include(stepRun(steps, "Run Labs lane"), "run_lane ci lane labs --coverage-output .beep/ci-coverage/labs");
-      // Coverage Regression needs the dedicated Labs job, while Verify owns Repo Sanity.
-      assert.strictEqual(yamlAt(workflow, ["jobs", "verify", "env", "BEEP_CI_LANE_ID"]), "repo-sanity");
-    })
-  );
-
   it.effect(
     "detects forbidden lanes in unexpected jobs, declared ids, and legacy matrix entries",
     Effect.fnUntraced(function* () {
@@ -1518,8 +1324,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           yaml: "jobs:\n  unexpected:\n    env:\n      BEEP_CI_LANE_ID: effect-diagnostics\n      BEEP_CI_LANE_USES_TURBO: false\n    steps: []\n",
         },
         {
-          id: "labs",
-          yaml: "jobs:\n  unexpected:\n    strategy:\n      matrix:\n        include:\n          - id: labs\n    steps: []\n",
+          id: "coverage",
+          yaml: "jobs:\n  unexpected:\n    strategy:\n      matrix:\n        include:\n          - id: coverage\n    steps: []\n",
         },
         { id: "coverage", yaml: "jobs:\n  coverage:\n    env:\n      BEEP_CI_LANE_ID: check\n    steps: []\n" },
       ]) {
@@ -1537,7 +1343,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const jobs = yield* workflowJobs(policy.workflow);
       for (const jobId of [
         "verify",
-        "labs",
         "lint-shard",
         "test-unit-shard",
         "property-laws-shard",
@@ -1552,7 +1357,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.strictEqual(stepByName(steps, "Skip lane").if, gates.skip, jobId);
       }
       for (const jobId of [
-        "labs",
         "lint-shard",
         "test-unit-shard",
         "property-laws-shard",
@@ -1624,44 +1428,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.include(guard, "needs.change-profile.outputs.docs_only == 'true' && ", jobId);
         assert.include(guard, `needs.${jobId}-shard.result == 'skipped'`, jobId);
       }
-    })
-  );
-
-  // Release lanes run only on `professional-desktop-v*` tags, so this parse is
-  // the standing proof that the ubuntu-22.04 matrix leg prunes the third-party
-  // apt sources before its first apt-get update, once checkout has put the
-  // script in place.
-  it.effect(
-    "prunes third-party apt sources before the release desktop Linux apt update",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const readFileString12 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/release-desktop.yml"));
-      const workflow = parseWorkflowYaml(readFileString12);
-      const workflowJobs13 = yield* workflowJobs(workflow);
-      const steps = jobSteps(workflowJobs13, "release-desktop");
-      const install = "Install Tauri Linux system dependencies";
-      assert.strictEqual(stepByName(steps, install).if, "runner.os == 'Linux'");
-      assertUsesAptInstall(stepByName(steps, install), [
-        "libwebkit2gtk-4.1-dev",
-        "libgtk-3-dev",
-        "librsvg2-dev",
-        "patchelf",
-        "libayatana-appindicator3-dev",
-        "build-essential",
-        "curl",
-        "wget",
-        "file",
-        "libssl-dev",
-      ]);
-      assert.strictEqual(stepByName(steps, install).with?.["deb-cache"], "true");
-      assert.strictEqual(stepByName(steps, install).with?.["no-install-recommends"], "false");
-      const checkoutIndex = O.getOrThrowWith(
-        A.findFirstIndex(steps, (step) => Str.startsWith("actions/checkout@")(step.uses ?? "")),
-        () => new Error("Job release-desktop declares no checkout step.")
-      );
-      assert.isBelow(checkoutIndex, stepIndexByName(steps, install));
     })
   );
 
@@ -1987,7 +1753,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // diagnostics matrix lane is retired.
       const heavyLaneParameters17 = yield* heavyLaneParameters(heavyWorkflow);
       assertNone(A.findFirst(heavyLaneParameters17, (lane) => A.contains(lane.ids, "effect-diagnostics")));
-      assertNone(A.findFirst(heavyLaneParameters17, (lane) => A.contains(lane.ids, "labs")));
       assert.notInclude(heavyWorkflowText, "run_lane ci lane effect-diagnostics");
       assert.notInclude(heavyWorkflowText, "commands/Quality/EffectDiagnostics.ts");
       // Test Integration runs as hosted check.yml partitions since 2026-11-09, never on this pool.
@@ -2381,7 +2146,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const lawOnlyLight = "${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}";
       assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["free-disk"], lawOnlyLight);
       assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["app-secrets"], lawOnlyLight);
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "labs")["free-disk"], "true");
       assert.strictEqual(setupMonorepoInputs(checkJobs, "lint-shard")["free-disk-min-gib"], "64");
       assert.strictEqual(setupMonorepoInputs(checkJobs, "test-unit-shard")["free-disk-min-gib"], "64");
       assert.strictEqual(setupMonorepoInputs(checkJobs, "fallow-advisory")["free-disk"], "true");
@@ -2613,7 +2377,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         )
       );
       assert.deepStrictEqual(consumerSteps, [
-        { jobId: "labs", operation: "restore", onPullRequest: true },
         { jobId: "test-integration-shard", operation: "restore", onPullRequest: true },
       ]);
       assert.include(
@@ -2707,12 +2470,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "hub-pipe-security.yml:Windows pipe owner authentication",
         "knowledge-baseline-mint.yml:Mint Knowledge Baseline",
         "property-laws-nightly.yml:Property Laws Sweep",
-        "release-desktop.yml:Validate desktop release inputs",
-        "release-desktop.yml:macOS arm64",
-        "release-desktop.yml:macOS x64",
-        "release-desktop.yml:Linux x64",
-        "release-desktop.yml:Windows x64",
-        "release-desktop.yml:Desktop release draft ready",
         "rerun-runner-loss.yml:Rerun Runner Loss",
         "skills-update-train.yml:Skills Replay",
         "skills-update-train.yml:Skills Relock",
@@ -4093,11 +3850,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const jobs = yield* workflowJobs(policy.workflow);
       const comparison = jobSteps(jobs, "coverage-regression");
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile", "admission"]);
-      // Audit M4: the comparison waits for Test Unit and the Labs producer, not
-      // the whole verify matrix, and never starts inside a cancelled run. It reads
-      // Test Plan and both Test Unit halves too: an aggregate skipped on success
-      // passes only beside a successful plan whose hosted and overflow halves each
-      // succeeded or, holding nothing, were never allocated.
+      // Audit M4: the comparison waits for Test Unit, not the whole verify matrix,
+      // and never starts inside a cancelled run. It reads Test Plan and both Test
+      // Unit halves too: an aggregate skipped on success passes only beside a
+      // successful plan whose hosted and overflow halves each succeeded or, holding
+      // nothing, were never allocated.
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "needs"])).toEqual([
         "change-profile",
         "admission",
@@ -4105,7 +3862,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "test-unit",
         "test-unit-shard",
         "test-unit-overflow",
-        "labs",
       ]);
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}"
@@ -4140,20 +3896,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           )
         )
       ).toBe(true);
-      expect(jobs["coverage-regression"]?.permissions).toEqual({ contents: "read", actions: "read" });
-      for (const { job, name } of [
-        { job: "test-unit-shard", name: "Upload Unit coverage evidence" },
-        { job: "labs", name: "Upload Labs coverage evidence" },
-      ]) {
-        const upload = stepByName(jobSteps(jobs, job), name);
-        expect(upload.if).toContain("always()");
-        expect(upload.with?.["include-hidden-files"]).toBe(true);
-        expect(upload.with?.["if-no-files-found"]).toBe("error");
-        expect(upload.with?.name).toContain("${{ github.run_id }}-${{ github.run_attempt }}");
-      }
-      const labs = stepByName(jobSteps(jobs, "labs"), "Run Labs lane");
-      expect(labs.run).toContain("--coverage-output .beep/ci-coverage/labs");
-      expect(labs.run).toContain("--coverage-only");
+      expect(jobs["coverage-regression"]?.permissions).toEqual({ contents: "read" });
+      const upload = stepByName(jobSteps(jobs, "test-unit-shard"), "Upload Unit coverage evidence");
+      expect(upload.if).toContain("always()");
+      expect(upload.with?.["include-hidden-files"]).toBe(true);
+      expect(upload.with?.["if-no-files-found"]).toBe("error");
+      expect(upload.with?.name).toContain("${{ github.run_id }}-${{ github.run_attempt }}");
       const gate = stepByName(comparison, "Determine comparison execution");
       expect(gate.env).toMatchObject({
         PLAN_RESULT: "${{ needs.test-plan.result }}",
@@ -4206,169 +3954,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(gate.run).not.toContain("verify.result");
     })
   );
-
-  for (const scenario of [
-    {
-      name: "carried Labs execution",
-      original: true,
-      conclusion: "success",
-      started: "08:00:00",
-      completed: "08:04:00",
-      output: "attempt=1\n",
-    },
-    {
-      name: "actual Labs rerun",
-      original: true,
-      conclusion: "success",
-      started: "09:00:00",
-      completed: "09:04:00",
-      output: "attempt=2\n",
-    },
-    {
-      name: "failed latest Labs execution",
-      original: true,
-      conclusion: "failure",
-      started: "09:00:00",
-      completed: "09:04:00",
-      output: "",
-    },
-    {
-      name: "missing Labs attempt history",
-      original: false,
-      conclusion: "success",
-      started: "08:00:00",
-      completed: "08:04:00",
-      output: "",
-    },
-  ]) {
-    it.effect(`authenticates ${scenario.name} using the actual paginated workflow guard`, () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* findRepoRoot();
-        const policy = yield* readCredentialPolicySources();
-        const workflowJobs32 = yield* workflowJobs(policy.workflow);
-        const comparison = jobSteps(workflowJobs32, "coverage-regression");
-        const authenticate = stepByName(comparison, "Authenticate latest Labs execution").run ?? "";
-        const manifestGuard =
-          Str.split(stepByName(comparison, "Compare coverage evidence").run ?? "", "shape_args=")[0] ?? "";
-        expect(authenticate).toContain("--paginate --slurp");
-        // A 100-job page of a rerun attempt's listing is the request GitHub answers 502 to.
-        expect(authenticate).toContain("/jobs?per_page=30");
-        expect(authenticate).not.toContain("per_page=100");
-        expect(manifestGuard).toContain('"$labs_manifest"');
-        const temp = yield* fs.makeTempDirectoryScoped();
-        const output = path.join(temp, "github-output");
-        const calls = path.join(temp, "api-calls");
-        yield* fs.writeFileString(output, "");
-        yield* fs.writeFileString(
-          path.join(temp, "gh"),
-          '#!/bin/bash\nset -euo pipefail\n[[ "${@: -1}" =~ /attempts/([0-9]+)/jobs ]] || exit 24\nattempt="${BASH_REMATCH[1]}"\nprintf "%s\\n" "$attempt" >> "$API_CALLS"\nif (( $(grep -c -x "$attempt" "$API_CALLS") <= ${FAILING_CALLS:-0} )); then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi\ncat "$JOBS_FIXTURES/$attempt.json"\n'
-        );
-        yield* fs.chmod(path.join(temp, "gh"), 0o700);
-        // The retry waits between tries; the stand-in records the wait instead of sleeping.
-        yield* fs.writeFileString(
-          path.join(temp, "sleep"),
-          '#!/bin/bash\nprintf "%s\\n" "$1" >> "$API_CALLS.sleeps"\n'
-        );
-        yield* fs.chmod(path.join(temp, "sleep"), 0o700);
-        const original = {
-          name: "Labs",
-          run_attempt: 1,
-          status: "completed",
-          conclusion: "success",
-          started_at: "2026-10-21T08:00:00Z",
-          completed_at: "2026-10-21T08:04:00Z",
-        };
-        if (scenario.original) {
-          const argument1 = path.join(temp, "1.json");
-          const encodedJobsFixture1 = yield* encodeJobsFixture([
-            { jobs: [{ name: "Unrelated verification" }] },
-            { jobs: [original] },
-          ]);
-          yield* fs.writeFileString(argument1, encodedJobsFixture1);
-        }
-        const argument2 = path.join(temp, "2.json");
-        const encodedJobsFixture2 = yield* encodeJobsFixture([
-          { jobs: [{ name: "Unrelated verification" }] },
-          {
-            jobs: [
-              {
-                ...original,
-                run_attempt: 2,
-                conclusion: scenario.conclusion,
-                started_at: `2026-10-21T${scenario.started}Z`,
-                completed_at: `2026-10-21T${scenario.completed}Z`,
-              },
-            ],
-          },
-        ]);
-        yield* fs.writeFileString(argument2, encodedJobsFixture2);
-        const ambientPath = yield* Config.String("PATH");
-        const env = {
-          ...process.env,
-          PATH: `${temp}:${ambientPath}`,
-          RUNNER_TEMP: temp,
-          GITHUB_OUTPUT: output,
-          GITHUB_RUN_ID: "123",
-          GITHUB_RUN_ATTEMPT: "2",
-          GITHUB_REPOSITORY: "beep-effect/beep-effect",
-          JOBS_FIXTURES: temp,
-          API_CALLS: calls,
-        };
-        const result = Bun.spawnSync(["bash", "-c", authenticate], { cwd: root, env, stdout: "pipe", stderr: "pipe" });
-        expect(result.exitCode === 0).toBe(Str.isNonEmpty(scenario.output));
-        const readFileString33 = yield* fs.readFileString(output);
-        expect(readFileString33).toBe(scenario.output);
-        const readFileString34 = yield* fs.readFileString(calls);
-        // A listing that cannot be read is tried four times, then the step fails.
-        expect(readFileString34).toBe(scenario.original ? "1\n2\n" : "1\n1\n1\n1\n");
-        if (scenario.original) {
-          // Two 502 answers per attempt are retried after 10 and 20 seconds and change nothing else.
-          yield* fs.writeFileString(output, "");
-          yield* fs.writeFileString(calls, "");
-          const retried = Bun.spawnSync(["bash", "-c", authenticate], {
-            cwd: root,
-            env: { ...env, FAILING_CALLS: "2" },
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          expect(retried.exitCode === 0).toBe(Str.isNonEmpty(scenario.output));
-          const retriedOutput = yield* fs.readFileString(output);
-          expect(retriedOutput).toBe(scenario.output);
-          const retriedCalls = yield* fs.readFileString(calls);
-          expect(retriedCalls).toBe("1\n1\n1\n2\n2\n2\n");
-          const waits = yield* fs.readFileString(`${calls}.sleeps`);
-          expect(waits).toBe("10\n20\n10\n20\n");
-        }
-        if (Str.isNonEmpty(scenario.output)) {
-          const attempt = parseProfileOutput(scenario.output).attempt ?? "";
-          const manifest = path.join(temp, `.beep/ci-coverage-inputs/unit-coverage-123-${attempt}-labs/manifest.json`);
-          yield* fs.makeDirectory(path.dirname(manifest), { recursive: true });
-          const encodedJobsFixture = yield* encodeJobsFixture({
-            partitionId: "labs",
-            identity: { runId: "123", runAttempt: Number(attempt) },
-          });
-          yield* fs.writeFileString(manifest, encodedJobsFixture);
-          const accepted = Bun.spawnSync(["bash", "-c", manifestGuard], {
-            cwd: temp,
-            env: { ...env, LABS_PRODUCER_ATTEMPT: attempt },
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          expect(accepted.exitCode).toBe(0);
-          yield* fs.remove(manifest);
-          const missing = Bun.spawnSync(["bash", "-c", manifestGuard], {
-            cwd: temp,
-            env: { ...env, LABS_PRODUCER_ATTEMPT: attempt },
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          expect(missing.exitCode).not.toBe(0);
-        }
-      })
-    );
-  }
 
   it.effect("reports Heavy coverage and integration contexts without a resolved reusable workflow probe", () =>
     Effect.gen(function* () {

@@ -7,7 +7,7 @@ governs:
 enforcedBy: []
 ---
 
-A selected coverage scope whose planner weight (sequential seconds) is above 300 runs through the weighted shard executor, with the full run's prebuild and capped-worker shards; a lighter scope runs as one Turbo invocation. Dependents widen selections well past 300 s: `@beep/md` alone pulls 17 owners, `@beep/professional-desktop` among them.
+A selected coverage scope whose planner weight (sequential seconds) is above 300 runs through the weighted shard executor, with the full run's prebuild and capped-worker shards; a lighter scope runs as one Turbo invocation. Dependents widen selections well past 300 s: a widely used package such as `@beep/md` alone pulls many owners.
 
 Rejected: one Turbo invocation for every selected scope, whatever its weight.
 

@@ -222,7 +222,7 @@ export class TaskOutcomeRecordV2 extends S.Opaque<TaskOutcomeRecordV2, { readonl
  * import * as S from "effect/Schema"
  *
  * const read = S.decodeUnknownEffect(S.fromJsonString(AnyTaskOutcomeRecord))
- * Effect.runPromise(read('{"schemaVersion":"task-outcomes/v1","job":"Labs","tasks":[]}')).then((record) =>
+ * Effect.runPromise(read('{"schemaVersion":"task-outcomes/v1","job":"Check","tasks":[]}')).then((record) =>
  *   console.log(record.schemaVersion) // "task-outcomes/v1"
  * )
  * ```

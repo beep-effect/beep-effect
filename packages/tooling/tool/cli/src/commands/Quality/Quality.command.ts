@@ -10,7 +10,6 @@ import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc, JsoncParseOptions } from "@beep/jsonc/Jsonc";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { isLabsWorkspacePath } from "@beep/repo-cli-kit/cli/Labs/index";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { unknownRecordKeys, unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe";
 import { formatCommandLine, QualityTaskStep, runCaptured, runToExit } from "@beep/repo-cli-kit/process/index";
@@ -3367,11 +3366,6 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
 /**
  * Predicate deciding whether a tracked file joins the module-tags scan.
  *
- * **Details**
- *
- * Lab apps under `apps/labs` are ceremony-exempt (goals/lab-apps-lifecycle D2)
- * and never enter the scan; every other scanned root keeps its coverage.
- *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -3389,7 +3383,6 @@ export const isModuleTagScannedPathForTesting =
   (path: Path.Path) =>
   (filePath: string): boolean =>
     A.some(moduleTagScannedRoots, (root) => filePath === root || Str.startsWith(`${root}/`)(filePath)) &&
-    !isLabsWorkspacePath(filePath) &&
     A.contains(moduleTagScannedExtensions as ReadonlyArray<string>, path.extname(filePath));
 
 /**

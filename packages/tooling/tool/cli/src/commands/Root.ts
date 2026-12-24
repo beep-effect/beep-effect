@@ -37,7 +37,6 @@ import { identityCommand } from "./Identity/index.ts";
 import { imageCommand } from "./Image/index.ts";
 import { kbCommand } from "./Kb/index.ts";
 import { knowledgeCommand } from "./Knowledge/index.ts";
-import { labsCommand } from "./Labs/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
@@ -115,7 +114,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     refsCommand,
     imageCommand,
     knowledgeCommand,
-    labsCommand,
     lintCommand,
     gateCommand,
     lawsCommand,

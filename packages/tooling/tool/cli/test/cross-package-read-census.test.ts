@@ -25,14 +25,7 @@ const MODULE_SPECIFIER = /\bfrom\s+(["'`])[^"'`]*\1|^\s*import\s+(["'`])[^"'`]*\
 const RELATIVE_READ = /["'`]((?:\.\.\/)+[^"'`\s),$]*)/gu;
 const INTEGRATION_SOURCE = /\/test\/integration\//u;
 const DRIZZLE = "packages/_internal/db-admin/drizzle";
-const DRIZZLE_READERS: ReadonlyArray<string> = [
-  "packages/architecture-lab/server",
-  "packages/documents/server",
-  "packages/epistemic/server",
-  "packages/execution-authority/server",
-  "packages/law-practice/server",
-  "packages/workspace/server",
-];
+const DRIZZLE_READERS: ReadonlyArray<string> = ["packages/architecture-lab/server", "packages/law-practice/server"];
 
 class CrossPackageRead extends S.Opaque<CrossPackageRead, { readonly brand: unique symbol }>()(
   S.Struct({

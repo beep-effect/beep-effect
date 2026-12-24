@@ -88,10 +88,7 @@ const writeSchemaFirstSourceFixture = Effect.fn("writeSchemaFirstSourceFixture")
   yield* writeSchemaFirstFileFixture("packages/example/src/Example.ts", sourceLines);
 });
 
-const writeDeprecatedApiLintFixture = Effect.fn("writeDeprecatedApiLintFixture")(function* (
-  fails: boolean,
-  omitLabs: boolean
-) {
+const writeDeprecatedApiLintFixture = Effect.fn("writeDeprecatedApiLintFixture")(function* (fails: boolean) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fs.writeFileString("bun.lock", "");
@@ -100,11 +97,9 @@ const writeDeprecatedApiLintFixture = Effect.fn("writeDeprecatedApiLintFixture")
     "standards/lint-policy.sweeps.jsonc",
     '{"schemaVersion":"lint-policy-sweeps/v1","deprecatedApis":"oxlint"}'
   );
-  yield* Effect.forEach(
-    ["apps", "packages", ...(omitLabs ? [] : ["apps/labs"])],
-    (directory) => fs.makeDirectory(directory, { recursive: true }),
-    { concurrency: 1 }
-  );
+  yield* Effect.forEach(["apps", "packages"], (directory) => fs.makeDirectory(directory, { recursive: true }), {
+    concurrency: 1,
+  });
   const binary = path.join("node_modules", ".bin", "oxlint");
   yield* fs.makeDirectory(path.dirname(binary), { recursive: true });
   yield* fs.writeFileString(
@@ -297,10 +292,9 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     // One probe per root, per claimed family, per unclaimed family and per family that does not exist yet.
     const probes = [
       "apps/oip-web/src/index.ts",
-      "apps/labs/example-lab/src/index.ts",
       "packages/foundation/capability/walker/src/index.ts",
       "packages/tooling/tool/cli/src/bin.ts",
-      "packages/drivers/acp/src/AcpAgent.service.ts",
+      "packages/drivers/git/src/Git.ts",
       "packages/law-practice/server/src/index.ts",
       "packages/shared/domain/src/index.ts",
       "packages/_internal/db-admin/src/index.ts",
@@ -357,7 +351,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     it.effect("executes one bounded native process per full-sweep partition without ESLint caching", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(false, false);
+        yield* writeDeprecatedApiLintFixture(false);
         yield* runLintCommand(["deprecated-apis", "--full"]);
         const calls = yield* nativeInvocations();
         expect(calls).toHaveLength(partitionPaths.length);
@@ -375,28 +369,27 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     it.effect("runs every partition and propagates the native process exit code", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(true, false);
+        yield* writeDeprecatedApiLintFixture(true);
         const exit = yield* Effect.exit(runLintCommand(["deprecated-apis", "--full"]));
         expectReportedExit(exit, 7);
         const nativeInvocations4 = yield* nativeInvocations();
         expect(nativeInvocations4).toHaveLength(partitionPaths.length);
       })
     );
-    it.effect("keeps the full apps scope when the labs directory is absent", () =>
+    it.effect("keeps the full apps scope beside the drivers", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(false, true);
+        yield* writeDeprecatedApiLintFixture(false);
         yield* runLintCommand(["deprecated-apis", "--full"]);
         const calls = yield* nativeInvocations();
         expect(calls).toHaveLength(partitionPaths.length);
         expect(calls[1]).toContain("packages/drivers apps");
-        expect(calls[1]).not.toContain("--no-error-on-unmatched-pattern");
       })
     );
     it.effect("uses the same bounded worker for a package scope", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(false, false);
+        yield* writeDeprecatedApiLintFixture(false);
         yield* runLintCommand(["deprecated-apis", "--package", "packages"]);
         const calls = yield* nativeInvocations();
         expect(calls).toHaveLength(1);
@@ -408,29 +401,27 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     it.effect("lints every --target directory in one native process", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(false, false);
+        yield* writeDeprecatedApiLintFixture(false);
         const fs = yield* FileSystem.FileSystem;
-        yield* fs.makeDirectory("apps/labs/demo", { recursive: true });
+        yield* fs.makeDirectory("apps/demo", { recursive: true });
         yield* runLintCommand([
           "deprecated-apis",
           "--target",
           "packages",
           "--target",
-          "apps/labs/demo",
+          "apps/demo",
           "--target",
           "packages",
         ]);
         const calls = yield* nativeInvocations();
         expect(calls).toHaveLength(1);
-        expect(calls[0]).toContain(
-          `--disable-nested-config ${oxlintThreadsArg} --no-error-on-unmatched-pattern packages apps/labs/demo`
-        );
+        expect(calls[0]).toContain(`--disable-nested-config ${oxlintThreadsArg} packages apps/demo`);
       })
     );
     it.effect("rejects --target beside --package or --full before spawning", () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
-        yield* writeDeprecatedApiLintFixture(false, false);
+        yield* writeDeprecatedApiLintFixture(false);
         for (const extra of [["--full"], ["--package", "packages"]]) {
           const exit = yield* Effect.exit(runLintCommand(["deprecated-apis", "--target", "apps", ...extra]));
           expectReportedExit(exit);

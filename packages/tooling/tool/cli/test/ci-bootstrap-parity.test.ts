@@ -62,25 +62,10 @@ it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
     CiLaneRelevance.make({
       codegen: false,
       ecosystem: true,
-      desktop_ipc: true,
       sast: true,
       security: true,
     })
   );
-});
-
-it.each(["schemas", "service"])("keeps desktop Rust relevant when RoutePlan %s changes with an IPC input", (role) => {
-  const registryPath = `packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.${role}.ts`;
-  const ipcPath = "apps/professional-desktop/src/index.ts";
-  const registryOnly = classifyChangeProfile(ciOperationalPatterns, [registryPath]);
-  const ipcOnly = classifyChangeProfile(ciOperationalPatterns, [ipcPath]);
-  const combined = classifyChangeProfile(ciOperationalPatterns, [registryPath, ipcPath]);
-
-  assert.isFalse(registryOnly.lanes.desktop_ipc);
-  assert.isTrue(ipcOnly.lanes.desktop_ipc);
-  assert.isFalse(ipcOnly.desktopRustRelevant);
-  assert.isTrue(combined.lanes.desktop_ipc);
-  assert.isTrue(combined.desktopRustRelevant);
 });
 
 it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command golden outputs", (it) => {
@@ -123,7 +108,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
         workflow: yield* branch("workflow", ["docs/notes.md", ".github/workflows/check.yml"]),
         security: yield* branch("security", ["docs/notes.md", "osv-scanner.toml"]),
         config: yield* branch("config", ["docs/notes.md", "package.json"]),
-        desktop: yield* branch("desktop", ["apps/professional-desktop/src-tauri/src/lib.rs"]),
         mixed: yield* branch("mixed", ["docs/notes.md", "packages/example/next.ts"]),
         packageDocs: yield* branch("package-docs", ["packages/example/README.md"]),
         quoted: yield* branch("quoted", ["docs/café.md"]),
@@ -138,32 +122,26 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       git(["commit", "-q", "-m", "rename source to docs"]);
       const renamedSource = git(["rev-parse", "HEAD"]);
 
-      // The three retired-adapter lines keep their bytes; one `<lane>_relevant` line per
-      // relevance lane follows, true for the lanes named.
-      const profileLines = (
-        goals: boolean,
-        docs: boolean,
-        desktop: boolean,
-        relevant: ReadonlyArray<string> = A.empty<string>()
-      ) =>
+      // The two profile lines come first; one `<lane>_relevant` line per relevance lane follows,
+      // true for the lanes named.
+      const profileLines = (goals: boolean, docs: boolean, relevant: ReadonlyArray<string> = A.empty<string>()) =>
         A.join(
           [
             `goals_only=${goals}`,
             `docs_only=${docs}`,
-            `desktop_rust_relevant=${desktop}`,
             ...A.map(CI_RELEVANCE_LANE_VALUES, (lane) => `${lane}_relevant=${A.contains(relevant, lane)}`),
             "",
           ],
           "\n"
         );
-      const full = profileLines(false, false, true, CI_RELEVANCE_LANE_VALUES);
-      const none = profileLines(false, false, false);
-      const sastOnly = profileLines(false, false, false, ["sast"]);
+      const full = profileLines(false, false, CI_RELEVANCE_LANE_VALUES);
+      const none = profileLines(false, false);
+      const sastOnly = profileLines(false, false, ["sast"]);
       // [label, event, positional args, pinned base, pinned head, golden stdout, warns unavailable]
       const cases: ReadonlyArray<readonly [string, string, ReadonlyArray<string>, string, string, string, boolean]> = [
-        ["goals-only", "pull_request", [base, heads.goals], "", "", profileLines(true, true, false), false],
-        ["docs-only", "pull_request", [base, heads.docs], "", "", profileLines(false, true, false), false],
-        ["actual PR 2932 paths", "pull_request", [base, heads.pr2932], "", "", profileLines(false, true, false), false],
+        ["goals-only", "pull_request", [base, heads.goals], "", "", profileLines(true, true), false],
+        ["docs-only", "pull_request", [base, heads.docs], "", "", profileLines(false, true), false],
+        ["actual PR 2932 paths", "pull_request", [base, heads.pr2932], "", "", profileLines(false, true), false],
         // The workflow that hosts every relevance lane selects all of them.
         ["workflow with docs", "pull_request", [base, heads.workflow], "", "", full, false],
         [
@@ -172,7 +150,7 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.security],
           "",
           "",
-          profileLines(false, false, false, ["security"]),
+          profileLines(false, false, ["security"]),
           false,
         ],
         [
@@ -181,21 +159,12 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.config],
           "",
           "",
-          profileLines(false, false, false, ["codegen", "ecosystem", "desktop_ipc", "sast", "security"]),
+          profileLines(false, false, ["codegen", "ecosystem", "sast", "security"]),
           false,
         ],
         // A deleted or renamed source still names a JavaScript or TypeScript path (--no-renames).
         ["source deletion", "pull_request", [base, deletedSource], "", "", sastOnly, false],
         ["source renamed to docs", "pull_request", [base, renamedSource], "", "", sastOnly, false],
-        [
-          "desktop",
-          "pull_request",
-          [base, heads.desktop],
-          "",
-          "",
-          profileLines(false, false, true, ["desktop_ipc"]),
-          false,
-        ],
         ["mixed", "pull_request", [base, heads.mixed], "", "", sastOnly, false],
         ["package docs", "pull_request", [base, heads.packageDocs], "", "", none, false],
         ["quoted path", "pull_request", [base, heads.quoted], "", "", none, false],
@@ -206,10 +175,10 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.mixed],
           base,
           heads.goals,
-          profileLines(true, true, false),
+          profileLines(true, true),
           false,
         ],
-        ["pinned only", "pull_request", [], base, heads.docs, profileLines(false, true, false), false],
+        ["pinned only", "pull_request", [], base, heads.docs, profileLines(false, true), false],
         ["missing head", "pull_request", [base], "", "", full, true],
         ["missing pins", "pull_request", [], "", "", full, true],
         ["failed diff", "pull_request", ["missing-base", heads.docs], "", "", full, true],
@@ -329,7 +298,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [
             "goals_only=false",
             "docs_only=false",
-            "desktop_rust_relevant=true",
             ...A.map(CI_RELEVANCE_LANE_VALUES, (lane) => `${lane}_relevant=true`),
             "",
           ],

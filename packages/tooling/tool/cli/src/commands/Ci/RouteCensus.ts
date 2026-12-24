@@ -170,8 +170,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Determine comparison execution",
   "Determine lane execution",
   "Fetch beep CI binary",
-  "Fetch pull request base",
-  "Install Tauri Linux system dependencies",
   "Install dependencies for SAST dispatch",
   "Install dependencies for coverage comparison",
   "Install dependencies for hosted settings policy",
@@ -186,7 +184,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Setup Bun for hosted settings policy",
   "Setup Node.js",
   "Setup Node.js for coverage comparison",
-  "Setup Rust toolchain",
   "Setup monorepo CI",
   "Verify coverage runtime features",
 ];
@@ -562,13 +559,13 @@ export const routeJobMinutes = (runs: ReadonlyArray<HostedRun>): RouteJobMinutes
  * import { githubCheckPrePushLanes } from "@beep/repo-cli/test/Quality"
  * import * as HashSet from "effect/HashSet"
  *
- * const selected: ReadonlyArray<CiLaneId> = ["labs", "lint"]
+ * const selected: ReadonlyArray<CiLaneId> = ["codegen", "lint"]
  * const ordered = orderSelectedLanes(
  *   HashSet.fromIterable(selected),
  *   (lanes) => lanes,
  *   githubCheckPrePushLanes("/repo")
  * )
- * console.log(ordered) // ["lint", "labs"]
+ * console.log(ordered) // ["lint", "codegen"]
  * ```
  *
  * @param selected - The lanes the route selected.

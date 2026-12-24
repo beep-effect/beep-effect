@@ -86,7 +86,6 @@ describe("CI commands", () => {
           ["coverage", "--coverage-input", ".beep/download"],
           ["test-unit", "--coverage-output", ".beep/output"],
           ["lint", "--coverage-output", ".beep/output"],
-          ["labs", "--coverage-only"],
         ]) {
           const result = yield* Effect.exit(runCiLaneCommand(args));
           expect(result._tag).toBe("Failure");
@@ -95,8 +94,7 @@ describe("CI commands", () => {
         const errors = A.join(A.filter(errorLines1, isString), "\n");
         expect(errors).toContain("--compare-only and --coverage-input must be used together");
         expect(errors).toContain("Instrumented Test Unit execution requires --partition");
-        expect(errors).toContain("--coverage-output requires a Test Unit partition or the Labs lane");
-        expect(errors).toContain("--coverage-only requires Labs with --coverage-output");
+        expect(errors).toContain("--coverage-output requires a Test Unit partition");
       })
     );
   });

@@ -139,36 +139,6 @@ const acquireFixtureRepo = Effect.fnUntraced(function* () {
   return repoRoot;
 });
 
-const acquireLabsFixtureRepo = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* acquireFixtureRepo();
-  const labRoot = path.join(repoRoot, "apps", "labs", "demo");
-
-  yield* fs.makeDirectory(path.join(labRoot, "src"), { recursive: true });
-  yield* writeJsonFile(path.join(repoRoot, "package.json"), {
-    name: "fixture-root",
-    scripts: {
-      "topo-sort": "printf '@beep/demo\\n@beep/lab-demo\\n'",
-    },
-    workspaces: ["packages/*", "apps/labs/*"],
-  });
-  yield* writeJsonFile(path.join(labRoot, "package.json"), {
-    name: "@beep/lab-demo",
-    exports: {
-      ".": "./src/index.ts",
-    },
-  });
-  // Deliberately undocumented exported symbol: it would produce inventory
-  // findings if labs were ever analyzed.
-  yield* fs.writeFileString(
-    path.join(labRoot, "src", "index.ts"),
-    "export const labValue = (input: number): number => input + 1;\n"
-  );
-
-  return repoRoot;
-});
-
 it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("quality artifact generators", (it) => {
   it.effect("skips broken symlinks while containing targets and terminating cycles", () =>
     Effect.gen(function* () {
@@ -230,16 +200,16 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("quality a
 
   // The old bracket acquired the whole fixture before registering cleanup.
   // Inject into the real setup seam, then observe removal outside that shorter scope.
-  for (const [labs, interrupted] of A.cartesian([false, true], [false, true])) {
+  for (const interrupted of [false, true]) {
     it.effect(
-      `removes the ${labs ? "labs" : "package"} root when setup ${interrupted ? "is interrupted" : "fails"}`,
+      `removes the package root when setup ${interrupted ? "is interrupted" : "fails"}`,
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const allocated = yield* Ref.make("");
         const attemptedDirectories = yield* Ref.make(A.empty<string>());
         const injectedDirectories = yield* Ref.make(A.empty<string>());
-        const targetDirectory = labs ? "apps/labs/demo/src" : "packages/demo/src";
+        const targetDirectory = "packages/demo/src";
         const isTargetDirectory = Str.endsWith(`/${targetDirectory}`);
         const failure = PlatformError.systemError({
           _tag: "PermissionDenied",
@@ -263,20 +233,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("quality a
             yield* Ref.update(attemptedDirectories, A.append(relativeDirectory));
             if (isTargetDirectory(directory)) {
               expect(directory).toBe(path.join(root, targetDirectory));
-              if (labs) {
-                // Labs setup must reach its own mkdir after package setup has completed.
-                const readFileString2 = yield* fs.readFileString(
-                  path.join(root, "packages", "demo", "src", "index.ts")
-                );
-                expect(readFileString2).toBe(packageSource);
-              }
               yield* Ref.update(injectedDirectories, A.append(relativeDirectory));
               return yield* interrupted ? Effect.interrupt : Effect.fail(failure);
             }
             return yield* fs.makeDirectory(directory, options);
           }),
         });
-        const exit = yield* (labs ? acquireLabsFixtureRepo() : acquireFixtureRepo()).pipe(
+        const exit = yield* acquireFixtureRepo().pipe(
           Effect.provideService(FileSystem.FileSystem, failingFs),
           Effect.scoped,
           Effect.exit
@@ -291,7 +254,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("quality a
         const root = yield* Ref.get(allocated);
         expect(root).not.toBe("");
         const got = yield* Ref.get(attemptedDirectories);
-        expect(got).toEqual(labs ? ["packages/demo/src", "apps/labs/demo/src"] : ["packages/demo/src"]);
+        expect(got).toEqual(["packages/demo/src"]);
         const got3 = yield* Ref.get(injectedDirectories);
         expect(got3).toEqual([targetDirectory]);
         const exists4 = yield* fs.exists(root);
@@ -666,37 +629,6 @@ export class FieldOnly extends S.TaggedError<FieldOnly>()("FieldOnly", { descrip
       // The ratchet's zero-legacy corpus follows the same rule.
       const zeroLegacyCorpusFiles8 = yield* zeroLegacyCorpusFiles(repoRoot, false);
       expect(zeroLegacyCorpusFiles8).toEqual(["packages/demo/src/Untracked.ts", "packages/demo/src/index.ts"]);
-    })
-  );
-
-  it.effect(
-    "excludes lab workspaces from the JSDoc inventory while both writers still emit",
-    Effect.fnUntraced(function* () {
-      const repoRoot = yield* acquireLabsFixtureRepo();
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const outputJsonPath = path.join(repoRoot, "out", "jsdoc.inventory.jsonc");
-      const outputMarkdownPath = path.join(repoRoot, "out", "jsdoc.inventory.md");
-
-      const result = yield* writeJSDocDocumentationInventory(
-        JSDocDocumentationInventoryOptions.make({
-          rootDir: repoRoot,
-          outputJsonPath,
-          outputMarkdownPath,
-          generatedAt: fixedGeneratedAt,
-        })
-      );
-      const readFileString9 = yield* fs.readFileString(outputJsonPath);
-      const inventory = parseJsoncText(readFileString9) as {
-        readonly packages: ReadonlyArray<{ readonly packageName: string }>;
-      };
-      const markdown = yield* fs.readFileString(outputMarkdownPath);
-
-      expect(result.outputJsonPath).toBe(outputJsonPath);
-      expect(result.outputMarkdownPath).toBe(outputMarkdownPath);
-      expect(A.map(inventory.packages, (pkg) => pkg.packageName)).toEqual(["@beep/demo"]);
-      expect(markdown).toContain("# JSDoc Documentation Compliance Inventory");
-      expect(markdown).not.toContain("@beep/lab-demo");
     })
   );
 

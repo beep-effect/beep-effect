@@ -34,8 +34,6 @@ const TEST_COMPILING_WORKSPACES = [
   "@beep/docket-intake",
   "@beep/oip-web",
   "@beep/practice-claude-mod",
-  "@beep/practice-identify",
-  "@beep/practice-m365-contacts",
   "@beep/practice-mail-tagging",
   "@beep/practice-review-hub",
   "@beep/practice-setup",

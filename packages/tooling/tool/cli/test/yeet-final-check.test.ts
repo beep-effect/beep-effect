@@ -363,9 +363,9 @@ describe("vitestReplayArgs", () => {
       "beep:test": "bunx --bun vitest run --exclude=test/integration/**",
       "beep:test:integration": "bunx --bun vitest run --config vitest.integration.config.ts --passWithNoTests",
       "beep:test:integration:ipc":
-        "bun run build:sidecar && BEEP_TEST_SIDECAR_IPC=1 bunx --bun vitest run --config vitest.integration.config.ts test/integration/sidecar-ipc-stdio.test.ts",
+        "bun run build && BEEP_TEST_STDIO_IPC=1 bunx --bun vitest run --config vitest.integration.config.ts test/integration/ipc-stdio.test.ts",
     });
-    const ipc = "test/integration/sidecar-ipc-stdio.test.ts";
+    const ipc = "test/integration/ipc-stdio.test.ts";
     const other = "test/integration/chat-persist.pglite.test.ts";
     expect(vitestReplayArgs(manifest, ipc)).toEqual([
       "--bun",
@@ -375,7 +375,7 @@ describe("vitestReplayArgs", () => {
       "vitest.integration.config.ts",
       ipc,
     ]);
-    expect(vitestReplayEnv(manifest, ipc)).toEqual({ BEEP_TEST_SIDECAR_IPC: "1" });
+    expect(vitestReplayEnv(manifest, ipc)).toEqual({ BEEP_TEST_STDIO_IPC: "1" });
     expect(vitestReplayEnv(manifest, other)).toEqual({});
     expect(vitestReplayEnv(manifest, "test/a.test.ts")).toEqual({});
   });

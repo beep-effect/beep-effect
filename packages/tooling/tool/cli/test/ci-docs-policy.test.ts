@@ -105,7 +105,7 @@ const LANE_EXECUTED_WORKSPACES: ReadonlyArray<
 > = [
   ["security", ["@beep/repo-cli"]],
   ["sast", ["@beep/repo-cli"]],
-  ["codegen", ["@beep/repo-cli", "@beep/acp", "@beep/ecfr", "@beep/govinfo", "@beep/runpod", "@beep/codegen-kit"]],
+  ["codegen", ["@beep/repo-cli", "@beep/html"]],
 ];
 
 const laneRow = (lane: (typeof CI_RELEVANCE_LANE_VALUES)[number]): string =>
@@ -311,7 +311,6 @@ const readCheckWorkflow = Effect.fnUntraced(function* () {
 const RELEVANCE_JOBS = {
   codegen: "codegen",
   ecosystem: "ecosystem",
-  desktop_ipc: "professional-desktop-ipc-stdio",
   sast: "sast",
   security: "security",
 } as const;
@@ -385,15 +384,14 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
   ["packages/law-practice/server/src/Citation.ts", ["sast"]],
   ["packages/ecosystem/drizzle/src/index.ts", ["ecosystem", "sast"]],
-  ["packages/drivers/acp/openapi.json", ["codegen", "sast", "security"]],
-  // A driver manifest defines its `generate:check` script, so it is a drift input.
-  ["packages/drivers/acp/package.json", ["codegen", "sast", "security"]],
-  ["packages/drivers/acp/src/_generated/Client.ts", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
+  // The manifest defines the `generate:check` script, so it is a drift input.
+  ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
   [".gitattributes", ["codegen"]],
   ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
-  ["apps/professional-desktop/src-tauri/src/lib.rs", ["desktop_ipc"]],
-  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "desktop_ipc", "sast", "security"]],
+  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
   // Every job runs the shared setup actions.
@@ -405,14 +403,14 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   // GitHub driver's transport), so Security runs on those sources too.
   ["packages/tooling/tool/cli/src/commands/Ci/LaneTimings.ts", ["codegen", "sast", "security"]],
   ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
-  // The driver generators import identity, schema and utils.
-  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "desktop_ipc", "sast", "security"]],
+  // The HTML generator imports identity, schema and utils.
+  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
-  ["packages/agents/domain/package.json", ["desktop_ipc", "security"]],
+  ["packages/agents/domain/package.json", ["security"]],
   ["packages/tooling/library/repo-utils/package.json", ["codegen", "sast", "security"]],
   ["tsconfig.base.json", ["codegen", "ecosystem", "sast", "security"]],
-  ["bun.lock", ["codegen", "ecosystem", "desktop_ipc", "sast", "security"]],
+  ["bun.lock", ["codegen", "ecosystem", "sast", "security"]],
   [".github/workflows/check.yml", CI_RELEVANCE_LANE_VALUES],
   ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", CI_RELEVANCE_LANE_VALUES],
   ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", CI_RELEVANCE_LANE_VALUES],
@@ -440,7 +438,7 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 secon
 
     // A lane whose job executes workspace code must run when any workspace in that code's dependency
     // closure changes: Security's GitHub policy reads and SAST's dispatcher run through `bun run
-    // beep`, and Codegen runs the driver generators and the CLI's `worktree prepare`.
+    // beep`, and Codegen runs the HTML generator and the CLI's `worktree prepare`.
     it.effect(
       "covers each lane's executed workspace closure in its relevance row",
       Effect.fnUntraced(function* () {

@@ -7,7 +7,6 @@
 
 import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { isLabsWorkspaceDir } from "@beep/repo-cli-kit/cli/Labs/index";
 import { qualityStepOutputBound, runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { findRepoRoot } from "@beep/repo-utils";
 import { normalizePath } from "@beep/schema";
@@ -183,11 +182,7 @@ const runDeprecatedApiInvocations = Effect.fn("Lint.deprecatedApiWorker")(functi
     "--disable-nested-config",
     `--threads=${plan.oxlintThreads}`,
   ];
-  const argsOf = (paths: ReadonlyArray<string>) => [
-    ...options,
-    ...(A.some(paths, isLabsWorkspaceDir) ? ["--no-error-on-unmatched-pattern"] : []),
-    ...paths,
-  ];
+  const argsOf = (paths: ReadonlyArray<string>) => [...options, ...paths];
   const useGo = yield* Config.Boolean("BEEP_LINT_TSGOLINT").pipe(Config.withDefault(false));
   const backend = useGo ? "tsgolint" : "tsrs";
   const sweep = Effect.forEach(
@@ -309,8 +304,7 @@ const runLintDeprecatedApis = Effect.fn("Lint.deprecatedApis")(function* (option
  * default tsrs backend (`BEEP_LINT_TSGOLINT` unset), the Rust ownership proof
  * runs beside the sweep and interrupts it when it fails, and a proof failure
  * outranks a lint failure. `--target` lints every named package
- * directory in one oxlint process; a labs package among them may match no
- * files.
+ * directory in one oxlint process.
  *
  * **Example** (Show the deprecated-apis invocation)
  *

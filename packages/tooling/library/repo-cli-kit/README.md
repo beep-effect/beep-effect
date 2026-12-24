@@ -16,7 +16,7 @@ import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 
 | Directory | Holds |
 | --- | --- |
-| `cli/` | flags, JSON and JSONC output, stdout and stdin, filesystem guards, timing, progress, failure rendering, run modes, Turbo cache environment and the labs workspace paths |
+| `cli/` | flags, JSON and JSONC output, stdout and stdin, filesystem guards, timing, progress, failure rendering, run modes and Turbo cache environment |
 | `schema/` | JSON and text codecs, UUID and positive-integer schemas, the opaque defect wrapper |
 | `process/` | captured child-process steps with output bounds and deadlines |
 | `artifacts/` | artifact reads and writes and generated-file drift checks |

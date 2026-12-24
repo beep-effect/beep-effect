@@ -191,7 +191,6 @@ const LANES_WITHOUT_PRE_PUSH_TWIN: ReadonlyArray<CiLaneId> = [
   "docs-policy",
   "ecosystem",
   "fallow",
-  "labs",
   "property",
   "repo-sanity",
 ];
@@ -234,9 +233,9 @@ describe("route joins", () => {
 
   it("orders twins by the given order and appends lanes without a twin in lane-id order", () => {
     const specs = githubCheckPrePushLanes("/repo");
-    const selected = HashSet.fromIterable<CiLaneId>(["labs", "check", "lint"]);
-    expect(orderSelectedLanes(selected, (lanes) => lanes, specs)).toEqual(["lint", "check", "labs"]);
-    expect(orderSelectedLanes(selected, A.reverse, specs)).toEqual(["check", "lint", "labs"]);
+    const selected = HashSet.fromIterable<CiLaneId>(["ecosystem", "check", "lint"]);
+    expect(orderSelectedLanes(selected, (lanes) => lanes, specs)).toEqual(["lint", "check", "ecosystem"]);
+    expect(orderSelectedLanes(selected, A.reverse, specs)).toEqual(["check", "lint", "ecosystem"]);
   });
 
   it("reads missing commits from a batch-check report", () => {
@@ -257,8 +256,8 @@ describe("route job attribution", () => {
       const minutes = routeJobMinutes(runs);
 
       expect(minutes.jobs).toBe(80);
-      expect(minutes.unknownJobs).toBe(1);
-      expect(minutes.unknownNames).toEqual(["Nix Shell"]);
+      expect(minutes.unknownJobs).toBe(3);
+      expect(minutes.unknownNames).toEqual(["Labs", "Nix Shell", "Professional Desktop IPC Stdio"]);
       const rawMs = Num.sumAll(
         A.getSomes(
           A.map(
@@ -269,7 +268,7 @@ describe("route job attribution", () => {
       );
       expect(rawMs).toBe(20_200_000);
       expect([minutes.totalMs, minutes.laneMs, minutes.supportMs, minutes.unknownMs]).toEqual([
-        20_200_000, 19_937_000, 240_000, 23_000,
+        20_200_000, 19_715_000, 240_000, 245_000,
       ]);
 
       const lanes = A.map(hostedLaneJobs(runs), ([lane]) => lane);
@@ -479,22 +478,19 @@ const LANE_WORK_ENTRY_STEPS: ReadonlyArray<string> = [
   "OSV vulnerability scan",
   "Run JSDoc inventory ratchet",
   "Run Fallow envelopes",
-  "Run Labs lane",
   "Run Lint shard",
   "Run SAST",
   "Run Test Integration partition",
   "Run Test Unit shard",
   "Run commitlint",
-  "Run desktop IPC stdio proof",
   "Run docs policy lane",
   "Run property laws lane",
   "Run verification lane",
 ];
 // Steps that run before a lane's entry step and are classified as the lane's own work on purpose, so their reds
 // stay on the lane: Repo Sanity's documentation and merge-driver checks, and the coverage comparison's
-// evidence authentication, download and layout (missing or foreign evidence is that lane's verdict).
+// evidence download and layout (missing or foreign evidence is that lane's verdict).
 const LANE_WORK_PRELUDE_STEPS: ReadonlyArray<string> = [
-  "Authenticate latest Labs execution",
   "Check documentation sanity",
   "Download coverage evidence",
   "Normalize coverage evidence layout",
@@ -895,7 +891,7 @@ it.layer(NodeCrypto.layer)("route census", (it) => {
     })
   );
 
-  it.effect("costs lint from the gate-order seed, property from the corpus, and labs from nothing", () =>
+  it.effect("costs lint from the gate-order seed, property from the corpus, and ecosystem from nothing", () =>
     Effect.gen(function* () {
       const runs = yield* decodeRuns(censusRunsJson);
       const ensured = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -918,10 +914,10 @@ it.layer(NodeCrypto.layer)("route census", (it) => {
       expect(property.basis).toBe("hosted-median");
       assertSome(property.p50Ms, 20_000);
 
-      const labs = yield* Effect.fromOption(costOf(census.costs, "labs"));
-      expect(labs.basis).toBe("none");
-      assertNone(labs.p50Ms);
-      assertNone(labs.source);
+      const ecosystem = yield* Effect.fromOption(costOf(census.costs, "ecosystem"));
+      expect(ecosystem.basis).toBe("none");
+      assertNone(ecosystem.p50Ms);
+      assertNone(ecosystem.source);
     })
   );
 

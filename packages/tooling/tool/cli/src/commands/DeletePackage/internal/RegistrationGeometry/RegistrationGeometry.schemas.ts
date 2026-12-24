@@ -45,7 +45,6 @@ export const RegistrationSurfaceKind = LiteralKit([
   "generated-inventory",
   "authored-reference",
   "runtime-artifact",
-  "data-resource",
   "historical-record",
 ]).pipe(
   $I.annoteSchema("RegistrationSurfaceKind", {
@@ -214,7 +213,6 @@ export class IdentitySegmentSurface extends S.Opaque<IdentitySegmentSurface, { r
     packageName: S.NonEmptyString,
     slug: S.NonEmptyString,
     accessor: S.NonEmptyString,
-    generatedGroup: S.OptionFromOptionalKey(S.NonEmptyString),
   }).pipe(
     $I.annoteSchema("IdentitySegmentSurface", {
       description: "A package identity compose argument and its exported composer accessor.",
@@ -375,46 +373,6 @@ export class RuntimeArtifactSurface extends S.Opaque<RuntimeArtifactSurface, { r
 ) {}
 
 /**
- * Surface for destructive state such as a Postgres schema that a lab manifest
- * owns; dropping it needs ownership proof and the named consent flag.
- *
- * **Example** (Read the consent flag)
- *
- * ```ts
- * import * as A from "effect/Array"
- * import * as S from "effect/Schema"
- * import { DataResourceSurface, RegistrationTarget, surfacesForTarget } from "@beep/repo-cli/test/DeletePackage"
- * import { PosixPath } from "@beep/schema/PosixPath"
- *
- * const target = RegistrationTarget.make({
- *   packageName: "@beep/demo",
- *   packagePath: PosixPath.make("packages/demo"),
- *   private: true
- * })
- * const surfaces = A.filter(surfacesForTarget(target), S.is(DataResourceSurface))
- *
- * console.log(A.map(surfaces, (surface) => surface.destructiveConsentFlag))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DataResourceSurface extends S.Opaque<DataResourceSurface, { readonly brand: unique symbol }>()(
-  S.Struct({
-    kind: S.tag("data-resource"),
-    id: S.NonEmptyString,
-    owner: S.NonEmptyString,
-    resourceName: S.NonEmptyString,
-    localOnly: S.Boolean,
-    destructiveConsentFlag: S.NonEmptyString,
-  }).pipe(
-    $I.annoteSchema("DataResourceSurface", {
-      description: "Manifest-owned destructive state requiring ownership proof and explicit consent.",
-    })
-  )
-) {}
-
-/**
  * Surface for dated records (goal and exploration packets, research, reports,
  * decision logs) that mention the package; matches are classified as historical
  * evidence and never pruned.
@@ -485,7 +443,6 @@ export const RegistrationSurface = RegistrationSurfaceKind.mapMembers(
     () => GeneratedInventorySurface,
     () => AuthoredReferenceSurface,
     () => RuntimeArtifactSurface,
-    () => DataResourceSurface,
     () => HistoricalRecordSurface,
   ])
 ).pipe(
@@ -503,52 +460,12 @@ export const RegistrationSurface = RegistrationSurfaceKind.mapMembers(
 export type RegistrationSurface = typeof RegistrationSurface.Type;
 
 /**
- * Facts decoded from a lab package's manifest that add data-resource surfaces
- * when the target lives under the labs workspace.
- *
- * **Example** (Describe a local lab)
- *
- * ```ts
- * import * as O from "effect/Option"
- * import { LabTargetFacts } from "@beep/repo-cli/test/DeletePackage"
- * import { PosixPath } from "@beep/schema/PosixPath"
- *
- * const facts = LabTargetFacts.make({
- *   manifestFile: PosixPath.make("packages/labs/demo/lab.json"),
- *   postgresSchema: O.some("lab_demo"),
- *   localOnly: true
- * })
- *
- * console.log(O.getOrNull(facts.postgresSchema)) // "lab_demo"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class LabTargetFacts extends S.Opaque<LabTargetFacts, { readonly brand: unique symbol }>()(
-  S.Struct({
-    manifestFile: PosixPath,
-    postgresSchema: S.OptionFromOptionalKey(S.NonEmptyString),
-    localOnly: S.Boolean,
-  }).pipe(
-    $I.annoteSchema("LabTargetFacts", {
-      description: "Decoded lab-manifest facts (manifest path, optional Postgres schema, locality) for a labs target.",
-    })
-  )
-) {}
-
-/**
  * Resolved workspace package that registration geometry is instantiated for:
- * its name, repository-relative path, privacy, and optional lab facts.
- *
- * **Details**
- *
- * `lab` defaults to `Option.none()` at construction, so non-lab targets omit it.
+ * its name, repository-relative path, and privacy.
  *
  * **Example** (Build a target)
  *
  * ```ts
- * import * as O from "effect/Option"
  * import { RegistrationTarget } from "@beep/repo-cli/test/DeletePackage"
  * import { PosixPath } from "@beep/schema/PosixPath"
  *
@@ -559,7 +476,6 @@ export class LabTargetFacts extends S.Opaque<LabTargetFacts, { readonly brand: u
  * })
  *
  * console.log(target.packagePath) // "packages/demo"
- * console.log(O.isNone(target.lab)) // true
  * ```
  *
  * @category models
@@ -570,7 +486,6 @@ export class RegistrationTarget extends S.Opaque<RegistrationTarget, { readonly 
     packageName: S.NonEmptyString,
     packagePath: PosixPath,
     private: S.Boolean,
-    lab: S.OptionFromOptionalKey(LabTargetFacts).pipe(S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("RegistrationTarget", {
       description: "Resolved workspace identity used to instantiate registration geometry.",
@@ -579,8 +494,7 @@ export class RegistrationTarget extends S.Opaque<RegistrationTarget, { readonly 
 ) {}
 
 /**
- * Closed set of operations a registration plan can emit; `require-consent`
- * marks steps that must not run without an explicit operator flag.
+ * Closed set of operations a registration plan can emit.
  *
  * **Example** (Check an operation kind)
  *
@@ -588,14 +502,14 @@ export class RegistrationTarget extends S.Opaque<RegistrationTarget, { readonly 
  * import * as S from "effect/Schema"
  * import { RegistrationOperationKind } from "@beep/repo-cli/test/DeletePackage"
  *
- * console.log(S.is(RegistrationOperationKind)("require-consent")) // true
+ * console.log(S.is(RegistrationOperationKind)("rebuild")) // true
  * console.log(S.is(RegistrationOperationKind)("unknown")) // false
  * ```
  *
  * @category schemas
  * @since 0.0.0
  */
-export const RegistrationOperationKind = LiteralKit(["remove", "rebuild", "preserve", "require-consent"]).pipe(
+export const RegistrationOperationKind = LiteralKit(["remove", "rebuild", "preserve"]).pipe(
   $I.annoteSchema("RegistrationOperationKind", {
     description: "Closed operation kinds emitted by a registration plan.",
   })
@@ -695,14 +609,7 @@ export class RegistrationPlan extends S.Opaque<RegistrationPlan, { readonly bran
  * @category schemas
  * @since 0.0.0
  */
-export const RegistrationObservationStatus = LiteralKit([
-  "clean",
-  "missing",
-  "residue",
-  "drift",
-  "historical",
-  "consent-required",
-]).pipe(
+export const RegistrationObservationStatus = LiteralKit(["clean", "missing", "residue", "drift", "historical"]).pipe(
   $I.annoteSchema("RegistrationObservationStatus", {
     description: "Doctor status for one declared surface.",
   })

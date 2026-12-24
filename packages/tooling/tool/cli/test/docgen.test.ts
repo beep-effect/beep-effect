@@ -1745,74 +1745,11 @@ export const ProofFixture = 1;
       const encodedJson = yield* encodeJson({ srcDir: "src" });
       yield* fs.writeFileString(staleDocgenPath, encodedJson);
 
-      // A stray docgen.json below the ceremony-exempt labs root must stay
-      // invisible to the orphan scan (goals/lab-apps-lifecycle D2).
-      const labsDocgenPath = path.join(tmpDir, "apps", "labs", "demo", "docgen.json");
-      yield* fs.makeDirectory(path.dirname(labsDocgenPath), { recursive: true });
-      const encodedJson12 = yield* encodeJson({ srcDir: "src" });
-      yield* fs.writeFileString(labsDocgenPath, encodedJson12);
-
       const orphaned = yield* discoverOrphanDocgenConfigPaths(tmpDir);
       const error = yield* aggregateGeneratedDocs().pipe(Effect.flip);
 
       expect(orphaned).toEqual(["packages/retired/runtime/docgen.json"]);
       expect(error.message).toContain("packages/retired/runtime/docgen.json");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("keeps ceremony-exempt labs workspaces out of docgen discovery and aggregation", () =>
-    Effect.gen(function* () {
-      yield* temporaryRepository;
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const tmpDir = process.cwd();
-      const argument65 = path.join(tmpDir, "package.json");
-      const encodedJson66 = yield* encodeJson({
-        name: "@beep/test-root",
-        private: true,
-        workspaces: ["packages/foundation/*/*", "apps/labs/*"],
-      });
-      yield* fs.writeFileString(argument65, encodedJson66);
-
-      const packageDir = path.join(tmpDir, "packages", "foundation", "modeling", "schema");
-      const packageDocsModulesDir = path.join(packageDir, "docs", "modules");
-      yield* fs.makeDirectory(packageDocsModulesDir, { recursive: true });
-      const argument66 = path.join(packageDir, "package.json");
-      const encodedJson67 = yield* encodeJson({ name: "@beep/schema", version: "0.0.0" });
-      yield* fs.writeFileString(argument66, encodedJson67);
-      const argument67 = path.join(packageDir, "docgen.json");
-      const encodedJson68 = yield* encodeJson({ srcDir: "src" });
-      yield* fs.writeFileString(argument67, encodedJson68);
-      yield* fs.writeFileString(
-        path.join(packageDocsModulesDir, "Schema.md"),
-        `---\nparent: Modules\ntitle: Schema\n---\n\ncontent\n`
-      );
-
-      // A stray docgen.json below the ceremony-exempt labs root must never
-      // turn a lab workspace into a docgen target (goals/lab-apps-lifecycle
-      // D2): the Heavy / Docgen lane failed on exactly this shape when
-      // apps/labs/api-docs carried one.
-      const labsAppDir = path.join(tmpDir, "apps", "labs", "api-docs");
-      const labsDocsModulesDir = path.join(labsAppDir, "docs", "modules");
-      yield* fs.makeDirectory(labsDocsModulesDir, { recursive: true });
-      const argument68 = path.join(labsAppDir, "package.json");
-      const encodedJson69 = yield* encodeJson({ name: "@beep/api-docs", version: "0.0.0" });
-      yield* fs.writeFileString(argument68, encodedJson69);
-      const argument69 = path.join(labsAppDir, "docgen.json");
-      const encodedJson70 = yield* encodeJson({ srcDir: "src" });
-      yield* fs.writeFileString(argument69, encodedJson70);
-      yield* fs.writeFileString(
-        path.join(labsDocsModulesDir, "ApiDocs.md"),
-        `---\nparent: Modules\ntitle: ApiDocs\n---\n\ncontent\n`
-      );
-
-      const packages = yield* discoverDocgenWorkspacePackages(tmpDir);
-      const results = yield* aggregateGeneratedDocs();
-      const labsAggregateExists = yield* fs.exists(path.join(tmpDir, "docs", "generated", "labs", "api-docs"));
-
-      expect(A.map(packages, (pkg) => pkg.name)).toEqual(["@beep/schema"]);
-      expect(A.map(results, (result) => result.packageName)).toEqual(["@beep/schema"]);
-      expect(labsAggregateExists).toBe(false);
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 

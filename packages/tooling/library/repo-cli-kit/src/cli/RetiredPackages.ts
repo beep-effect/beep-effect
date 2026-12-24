@@ -4,7 +4,7 @@
  * **Details**
  *
  * Create-package consults the registry to refuse retired-name reuse without
- * `--reuse-retired-name`; delete-package records retirements into it.
+ * `--reuse-retired-name`; delete-package refuses a live package it already names.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -17,7 +17,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
 import * as S from "effect/Schema";
 
-const $I = $RepoCliKitId.create("cli/Labs/RetiredPackages");
+const $I = $RepoCliKitId.create("cli/RetiredPackages");
 
 /**
  * Repo-relative path of the retired-packages registry.
@@ -25,7 +25,7 @@ const $I = $RepoCliKitId.create("cli/Labs/RetiredPackages");
  * **Example** (Locate the registry)
  *
  * ```ts
- * import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/Labs/RetiredPackages"
+ * import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages"
  *
  * console.log(RETIRED_REGISTRY_PATH) // standards/changesets.retired-packages.json
  * ```
@@ -41,7 +41,7 @@ export const RETIRED_REGISTRY_PATH = "standards/changesets.retired-packages.json
  * **Example** (Describe a retired package)
  *
  * ```ts
- * import { RetiredPackageRecord } from "@beep/repo-cli-kit/cli/Labs/RetiredPackages"
+ * import { RetiredPackageRecord } from "@beep/repo-cli-kit/cli/RetiredPackages"
  *
  * const record = RetiredPackageRecord.make({ name: "@beep/old-tool", rationale: "Replaced by the CLI kit" })
  * console.log(record.name) // @beep/old-tool
@@ -65,7 +65,7 @@ export class RetiredPackageRecord extends S.Opaque<RetiredPackageRecord, { reado
  * **Example** (Construct an empty registry)
  *
  * ```ts
- * import { RetiredPackagesRegistry } from "@beep/repo-cli-kit/cli/Labs/RetiredPackages"
+ * import { RetiredPackagesRegistry } from "@beep/repo-cli-kit/cli/RetiredPackages"
  *
  * const registry = RetiredPackagesRegistry.make({ packages: [] })
  * console.log(registry.packages.length) // 0
@@ -93,7 +93,7 @@ const decodeRegistryJson = S.decodeEffect(S.fromJsonString(RetiredPackagesRegist
  * **Example** (Compose a registry read)
  *
  * ```ts
- * import { readRetiredPackageNames } from "@beep/repo-cli-kit/cli/Labs/RetiredPackages"
+ * import { readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages"
  * import * as Effect from "effect/Effect"
  *
  * const read = readRetiredPackageNames("/repo")

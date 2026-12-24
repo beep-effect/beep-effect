@@ -1,11 +1,8 @@
 import { GlobString } from "@beep/glob/GlobString";
-import { isLabsWorkspacePath, LAB_MANIFEST_FILENAME } from "@beep/repo-cli-kit/cli/Labs/index";
 import { PosixPath } from "@beep/schema/PosixPath";
 import { A, Str } from "@beep/utils";
-import * as O from "effect/Option";
 import {
   AuthoredReferenceSurface,
-  DataResourceSurface,
   DerivedRebuildSurface,
   GeneratedInventorySurface,
   HistoricalRecordSurface,
@@ -54,8 +51,7 @@ const slugOf = (packageName: string): string => Str.replace("@beep/", Str.empty)
  *
  * **Details**
  *
- * The result is pure and deterministic. Lab targets with decoded lab facts also
- * receive a data-resource surface for their Postgres schema.
+ * The result is pure and deterministic.
  *
  * **Gotchas**
  *
@@ -95,31 +91,13 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
   const slug = slugOf(target.packageName);
   const packagePath = PosixPath.make(target.packagePath);
   const packageNeedles = [target.packageName, target.packagePath, `$${Str.pascalCase(slug)}Id`];
-  const isLab = isLabsWorkspacePath(target.packagePath);
-  const dataResourceSurfaces = O.toArray(
-    O.flatMap(target.lab, (facts) =>
-      O.map(facts.postgresSchema, (resourceName) =>
-        DataResourceSurface.make({
-          id: "lab-postgres-schema",
-          owner: target.packageName,
-          resourceName,
-          localOnly: facts.localOnly,
-          destructiveConsentFlag: "--drop-data",
-        })
-      )
-    )
-  );
 
   return [
     OwnedTreeSurface.make({
       id: "owned-tree",
       root: packagePath,
-      artifacts: A.appendAll(
-        A.map(
-          [".beep", ".turbo", "dist", "coverage", "node_modules", "docs", ".next", "src-tauri/target"],
-          (artifact) => GlobString.make(`${target.packagePath}/${artifact}/**`)
-        ),
-        isLab ? [GlobString.make(`${target.packagePath}/${LAB_MANIFEST_FILENAME}`)] : A.empty<GlobString>()
+      artifacts: A.map([".beep", ".turbo", "dist", "coverage", "node_modules", "docs", ".next"], (artifact) =>
+        GlobString.make(`${target.packagePath}/${artifact}/**`)
       ),
     }),
     WorkspaceLiteralSurface.make({
@@ -133,7 +111,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
       packageName: target.packageName,
       slug,
       accessor: `$${Str.pascalCase(slug)}Id`,
-      generatedGroup: isLab ? O.some("generatedLabComposers") : O.none(),
     }),
     DerivedRebuildSurface.make({
       id: "tsconfig-sync",
@@ -212,7 +189,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
       files: HISTORICAL_RECORD_GLOBS,
       needles: packageNeedles,
     }),
-    ...dataResourceSurfaces,
   ];
 };
 
@@ -233,10 +209,7 @@ const inverseOperation = RegistrationSurface.match({
     RegistrationOperation.make({
       surfaceId: surface.id,
       operation: "remove",
-      detail: O.match(surface.generatedGroup, {
-        onNone: () => `remove compose slug ${surface.slug}, export ${surface.accessor}, aliases, and shape row`,
-        onSome: (group) => `remove ${surface.slug} and ${surface.accessor} from the generated ${group} composer group`,
-      }),
+      detail: `remove compose slug ${surface.slug}, export ${surface.accessor}, aliases, and shape row`,
     }),
   "derived-rebuild": (surface) =>
     RegistrationOperation.make({
@@ -262,12 +235,6 @@ const inverseOperation = RegistrationSurface.match({
       operation: "remove",
       detail: `purge ${A.length(surface.globs)} runtime artifact glob(s) and invalidate mirrors`,
     }),
-  "data-resource": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "require-consent",
-      detail: `require ${surface.destructiveConsentFlag}, ownership proof, and local connection before dropping ${surface.resourceName}`,
-    }),
   "historical-record": (surface) =>
     RegistrationOperation.make({
       surfaceId: surface.id,
@@ -277,8 +244,8 @@ const inverseOperation = RegistrationSurface.match({
 });
 
 /**
- * Builds the delete-direction plan for a target: removals, rebuilds,
- * preservation steps, and consent gates derived from the same surfaces.
+ * Builds the delete-direction plan for a target: removals, rebuilds, and
+ * preservation steps derived from the same surfaces.
  *
  * **Example** (Plan package deletion)
  *

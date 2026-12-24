@@ -39,8 +39,6 @@ const EXPECTED_TEST_TSGO_INPUTS: ReadonlyArray<string> = [
   "scripts/**",
   "server/**",
   "src/**",
-  "src-tauri/**",
-  "!**/src-tauri/target/**",
   "test/**",
   "tsconfig*.json",
   "$TURBO_ROOT$/tsconfig.base.json",
@@ -213,11 +211,6 @@ it.layer(NodeServices.layer)("tsgo tests Turbo inputs", (it) => {
       yield* writeFixtureFile(root, "packages/test-tsgo/README.md", "# Docs-only edit\n");
       const testTsgoHashFromSummary4 = yield* testTsgoHashFromSummary(root, turboBinary);
       expect(testTsgoHashFromSummary4).toBe(baselineHash);
-
-      // Cargo build artifacts never reach the tests (quality audit M8).
-      yield* writeFixtureFile(root, "packages/test-tsgo/src-tauri/target/debug/build.rs", "fn main() {}\n");
-      const testTsgoHashFromSummary5 = yield* testTsgoHashFromSummary(root, turboBinary);
-      expect(testTsgoHashFromSummary5).toBe(baselineHash);
 
       yield* writeFixtureFile(root, "packages/test-tsgo/test/index.test.ts", "export const expected = 2;\n");
       const testTsgoHashFromSummary6 = yield* testTsgoHashFromSummary(root, turboBinary);

@@ -411,7 +411,7 @@ it.layer(discoveryLayer, { timeout: "30 seconds" })("discovery filesystem", (it)
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "effect-vitest-discovery-" });
       const included = [
-        "apps/labs/demo/test/App.test.ts",
+        "apps/demo/test/App.test.ts",
         "packages/demo/test/Example.test.ts",
         "packages/demo/test/support.ts",
       ];
@@ -423,7 +423,7 @@ it.layer(discoveryLayer, { timeout: "30 seconds" })("discovery filesystem", (it)
         // `tsc` build output: declarations a built package emits beside its tests.
         "packages/demo/dist/test/Example.test-kit.d.ts",
         "packages/demo/dist/internal/test/Support.d.ts",
-        "apps/labs/demo/dist/App.test.js",
+        "apps/demo/dist/App.test.js",
       ];
       yield* Effect.forEach(
         [...included, ...excluded],
@@ -567,12 +567,12 @@ it("reports introduced findings grouped by file in path order behind the stable 
   const introduced = [
     inFile("packages/zeta/test/z.test.ts", 3),
     inFile("packages/example/test/a.test.ts", 4),
-    inFile("apps/labs/demo/test/App.test.ts", 5),
+    inFile("apps/demo/test/App.test.ts", 5),
     inFile("packages/example/test/a.test.ts", 9),
   ];
   deepStrictEqual(formatEffectVitestIntroducedReport(introduced), [
     "[effect-vitest] 4 new finding(s)",
-    "[effect-vitest]   apps/labs/demo/test/App.test.ts: 1 new finding(s) at line 5 EV001",
+    "[effect-vitest]   apps/demo/test/App.test.ts: 1 new finding(s) at line 5 EV001",
     "[effect-vitest]   packages/example/test/a.test.ts: 2 new finding(s) at line 4 EV001, line 9 EV001",
     "[effect-vitest]   packages/zeta/test/z.test.ts: 1 new finding(s) at line 3 EV001",
     "[effect-vitest] total: 4 new finding(s) in 3 file(s); refresh with `bun run beep lint effect-vitest --write` after reviewing them",

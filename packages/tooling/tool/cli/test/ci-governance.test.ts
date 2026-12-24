@@ -3,7 +3,6 @@ import { Git, UnknownRefError } from "@beep/git/Git";
 import {
   ciGovernanceCommands,
   decideHeavyAdmission,
-  desktopEnvironmentApproved,
   GithubPolicyClient,
   GithubPolicyClientLive,
   HeavyAdmissionEvent,
@@ -11,7 +10,6 @@ import {
   heldGroupRunIds,
   prSizeLabelDiff,
   reviewerAppIntegrationMatches,
-  SettingsEnvironment,
   setupActionSavesNoCache,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
@@ -146,23 +144,6 @@ describe("CI governance policy", () => {
       ]);
     })
   );
-  it.effect("requires a nonempty reviewer rule", () =>
-    Effect.sync(() => {
-      expect(desktopEnvironmentApproved(SettingsEnvironment.make({ protection_rules: [] }))).toBe(false);
-      expect(
-        desktopEnvironmentApproved(
-          SettingsEnvironment.make({ protection_rules: [{ type: "required_reviewers", reviewers: [] }] })
-        )
-      ).toBe(false);
-      expect(
-        desktopEnvironmentApproved(
-          SettingsEnvironment.make({
-            protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }],
-          })
-        )
-      ).toBe(true);
-    })
-  );
   it("accepts an absent reviewer context and requires a present one to be pinned to the expected GitHub App", () => {
     const pinned = { context: "beep-reviewer", integration_id: 5321138 };
     expect(reviewerAppIntegrationMatches([pinned])).toBe(true);
@@ -229,8 +210,6 @@ const withFakeGithub =
 const REPO = "/repos/beep-effect/beep-effect";
 const governanceAnswers = (call: GithubFetchCall): unknown => {
   const key = callKey(call);
-  if (key === `GET ${REPO}/environments/professional-desktop-release`)
-    return { protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }] };
   if (key === `GET ${REPO}/actions/workflows/check.yml/runs?branch=main&event=push&per_page=100`)
     return {
       total_count: 1,
@@ -352,15 +331,13 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
       )
     );
 
-    it.effect("checks settings, the held group and PR size labels through the commands", () =>
+    it.effect("checks the held group and PR size labels through the commands", () =>
       withFakeGithub(governanceAnswers)((calls) =>
         Effect.gen(function* () {
-          yield* runGovernance(["settings", "--check"]);
           yield* runGovernance(["held-group"]);
           yield* runGovernance(["pr-size", "7"]);
           const logLines14 = yield* TestConsole.logLines;
           const logs = A.map(logLines14, String);
-          expect(logs).toContain("settings: desktop release reviewer protection present");
           expect(logs).toContain("held-group: clean");
           expect(logs).toContain("Changed files: 3; label: size/S");
           expect(A.map(calls, callKey)).toContain(`DELETE ${REPO}/issues/7/labels/size%2FL`);
@@ -503,13 +480,11 @@ const gateWorkflowJobs = {
     "docs-policy",
     "ecosystem",
     "codegen",
-    "labs",
     "lint-shard",
     "test-plan",
     "test-unit-shard",
     "test-integration-shard",
     "coverage-regression",
-    "professional-desktop-ipc-stdio",
     "property-laws-shard",
     "fallow-advisory",
     "jsdoc-ratchet",

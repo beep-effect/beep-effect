@@ -39,7 +39,6 @@ const codecFor = (kind: PackageKind) => {
 const codecs = {
   app: codecFor("app"),
   library: codecFor("library"),
-  lab: codecFor("lab"),
   tool: codecFor("tool"),
 };
 const decodeManifest = S.decodeEffect(S.fromJsonString(S.Struct({ scripts: S.Record(S.String, S.String) })));
@@ -131,12 +130,12 @@ describe("package scripts policy", () => {
       "reports literal negative drift and stamps missing implementations only",
       Effect.fnUntraced(function* () {
         const policy = yield* PackageScriptsPolicy.make("/repo");
-        const actual = yield* O.getOrThrow(R.get(codecs, "lab")).decode({
+        const actual = yield* O.getOrThrow(R.get(codecs, "tool")).decode({
           ...base,
-          docgen: "forbidden",
+          "test:integration": "forbidden",
           codegen: "echo 'no codegen needed'",
         });
-        const expected = policy.expected("lab", actual, noEvidence);
+        const expected = policy.expected("tool", actual, noEvidence);
         const drift = policy.diff(actual, expected);
         expect(drift).toContainEqual({
           _tag: "wrong-binding",
@@ -144,11 +143,11 @@ describe("package scripts policy", () => {
           expected: "bun run beep:build",
           actual: "wrong",
         });
-        expect(drift).toContainEqual({ _tag: "unexpected-task", name: "docgen" });
+        expect(drift).toContainEqual({ _tag: "unexpected-task", name: "test:integration" });
         expect(drift).toContainEqual({ _tag: "placeholder", name: "codegen", actual: "echo 'no codegen needed'" });
         expect(drift).toContainEqual({ _tag: "missing-impl", name: "beep:check" });
-        const record = yield* O.getOrThrow(R.get(codecs, "lab")).encode(expected);
-        expect(record["lint:jsdoc"]).toBeUndefined();
+        const record = yield* O.getOrThrow(R.get(codecs, "tool")).encode(expected);
+        expect(record["test:integration"]).toBeUndefined();
         expect(record["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
       })
     );
@@ -529,12 +528,12 @@ describe("package scripts policy", () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "recognizes gov-legal-mcp as a generator independently of script presence",
+      "recognizes box as a generator independently of script presence",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
           "package.json": { name: "root", workspaces: ["packages/drivers/*"] },
-          "packages/drivers/gov-legal-mcp/package.json": {
-            name: "@beep/gov-legal-mcp",
+          "packages/drivers/box/package.json": {
+            name: "@beep/box",
             scripts: {
               coverage: "owned coverage",
               codegen: "bun run generate",
@@ -546,18 +545,18 @@ describe("package scripts policy", () => {
         const policy = yield* PackageScriptsPolicy.make(root);
         const report = yield* policy.write(root);
         expect(HashMap.size(report.drift)).toBe(0);
-        const file = `${root}/packages/drivers/gov-legal-mcp/package.json`;
+        const file = `${root}/packages/drivers/box/package.json`;
         const readFileString10 = yield* fs.readFileString(file);
         const manifest = yield* decodeManifest(readFileString10);
         expect(manifest.scripts.codegen).toBe("bun run generate");
         expect(manifest.scripts.generate).toBe("bun run scripts/generate.ts");
         const jsonStringifyPretty11 = yield* jsonStringifyPretty({
-          name: "@beep/gov-legal-mcp",
+          name: "@beep/box",
           scripts: R.remove(manifest.scripts, "codegen"),
         });
         yield* fs.writeFileString(file, jsonStringifyPretty11);
         const missing = yield* policy.check(root);
-        assertSome(HashMap.get(missing.drift, "packages/drivers/gov-legal-mcp/package.json"), [
+        assertSome(HashMap.get(missing.drift, "packages/drivers/box/package.json"), [
           { _tag: "missing-task", name: "codegen" },
         ]);
       })
