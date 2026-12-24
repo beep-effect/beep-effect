@@ -2830,20 +2830,6 @@
         }
       }
     },
-    "@beep/api-docs": {
-      "path": "apps/labs/api-docs",
-      "lines": 93.97,
-      "statements": 94.56,
-      "branches": 100,
-      "functions": 94.87,
-      "uncovered": {
-        "lines": 5,
-        "statements": 5,
-        "branches": 0,
-        "functions": 2
-      },
-      "files": {}
-    },
     "@beep/api-transport": {
       "path": "packages/foundation/capability/api-transport",
       "lines": 62.74,
@@ -4260,20 +4246,6 @@
         }
       }
     },
-    "@beep/brand": {
-      "path": "packages/foundation/ui-system/brand",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {}
-    },
     "@beep/chalk": {
       "path": "packages/foundation/capability/chalk",
       "lines": 94.02,
@@ -4408,20 +4380,6 @@
           }
         }
       }
-    },
-    "@beep/ciops": {
-      "path": "apps/labs/ciops",
-      "lines": 96.32,
-      "statements": 95.99,
-      "branches": 94.97,
-      "functions": 92.58,
-      "uncovered": {
-        "lines": 45,
-        "statements": 54,
-        "branches": 12,
-        "functions": 47
-      },
-      "files": {}
     },
     "@beep/cli-kit": {
       "path": "packages/foundation/capability/cli-kit",
@@ -17350,20 +17308,6 @@
         }
       }
     },
-    "@beep/lane-cockpit": {
-      "path": "apps/labs/lane-cockpit",
-      "lines": 79.68,
-      "statements": 80,
-      "branches": 90.9,
-      "functions": 80.86,
-      "uncovered": {
-        "lines": 39,
-        "statements": 42,
-        "branches": 5,
-        "functions": 22
-      },
-      "files": {}
-    },
     "@beep/langextract": {
       "path": "packages/foundation/capability/langextract",
       "lines": 99.48,
@@ -25839,20 +25783,6 @@
         }
       }
     },
-    "@beep/lejeune-bolt-workbench": {
-      "path": "apps/labs/lejeune-bolt-workbench",
-      "lines": 93.03,
-      "statements": 92.72,
-      "branches": 79.06,
-      "functions": 84.09,
-      "uncovered": {
-        "lines": 39,
-        "statements": 43,
-        "branches": 9,
-        "functions": 35
-      },
-      "files": {}
-    },
     "@beep/lexical-schema": {
       "path": "packages/foundation/modeling/lexical",
       "lines": 91.61,
@@ -31745,20 +31675,6 @@
         }
       }
     },
-    "@beep/openai": {
-      "path": "packages/drivers/openai",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {}
-    },
     "@beep/openai-compat": {
       "path": "packages/drivers/openai-compat",
       "lines": 85.43,
@@ -31995,20 +31911,6 @@
           }
         }
       }
-    },
-    "@beep/pacer": {
-      "path": "packages/drivers/pacer",
-      "lines": 92.42,
-      "statements": 91.69,
-      "branches": 76.52,
-      "functions": 83.45,
-      "uncovered": {
-        "lines": 25,
-        "statements": 28,
-        "branches": 27,
-        "functions": 22
-      },
-      "files": {}
     },
     "@beep/package-json": {
       "path": "packages/foundation/modeling/package-json",
@@ -50179,18 +50081,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/library/repo-workspaces/src/Publishability.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/library/repo-workspaces/src/ReleaseTag.ts": {
           "lines": 100,
           "statements": 100,
@@ -50204,18 +50094,6 @@
           }
         },
         "packages/tooling/library/repo-workspaces/src/SourceBoundary.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-workspaces/src/VersioningStrategy.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -53211,20 +53089,6 @@
         }
       }
     },
-    "@beep/semantica": {
-      "path": "apps/labs/semantica",
-      "lines": 83.12,
-      "statements": 83.1,
-      "branches": 80.38,
-      "functions": 76.37,
-      "uncovered": {
-        "lines": 521,
-        "statements": 546,
-        "branches": 121,
-        "functions": 293
-      },
-      "files": {}
-    },
     "@beep/semver": {
       "path": "packages/foundation/modeling/semver",
       "lines": 100,
@@ -56150,20 +56014,6 @@
         }
       }
     },
-    "@beep/todox": {
-      "path": "apps/todox",
-      "lines": 87.14,
-      "statements": 86.19,
-      "branches": 80,
-      "functions": 76.98,
-      "uncovered": {
-        "lines": 27,
-        "statements": 33,
-        "branches": 10,
-        "functions": 29
-      },
-      "files": {}
-    },
     "@beep/toml": {
       "path": "packages/foundation/modeling/toml",
       "lines": 100,
@@ -56358,20 +56208,6 @@
           }
         }
       }
-    },
-    "@beep/trustgraph-workbench": {
-      "path": "apps/labs/trustgraph-workbench",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {}
     },
     "@beep/tsconfig": {
       "path": "packages/foundation/modeling/tsconfig",
