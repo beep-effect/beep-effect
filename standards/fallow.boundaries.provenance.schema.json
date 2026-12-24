@@ -89,7 +89,6 @@
     }
   },
   "additionalProperties": false,
-  "x-effectSchemaAuthority": "goals/fallow-quality-enforcement/ops/validate-packet.ts",
   "x-requiredFields": [
     "$schema",
     "schemaVersion",

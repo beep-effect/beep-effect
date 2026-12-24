@@ -2,9 +2,8 @@
   // @beep/lint-rules — schema preset: the core hygiene rules apply to schema-heavy
   // packages today. Schema-specific custom rules that need import-binding / member
   // scope (Effect `no-opaque-instance-fields`, t3code `no-inline-schema-compile`)
-  // are stateful/scope-aware and land in the P3 oxlint lane, not GritQL — see
-  // `goals/lint-toolchain-modernization/research/rule-inventory.md`. Biome resolves the
-  // paths below relative to this file (`configs/`), pointing at the sibling `rules/`.
+  // are stateful/scope-aware and belong in the oxlint lane, not GritQL. Biome resolves
+  // the paths below relative to this file (`configs/`), pointing at the sibling `rules/`.
   "$schema": "https://biomejs.dev/schemas/2.5.1/schema.json",
   "plugins": [
     "../rules/no-file-url-pathname.grit",

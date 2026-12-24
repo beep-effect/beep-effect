@@ -1,7 +1,7 @@
 /**
  * Attachment capture plugins + UI for the chat composer: a drag-drop / paste
- * binding, the capture plugin, and the chip/thumbnail strip. Per the packet's
- * Attachment contract this layer is app-agnostic *capture only* — it never
+ * binding, the capture plugin, and the chip/thumbnail strip. This layer is
+ * app-agnostic *capture only* — it never
  * performs transport or persistence. The composer hands captured `File`s to the
  * app's `onAttach` upload-port callback; sending attachments on the turn payload
  * is a separately-gated cross-slice extension.

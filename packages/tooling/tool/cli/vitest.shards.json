@@ -2,7 +2,7 @@
   "sourceRun": 42677073526,
   "sourceCommit": "0ae245d5da8ac396d15a4a5171461125b8fdd98b",
   "estimatedMilliseconds": [
-    365795, 365714, 365677, 365931, 365753, 365780, 365820, 365219, 365455
+    364918, 362635, 365677, 365931, 365753, 365780, 365820, 364285, 365455
   ],
   "shards": [
     [
@@ -14,7 +14,6 @@
       "test/codegen-command.test.ts",
       "test/codex-findings-normalize.test.ts",
       "test/codex-security-dispatch.test.ts",
-      "test/commands/Goals/Harvest.test.ts",
       "test/coverage-artifacts.test.ts",
       "test/coverage-baseline-subtraction.test.ts",
       "test/create-package-identity-template.test.ts",
@@ -58,7 +57,6 @@
       "test/ci-coverage-reporter.test.ts",
       "test/ci-lane.test.ts",
       "test/ci-rerun-runner-loss.test.ts",
-      "test/commands/Goals/Archive.test.ts",
       "test/compute-command.test.ts",
       "test/effect-fn.test.ts",
       "test/flake-quarantine.test.ts",
@@ -362,7 +360,6 @@
       "test/fallow-audit-cache.test.ts",
       "test/foundation-topology.test.ts",
       "test/goals-completion-kit.test.ts",
-      "test/goals-ops-typecheck.test.ts",
       "test/history-command.test.ts",
       "test/jsdoc-inventory-detector-fixes.test.ts",
       "test/jsdoc-shape-scoring.test.ts",
@@ -520,8 +517,6 @@
     "test/codex-security-codecs.test.ts": 3,
     "test/codex-security-command.test.ts": 21,
     "test/codex-security-dispatch.test.ts": 438,
-    "test/commands/Goals/Archive.test.ts": 3079,
-    "test/commands/Goals/Harvest.test.ts": 877,
     "test/commitlint-config.test.ts": 30,
     "test/compute-command.test.ts": 52,
     "test/compute-profile.test.ts": 13,
@@ -595,7 +590,6 @@
     "test/goals-manifest-capabilities.test.ts": 2096,
     "test/goals-manifest-projection.test.ts": 700,
     "test/goals-materialize.test.ts": 484,
-    "test/goals-ops-typecheck.test.ts": 934,
     "test/goals-packet-concurrency.test.ts": 7178,
     "test/goals-packet-core.test.ts": 260,
     "test/goals-set-risk-tier.test.ts": 206,

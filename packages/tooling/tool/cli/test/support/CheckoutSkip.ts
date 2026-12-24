@@ -1,9 +1,3 @@
-// The test side of the checkout-subject rule (goals/prunable-product-leaves, seam 1): a test that
-// reads a real repository file skips, naming what is missing, only when the checkout pruned the
-// packet or workspace the file belongs to: a declared product leaf whose directory is gone. Any
-// other absent subject, a typo or a renamed package included, leaves the test running, so its
-// assertions fail exactly as before.
-
 import {
   checkoutSubjectOfPath,
   isCheckoutPathPruned,

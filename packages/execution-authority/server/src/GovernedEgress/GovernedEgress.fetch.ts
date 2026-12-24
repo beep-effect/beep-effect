@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * This is the second enforcement surface of the execution-authority packet,
+ * This is the second enforcement surface of the execution-authority slice,
  * and it answers a different question from the tier gate. The gate decides
  * *whether a session may invoke an operation*; this decides *whether a request
  * may reach a destination*. They are separate because `ToolCallRequest` carries

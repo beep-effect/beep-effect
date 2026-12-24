@@ -1745,8 +1745,6 @@ export const ProofFixture = 1;
       const encodedJson = yield* encodeJson({ srcDir: "src" });
       yield* fs.writeFileString(staleDocgenPath, encodedJson);
 
-      // A stray docgen.json below the ceremony-exempt labs root must stay
-      // invisible to the orphan scan (goals/lab-apps-lifecycle D2).
       const labsDocgenPath = path.join(tmpDir, "apps", "labs", "demo", "docgen.json");
       yield* fs.makeDirectory(path.dirname(labsDocgenPath), { recursive: true });
       const encodedJson12 = yield* encodeJson({ srcDir: "src" });
@@ -1788,10 +1786,6 @@ export const ProofFixture = 1;
         `---\nparent: Modules\ntitle: Schema\n---\n\ncontent\n`
       );
 
-      // A stray docgen.json below the ceremony-exempt labs root must never
-      // turn a lab workspace into a docgen target (goals/lab-apps-lifecycle
-      // D2): the Heavy / Docgen lane failed on exactly this shape when
-      // apps/labs/api-docs carried one.
       const labsAppDir = path.join(tmpDir, "apps", "labs", "api-docs");
       const labsDocsModulesDir = path.join(labsAppDir, "docs", "modules");
       yield* fs.makeDirectory(labsDocsModulesDir, { recursive: true });

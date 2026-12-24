@@ -352,11 +352,11 @@ describe("renderPortfolioIndex", () => {
 
   it("renders a committed closeout record from the manifest alone, under the committed status group", () => {
     const content = renderPortfolioIndex(rows, []);
-    expect(content).toContain("| Packet | Title | Phases | Updated | Closeout | Archived | Mission |");
-    expect(content).toContain("| [beta](./beta/README.md) | Beta | 2/2 | — | completed-retained via #2320 | — | — |");
-    expect(content).toContain("| [alpha](./alpha/README.md) | Alpha | — | — | — | — | — |");
+    expect(content).toContain("| Packet | Title | Phases | Updated | Closeout | Mission |");
+    expect(content).toContain("| [beta](./beta/README.md) | Beta | 2/2 | — | completed-retained via #2320 | — |");
+    expect(content).toContain("| [alpha](./alpha/README.md) | Alpha | — | — | — | — |");
     expect(content).toContain(
-      "| [zeta](./zeta/README.md) | Zeta \\| Pipes | 1/3 | 2026-07-01 | — | — | Do the \\| thing |"
+      "| [zeta](./zeta/README.md) | Zeta \\| Pipes | 1/3 | 2026-07-01 | — | Do the \\| thing |"
     );
     expect(content).toContain("## Active (2)");
     expect(content).toContain("## Completed (retained) (1)");
@@ -400,9 +400,9 @@ layer(NodeTestLayer, { timeout: "30 seconds" })("goals index closeout column", (
           ]
         );
         expect(content).toContain(
-          "| [closed](./closed/README.md) | Closed | — | — | completed-retained via #2321 | — | — |"
+          "| [closed](./closed/README.md) | Closed | — | — | completed-retained via #2321 | — |"
         );
-        expect(content).toContain("| [legacy](./legacy/README.md) | Legacy | — | — | — | — | — |");
+        expect(content).toContain("| [legacy](./legacy/README.md) | Legacy | — | — | — | — |");
         expect(content).toContain("## Active (1)");
         expect(content).not.toContain("proposed completed-retained");
       })

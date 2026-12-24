@@ -435,12 +435,16 @@ Before marking the packet closed:
    \`bun run beep goals completion refresh --slug ${input.slug}\` must print verified;
    name any red required check in a committed decision file
    (\`redAttribution\`).
+4. Once it prints verified, open a last pull request: move each durable decision
+   to the owning package's \`decisions/\`, then delete \`goals/${input.slug}/\` and the
+   exploration it came from. Git history keeps both. Steps:
+   [\`goals/README.md\`](../README.md#deletion).
 
 ## Execution Notes
 
 - Preserve unrelated worktree changes.
 - Keep \`SPEC.md\` normative and update it only when the contract changes.
-- Keep this plan current; archive old run outputs under \`history/\`.
+- Keep this plan current; put old run outputs under \`history/\`.
 - Status checkpoints are \`kind: checkpoint\` files under \`decisions/\`
   (\`bun run beep goals decisions add ${input.slug} --kind checkpoint ...\`),
   rendered into the Checkpoints block at the end of this plan.

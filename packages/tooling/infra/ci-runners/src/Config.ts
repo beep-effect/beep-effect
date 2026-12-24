@@ -53,10 +53,8 @@ export type FleetRegion = typeof FleetRegion.Type;
  * The heavy pool uses all five (25 Spot capacity pools across five
  * subnets); the shard-overflow pool uses the two 8-vCPU types. Carried
  * over from the Pulumi `CiRunnerPool` profiles, less two types the live
- * fleet's Spot evictions ruled out: `r7a.2xlarge` (2026-11-19, decision
- * `2026-11-19-drop-r7a-2xlarge-from-the-new-fleet`) and `m6i.4xlarge`
- * (2026-11-20, decision `2026-11-20-drop-m6i-4xlarge-from-the-new-heavy-pool`),
- * both in `goals/infra-alchemy-rebuild`.
+ * fleet's Spot evictions ruled out: `r7a.2xlarge` (2026-11-19) and
+ * `m6i.4xlarge` (2026-11-20).
  *
  * **Example** (List the instance types)
  *

@@ -9,8 +9,7 @@
  * clients constructed inside drivers that otherwise seal their own transport.
  *
  * **Where this layer must be provided.** Into the graph that builds the
- * `HttpClient` the governed handlers use. Measured behaviour (2026-07-27, see
- * `goals/agent-execution-authority/history/pr6-fetch-reach-spike.md`):
+ * `HttpClient` the governed handlers use. Measured behaviour (2026-07-27):
  * `HttpClient.layerMergedContext` captures its own build context and merges it
  * with the request-time context at execute time, so the override rides with the
  * client layer and reaches handlers whose own context never contains it.

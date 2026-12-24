@@ -856,8 +856,7 @@ export const FLEET_LIVENESS_WINDOW_SECONDS = 900;
  *
  * **Details**
  *
- * Every entry cleared the commit-frequency bar measured in
- * `goals/fleet-mirror/research/p0-policy-surface-measurement.md` over the
+ * Every entry cleared the commit-frequency bar measured over the
  * pinned window `be6c67e959..9d2b12cc67` (300 first-parent `main` commits,
  * 2026-07-01 → 2026-08-06): individually ≤7.3% of commits, union 23.7%, and
  * back-tested to fire on three of three observed Mode B specimens. Entries are

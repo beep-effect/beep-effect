@@ -3,10 +3,8 @@
  *
  * **Details**
  *
- * The first wave is transcribed from
- * `goals/knowledge-surface-automation/research/p1-skill-upstream-resolution.md`
- * (ratified as B1/B2 in `research/p2-grill-decisions.md`); the UI skills
- * follow it, each pinned at the revision it was installed from. Each seed is the
+ * The UI skills follow the first ratified wave, each pinned at the revision
+ * it was installed from. Each seed is the
  * upstream identity, pinned license digest, and epistemic provenance claim
  * for one installed skill. Lock migration copies these blocks into
  * `skills-lock/v2`; after that the lock is the record and this table only

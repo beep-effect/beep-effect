@@ -232,9 +232,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         (file) => assertMutation(file, [true, true]),
         { concurrency: 1 }
       );
-      // LINT-04 P28 re-key probe (goals/heavy-pool-diet): a manifest eight directories below packages/
-      // re-keys the WORKSPACE_MANIFEST_WALK seal like a shallow edit, and so does renaming the
-      // directory that holds it; removing it restores every hash.
       const rekeyed = (label: string, probed: ReadonlyArray<{ readonly hash: string }>, against: typeof baseline) =>
         expect(
           A.map(probed, (task, index) => task.hash !== against[index]?.hash),

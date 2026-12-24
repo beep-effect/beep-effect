@@ -5,7 +5,7 @@
  * **Details**
  *
  * Both engines clean up after worktrees and lanes, so they live with the
- * Worktree group (beep-cli-composition W1); the command paths stay under
+ * Worktree group; the command paths stay under
  * `quality` so the `beep` surface is unchanged.
  *
  * @internal

@@ -1018,7 +1018,7 @@ it.layer(ReceiptStoreTestLayer, { timeout: "30 seconds" })("goal completion obse
         )
       );
       const sharedFile = path.join(directory, "github.com__example__repo.jsonl");
-      yield* runGoalsDoctor({ writeBaseline: false, online: true }).pipe(
+      yield* runGoalsDoctor({ online: true }).pipe(
         Effect.provideService(GoalCompletionIo, io),
         Effect.provideService(GoalCompletionReceiptStore, store)
       );
@@ -1074,10 +1074,6 @@ it.layer(ReceiptStoreTestLayer, { timeout: "30 seconds" })("goal completion obse
         yield* writeProjectFile("bun.lock", "");
         yield* writeProjectFile("goals/demo/ops/manifest.json", text);
         yield* writeProjectFile("goals/demo/README.md", "# Demo\n\nLifecycle: `completed-retained`\n");
-        yield* writeProjectFile(
-          "goals/goals-doctor.baseline.jsonc",
-          '{"schemaVersion":"goals-doctor-baseline/v1","findings":[]}\n'
-        );
         const path = yield* Path.Path;
         const directory = path.join(process.cwd(), "workstation-state", "goals");
         const store = yield* makeGoalCompletionReceiptStoreLive().pipe(
@@ -1088,7 +1084,7 @@ it.layer(ReceiptStoreTestLayer, { timeout: "30 seconds" })("goal completion obse
         );
         let output = A.empty<string>();
         const current = yield* Console.Console;
-        const exit = yield* runGoalsDoctor({ writeBaseline: false, online: true }).pipe(
+        const exit = yield* runGoalsDoctor({ online: true }).pipe(
           Effect.provideService(GoalCompletionIo, fixtureIo(text, row.scenario)),
           Effect.provideService(GoalCompletionReceiptStore, store),
           Effect.provideService(GoalCompletionClaimsReader, {

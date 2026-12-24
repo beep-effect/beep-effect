@@ -1,8 +1,8 @@
 /**
  * Print-only data-resource helpers for the delete-package labs data phase.
  *
- * P2 of goals/lab-apps-lifecycle deliberately ships consent, ownership, and
- * locality **policy** plus manual-step printing only (P2-D16): the live
+ * The phase deliberately ships consent, ownership, and
+ * locality **policy** plus manual-step printing only: the live
  * `DROP SCHEMA` executor is deferred until the repo-cli → `@beep/postgres`
  * fallow-boundary legality is proven, so this module never opens a database
  * connection and `@beep/repo-cli` gains no driver dependency.

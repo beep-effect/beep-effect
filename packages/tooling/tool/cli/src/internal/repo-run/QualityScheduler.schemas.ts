@@ -1,11 +1,10 @@
 /**
- * Schemas for the machine-wide weighted admission scheduler (ship-velocity D1).
+ * Schemas for the machine-wide weighted admission scheduler.
  *
  * One admission token approximates 5 GiB of schedulable memory. Heavy repo
  * work (full proofs, merged previews, review-fix loops) holds a lease worth
  * its token weight; contenders wait in a durable on-disk queue instead of
- * failing fast. Evidence and policy: `goals/ship-velocity/SPEC.md` D1 and
- * `goals/ship-velocity/research/c5-concurrency-policy.md`.
+ * failing fast.
  *
  * @since 0.0.0
  */
@@ -460,12 +459,11 @@ export const attemptInputFactFields = {
 };
 
 /**
- * Token weight for each admission kind, in 5 GiB token units (SPEC D1).
+ * Token weight for each admission kind, in 5 GiB token units.
  *
  * The publish weight covers only the post-proof mutation phase; a publish's
  * embedded full proof is requested as `full-proof` with publish priority, so
- * no caller requests the `publish` kind yet (reserved with `hotPaths` for the
- * chartered follow-ups; see goals/ship-velocity/research/d1-admission-scheduler.md).
+ * no caller requests the `publish` kind yet (reserved with `hotPaths`).
  * The `cache` weight is the review-fix weight Cache commands paid while they
  * borrowed that kind.
  *
@@ -1319,7 +1317,7 @@ export class AdmissionPromotionTransition extends S.Opaque<
 /**
  * Admission policy knobs with the chartered production defaults.
  *
- * Defaults come verbatim from ship-velocity SPEC D1 / research c5: 5 GiB
+ * The defaults: 5 GiB
  * tokens, capacity `min(10, floor((MemAvailableGiB - 10) / 5))`, hard floor
  * 15 GiB, heartbeat 5s, progress 15s, publish aging 120s, review-fix class
  * cap 3.
@@ -1349,7 +1347,7 @@ export class AdmissionConfig extends S.Opaque<AdmissionConfig, { readonly brand:
     reviewFixClassCap: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(3))),
   }).pipe(
     $I.annoteSchema("AdmissionConfig", {
-      description: "Machine-wide admission policy knobs with chartered ship-velocity D1 defaults.",
+      description: "Machine-wide admission policy knobs with the chartered production defaults.",
     })
   )
 ) {}

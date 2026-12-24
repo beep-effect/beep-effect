@@ -154,9 +154,8 @@ export class CatalogUsageTemplateReference extends S.Opaque<
  * `manifests` includes the root manifest. `lockfilePackages` lists the package
  * names `bun.lock` resolves, which is how a root override of a transitive
  * dependency proves a consumer. `prunedManifests` holds the dependencies
- * `bun.lock` still records for workspaces the checkout pruned
- * (goals/prunable-product-leaves, seam 1b): their consumption excuses an
- * entry, but never counts as a live consumer.
+ * `bun.lock` still records for workspaces the checkout pruned: their
+ * consumption excuses an entry, but never counts as a live consumer.
  *
  * **Example** (Construct an empty snapshot)
  *

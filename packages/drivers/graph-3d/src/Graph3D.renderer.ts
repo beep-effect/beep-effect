@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * Visual grammar (clean-room, from the graph-3d-view research prose spec):
+ * Visual grammar (clean-room, from a prose specification):
  * dark `#111111` canvas, community-colored billboard nodes sized by
  * importance, quadratic-Bézier ribbon edges, canvas-sprite labels with an
  * adaptive camera-distance budget, and selection dimming. The renderer draws

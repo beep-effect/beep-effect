@@ -433,7 +433,7 @@ export class HookPulseSwitchTransition extends S.Opaque<HookPulseSwitchTransitio
  * rather than blocking. `PermissionRequest` is the event that actually starts a
  * human wait, and that distinction is the whole point of the instrument.
  * `SessionStart` is never a wait either: it exists so the row can carry the
- * harness hash the session started under (goals/harness-evidence-ledger, D9).
+ * harness hash the session started under.
  *
  * **Example** (Separate the human-wait marker from the execution marker)
  *

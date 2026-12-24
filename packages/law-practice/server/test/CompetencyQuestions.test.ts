@@ -11,7 +11,7 @@
  * Two donors, two disciplines, and they are kept in their lanes. FLINT narrows
  * and UFO-L widens: the FLINT questions below are ported verbatim under the
  * Apache-2.0 notice, while the UFO-L questions are expressed in this runtime's
- * own terms from the citations in the goal's legal-theory lane, never copied.
+ * own terms from the cited legal theory, never copied.
  *
  * Where a question asks for a judgment — was the act valid, did the actor hold
  * the power, which position prevails — the fixture proves the runtime answers

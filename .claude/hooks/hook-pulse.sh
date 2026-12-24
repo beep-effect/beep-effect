@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # hook-pulse: appends exactly one privacy-safe `HookPulseV1` NDJSON row per
 # supported client hook event to the clone-independent XDG evidence store
-# (goals/coding-agent-effectiveness-evidence-loop, P1 sequence-break
-# instrument). The binding contract is
+# (the sequence-break instrument). The binding contract is
 # `packages/tooling/library/ai-metrics/src/hook-pulse.ts`; the conformance test
 # `packages/tooling/library/ai-metrics/test/hook-pulse-writer.test.ts` decodes
 # this script's output with `HookPulseV1`, whose `HookPulseWaitReasonInvariant`
@@ -11,10 +10,10 @@
 #
 # Load-bearing decisions:
 # - Kill switch first. The sentinel test runs before jq, before reading stdin,
-#   and before any parsing. Disarm stops normal hook rows immediately; H3
-#   requires a payload-free disabled refusal for each refused write attempt.
+#   and before any parsing. Disarm stops normal hook rows immediately and
+#   writes a payload-free disabled refusal for each refused write attempt.
 #   The sibling refusal/transition logs never read or contain hook payloads.
-# - Whitelist projection happens HERE (spike amendment 6). Raw payloads carry
+# - Whitelist projection happens HERE. Raw payloads carry
 #   `prompt`, `message`, `tool_input`, `tool_response`, `last_assistant_message`,
 #   `background_tasks`, `session_crons`, `permission_suggestions`, and `error`
 #   (PostToolUseFailure). The output object is built key-by-key from an explicit
@@ -384,7 +383,7 @@ cwd_hash="$(sha256_private_identifier "${raw_cwd}")" || { refuse digest-failed; 
 transcript_path_hash="$(sha256_private_identifier "${raw_transcript_path}")" || { refuse digest-failed; exit 0; }
 agent_id_hash="$(sha256_private_identifier "${raw_agent_id}")" || { refuse digest-failed; exit 0; }
 
-# Context surface (goals/harness-evidence-ledger, D8): which repo surface a
+# Context surface: which repo surface a
 # successful tool call touched, as an unsalted digest of `${kind}:${name}`. The
 # TypeScript mirror is `hookPulseContextSurfaceKey` in `hook-pulse.ts`, and the
 # writer conformance test compares both digests. Only `PostToolUse` owns
@@ -495,7 +494,7 @@ def file_tools: [ "Read", "Edit", "Write", "MultiEdit", "NotebookEdit" ];
     ;;
 esac
 
-# Harness hash (goals/harness-evidence-ledger, D9): which harness regime this
+# Harness hash: which harness regime this
 # session started under, so `harness-ledger prune-proposals` can count only
 # sessions under the current one. It is a MIRROR of `makeAiMetricsConfigSnapshot`
 # (`config-snapshot.ts`) followed by `deriveHarnessHash` (`harness-ledger.ts`),
@@ -988,7 +987,7 @@ printf '%s\n' "${row}" >>"${store}/hook-pulse-${shard}.ndjson" 2>/dev/null || { 
 # request. `setsid -f` prevents the hook runner from waiting through reminder
 # sleeps; both inherited output streams are redirected away from the hook pipe,
 # so this path cannot influence permission decisions or retain that pipe.
-# A hosted cloud container has no desktop to notify (cloud-agent-readiness D3):
+# A hosted cloud container has no desktop to notify:
 # the explicit `BEEP_AGENT_HOST=cloud` skips only this notifier, after the row
 # above is already durable. Nothing here guesses the host from other signals.
 if [ "${notifier_rev}" != "log-only-0" ] && [ "${BEEP_AGENT_HOST:-}" != "cloud" ]; then

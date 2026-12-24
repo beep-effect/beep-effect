@@ -1325,7 +1325,7 @@ const removeDirectoryCandidate = Effect.fnUntraced(function* (
 });
 
 // `Git` comes from the requirements: the reap runs under Yeet's sweep and the quality command, whose
-// unions carry `Git` since repo-cli-gh-git-consolidation W1b, and the runtime edge provides `Git.layer`
+// unions carry `Git`, and the runtime edge provides `Git.layer`
 // once (D-06).
 const removeGitWorktreeCandidate = Effect.fnUntraced(function* (
   candidate: DiscoveredCandidate

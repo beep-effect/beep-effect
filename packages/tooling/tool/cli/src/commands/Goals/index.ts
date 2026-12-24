@@ -13,34 +13,6 @@
  */
 export * from "./Adopt.ts";
 /**
- * Packet archive schemas: manifest archive block, tombstone keep-set, plan and receipt.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Archive.schemas.ts";
-/**
- * Packet archive planner service.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./Archive.service.ts";
-/**
- * Packet archive command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Archive.ts";
-/**
- * Packet archive execution services: archive store, tombstone writer, inbound link rewriter.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./ArchiveExecution.service.ts";
-/**
  * Materialization-plan schema surface.
  *
  * @category schemas
@@ -117,7 +89,7 @@ export * from "./Decisions.service.ts";
  */
 export * from "./Decisions.ts";
 /**
- * Doctor command and baseline-ratchet exports.
+ * Doctor command and packet findings.
  *
  * @category cli-commands
  * @since 0.0.0
@@ -184,27 +156,6 @@ export * from "./Graph.sqlite.ts";
  * @since 0.0.0
  */
 export * from "./Graph.ts";
-/**
- * Harvest provenance ledger schemas.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Harvest.schemas.ts";
-/**
- * Harvest provenance ledger projector service and JSON Lines codec.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./Harvest.service.ts";
-/**
- * Harvest provenance ledger command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Harvest.ts";
 /**
  * Packet inventory scan and README/manifest text helpers.
  *

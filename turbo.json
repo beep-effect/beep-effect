@@ -5787,11 +5787,7 @@
       "cache": false,
       "outputs": [],
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:goals-doctor"],
-      "inputs": [
-        "goals/**",
-        "explorations/**",
-        "goals/goals-doctor.baseline.jsonc"
-      ]
+      "inputs": ["goals/**", "explorations/**"]
     },
     "//#lint:roadmap-refs": {
       "cache": true,

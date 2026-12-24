@@ -9,7 +9,7 @@
  * fields a group contributes to `beep --help`, the runtime services a group
  * needs built before it runs, and the dispatch decision read from argv. They
  * depend on nothing in repo-cli so the manifest can move to the composition
- * app (`goals/beep-cli-composition` D1) unchanged.
+ * app unchanged.
  *
  * @internal
  * @packageDocumentation

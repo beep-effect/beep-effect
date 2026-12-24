@@ -1,7 +1,7 @@
 /**
- * Consumer conformance (goals/alchemy-vault-sync-slice, PR 2b): views,
- * projections, streams, catch-up and upcasting, run against `Domain.InMemory`
- * (the reference) and the Postgres driver from the same module.
+ * Consumer conformance: views, projections, streams, catch-up and upcasting,
+ * run against `Domain.InMemory` (the reference) and the Postgres driver from the
+ * same module.
  */
 
 import * as Domain from "@alchemy.run/domain";

@@ -2003,7 +2003,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
       assert.include(workflowText, 'eval "$(beep ci change-profile');
       assert.include(workflowText, 'if [[ "$docs_only" == "true" ]]');
-      // Heavy lanes decide at job level only (goals/heavy-pool-diet slice 6): no in-VM lane gate.
       assert.notInclude(heavyWorkflowText, "Determine lane execution");
       assert.notInclude(heavyWorkflowText, "steps.lane-gate");
       assert.include(workflowText, "- name: Skip lane");
@@ -2040,7 +2039,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       };
       // Every heavy lane job: a literal name (GitHub keeps a skipped job's context only for a literal
       // name), no matrix, and a job-level guard that skips its own id from `lane_skips` and, on a pull
-      // request, from `route_skips` before a Spot VM boots (HOST-06).
+      // request, from `route_skips` before a Spot VM boots.
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
       );
@@ -2059,7 +2058,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           job
         );
       }
-      // Ruling D11: Lint Policy needs exactly the required lanes and still reports when one fails or skips.
+      // Lint Policy needs exactly the required lanes and still reports when one fails or skips.
       assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "docgen", "doctest"]);
       assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
       assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));
@@ -2401,7 +2400,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const setup = setupMonorepoStep(jobs, "verify");
       assert.strictEqual(setup.with?.["turbo-remote-cache"], "${{ env.BEEP_CI_LANE_USES_TURBO }}");
       assert.strictEqual(yamlAt(workflow, ["jobs", "verify", "env", "BEEP_DOCGEN_CONCURRENCY"]), "3");
-      // Goals-only and Docgen skips are job-level since goals/heavy-pool-diet slice 6; no in-VM gate.
       assert.notInclude(workflowText, "goals_only");
       assert.notInclude(workflowText, "- name: Skip lane");
       const heavyLaneParameters20 = yield* heavyLaneParameters(workflow);
@@ -2681,7 +2679,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
         "cache-warm.yml:Warm Turbo cache",
-        // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.
         "certainty-nightly.yml:Certainty Nightly Report",
         // Post-merge publisher of the commit-message overlay ref; it proves the
         // ref with `beep history notes --check` and grants no quality verdict.
@@ -2766,13 +2763,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // goals/heavy-pool-diet PERIH-11 slice 2: when main pins an older release than the newest
-  // `beep-ci-*` one, the job opens or updates one reviewed pin-bump pull request on a fixed branch,
-  // with the knowledge-mint App token minted right before the pull-request step and read by it
-  // alone. The decision reads release state, not this run's publish step: a re-run after a failed
-  // pull-request step takes the closure-unchanged skip path (the first attempt's release already
-  // records the digest) and must still reach it (#3299 review). A verify_reproducible dispatch and
-  // any other ref open nothing; the main-only guard and the ref-keyed concurrency group stay.
   it.effect("opens the pin-bump pull request from release state on the default branch only", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -3785,9 +3775,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // goals/certainty-scorecard MEAS-01 slice 2: a scheduled scorer that reads Actions runs with the
-  // workflow token, runs default-branch code only, publishes no branch names, and turns red when the
-  // night's report is not certified, so a refused night can never be counted toward the seven.
   it.effect("keeps the certainty nightly read-only, default-branch only and red on an uncertified night", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -4077,8 +4064,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         expect(yamlAt(admit, ["jobs", "heavy", "with", name])).toBe(`\${{ needs.admission.outputs.${name} }}`);
         expect(yamlAt(admit, ["jobs", "admission", "outputs", name])).toBe(`\${{ steps.decide.outputs.${name} }}`);
       }
-      // The job-level guards are the only deciders (goals/heavy-pool-diet slice 6): no heavy lane job
-      // runs an in-VM lane gate or gates a step on its output.
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
       for (const jobId of ["verify", "check", "docgen", "doctest", "build"]) {
         const steps = jobSteps(jobs, jobId);

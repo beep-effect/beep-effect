@@ -1,7 +1,7 @@
 /**
- * Proof: `M365Toolkit`'s dispatch, mounted via `sanitizedToolkit` (the
- * `mcp-host-retrofit` fix for the `Toolkit.ts:263-265` raw-`parameters` span
- * leak, `standards/architecture/12-observability.md` §3), does not leak a
+ * Proof: `M365Toolkit`'s dispatch, mounted via `sanitizedToolkit` (the fix for
+ * the `Toolkit.ts:263-265` raw-`parameters` span leak,
+ * `standards/architecture/12-observability.md` §3), does not leak a
  * tool call's raw request payload onto span attributes, while the call still
  * dispatches through the real `M365Toolkit`/`M365ToolkitHandlersLive`
  * production code.

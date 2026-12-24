@@ -7,9 +7,8 @@
  * Token acquisition and single-use refresh-token rotation are owned by
  * {@link FreshbooksAuth}; this service consumes a valid bearer from it for
  * every call. Only read verbs are exposed — no write, delivery, or webhook
- * surface. Invoice-PDF retrieval is gated on the P0 endpoint-validation spike
- * (`goals/freshbooks-driver/history/`) and is intentionally absent until that
- * spike's live half validates the endpoint.
+ * surface. Invoice-PDF retrieval is intentionally absent until a live check
+ * validates the endpoint.
  *
  * @packageDocumentation
  * @since 0.0.0

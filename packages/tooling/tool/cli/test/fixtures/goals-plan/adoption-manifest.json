@@ -99,13 +99,5 @@
     "Any mutation pass would run before the corresponding Phase-0 read-only report's false-positive rate has been eyeballed.",
     "A gate's false-positive rate cannot be driven down without weakening normalization or widening exemption markers into a laundering API; stop and grill instead.",
     "A ratified decision (Stage-1 diff-scoped gates, manifest-derived status, bun:sqlite projection, patches-before-semantic-guides) would need reopening."
-  ],
-  "archive": {
-    "repo": "beep-effect/beep-effect-goals-archive",
-    "path": "goals/knowledge-surface-automation",
-    "commit": "87fc463dbb64c1c0fa0450cfbcf803c02c85328d",
-    "contentHash": "038b744c9d78062081cd484e3d6ad731d7fe7cf7",
-    "archivedAt": "2026-11-07T21:40:58.412Z",
-    "sourceCommit": "19c9aa06b045d4fcca728d9704aa8cdb3a039745"
-  }
+  ]
 }

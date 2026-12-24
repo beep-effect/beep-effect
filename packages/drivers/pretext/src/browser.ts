@@ -51,8 +51,7 @@ const uaIncludesAny = (ua: string, flags: ReadonlyArray<string>): boolean =>
  * pretext's unexported `getEngineProfile` (v0.0.8, `src/measurement.ts`):
  * the values are Chromium/Safari/Gecko quirk fences. On a catalog bump of
  * `@chenglou/pretext`, re-verify this mirror against upstream and re-capture
- * the built-in fixture (revisit trigger recorded in the
- * computable-workspace-geometry DECISIONS log).
+ * the built-in fixture.
  *
  * **Example** (Log lineFitEpsilon value)
  *

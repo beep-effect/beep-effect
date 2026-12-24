@@ -325,8 +325,8 @@ export class JSDocDocumentationInventoryWriteResult extends S.Opaque<
  *
  * Production scans build every package program with `noResolve: true`: only declarations in the
  * added files are scored, so imports into other packages stay unloaded. Tests pass
- * `{ noResolve: false }` to prove the report does not depend on module resolution
- * (goals/heavy-pool-diet LINT-01); no CLI flag or environment variable reaches this seam.
+ * `{ noResolve: false }` to prove the report does not depend on module resolution;
+ * no CLI flag or environment variable reaches this seam.
  *
  * **Example** (Build with resolution on in a parity test)
  *

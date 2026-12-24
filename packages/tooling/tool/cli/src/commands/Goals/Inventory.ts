@@ -75,10 +75,10 @@ export const TEMPLATE_SLUG = "_template";
  * import { GoalPacketRecord } from "@beep/repo-cli/commands/Goals/Inventory"
  *
  * const record = GoalPacketRecord.make({
- *   slug: "goals-doctor",
- *   packetPath: "goals/goals-doctor",
- *   manifestPath: "goals/goals-doctor/ops/manifest.json",
- *   readmePath: "goals/goals-doctor/README.md",
+ *   slug: "demo-packet",
+ *   packetPath: "goals/demo-packet",
+ *   manifestPath: "goals/demo-packet/ops/manifest.json",
+ *   readmePath: "goals/demo-packet/README.md",
  * })
  *
  * console.log(record.manifestText === undefined) // true

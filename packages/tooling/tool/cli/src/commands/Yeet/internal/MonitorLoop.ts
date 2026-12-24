@@ -1373,7 +1373,7 @@ const settleChecksOf = (snapshot: YeetStatusSnapshot): ReadonlyArray<YeetSettleC
     YeetSettleCheck.make({ name: check.name, outcome: check.outcome, required: check.required })
   );
 
-// One head's push → row → ack line (pr-event-awareness W1), printed when the
+// One head's push → row → ack line, printed when the
 // loop leaves a head it never announced ready and beside the final gate line.
 const reportMonitorPushToAck = Effect.fn("YeetMonitorLoop.reportPushToAck")(function* (
   context: RepoRunContext,
@@ -2298,9 +2298,6 @@ interface MonitorWaveEscalation {
   readonly redSet: Ref.Ref<string>;
 }
 
-// The dead-owner escalation a loop runs (goals/yeet-pr-events W9): only a
-// detached until-ready loop, the one process that knows no owner is attached,
-// and by default only inside a detached job.
 const monitorWaveEscalation = Effect.fn("YeetMonitorLoop.waveEscalation")(function* (
   options: YeetMonitorUntilMergedOptions
 ) {

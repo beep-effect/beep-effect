@@ -1,8 +1,7 @@
 /**
  * Alchemy stack for oip.law web hosting: the Vercel project, its environment
- * variables and domains, the Cloudflare DNS records and the S3 assets bucket
- * (goals/infra-alchemy-rebuild, P4). Replaces the Pulumi project `opip-web`
- * (stacks `production` and `staging`). Runbook: docs/runbooks/alchemy-infra.md.
+ * variables and domains, the Cloudflare DNS records and the S3 assets bucket.
+ * Runbook: docs/runbooks/alchemy-infra.md.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -29,10 +28,9 @@ const state = AWS.state({
  *
  * Supply account, region and credentials through the environment: an aws-vault
  * export on a workstation or the GitHub OIDC state role in CI. This stack uses
- * the shared account-regional S3 backend governed by the
- * [shared-state bootstrap decision](../../goals/infra-alchemy-rebuild/decisions/2026-11-09-shared-s3-state-store-bootstrap.md).
- * Follow that authority for the AWS-managed versus customer-managed KMS
- * bootstrap choice and for state teardown after every stack is destroyed.
+ * the shared account-regional S3 backend. Follow the
+ * [Alchemy runbook](../../docs/runbooks/alchemy-infra.md) for the KMS bootstrap
+ * and for state teardown after every stack is destroyed.
  *
  * **Example** (Plan a personal stage)
  *

@@ -1,9 +1,8 @@
 /**
- * Mechanical goal-manifest status migration (D1/D2 legacy-token mapping).
+ * Mechanical goal-manifest status migration (legacy-token mapping).
  *
  * Pure planning engine behind `beep goals set-status --migrate`: maps every
- * legacy status token observed in the 2026-07-11 census
- * (`goals/goals-doctor/research/status-token-census.md`) onto the canonical
+ * legacy status token observed in the 2026-07-11 census onto the canonical
  * 5-state domain, normalizes phase statuses, keeps `lifecycle` equal to the
  * canonical status, rewrites README `Lifecycle:` lines, and backfills the five
  * manifest-less packets. Edits are surgical (`@beep/jsonc` modifications) so

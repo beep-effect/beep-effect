@@ -11,8 +11,8 @@ import * as R from "effect/Record";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-// Hermetic denied-host proof for scripts/cloud/bootstrap.sh (cloud-agent-readiness
-// D2/D42). Every download tool is a stub on a fixture PATH, HOME and the cache
+// Hermetic denied-host proof for scripts/cloud/bootstrap.sh.
+// Every download tool is a stub on a fixture PATH, HOME and the cache
 // live in a scoped temp directory, and `ln` is stubbed so link_global can never
 // touch /usr/local/bin even when the runner is root. No request leaves the host.
 

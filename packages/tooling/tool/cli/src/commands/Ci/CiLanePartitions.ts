@@ -246,16 +246,14 @@ export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.
  *
  * **Details**
  *
- * Lint bins come from the p95 package-task weights recorded in
- * `goals/ci-lane-economics/research/tail-attribution.md`: candidates ordered
+ * Lint bins come from measured p95 package-task weights: candidates ordered
  * by descending p95 weight with task id as the stable tie-break, each assigned
  * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` (nine
  * Vitest `--shard` slices, `packages/tooling/tool/cli/vitest.shards.json`),
  * run on two Vitest workers (decision of 2026-11-10); a sharded weight is the
  * shard's planned file time, and the seven unit bins are the LPT repack of every
  * other package's worst Vitest wall over six green runs, five on PR #3007 and
- * main run 42677073526 (`goals/ci-lane-economics` decisions of 2026-11-02,
- * 2026-11-08 and 2026-11-09). `beep ci partitions rebalance --write --run <id>`
+ * main run 42677073526. `beep ci partitions rebalance --write --run <id>`
  * refreshes the plans and prints the bin repack; `--check` fails when a weight
  * drifts from its plan or a partition exceeds its budget. The weights are
  * evidence, not runtime scheduling inputs; a bin's `startFirst` list is the one

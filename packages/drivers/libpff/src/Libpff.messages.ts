@@ -5,9 +5,9 @@
  *
  * The pffexport engine writes one record per exported item directory so the
  * folder → message → body/attachment relationships survive into the
- * file-processing manifest tree as data. P4 consumers read the JSONL through
+ * file-processing manifest tree as data. Consumers read the JSONL through
  * this schema export; an engine-neutral message-record schema is a deliberate
- * P3 non-goal.
+ * non-goal.
  *
  * @packageDocumentation
  * @since 0.0.0

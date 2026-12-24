@@ -3,7 +3,7 @@
   // Library packages intentionally expose top-level src modules through package exports.
   // App workspaces are rooted at their framework entrypoints (Next App Router special
   // files, Vite/Tauri main.tsx, proof-app index.ts) so app code is
-  // reachable instead of invisible (goals/fallow-zero-dead-code).
+  // reachable instead of invisible.
   "entry": [
     "packages/**/src/*.ts",
     "packages/**/src/*/index.ts",
@@ -207,7 +207,7 @@
     "@beep/repo-utils",
     "@beep/test-utils",
     // @beep/ui: MUI's runtime styling engine; required peers of @mui/material even
-    // without direct imports (goals/fallow-zero-dead-code/research/triage.md).
+    // without direct imports.
     "@emotion/react",
     "@emotion/styled",
     // @beep/ui: consumed via type-only `import type {} from "@mui/x-*/themeAugmentation"`
@@ -244,8 +244,7 @@
   // `instant` is a Next.js framework config export (blocking-prerender opt-out,
   // see nextjs.org/docs/messages/blocking-prerender-dynamic). The framework
   // consumes it from layout/page modules; fallow's Next plugin does not yet
-  // recognize it, and deleting it breaks `next build` (proven 2026-06-11 in
-  // goals/fallow-zero-dead-code).
+  // recognize it, and deleting it breaks `next build` (proven 2026-06-11).
   "ignoreExports": [
     // Vitest loads the deep property sweep runner by path (`test.runner` in
     // vitest.shared.ts), so no import credits its default export.
@@ -323,7 +322,7 @@
     // fallow defaults; the rest are pinned so the effective gate is explicit in-repo.
     // Calibration: p99 cognitive = 6 across 41,469 functions; a judged marginal-band
     // panel put every honest best-version ceiling at <=8 (two outliers, override
-    // material). Revisit 6 after goals/complexity-ceiling-burn-down clears the >15 tail.
+    // material). Revisit 6 once no function is above 15.
     "maxCognitive": 8,
     "maxCyclomatic": 20,
     "maxCrap": 30,
@@ -343,7 +342,7 @@
         ],
         "functions": ["read"],
         "maxCrap": 156.01,
-        "reason": "Cohesive private credential refusal boundary, including systemd 0400 credentials; splitting risks changing pre-journal refusal order. Current installed and optional-credential proof: goals/agent-observability-foundation/ops/boundary-predicates-verification.json; independent adjudication: research/REMAINING-COMPLEXITY-ADJUDICATION.md in that packet. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
+        "reason": "Cohesive private credential refusal boundary, including systemd 0400 credentials; splitting risks changing pre-journal refusal order. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
       },
       {
         "files": [
@@ -351,7 +350,7 @@
         ],
         "functions": ["secrets"],
         "maxCrap": 132.01,
-        "reason": "Cohesive credential-source selection and refusal ordering: an invalid present credential directory cannot fall back to ambient values. Current installed and optional-credential proof: goals/agent-observability-foundation/ops/boundary-predicates-verification.json; independent adjudication: research/REMAINING-COMPLEXITY-ADJUDICATION.md in that packet. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
+        "reason": "Cohesive credential-source selection and refusal ordering: an invalid present credential directory cannot fall back to ambient values. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
       },
       {
         "files": [
@@ -359,7 +358,7 @@
         ],
         "functions": ["observeCloneWorktreeEvidence"],
         "maxCrap": 38,
-        "reason": "One actual Git clone/worktree scenario retains independent identity, unknown-population and privacy assertions. Full AI-metrics audit evidence: goals/agent-observability-foundation/ops/boundary-predicates-verification.json; independent adjudication: research/REMAINING-COMPLEXITY-ADJUDICATION.md in that packet. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/identity changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
+        "reason": "One actual Git clone/worktree scenario retains independent identity, unknown-population and privacy assertions. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/identity changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
       },
       {
         "files": [

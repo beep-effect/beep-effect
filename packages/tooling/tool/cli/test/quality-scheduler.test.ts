@@ -1833,8 +1833,6 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
         )
       );
 
-      // goals/compute-profile-gate-routing P3: the worker routing rows are known rows, so the ring
-      // trims them to the archive and the history folds them back like every other transition.
       it.effect("archives trimmed worker routing rows and folds them back", () =>
         withAdmissionRoot((tempRoot) =>
           Effect.gen(function* () {

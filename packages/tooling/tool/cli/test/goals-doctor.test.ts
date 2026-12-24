@@ -5,7 +5,6 @@ import {
   CapabilityProjection,
   capabilityDoctorFindings,
   capabilityPacketFindings,
-  classifyGoalDoctorFindings,
   DuplicateCapabilityDeclaration,
   GoalAcceptanceEvidenceRef,
   GoalAttributedRedFact,
@@ -14,7 +13,6 @@ import {
   GoalCompletionObservation,
   GoalCompletionReceipt,
   GoalCompletionVerifier,
-  GoalDoctorFinding,
   GoalEvidenceCheck,
   GoalManifest,
   GoalMergeResult,
@@ -55,6 +53,7 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import { temporaryWorkingDirectory, writeProjectFile } from "./support/CommandTest.ts";
 import { completionIoFixture } from "./support/CompletionIo.ts";
+import type { GoalDoctorFinding } from "@beep/repo-cli/test/Goals";
 
 // A closeout checker that answers `check` for its own packet and none for any other.
 const fixedCloseoutChecker = (check: GoalCloseoutCheck) =>
@@ -210,17 +209,6 @@ const pullOnlyGitHub = (
     ),
   });
 
-const writeBaseline = (keys: ReadonlyArray<string>) =>
-  writeProjectFile(
-    "goals/goals-doctor.baseline.jsonc",
-    `${encodeJson({ schemaVersion: "goals-doctor-baseline/v1", findings: keys })}\n`
-  );
-
-// goals/prunable-product-leaves, seam 1b: findings of a packet the checkout pruned or owns, and link
-// findings whose target it pruned, are skipped and counted. A packet whose directory remains is
-// present, so a prune entry cannot hide it; only an owned entry skips a present packet.
-// The product-leaf exploration packet (@beep/repo-cli-kit/ProductLeaves); this fixture never has it.
-const productExploration = "explorations/legal-ontology-landscape";
 const declare = (declaration: unknown) =>
   writeProjectFile("standards/checkout-prune.jsonc", `${encodeJson(declaration)}\n`);
 const runDoctor = Effect.fnUntraced(function* () {
@@ -250,7 +238,7 @@ const writeLinkedPacket = Effect.fnUntraced(function* (slug: string, exploration
   );
 });
 
-it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", (it) => {
+it.layer(testLayer, { timeout: "20 seconds" })("goals doctor", (it) => {
   it.effect("offline legacy citations remain the fallback while typed declarations are unknown", () =>
     Effect.gen(function* () {
       yield* temporaryWorkingDirectory;
@@ -272,7 +260,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         );
         yield* writeProjectFile(`goals/${slug}/README.md`, `# ${slug}\n\nLifecycle: \`completed-retained\`\n`);
       }
-      yield* writeBaseline([]);
       yield* runGit(["add", "."]);
       yield* runGit(["commit", "-m", "chore: seed fixtures"]);
       let networkReads = 0;
@@ -322,7 +309,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         })}\n`
       );
       yield* writeProjectFile("goals/closed/README.md", "# closed\n\n## Status\n\nLifecycle: `completed-retained`\n");
-      yield* writeBaseline([]);
       yield* runGit(["add", "."]);
       yield* runGit(["commit", "-m", "chore: closed fixture"]);
       const output = yield* captureOutput(
@@ -411,7 +397,7 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
           check: { outcome: "unverified", reasons: ["unattributed red: Lint"] },
           blocks: true,
           expected: [
-            "[goals:doctor] NEW blocking findings (not in baseline):",
+            "[goals:doctor] blocking findings:",
             "closed [closeout-unverified] Final PR #7: unattributed red: Lint. Next:",
             "--final 7 --attribute-red",
             "bun run beep goals set-status closed active",
@@ -422,7 +408,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       Effect.fn("GoalsDoctorTest.closeoutOutcome")(function* (row) {
         yield* temporaryWorkingDirectory;
         yield* writeClosedPacket();
-        yield* writeBaseline([]);
         const check = GoalCloseoutCheck.make({ packet: "closed", finalPullRequest: 7, ...row.check });
         let exit: Exit.Exit<unknown, unknown> = Exit.void;
         const output = yield* captureOutput(
@@ -445,29 +430,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       { concurrency: 1, discard: true }
     )
   );
-  it.effect("an unverified closeout blocks under the key carrying its final, and the baseline ratchets it", () =>
-    Effect.gen(function* () {
-      yield* temporaryWorkingDirectory;
-      yield* writeClosedPacket();
-      const check = GoalCloseoutCheck.make({
-        packet: "closed",
-        finalPullRequest: 7,
-        outcome: "unverified",
-        reasons: ["final #7 closed without merging; bind a new final or reopen the packet"],
-      });
-      const online = runGoalsCommand(["doctor", "--online"]).pipe(
-        Effect.provideService(GoalCloseoutChecker, fixedCloseoutChecker(check)),
-        Effect.provideService(GoalCompletionIo, unusedGitHub)
-      );
-      // A re-final mints a new key, so an inherited #6 never covers #7.
-      yield* writeBaseline(["closed closeout-unverified #6"]);
-      const introduced = yield* Effect.exit(online);
-      expectReportedFailure(introduced);
-      yield* writeBaseline(["closed closeout-unverified #7"]);
-      const inherited = yield* Effect.exit(online);
-      inherited.pipe(Exit.isSuccess, assertTrue);
-    })
-  );
   it.effect("a raw legacy proposedCloseout key is a blocking manifest-invalid naming the bind command", () =>
     Effect.gen(function* () {
       yield* temporaryWorkingDirectory;
@@ -489,7 +451,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         proposedCloseout: { status: "completed-retained", finalPullRequest: 7 },
       });
       expect(decoded).not.toHaveProperty("proposedCloseout");
-      yield* writeBaseline([]);
       let exit: Exit.Exit<unknown, unknown> = Exit.void;
       const output = yield* captureOutput(
         runGoalsCommand(["doctor"]).pipe(
@@ -505,11 +466,7 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       expect(output).toContain(
         "legacy [manifest-invalid] ops/manifest.json has a legacy proposedCloseout; run `bun run beep goals set-status legacy completed-retained`, which binds its final, or deletes it when a closeout is already committed or the gate is grandfathered."
       );
-      yield* writeBaseline(["legacy manifest-invalid"]);
-      const inherited = yield* Effect.exit(runGoalsCommand(["doctor"]));
-      inherited.pipe(Exit.isSuccess, assertTrue);
       // Without the key the same packet is clean.
-      yield* writeBaseline([]);
       yield* writeActivePacket("legacy");
       const clean = yield* Effect.exit(runGoalsCommand(["doctor"]));
       clean.pipe(Exit.isSuccess, assertTrue);
@@ -519,7 +476,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
     Effect.gen(function* () {
       yield* temporaryWorkingDirectory;
       yield* writeClosedPacket();
-      yield* writeBaseline([]);
       let consulted = 0;
       const checker = GoalCloseoutChecker.of({
         check: Effect.fn("GoalsDoctorTest.countingChecker")(function* () {
@@ -563,7 +519,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       Effect.fn("GoalsDoctorTest.liveCloseout")(function* (row) {
         yield* temporaryWorkingDirectory;
         yield* writeClosedPacket();
-        yield* writeBaseline([]);
         let exit: Exit.Exit<unknown, unknown> = Exit.void;
         const output = yield* captureOutput(
           runGoalsCommand(["doctor", "--online"]).pipe(
@@ -599,7 +554,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         })}\n`
       );
       yield* writeProjectFile("goals/typed/README.md", "# Typed\n\nLifecycle: `completed-retained`\n");
-      yield* writeBaseline([]);
       let reads = A.empty<string>();
       const output = yield* captureOutput(
         runGoalsCommand(["doctor", "--online"]).pipe(
@@ -644,7 +598,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         const encodedGoalManifestJson = yield* encodeGoalManifestJson(manifest);
         yield* writeProjectFile("goals/typed/ops/manifest.json", encodedGoalManifestJson);
         yield* writeProjectFile("goals/typed/README.md", "# Typed\n\nLifecycle: `completed-retained`\n");
-        yield* writeBaseline([]);
         const digest = yield* goalCompletionDeclarationDigest(manifest);
         const time = DateTime.makeUnsafe("2026-10-06T01:00:00Z");
         const hosted = GoalEvidenceCheck.make({
@@ -793,7 +746,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         const encodedGoalManifestJson2 = yield* encodeGoalManifestJson(manifest);
         yield* writeProjectFile("goals/typed/ops/manifest.json", encodedGoalManifestJson2);
         yield* writeProjectFile("goals/typed/README.md", "# Typed\n\nLifecycle: `completed-retained`\n");
-        yield* writeBaseline([]);
         const digest = yield* goalCompletionDeclarationDigest(manifest);
         const time = DateTime.makeUnsafe("2026-10-06T01:00:00Z");
         const receipt = GoalCompletionReceipt.make({
@@ -864,7 +816,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       const encodedGoalManifestJson3 = yield* encodeGoalManifestJson(manifest);
       yield* writeProjectFile("goals/typed/ops/manifest.json", encodedGoalManifestJson3);
       yield* writeProjectFile("goals/typed/README.md", "# Typed\n\nLifecycle: `completed-retained`\n");
-      yield* writeBaseline([]);
       const digest = yield* goalCompletionDeclarationDigest(manifest);
       const time = DateTime.makeUnsafe("2026-10-06T01:00:00Z");
       const receipt = GoalCompletionReceipt.make({
@@ -940,7 +891,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
         yield* writeProjectFile("goals/.idea/workspace.xml", "<project />\n");
-        yield* writeBaseline([]);
         const fs = yield* FileSystem.FileSystem;
         let rootMarkerReads = 0;
         const observedFs = FileSystem.FileSystem.of({
@@ -961,27 +911,13 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
   );
 
   it.effect(
-    "fails with exit 1 on a synthetic new blocking finding absent from the baseline",
+    "fails with exit 1 on a blocking finding",
     () =>
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
         yield* writeDriftedPacket("demo");
-        yield* writeBaseline([]);
         const exit = yield* Effect.exit(runGoalsCommand(["doctor"]));
         expectReportedFailure(exit);
-      }),
-    20_000
-  );
-
-  it.effect(
-    "exits 0 when the same finding is inherited from the committed baseline",
-    () =>
-      Effect.gen(function* () {
-        yield* temporaryWorkingDirectory;
-        yield* writeDriftedPacket("demo");
-        yield* writeBaseline(["demo lifecycle-mismatch"]);
-        const exit = yield* Effect.exit(runGoalsCommand(["doctor"]));
-        exit.pipe(Exit.isSuccess, assertTrue);
       }),
     20_000
   );
@@ -1022,10 +958,9 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
             phases: [...phases, { id: "P2", status: "active" }],
           })}\n`
         );
-        yield* writeBaseline([]);
         yield* runGit(["add", "."]);
         yield* runGit(["commit", "-m", "chore: phase fixtures"]);
-        // "owned" introduces a new blocking finding, so the doctor reports exit 1.
+        // "owned" has a blocking finding, so the doctor reports exit 1.
         let exit: Exit.Exit<unknown, unknown> = Exit.void;
         const output = yield* captureOutput(
           runGoalsCommand(["doctor"]).pipe(
@@ -1063,7 +998,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         yield* runGit(["config", "user.email", "goals-doctor-test@example.com"]);
         yield* runGit(["config", "user.name", "Goals Doctor Test"]);
         yield* runGit(["config", "commit.gpgsign", "false"]);
-        yield* writeBaseline([]);
         // The wall clock, not the test clock: git compares the backdated commits
         // against real time when the doctor asks for the last 21 days.
         const backdated = DateTime.formatIso(DateTime.subtract(DateTime.nowUnsafe(), { days: 40 }));
@@ -1130,42 +1064,20 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
         yield* writeDriftedPacket("replaced");
-        // A graduated exploration without an archive decision: one advisory finding.
-        yield* writeProjectFile(
-          "explorations/replaced-idea/ops/manifest.json",
-          `${encodeJson({
-            schemaVersion: "exploration-manifest/v1",
-            exploration: {
-              slug: "replaced-idea",
-              title: "replaced-idea",
-              status: "graduated",
-              stage: "graduate",
-              updated: "2026-11-06",
-            },
-          })}\n`
-        );
-        yield* writeBaseline([]);
 
         const strict = yield* runDoctor();
         expectReportedFailure(strict.exit);
         expect(strict.output).toContain("replaced [lifecycle-mismatch]");
-        expect(strict.output).toContain("explorations/replaced-idea [archive-decision-missing]");
 
         yield* declare({
           version: 1,
-          owned: [
-            { path: "goals/replaced", why: "this checkout replaced the packet" },
-            { path: "explorations/replaced-idea", why: "this checkout replaced the exploration" },
-          ],
+          owned: [{ path: "goals/replaced", why: "this checkout replaced the packet" }],
         });
         const owned = yield* runDoctor();
         owned.exit.pipe(Exit.isSuccess, assertTrue);
         // The drifted packet has two findings, the blocking lifecycle mismatch and an advisory.
-        expect(owned.output).toContain("[goals:doctor] skipped_pruned=3");
+        expect(owned.output).toContain("[goals:doctor] skipped_pruned=2");
         expect(owned.output).toContain("[goals:doctor] skipped replaced lifecycle-mismatch: pruned from this checkout");
-        expect(owned.output).toContain(
-          "[goals:doctor] skipped explorations/replaced-idea archive-decision-missing: pruned from this checkout"
-        );
       }),
     20_000
   );
@@ -1178,12 +1090,9 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
         // The back-link check resolves an exploration from the repository root, which a checkout
         // marks with bun.lock; without it the doctor stops at "Could not find repository root".
         yield* writeProjectFile("bun.lock", "{}\n");
-        // A product-leaf exploration packet this fixture never had.
-        yield* writeLinkedPacket("product-link", productExploration);
         yield* writeLinkedPacket("declared-link", "explorations/demo-gone");
         yield* writeLinkedPacket("typo-link", "explorations/typo");
         yield* writeLinkedPacket("kept-link", "explorations/demo-kept");
-        yield* writeBaseline([]);
         yield* declare({
           version: 1,
           prune: [{ path: "explorations/demo-*", why: "the demo explorations are not shipped" }],
@@ -1192,24 +1101,12 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
 
         const declared = yield* runDoctor();
         declared.exit.pipe(Exit.isSuccess, assertTrue);
-        expect(declared.output).toContain("[goals:doctor] skipped_pruned=2");
-        expect(declared.output).toContain(
-          "[goals:doctor] skipped product-link exploration-backlink-missing: pruned from this checkout"
-        );
+        expect(declared.output).toContain("[goals:doctor] skipped_pruned=1");
         expect(declared.output).toContain(
           "[goals:doctor] skipped declared-link exploration-backlink-missing: pruned from this checkout"
         );
         expect(declared.output).toContain("typo-link [exploration-backlink-missing]");
         expect(declared.output).toContain("kept-link [exploration-backlink-missing]");
-
-        // A missing product-leaf packet under a keep entry is reported like any missing target.
-        yield* declare({
-          version: 1,
-          keep: [{ path: productExploration, why: "this checkout keeps it" }],
-        });
-        const kept = yield* runDoctor();
-        expect(kept.output).toContain("product-link [exploration-backlink-missing]");
-        expect(kept.output).not.toContain("[goals:doctor] skipped product-link");
       }),
     20_000
   );
@@ -1220,7 +1117,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       Effect.gen(function* () {
         yield* temporaryWorkingDirectory;
         yield* writeProjectFile("goals/half/research/kept.md", "# kept\n");
-        yield* writeBaseline([]);
 
         // A prune entry naming the packet root claims a packet the checkout still holds: refused.
         yield* declare({
@@ -1255,31 +1151,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor baseline ratchet", 
       }),
     20_000
   );
-});
-
-describe("classifyGoalDoctorFindings", () => {
-  const findingFor = (key: string): GoalDoctorFinding =>
-    GoalDoctorFinding.make({
-      slug: "demo",
-      kind: "lifecycle-mismatch",
-      severity: "blocking",
-      key,
-      message: "synthetic",
-    });
-
-  it("splits current findings into introduced and inherited, and reports resolved keys", () => {
-    const result = classifyGoalDoctorFindings([findingFor("demo a"), findingFor("demo b")], ["demo b", "demo gone"]);
-    expect(A.map(result.introduced, (item) => item.key)).toEqual(["demo a"]);
-    expect(A.map(result.inherited, (item) => item.key)).toEqual(["demo b"]);
-    expect(result.resolved).toEqual(["demo gone"]);
-  });
-
-  it("treats an empty baseline as all-new", () => {
-    const result = classifyGoalDoctorFindings([findingFor("demo a")], []);
-    expect(result.introduced.length).toBe(1);
-    expect(result.inherited.length).toBe(0);
-    expect(result.resolved).toEqual([]);
-  });
 });
 
 describe("capabilityDoctorFindings", () => {

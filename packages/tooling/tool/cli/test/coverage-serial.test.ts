@@ -7,10 +7,6 @@ import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Str from "effect/String";
 
-// goals/compute-profile-gate-routing (2026-11-13 repeat run, PR #3277): a forced worker coverage
-// run passes `--concurrency=1`, and the prebuild ran `turbo run build --concurrency=4` anyway. Every
-// Turbo invocation the run spawns now follows a caller's `--concurrency=1`; other shapes keep theirs.
-
 const concurrencyArgs = (args: ReadonlyArray<string>) => A.filter(args, Str.startsWith("--concurrency"));
 const OWNERS = ["@beep/types", "@beep/utils"];
 

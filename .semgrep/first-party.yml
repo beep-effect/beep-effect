@@ -7,8 +7,7 @@
 # the repo, so both sides read byte-identical config, offline and deterministic,
 # with no secret to manage.
 #
-# Scope: these close the concrete coverage gaps proven in
-# goals/one-round-loop/history/p0-parity-evidence.md §2 (dynamic `eval`, dynamic
+# Scope: these cover what the community subset misses (dynamic `eval`, dynamic
 # `child_process` exec) plus a belt-and-suspenders hardcoded-private-key rule.
 # The four `p/*` registry packs still run alongside this file for baseline
 # coverage; `--error` is what makes any finding actually fail the lane.

@@ -315,8 +315,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/knowledge-doctor.baseline.jsonc", false],
       ["goals/knowledge-doctor.leases.jsonc", false],
       ["goals/knowledge-doctor.promotions.jsonc", false],
-      ["goals/goals-doctor.baseline.jsonc", false],
-      ["goals/tsconfig.ops.json", false],
       ["goals/time-to-certainty/GOAL.md", true],
       ["goals/time-to-certainty/PLAN.md", true],
       ["goals/time-to-certainty/README.md", true],
@@ -872,8 +870,6 @@ it.layer(platform, { timeout: "30 seconds" })("hosted admission route", (layerIt
   });
 });
 
-// HOST-06 (goals/heavy-pool-diet slice 3): Heavy Admission decides the goals-only and Docgen skips
-// heavy.yml's in-VM lane gate takes, so the caller can skip those lanes before a runner boots.
 const payloadWithShas = (shas: { readonly base?: string; readonly head?: string }) =>
   Result.getOrThrowWith(
     S.encodeUnknownResult(UnknownJson)({

@@ -11,13 +11,6 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
-/**
- * Shared fixture repos for the JSDoc inventory suites
- * (`jsdoc-inventory-detector-fixes.test.ts`, `jsdoc-inventory-noresolve-parity.test.ts`).
- * The source shapes below are scored by both suites, so one copy pins both the detector
- * fix and the noResolve parity contract (goals/heavy-pool-diet LINT-01).
- */
-
 const FileSystemLayer = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 // `Git` over the platform spawner: the inventories list the visible tree through the kit (W7b, SPEC D-19).
 export const PlatformLayer = Layer.provideMerge(
