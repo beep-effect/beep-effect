@@ -35,6 +35,7 @@ import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Hex from "effect/encoding/Hex";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -366,6 +367,9 @@ const StubM365Layer = Layer.effect(
         yield* called("updateDraftMessage", request);
         const current = yield* Ref.get(state);
         yield* pipe(current.updateFailure, O.match({ onNone: () => Effect.void, onSome: Effect.fail }));
+        if (!Equal.equals(request.changeKey, current.draft.changeKey)) {
+          return yield* M365Error.fromReason("response status", { resource: "messages", status: 412 });
+        }
         const { patch } = request;
         const updated = GraphMessage.make({
           ...current.draft,

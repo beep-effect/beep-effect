@@ -18,7 +18,7 @@
  * or a path.
  *
  * @category handlers
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
@@ -305,7 +305,7 @@ const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive in
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxHandlerSettings extends S.Opaque<OutboxHandlerSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -356,7 +356,7 @@ export class OutboxHandlerSettings extends S.Opaque<OutboxHandlerSettings, { rea
  * ```
  *
  * @category layers
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const makeOutboxToolkitHandlers = (
   settings: OutboxHandlerSettings

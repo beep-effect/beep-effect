@@ -2,7 +2,7 @@
  * Field builder shared by the outbox tool and audit schemas.
  *
  * @internal
- * @since 0.1.0
+ * @since 0.0.0
  */
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
