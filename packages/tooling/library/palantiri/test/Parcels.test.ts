@@ -201,32 +201,36 @@ describe("reduceAccountHeadroom", () => {
     })
   );
 
-  it.effect("numbers accounts that share a label by their account id, whatever order the report ranks them in", () =>
-    Effect.gen(function* () {
-      const named = (accountId: string, usedPercent: number) => {
-        const base = row("codex", "shared", ok([window("weekly", usedPercent)]));
-        return { ...base, usage: { ...base.usage, account: { ...base.usage.account, accountId } } };
-      };
-      const rows = [named("acct-2", 30), named("acct-1", 60)];
-      const remaining = Effect.fnUntraced(function* (ranked: typeof rows) {
-        const report = yield* decodeReport(accountsStatusJson(NOON, ranked));
-        const parcel = reduceAccountHeadroom(inputOf(["codex"])(report), NOON_TIME, 20);
-        return [
-          A.map(accountItems(parcel), (item) => [item.account, item.windows[0]?.remainingPercent]),
-          Str.includes("codex #2 (70% left)")(parcel.summary),
-        ];
-      });
-      const ranked = yield* remaining(rows);
-      const reversed = yield* remaining(A.reverse(rows));
-      expect(ranked).toEqual([
-        [
-          [1, 40],
-          [2, 70],
-        ],
-        true,
-      ]);
-      expect(reversed[0]).toEqual(ranked[0]);
-    })
+  it.effect(
+    "numbers accounts that share a label by account id, one without an id first, whatever order the report ranks them in",
+    () =>
+      Effect.gen(function* () {
+        const named = (accountId: string, usedPercent: number) => {
+          const base = row("codex", "shared", ok([window("weekly", usedPercent)]));
+          return { ...base, usage: { ...base.usage, account: { ...base.usage.account, accountId } } };
+        };
+        const unnamed = row("codex", "shared", ok([window("weekly", 90)]));
+        const rows = [named("acct-2", 30), unnamed, named("acct-1", 60)];
+        const remaining = Effect.fnUntraced(function* (ranked: typeof rows) {
+          const report = yield* decodeReport(accountsStatusJson(NOON, ranked));
+          const parcel = reduceAccountHeadroom(inputOf(["codex"])(report), NOON_TIME, 20);
+          return [
+            A.map(accountItems(parcel), (item) => [item.account, item.windows[0]?.remainingPercent]),
+            Str.includes("codex #3 (70% left)")(parcel.summary),
+          ];
+        });
+        const ranked = yield* remaining(rows);
+        const reversed = yield* remaining(A.reverse(rows));
+        expect(ranked).toEqual([
+          [
+            [1, 10],
+            [2, 40],
+            [3, 70],
+          ],
+          true,
+        ]);
+        expect(reversed[0]).toEqual(ranked[0]);
+      })
   );
 
   it.effect("is stale when the report marks the reading estimated or a window has reset since it was taken", () =>

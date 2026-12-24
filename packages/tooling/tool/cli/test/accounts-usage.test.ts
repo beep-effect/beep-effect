@@ -943,6 +943,8 @@ describe("Codex accounts that share an email", () => {
     const alsoPro = planned(used, "pro");
     expect(plainBoard(reportOf([alsoPro, twin], signedInTo(id)))).toContain(`stay on ${email} (Pro 200, e3541b…) ─`);
     expect(plainBoard(reportOf([used, twin], signedInTo(id)))).toContain(`stay on ${email} (Pro 200) ─`);
+    const noId = planned(from(read(20, 2), "/t3/3.json"), "pro");
+    expect(plainBoard(reportOf([alsoPro, noId], signedInTo("acct-1")))).toContain(`switch to ${email} (Pro 200) ─`);
     const noPlan = [
       from(ok(email, [weekly(100, inHours(50))], "codex"), "/auth/1.json", "acct-1"),
       from(read(20, 2), "/auth/3.json", id),
