@@ -40,22 +40,6 @@ export const RunMode = RunModeKit.pipe(
 );
 
 /**
- * Literal option tuple for {@link RunMode}.
- *
- * **Example** (Includes write option)
- *
- * ```ts
- * import { RunModeOptions } from "@beep/repo-cli-kit/cli/RunMode"
- *
- * console.log(RunModeOptions.includes("write")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const RunModeOptions = RunModeKit.literals;
-
-/**
  * Pattern-matching helper for {@link RunMode} literals.
  *
  * **Example** (Match write mode handlers)
@@ -70,38 +54,6 @@ export const RunModeOptions = RunModeKit.literals;
  * @since 0.0.0
  */
 export const RunModeMatch: typeof RunModeKit.match = RunModeKit.match;
-
-/**
- * Enum mapping for {@link RunMode} literals.
- *
- * **Example** (Lookup dry-run enum value)
- *
- * ```ts
- * import { RunModeEnum } from "@beep/repo-cli-kit/cli/RunMode"
- *
- * console.log(RunModeEnum["dry-run"])
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const RunModeEnum = RunModeKit.Enum;
-
-/**
- * Derived per-literal guards for {@link RunMode}.
- *
- * **Example** (Test write mode guard)
- *
- * ```ts
- * import { RunModeIs } from "@beep/repo-cli-kit/cli/RunMode"
- *
- * console.log(RunModeIs.write("write"))
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const RunModeIs = RunModeKit.is;
 
 /**
  * @category models

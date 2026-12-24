@@ -115,7 +115,6 @@ The client value carries these on top of `SqlClient`:
 | `exportDatabase({ directory, format? })` | `EXPORT DATABASE`; CSV by default, or Parquet | refused: files survive rollback |
 | `importDatabase({ directory })` | `IMPORT DATABASE`; requires an empty target | runs on the transaction connection |
 | `appendRows({ table, schema?, rows })` | Native Appender; complete rows in table column order | participates; a failed flush poisons commit |
-| `copyTableToParquet({ tableName, filePath })` | `COPY "t" TO 'file' (FORMAT parquet)` | refused: file writes are not rolled back |
 | `checkpoint()` / `checkpoint({ force: true })` | `CHECKPOINT` / `FORCE CHECKPOINT` | refused: database-level operation |
 | `loadExtension(name)` | `LOAD 'name'` | runs on the transaction connection, not rolled back |
 | `installExtension(name)` | `INSTALL 'name'` | runs on the transaction connection |

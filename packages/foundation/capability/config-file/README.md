@@ -230,8 +230,7 @@ The capability gate for `foundation/capability` requires at least two importing 
 
 - `@beep/repo-docgen`: `Configuration.ts` reads `package.json` and `docgen.json` through `ConfigFile.read` with `JsoncCodec` (it dropped `jsonc-parser`).
 - `@beep/repo-cli`: `ModelsManifestStore.load` reads the operator models manifest through `ConfigFile.read` with `YamlCodec`; the manifest writers keep the npm `yaml` stringifier and the atomic rename.
-
-The scratchpad `xdg` module imports it too, until xdg is promoted in wave 4.
+- `@beep/xdg`: `XdgConfig.ts` takes its `ConfigResolver` type from the root entry.
 
 ## Development
 

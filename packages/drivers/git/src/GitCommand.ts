@@ -11,13 +11,11 @@ import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import { dual, pipe } from "effect/Function";
-import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import type { NotesCommit, NoteWrite } from "./Git.models.ts";
 
 const $I = $GitId.create("GitCommand");
 
@@ -785,31 +783,7 @@ const revListCount: {
 
 const localOnlyCommitCount = (): GitInvocation => git(["rev-list", "--count", "--all", "--not", "--remotes", "--"]);
 
-const notesList = (ref: string): GitInvocation => git(["notes", `--ref=${ref}`, "list"]);
-
 const hashObject = (content: string): GitInvocation => git(["hash-object", "--no-filters", "--stdin"], content);
-
-const fastImportData = (content: string): string => `data ${new TextEncoder().encode(content).length}\n${content}\n`;
-
-const fastImportIdent = (commit: NotesCommit): string => `${commit.name} <${commit.email}> ${commit.timestamp} +0000`;
-
-const byNoteObject = Order.mapInput(Order.String, (note: NoteWrite) => note.object);
-
-const replaceNotes = (ref: string, notes: ReadonlyArray<NoteWrite>, commit: NotesCommit): GitInvocation =>
-  git(
-    ["fast-import", "--quiet", "--force", "--done"],
-    A.join(
-      [
-        `commit ${ref}\n`,
-        `author ${fastImportIdent(commit)}\n`,
-        `committer ${fastImportIdent(commit)}\n`,
-        fastImportData(commit.message),
-        ...A.map(A.sort(notes, byNoteObject), (note) => `N inline ${note.object}\n${fastImportData(note.body)}`),
-        "done\n",
-      ],
-      ""
-    )
-  );
 
 const mergeTree: {
   (base: string, head: string): GitInvocation;
@@ -914,14 +888,6 @@ const configList = (file?: string, scope?: GitConfigScope): GitInvocation =>
 
 const configGetAll = (key: string, file?: string): GitInvocation =>
   git(["config", ...(file !== undefined ? ["-f", file] : []), "--get-all", "-z", key]);
-
-const configUnset = (key: string, file?: string, all = false, value?: string): GitInvocation =>
-  git([
-    "config",
-    ...(file !== undefined ? ["-f", file] : []),
-    all ? "--unset-all" : "--unset",
-    ...(value !== undefined ? ["--fixed-value", key, secretValue(value)] : [key]),
-  ]);
 
 const configRemoveSection = (section: string, file?: string): GitInvocation =>
   git(["config", ...(file !== undefined ? ["-f", file] : []), "--remove-section", section]);
@@ -3062,35 +3028,6 @@ export class GitCommand {
   static readonly localOnlyCommitCount = localOnlyCommitCount;
 
   /**
-   * Builds an invocation to list every note on a notes ref.
-   *
-   * **Details**
-   *
-   * `git notes --ref=<ref> list` — one `<note blob> <annotated object>` line
-   * per note. A short ref such as `history` expands to `refs/notes/history`.
-   *
-   * **Gotchas**
-   *
-   * A notes ref that does not exist lists nothing and exits 0, so an empty
-   * answer cannot tell "no notes" from "no ref"; ask `refExists` when the
-   * difference matters.
-   *
-   * **Example** (Inspect notes list argv)
-   *
-   * ```ts
-   * import { GitCommand } from "@beep/git/GitCommand";
-   *
-   * const invocation = GitCommand.notesList("refs/notes/history");
-   *
-   * console.log(invocation.redactedArgs.join(" ")) // notes --ref=refs/notes/history list
-   * ```
-   *
-   * @category constructors
-   * @since 0.0.0
-   */
-  static readonly notesList = notesList;
-
-  /**
    * Builds an invocation to compute the blob id of some content without
    * storing it.
    *
@@ -3115,49 +3052,6 @@ export class GitCommand {
    * @since 0.0.0
    */
   static readonly hashObject = hashObject;
-
-  /**
-   * Builds an invocation that replaces a notes ref with a single parentless
-   * commit holding exactly the given notes.
-   *
-   * **Details**
-   *
-   * `git fast-import --quiet --force --done` reading a generated stream: one
-   * `commit <ref>` with fixed author, committer and message, an `N inline`
-   * note per entry (sorted by object id), and `done`. fast-import lays the
-   * notes tree out with the same fan-out `git notes` uses, so `git notes`
-   * and `git log --notes` read the result, and the tree id equals the one a
-   * `git notes add` sequence would build. The commit has no parent, so the
-   * same notes and {@link NotesCommit} always produce the same commit id;
-   * `--force` lets that parentless commit replace whatever the ref held.
-   * `--done` makes a truncated stream fail instead of committing a partial tree.
-   * Nothing touches the index or the work tree.
-   *
-   * **Gotchas**
-   *
-   * The constructor renders its inputs verbatim. `Git.replaceNotes` refuses
-   * refs outside `refs/notes/`, malformed or duplicate object ids, and
-   * identities containing `<`, `>` or a newline before building it.
-   *
-   * **Example** (Inspect replace-notes argv)
-   *
-   * ```ts
-   * import { NotesCommit, NoteWrite } from "@beep/git/Git";
-   * import { GitCommand } from "@beep/git/GitCommand";
-   *
-   * const invocation = GitCommand.replaceNotes(
-   *   "refs/notes/history",
-   *   [NoteWrite.make({ object: "b".repeat(40), body: "fix: subject\n" })],
-   *   NotesCommit.make({ message: "notes", name: "bot", email: "bot@example.com", timestamp: 0 })
-   * );
-   *
-   * console.log(invocation.redactedArgs.join(" ")) // fast-import --quiet --force --done
-   * ```
-   *
-   * @category constructors
-   * @since 0.0.0
-   */
-  static readonly replaceNotes = replaceNotes;
 
   /**
    * Builds an invocation to merge two commits in the object store only.
@@ -3426,40 +3320,6 @@ export class GitCommand {
   static readonly configGetAll = configGetAll;
 
   /**
-   * Builds an invocation to remove one or all values of a configuration key.
-   *
-   * **Details**
-   *
-   * Mutating: `git config [-f <file>] (--unset | --unset-all) [--fixed-value] <key> [<value>]` —
-   * removes a key (or, with `all`, every value of a multi-valued key).
-   * With `value`, only the entries equal to it are removed (`--fixed-value`,
-   * so the value is compared literally, never as a regex); other values of a
-   * multi-valued key stay. The value is redacted in `redactedArgs`, like
-   * {@link GitCommand.configSet}'s.
-   *
-   * **Gotchas**
-   *
-   * git exits 5, silently, when the key (or, with `value`, a matching entry)
-   * was not set — a loud failure by this package's classification,
-   * deliberately: an unset that silently did nothing is indistinguishable
-   * from one that worked.
-   *
-   * **Example** (Inspect config unset argv)
-   *
-   * ```ts
-   * import { GitCommand } from "@beep/git/GitCommand";
-   *
-   * const invocation = GitCommand.configUnset("remote.origin.fetch", undefined, true);
-   *
-   * console.log(invocation.redactedArgs.join(" ")) // config --unset-all remote.origin.fetch
-   * ```
-   *
-   * @category constructors
-   * @since 0.0.0
-   */
-  static readonly configUnset = configUnset;
-
-  /**
    * Builds an invocation to remove a complete configuration section.
    *
    * **Details**
@@ -3471,9 +3331,9 @@ export class GitCommand {
    * **Gotchas**
    *
    * git exits 128 (`fatal: no such section`) when the section does not
-   * exist — a loud failure by this package's classification, matching
-   * {@link GitCommand.configUnset}'s posture: a removal that silently did
-   * nothing is indistinguishable from one that worked.
+   * exist — a loud failure by this package's classification, deliberately:
+   * a removal that silently did nothing is indistinguishable from one that
+   * worked.
    *
    * **Example** (Inspect config remove section argv)
    *

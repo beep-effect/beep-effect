@@ -84,7 +84,6 @@ const emptyMailbox: Partial<M365Shape> = {
 };
 
 const emptyBundle: DuckDbAdapter = {
-  copyTableToParquet: () => Effect.void,
   query: () => Effect.succeed([]),
   run: () => Effect.void,
   runMany: () => Effect.void,

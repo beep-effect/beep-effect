@@ -542,10 +542,9 @@ export class VocabularySourceProvenance extends S.Opaque<
     sourceUrl: S.NonEmptyString,
     sha256: S.NonEmptyString,
     semanticSha256: S.OptionFromNullOr(S.NonEmptyString),
-    refreshCommand: S.NonEmptyString,
   }).pipe(
     $I.annoteSchema("VocabularySourceProvenance", {
-      description: "Pinned source identity and regeneration metadata for one court or reporter projection.",
+      description: "Pinned source identity for one court or reporter projection.",
     })
   )
 ) {}

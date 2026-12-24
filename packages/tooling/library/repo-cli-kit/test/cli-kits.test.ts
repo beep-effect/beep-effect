@@ -14,7 +14,7 @@ import {
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { progressFraction, progressPercent, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
-import { RunMode, RunModeIs, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
+import { RunMode, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
 import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Timing";
 import {
   asRecord,
@@ -137,8 +137,6 @@ describe("cli/RunMode", () => {
     Effect.gen(function* () {
       const decodedRunModeEffect = yield* decodeRunModeEffect("dry-run");
       expect(decodedRunModeEffect).toBe("dry-run");
-      expect(RunModeIs.write("write")).toBe(true);
-      expect(RunModeIs.write("check")).toBe(false);
     })
   );
 

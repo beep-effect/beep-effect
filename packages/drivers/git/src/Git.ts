@@ -31,7 +31,6 @@ import { GitOptions } from "./Git.models.ts";
 import { GitCommand } from "./GitCommand.ts";
 import { makeWith as makeExecution } from "./internal/execution.ts";
 import {
-  isObjectId,
   parseBranchList,
   parseCommitInfo,
   parseConfigGetAll,
@@ -43,7 +42,6 @@ import {
   parseLsTree,
   parseMergeTree,
   parseNameStatus,
-  parseNotesList,
   parseNulSeparated,
   parseObjectId,
   parseRevListCount,
@@ -64,9 +62,6 @@ import type {
   LsTreeEntry,
   MergeTreeResult,
   NameStatusEntry,
-  NoteEntry,
-  NotesCommit,
-  NoteWrite,
   RefEntry,
   StashEntry,
   StatusEntry,
@@ -114,9 +109,6 @@ export {
   LsTreeEntry,
   MergeTreeResult,
   NameStatusEntry,
-  NoteEntry,
-  NotesCommit,
-  NoteWrite,
   RefEntry,
   StashEntry,
   StatusEntry,
@@ -1812,69 +1804,6 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     })
   );
 
-  const notesList: GitShape["notesList"] = dual(
-    2,
-    Effect.fn("Git.notesList")(function* (cwd: string, ref: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      return yield* runParsedChecked(
-        "Git.notesList",
-        GitCommand.notesList(ref),
-        cwd,
-        ref,
-        "notes list",
-        parseNotesList
-      );
-    })
-  );
-
-  const replaceNotes: GitShape["replaceNotes"] = dual(
-    stringAt(1),
-    Effect.fn("Git.replaceNotes")(function* (
-      cwd: string,
-      ref: string,
-      notes: ReadonlyArray<NoteWrite>,
-      commit: NotesCommit
-    ) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref, notes: notes.length });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      yield* rejectCombination(
-        cwd,
-        !Str.startsWith("refs/notes/")(ref),
-        [ref],
-        "a notes ref must live under refs/notes/"
-      );
-      const objects = A.map(notes, (note) => note.object);
-      yield* rejectCombination(
-        cwd,
-        !A.every(objects, isObjectId),
-        [ref],
-        "every annotated object must be a full lowercase object id"
-      );
-      yield* rejectCombination(
-        cwd,
-        A.dedupe(objects).length !== objects.length,
-        [ref],
-        "each object may carry at most one note"
-      );
-      yield* rejectCombination(
-        cwd,
-        A.some([commit.name, commit.email], (part) =>
-          A.some(["<", ">", "\n"], (forbidden) => Str.includes(forbidden)(part))
-        ),
-        [ref],
-        "the notes commit identity may not contain '<', '>' or a newline"
-      );
-      const invocation = GitCommand.replaceNotes(ref, notes, commit);
-      const classified = yield* runFor(invocation, cwd, "generic");
-      yield* Match.valueTags(classified, {
-        success: () => Effect.void,
-        ...refFailureArms(cwd, ref),
-      });
-      return yield* revParse(cwd, ref);
-    })
-  );
-
   const hashObject: GitShape["hashObject"] = dual(
     2,
     Effect.fn("Git.hashObject")(function* (cwd: string, content: string) {
@@ -2029,20 +1958,11 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     })
   );
 
-  const guardConfigKey = Effect.fnUntraced(function* (
-    cwd: string,
-    key: string,
-    file: string | undefined,
-    value?: string
-  ) {
-    yield* Effect.annotateCurrentSpan({ cwd, key, file: file ?? "(repository config)" });
-    yield* rejectOptionLikeRefs(cwd, withDefined([key], file), withDefined([], value));
-  });
-
   const configGetAll: GitShape["configGetAll"] = dual(
     stringAt(1),
     Effect.fn("Git.configGetAll")(function* (cwd: string, key: string, options?: { readonly file?: string }) {
-      yield* guardConfigKey(cwd, key, options?.file);
+      yield* Effect.annotateCurrentSpan({ cwd, key, file: options?.file ?? "(repository config)" });
+      yield* rejectOptionLikeRefs(cwd, withDefined([key], options?.file));
       return yield* runParsed(
         "Git.configGetAll",
         GitCommand.configGetAll(key, options?.file),
@@ -2050,23 +1970,6 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         key,
         "quiet",
         parseConfigGetAll
-      );
-    })
-  );
-
-  const configUnset: GitShape["configUnset"] = dual(
-    stringAt(1),
-    Effect.fn("Git.configUnset")(function* (
-      cwd: string,
-      key: string,
-      options?: { readonly file?: string; readonly all?: boolean; readonly value?: string }
-    ) {
-      yield* guardConfigKey(cwd, key, options?.file, options?.value);
-      return yield* runVoid(
-        "Git.configUnset",
-        GitCommand.configUnset(key, options?.file, options?.all ?? false, options?.value),
-        cwd,
-        key
       );
     })
   );
@@ -2308,7 +2211,6 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     configRemoveSection,
     configRenameSection,
     configSet,
-    configUnset,
     currentBranch,
     defaultBranch,
     diffPatch,
@@ -2342,9 +2244,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     revListCount,
     localOnlyCommitCount,
     revParse,
-    notesList,
     hashObject,
-    replaceNotes,
     rm,
     show,
     sparseCheckoutSet,
@@ -2742,12 +2642,12 @@ export interface GitShape {
   /**
    * Mutating: `git config [-f <file>] --remove-section <section>` — removes
    * a whole configuration section (every key under it, and the header) from
-   * the live config, or from `options.file`. The section-level sibling of
-   * `configUnset` — clearing a stale `submodule.<name>` registration is one
-   * invocation instead of a key-by-key probe-and-unset. Removing a section
+   * the live config, or from `options.file`. Clearing a stale
+   * `submodule.<name>` registration is one invocation. Removing a section
    * that does not exist fails LOUDLY (git exits 128,
-   * `fatal: no such section`) — the `configUnset` posture; probe with
-   * `configList` first when idempotency is wanted.
+   * `fatal: no such section`) — a removal that silently did nothing is
+   * indistinguishable from one that worked; probe with `configList` first
+   * when idempotency is wanted.
    */
   readonly configRemoveSection: {
     (
@@ -2811,8 +2711,8 @@ export interface GitShape {
    * `git config` has no documented `--` separator, so `key`, `value` and
    * `file` all pass the option-like guard: a value beginning with `-` is
    * refused typed before any spawn and cannot be written through this method.
-   * `configUnset`, `configRemoveSection` and `configRenameSection` guard their
-   * positionals the same way.
+   * `configRemoveSection` and `configRenameSection` guard their positionals
+   * the same way.
    */
   readonly configSet: {
     (
@@ -2825,27 +2725,6 @@ export interface GitShape {
       key: string,
       value: string,
       options?: { readonly file?: string; readonly add?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
-  /**
-   * Mutating: `git config [-f <file>] (--unset | --unset-all) [--fixed-value] <key> [<value>]` —
-   * removes `key` (or, with `options.all`, every value of a multi-valued
-   * key). With `options.value`, only the entries literally equal to it are
-   * removed and the key's other values stay; the value is redacted from
-   * error argv like `configSet`'s. Unsetting a key (or value) that was never
-   * set fails LOUDLY (git exits 5) — an unset that silently did nothing is
-   * indistinguishable from one that worked; probe with `configGetAll` first
-   * when idempotency is wanted.
-   */
-  readonly configUnset: {
-    (
-      cwd: string,
-      key: string,
-      options?: { readonly file?: string; readonly all?: boolean; readonly value?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (
-      key: string,
-      options?: { readonly file?: string; readonly all?: boolean; readonly value?: string }
     ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
   };
   /**
@@ -3429,29 +3308,6 @@ export interface GitShape {
     ) => Effect.Effect<ReadonlyArray<NameStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
   };
   /**
-   * `git notes --ref=<ref> list` — every note on the notes ref `ref` as a
-   * {@link NoteEntry} (note blob id, annotated object id), in git's order.
-   *
-   * **Details**
-   *
-   * A notes ref that does not exist answers an empty list, not an error, the
-   * same as a ref that holds no notes; pair with `refExists` when the two
-   * must be told apart. Output that is not `<oid> <oid>` lines fails closed
-   * as `GitCommandError`; an option-like ref is refused typed before any
-   * spawn.
-   */
-  readonly notesList: {
-    (
-      cwd: string,
-      ref: string
-    ): Effect.Effect<ReadonlyArray<NoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (
-      ref: string
-    ): (
-      cwd: string
-    ) => Effect.Effect<ReadonlyArray<NoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
-  /**
    * Mutating: `git pull [--rebase] [--ff-only] <remote> [<ref>]` — fetches
    * and integrates.
    *
@@ -3586,39 +3442,6 @@ export interface GitShape {
       readonly remote?: string;
       readonly push?: boolean;
     }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
-  /**
-   * Mutating: replaces the notes ref `ref` with one parentless commit that
-   * holds exactly `notes`, via `git fast-import`, and answers the new commit
-   * id.
-   *
-   * **Details**
-   *
-   * The notes tree uses `git notes`' own fan-out, so `git notes` and
-   * `git log --notes` read it. With a fixed {@link NotesCommit} the commit
-   * id depends on the notes alone: rewriting the same notes leaves the ref
-   * where it was, whatever it held before. The index and work tree are not
-   * touched. A ref outside `refs/notes/`, a malformed or repeated object id,
-   * or an identity containing `<`, `>` or a newline is refused typed before
-   * any spawn.
-   *
-   * **Gotchas**
-   *
-   * The new commit never descends from the old tip, so publishing the ref
-   * needs a forced push and fetching it a `+` refspec.
-   */
-  readonly replaceNotes: {
-    (
-      cwd: string,
-      ref: string,
-      notes: ReadonlyArray<NoteWrite>,
-      commit: NotesCommit
-    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (
-      ref: string,
-      notes: ReadonlyArray<NoteWrite>,
-      commit: NotesCommit
-    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
   };
   /**
    * `git rev-parse --show-toplevel` — the absolute repository root path, trimmed.
@@ -4744,9 +4567,7 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
     revList: dual(stringAt(1), stubOf(overrides, "revList")),
     revListCount: dual(stringAt(1), stubOf(overrides, "revListCount")),
     localOnlyCommitCount: stubOf(overrides, "localOnlyCommitCount"),
-    notesList: dual(2, stubOf(overrides, "notesList")),
     hashObject: dual(2, stubOf(overrides, "hashObject")),
-    replaceNotes: dual(stringAt(1), stubOf(overrides, "replaceNotes")),
     upstream: dual(2, stubOf(overrides, "upstream")),
     updateRef: dual(3, stubOf(overrides, "updateRef")),
     commit: dual(stringAt(1), stubOf(overrides, "commit")),
@@ -4754,7 +4575,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
     pull: dual(hasStringSubject, stubOf(overrides, "pull")),
     configList: dual(hasStringSubject, stubOf(overrides, "configList")),
     configGetAll: dual(stringAt(1), stubOf(overrides, "configGetAll")),
-    configUnset: dual(stringAt(1), stubOf(overrides, "configUnset")),
     configRemoveSection: dual(stringAt(1), stubOf(overrides, "configRemoveSection")),
     configRenameSection: dual(stringAt(2), stubOf(overrides, "configRenameSection")),
     rm: dual(hasStringSubject, stubOf(overrides, "rm")),

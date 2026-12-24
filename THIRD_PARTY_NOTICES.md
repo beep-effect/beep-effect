@@ -241,7 +241,7 @@ redistributed, except the nanopublication schema, which is vendored under its
 license as listed below. Changes: curated term selection and TypeScript representation.
 No upstream endorsement is implied. The SPAR vocabularies (CiTO, DEO, DoCO,
 FaBiO) are pinned in the same way and listed in the section above; the
-sidecar `packages/foundation/modeling/rdf/src/Vocab/generated/namespace-pins.data.json`
+module `packages/foundation/modeling/rdf/src/Vocab/generated/NamespacePins.data.ts`
 records each pin's digest.
 
 - **gUFO** — gUFO: A Lightweight Implementation of the Unified Foundational Ontology (UFO), by J. P. A. Almeida, G. Guizzardi, T. P. Sales and R. A. Falbo. Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/. Commit `12b098158a9244179c5e0e2534cd85254a2d3b7e`; artifact `gufo.ttl`; version `1.0.0`. [Pinned artifact](https://raw.githubusercontent.com/nemo-ufes/gufo/12b098158a9244179c5e0e2534cd85254a2d3b7e/gufo.ttl).

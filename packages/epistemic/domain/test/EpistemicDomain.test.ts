@@ -10,7 +10,7 @@ import {
   TurnFinalizationUsageAppend,
   UsageRecord,
 } from "@beep/epistemic-domain";
-import { ClaimGateResult, ClaimGateSeverity, ClaimGateViolation } from "@beep/epistemics/ClaimGate";
+import { ClaimGateResult, ClaimGateViolation } from "@beep/epistemics/ClaimGate";
 import { Confidence } from "@beep/epistemics/Confidence";
 import { EvidencePosition } from "@beep/epistemics/EvidencePosition.schema";
 
@@ -105,8 +105,7 @@ describe("@beep/epistemic-domain", () => {
           Result.isFailure,
           assertTrue
         );
-        const result = TextAnchor.isInternallyConsistent(span.position);
-        expect(result).toBe(true);
+        expect(span.position.endChar - span.position.startChar).toBe(Str.length(span.position.quote));
       }),
     { arbitrary: fcRuns(25) }
   );
@@ -298,7 +297,6 @@ describe("@beep/epistemic-domain", () => {
     {
       EpistemicFixtureKey: Arbitrary.schema(EpistemicFixtureKey),
       Confidence: Arbitrary.schema(Confidence),
-      ClaimGateSeverity: Arbitrary.schema(ClaimGateSeverity),
       ClaimGateViolation: Arbitrary.schema(ClaimGateViolation),
       ClaimGateResult: Arbitrary.schema(ClaimGateResult),
       ClaimLifecycleError: Arbitrary.schema(ClaimLifecycleError),
@@ -317,7 +315,6 @@ describe("@beep/epistemic-domain", () => {
       Effect.sync(() => {
         assertSchemaRoundTrip(EpistemicFixtureKey, values.EpistemicFixtureKey, "EpistemicFixtureKey");
         assertSchemaRoundTrip(Confidence, values.Confidence, "Confidence");
-        assertSchemaRoundTrip(ClaimGateSeverity, values.ClaimGateSeverity, "ClaimGateSeverity");
         assertSchemaRoundTrip(ClaimGateViolation, values.ClaimGateViolation, "ClaimGateViolation");
         assertSchemaRoundTrip(ClaimGateResult, values.ClaimGateResult, "ClaimGateResult");
         assertSchemaRoundTrip(ClaimLifecycleError, values.ClaimLifecycleError, "ClaimLifecycleError");

@@ -110,7 +110,6 @@ const operations: ReadonlyArray<readonly [string, (git: GitModule.GitShape) => E
   ["pull", (git) => git.pull(cwd)],
   ["configList", (git) => git.configList(cwd)],
   ["configGetAll", (git) => git.configGetAll(cwd, "a.b")],
-  ["configUnset", (git) => git.configUnset(cwd, "a.b")],
   ["configRemoveSection", (git) => git.configRemoveSection(cwd, "a")],
   ["configRenameSection", (git) => git.configRenameSection(cwd, "a", "b")],
   ["rm", (git) => git.rm(cwd, ["file"])],
@@ -128,17 +127,6 @@ const operations: ReadonlyArray<readonly [string, (git: GitModule.GitShape) => E
   ["mergeTree", (git) => git.mergeTree(cwd, "main", "HEAD")],
   ["updateRef", (git) => git.updateRef(cwd, "refs/archive/x", { create: "HEAD" })],
   ["diffPatch", (git) => git.diffPatch(cwd, { base: "main" })],
-  ["notesList", (git) => git.notesList(cwd, "refs/notes/history")],
-  [
-    "replaceNotes",
-    (git) =>
-      git.replaceNotes(
-        cwd,
-        "refs/notes/history",
-        [],
-        GitModule.NotesCommit.make({ message: "notes", name: "bot", email: "bot@example.com", timestamp: 0 })
-      ),
-  ],
 ];
 
 describe("Git service error contracts", () => {
@@ -408,7 +396,6 @@ describe("Git parser edge contracts", () => {
           yield* git.submoduleSync(cwd);
           yield* git.submoduleSetUrl(cwd, "lib", "url");
           yield* git.configGetAll(cwd, "a.b", { file: "/config" });
-          yield* git.configUnset(cwd, "a.b", { file: "/config" });
           yield* git.worktreeAdd(cwd, "/other", { ref: "HEAD" });
         }),
         { stdout: "" }

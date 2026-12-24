@@ -145,8 +145,6 @@ The capability gate for `foundation/capability` requires at least two importing 
 - `@beep/repo-cli`: `Yeet/internal/MonitorComments.ts` strips the attacker-controlled fields of every `[yeet]` comment line with `Fmt.stripControls`, and `Accounts/Accounts.view.ts` fits the accounts board by display width with `Fmt.truncate` and `Fmt.width`.
 - `@beep/repo-gate-run`: `src/GateConsole.ts` maps gate events onto `Doc` and renders them with `Render`.
 
-The scratchpad `cli` `./ui` half (Ink screens and live views) imports it too, until it leaves the lab at the packet's close (SPEC W4-m).
-
 ## Development
 
 ```bash
