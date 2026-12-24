@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "initiative-manifest/v2",
+  "initiative": {
+    "id": "great-deletion",
+    "title": "Great Deletion",
+    "status": "active",
+    "created": "2026-12-24",
+    "updated": "2026-12-24",
+    "packetAnchorDocument": "SPEC.md"
+  },
+  "packetPath": "goals/great-deletion",
+  "lifecycle": "active",
+  "mission": "Cut the repository down to what one law practice's back office runs, so checks are faster and agents work in a smaller tree.",
+  "executionCapable": true,
+  "reflectionRequired": true,
+  "provenance": {
+    "exploration": null,
+    "graduated": null,
+    "note": "Authored directly from the operator grilling of 2026-12-24; the sixteen rulings are under decisions/."
+  },
+  "completionGate": {
+    "operator": "yeet",
+    "requiresPullRequest": true,
+    "requiresMergeable": true,
+    "statement": "Not achieved until every phase has merged through the repository gate and the final PR carries the reflection and closeout.",
+    "grandfathered": false
+  },
+  "currentSourceOfTruth": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "goals/great-deletion/README.md",
+    "goals/great-deletion/SPEC.md",
+    "goals/great-deletion/PLAN.md",
+    "goals/great-deletion/GOAL.md",
+    "goals/great-deletion/research/SOURCES.md"
+  ],
+  "researchReports": ["research/SOURCES.md"],
+  "agentLaunchers": [
+    {
+      "kind": "codex-goal",
+      "path": "GOAL.md",
+      "targetChars": 3500,
+      "maxChars": 4000,
+      "command": "/goal follow the instructions in goals/great-deletion/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's"
+    }
+  ],
+  "phases": [
+    { "id": "P1", "name": "Prepare", "status": "in-progress" },
+    { "id": "P2", "name": "Bulk files", "status": "pending" },
+    { "id": "P3", "name": "Easy code", "status": "pending" },
+    { "id": "P4", "name": "Database packages", "status": "pending" },
+    { "id": "P5", "name": "Legal engines", "status": "pending" },
+    { "id": "P6", "name": "CLI first cut", "status": "pending" },
+    { "id": "P7", "name": "CLI core", "status": "pending" },
+    { "id": "P8", "name": "Parsers", "status": "pending" },
+    { "id": "P9", "name": "New layout", "status": "pending" },
+    { "id": "P10", "name": "Close", "status": "pending" }
+  ],
+  "verificationCommands": [
+    "test \"$(wc -m < goals/great-deletion/GOAL.md)\" -le 4000",
+    "jq . goals/great-deletion/ops/manifest.json",
+    "git diff --check -- goals/great-deletion",
+    "bun run beep lint reflection-artifacts"
+  ],
+  "stopConditions": [
+    "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
+    "Deleting a resource that holds data needs the operator.",
+    "A keep-list item depends on something listed for deletion in a way no small refactor resolves.",
+    "The same blocker repeats after reasonable investigation."
+  ]
+}
