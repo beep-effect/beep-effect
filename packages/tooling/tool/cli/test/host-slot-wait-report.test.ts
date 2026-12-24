@@ -1,10 +1,5 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import {
-  QualityHostBudgetFile,
-  QualityHostRunRecord,
-  QualityHostRunRecordJson,
-  QualityHostRunSlot,
-} from "@beep/repo-cli/commands/Quality";
+import { QualityHostRunRecord, QualityHostRunRecordJson, QualityHostRunSlot } from "@beep/repo-cli/commands/Quality";
 import {
   joinQualityHostRuns,
   QUALITY_HOST_BUDGET_FILE,
@@ -29,7 +24,10 @@ const registry = `${testHome}/.cache/beep/host-runs`;
 const holderPid = process.ppid;
 const budget = { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3, agent_pool_cpus: 6 };
 const planVariables = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION", "TURBO_CONCURRENCY", "VITEST_MAX_WORKERS"];
-const encodeBudgetFile = S.encodeEffect(S.fromJsonString(QualityHostBudgetFile));
+const budgetFileText = `{
+  "schema": "fleet-host-budget/v1",
+  "budget": { "run_cpus": 6, "turbo_concurrency": 2, "vitest_max_workers": 3 }
+}`;
 const encodeRecord = S.encodeEffect(QualityHostRunRecordJson);
 const decodeRecord = S.decodeUnknownEffect(QualityHostRunRecordJson);
 const hostLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
@@ -265,13 +263,7 @@ describe("the line a run prints while it waits for a host slot", () => {
         const path = yield* Path.Path;
         const file = path.join(testHome, QUALITY_HOST_BUDGET_FILE);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-        const text = yield* encodeBudgetFile(
-          QualityHostBudgetFile.make({
-            schema: "fleet-host-budget/v1",
-            budget: { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3 },
-          })
-        );
-        yield* fs.writeFileString(file, text);
+        yield* fs.writeFileString(file, budgetFileText);
         const plan = yield* slotHolderQualityConcurrencyPlan(testHome);
         expect(plan.rootTurbo).toBe(2);
         assertSome(plan.vitestMaxWorkers, 3);
