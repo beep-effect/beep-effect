@@ -99,7 +99,7 @@ propositions' truth), **graph/search as projections**, and **SDK-first**.
 **US-1 — Ingest & ground.** *As Tom, I drop a document in and the system extracts claims tied
 to the exact text.*
 - AC-1.1 A supported document (`.md`/`.docx`/`.pdf` via `@beep/md` + `@beep/pandoc-ast`) ingests without leaving the device.
-- AC-1.2 At least one **candidate claim** is produced with a valid `Evidence` span that resolves to real characters in the source (`@beep/langextract` `GroundedExtraction.span`).
+- AC-1.2 At least one **candidate claim** is produced with a valid `Evidence` span that resolves to real characters in the source (`@beep/text` `VerifiedTextAnchor`).
 - AC-1.3 Clicking a claim highlights its source span in the document.
 
 **US-2 — Portal.** *As Tom, I read a document and see what each part links to.*
@@ -118,7 +118,7 @@ to the exact text.*
 
 ## 7. Functional requirements
 
-- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → span-grounded extraction (`@beep/langextract`).
+- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → span-grounded extraction (`@beep/annotation` extraction kinds).
 - FR-2 Candidate production: `CandidateClaim` + `Evidence` (span IDs) + `Activity` provenance.
 - FR-3 Portal editor: Lexical state with `ArtifactRefNode` hover cards over the matter subgraph.
 - FR-4 Review & approval surface: list candidates, show evidence, approve/reject, record lifecycle.
@@ -177,7 +177,7 @@ Gemini's grounding model and Perplexity's inline citations are the consumer refe
 
 ## 13. Risks & open questions
 
-- **Real-model grounding fidelity.** Span alignment must stay deterministic and verifiable; risk of model-invented offsets is mitigated by `@beep/langextract`'s alignment (exact → fuzzy) rejecting unaligned text.
+- **Real-model grounding fidelity.** Span alignment must stay deterministic and verifiable; risk of model-invented offsets is mitigated by `@beep/text`'s quote resolution, which refuses an absent or ambiguous quote.
 - **Ontology depth for IP.** FOLIO is shallow on patent/trademark specifics; the IP layer needs the `ip-law-knowledge-graph` 7-source set. FOLIO governance (SALI/SOLI fork) is unsettled — cite carefully. [13]
 - **Which first workflow.** Office-action review vs. intake vs. drafting vs. contract review — highest trust/value ratio is an open product question (`product-vision-law-practice.md`).
 - **Corpus export constraints.** What of Tom's prior-firm history can be exported, under what confidentiality terms (the corpus stays outside the repo regardless).

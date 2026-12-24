@@ -200,7 +200,7 @@ and the phase order is `PLAN.md`), this file is normative.
   belong in `foundation/modeling`; the named consumers are the langextract
   handoff, the semantica projection and the law-practice office-action flow.
 - the retired `@beep/nlp` package (retired in P7 after L2 and L5 absorb it).
-- `packages/foundation/capability/nlp-processing` (existing capability package,
+- packages/foundation/capability/nlp-processing (existing capability package,
   the L5 home: absorbs `nlp/Operations` and `nlp/Algebra` after the upstream
   census of `effect/Combiner` and `effect/Reducer`; its instrumentation shard
   already exists and is regenerated).
@@ -222,7 +222,7 @@ and the phase order is `PLAN.md`), this file is normative.
   positions; each gains a source map over `@beep/text` when a phase needs one
   (decision `2026-11-22-p2-ast-source-maps-md-only`).
 - the retired `@beep/schema-org` package: retired whole in P7 (census: no consumer).
-- `packages/foundation/capability/langextract/src/Handoff` (verified receipts
+- packages/foundation/capability/langextract/src/Handoff (verified receipts
   first, lossless handoff), apps/labs/semantica/src/layers (projection and
   the `1` default), `packages/law-practice/use-cases` (`OfficeActionReview`
   `0.9`, `DocketIntake/DocketReview.policy.ts` unavailable-text check,
@@ -3495,7 +3495,7 @@ Reverse: Count S31 by whole-file totals against the P0 merge commit instead, exe
 
 ### P7: the categorical narrative and the v3-to-v4 port notes leave nlp-processing and wink JSDoc in the commit that retires the nlp package, 2026-11-24
 
-Chapter 16 section 14 withdraws the F-algebra, functor and category framing of `THEORY.md`, but the same narrative stays live in `@beep/nlp-processing` JSDoc. Measured at f30c183f20a (`np/` is `packages/foundation/capability/nlp-processing/`): `np/src/Graph/EffectGraph.ts:2-12` ("a categorical approach", "morphisms in a category", "Composition preserves the DAG property", "catamorphism", "F-algebra") and the dividers `:513`, `:655`; `Graph/index.ts:16`; `Graph/AnnotatedTextGraph.ts:10-11`; `Graph/Schema.ts:315`, `:345`, `:382`; `Backend/NLPBackend.ts:8-9`, `:308-310`, `:349-365`; `Backend/Composition.ts:1-3`; `NLPService.ts:6`; `Graph/GraphOperations/Types.ts:7`, `:139`, `:557`; `Graph/GraphOperations/Operation.ts:249`. Leaving them would keep the two drifting narratives the vision ruling rejected (`standards/architecture/DECISIONS.md:3183-3184`).
+Chapter 16 section 14 withdraws the F-algebra, functor and category framing of `THEORY.md`, but the same narrative stays live in `@beep/nlp-processing` JSDoc. Measured at f30c183f20a (`np/` is packages/foundation/capability/nlp-processing/): `np/src/Graph/EffectGraph.ts:2-12` ("a categorical approach", "morphisms in a category", "Composition preserves the DAG property", "catamorphism", "F-algebra") and the dividers `:513`, `:655`; `Graph/index.ts:16`; `Graph/AnnotatedTextGraph.ts:10-11`; `Graph/Schema.ts:315`, `:345`, `:382`; `Backend/NLPBackend.ts:8-9`, `:308-310`, `:349-365`; `Backend/Composition.ts:1-3`; `NLPService.ts:6`; `Graph/GraphOperations/Types.ts:7`, `:139`, `:557`; `Graph/GraphOperations/Operation.ts:249`. Leaving them would keep the two drifting narratives the vision ruling rejected (`standards/architecture/DECISIONS.md:3183-3184`).
 
 Row 3 already edits these module docs, so it rewrites the lines as plain behaviour ("part-of-speech annotation for a token", "splits text into tokens", "combinators that wrap one backend in another for fallback"). "Composition preserves the DAG property" is dropped, because no ledger row backs it. The `//` dividers are removed under the delete-comment skill's grouping class. The README's Kleisli wording (`np/README.md:16`) stays: it names a kept claim tested by `L5-1`. Gate: `rg -n -i -e categorical -e categorically -e functor -e F-algebra -e morphism -e monoid -e 'in a category' -e 'form a category' packages/foundation/capability/nlp-processing/src` is empty after the P6 head is merged (`@category` tags and the `category` operation field do not match).
 

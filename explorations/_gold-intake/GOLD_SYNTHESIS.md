@@ -646,7 +646,7 @@ return {"original_claims": sorted_claims[0], "final_claims": sorted_claims[-1],
 relevance: direct · partial · recommend: adopt · P2
 `extract_from_pdf` runs pdftotext first, repairs mojibake when OCR is off, else runs OCR and keeps whichever output is longer — tracking an `extracted_by_ocr` boolean lineage flag. beep's `@beep/file-processing` has the Strategy/Operation pipeline but no text-vs-OCR origin flag; that boolean ("human-rendered or OCR-guessed?") maps straight onto evidence provenance for downstream confidence.
 - source: `doctor/doctor/tasks.py:197-218`
-- beep-target: `@beep/file-processing` extraction provenance; `packages/foundation/capability/langextract/src/Extraction` GroundedExtraction origin flag
+- beep-target: `@beep/file-processing` extraction provenance; packages/foundation/capability/langextract/src/Extraction GroundedExtraction origin flag
 ```python
 if ocr_needed(path, content):
     success, ocr_content = await extract_by_ocr(path)
@@ -690,7 +690,7 @@ class Source { quality_score int; authority_level "high"|"medium"|"low";
 relevance: adjacent · partial · recommend: study · P2
 `validateToolInputEffect` validates each tool call against its domain schema, accepts optional provenance metadata (`sourceFile`, `lineNumber`, `timestamp`, `agentName`), and never fails (errors captured in the result) — splitting hard errors from soft warnings. Mirrors beep's need to attach line/char spans and SHACL-style severity (Violation vs Warning) to candidate claims; `@beep/semantic-web` already has a bounded SHACL but no source-line provenance on results.
 - source: `research-squad/src/validation/validators/tool-validator.effect.ts:36-45`
-- beep-target: `@beep/semantic-web` SHACL severity reporting; `packages/foundation/capability/langextract/src/Extraction` GroundedExtraction.span metadata
+- beep-target: `@beep/semantic-web` SHACL severity reporting; packages/foundation/capability/langextract/src/Extraction GroundedExtraction.span metadata
 ```ts
 export const validateToolInputEffect = (toolName, toolInput,
   metadata?: { sourceFile?: string; lineNumber?: number; timestamp?: string; agentName?: string }

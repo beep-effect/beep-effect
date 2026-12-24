@@ -62,7 +62,7 @@ One application with four faces, all over the same graph:
 1. **Every matter walled.** Authorization at every access path, never a graph name; a cross-matter read needs an explicit grant.
 2. **The file is canonical.** One file = the truth for prose. Format is a per-document property carried by the extension, not a global mode. The graph indexes the file; it never replaces it.
 3. **The editor is a portal.** Documents link into subgraphs; reading is navigating; provenance is one hover away.
-4. **Provenance everywhere.** Nothing is asserted without a source. An **occurrence** is the provenance link — one place in one pinned text capture, highlightable, like a search engine jumping you to the precise sentence on a page. This is built: `OccurrenceId` (`@beep/text`) and `GroundedExtraction.anchor` (`packages/foundation/capability/langextract/src/Extraction/Extraction.model.ts`).
+4. **Provenance everywhere.** Nothing is asserted without a source. An **occurrence** is the provenance link — one place in one pinned text capture, highlightable, like a search engine jumping you to the precise sentence on a page. The link is built: `OccurrenceId` and `VerifiedTextAnchor` (`@beep/text`).
 5. **Retrieval proposes, logic proves.** Signals route a guess to review under a named triage policy; only an admission makes a record usable for a stated purpose. The boundary is sacred.
 
 ## 7. The dogfooding flywheel

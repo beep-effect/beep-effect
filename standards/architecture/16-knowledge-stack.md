@@ -43,8 +43,8 @@ use. Three statements carry that purpose:
 
 The layer numbers name roles, not a linear order; the real constraint is the
 dependency DAG in section 3. Six layers are `foundation/modeling` packages,
-one is an existing `foundation/capability` package, and L7 is a contract
-across all of them. Laws are cited by their ledger id in
+L5 is a contract that no package holds, and L7 is a contract across all of
+them. Laws are cited by their ledger id in
 `goals/text-knowledge-stack-rebuild/research/law-test-plan.md`; each id's test
 lands in the phase of its layer.
 
@@ -55,7 +55,7 @@ lands in the phase of its layer.
 | L2 | Annotation | `@beep/annotation` (`foundation/modeling`) | P3 |
 | L3 | Taxonomy and alignments | `@beep/ontology` | P5 |
 | L4 | Claims | `@beep/epistemics` | P4 |
-| L5 | Operations | `@beep/nlp-processing` (capability) | P6 |
+| L5 | Operations | a contract, no package holds it | P6 |
 | L6 | Interchange | `@beep/rdf`, plus an adapter subpath in each owner | P5 |
 | L7 | Agent surface | a contract, not a package | P6 |
 
@@ -224,8 +224,8 @@ not claimed against `Unmapped`. All six are tested in `@beep/text`, under
 ### L2 · Annotation
 
 **Owner.** `@beep/annotation`, a `foundation/modeling` package created in P3
-with `bun run beep create-package`. Its named consumer is the
-langextract handoff (`@beep/langextract`). Its OA and NIF codec lives in an adapter
+with `bun run beep create-package`. Its named consumer is `@beep/epistemics`,
+whose claims cite annotations. Its OA and NIF codec lives in an adapter
 subpath so the base entry stays rdf-free, enforced by its import-boundary test.
 
 **Denotes.** One standoff annotation model over one text capture for every
@@ -375,16 +375,11 @@ unassessed), `L4-7` (acceptance: `Absent{reason}` never coerces to a number).
 
 ### L5 · Operations
 
-**Owner.** `@beep/nlp-processing`, an existing `foundation/capability`
-package. It took the linguistic engine contract `Core` and the graph node
-schemas from the former nlp package in P6. The graph node schemas are its
-carriers for backend output; an entity or relation participant carries an
-optional `@beep/text` `Position`, set only when `resolve` returns `Unique`
-(`L1-5`). The former `Operations` and `Algebra` modules had no consumer and
-the `effect/Combiner` and `effect/Reducer` census left no needed instance
-uncovered, so both were deleted rather than moved, with `GraphOps`;
-`Operation.ts` is the one operation arrow, `Graph/TypeClass.ts` is deleted and
-the graph operations are `Operation`s named by their declared terms.
+**Owner.** No package. The objects, arrows and laws below are the contract for a
+`foundation/capability` package that takes this layer, and that package brings
+the law tests with it. Backend output that names an entity or a relation
+participant carries an optional `@beep/text` `Position`, set only when `resolve`
+returns `Unique` (`L1-5`).
 
 **Denotes.** Effectful transformations as arrows, with provenance recorded by
 construction.
@@ -440,7 +435,7 @@ catalogue row; its acceptance test is the write-tool test named there.
 ## 3. The dependency DAG
 
 Edges are compile-time imports. Every edge below is legal under the
-`foundation` kind table and, for the wink driver, the `drivers` family rule in
+`foundation` kind table in
 [`../ARCHITECTURE.md`](../ARCHITECTURE.md) (Family And Kind Dependency Rules):
 `modeling` depends only on `primitive` and `modeling`, and `capability` on
 `primitive`, `modeling` and `capability`.
@@ -458,20 +453,16 @@ Legal edges:
   `@beep/rdf`. A slice that needs no RDF never imports them.
 - `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` and `@beep/html` to
   `@beep/text`, for source maps (`@beep/md` has the edge since P2).
-- `@beep/nlp-processing` to `@beep/annotation`, `@beep/epistemics`,
+- A capability that takes L5 to `@beep/annotation`, `@beep/epistemics`,
   `@beep/ontology`, `@beep/text` and the L0 packages.
-- `@beep/langextract` to `@beep/text`, `@beep/annotation`, `@beep/epistemics`
-  and `@beep/nlp-processing`.
-- The wink driver (`@beep/wink`) to `@beep/nlp-processing`.
 
 Forbidden edges: `@beep/identity` to anything but `effect`, including
 `@beep/schema` (which depends on it), so no identity-owned object is typed
 with a `@beep/schema` primitive; any base entry of
 `@beep/text`, `@beep/annotation` or `@beep/epistemics` to `@beep/rdf`;
 `@beep/rdf` to `@beep/md`; any `foundation/modeling` package to a
-capability; a slice's `domain` or model package to a capability. These hold for `@beep/text` since P2, the annotation base since P3 and the
-epistemics base since P4 (its import-boundary test), `@beep/rdf` since P5 and
-`@beep/nlp-processing` since P6, whose only new edge is `@beep/jsonc`.
+capability; a slice's `domain` or model package to a capability. These hold for `@beep/text` since P2, the annotation base since P3, the
+epistemics base since P4 (its import-boundary test) and `@beep/rdf` since P5.
 
 ## 4. Identity regimes
 
@@ -716,10 +707,7 @@ bundle rebuild and the operator grants configuration run outside the repo.
 - **Schemas are the tool contract.** MCP tool input and output schemas are the
   same Effect schemas the layers export; `@beep/mcp-kit` derives tool JSON
   Schema from them, and a same-schemas property over the four toolkits checks
-  it on the wire. Rendering prompts from schema annotations is not done: the
-  langextract prompt bytes key every
-  handoff's `promptDigest`, so the change needs a measured re-pin (decision
-  `2026-11-24-p6-chapter-12-pending-notes-close-as-delivered-or-scoped`).
+  it on the wire. Prompts are not rendered from schema annotations.
 - **Write tools emit proposed records only.** The `TierGate` in `@beep/mcp-kit` controls dispatch.
 - **Proposed terms are linted.** The ontology session runs the L3 audit on every
   term an agent batch adds quads about and refuses the save on a finding.
@@ -786,11 +774,9 @@ Withdrawn claims:
   deleted handoff; attribution completeness is `L2-3`.
 - **Monoid and typeclass laws as stack laws.** They test the carrier, not this
   repository's functions. The `effect/Combiner` and `effect/Reducer` census
-  left one surviving reducer, `ActivityLogReducer`, whose laws are upstream
-  behaviour, so it has no ledger row.
-- **F-algebra folds as doctrine.** `cata` and `ana` remain helpers of the
-  nlp-processing graph module with example tests; no catalogue row names a
-  defect a fold law would catch.
+  found only upstream behaviour, so there is no ledger row.
+- **F-algebra folds as doctrine.** No catalogue row names a defect a fold
+  law would catch.
 - **Triangle identities for structure and projection and for query and
   index**, and the coherence of normalizing produced tokens against
   normalizing the source, which is engine behaviour (section 13). The index

@@ -54,11 +54,11 @@ weight; remaining non-empty channel weights are renormalized deterministically.
 
 ## Target Surfaces
 
-- `packages/foundation/capability/nlp-processing/src/Tools/` and its barrels for
+- packages/foundation/capability/nlp-processing/src/Tools/ and its barrels for
   ranked-channel/result schemas, weighted RRF, literal ordering, and diagnostics.
-- `packages/foundation/capability/nlp-processing/test/` for migrated parity tests
+- packages/foundation/capability/nlp-processing/test/ for migrated parity tests
   and the ratified fixture matrix.
-- `packages/foundation/capability/nlp-processing/package.json` only for required
+- packages/foundation/capability/nlp-processing/package.json only for required
   existing-workspace dependencies/exports; no new external dependency.
 - Existing `@beep/provenance` `TextAnchor` and epistemic `ClaimGate` contracts as
   reuse/proof surfaces, not new storage or admission implementations.

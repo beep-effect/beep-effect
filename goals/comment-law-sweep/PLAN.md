@@ -120,11 +120,11 @@ Within a split package, the part boundaries are drawn by file when the wave star
 | 34 | tail: packages/documents | 281 | `packages/documents/server`, `packages/documents/use-cases`, `packages/documents/tables`, `packages/documents/domain` |
 | 35 | tail: packages/drivers 1/3 | 636 | `packages/drivers/commands`, `packages/drivers/alchemy-postgres`, `packages/drivers/m365-mcp` |
 | 36 | tail: packages/drivers 2/3 | 781 | `packages/drivers/pdf-tools`, `packages/drivers/libpff`, `packages/drivers/runpod`, `packages/drivers/box`, `packages/drivers/graph-3d`, `packages/drivers/tika`, `packages/drivers/box-provisioning`, `packages/drivers/m365`, `packages/drivers/cosmos` |
-| 37 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, `packages/drivers/wink`, packages/drivers/nlp-mcp, packages/drivers/pacer, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, packages/drivers/drizzle, packages/drivers/openai-compat, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, packages/drivers/openai, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
+| 37 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, packages/drivers/wink, packages/drivers/nlp-mcp, packages/drivers/pacer, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, packages/drivers/drizzle, packages/drivers/openai-compat, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, packages/drivers/openai, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
 | 38 | github-actions part 2/3 | 539 | `packages/drivers/github-actions` |
 | 39 | tail: packages/epistemic + packages/execution-authority | 534 | `packages/epistemic/server`, `packages/epistemic/tables`, `packages/epistemic/use-cases`, `packages/epistemic/domain`, `packages/epistemic/ui`, `packages/execution-authority/server`, `packages/execution-authority/domain`, `packages/execution-authority/tables`, `packages/execution-authority/config` |
-| 40 | tail: packages/foundation/capability 1/2 | 746 | `packages/foundation/capability/walker`, `packages/foundation/capability/mcp-kit`, `packages/foundation/capability/runtime-env`, `packages/foundation/capability/nlp-processing` |
-| 41 | tail: packages/foundation/capability 2/2 | 289 | `packages/foundation/capability/observability`, `packages/foundation/capability/xdg`, `packages/foundation/capability/langextract`, `packages/foundation/capability/file-processing`, `packages/foundation/capability/api-transport`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/chalk` |
+| 40 | tail: packages/foundation/capability 1/2 | 746 | `packages/foundation/capability/walker`, `packages/foundation/capability/mcp-kit`, `packages/foundation/capability/runtime-env`, packages/foundation/capability/nlp-processing |
+| 41 | tail: packages/foundation/capability 2/2 | 289 | `packages/foundation/capability/observability`, `packages/foundation/capability/xdg`, packages/foundation/capability/langextract, `packages/foundation/capability/file-processing`, `packages/foundation/capability/api-transport`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/chalk` |
 | 42 | tail: packages/foundation/modeling + packages/foundation/primitive | 647 | `packages/foundation/modeling/github-reporting`, `packages/foundation/modeling/schema`, `packages/foundation/modeling/lexical`, `packages/foundation/modeling/epistemics`, `packages/foundation/modeling/identity`, `packages/foundation/modeling/github-commands`, `packages/foundation/modeling/utils`, `packages/foundation/modeling/rdf`, `packages/foundation/modeling/ontology`, `packages/foundation/primitive/data` |
 | 43 | tail: packages/foundation/ui-system + packages/law-practice | 636 | `packages/foundation/ui-system/dock-react`, `packages/foundation/ui-system/ui`, `packages/foundation/ui-system/dock`, packages/foundation/ui-system/brand, `packages/law-practice/tables` |
 | 44 | github-actions part 3/3 | 539 | `packages/drivers/github-actions` |
@@ -211,7 +211,7 @@ Within a split package, the part boundaries are drawn by file when the wave star
 | `packages/tooling/library/qa-capture` | 124 | 74 | 50 | 48 |
 | `packages/drivers/libpff` | 122 | 66 | 56 | 36 |
 | `packages/tooling/library/repo-gate-run` | 119 | 56 | 63 | 48 |
-| `packages/foundation/capability/nlp-processing` | 110 | 103 | 7 | 40 |
+| packages/foundation/capability/nlp-processing | 110 | 103 | 7 | 40 |
 | `packages/foundation/capability/observability` | 106 | 55 | 51 | 41 |
 | `packages/agents/client` | 105 | 81 | 24 | 33 |
 | `packages/ecosystem/effect-drizzle` | 103 | 67 | 36 | 37 |
@@ -234,7 +234,7 @@ Within a split package, the part boundaries are drawn by file when the wave star
 | `packages/drivers/box-provisioning` | 65 | 35 | 30 | 36 |
 | `packages/drivers/m365` | 65 | 49 | 16 | 36 |
 | `packages/drivers/cosmos` | 61 | 60 | 1 | 36 |
-| `packages/foundation/capability/langextract` | 60 | 55 | 5 | 41 |
+| packages/foundation/capability/langextract | 60 | 55 | 5 | 41 |
 | `packages/tooling/library/palantiri` | 60 | 41 | 19 | 48 |
 | apps/labs/semantica | 60 | 22 | 38 | 31 |
 | `packages/drivers/ffmpeg` | 59 | 23 | 36 | 37 |
@@ -265,7 +265,7 @@ Within a split package, the part boundaries are drawn by file when the wave star
 | `packages/foundation/modeling/github-commands` | 26 | 10 | 16 | 42 |
 | `packages/tooling/policy-pack/repo-configs` | 26 | 14 | 12 | 49 |
 | `packages/drivers/uspto-mcp` | 26 | 1 | 25 | 37 |
-| `packages/drivers/wink` | 26 | 15 | 11 | 37 |
+| packages/drivers/wink | 26 | 15 | 11 | 37 |
 | `packages/documents/tables` | 25 | 0 | 25 | 34 |
 | packages/drivers/nlp-mcp | 25 | 13 | 12 | 37 |
 | `packages/tooling/library/repo-gate-record` | 25 | 11 | 14 | 48 |
@@ -397,11 +397,11 @@ Part sizes for split packages are estimates until each wave starts.
 | 33 | tail: packages/documents | 281 | `packages/documents/server`, `packages/documents/use-cases`, `packages/documents/tables`, `packages/documents/domain` |
 | 34 | tail: packages/drivers 1/3 | 636 | `packages/drivers/commands`, `packages/drivers/alchemy-postgres`, `packages/drivers/m365-mcp` |
 | 35 | tail: packages/drivers 2/3 | 781 | `packages/drivers/pdf-tools`, `packages/drivers/libpff`, `packages/drivers/runpod`, `packages/drivers/box`, `packages/drivers/graph-3d`, `packages/drivers/tika`, `packages/drivers/box-provisioning`, `packages/drivers/m365`, `packages/drivers/cosmos` |
-| 36 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, `packages/drivers/wink`, packages/drivers/nlp-mcp, packages/drivers/pacer, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, packages/drivers/drizzle, packages/drivers/openai-compat, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, packages/drivers/openai, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
+| 36 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, packages/drivers/wink, packages/drivers/nlp-mcp, packages/drivers/pacer, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, packages/drivers/drizzle, packages/drivers/openai-compat, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, packages/drivers/openai, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
 | 37 | tail: packages/epistemic + packages/execution-authority | 534 | `packages/epistemic/server`, `packages/epistemic/tables`, `packages/epistemic/use-cases`, `packages/epistemic/domain`, `packages/epistemic/ui`, `packages/execution-authority/server`, `packages/execution-authority/domain`, `packages/execution-authority/tables`, `packages/execution-authority/config` |
-| 38 | tail: packages/foundation/capability 1/2 | 758 | `packages/foundation/capability/mcp-kit`, `packages/foundation/capability/walker`, `packages/foundation/capability/nlp-processing`, `packages/foundation/capability/observability`, `packages/foundation/capability/xdg` |
+| 38 | tail: packages/foundation/capability 1/2 | 758 | `packages/foundation/capability/mcp-kit`, `packages/foundation/capability/walker`, packages/foundation/capability/nlp-processing, `packages/foundation/capability/observability`, `packages/foundation/capability/xdg` |
 | 39 | github-actions part 2/2 | 791 | `packages/drivers/github-actions` |
-| 40 | tail: packages/foundation/capability 2/2 + packages/foundation/modeling | 557 | `packages/foundation/capability/runtime-env`, `packages/foundation/capability/langextract`, `packages/foundation/capability/file-processing`, `packages/foundation/capability/api-transport`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/chalk`, `packages/foundation/modeling/github-reporting`, `packages/foundation/modeling/lexical`, `packages/foundation/modeling/schema`, `packages/foundation/modeling/epistemics`, `packages/foundation/modeling/github-commands`, `packages/foundation/modeling/rdf`, `packages/foundation/modeling/utils`, `packages/foundation/modeling/ontology` |
+| 40 | tail: packages/foundation/capability 2/2 + packages/foundation/modeling | 557 | `packages/foundation/capability/runtime-env`, packages/foundation/capability/langextract, `packages/foundation/capability/file-processing`, `packages/foundation/capability/api-transport`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/chalk`, `packages/foundation/modeling/github-reporting`, `packages/foundation/modeling/lexical`, `packages/foundation/modeling/schema`, `packages/foundation/modeling/epistemics`, `packages/foundation/modeling/github-commands`, `packages/foundation/modeling/rdf`, `packages/foundation/modeling/utils`, `packages/foundation/modeling/ontology` |
 | 41 | tail: packages/foundation/ui-system + packages/law-practice | 636 | `packages/foundation/ui-system/dock-react`, `packages/foundation/ui-system/ui`, `packages/foundation/ui-system/dock`, packages/foundation/ui-system/brand, `packages/law-practice/tables` |
 | 42 | tail: packages/ontology + packages/party + packages/shared | 345 | `packages/ontology/client`, `packages/ontology/use-cases`, `packages/ontology/server`, `packages/ontology/ui`, `packages/ontology/config`, `packages/party/domain`, `packages/shared/domain`, `packages/shared/tables` |
 | 43 | tail: packages/tooling/infra | 343 | `packages/tooling/infra/ci-runners`, `packages/tooling/infra/github`, `packages/tooling/infra/infra-hosts`, `packages/tooling/infra/turbo-cache`, `packages/tooling/infra/cost-controls` |
@@ -511,7 +511,7 @@ Row counts exclude fenced rows.
 | `packages/tooling/library/qa-capture` | 124 | 74 | 50 | 45 |
 | `packages/drivers/libpff` | 122 | 66 | 56 | 35 |
 | `packages/tooling/library/repo-gate-run` | 119 | 56 | 63 | 45 |
-| `packages/foundation/capability/nlp-processing` | 110 | 103 | 7 | 38 |
+| packages/foundation/capability/nlp-processing | 110 | 103 | 7 | 38 |
 | `packages/foundation/capability/observability` | 106 | 55 | 51 | 38 |
 | `packages/agents/client` | 105 | 81 | 24 | 32 |
 | `packages/ecosystem/effect-drizzle` | 103 | 67 | 36 | 36 |
@@ -537,7 +537,7 @@ Row counts exclude fenced rows.
 | `packages/drivers/box-provisioning` | 65 | 35 | 30 | 35 |
 | `packages/drivers/m365` | 65 | 49 | 16 | 35 |
 | `packages/drivers/cosmos` | 61 | 60 | 1 | 35 |
-| `packages/foundation/capability/langextract` | 60 | 55 | 5 | 40 |
+| packages/foundation/capability/langextract | 60 | 55 | 5 | 40 |
 | `packages/tooling/library/palantiri` | 60 | 41 | 19 | 45 |
 | apps/labs/semantica | 60 | 22 | 38 | 30 |
 | `packages/drivers/ffmpeg` | 59 | 23 | 36 | 36 |
@@ -565,7 +565,7 @@ Row counts exclude fenced rows.
 | `packages/workspace/server` | 30 | 12 | 18 | 46 |
 | `packages/tooling/policy-pack/repo-configs` | 26 | 14 | 12 | 45 |
 | `packages/drivers/uspto-mcp` | 26 | 1 | 25 | 36 |
-| `packages/drivers/wink` | 26 | 15 | 11 | 36 |
+| packages/drivers/wink | 26 | 15 | 11 | 36 |
 | `packages/documents/tables` | 25 | 0 | 25 | 33 |
 | packages/drivers/nlp-mcp | 25 | 13 | 12 | 36 |
 | `packages/tooling/library/repo-gate-record` | 25 | 11 | 14 | 45 |

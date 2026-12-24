@@ -44,7 +44,7 @@ Route mix: new-exploration×5, mixed×4, extend-goal×1.
 ### Anti-inference structured extraction + deterministic doc-structure
 - **Route:** mixed · **Wave:** P1
 - **Primary target:** `goals/langextract-capability` (exists)
-- **Coordinate with:** `packages/foundation/capability/langextract`, `packages/foundation/capability/nlp`, goals/law-practice-office-action-extraction-rung, `deterministic-doc-structure-extraction`
+- **Coordinate with:** packages/foundation/capability/langextract, `packages/foundation/capability/nlp`, goals/law-practice-office-action-extraction-rung, `deterministic-doc-structure-extraction`
 - **Net-new (no existing home):**
   - Anti-inference / 'LLM as pure OCR' prompt discipline as an explicit extraction-target/prompt contract (no anti-inference prompt mode exists in @beep/langextract today)
   - Partial(candidate) vs Complete(authoritative) streaming gate — langextract V1 SPEC explicitly DEFERS streaming, so this is a net-new domain-event/gating model needing a standards decision
@@ -114,7 +114,7 @@ Route mix: new-exploration×5, mixed×4, extend-goal×1.
 ### Citation lookup + verbatim-span grounding (hallucination guard)
 - **Route:** mixed · **Wave:** P2
 - **Primary target:** `citation-grounding-hallucination-guard` (NET-NEW packet)
-- **Coordinate with:** `goals/epistemic-claim-lifecycle-gate`, `goals/provenance-shared-claim-kernel`, `packages/foundation/capability/langextract`, `packages/epistemic/domain`
+- **Coordinate with:** `goals/epistemic-claim-lifecycle-gate`, `goals/provenance-shared-claim-kernel`, packages/foundation/capability/langextract, `packages/epistemic/domain`
 - **Net-new (no existing home):**
   - eyecite-style legal citation parser: detect citations in text and emit exact char spans (no parser exists; rg for eyecite/citation/reporter returns only test-reporter and unrelated hits)
   - UnmatchedCitation candidate->resolved RESOLUTION lifecycle (resolving a parsed citation to an authority/reporter) — distinct from the generic claim-admission ClaimLifecycle
@@ -130,7 +130,7 @@ Route mix: new-exploration×5, mixed×4, extend-goal×1.
 ### RAG ingestion + char-span chunking
 - **Route:** mixed · **Wave:** P2
 - **Primary target:** `rag-retrieval-projection` (NET-NEW packet)
-- **Coordinate with:** `goals/langextract-capability`, `goals/ip-law-knowledge-graph`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/langextract`
+- **Coordinate with:** `goals/langextract-capability`, `goals/ip-law-knowledge-graph`, `packages/foundation/capability/semantic-web`, packages/foundation/capability/langextract
 - **Net-new (no existing home):**
   - Hybrid 3-channel RRF retrieval fusion (embedding cosine + FTS/BM25 + literal-phrase) with char-span citations — the GraphRAG retrieval service is PLANNED, not built
   - pgvector HNSW vector_cosine_ops projection schema + thresholded top-k cosine retrieval (vectors as rebuildable projection, not authority)

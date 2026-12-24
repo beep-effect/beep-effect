@@ -108,7 +108,7 @@ retains its current public schema/type export.
   exhaustion retain the current fail-closed behavior for the candidate.
 - `Alignment/index.ts:21` — continue exporting `Alignment.model.ts`; do not add
   an export for `Alignment.search.model.ts` or the internal search domains.
-- `packages/foundation/capability/langextract/test/Alignment.test.ts` — retain observable alignment coverage and add cases for none, unique, and ambiguous behavior through the public alignment entrypoint.
+- packages/foundation/capability/langextract/test/Alignment.test.ts — retain observable alignment coverage and add cases for none, unique, and ambiguous behavior through the public alignment entrypoint.
 - `Alignment.test.ts:88-203,239-268,296-330` — preserve Unicode UTF-16 span
   recovery, optional-hyphen ambiguity, shared transition-budget exhaustion,
   fuzzy suppression, code-point scoring, and schema-derived span bounds.

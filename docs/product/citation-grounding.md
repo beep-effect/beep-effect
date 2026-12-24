@@ -66,7 +66,7 @@ the parser and never the grounding truth.
 
 The program proceeds in order:
 
-1. **Verified-span substrate.** Generic provenance and langextract mechanics
+1. **Verified-span substrate.** Generic provenance and extraction mechanics
    establish matter-scoped `TextAnchor` construction, canonical UTF-16
    conversion, deterministic normalization-to-source mapping, straddle, and
    fail-closed source-drift behavior. A hostile-text fixture spike gates

@@ -32,8 +32,8 @@ The system has pulled out the moving parts: the two cited references, the specif
 
 > **Behind the glass.** The document is parsed into the canonical document model
 > (`@beep/md`, with DOCX/PDF-origin structure bridged via `@beep/pandoc-ast`).
-> Span-grounded extraction (`@beep/langextract`,
-> `GroundedExtraction.span`) turns "respond by April 12" into a typed **candidate
+> Span-grounded extraction (anchored by `@beep/text`
+> `VerifiedTextAnchor`) turns "respond by April 12" into a typed **candidate
 > claim** whose evidence is the exact character range in the source — the "jump to
 > the highlighted line" behavior, the same UX pattern the best document-AI tools use.
 
@@ -96,7 +96,7 @@ Only now does any of it become part of the practice's permanent memory. And when
 ```
 PDF dropped in
    └─► read & structured            (md / pandoc-ast)
-   └─► claims grounded to spans      (langextract → evidence)
+   └─► claims grounded to spans      (extraction → evidence)
    └─► portal links surfaced         (artifact-ref: claim ↔ spec ↔ figure)
    └─► distinctions proposed         (candidate claims, NOT yet facts)
    └─► draft written in his voice    (grounded generation + style corpus)
