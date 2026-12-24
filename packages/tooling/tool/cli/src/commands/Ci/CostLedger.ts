@@ -17,8 +17,6 @@
  * @since 0.0.0
  */
 
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo } from "@beep/github/Repo";
 import { $RepoCliId } from "@beep/identity/packages";
 import { findRepoRoot } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
@@ -39,6 +37,7 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiSupportJobName, ciCallerJobName, ciJobPartition, ciLaneShardJobName } from "./CiLaneJobs.ts";
 import { CI_LANE_PARTITIONS, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
@@ -64,6 +63,8 @@ import {
   withCiGithub,
 } from "./LaneTimings.ts";
 import { hostedJobAttribution } from "./RouteCensus.ts";
+import type { GitHubClient } from "@beep/github/GitHubClient";
+import type { Repo } from "@beep/github/Repo";
 import type { CiLaneId } from "./CiLane.ts";
 import type { CiLedgerLegTasks, CiLedgerSourceKind, CiLedgerSourceStatus } from "./CostLedger.schemas.ts";
 import type { CiWorkflowJob } from "./LaneTimings.ts";
@@ -653,13 +654,9 @@ export class CiLedgerReader extends Context.Service<CiLedgerReader, CiLedgerRead
 
 const decodeRun = S.decodeUnknownEffect(CiWorkflowWindowRun);
 
-const readJobLog = Effect.fn("CiLedgerReader.readJobLog")(function* (job: CiWorkflowJob) {
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
-  return yield* client
-    .requestDecoded("GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs", { owner, repo, job_id: job.id }, S.String)
-    .pipe(Effect.option);
-});
+const readJobLog = Effect.fn("CiLedgerReader.readJobLog")((job: CiWorkflowJob) =>
+  readGithubJobLog(job.id, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option)
+);
 
 const readOptionalLog = (job: O.Option<CiWorkflowJob>) =>
   O.match(job, { onNone: () => Effect.succeedNone, onSome: readJobLog });

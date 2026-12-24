@@ -79,7 +79,9 @@ it prints the job's verdict and failures:
   agent budget of 8,000 characters, verdict first and last. A region that does
   not fit keeps its first error lines, in at most half the room, then its last
   lines; without an error line outside that tail, only the last lines. Reports
-  that were read or could not be are named above the region. The full log and
+  that were read or could not be are named above the region. A run keeps at most
+  64 Mi characters of logs: a job past that total still prints, with
+  `log not saved` in place of the path. The full log and
   the run's record are saved under `.beep/gates/run/<run>-<attempt>` and named
   by path and size; a log whose failing step cannot be bounded prints one line
   naming the saved path. Read deeper in that file, not in a fresh fetch.

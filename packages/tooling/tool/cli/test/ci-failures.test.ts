@@ -3,6 +3,7 @@ import {
   boundFailingRegion,
   CiFailuresTarget,
   CiRunJob,
+  CiRunLogCharsMax,
   ciFailuresCommand,
   FAILED_JOB_ARTIFACT_DOWNLOADS_MAX,
   FeedArtifactRanking,
@@ -353,7 +354,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(text, "noUnusedVariables");
         const section = A.drop(lines, lineOf(lines, "== job Lint"));
         assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
-        assertInclude(text, "earlier lines in the saved log");
+        assertInclude(text, "earlier lines not shown");
         assertInclude(text, "saved log (failing steps only (gh run view --log-failed), truncated)");
       }).pipe(provideSpawner(ghSpawner({ "103": { stdout: longLintLog, exit: 0 } })), provideBuilt(transport.layer));
     });
@@ -484,10 +485,56 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(text, "test @beep/long-39");
         assertInclude(text, "noUnusedVariables");
         assertTrue(!Str.includes("readable report message")(text));
-        assertTrue(!Str.includes("earlier lines in the saved log")(text));
+        assertTrue(!Str.includes("earlier lines not shown")(text));
         assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
       }).pipe(provideSpawner(ghSpawner({ "103": { stdout: ghLogFailed, exit: 0 } })), provideBuilt(transport.layer));
     });
+
+    it.effect(
+      "still prints every job's verdict when the run's logs pass the total, and saves only those that fit",
+      () => {
+        const unreadable = { id: 107, name: "Build", status: "completed", conclusion: "failure", steps: [] };
+        const typeCheck = { id: 108, name: "Check", status: "completed", conclusion: "failure", steps: [] };
+        const [, reported, lint, integration, , docs] = recordedJobs.jobs;
+        const jobs = { total_count: 6, jobs: [lint, integration, docs, reported, unreadable, typeCheck] };
+        const transport = restRoutes(
+          runRoutes({
+            jobs,
+            artifacts: [artifact(1, `task-outcomes-${RUN}-2-test-unit-shard-repo-cli-8`)],
+            zips: { "1": reportedZip },
+          })
+        );
+        return Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-failures-total-" });
+          const root = yield* fs.realPath(temp);
+          const lines = yield* printCiFailures(root, CiFailuresTarget.cases.RunTarget.make({ runId: RUN }));
+          const first = A.join(A.take(lines, lineOf(lines, "== job Test Integration")), "\n");
+          assertInclude(first, "noUnusedVariables");
+          assertInclude(first, "saved log (failing steps only");
+          const rest = A.join(A.drop(lines, lineOf(lines, "== job Test Integration")), "\n");
+          assertInclude(rest, "ECONNREFUSED");
+          assertInclude(rest, "log not saved, the run's logs passed the size limit");
+          assertInclude(rest, "Docs Policy: the failing step could not be bounded; log not saved");
+          assertInclude(rest, "expected 2 to be 3");
+          assertInclude(rest, "Build: no log yet");
+          const last = A.join(A.drop(lines, lineOf(lines, "== job Check")), "\n");
+          assertInclude(last, "noUnusedVariables");
+          assertInclude(last, "log not saved, the run's logs passed the size limit");
+          const saved = yield* fs.readFileString(`${root}/.beep/gates/run/${RUN}-2.log`);
+          assertInclude(saved, "noUnusedVariables");
+          assertInclude(saved, "(104): log not saved, the run's logs passed the size limit\n");
+          assertTrue(!Str.includes("ECONNREFUSED")(saved));
+          assertTrue(!Str.includes("no marker here")(saved));
+        }).pipe(
+          Effect.provideService(CiRunLogCharsMax, ghLogFailed.length),
+          provideSpawner(
+            ghSpawner({ "103": { stdout: ghLogFailed, exit: 0 }, "108": { stdout: ghLogFailed, exit: 0 } })
+          ),
+          provideBuilt(transport.layer)
+        );
+      }
+    );
 
     it.effect("reports a record it cannot write as a CiCommandError", () => {
       const transport = restRoutes(runRoutes({ jobs: recordedJobs, artifacts: [], zips: {} }));
@@ -542,7 +589,7 @@ describe("failing-region bounds", () => {
     );
     const kept = boundFailingRegion(region, 400);
     assertTrue(A.join(kept, "\n").length + 1 <= agentBudget.maxChars - 400);
-    assertInclude(kept[0]!, "earlier lines in the saved log");
+    assertInclude(kept[0]!, "earlier lines not shown");
     const xs = boundFailingRegion(
       A.join(
         A.makeBy(100, () => "x"),
@@ -551,7 +598,7 @@ describe("failing-region bounds", () => {
       agentBudget.maxChars - 100
     );
     assertTrue(A.reduce(xs, 0, (sum, line) => sum + line.length + 1) <= 100);
-    assertInclude(xs[0]!, "earlier lines in the saved log");
+    assertInclude(xs[0]!, "earlier lines not shown");
     assertInclude(kept.at(-1)!, "line 399");
     const long = boundFailingRegion(100)(Str.repeat(1000)("y"));
     strictEqual(long[0]!.length, agentBudget.maxLineChars);
@@ -576,7 +623,7 @@ describe("failing-region bounds", () => {
     );
     const kept = boundFailingRegion(region, 400);
     assertTrue(A.join(kept, "\n").length + 1 <= agentBudget.maxChars - 400);
-    assertInclude(kept[0]!, "earlier lines in the saved log; first error lines among them:");
+    assertInclude(kept[0]!, "earlier lines not shown; first error lines among them:");
     assertInclude(kept[1]!, "@beep/toml:docgen: ERROR (#3): DocgenError");
     strictEqual(kept[2], cause);
     assertInclude(kept[3]!, "... last ");
