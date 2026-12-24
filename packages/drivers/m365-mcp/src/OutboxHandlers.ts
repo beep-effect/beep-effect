@@ -645,14 +645,23 @@ export const makeOutboxToolkitHandlers = (
         });
       });
 
+      const resolveInputs = Effect.fnUntraced(function* (
+        params: Pick<OutboxCreateDraftParams, "attachmentPaths" | "basis">
+      ) {
+        const attachments = yield* source.resolve(params.attachmentPaths);
+        const basis = yield* Effect.forEach(params.basis, reader.observe, { concurrency: 1 });
+        yield* Effect.annotateCurrentSpan({
+          m365_outbox_attachment_count: A.length(attachments),
+          m365_outbox_basis_count: A.length(basis),
+        });
+        return { attachments, basis };
+      });
+
       return OutboxToolkit.of({
         m365_outbox_create_draft: Effect.fn("M365Outbox.m365_outbox_create_draft")(
           function* (params: OutboxCreateDraftParams) {
-            const attachments = yield* source.resolve(params.attachmentPaths);
-            const basis = yield* Effect.forEach(params.basis, reader.observe, { concurrency: 1 });
+            const { attachments, basis } = yield* resolveInputs(params);
             yield* Effect.annotateCurrentSpan({
-              m365_outbox_attachment_count: A.length(attachments),
-              m365_outbox_basis_count: A.length(basis),
               m365_outbox_recipient_count: A.length(params.to) + A.length(params.cc) + A.length(params.bcc),
             });
             const message = yield* m365.createDraftMessage(
@@ -713,11 +722,8 @@ export const makeOutboxToolkitHandlers = (
                 "Microsoft 365 addresses a reply itself, so to must be empty for reply and reply-all."
               );
             }
-            const attachments = yield* source.resolve(params.attachmentPaths);
-            const basis = yield* Effect.forEach(params.basis, reader.observe, { concurrency: 1 });
+            const { attachments, basis } = yield* resolveInputs(params);
             yield* Effect.annotateCurrentSpan({
-              m365_outbox_attachment_count: A.length(attachments),
-              m365_outbox_basis_count: A.length(basis),
               m365_outbox_response_kind: params.kind,
             });
             const message = yield* m365.createResponseDraft(

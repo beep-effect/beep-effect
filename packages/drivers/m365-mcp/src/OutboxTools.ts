@@ -34,7 +34,7 @@ import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { emptyByDefault } from "./internal/OutboxFields.ts";
+import { emptyByDefault, replacedWhenPresent } from "./internal/OutboxFields.ts";
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts";
 import { OutboxDraftClosedReason, OutboxSendOutcome } from "./OutboxAuditLog.ts";
 import { OutboxBasisPin, OutboxBasisPinRef, OutboxBasisReport, OutboxBasisVerdict } from "./OutboxBasis.ts";
@@ -267,9 +267,6 @@ export class OutboxReplyDraftCreated extends S.Opaque<OutboxReplyDraftCreated, {
   )
 ) {}
 
-const replacement = <Schema extends S.Top>(schema: Schema, description: string) =>
-  S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
-
 /**
  * **Example** (Correct a draft's subject)
  *
@@ -290,15 +287,15 @@ const replacement = <Schema extends S.Top>(schema: Schema, description: string) 
  */
 export class OutboxUpdateDraftParams extends S.Opaque<OutboxUpdateDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
-    bcc: replacement(S.Array(M365MailAddress), "Replacement blind-carbon-copy list; an empty list clears it."),
-    body: replacement(
+    bcc: replacedWhenPresent(S.Array(M365MailAddress), "Replacement blind-carbon-copy list; an empty list clears it."),
+    body: replacedWhenPresent(
       M365MailBody,
       "Replacement body with its format. Refused for a reply or forward draft, where it would erase the quoted original."
     ),
-    cc: replacement(S.Array(M365MailAddress), "Replacement carbon-copy list; an empty list clears it."),
+    cc: replacedWhenPresent(S.Array(M365MailAddress), "Replacement carbon-copy list; an empty list clears it."),
     draftId,
-    subject: replacement(S.NonEmptyString, "Replacement subject."),
-    to: replacement(S.Array(M365MailAddress), "Replacement primary recipient list; an empty list clears it."),
+    subject: replacedWhenPresent(S.NonEmptyString, "Replacement subject."),
+    to: replacedWhenPresent(S.Array(M365MailAddress), "Replacement primary recipient list; an empty list clears it."),
   }).pipe(
     $I.annoteSchema("OutboxUpdateDraftParams", {
       description: "A draft id and the fields to replace; absent fields are left as they are.",

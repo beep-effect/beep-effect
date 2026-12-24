@@ -35,7 +35,7 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
-import { emptyByDefault } from "./internal/OutboxFields.ts";
+import { emptyByDefault, replacedWhenPresent } from "./internal/OutboxFields.ts";
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts";
 import { basisField, OutboxBasisChangedField } from "./OutboxBasis.ts";
 import { OutboxSendMismatchField } from "./OutboxSendGuard.ts";
@@ -180,9 +180,6 @@ export class OutboxDraftCreatedRecord extends S.Opaque<OutboxDraftCreatedRecord,
   )
 ) {}
 
-const replaced = <Schema extends S.Top>(schema: Schema, description: string) =>
-  S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
-
 /**
  * **Details**
  *
@@ -213,12 +210,12 @@ const replaced = <Schema extends S.Top>(schema: Schema, description: string) =>
 export class OutboxDraftUpdatedRecord extends S.Opaque<OutboxDraftUpdatedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("draft-updated", {
     ...stamp,
-    bcc: replaced(S.Array(S.String), "Replacement blind-carbon-copy addresses."),
+    bcc: replacedWhenPresent(S.Array(S.String), "Replacement blind-carbon-copy addresses."),
     bodyChanged: S.Boolean.annotateKey({ description: "Whether the update replaced the body." }),
-    cc: replaced(S.Array(S.String), "Replacement carbon-copy addresses."),
+    cc: replacedWhenPresent(S.Array(S.String), "Replacement carbon-copy addresses."),
     draftId: S.NonEmptyString.annotateKey({ description: "Graph id of the draft." }),
-    subject: replaced(S.String, "Replacement subject."),
-    to: replaced(S.Array(S.String), "Replacement primary recipient addresses."),
+    subject: replacedWhenPresent(S.String, "Replacement subject."),
+    to: replacedWhenPresent(S.Array(S.String), "Replacement primary recipient addresses."),
   }).pipe(
     $I.annoteSchema("OutboxDraftUpdatedRecord", {
       description: "Audit record of a change the outbox server made to a draft it created.",
