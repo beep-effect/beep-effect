@@ -19,7 +19,9 @@
  * outright when it holds anything the guard cannot read: a here-document or
  * here-string, a command or process substitution, backticks, a backslash line
  * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
- * or ANSI-C or locale quoting (`$'…'`); such a construct is refused even
+ * ANSI-C or locale quoting (`$'…'`), an expansion the shell evaluates again
+ * (`${(e)x}`, `${~x}`, `${x@P}`), or a zsh glob qualifier, which can run code
+ * (`*(e:'…':)`); such a construct is refused even
  * without `push` when the command spells text with escape codes (`\x70`).
  * A command so held is let past when `internal/InertCommand.ts` proves it
  * harmless: a strict reader reads all of it, and every program it runs, the
@@ -314,12 +316,29 @@ const unreadable: ReadonlyArray<Construct> = [
   { name: "an alias (`alias` or `alias.<name>`)", pattern: /\balias\b/ },
   { name: "`xargs`", pattern: /\bxargs\b/ },
   { name: "ANSI-C or locale quoting (`$'…'` or `$\"…\"`)", pattern: /\$['"]/ },
+  {
+    name: "an expansion the shell evaluates again (`${(e)x}`, `${~x}` or `${x@P}`)",
+    pattern: /\$\{\(|\$\{?[\^=]*~|@P\}/,
+  },
 ];
 
+const outsideQuotes = (command: string): string =>
+  A.reduce(A.fromIterable(command), { state: started, text: "" }, ({ state, text }, character) => {
+    const next = step(state, character);
+    const isPlain = !next.comment && !state.escaped && !next.escaped && O.isNone(state.quote) && O.isNone(next.quote);
+    return { state: next, text: `${text}${isPlain ? character : "_"}` };
+  }).text;
+
+const globQualifier = /[^\s;&|()<>$={!]\((?!\))|[^\s\w+]\+?=\((?!\))|=\([^\s()]*e\W[_$]/;
+
 const unreadableIn = (command: string): O.Option<string> =>
-  O.map(
-    A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)),
-    ({ name }) => name
+  A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)).pipe(
+    O.map(({ name }) => name),
+    O.orElse(() =>
+      matches(globQualifier)(outsideQuotes(command))
+        ? O.some("a `(` inside a word (a zsh glob qualifier such as `*(e:…:)` runs code)")
+        : O.none()
+    )
   );
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;

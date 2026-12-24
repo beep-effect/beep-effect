@@ -168,6 +168,60 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     );
   });
 
+  describe("text the shell itself evaluates", () => {
+    it.effect.each([
+      "echo ${(e)x} push",
+      "x='$ '; y='(git push origin main)'; echo ${(e):-${x% }$y}",
+      "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${(Qe)z}\"",
+      "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${z@P}\"",
+      "x='*(e:git\\ push\\ origin\\ main:)'; echo $~x",
+      "x='*(e:git\\ push\\ origin\\ main:)'; echo ${~x}",
+      "x='*(e:git\\ push\\ origin\\ main:)'; echo ${^~x}",
+    ])("refuses %s, an expansion evaluated twice", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain("an expansion the shell evaluates again");
+      })
+    );
+
+    it.effect.each([
+      "echo *(e:'git push':)",
+      "echo a(e:'git push origin main':)",
+      "echo \"a\"(e:'git push origin main':)",
+      "echo a\\ b(e:'git push origin main':)",
+      "echo *(N.e:'git push origin main':)",
+      "echo *=(e:'git push origin main':)",
+      "echo b=(e:'git push origin main':)",
+      "echo *(#qe:'git push origin main':)",
+      "f='git push origin main'; echo *(e:$f:)",
+      "f='git push origin main'; echo b=(e:$f:)",
+      "echo push *(+deploy)",
+    ])("refuses %s, a glob qualifier that runs code", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain("a `(` inside a word");
+      })
+    );
+
+    it.effect.each([
+      "git commit -m 'fix(repo-cli): stop a push' && git push -u origin feat/x",
+      'git commit -m "fix(x): it\'s *(e:push:)" && git push origin feat/x',
+      "git push origin feat/x # see note(x)",
+      "echo fix\\(x\\) && git push origin feat/x",
+      "files=(a.ts b.ts); names+=(c); git push origin feat/x",
+      "f() { ls; }; git push origin feat/x",
+      "(cd sub && ls); git push origin feat/x",
+      "((1 > 0)) && git push origin feat/x",
+      "git log @{upstream}.. && git push origin feat/x",
+      "ls ~ && git push origin feat/x",
+    ])("lets %s past, whose parentheses run nothing hidden", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
   describe("a script whose here-document is not its only input", () => {
     const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF\ntrue`;
 
