@@ -15,18 +15,12 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-const path = "../../../../explorations/legal-ontology-landscape/assets/manifest.jsonl";
-const packet = Str.replace(/\/assets\/manifest\.jsonl$/u, "")(path);
+const path = "test/fixtures/manifest.jsonl";
 
 it.layer(BunFileSystem.layer)("real exploration manifest", (it) => {
-  it.effect("decodes every row without vendor bytes and derives a digest unit for each", (ctx) =>
+  it.effect("decodes every row without vendor bytes and derives a digest unit for each", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      if (!(yield* fs.exists(packet))) {
-        return ctx.skip(
-          `absent from this checkout (a trimmed checkout may drop the packet): ${Str.replace(/^(?:\.\.\/)+/u, "")(packet)}`
-        );
-      }
       const manifest = yield* fs.realPath(path);
       const content = yield* fs.readFileString(manifest);
       const lines = A.filter(Str.split(content, "\n"), Str.isNonEmpty);

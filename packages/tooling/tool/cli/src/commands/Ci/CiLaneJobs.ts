@@ -133,8 +133,9 @@ export const ciJobPartition = (name: string): O.Option<string> =>
 
 /**
  * Hosted jobs that belong to no lane: the change profile, heavy admission and
- * its `Heavy` call of heavy.yml, the test plan that selects the partitions of
- * several lanes, and heavy.yml's producer pilot jobs.
+ * its `Heavy` call of heavy.yml, and the test plan that selects the partitions
+ * of several lanes. Four more names are retired producer pilot jobs, kept so
+ * recorded runs still classify.
  *
  * **Details**
  *

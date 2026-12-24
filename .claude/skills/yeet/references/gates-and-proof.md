@@ -17,17 +17,14 @@ Use `githubCheckCheapGateLanes` and `githubCheckLanePlan` in
 `commands/Quality/internal/GithubChecks.ts` for the current lane set and waves;
 this guide does not pin their count. The Yeet proof planner in
 `commands/Yeet/internal/Planner.ts` also prepends branch-specific changeset
-status outside `main`. The tier also runs `beep lint schema-catalog` and root
+status outside `main`. The tier also runs root
 `lint:oxlint`, matching the
-hosted catalog and inline-schema-compilation policy checks. The current
+hosted inline-schema-compilation policy checks. The current
 `quality:jsdoc-ratchet:regenerated` lane runs the root `jsdoc:ratchet:check`
 task, whose `jsdoc:inventory:check` dependency generates JSONC and Markdown
 under `.beep/ci/` before totals are compared. Turbo may restore that inventory
 by content hash; this is not an unconditional in-process regeneration. The
 tracked standards inventory and regression baseline are never rewritten.
-The schema catalog runs alone in the `heavy` scheduling wave within this
-cheap tier, after parallel preflight: a full scan needs roughly 12.6 GiB RSS
-and 24 seconds. It has no package-scoped check; use a 16 GiB runner envelope.
 The collector reports every failure before the full build, package checks,
 tests, or docgen lanes start. `yeet repair` applies its
 deterministic fixers, runs the same collected tier, and stops before heavy
@@ -99,7 +96,7 @@ fits a 4-core worker. By default every gate runs and every red is collected;
 | Gate | Hosted context | Command | Caught on main | Worker profile |
 | --- | --- | --- | --- | --- |
 | `expectation-rewrite` | Test Unit | rewritten assertions in the diff's tests and snapshots, old file replayed on the merge base | #2215 | local |
-| `cheap-gates` | Repo Sanity, JSDoc Ratchet, catalogs | `beep quality github-checks cheap-gates` | #2207, #2221 span | hosted-only |
+| `cheap-gates` | Repo Sanity, JSDoc Ratchet | `beep quality github-checks cheap-gates` | #2207, #2221 span | hosted-only |
 | `lint-policy` | Heavy / Lint Policy | `beep lint policy --base`, root docs `oxlint .`, `beep lint deprecated-apis --full` | #2186, #2189, #2201 | hosted-only |
 | `lint` | Lint (package Biome, GritQL), lefthook | `beep ci lane lint --affected`, plus the pre-commit `biome check` over the diff's files | #2187 | local |
 | `repo-sanity` | Repo Sanity | `beep ci lane repo-sanity --changeset-status` | #2207 | local |
@@ -173,8 +170,7 @@ skipped or neutral accepts the gate; a pending or missing run refuses with
 "wait for hosted <context>", and any other conclusion refuses naming the
 red. Operator `--skip` reasons are still only named, never judged. On the
 same profile `yeet publish` takes the `yeet open` posture and labels the PR
-`compute-profile-worker`, which arms the draft-only `Catalog Regeneration`
-job in `.github/workflows/catalog-regeneration.yml`.
+`compute-profile-worker`.
 
 ## Plan mode
 
@@ -220,60 +216,6 @@ bun run beep yeet sweep --plan --json
 prints the branch-deletion and ref-update steps with the git facts behind each
 one.
 
-
-## Cache baseline after a script-word or root-config change
-
-Run `bun run beep cache audit` after changing a script word or root configuration.
-For each configuration-drift BLOCK, establish which input legitimately changed.
-Write a reviewed basis naming **every drifted task**, its subject and its input
-change (including manifest bytes when a subject's review basis is its own manifest).
-Use the complete audit output; a baseline rejection's `Unreviewed:` list extends
-up to `. Unknown`, rather than just the first few subjects shown.
-
-Submit `bun run beep cache baseline --request <request.json>` only after review.
-The baseline is one file per subject under `standards/cache-baseline/`
-(`_root.json` for `//`, `@beep/<name>.json` for a package). Set `previous` to an
-object mapping each subject whose file the request rewrites or deletes to the
-SHA-256 of that file's **exact current text** (including whitespace and trailing
-newline, not a parsed/re-encoded object), for example
-`{"@beep/md": "<sha256 of standards/cache-baseline/@beep/md.json>"}`; a new
-subject needs no entry. If an entry is missing or stale, the writer refuses and
-prints the exact `previous` object to review and use. Copy `scope`, `profile` and
-`epoch` unchanged from `_root.json`. Set `subjects` to only those named in the drift
-and the reviewed basis; bind `review.basis.path` and `review.basis.sha256` to
-the reviewed basis file's exact bytes. The request also names the reviewer
-and reason. The current request shape (placeholders, not reusable hashes or a
-reusable subject list):
-
-```json
-{
-  "previous": { "@beep/md": "<sha256 of standards/cache-baseline/@beep/md.json>" },
-  "review": {
-    "reviewer": "<agent and lane>",
-    "reason": "<which inputs changed and why no qualification is granted>",
-    "basis": { "path": "docs/reports/<review>.md", "sha256": "<sha256 of that file>" }
-  },
-  "subjects": ["@beep/md"],
-  "scope": ["@beep/identity#lint", "@beep/types#lint"],
-  "profile": "<profile from _root.json>",
-  "epoch": "<epoch from _root.json>"
-}
-```
-
-Requests archived before the per-subject split (for example under
-`docs/reports/` and in the goals archive) carry `previous` as one bare digest of
-the old single file; the writer no longer decodes that form, so copy only their
-`review`, `subjects`, `scope`, `profile` and `epoch` shape.
-
-S31b permits only drift-named subjects with changed inputs: no widened
-qualification, no new exception rows, and no standards debt or exception
-inventory growth. List the subjects and their reasons in the PR body. Never
-re-record a baseline to hide a red whose input did not change. Re-run the audit
-after the reviewed request. A main merge that adds root tasks adds drifted
-subjects: update the basis to name those tasks and input changes, recompute its
-SHA-256 in the request, and refresh `previous` from the exact current text of
-the subject files it replaces before re-running. A merge that touched only other
-subjects leaves `previous` valid. Keep scope/profile/epoch and qualification unchanged.
 
 ## CI / security fixes: validate against the CI token's permissions
 

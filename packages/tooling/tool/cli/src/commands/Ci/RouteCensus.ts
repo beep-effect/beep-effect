@@ -122,7 +122,7 @@ export const prePushLaneId = (lane: CiLaneId): string => `${PRE_PUSH_LANE_PREFIX
  * import * as O from "effect/Option"
  *
  * O.getOrNull(ciLaneOfPrePushLaneId("quality:check")) // => "check"
- * O.isNone(ciLaneOfPrePushLaneId("quality:cache-policy")) // => true
+ * O.isNone(ciLaneOfPrePushLaneId("goals:index-check")) // => true
  * ```
  *
  * @param id - A pre-push lane id.

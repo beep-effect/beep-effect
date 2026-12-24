@@ -523,7 +523,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "desktop-ipc",
     contextName: "Professional Desktop IPC Stdio",
-    required: true,
+    required: false,
     laneClass: "workflow-gated",
     replay: "exact",
     flags: [],
@@ -605,7 +605,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "nix",
     contextName: "Nix Shell",
-    required: true,
+    required: false,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [],
@@ -1920,7 +1920,6 @@ export const ciLaneStepsForTesting: {
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
-          bunRunStep(repoRoot, "lint:schema-catalog", ["beep", "lint", "schema-catalog"]),
           modelFirst,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
           // The single-checker census baseline records the compiler it was measured with, and a

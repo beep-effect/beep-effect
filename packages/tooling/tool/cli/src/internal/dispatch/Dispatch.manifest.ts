@@ -222,9 +222,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "models", description: "Check every routing surface against the operator model manifest" },
     []
   )(() => import("../../commands/Models/index.ts").then((module) => module.modelsCommand)),
-  groupRoute({ name: "observability", description: "Instrumentation catalog and observability standards" }, [
-    "fs-utils",
-  ])(() => import("../../commands/Observability/index.ts").then((module) => module.observabilityCommand)),
   groupRoute(
     {
       name: "palantiri",

@@ -110,7 +110,7 @@ jobs:
       # The pre-write guard (src/RulesetGuard.ts, tested): fails, and nothing is
       # written, unless the body the deploy writes for ruleset 10240248 equals
       # the capture in required checks, the strict policy, bypass actors, merge
-      # methods and conditions.
+      # methods and conditions, except for the approved Nix and desktop IPC removals.
       - name: Check the ruleset before deploy
         working-directory: packages/tooling/infra/github
         shell: bash

@@ -540,7 +540,7 @@ should list `LanePlan` beside `VerificationPlanSpecification` under rat-049.
 
 **§5 live evidence.** The W5 live replay over the `run4-fleet` pin is
 rendered to `goals/ciops-ontology-pipeline/research/s7-live-replay-evidence.md`
-by `apps/labs/ciops/scripts/generate-live-replay-evidence.ts`. Like
+by apps/labs/ciops/scripts/generate-live-replay-evidence.ts. Like
 `evidence:s7`, it is check-by-default: only `--write` renders. The frozen
 `research/s7-replay-evidence.md` is never re-rendered.
 
@@ -567,7 +567,7 @@ This section supersedes only the last §6 bullet ("No KPI ETL"). Every other
 no-T-Box-change bullet and the no-tailing-daemon bullet.
 
 1. **Its own service.** The KPI ETL lives in this lab at
-   `apps/labs/ciops/src/kpi/` behind its own `Context.Service`, `CiOpsKpi`.
+   apps/labs/ciops/src/kpi/ behind its own `Context.Service`, `CiOpsKpi`.
    `CiOpsProjection` (§3.2, §8.1) is unchanged, and the KPI never feeds
    `project`, `emitAbox` or `planEpisode`.
 2. **Pinned inputs only.** It reads pinned corpora and committed tables by

@@ -16,9 +16,8 @@ import {
   generateReplayEvidence,
 } from "@/projection/Evidence";
 
-const aboxPath = "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl";
-const journalPath =
-  "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/snapshot/raw/journal.ndjson";
+const aboxPath = "test/fixtures/abox.ttl";
+const journalPath = "test/fixtures/journal.ndjson";
 const mismatchFixturePath = "test/fixtures/admission-journal-v1-mismatch.ndjson";
 const frozenRecord = "# frozen dated record — must survive every check run\n";
 

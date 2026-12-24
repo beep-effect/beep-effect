@@ -13,8 +13,7 @@ export const PROV = "https://oip.law/ontology/ci-ops-prov#";
 export const RDF_TYPE = Oxigraph.namedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type");
 const XSD_STRING = Oxigraph.namedNode(iri("xsd:string"));
 
-const competencyQuestionsPath =
-  "../../../explorations/beep-ci-operational-ontology/ontology/docs/competency-questions.yaml";
+const competencyQuestionsPath = "test/fixtures/competency-questions.yaml";
 
 export type Node = Oxigraph.NamedNode | Oxigraph.BlankNode;
 

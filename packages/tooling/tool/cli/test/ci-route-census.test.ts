@@ -143,7 +143,7 @@ const corpusOf = (runs: ReadonlyArray<HostedRun>): RouteCorpusLoaded =>
       workflows: ["Check"],
       runs: runs.length,
       heads: A.dedupe(A.map(runs, (run) => run.headSha)).length,
-      path: "goals/verification-route/research/corpus/runs.json",
+      path: ".beep/route-corpus/runs.json",
       sha256: "c0ffee",
     }),
     runs,
@@ -228,7 +228,7 @@ describe("route joins", () => {
   it("joins quality:<lane> pre-push ids to lanes both ways", () => {
     expect(prePushLaneId("docgen")).toBe("quality:docgen");
     assertSome(ciLaneOfPrePushLaneId("quality:docgen"), "docgen");
-    assertNone(ciLaneOfPrePushLaneId("quality:cache-policy"));
+    assertNone(ciLaneOfPrePushLaneId("goals:index-check"));
     assertNone(ciLaneOfPrePushLaneId("repo-sanity:versions"));
   });
 

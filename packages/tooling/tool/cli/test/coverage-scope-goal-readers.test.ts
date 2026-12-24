@@ -29,12 +29,9 @@ const isGoalDocument = S.is(CiGoalDocument);
 const owner = (packageName: string, packagePath: string) =>
   CoverageScopeOwner.make({ packageName, packagePath, hasCoverage: true });
 
-// The six registry consumers at their real package paths, plus one ordinary package.
+// The registry consumers at their real package paths, plus one ordinary package.
 const owners = [
-  owner("@beep/law-practice-server", "packages/law-practice/server"),
   owner("@beep/semantica", "apps/labs/semantica"),
-  owner("@beep/ciops", "apps/labs/ciops"),
-  owner("@beep/ontology", "packages/foundation/modeling/ontology"),
   owner("@beep/repo-cli", "packages/tooling/tool/cli"),
   owner("@beep/b", "packages/b"),
 ];
@@ -53,20 +50,6 @@ const RUNNER_MANIFEST = "goals/speed-loop/ops/manifest.json";
 const SAMPLES: Readonly<Record<string, string>> = {
   "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$":
     "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
-  "^goals/time-to-certainty/research/economics\\.json$": "goals/time-to-certainty/research/economics.json",
-  "^goals/time-to-certainty/research/gate-order-handoff\\.json$":
-    "goals/time-to-certainty/research/gate-order-handoff.json",
-  "^goals/speed-loop/ops/runner-burst/": "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh",
-  "^explorations/beep-ci-operational-ontology/ontology/extraction/s6/(graphs/abox\\.ttl|snapshot/raw/journal\\.ndjson)$":
-    "explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl",
-  "^explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet/":
-    "explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet/MANIFEST.yaml",
-  "^explorations/beep-ci-operational-ontology/research/(control-interventions\\.yaml|evidence/journal-snapshot-2026-10-01/journal\\.redacted\\.ndjson)$":
-    "explorations/beep-ci-operational-ontology/research/control-interventions.yaml",
-  "^explorations/beep-ci-operational-ontology/ontology/docs/competency-questions\\.yaml$":
-    "explorations/beep-ci-operational-ontology/ontology/docs/competency-questions.yaml",
-  "^explorations/legal-ontology-landscape/assets/manifest\\.jsonl$":
-    "explorations/legal-ontology-landscape/assets/manifest.jsonl",
   "^goals/[^/]+/ops/.+\\.ts$": "goals/demo-packet/ops/check-scope.ts",
 };
 
@@ -123,14 +106,6 @@ describe("coverage owners for goal and exploration readers", () => {
     expect(planCoverageAffectedScope(owners, [sample])).toEqual({
       _tag: "selected",
       packageNames,
-      dependentPackageNames: [],
-    });
-  });
-
-  it("keeps Markdown that a test reads as data selecting its reader", () => {
-    expect(planCoverageAffectedScope(owners, ["goals/speed-loop/ops/runner-burst/README.md"])).toEqual({
-      _tag: "selected",
-      packageNames: ["@beep/repo-cli"],
       dependentPackageNames: [],
     });
   });

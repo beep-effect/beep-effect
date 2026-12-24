@@ -50,7 +50,7 @@ import type {
   GithubCheckLaneSpec,
 } from "@beep/repo-cli/commands/Quality";
 
-const ECONOMICS_PATH = "goals/time-to-certainty/research/economics.json";
+const ECONOMICS_PATH = "packages/tooling/tool/cli/test/fixtures/economics.json";
 // Current generated snapshot; the TTC packet and ciops v1 fixtures retain their pinned historical bytes.
 const HANDOFF_PATH = "packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json";
 const EMPTY_INPUT_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -214,12 +214,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
 
         expect(
           findingSummary(coverage),
-          `gate-order seed does not cover the pre-push plan (unseeded: ${idsOfKind(findings, "unseeded-lane")}; orphan: ${idsOfKind(findings, "orphan-seed-row")}). Add a DEFAULT_GATE_ORDER_SEED row and a DEFAULT_GATE_ORDER_COST_SOURCES entry in packages/tooling/tool/cli/src/commands/Yeet/internal/WaveOrder.ts under the ruling 76 seeding rule (goals/time-to-certainty/research/decisions.md, round 24), then rerun this file once with vitest -u, which writes packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json when the run ends, and once without -u, which must pass; review the handoff diff.`
+          `gate-order seed does not cover the pre-push plan (unseeded: ${idsOfKind(findings, "unseeded-lane")}; orphan: ${idsOfKind(findings, "orphan-seed-row")}). Add a DEFAULT_GATE_ORDER_SEED row and a DEFAULT_GATE_ORDER_COST_SOURCES entry in packages/tooling/tool/cli/src/commands/Yeet/internal/WaveOrder.ts for the measured lane, then rerun this file once with vitest -u, which writes packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json when the run ends, and once without -u, which must pass; review the handoff diff.`
         ).toEqual([]);
 
-        // Must-fail: a seed without a declared lane's row reports exactly that lane as
-        // unseeded (the pre-D1 shape, which left `quality:cache-policy` unseeded while it
-        // was still a pre-push lane).
         const preD1Seed = GateOrderSeed.make({
           ...DEFAULT_GATE_ORDER_SEED,
           lanes: A.filter(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId !== "repo-sanity:bun-audit"),
@@ -548,8 +545,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             )
           )
         ).toBe(true);
-        // One cost source per seed row: 31 unique lane ids, exactly the seed's
-        // (`quality:cache-policy` and `quality:shadcn-lint` left the pre-push plan 2026-11-02).
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
         expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(31);
         expect(A.sort(costIds, Order.String)).toEqual(

@@ -384,13 +384,6 @@ gate: the affected replay of Lint Policy, Lint, Check, Docgen, Doctest, Repo
 Sanity, Fallow, Coverage, and rewritten test expectations.
 Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
 
-## Cache baseline after a script-word or root-config change
-
-Run `bun run beep cache audit`; review configuration-drift BLOCKs against the
-changed inputs before requesting a baseline update. Follow
-[the reviewed baseline recipe](references/gates-and-proof.md#cache-baseline-after-a-script-word-or-root-config-change)
-for S31b subject limits, exact-text hashes and main-merge changes.
-
 ## Mergeable PR Workflow
 
 1. Run `bun run beep yeet repair` when local changes need deterministic fixers,
@@ -496,8 +489,8 @@ comments exist). Deep review is on-demand:
 
 `yeet publish` is push-first by default (push-first-publish, 2026-10-05):
 
-- Gate before the push: cheap-gates + head-install preflight (the schema-catalog
-  scan holds weighted admission), plus the head's passing `final-check` receipt
+- Gate before the push: cheap-gates + head-install preflight,
+  plus the head's passing `final-check` receipt
   when the push would open a ready PR. `yeet open` pushes the committed HEAD
   with the same PR tail and no cheap gate. Admission or gates waiting ten
   minutes: stop, record each gate that could not run with

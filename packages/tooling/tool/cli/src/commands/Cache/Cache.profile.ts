@@ -36,7 +36,7 @@ const profilePath = "biome.identity.jsonc";
  * **Details**
  * Rejects inherited configurations and unreviewed positive-selector shapes.
  * The output belongs beside the root config so relative plugin paths retain
- * their meaning. Projection does not grant cache qualification.
+ * their meaning.
  *
  * **Example** (Project an explicitly rooted configuration)
  *

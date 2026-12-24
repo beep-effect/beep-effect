@@ -66,8 +66,8 @@ State of each site at head `93c373f0ddb`, verified for this spec.
 
 Other surfaces this goal may change:
 
-- `standards/cache-baseline/_root.json`, re-recorded when `turbo.json`'s global configuration
-  changes, and per-package baselines under `standards/cache-baseline/@beep/` when a generated
+- standards/cache-baseline/_root.json, re-recorded when `turbo.json`'s global configuration
+  changes, and per-package baselines under standards/cache-baseline/@beep/ when a generated
   `check` command changes.
 - Tests that pin the values above (see Constraints).
 
@@ -99,8 +99,8 @@ Other surfaces this goal may change:
   count, the first missing output, and the build-closure command. It covers both entry points:
   `bun run check` inside a package and `beep-cli check` inside a package. Which of the generated
   script or a `beep-cli` route carries it is decided in P0 and recorded as a decision file.
-- **Cache policy.** `bun run beep cache audit` compares `turbo.json` with
-  `standards/cache-baseline/_root.json` and reports `global-configuration-drift` when the global
+- **Cache policy.** bun run beep cache audit compares `turbo.json` with
+  standards/cache-baseline/_root.json and reports `global-configuration-drift` when the global
   pass-through list changes (`Cache.governance.policy.ts`). A changed generated command reports
   `configuration-drift` per task. Each such change re-records the baseline in the same PR through
   `bun run beep cache baseline --request <reviewed request>`.
@@ -109,7 +109,7 @@ Other surfaces this goal may change:
   `packages/tooling/tool/cli/test/doctest-turbo-inputs.test.ts` decodes the global `env` and
   `passThroughEnv` block; `packages/tooling/tool/cli/test/quality-tasks.test.ts` pins `turbo run`
   argv and parses the lane envelope from stdout with the artifact env set;
-  `packages/tooling/policy-pack/repo-configs/test/CacheQualification.policy.test.ts` and
+  packages/tooling/policy-pack/repo-configs/test/CacheQualification.policy.test.ts and
   `CacheBaselineRecord.policy.test.ts` pin the drift rules for `passThroughEnv`, `outputLogs` and
   the command digest. Expectations change with the behaviour, in the same PR, never by loosening a
   drift rule.
@@ -150,7 +150,7 @@ Other surfaces this goal may change:
   declaration index, both `bun run check` and `beep-cli check` print exactly one line naming the
   count, the first missing output and the build-closure command, exit non-zero, and spawn no
   compiler. Fixture test; a built tree runs the check unchanged.
-- [x] **AC9 Cache policy holds.** `bun run beep cache audit` passes with the re-recorded baseline.
+- [x] **AC9 Cache policy holds.** bun run beep cache audit passes with the re-recorded baseline.
 - [x] **AC10 Packages verified.** `bun run beep quality package-verify` passes for every touched
   package (`@beep/repo-cli`, `@beep/cli-kit`, `@beep/runtime-env`, and `@beep/repo-cli-kit` when
   the script generator changes).
@@ -171,7 +171,7 @@ does not gate this goal.
 | AC2, AC4 measured | `turbo run test --filter=@beep/glob --only --force` and the task-path cache hit, piped to `wc -m`, numbers recorded in `history/` | Under 1,000 (AC2) and under 1,200 (AC4) |
 | AC5 | Command-tree help test; `CliColor.test.ts` | Pass |
 | AC7 | Yeet artifact-writer test | Passes |
-| AC9 | `bun run beep cache audit` | Passes |
+| AC9 | bun run beep cache audit | Passes |
 | AC10 | `bun run beep quality package-verify <@beep/package>` per touched package | Passes |
 
 ## Stop Conditions

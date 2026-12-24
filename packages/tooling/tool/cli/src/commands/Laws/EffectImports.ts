@@ -35,7 +35,6 @@ import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind, ts } from "ts-morph";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts";
-import { effectSchemaInventoryJsDocBlocks } from "../Lint/internal/EffectSchemaInventoryExtract.ts";
 import { messageGitErrorAdapter } from "./internal/TrackedTextFiles.ts";
 import { scriptFences } from "./internal/TypeScriptFences.ts";
 import { EffectImportRulesConfigurationError, EffectImportRulesPersistenceError } from "./Laws.errors.ts";
@@ -1384,13 +1383,18 @@ const moduleCallKind = (call: ts.CallExpression, root: ts.SourceFile): O.Option<
       ? O.some("require")
       : O.none();
 
+const isJsDocNode = (value: unknown): value is ts.JSDoc =>
+  P.hasProperty(value, "kind") && value.kind === ts.SyntaxKind.JSDoc && P.hasProperty(value, "getText");
+
 const syntaxCensus = (root: ts.SourceFile): SyntaxCensus => {
   const moduleCalls: Array<readonly [ModuleCallKind, ts.CallExpression]> = [];
   const importTypes: Array<ts.ImportTypeNode> = [];
   const importEquals: Array<ts.ImportEqualsDeclaration> = [];
   const jsDocs: Array<ts.JSDoc> = [];
   const visit = (node: ts.Node): void => {
-    A.appendAllInPlace(jsDocs, effectSchemaInventoryJsDocBlocks(node));
+    if (P.hasProperty(node, "jsDoc") && A.isArray(node.jsDoc)) {
+      A.appendAllInPlace(jsDocs, A.filter(node.jsDoc, isJsDocNode));
+    }
     if (ts.isCallExpression(node)) {
       O.map(moduleCallKind(node, root), (kind) => A.appendInPlace(moduleCalls, [kind, node] as const));
     } else if (ts.isImportTypeNode(node)) {

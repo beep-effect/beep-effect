@@ -203,3 +203,7 @@ extend-glob = ["VENDORED.md"]
 [type.vendored-attribution.extend-words]
 Groth = "Groth"
 Wich = "Wich"
+
+[type.gate-economics]
+extend-glob = ["economics.json"]
+extend-ignore-re = ['"sha256_12": "[0-9a-f]{12}"']

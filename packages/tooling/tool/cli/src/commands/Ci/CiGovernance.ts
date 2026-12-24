@@ -4,6 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { Git } from "@beep/git/Git";
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
 import { $RepoCliId } from "@beep/identity/packages";
@@ -19,6 +20,7 @@ import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -29,6 +31,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { runRepoCommandCaptureSplit } from "../../internal/repo-run/index.ts";
 import { CiCommandError } from "./Ci.errors.ts";
+import { ciPullRequestBaseSha } from "./CiEventBase.ts";
 import { CI_LANE_DESCRIPTORS } from "./CiLane.ts";
 import { CiSupportJobName, ciCalledJobName } from "./CiLaneJobs.ts";
 import { githubStatusSuffix, layerCiGithub } from "./LaneTimings.ts";
@@ -699,15 +702,6 @@ const expectedContexts = () =>
   );
 const withoutReviewer = (contexts: ReadonlyArray<string>) =>
   A.filter(contexts, (context) => context !== REVIEWER_APP.context);
-const checkEqual = Effect.fn("CiGovernance.checkEqual")(function* (
-  actual: ReadonlyArray<string>,
-  expected: ReadonlyArray<string>
-) {
-  if (A.join(actual, "\n") !== A.join(expected, "\n"))
-    return yield* CiCommandError.make({
-      message: `Ruleset drift: live=[${A.join(actual, ", ")}], declared=[${A.join(expected, ", ")}].`,
-    });
-});
 const withClient = Effect.fn("CiGovernance.withClient")(function* <V, E, R>(
   effect: Effect.Effect<V, E, R | GithubPolicyClient>
 ) {
@@ -715,6 +709,40 @@ const withClient = Effect.fn("CiGovernance.withClient")(function* <V, E, R>(
   return yield* Effect.scoped(effect.pipe(Effect.provideServiceEffect(GithubPolicyClient, makeClient(root))));
 });
 const snapshotPath = "standards/branch-protection-contexts.json";
+const decodeBaseSnapshot = S.decodeUnknownOption(
+  S.fromJsonString(S.Struct({ requiredStatusChecks: S.Array(S.NonEmptyString) }))
+);
+
+const matchesBaseSnapshot = Effect.fn("CiGovernance.matchesBaseSnapshot")(
+  function* (actual: ReadonlyArray<string>) {
+    const base = yield* ciPullRequestBaseSha;
+    if (O.isNone(base)) return false;
+    const root = yield* findRepoRoot();
+    const git = yield* Git;
+    const text = yield* git.show(root, base.value, snapshotPath);
+    return O.exists(O.flatMap(text, decodeBaseSnapshot), ({ requiredStatusChecks }) =>
+      Equal.equals(actual, pipe(requiredStatusChecks, withoutReviewer, A.dedupe, A.sort(Order.String)))
+    );
+  },
+  Effect.orElseSucceed(() => false)
+);
+
+const rulesetMessage = Effect.fn("CiGovernance.rulesetMessage")(function* (
+  actual: ReadonlyArray<string>,
+  allowBase: boolean
+) {
+  const expected = expectedContexts();
+  if (Equal.equals(actual, expected)) return "ruleset: declared contexts match live GitHub settings";
+  if (allowBase && (yield* matchesBaseSnapshot(actual))) {
+    const added = A.join(A.difference(expected, actual), ", ");
+    const removed = A.join(A.difference(actual, expected), ", ");
+    return `ruleset: live contexts match the PR base. This PR adds [${added}] and removes [${removed}].`;
+  }
+  return yield* CiCommandError.make({
+    message: `Ruleset drift: live=[${A.join(actual, ", ")}], declared=[${A.join(expected, ", ")}].`,
+  });
+});
+
 const ciRulesetCommand = Command.make(
   "ruleset",
   {
@@ -729,11 +757,11 @@ const ciRulesetCommand = Command.make(
         const ruleset = yield* client
           .read("repos/{owner}/{repo}/rulesets/10240248")
           .pipe(Effect.flatMap(decodeRulesetJson));
-        yield* checkEqual(withoutReviewer(requiredContexts(ruleset)), expectedContexts());
         if (!reviewerAppIntegrationMatches(requiredContextEntries(ruleset)))
           return yield* CiCommandError.make({
             message: `Ruleset drift: ${REVIEWER_APP.context} must be pinned to GitHub App integration ${REVIEWER_APP.integrationId}.`,
           });
+        const message = yield* rulesetMessage(withoutReviewer(requiredContexts(ruleset)), check && !capture);
         if (capture) {
           const now = yield* DateTime.now;
           const text = yield* encodeSnapshotJson({
@@ -754,7 +782,7 @@ const ciRulesetCommand = Command.make(
           const root = yield* findRepoRoot();
           yield* fs.writeFileString(`${root}/${snapshotPath}`, `${text}\n`);
         }
-        yield* Console.log("ruleset: declared contexts match live GitHub settings");
+        yield* Console.log(message);
       })
     )
 ).pipe(Command.withDescription("Read-only ruleset drift check; --capture updates the local snapshot"));

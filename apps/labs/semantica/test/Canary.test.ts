@@ -110,13 +110,21 @@ describe("Semantica canary command", () => {
       Effect.gen(function* () {
         const expected = ProjectionFailed.make({ message: "stub-c1-ran", reason: "vector-failed" });
         const stub = CanaryC1.of({
-          run: Effect.fn("CanaryC1.stub")(() => Effect.fail(expected)),
+          run: Effect.fn("CanaryC1.stub")((_options, measure) => {
+            expect(measure).toBe(true);
+            return Effect.fail(expected);
+          }),
           runWithSnapshot: Effect.fn("CanaryC1.stubWithSnapshot")(() => Effect.fail(expected)),
         });
-        const error = yield* runCanary(["c1", "--offline", "--out", ".beep/test-run", "--selection", "f1"]).pipe(
-          Effect.provideService(CanaryC1, stub),
-          Effect.flip
-        );
+        const error = yield* runCanary([
+          "c1",
+          "--measure",
+          "--offline",
+          "--out",
+          ".beep/test-run",
+          "--selection",
+          "f1",
+        ]).pipe(Effect.provideService(CanaryC1, stub), Effect.flip);
 
         expect(error).toEqual(expected);
       })

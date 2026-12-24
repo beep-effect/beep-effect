@@ -1,8 +1,8 @@
 # Schema-first audit of the prototype (2026-11-13)
 
 Read-only audit of this workspace as it stood at 22:05Z on 2026-11-13 (phase 3 written, uncommitted),
-through the lens of `schema-first-development`, `crispen` (ultra) and
-`standards/schema-first-development-prompt.md`. Four questions: where a default belongs in the
+through the lens of `schema-first-development` and `crispen` (ultra).
+Four questions: where a default belongs in the
 schema, where absence should decode to `Option`, where a bag of fields hides a discriminated union,
 and where an invariant lives in code that the schema could carry.
 

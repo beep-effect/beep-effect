@@ -237,7 +237,7 @@ const serializeLanePlan = (plan: LanePlanProposal): TurtleDocument => {
  * const plan = LanePlanProposal.make({
  *   episodeId: "lane-plan-episode-1",
  *   planId: `lane-plan-${handoffSha256}`,
- *   handoffPath: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   handoffPath: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   handoffSha256,
  *   orderRule: "gate-order-lexicographic/v1",
  *   scope: "pre-push:non-main",

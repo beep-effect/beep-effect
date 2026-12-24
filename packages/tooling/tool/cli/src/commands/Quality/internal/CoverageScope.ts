@@ -56,10 +56,8 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * @since 0.0.0
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
-  ["standards/instrumentation-catalog", "standards/instrumentation-catalog/**", "@beep/repo-cli"],
   ["standards/schema-first.inventory.jsonc", "standards/schema-first.inventory.jsonc", "@beep/repo-cli"],
   ["standards/policy-tools.fingerprint.json", "standards/policy-tools.fingerprint.json", "@beep/repo-cli"],
-  ["standards/cache-baseline", "standards/cache-baseline/**", "@beep/repo-cli"],
   ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
   [
     "standards/check-census.regression-baseline.jsonc",
@@ -155,8 +153,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
   ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
   ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
-  ["standards/schema-catalog/**/*.generated.jsonc", "@beep/repo-cli"],
-  ["standards/schema-catalog/**/*.generated.jsonc", "@beep/repo-cli-kit"],
   ["standards/effect-laws.allowlist.jsonc", "@beep/repo-configs"],
   [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],
   // The final-check docs-drift test reads these documents (ciTestedDocumentPatterns).

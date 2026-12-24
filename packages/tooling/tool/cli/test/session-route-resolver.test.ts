@@ -1,7 +1,12 @@
 import * as NodeURL from "node:url";
 import { Git } from "@beep/git/Git";
+import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
+import { GithubHeadroomSpec } from "@beep/palantiri/GithubHeadroom";
+import { HostPressureSpec } from "@beep/palantiri/HostPressure";
+import { LaneRedsSpec } from "@beep/palantiri/LaneReds";
 import { sessionCommand } from "@beep/repo-cli";
 import { parseProcStatStartTime } from "@beep/repo-cli/commands/Worktree";
+import { HotParcelId } from "@beep/repo-cli/test/Palantiri";
 import {
   CheckoutRepository,
   ClaudePeerRoute,
@@ -44,6 +49,7 @@ import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -57,6 +63,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
+import type { ParcelSpec } from "@beep/palantiri/Parcel.models";
 
 const repository = CheckoutRepository.make({ host: "github.com", owner: "beep-effect", name: "beep-effect" });
 const hookPath = NodeURL.fileURLToPath(new URL("../../../../../.claude/hooks/session-ledger.sh", import.meta.url));
@@ -577,22 +584,45 @@ describe("session presence", () => {
   });
 });
 
+const hotSpecs: Readonly<Record<HotParcelId, ParcelSpec>> = {
+  "account-headroom": AccountHeadroomSpec,
+  "lane-reds": LaneRedsSpec,
+  "host-pressure": HostPressureSpec,
+  "github-headroom": GithubHeadroomSpec,
+};
+
 describe("SessionStart hot parcels", () => {
   it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })((it) => {
-    it.effect("prints a fresh line as stale once its reading is over five minutes old", () =>
+    it.effect("prints a fresh line as stale once its reading is older than its own parcel allows", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "hot-parcels-hook-" });
         const now = yield* TestClock.withLive(DateTime.now);
-        const recent = DateTime.formatIso(DateTime.subtract(now, { minutes: 1 }));
         const old = DateTime.formatIso(DateTime.subtract(now, { minutes: 90, seconds: 5 }));
+        const margin = Duration.seconds(30);
+        const readBefore = (age: Duration.Duration) => DateTime.formatIso(DateTime.subtractDuration(now, age));
         const line = (parcel: string, text: string, asOf: string | null) => ({ parcel, text, asOf });
+        const bounded = A.map(HotParcelId.literals, (parcel) => {
+          const { freshnessBound } = hotSpecs[parcel];
+          const inside = readBefore(Duration.subtract(freshnessBound, margin));
+          const outside = readBefore(Duration.sum(freshnessBound, margin));
+          return {
+            lines: [
+              line(parcel, `inside (fresh as of ${inside})`, inside),
+              line(parcel, `outside (fresh as of ${outside})`, outside),
+            ],
+            printed: [
+              `- ${parcel}: inside (fresh as of ${inside})`,
+              `- ${parcel}: outside (stale since ${outside}, read ${Duration.toMinutes(freshnessBound)}m ago)`,
+            ],
+          };
+        });
         const hot = yield* encodeJson({
           schemaVersion: "palantiri-hot/v2",
-          writtenAt: recent,
+          writtenAt: old,
           lines: [
-            line("recent", `1 of 1 fresh (fresh as of ${recent})`, recent),
+            ...A.flatMap(bounded, ({ lines }) => lines),
             line("old", `2 of 2 fresh (fresh as of ${old})`, old),
             line("undated", `3 of 3 fresh (fresh as of ${old})`, null),
             line("unknown", "no ledger (unknown (no-source): none)", old),
@@ -610,7 +640,7 @@ describe("SessionStart hot parcels", () => {
           Effect.scoped
         );
         expect(A.filter(Str.split(output, "\n"), Str.startsWith("- "))).toEqual([
-          `- recent: 1 of 1 fresh (fresh as of ${recent})`,
+          ...A.flatMap(bounded, ({ printed }) => printed),
           `- old: 2 of 2 fresh (stale since ${old}, read 90m ago)`,
           "- undated: 3 of 3 fresh (stale: reading time unknown)",
           "- unknown: no ledger (unknown (no-source): none)",

@@ -207,7 +207,6 @@ jobs:
     if: ${{ !cancelled() && ((needs.admission.result == 'success' && (needs.admission.outputs.verdict == 'run' || needs.admission.outputs.verdict == 'skip-satisfied')) || (needs.admission.result == 'skipped' && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only == 'true' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     permissions:
       contents: read
-      # GitHub validates every nested job, including the gated producer.
       actions: read
     uses: beep-effect/beep-effect/.github/workflows/heavy.yml@main
     secrets: inherit

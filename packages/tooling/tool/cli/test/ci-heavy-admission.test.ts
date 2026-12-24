@@ -359,33 +359,11 @@ describe("B8 heavy admission contracts", () => {
       ["goals/x/ops/manifest.json.bak", true],
       // Goal-data consumer rows (ROUT-03): tests read, spawn or import these, so they keep verification.
       ["goals/semantica-canary/history/c2/full-w1.replay.eval-report.json", false],
-      ["goals/time-to-certainty/research/economics.json", false],
-      ["goals/time-to-certainty/research/gate-order-handoff.json", false],
-      ["goals/time-to-certainty/research/other.json", true],
       ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],
       // Every JavaScript or TypeScript module variant is code-shaped, not only the ops `.ts` row.
       ["goals/x/ops/check.tsx", false],
-      // Post-merge census gaps: bare-string and exploration reads keep verification too.
-      ["goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh", false],
-      ["goals/speed-loop/ops/runner-burst/README.md", false],
-      ["goals/speed-loop/ops/other.sh", true],
-      ["explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl", false],
-      ["explorations/beep-ci-operational-ontology/ontology/extraction/s6/snapshot/raw/journal.ndjson", false],
-      ["explorations/beep-ci-operational-ontology/ontology/extraction/s6/README.md", true],
-      [
-        "explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet/MANIFEST.yaml",
-        false,
-      ],
-      ["explorations/legal-ontology-landscape/assets/manifest.jsonl", false],
-      ["explorations/legal-ontology-landscape/assets/other.jsonl", true],
-      ["explorations/beep-ci-operational-ontology/research/control-interventions.yaml", false],
-      [
-        "explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-2026-10-01/journal.redacted.ndjson",
-        false,
-      ],
-      ["explorations/beep-ci-operational-ontology/research/other.yaml", true],
       ["docs/runbooks/ci-runner-reliability.md", true],
       ["docs/assets/diagram.svg", true],
       ["explorations/INBOX.md", true],

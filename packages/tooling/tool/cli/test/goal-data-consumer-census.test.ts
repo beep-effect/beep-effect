@@ -63,10 +63,6 @@ import type { CheckoutSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 const TEST_SOURCE = /^(?:packages|apps|infra)\/.+\/test\/.+\.(?:[cm]?[jt]sx?|jsonc?|py)$/u;
 const TEST_CODE = /\.(?:[cm]?[jt]sx?)$/u;
 const PACKAGE_TURBO = /^(?:packages|apps|infra)\/.+\/turbo\.json$/u;
-// Product and lab source that names packet paths its tests then read from the real repository,
-// such as @beep/ciops pinning its KPI inputs in src/kpi/Pins.ts. Repo tooling under
-// packages/tooling names packet paths as the targets of its own commands (doctor, laws, harvest,
-// route corpus); its tests read them from temp roots, so its src stays out of this scan.
 const PINNED_SOURCE = /^(?:packages|apps|infra)\/.+\/src\/.+\.(?:[cm]?[jt]sx?)$/u;
 const REPO_TOOLING = /^packages\/tooling\//u;
 // JSDoc and line comments mention packet paths as prose, never as reads.
@@ -124,42 +120,6 @@ const exclusions: ReadonlyArray<CensusExclusion> = [
     owner: "@beep/repo-cli",
     kind: "synthetic-fixture",
     reason: "asserts the harvester skips template rows of a temp tree it builds",
-  }),
-  CensusExclusion.make({
-    reference: "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    source: "packages/tooling/tool/cli/test/ci-cache-pilot.test.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the test writes its own copy into a temp root",
-  }),
-  CensusExclusion.make({
-    reference: "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    source: "packages/tooling/tool/cli/test/ci-cache-pilot-in-process.test.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the test writes its own copy into a temp root",
-  }),
-  CensusExclusion.make({
-    reference: "explorations/beep-ci-operational-ontology/research",
-    source: "apps/labs/ciops/test/kpi-reading.test.ts",
-    owner: "@beep/ciops",
-    kind: "synthetic-fixture",
-    reason:
-      "this hit is the directory the test creates under a temp root; its real reads go through the src/kpi/Pins.ts constants, which the pinned-source scan reports",
-  }),
-  CensusExclusion.make({
-    reference: "explorations/beep-ci-operational-ontology/research/control-interventions.yaml",
-    source: "apps/labs/ciops/test/kpi-contract.test.ts",
-    owner: "@beep/ciops",
-    kind: "synthetic-fixture",
-    reason: "contract data with a placeholder digest; the file is never read",
-  }),
-  CensusExclusion.make({
-    reference: "explorations/stacked-pr-adoption/research/",
-    source: "packages/tooling/tool/cli/test/support/YeetHeadMove.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the head-move harness inits its own temp repository and writes stack-probe files under this prefix",
   }),
 ];
 
@@ -312,11 +272,7 @@ const owningPackageDirectory = (source: string, tracked: HashSet.HashSet<string>
 const decodePackageName = S.decodeUnknownEffect(S.fromJsonString(S.Struct({ name: S.NonEmptyString })));
 
 const mutations: ReadonlyArray<readonly [string, string]> = [
-  ["ciops research JSON", "goals/time-to-certainty/research/gate-order-handoff.json"],
-  ["runner-burst ops script", "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh"],
-  ["ciops exploration ABox", "explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl"],
-  ["ontology exploration manifest", "explorations/legal-ontology-landscape/assets/manifest.jsonl"],
-  ["ciops KPI change-event ledger", "explorations/beep-ci-operational-ontology/research/control-interventions.yaml"],
+  ["semantica C2 evaluation report", "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json"],
 ];
 
 // Before ROUT-03 the code route was the product roots alone; every goal-packet path was docs-only.
@@ -719,10 +675,7 @@ describe("the checkout-subject rule for census rows", () => {
     );
   });
 
-  for (const reference of [
-    "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    "explorations/stacked-pr-adoption/research/",
-  ]) {
+  for (const reference of ["goals/demo/research/fixture.json", "explorations/demo/research/"]) {
     const subject = A.join(A.take(Str.split(reference, "/"), 2), "/");
     for (const scenario of [
       { name: "absent declared", present: false, prune: true, owned: false, keep: false, skips: true },
