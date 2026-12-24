@@ -91,7 +91,13 @@ const normalizePending = (
     })
   );
 
-const admittedLine = (nonce: string, kind: AdmissionWorkKind, weightTokens: number, admittedAtMillis: number): string =>
+const admittedLine = (
+  nonce: string,
+  kind: AdmissionWorkKind,
+  weightTokens: number,
+  admittedAtMillis: number,
+  enqueuedAtMillis = admittedAtMillis - 1
+): string =>
   Result.getOrThrowWith(
     S.encodeUnknownResult(UnknownJson)({
       schemaVersion: "yeet-admission-journal/v1",
@@ -101,7 +107,7 @@ const admittedLine = (nonce: string, kind: AdmissionWorkKind, weightTokens: numb
       weightTokens,
       priority: "verify",
       originKey: "origin-test",
-      enqueuedAtMillis: admittedAtMillis - 1,
+      enqueuedAtMillis,
       admittedAtMillis,
     }),
     identity
@@ -273,6 +279,46 @@ it.layer(TestPolicyLive, { timeout: "5 seconds" })("@beep/ciops S7 projection", 
       }),
     { arbitrary: fcRuns(48) }
   );
+  it.effect("identifies the malformed journal record after a valid release", () =>
+    Effect.gen(function* () {
+      const failure = yield* Effect.flip(decodeAdmissionJournal(`${releasedLine("done", 1000)}\n{}`));
+      expect(failure.message).toBe("Admission journal line 2 did not match its schema.");
+    })
+  );
+
+  it.effect("rejects duplicate pending nonces and charges that disagree with policy", () =>
+    Effect.gen(function* () {
+      const policy = yield* TestPolicy;
+      const request = PendingRequest.make({
+        nonce: "proof",
+        kind: "full-proof",
+        priority: "verify",
+        weightTokens: policy.weights.fullProof,
+        originKey: "origin",
+        enqueuedAtMillis: S.Natural.make(0),
+      });
+      const duplicate = yield* Effect.flip(projectSchedule(inputFor(policy, [request, request])));
+      expect(duplicate.message).toBe("Pending requests must have unique nonces.");
+      const mischarged = PendingRequest.make({ ...request, weightTokens: policy.weights.reviewFix });
+      const charge = yield* Effect.flip(projectSchedule(inputFor(policy, [mischarged])));
+      expect(charge.message).toBe('Pending request "proof" did not carry the A-Box weight for full-proof.');
+    })
+  );
+
+  it.effect("rejects an unpaired release and a repeated active grant even with skewed enqueue times", () =>
+    Effect.gen(function* () {
+      const policy = yield* TestPolicy;
+      const release = yield* decodeAdmissionJournal(releasedLine("unknown", 1000));
+      const missing = yield* Effect.flip(replayAdmissionJournal(policy, release, "policy", "journal"));
+      expect(missing.message).toBe('Release nonce "unknown" had no active admitted pair.');
+      const repeated = yield* decodeAdmissionJournal(
+        A.join([admittedLine("busy", "review-fix", 1, 1000, 3000), admittedLine("busy", "review-fix", 1, 2000)], "\n")
+      );
+      const duplicate = yield* Effect.flip(replayAdmissionJournal(policy, repeated, "policy", "journal"));
+      expect(duplicate.message).toBe('Admission nonce "busy" became active twice without a release.');
+    })
+  );
+
   it.effect("keeps a saturated review-fix class deferred while admitting a full proof", () =>
     Effect.gen(function* () {
       const policy = yield* TestPolicy;
@@ -413,6 +459,7 @@ it.layer(TestPolicyLive, { timeout: "5 seconds" })("@beep/ciops S7 projection", 
       expect(report.eventCount).toBe(2);
       expect(report.admittedCount).toBe(1);
       expect(report.releasedCount).toBe(1);
+      expect(renderReplayEvidence(report, "fixture-journal")).toContain("None.");
       expect(report.passed).toBe(true);
     })
   );

@@ -65,26 +65,40 @@ its own budget. Use `bun run beep yeet gh <command>` instead of those `gh pr` co
 ## Read a failed job without waiting for the run (moved from `AGENTS.md`)
 
 Read a completed red job at once with `bun run beep ci failures --run <id>` or
-`--pr <n>` (the PR head's newest runs); never wait for the run to finish, and
+`--pr <n>` (each workflow's newest failed or unfinished run on the PR head,
+even past a newer green one); never wait for the run to finish, and
 never pipe a raw job log through `tail`, `head` or `grep`. For each failed job
 it prints the job's verdict and failures:
 
 - the uploaded gate reports' agent console when every report in the job's
-  task-outcome artifact is readable and at least one is not green, with no log
-  fetched;
-- otherwise (no artifact, an unreadable report, or reports that all passed, so
-  none says why the job failed) the failing region of the log
-  (`gh run view --log-failed`, then, when `gh` refuses or prints nothing, the
-  per-job logs endpoint, which serves a completed job mid-run), within core's
-  agent budget of 8,000 characters, verdict first and last. A region that does
-  not fit keeps its first error lines, in at most half the room, then its last
-  lines; without an error line outside that tail, only the last lines. Reports
-  that were read or could not be are named above the region. A run keeps at most
-  64 Mi characters of logs: a job past that total still prints, with
-  `log not saved` in place of the path. The full log and
-  the run's record are saved under `.beep/gates/run/<run>-<attempt>` and named
-  by path and size; a log whose failing step cannot be bounded prints one line
-  naming the saved path. Read deeper in that file, not in a fresh fetch.
+  task-outcome artifact is readable, at least one is not green and none only
+  says its lane errored, with no log fetched;
+- otherwise (no artifact, an unreadable report, reports that all passed, or a
+  lane that recorded only `errored`, so none says why the job failed) the
+  failing region of the log, within core's agent budget of 8,000 characters,
+  verdict first and last. It comes from `gh run view --log-failed`, or from the
+  per-job logs endpoint, which serves a completed job mid-run, when `gh`
+  refuses, prints nothing, overruns the capture bound or prints the whole job
+  under `UNKNOWN STEP`.
+
+A region prints as `cause <source>:` blocks when the log names what failed: a
+Turbo task on a `Failed:` line, a `[beep-cli] <step>: failed in` step, a step
+its group's summary lists with a failing exit, or a `[tag] heading:` with its
+`  - ` findings (coverage prints the file, the metric and the uncovered lines).
+A failing task that printed nothing is named as silent. When only finding lists
+or silent tasks are named, the region's first error lines outside them follow.
+The failed steps follow, or the region's last lines.
+Any other region that does not fit keeps its first error lines, in at most half
+the room, then its last lines; without an error line outside that tail, only
+the last lines. A log whose failing step cannot be bounded, such as a container
+action's, prints the last step before the job's cleanup as the likely one, with
+the step GitHub lists as failed.
+
+Reports that were read or could not be are named above the region. A run keeps
+at most 64 Mi characters of logs: a job past that total still prints, with
+`log not saved` in place of the path. The full log and the run's record are
+saved under `.beep/gates/run/<run>-<attempt>` and named by path and size. Read
+deeper in that file, not in a fresh fetch.
 
 Every request is REST through `GitHubClient` and shows in
 `bun run beep github ledger report`; it spends no GraphQL. Mechanics and the

@@ -82,9 +82,10 @@ export * from "@beep/repo-cli/commands/Quality/Tasks";
 export * from "@beep/repo-cli-kit/process/index";
 export { effectDiagnosticsAffectedPackages, effectDiagnosticsProjects } from "../commands/Quality/EffectDiagnostics.ts";
 export {
+  failedFallowInvocationMessage,
   fallowFeatureArgsForTesting,
   fallowReportPathsForTesting,
-  inheritedCodemodDuplicationCountForTesting,
+  inheritedCodemodClonesForTesting,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
   workflowYamlValueForTesting,
@@ -102,6 +103,7 @@ export * from "../commands/Quality/internal/CoverageScope.ts";
 export * from "../commands/Quality/internal/CoverageScopeReaders.ts";
 export * from "../commands/Quality/internal/DocsOxlintPlugin.ts";
 export * from "../commands/Quality/internal/FallowEnvelope.schema.ts";
+export * from "../commands/Quality/internal/FallowLocations.ts";
 export * from "../commands/Quality/internal/FlakeQuarantine.ts";
 export {
   githubCheckChangesetStatusLane,
