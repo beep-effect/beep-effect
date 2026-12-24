@@ -1760,7 +1760,8 @@ describe("fleet missed-event check saved first read", () => {
     { endedAgo: -1, reason: "the saved read ends in the future" },
   ])("takes both reads itself when $reason", ({ endedAgo, reason }) =>
     Effect.gen(function* () {
-      yield* checksAsWithoutSavedRead(yield* encodeFirstRead(readEndedAgo(endedAgo)), reason);
+      const saved = yield* encodeFirstRead(readEndedAgo(endedAgo));
+      yield* checksAsWithoutSavedRead(saved, reason);
     })
   );
 
@@ -2147,7 +2148,8 @@ describe("fleet missed-event check live reads", () => {
         FleetCheckJob.cases.Ran.make({
           startedAt: DateTime.toEpochMillis(DateTime.makeUnsafe(`2026-11-22T${startedAt}Z`)),
         });
-      expect(yield* Effect.forEach([21, 22, 23, 24], reads.checkJob, { concurrency: 1 })).toEqual([
+      const checkJobs = yield* Effect.forEach([21, 22, 23, 24], reads.checkJob, { concurrency: 1 });
+      expect(checkJobs).toEqual([
         ranFrom("21:00:00"),
         ranFrom("21:01:10"),
         ranFrom("21:15:01"),
