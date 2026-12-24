@@ -129,7 +129,9 @@ const testModulesOf = Effect.fnUntraced(function* (directory: string) {
     Effect.fnUntraced(function* (file) {
       const absolute = path.join(directory, file);
       const { type } = yield* fs.stat(absolute);
-      return type === "File" ? O.some(Tuple.make(file, yield* fs.readFileString(absolute))) : O.none();
+      if (type !== "File") return O.none();
+      const source = yield* fs.readFileString(absolute);
+      return O.some(Tuple.make(file, source));
     }),
     { concurrency: 16 }
   );
@@ -145,7 +147,9 @@ const propertyFilesOf = Effect.fnUntraced(function* (directory: string) {
       Str.replaceAll(path.sep, "/")(path.join(path.dirname(importer), candidate))
     );
   return pipe(
-    A.fromIterable(HashMap.keys(modules)),
+    modules,
+    HashMap.keys,
+    A.fromIterable,
     A.filter((entry) => isSweptTestFile(entry) && isPropertyTestFile({ entry, readSource, resolveCandidates })),
     A.sort(Order.String)
   );

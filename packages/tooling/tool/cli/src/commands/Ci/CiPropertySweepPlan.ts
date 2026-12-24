@@ -90,8 +90,8 @@ export const PropertySweepSlice = LiteralKit([
  */
 export type PropertySweepSlice = typeof PropertySweepSlice.Type;
 
-const PositiveRuns = S.NumberFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(1));
-const Int32Seed = S.NumberFromString.check(S.isInt32());
+const PositiveRuns = S.FiniteFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(1));
+const Int32Seed = S.FiniteFromString.check(S.isInt32());
 
 /**
  * What a slice is planned from: the packages of both sweep steps, and the run
