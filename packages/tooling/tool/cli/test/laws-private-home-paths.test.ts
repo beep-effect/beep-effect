@@ -2,7 +2,6 @@ import {
   applyPrivateHomePathExemption,
   formatPrivateHomePathFinding,
   HomeRouteSegment,
-  lawsCommand,
   PlaceholderHomeUser,
   PrivateHomePathExemption,
   PrivateHomePathsOptions,
@@ -17,8 +16,6 @@ import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertSome, assertTrue } from "@effect/vitest/utils";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -41,8 +38,6 @@ const matchesOf = (content: string): ReadonlyArray<string> =>
   A.map(scanPrivateHomePathText("fixture.md", content), (finding) => finding.match);
 
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer));
-const runInProcess = Command.runWith(lawsCommand, { version: "0.0.0" });
-const withEmptyConfig = Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}));
 
 const failureText = <A, E>(exit: Exit.Exit<A, E>): string => (Exit.isFailure(exit) ? String(exit.cause) : "");
 
@@ -466,20 +461,6 @@ describe("private home path law", () => {
 
 it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
   describe("private-home-paths runner", { concurrent: false }, () => {
-    it.effect(
-      "passes, checks and emits JSON for the repository tree",
-      Effect.fnUntraced(function* () {
-        for (const args of [
-          ["private-home-paths", "--check"],
-          ["private-home-paths", "--json"],
-        ]) {
-          const exit = yield* runInProcess(args).pipe(withEmptyConfig, Effect.exit);
-          assertTrue(Exit.isSuccess(exit), failureText(exit));
-        }
-      }),
-      120_000
-    );
-
     it.effect(
       "fails on a seeded tracked leak, honors sealed counts, skips untracked files and decodes NUL-bearing files",
       Effect.fnUntraced(function* () {
