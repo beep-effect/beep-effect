@@ -125,9 +125,6 @@ extend-exclude = [
   "packages/foundation/modeling/rdf/data/vocab/nanopub-nschema/LICENSE",
   # The HTML5 named-character-reference table generated for @beep/markdown (entity names).
   "packages/foundation/modeling/markdown/src/internal/entityMap.ts",
-  # Licensed GLib source is retained from the upstream crate for a safety backport.
-  # Preserve upstream spellings; authored maintenance docs live in vendor/rust/README.md.
-  "vendor/rust/glib-0.18.5/**",
   # Vendored upstream API documents drivers generate from (OpenAPI / JSON Schema);
   # kept byte-faithful to upstream, so their spelling is not ours to fix.
   "packages/drivers/*/openapi.json",
@@ -167,8 +164,6 @@ extend-exclude = [
   # lengths, so truncated identifiers are machine output, not authored prose.
   "packages/tooling/tool/cli/test/fixtures/effect-schema-rc118/inventory/*.jsonl",
   "**/internal/data/**",
-  "**/src-tauri/gen/**",
-  "**/src-tauri/target/**",
   # Vendored, version-pinned WHATWG/webref spec data for @beep/html (see data/SOURCES.md).
   "packages/foundation/modeling/html/data/**",
   # Generated registered BCP 47 subtags are machine-owned identifiers, not prose.

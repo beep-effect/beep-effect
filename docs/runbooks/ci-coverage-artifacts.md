@@ -1,10 +1,9 @@
 # CI coverage artifacts
 
-The Check workflow collects coverage during its existing unit and Labs test
-executions. Its coverage comparison job validates those reports, merges the
-repo-cli test shards and runs the existing regression
-comparator. It does not
-execute tests or regenerate the baseline.
+The Check workflow collects coverage during its existing unit test executions.
+Its coverage comparison job validates those reports, merges the repo-cli test
+shards and runs the existing regression comparator. It does not execute tests
+or regenerate the baseline.
 
 ## Producers
 
@@ -18,11 +17,10 @@ across them; hosted durations swing between runs) and judged by
 time with buffered output. They run each package's canonical coverage
 commands, preserving environment assignments, configuration and test selection.
 Node invocations use V8; Bun invocations use Istanbul. The CLI's nine partitions
-use its existing Node/V8 coverage command. The Labs job supplies its own additional
-artifact. Providers are recorded per invocation, and a package's canonical
-coverage shards must use the same provider before their raw counters can be merged.
-The coverage scope planner supplies required owners in addition to ordinary
-unit-test selection, so affected dependents and labs remain represented.
+use its existing Node/V8 coverage command. Providers are recorded per invocation,
+and a package's canonical coverage shards must use the same provider before their
+raw counters can be merged. The coverage scope planner supplies required owners in
+addition to ordinary unit-test selection, so affected dependents remain represented.
 
 A push allocates all seventeen. A pull request allocates only the partitions with
 selected work: the Check workflow's `Test Plan` job runs
@@ -48,10 +46,6 @@ The workflow invokes each unit partition with:
 bun run beep ci lane test-unit --partition unit-a \
   --coverage-output .beep/ci-coverage/unit-a
 ```
-
-Labs uses `ci lane labs --coverage-output .beep/ci-coverage/labs`.
-`--coverage-only` preserves the distinction between required selected tests and
-the Labs job's separately gated build/check work.
 
 The producer discovers configured tests without executing their bodies, then
 runs the selected suite once. A package whose canonical script contains two
@@ -86,16 +80,15 @@ ordinary cached logs are insufficient evidence of a coverage report.
 
 ## Comparison
 
-The workflow downloads the run's unit-partition artifacts plus the Labs
-artifact into separate directories and runs the comparator below. The expected
-identities are derived from `CiLanePartitions.ts` and `CiCoverage.ts`: the
-comparator plans the coverage owners itself and assigns them to partitions. A
-partition must supply a manifest exactly when that assignment gives it at
-least one package. A partition with none may be absent, because the plan did
-not allocate it, and a manifest it does supply is validated as before. A
-partition with expected packages and no manifest fails as
-`missing producer partitions`, which turns a plan that left out needed work
-into a red Coverage Regression.
+The workflow downloads the run's unit-partition artifacts into separate
+directories and runs the comparator below. The expected identities are derived
+from `CiLanePartitions.ts` and `CiCoverage.ts`: the comparator plans the
+coverage owners itself and assigns them to partitions. A partition must supply
+a manifest exactly when that assignment gives it at least one package. A
+partition with none may be absent, because the plan did not allocate it, and a
+manifest it does supply is validated as before. A partition with expected
+packages and no manifest fails as `missing producer partitions`, which turns a
+plan that left out needed work into a red Coverage Regression.
 
 ```sh
 bun run beep ci lane coverage --compare-only \
@@ -114,13 +107,7 @@ Partial reruns download the run's artifacts into separate attempt directories.
 For each partition, the validator selects the newest producer attempt no later
 than the consumer, requiring every other identity and assignment field to match.
 Future attempts, duplicate partition/attempt manifests and invalid newer evidence
-fail closed. The Test Unit dependency must succeed, and the workflow independently
-checks the latest Labs job's successful terminal status and exact manifest before
-comparison; an older Labs artifact cannot mask a newer failed job. GitHub may
-carry a successful job record into a later attempt without rerunning it. The
-guard matches the latest record's execution timestamps to the earliest matching
-attempt, and requires that original producer's manifest instead of expecting a
-new upload from a carried record.
+fail closed. The Test Unit dependency must succeed.
 
 The validator also checks expected packages, invocations, runtimes, shards, test
 and source inventories, digests and successful test completion. Missing, stale

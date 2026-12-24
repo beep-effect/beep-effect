@@ -3,8 +3,7 @@
 Freshness: 2026-10-05 (re-eval opened 2026-10-02, refreshed before merge).
 Re-eval after three weeks under the 2026-09-12 map: 287 PRs merged since
 09-12 and none touched a Lane 1 packet (#1387 on 10-02 landed the
-document-intake statechart in `apps/professional-desktop` without a packet
-commit, the only product-facing merge of the period); the accelerator
+document-intake statechart without a packet commit, the only product-facing merge of the period); the accelerator
 [`time-to-certainty`](../goals/time-to-certainty/README.md) paused itself on
 2026-09-28 (ruling 80: C4.2 enforcement waits for a post-merge shadow sample),
 so the expiry clause's first trigger cannot fire from inside the lane; three
@@ -41,8 +40,7 @@ packet manifests never disagree.
 
 **Prose-to-Proof in front of Tom**: a real IP attorney doing real work in a
 shipped surface. Every item below ranks by how directly it serves that. The
-first surface is the **document portal** in `apps/professional-desktop`,
-delivered by [`goals/legal-document-intake`](../goals/legal-document-intake/README.md).
+first surface is the **document portal**, delivered by [`goals/legal-document-intake`](../goals/legal-document-intake/README.md).
 `apps/oip-web` stays paused and decoupled from the first-user metric.
 
 Horizons are **milestone-gated, not dated**: a horizon opens when its gate
@@ -271,8 +269,8 @@ Riding in the slot, not holding it:
 4. [`ontology-sidecar-stateless-identity`](../goals/ontology-sidecar-stateless-identity/README.md)
    (1/5, graduated 2026-09-22) — its gate,
    [`mcp-stateless-kit-and-drivers`](../goals/mcp-stateless-kit-and-drivers/README.md),
-   closed, so it can start; it feeds the desktop ontology sidecar, so it is
-   the queue's one Lane 1-adjacent item.
+   closed, so it can start; it is the queue's one
+   Lane 1-adjacent item.
 5. [`model-first-standard`](../goals/model-first-standard/README.md) (0/5, superseded
    `slice-topology-audit` on 2026-11-17) →
    [`canonical-proof-reconciliation`](../goals/canonical-proof-reconciliation/README.md)
@@ -288,27 +286,6 @@ recorded there and are not scheduled); both `codex-security-findings`
 packets closed (09-16 and #1181); `tsgo-045-effect-idiom-sweep` was
 superseded by the single-PR tsgo ratchet. The maintenance rule covers the
 next security batch; it consumes no slot.
-
-### Labs — slot-free canaries (2026-08-24)
-
-A goal packet whose code home is a lab (`apps/labs/*`, ceremony-exempt per
-[`standards/architecture/15-lab-apps.md`](../standards/architecture/15-lab-apps.md))
-and that ships no product scope does not consume a lane slot; it is listed here
-so the map stays true.
-
-- [`semantica-canary`](../goals/semantica-canary/README.md) — closed
-  (completed-retained; PR #996) with
-  [`openai-driver`](../goals/openai-driver/README.md) as its enabling driver.
-  Its three 2026-09-03 successors take the Labs list (added 2026-09-12):
-  [`semantica-atlas-sync`](../goals/semantica-atlas-sync/README.md) first
-  (the verdict lane), then
-  [`semantica-storage-inversion`](../goals/semantica-storage-inversion/README.md)
-  after the atlas-sync P1 verdict lane, with
-  [`semantica-reasoning-spike`](../goals/semantica-reasoning-spike/README.md)
-  P1 (fixture only) free to run alongside and P2+ after the storage verdict.
-  Nobody has pulled any of the three since graduation (2026-09-03). If that
-  is still true at the next re-eval, pause them with resume conditions
-  rather than carry them as active.
 
 ### Maintenance rule (always allowed, any packet, any lane state)
 
@@ -457,9 +434,7 @@ everything else remains in git history.
 through align → shape → decompose at any time (design work is cheap and
 never blocks lanes), but scaffolding a new `goals/` packet requires a free
 lane slot — NEXT/LATER entries name candidates for freed slots; they do not
-bypass the slot requirement. **Lab-canary exception (2026-08-24):** a packet whose
-code home is a lab and that ships no product scope graduates slot-free into the
-Labs list above, with its enabling driver packets riding along. **Drift note
+bypass the slot requirement. **Drift note
 (2026-08-24, reconciled 2026-09-12):** `ci-step-watchdog` (#773),
 `skill-contract-kernel` (#779), `configurable-full-document-editor` (#781)
 and `oppold-corpus-salvage-restoration` (#782) graduated without lane
@@ -470,8 +445,7 @@ packet the 2026-08-17 map did not name: `time-to-certainty`,
 `effect-vitest-canon`, `boolean-creep`, `runner-trust-boundary`,
 `schema-utils-selective-codec-statics`, `slice-topology-audit`,
 `canonical-proof-reconciliation`, `codex-security-findings-2026-09-08` and
-the Turborepo quartet in Lane 3 or its queue; the three `semantica-*`
-successors in Labs; `practice-m365-contacts`, `practice-mail-backfill` and
+the Turborepo quartet in Lane 3 or its queue; `practice-m365-contacts`, `practice-mail-backfill` and
 `lejeune-demo-corpus-and-ontology` under Lane 1 practice operations;
 `lejeune-knowledge-desk-lab` and `repo-cli-modularization` parked;
 the 2026-08-13 vintage

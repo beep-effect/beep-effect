@@ -405,8 +405,7 @@ A repo-owned, product-agnostic UI substrate whose core is pure schema plus
 geometry/state arithmetic, rendered by a separate DOM/React adapter package.
 Both the kernel and its adapter anchor in `foundation/ui-system`; the purity
 boundary is a package boundary — the kernel package carries no react
-dependency, the adapter package owns every DOM concern. Example: `@beep/dock`
-(kernel) with `@beep/dock-react` (its adapter, landing separately).
+dependency, the adapter package owns every DOM concern.
 
 ## Generated Default
 
@@ -497,15 +496,6 @@ A projection of claims, annotations and terms into a graph store or RDF
 dataset for query. It is generated, disposable and never a second writer; the
 files and records it indexes stay canonical. A graph name never grants access:
 [matter walls](#matter-wall) are enforced at query.
-
-## Lab App
-
-A private, law-abiding experimental application under `apps/labs/*`. A lab app
-is production-shaped and durable while useful, but path-scoped out of package
-ceremony so create and delete do not accumulate per-app shared configuration.
-Keep it separate from product feature flags and exploratory notes. Product
-slices and public package surfaces must not import a lab app. Promotion moves earned work into its
-lawful durable home. Doctrine: [15-lab-apps.md](./15-lab-apps.md).
 
 ## Layer (knowledge stack)
 
@@ -743,8 +733,7 @@ The driver owns single-writer-per-id, command dedupe, atomic persistence of
 events, state, receipt and deliveries, ordered at-least-once delivery, and
 replay. Effect Cluster on Postgres is the first host for model-first slices, with the
 library fixes carried as root patches until an Alchemy release includes them.
-`@beep/alchemy-postgres` is the legacy slices' Postgres Platform and remains
-until then; `Domain.InMemory` hosts tests and Stories.
+`Domain.InMemory` hosts tests and Stories.
 
 ## Policy Pack
 
@@ -766,7 +755,7 @@ by the foundation package `@beep/public-site`. The apex hosts ring-0
 projections of the public substrate at reserved [Site Routes](#site-route);
 services and instances that are not projections (a practice instance, the
 proxy, anything authenticated) live on subdomains. Hosted URLs come from
-`hostedUrl` and `labRoute`, never string literals. It is not the
+`hostedUrl`, never string literals. It is not the
 [Identity Authority](#identity-authority); a drift test in `@beep/public-site`
 keeps the `/ns/` route equal to the authority.
 
@@ -910,12 +899,10 @@ every read, and one view per kind of caller replaces caller filtering.
 ## Site Route
 
 A reserved first path segment of the [Public Origin](#public-origin), such as
-`ns`, `taxonomy`, `docs`, `api`, `llms.txt`, `mcp`, `labs`,
-`goals`, `explorations`, `research`, `.well-known` or `sitemap.xml`, modeled
-as the `SiteRoute` `LiteralKit` in `@beep/public-site`. A route is reserved
-before it is deployed, and each deployment is its own goal. `labs` routes take
-the lab's portless name so lab-grade surfaces never read as official. A Site
-Route is not a subdomain and not a slice or package name.
+`ns`, `taxonomy`, `docs`, `api`, `llms.txt`, `mcp`, `goals`,
+`explorations`, `research`, `.well-known` or `sitemap.xml`, modeled as the `SiteRoute` `LiteralKit` in `@beep/public-site`. A route is reserved
+before it is deployed, and each deployment is its own goal. A Site Route is not
+a subdomain and not a slice or package name.
 
 ## Slice
 
@@ -941,8 +928,7 @@ is a new saga version.
 A temporary experiment in `explorations/` or an explicitly temporary
 `packages/_internal/*` package. Product
 slices and public package exports must not import it. Promotion re-enters
-through the smallest legal slice shape. The lawful next step for an experiment
-that outgrows the lane is a [Lab App](#lab-app).
+through the smallest legal slice shape.
 
 ## Stance
 

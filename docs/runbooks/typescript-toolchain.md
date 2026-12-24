@@ -151,14 +151,14 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   declaration-only package whose check program is wider than its build program.
   Two rows today: `@beep/effect-drizzle` and `@beep/markdown` add `scripts` to
   their `tsconfig.check.json` `include`.
-- Every other package with a `check` (the bundler apps, the no-emit apps and
-  labs whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
+- Every other package with a `check` (the bundler apps, the no-emit apps
+  whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
   `^build` and not `build`, without `$TURBO_EXTENDS$`. Otherwise `check` would
   run a whole `next build` or `vite build` first. The scripts lint reports a
   missing override as a `derivation-conflict` on `check`, and
-  `bun run beep create-package` emits it for service, runtime-proof, Next.js,
-  Vite and Tauri apps. Its check leads with the declaration check below, not
+  `bun run beep create-package` emits it for service, runtime-proof, Next.js
+  and Vite apps. Its check leads with the declaration check below, not
   with the no-emit program.
 
 #### Apps check the declaration program
@@ -211,7 +211,7 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
   serves a declaration-only build's check from the build and leads every other
   check with the declaration check. An `ownSourceCheckOverrides` row suppresses
   both. `bun run beep lint package-scripts` reports the old opening as
-  `retired-impl` drift and `--write` regenerates it. The app and lab
+  `retired-impl` drift and `--write` regenerates it. The app
   `beep:check` default rows stay `tsrs -p tsconfig.check.json`, so an app with
   a declaration-only build is still served by its build.
 - Effect-diagnostics project discovery follows each check's `-p`, so for these

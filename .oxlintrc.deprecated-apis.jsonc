@@ -34,7 +34,6 @@
     "**/*.gen.*",
     "**/*.d.ts",
     "**/typetests/**/*.tst.ts",
-    "**/src-tauri/target/**",
     "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
   ],
   "overrides": [

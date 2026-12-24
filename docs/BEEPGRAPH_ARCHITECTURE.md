@@ -256,7 +256,7 @@ graph authority.
 | BeepGraph need | Status in beep-effect | Path |
 |----------------|-----------------------|------|
 | RDF value models (IRI/Quad/Dataset, OWL/PROV vocab) | **Live** | `packages/foundation/modeling/rdf/src/Rdf.ts`, `Vocab/Owl.ts` |
-| PROV-O provenance + bounded SHACL | **Live** | `packages/foundation/modeling/rdf/src/Prov.ts`, `packages/epistemic/server/src/ShaclValidation/BoundedShaclValidator.layer.ts` |
+| PROV-O provenance + SHACL validation | **Live** | `packages/foundation/modeling/rdf/src/Prov.ts`, `packages/drivers/shacl/src/Shacl.validation.ts` |
 | Epistemic authority (claims/evidence/lifecycle) | **Live (domain only)** | `packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle` |
 | Ontology authoring over Effect Schema → JSON-LD/Turtle | **Specced, blocked** | retired `ontology-modeling-foundation` packet (`@beep/ontology`, retired) |
 | EventLog → graph projection | **Specced** | retired `knowledge-workspace` packet (00-event-sourced-graph) |
@@ -321,7 +321,7 @@ multi-store projection, retrieval, and packaging that effect-ontology lacks.
 `TG-Py` = the trustgraph repo root (upstream: https://github.com/trustgraph-ai/trustgraph) · `TG-TS` = its `ts/` subtree
 
 - **Authority / criteria:** `beep standards/memory-architecture/{00-no-escape-theorem,01-memory-layer-taxonomy,04-decision-log,05-context-graph-capability-assessment}.md`; `beep goals/agentic-professional-runtime/SPEC.md`; the retired `ontology-modeling-foundation` SPEC, lines 10-11 (git history).
-- **beep live:** `beep packages/foundation/modeling/rdf/src/{Rdf.ts,Vocab/Owl.ts}`; `beep packages/foundation/modeling/rdf/src/Prov.ts`; `beep packages/epistemic/server/src/ShaclValidation/BoundedShaclValidator.layer.ts`; `beep packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle`; `beep docker-compose.yml` (`pgvector/pgvector:pg17`).
+- **beep live:** `beep packages/foundation/modeling/rdf/src/{Rdf.ts,Vocab/Owl.ts}`; `beep packages/foundation/modeling/rdf/src/Prov.ts`; `beep packages/drivers/shacl/src/Shacl.validation.ts`; `beep packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle`; `beep docker-compose.yml` (`pgvector/pgvector:pg17`).
 - **beep specced (packets since deleted; git history):** `trustgraph-port`, `knowledge-workspace`, `ip-law-knowledge-graph`, `ontology-modeling-foundation`.
 - **EO spine:** `EO Workflow/{StreamingExtraction.ts,Merge.ts:161}`; `EO Service/{Shacl,Sparql,GraphRAG,EntityResolution}.ts`; `EO Domain/Model/{Ontology,Entity,EntityResolution}.ts`; `EO Repository/Embedding.ts`.
 - **TG shell:** `TG-Py trustgraph-flow/trustgraph/storage/triples/{cassandra,neo4j,memgraph,falkordb}`, `trustgraph-base/trustgraph/schema/knowledge/knowledge.py`, `trustgraph-base/trustgraph/base/graph_rag_client.py`; `TG-TS ts/packages/flow/src/{storage/triples/falkordb.ts,retrieval/graph-rag.ts,cores/service.ts,librarian/service.ts}`.

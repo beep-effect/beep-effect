@@ -14,7 +14,6 @@
     "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
   ],
   "ignorePatterns": [
-    "apps/labs/**",
     "**/.next/**",
     ".repos/**",
     "**/coverage/**",
@@ -23,7 +22,6 @@
     "**/node_modules/**",
     "**/storybook-static/**",
     "**/.turbo/**",
-    "**/src-tauri/target/**",
     "**/*.d.ts",
     "**/*.test.ts",
     "**/*.test.tsx",

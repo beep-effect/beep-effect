@@ -61,14 +61,13 @@ Start with the smallest boundary that owns the meaning:
 | External engines, SDKs, services, frameworks, or browser platform wrappers | `drivers/*`. |
 | Domain-agnostic reusable substrate owned by this repo | `foundation/*`, after the specific-home-first routing test. |
 | Repo-authored libraries published for external consumption | `ecosystem/*`, through the promotion gate in [14-ecosystem-packages.md](architecture/14-ecosystem-packages.md). |
-| Law-abiding experimental app proving an uncertain idea | `apps/labs/*`, per [15-lab-apps.md](architecture/15-lab-apps.md). |
 | Typed application/runtime configuration contracts | The runtime that reads them: the slice `host` or the app. Legacy slices: the slice or shared `config` package. |
 | Product-agnostic UI primitives, themes, tokens, hooks, composition helpers, or repo brand identity | `foundation/ui-system`. |
 | Browser/client product state, adapters, or interaction behavior | The slice `web` package. Legacy slices: the slice `client` or `ui` package. |
 | App runtime wiring | The app entrypoint or an app-local `src/runtime/Layer.ts` helper. |
 
 Apps are executable workspaces, not reusable package surfaces by default.
-Framework apps such as Next.js and Tauri should keep their runtime modules
+Framework apps such as Next.js should keep their runtime modules
 app-local through `@/*` and should not publish a public `@beep/<app>` TypeScript
 API, root `src/index.ts`, package exports, or docgen surface. Runtime proof apps are the explicit exception: they may stay
 package-like when the app exists to prove a runtime contract from a public
@@ -79,11 +78,6 @@ The `@beep/beep` app is the one repo-operations app. It composes the
 tooling package, publishes no TypeScript API, and nothing depends on it
 (DECISIONS 2026-10-28). Until `goals/beep-cli-composition` completes,
 `@beep/repo-cli` still holds that role.
-
-Law-abiding experimental apps live under `apps/labs/*`: they are
-production-shaped, durable while useful, and mechanically deletable without
-per-app shared-registration edits. They obey
-[15-lab-apps.md](architecture/15-lab-apps.md).
 
 The core vocabulary is deliberately small at the entry point: slice (bounded
 context), contract, model, host, web, Module, integration fact, adapter,
@@ -218,7 +212,7 @@ projections of the public substrate only, at the reserved Site Routes owned by
 `@beep/public-site`; `/ns/` is reserved forever for dereferencing identity
 IRIs; services and instances that are not projections (a practice instance,
 the proxy, anything authenticated) use subdomains. Hosted URLs come from
-`@beep/public-site` (`hostedUrl`, `labRoute`) and IRIs come from
+`@beep/public-site` (`hostedUrl`) and IRIs come from
 `@beep/identity` composers under the identity authority
 `https://beep-effect.com/ns/`; product code outside those two packages never
 writes either as a string literal (tests and the law's allowlist excepted),
@@ -588,9 +582,7 @@ Effect Cluster meets them with library fixes that are not yet in an Alchemy
 release. Goal work adds those fixes as root patches in `patchedDependencies`
 (`goals/effect-cluster-host`), and they come out when a release includes them
 (D61).
-`@beep/alchemy-postgres` remains until an Alchemy release carries the fixes and
-the conformance suite passes on it unpatched (D5, D53). `Domain.InMemory` hosts
-stories and tests.
+`Domain.InMemory` hosts stories and tests.
 
 ### Between Contexts
 
@@ -1698,8 +1690,8 @@ Drivers own technical engines and dev-safe wrappers:
 
 - Drizzle, Postgres, SQLite, EventLog, message storage, workflow engines,
   sharding, queues, locks, browser APIs, retries, and low-level config
-- event-store platforms, such as the `@alchemy.run/domain` `Platform` on
-  Postgres (`@beep/alchemy-postgres`)
+- event-store platforms, such as an `@alchemy.run/domain` `Platform` on
+  Postgres
 - technical errors, boundary-local layer constructors, and test layers
 - service facades that hide unsafe third-party shape
 
@@ -2142,9 +2134,8 @@ State machine placement:
 > migration. A new slice places blocks by closure instead (see
 > [Model-First Slice Topology](#model-first-slice-topology)): declarations a
 > client needs in `contract`, decisions and reactions in `model`, adapters and
-> cluster classes in `host`. Its Platform is Effect Cluster on Postgres, and
-> `@beep/alchemy-postgres` remains for legacy slices until an Alchemy release
-> carries the host fixes. The rules below about provenance as a
+> cluster classes in `host`. Its Platform is Effect Cluster on Postgres. The
+> rules below about provenance as a
 > `RequestContext` and upcast-on-read versions are refined for model-first
 > slices by [Authority](#authority) and
 > [Stored Formats Convert On Read](#stored-formats-convert-on-read).
@@ -2169,7 +2160,6 @@ Placement follows purity. Declarative constructors describe; Layers host.
 | `Domain.ExternalSystem` contract | `domain` | `<Concept>/<Name>.external.ts` | `server` adapter named after the port |
 | `Domain.Policy`, `Domain.Saga`, `Domain.Projection` declarations | `use-cases` | `.policy.ts`, `.saga.ts`, `.projection.ts` | `server` `.policy-handlers.ts`, `.saga-handlers.ts`, `.projections.ts` (`toLayer`) |
 | `Domain.Model`, `Domain.Api` | `use-cases` | `Model.ts`, `Api.ts` composers | `server` Layer: Platform + workflow engine + handlers |
-| Platform driver | `drivers` | `@beep/alchemy-postgres` | app runtime |
 
 Rules that follow from the decision:
 

@@ -73,7 +73,6 @@ map.html
 /docs/infra/
 /docs/law-practice/
 /docs/oip-web/
-/docs/professional-desktop/
 /docs/shared/
 /docs/tooling/
 /docs/workspace/
@@ -93,10 +92,6 @@ test-results/
 
 # Storybook build output
 storybook-static/
-
-# Rust/Tauri local build output
-**/src-tauri/target/
-**/src-tauri/gen/
 
 # Lost Pixel
 .lostpixel/current/

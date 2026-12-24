@@ -202,9 +202,8 @@ offsets are Unicode code points on the wire, so that codec converts from and
 to the stored `utf16-code-unit` through this unit conversion and fails closed
 on a split surrogate and on selectors that disagree (the NIF codec does the
 same in the P3 annotation adapter); a source map from `@beep/md` nodes to verified anchors
-(`@beep/md/Md.anchors`). `@beep/pandoc-ast`, `@beep/lexical-schema` and
-`@beep/html` record no text positions today; each gains its source map over
-`@beep/text` when a phase needs one.
+(`@beep/md/Md.anchors`). `@beep/html` records no text positions today; it gains
+its source map over `@beep/text` when a phase needs one.
 
 **Laws.** `L1-1` (slicing the text at the position yields the quote), `L1-2`
 (unit conversion is a bijection on valid boundaries; a split surrogate fails
@@ -451,8 +450,8 @@ Legal edges:
 - `@beep/ontology` to `@beep/rdf` and the L0 packages.
 - The adapter subpaths of `@beep/annotation` and `@beep/epistemics` to
   `@beep/rdf`. A slice that needs no RDF never imports them.
-- `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` and `@beep/html` to
-  `@beep/text`, for source maps (`@beep/md` has the edge since P2).
+- `@beep/md` and `@beep/html` to `@beep/text`, for source maps (`@beep/md` has
+  the edge since P2).
 - A capability that takes L5 to `@beep/annotation`, `@beep/epistemics`,
   `@beep/ontology`, `@beep/text` and the L0 packages.
 

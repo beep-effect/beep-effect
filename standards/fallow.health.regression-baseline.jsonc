@@ -11,26 +11,6 @@
         "count": 1
       }
     },
-    "apps/professional-desktop/src/chat/ui/Sidebar.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "apps/professional-desktop/src/chat/ui/Thread.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "apps/professional-desktop/src/spikes/Graph3DSpike.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/agents/server/src/AssistantTurn/ScanState.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/drivers/box/src/internal/Box.runtime.ts": {
       "complexity_moderate": {
         "count": 1
@@ -77,14 +57,6 @@
         "count": 1
       }
     },
-    "packages/foundation/modeling/pandoc-ast/test/Pandoc.mapping.test.ts": {
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/foundation/modeling/schema/src/AtURI.ts": {
       "crap_moderate": {
         "count": 1
@@ -101,21 +73,6 @@
       }
     },
     "packages/foundation/modeling/utils/src/Struct.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/dock-react/src/internal/DropCompiler.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/dock-react/src/internal/PanelHost.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/foundation/ui-system/editor/src/chat/atoms.ts": {
       "complexity_moderate": {
         "count": 1
       }
@@ -481,7 +438,6 @@
     "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts:complexity",
     "packages/drivers/git/test/GitTestDouble.test.ts:hidden coupling",
     "packages/drivers/postgres/src/Postgres.errors.ts:hidden coupling",
-    "apps/professional-desktop/server/OntologyMcpTransport.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Research/Library/Library.inventory.ts:high impact",
     "packages/foundation/capability/cli-kit/src/internal/renderMarkdown.ts:high impact",
     "packages/tooling/library/ai-metrics/src/privacy.ts:hidden coupling",
@@ -493,7 +449,6 @@
     "packages/tooling/tool/cli/src/commands/Goals/Goals.command.ts:hidden coupling",
     "packages/drivers/git/test/Git.coverage.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts:hidden coupling",
-    "packages/foundation/modeling/xlsx/src/internal/numberFormat.ts:high impact",
     "packages/tooling/tool/cli/src/commands/CreatePackage/CreatePackage.command.ts:complexity",
     "packages/shared/domain/test/EntityKernel.test.ts:hidden coupling",
     "packages/shared/domain/src/entity/EntityId.ts:hidden coupling",
@@ -524,13 +479,10 @@
     "packages/tooling/tool/cli/test/yeet-settle.test.ts:hidden coupling",
     "packages/tooling/library/ai-metrics/src/source-discovery.ts:hidden coupling",
     "packages/tooling/tool/cli/test/laws-turbo-inputs.test.ts:hidden coupling",
-    "apps/professional-desktop/test/integration/ontology-mcp-http.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/internal/TurboConfigProof.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Refs/Refs.service.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-artifact-writers.test.ts:hidden coupling",
     "packages/foundation/modeling/utils/src/Random.ts:hidden coupling",
-    "packages/drivers/acp/src/internal/jsonrpc.ts:hidden coupling",
-    "packages/drivers/acp/test/protocol.test.ts:hidden coupling",
     "packages/drivers/occt/src/internal/shading.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-watch-mode.test.ts:hidden coupling",
     "packages/drivers/occt/test/Shading.test.ts:hidden coupling",
@@ -549,11 +501,9 @@
     "packages/tooling/tool/cli/test/yeet-economics.test.ts:hidden coupling",
     "packages/drivers/box/scripts/generate.ts:hidden coupling",
     "packages/drivers/occt/test/Occt.service.test.ts:hidden coupling",
-    "packages/drivers/runpod/src/Runpod.service.ts:hidden coupling",
     "packages/tooling/tool/cli/test/ai-metrics-command.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/goals-completion.test.ts:hidden coupling",
     "packages/foundation/ui-system/ui/src/components/live-waveform.tsx:complexity",
-    "packages/drivers/runpod/scripts/generate.ts:hidden coupling",
     "packages/tooling/library/ai-metrics/test/ingest.test.ts:hidden coupling",
     "packages/foundation/modeling/utils/src/FileSystem.ts:hidden coupling",
     "packages/tooling/tool/cli/test/refs-timer.test.ts:hidden coupling",

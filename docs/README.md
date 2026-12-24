@@ -11,7 +11,7 @@ Tracked, authored documentation for the beep-effect monorepo.
 | `docs/product/` | yes | Per-product specs and PRDs (one named file per product — no generic `PRD.md`). |
 | `docs/security/` | yes | Reviewed shared threat models and security context. |
 | `docs/history/` | yes | Commit-history overlay data: the reviewed commit-message map that `beep history notes` projects into `refs/notes/history` (no SHA is ever rewritten). |
-| `docs/runbooks/` | yes | Operational runbooks: step-by-step command sequences with gates (first: `lab-promotion.md`). |
+| `docs/runbooks/` | yes | Operational runbooks: step-by-step command sequences with gates. |
 | `docs/generated/` | **no** (gitignored) | Docgen aggregate output. Produced by `bun run docgen` / `bun run docs:aggregate`; safe to delete, regenerable. |
 | `docs/_internal/` | **no** (gitignored) | Private working notes. This repository is public — never commit anything under `_internal/`. |
 
@@ -27,8 +27,7 @@ Bootstrapping the repo inside Claude cloud sessions, Codex cloud, and Cursor Clo
 per-account paste text and allowlists: [cloud environments](runbooks/cloud-environments.md).
 The strict `@shadcn/lint` policy for Tailwind classes and style props, its fix recipes, and how a
 new UI workspace joins it: [design-system lint](runbooks/design-system-lint.md). Where Fallow's
-reusable audit base snapshots live, who reclaims them, and how to inspect or purge them: [Fallow audit cache](runbooks/fallow-audit-cache.md). Statecharts with
-XState v6 and `@xstate/effect`, their tests, inspector, CLI, and MCP: [statecharts](runbooks/xstate-effect-statecharts.md). The operator-attended Entra
+reusable audit base snapshots live, who reclaims them, and how to inspect or purge them: [Fallow audit cache](runbooks/fallow-audit-cache.md). The operator-attended Entra
 registration for the docket intake service, scoped to one mailbox: [docket intake registration](runbooks/docket-intake-entra-registration.md). The
 operator-attended first live run of the docket intake service, with its undo: [docket intake first run](runbooks/docket-intake-first-run.md). The operator-attended Entra
 registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). First run, counts, undo, and failure modes of the

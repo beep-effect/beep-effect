@@ -1213,8 +1213,6 @@
     },
     {
       "includes": [
-        "packages/epistemic/server/test/fixtures/retention-calibration/protocol-v1.json",
-        "packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1.json",
         // Sealed knowledge-doctor mint: `verify-mint` compares the exact
         // JSON.stringify(..., 2) bytes, which Biome collapses.
         "goals/knowledge-doctor.baseline.jsonc"
@@ -1223,12 +1221,6 @@
     },
     {
       "includes": ["standards/coverage.regression-baseline.jsonc"],
-      "files": { "maxSize": 2097152 }
-    },
-    {
-      "includes": [
-        "packages/foundation/ui-system/editor/test/fixtures/capability-atlas.json"
-      ],
       "files": { "maxSize": 2097152 }
     },
     {

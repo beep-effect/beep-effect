@@ -42,21 +42,14 @@ const currentRootTypeOnlyNamedImports = [
 ] as const satisfies ReadonlyArray<keyof ShapeStableTypeOnlyImportSentinel>;
 
 const currentRootRuntimeNamedImports = [
-  "$AcpId",
   "$AgentsDomainId",
-  "$AgentsServerId",
   "$AgentsUseCasesId",
-  "$AiProviderCliId",
   "$AnthropicId",
   "$ApiTransportId",
   "$BoxId",
   "$ColorsId",
-  "$DiscordId",
-  "$EcfrId",
-  "$EditorId",
   "$EpistemicDomainId",
   "$FileProcessingId",
-  "$GovinfoId",
   "$HtmlId",
   "$HubspotId",
   "$LawPracticeDomainId",
@@ -67,17 +60,13 @@ const currentRootRuntimeNamedImports = [
   "$OipWebId",
   "$OnepasswordCliId",
   "$OntologyId",
-  "$OpenaiCompatId",
-  "$PandocAstId",
   "$PgliteId",
   "$PhoenixId",
   "$PostgresId",
-  "$ProfessionalDesktopId",
   "$RepoCliId",
   "$RepoConfigsId",
   "$RepoDocgenId",
   "$RepoUtilsId",
-  "$RunpodId",
   "$SanityId",
   "$SchemaId",
   "$SemanticWebId",
@@ -86,7 +75,6 @@ const currentRootRuntimeNamedImports = [
   "$UiId",
   "$UsptoId",
   "$WorkspaceDomainId",
-  "$WorkspaceServerId",
   "make",
 ] as const;
 
@@ -103,18 +91,15 @@ const currentPackagesRuntimeNamedImports = [
   "$ArchitectureLabUseCasesId",
   "$ChalkId",
   "$EpistemicDomainId",
-  "$EpistemicUseCasesId",
   "$FfmpegId",
   "$I",
   "$LawPracticeDomainId",
   "$LawPracticeUseCasesId",
-  "$LexicalSchemaId",
   "$M365McpId",
   "$McpKitId",
   "$ObservabilityId",
   "$OipWebId",
   "$OntologyId",
-  "$ProfessionalDesktopId",
   "$RdfId",
   "$RepoAiMetricsId",
   "$RepoCliId",
@@ -125,7 +110,6 @@ const currentPackagesRuntimeNamedImports = [
   "$SharedDomainId",
   "$TestUtilsId",
   "$TextId",
-  "$UsptoMcpId",
   "$UtilsId",
   "$WorkspaceDomainId",
   "$WorkspaceUseCasesId",
@@ -156,25 +140,19 @@ const expectedPackageComposerIdentities = {
   $RepoDocgenId: "@beep/repo-docgen",
   $WorkspaceDomainId: "@beep/workspace-domain",
   $EpistemicDomainId: "@beep/epistemic-domain",
-  $EpistemicUseCasesId: "@beep/epistemic-use-cases",
   $AgentsDomainId: "@beep/agents-domain",
-  $AgentsServerId: "@beep/agents-server",
   $AgentsUseCasesId: "@beep/agents-use-cases",
   $LawPracticeDomainId: "@beep/law-practice-domain",
   $LawPracticeUseCasesId: "@beep/law-practice-use-cases",
   $LawPracticeServerId: "@beep/law-practice-server",
-  $ProfessionalDesktopId: "@beep/professional-desktop",
   $MdId: "@beep/md",
   $OipWebId: "@beep/oip-web",
   $DuckdbId: "@beep/duckdb",
   $FfmpegId: "@beep/ffmpeg",
   $PostgresId: "@beep/postgres",
   $AnthropicId: "@beep/anthropic",
-  $AcpId: "@beep/acp",
-  $OpenaiCompatId: "@beep/openai-compat",
   $WorkspaceTablesId: "@beep/workspace-tables",
   $WorkspaceUseCasesId: "@beep/workspace-use-cases",
-  $WorkspaceServerId: "@beep/workspace-server",
   $ArchitectureLabDomainId: "@beep/architecture-lab-domain",
   $ArchitectureLabUseCasesId: "@beep/architecture-lab-use-cases",
   $ArchitectureLabConfigId: "@beep/architecture-lab-config",
@@ -183,10 +161,7 @@ const expectedPackageComposerIdentities = {
   $ArchitectureLabClientId: "@beep/architecture-lab-client",
   $ArchitectureLabUiId: "@beep/architecture-lab-ui",
   $ArchitectureLabProofId: "@beep/architecture-lab-proof",
-  $RunpodId: "@beep/runpod",
   $OnepasswordCliId: "@beep/onepassword-cli",
-  $DiscordId: "@beep/discord",
-  $AiProviderCliId: "@beep/ai-provider-cli",
   $SanityId: "@beep/sanity",
   $HubspotId: "@beep/hubspot",
   $PhoenixId: "@beep/phoenix",
@@ -197,18 +172,12 @@ const expectedPackageComposerIdentities = {
   $TikaId: "@beep/tika",
   $LibpffId: "@beep/libpff",
   $UsptoId: "@beep/uspto",
-  $LexicalSchemaId: "@beep/lexical-schema",
-  $EditorId: "@beep/editor",
   $HtmlId: "@beep/html",
-  $PandocAstId: "@beep/pandoc-ast",
   $PgliteId: "@beep/pglite",
   $M365Id: "@beep/m365",
   $M365McpId: "@beep/m365-mcp",
-  $GovinfoId: "@beep/govinfo",
-  $EcfrId: "@beep/ecfr",
   $ApiTransportId: "@beep/api-transport",
   $McpKitId: "@beep/mcp-kit",
-  $UsptoMcpId: "@beep/uspto-mcp",
 } as const;
 
 const composerFunctionProperties = [
@@ -398,7 +367,7 @@ describe("@beep/identity shape-stable harness", () => {
       IdentityPackages.$I,
       IdentityPackages.$SchemaId,
       IdentityPackages.$OntologyId.create("Classification.models").create("ClassificationPin"),
-      IdentityPackages.$UsptoMcpId.create("Server"),
+      IdentityPackages.$M365McpId.create("Server"),
     ];
 
     for (const composer of representatives) {
@@ -459,7 +428,7 @@ describe("@beep/identity shape-stable harness", () => {
   });
 
   it("keeps generated create-package accessor exports available", () => {
-    for (const accessorName of ["$OntologyId", "$RepoCliId", "$UsptoMcpId"]) {
+    for (const accessorName of ["$OntologyId", "$RepoCliId", "$M365McpId"]) {
       expect(getProperty(Identity, accessorName), `generated import { ${accessorName} }`).not.toBeUndefined();
       expect(getProperty(IdentityPackages, accessorName), `generated composers.${accessorName}`).not.toBeUndefined();
     }

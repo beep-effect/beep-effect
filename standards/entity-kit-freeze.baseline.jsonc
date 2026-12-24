@@ -11,7 +11,6 @@
     "packages/agents/domain/src/entities/Agent/Agent.model.ts",
     "packages/agents/domain/src/entities/ProviderInstance/ProviderInstance.model.ts",
     "packages/agents/domain/src/entities/Skill/Skill.model.ts",
-    "packages/agents/server/src/ProviderInstance/ProviderInstance.repo.ts",
     "packages/agents/use-cases/src/entities/ProviderInstance/ProviderInstance.errors.ts",
     "packages/architecture-lab/domain/src/entities/Worker/Worker.model.ts",
     "packages/documents/domain/src/entities/SyncConflict/SyncConflict.model.ts",
@@ -50,8 +49,6 @@
     "packages/workspace/domain/src/entities/Message/Message.model.ts",
     "packages/workspace/domain/src/entities/Thread/Thread.model.ts",
     "packages/workspace/domain/src/entities/Turn/Turn.model.ts",
-    "packages/workspace/domain/src/entities/Workspace/Workspace.model.ts",
-    "packages/workspace/server/src/aggregates/Thread/ThreadStore.repo.ts",
-    "packages/workspace/server/test/ThreadStore.test.ts"
+    "packages/workspace/domain/src/entities/Workspace/Workspace.model.ts"
   ]
 }
