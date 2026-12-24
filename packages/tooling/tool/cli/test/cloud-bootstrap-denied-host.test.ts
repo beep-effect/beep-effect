@@ -121,13 +121,35 @@ printf '200 200 %s' "$url"
   bun: `#!/bin/sh
 case "$1" in
   --version) if [ "$FIXTURE_BUN" = pinned ]; then cat .bun-version; else printf '0.0.0\\n'; fi ;;
-  install) printf 'bun-install\\n' >> "$FIXTURE/events"; mkdir -p node_modules ;;
-  add) printf 'bun-add\\n' >> "$FIXTURE/events"; exit 1 ;;
-  run) printf 'bun-run-%s\\n' "$2" >> "$FIXTURE/events" ;;
+  install) printf 'bun-install\\n' >> "$FIXTURE/events"; mkdir -p node_modules; [ "$FIXTURE_BUN_FAIL" != install ] || exit 1 ;;
+  add)
+    printf 'bun-add\\n' >> "$FIXTURE/events"
+    case "$FIXTURE_HANG_OPTIONAL" in
+      1) exec sleep 20 ;;
+      term)
+        exec 9> "$FIXTURE/optional.lock"
+        flock 9
+        sleep 60 &
+        printf '%s %s' "$$" "$!" > "$FIXTURE/optional.pids"
+        kill -TERM "$FIXTURE_BOOTSTRAP_PID"
+        wait
+        ;;
+    esac
+    exit 1
+    ;;
+  run)
+    printf 'bun-run-%s\\n' "$2" >> "$FIXTURE/events"
+    [ "$FIXTURE_BUN_FAIL" != "$2" ] || exit 1
+    case "$FIXTURE_HANG_OPTIONAL:$*" in 1:*"history notes sync") exec sleep 20 ;; esac
+    ;;
 esac
 `,
   node: `#!/bin/sh
 if [ "$FIXTURE_NODE" = pinned ]; then printf 'v%s\\n' "$(cat .nvmrc)"; else printf 'v0.0.0\\n'; fi
+`,
+  sleep: `#!/bin/sh
+case "$1" in 15|30) exit 0 ;; esac
+exec /usr/bin/sleep "$@"
 `,
   ln: `#!/bin/sh
 printf 'ln %s\\n' "$*" >> "$FIXTURE/events"
@@ -205,6 +227,12 @@ printf '%s\\n' "$v"
 if [ -n "$FIXTURE_TIMEOUT_KIND" ]; then
   case " $* " in *"--fetch-worker $FIXTURE_TIMEOUT_KIND "*) exit 124 ;; esac
 fi
+if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
+  case "$*" in
+    "--kill-after=5s 60s bun add -g portless"|"--kill-after=5s 60s bun run beep history notes sync")
+      shift 2; exec /usr/bin/timeout --kill-after=1s 0.3s "$@" ;;
+  esac
+fi
 exec /usr/bin/timeout "$@"
 `,
   uname: '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n',
@@ -230,6 +258,8 @@ type Scenario = {
   readonly gitleaks?: "pinned" | "stale" | "failing";
   readonly tool404?: string;
   readonly timeoutKind?: string;
+  readonly hangOptional?: "1" | "term";
+  readonly bunFail?: "install" | "prepare";
   readonly installFail?: "dir" | "copy";
   readonly mvFail?: "typos" | "term";
   readonly mktempFail?: "term";
@@ -259,6 +289,8 @@ const scenarioEnvKeys: { readonly [K in keyof Scenario]-?: string } = {
   gitleaks: "FIXTURE_GITLEAKS",
   tool404: "FIXTURE_TOOL_404",
   timeoutKind: "FIXTURE_TIMEOUT_KIND",
+  hangOptional: "FIXTURE_HANG_OPTIONAL",
+  bunFail: "FIXTURE_BUN_FAIL",
   installFail: "FIXTURE_INSTALL_FAIL",
   mvFail: "FIXTURE_MV_FAIL",
   mktempFail: "FIXTURE_MKTEMP_FAIL",
@@ -464,7 +496,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
 
   for (const [name, scenario, cause] of [
     ["proxy denial", { deny: "nodejs.org" }, "download host denied: nodejs.org"],
-    ["download failure", { missing: "nodejs.org" }, "download or checksum failed (exit 1)"],
+    [
+      "download failure",
+      { missing: "nodejs.org" },
+      "could not download https://nodejs.org/dist/index.tab (curl exit 22)",
+    ],
   ] as const) {
     it.effect(`finishes core bootstrap after a coverage Node ${name}`, () =>
       Effect.gen(function* () {
@@ -573,6 +609,121 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
       yield* expectUntouched(fixture, result.stderr);
     })
   );
+
+  for (const [name, scenario, cause] of [
+    [
+      "a failed download",
+      { missing: "nodejs.org" },
+      "could not download https://nodejs.org/dist/index.tab (curl exit 22)",
+    ],
+    ["a checksum mismatch", { badSum: "1" }, "checksum verification failed for node-v"],
+    ["a worker deadline expiry", { timeoutKind: "node" }, "download timed out (exit 124)"],
+  ] as const) {
+    it.effect(`names ${name} as the cause in the fatal Node error`, () =>
+      Effect.gen(function* () {
+        const fixture = yield* prepareFixture();
+        const result = yield* runBootstrap(fixture, { bun: "pinned", node: "stale", ...scenario });
+        expect(result.exitCode, result.stderr).toBe(1);
+        const fatal = A.filter(Str.split("\n")(result.stderr), Str.includes("ERROR: Node"));
+        expect(fatal.length, result.stderr).toBe(1);
+        expect(fatal[0]).toContain(`Cause: ${cause}`);
+        yield* expectUntouched(fixture, result.stderr);
+      })
+    );
+  }
+
+  it.effect("ends hung optional steps at their deadline and still finishes after the required work", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* prepareFixture();
+      const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", hangOptional: "1" });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.stderr).toContain("portless install timed out (exit 124)");
+      expect(result.stderr).toContain("history notes sync timed out (exit 124)");
+      expect(result.stdout).toContain("ready: bun");
+      const events = yield* fs.readFileString(path.join(fixture.root, "events"));
+      expect(A.filter(Str.split("\n")(events), Str.startsWith("bun-"))).toEqual([
+        "bun-install",
+        "bun-run-prepare",
+        "bun-add",
+        "bun-run-beep",
+      ]);
+    })
+  );
+
+  const optionalStepShell = Effect.fn("CloudBootstrapDeniedHostTest.optionalStepShell")(function* (
+    root: string,
+    script: string
+  ) {
+    const handle = yield* ChildProcess.make("bash", ["-c", script], {
+      cwd: root,
+      env: { PATH: "/usr/bin:/bin" },
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "inherit",
+    });
+    return yield* handle.exitCode;
+  }, Effect.scoped);
+  const killLockHolders = `[ -f optional.pids ] || exit 0
+for pid in $(cat optional.pids); do
+  if [ "/proc/$pid/fd/9" -ef optional.lock ]; then kill -KILL "$pid"; fi
+done`;
+
+  it.effect("stops an optional command and its child when TERM cancels the bootstrap", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* prepareFixture();
+      yield* Effect.addFinalizer(() => Effect.ignore(optionalStepShell(fixture.root, killLockHolders)));
+      const result = yield* runBootstrap(
+        fixture,
+        { bun: "pinned", node: "pinned", hangOptional: "term" },
+        { reportStatus: true }
+      );
+      expect(result.stderr).toContain("bootstrap-status=143");
+      const pids = yield* fs.readFileString(path.join(fixture.root, "optional.pids"));
+      expect(pids).toMatch(/^\d+ \d+$/);
+      const lockReleased = yield* optionalStepShell(fixture.root, "flock --timeout 5 optional.lock true");
+      expect(lockReleased, "the command and its child each hold the lock until they exit").toBe(0);
+      const events = yield* fs.readFileString(path.join(fixture.root, "events"));
+      expect(events).not.toContain("bun-run-beep");
+      const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"));
+      expect(runDirectories).toEqual([]);
+    })
+  );
+
+  for (const [step, input, redone] of [
+    ["install", "bun.lock", ["bun-install", "bun-run-prepare"]],
+    ["prepare", "package.json", ["bun-run-prepare"]],
+  ] as const) {
+    it.effect(`repeats ${step} on commit A after it failed on commit B`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const fixture = yield* prepareFixture();
+        const inputPath = path.join(fixture.root, input);
+        const commitA = yield* fs.readFileString(inputPath);
+        const first = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned" });
+        expect(first.exitCode, first.stderr).toBe(0);
+
+        yield* fs.writeFileString(inputPath, `${commitA}\n`);
+        const failed = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", bunFail: step });
+        expect(failed.exitCode, failed.stderr).toBe(1);
+
+        yield* fs.writeFileString(inputPath, commitA);
+        yield* fs.writeFileString(path.join(fixture.root, "events"), "");
+        const rolledBack = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned" });
+        expect(rolledBack.exitCode, rolledBack.stderr).toBe(0);
+        const events = yield* fs.readFileString(path.join(fixture.root, "events"));
+        const required = A.filter(
+          Str.split("\n")(events),
+          (event) => event === "bun-install" || event === "bun-run-prepare"
+        );
+        expect(required).toEqual(redone);
+      })
+    );
+  }
 
   it.effect("names the denied redirect hop, not the caller's already allowed host", () =>
     Effect.gen(function* () {

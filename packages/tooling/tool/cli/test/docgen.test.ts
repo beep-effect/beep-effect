@@ -2590,6 +2590,31 @@ const defineRule = <A>(value: A): A => value;
 export default defineRule({ name: "undocumented" });
 `
       );
+      yield* Effect.forEach(
+        [
+          ["Parenthesized.ts", `({ name: "parenthesized" })`],
+          ["Arrow.ts", `(): string => "arrow"`],
+        ] as const,
+        ([fileName, expression]) =>
+          fs.writeFileString(
+            path.join(packageDir, "src", fileName),
+            `/**
+ * Default export whose expression ts-morph calls JSDoc-able.
+ *
+ * @since 0.0.0
+ */
+
+/**
+ * Documents the default export.
+ *
+ * @category tools
+ * @since 0.0.0
+ */
+export default ${expression};
+`
+          ),
+        { concurrency: 1 }
+      );
 
       const packages = yield* discoverDocgenWorkspacePackages(tmpDir);
       const target = O.getOrUndefined(A.findFirst(packages, (pkg) => pkg.name === "@beep/schema"));
@@ -2606,6 +2631,8 @@ export default defineRule({ name: "undocumented" });
         );
 
       expect(missingTagsFor("src/Documented.ts")).toEqual([[]]);
+      expect(missingTagsFor("src/Parenthesized.ts")).toEqual([[]]);
+      expect(missingTagsFor("src/Arrow.ts")).toEqual([[]]);
       expect(missingTagsFor("src/Undocumented.ts")).toEqual([["@category", "@since"]]);
       expect(analysis.summary.missingDocumentation).toBe(1);
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
