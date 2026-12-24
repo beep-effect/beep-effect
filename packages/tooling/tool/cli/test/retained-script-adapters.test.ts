@@ -84,6 +84,19 @@ const cloudDownloadScenarios = [
   { signal: "INT", phase: "cleanup", worker: "node", exitCode: 130, name: "repeated INT at cleanup entry" },
 ];
 
+const timeoutStub = `#!/bin/sh
+real=/usr/bin/gnutimeout
+[ -x "$real" ] || real=/usr/bin/timeout
+if [ "$1" = --kill-after=5s ]; then
+  [ "$2" = 240s ] || exit 86
+  if [ "$BEEP_BOOTSTRAP_PHASE" = deadline ]; then
+    shift 2
+    exec "$real" --kill-after=0.1s 240s "$@"
+  fi
+fi
+exec "$real" "$@"
+`;
+
 const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepareCloudDownloadFixture")(function* (
   scenario: (typeof cloudDownloadScenarios)[number]
 ) {
@@ -181,19 +194,8 @@ cat >/dev/null
 exit 0
 `,
     ],
-    [
-      "timeout",
-      `#!/bin/sh
-if [ "$1" = --kill-after=5s ]; then
-  [ "$2" = 240s ] || exit 86
-  if [ "$BEEP_BOOTSTRAP_PHASE" = deadline ]; then
-    shift 2
-    exec /usr/bin/timeout --kill-after=0.1s 240s "$@"
-  fi
-fi
-exec /usr/bin/timeout "$@"
-`,
-    ],
+    ["timeout", timeoutStub],
+    ["gnutimeout", timeoutStub],
     [
       "unzip",
       `#!/bin/sh
