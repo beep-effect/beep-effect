@@ -1,7 +1,7 @@
 # Prose-to-Proof — Draft PRD
 
 > **Status:** Draft · **Codename:** Prose-to-Proof · **Architecture:** BeepGraph
-> **Product target:** `apps/professional-desktop` · **Owner:** @beep-team
+> **Product target:** apps/professional-desktop · **Owner:** @beep-team
 > **Scope of this PRD:** the **next buildable increment** — turning today's chat app into
 > the document portal — framed by the full [Vision](../PROSE_TO_PROOF_VISION.md).
 >
@@ -9,9 +9,9 @@
 > [User Story](../PROSE_TO_PROOF_USER_STORY.md) → [Architecture Map](../PROSE_TO_PROOF_ARCHITECTURE_MAP.md) → **this**.
 > Sibling substrate: [Workspace Substrate](./workspace-substrate.md) — how the workbench is *inhabited* (docks + blocks + agent-operated panels).
 > See also the [Visualization](../PROSE_TO_PROOF_VISUALIZATION.html).
-> Governing specs: `goals/agentic-professional-runtime/SPEC.md`,
-> `goals/agentic-professional-runtime/docs/runtime-data-loop.md` and
-> `goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md`, and
+> Governing specs: goals/agentic-professional-runtime/SPEC.md,
+> goals/agentic-professional-runtime/docs/runtime-data-loop.md and
+> goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md, and
 > `docs/BEEPGRAPH_ARCHITECTURE.md`.
 
 ---
@@ -23,7 +23,7 @@ practice**. A document comes in; the system reads it, proposes structured claims
 to the exact source text, surfaces them in a document-portal editor, and admits nothing to
 the practice's memory until the attorney approves. This PRD specs the **MVP**: extend the
 existing runtime data loop from email to documents, so a real matter's documents become
-evidence-backed, approval-gated practice memory inside `apps/professional-desktop`.
+evidence-backed, approval-gated practice memory inside apps/professional-desktop.
 
 The product's first user is the builder's father, a solo IP attorney; the team **dogfoods**
 the product on his real practice. That loop — his 25-year corpus as seed, his daily use as
@@ -67,15 +67,15 @@ essentially unoccupied. That intersection is the product wedge.
 
 **Tom — solo IP attorney, 25 years in.** Existing email/calendar/document/billing tools; a
 mixed archive of prior work product; a preference to slow down without losing leverage;
-limited appetite for IT. (Per `goals/agentic-professional-runtime/docs/product-vision-law-practice.md`.)
+limited appetite for IT. (Per goals/agentic-professional-runtime/docs/product-vision-law-practice.md.)
 He is the first user *and* the corpus source *and* the standard of quality.
 
 ## 5. The MVP slice — chat app → document portal
 
-Today `apps/professional-desktop` (v0.0.3) is a local chat app (Tauri + React + Bun sidecar,
+Today apps/professional-desktop (v0.0.3) is a local chat app (Tauri + React + Bun sidecar,
 PGlite persistence, `ChatRpcs`, `AnthropicTurnKernel`/`FixtureTurnKernel`). The MVP turns it
 into the document portal by walking the **same runtime data loop** already locked as the
-first proof (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`) — only the input changes from a normalized email
+first proof (goals/agentic-professional-runtime/docs/runtime-data-loop.md) — only the input changes from a normalized email
 to a matter document:
 
 ```
@@ -99,7 +99,7 @@ propositions' truth), **graph/search as projections**, and **SDK-first**.
 **US-1 — Ingest & ground.** *As Tom, I drop a document in and the system extracts claims tied
 to the exact text.*
 - AC-1.1 A supported document (`.md`/`.docx`/`.pdf` via `@beep/md` + `@beep/pandoc-ast`) ingests without leaving the device.
-- AC-1.2 At least one **candidate claim** is produced with a valid `Evidence` span that resolves to real characters in the source (`@beep/langextract` `GroundedExtraction.span`).
+- AC-1.2 At least one **candidate claim** is produced with a valid `Evidence` span that resolves to real characters in the source (`@beep/text` `VerifiedTextAnchor`).
 - AC-1.3 Clicking a claim highlights its source span in the document.
 
 **US-2 — Portal.** *As Tom, I read a document and see what each part links to.*
@@ -118,7 +118,7 @@ to the exact text.*
 
 ## 7. Functional requirements
 
-- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → NLP offsets (`@beep/nlp-mcp`) → span-grounded extraction (`@beep/langextract`).
+- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → span-grounded extraction (`@beep/annotation` extraction kinds).
 - FR-2 Candidate production: `CandidateClaim` + `Evidence` (span IDs) + `Activity` provenance.
 - FR-3 Portal editor: Lexical state with `ArtifactRefNode` hover cards over the matter subgraph.
 - FR-4 Review & approval surface: list candidates, show evidence, approve/reject, record lifecycle.
@@ -139,7 +139,7 @@ to the exact text.*
 
 Raw `.eml` parsing; real email/calendar connectors; external sending; multi-machine sync; full
 package scaffolding for every slice; autonomous legal/financial advice; production compliance
-certification. (Mirrors `SPEC.md` and `runtime-data-loop.md` non-goals.)
+certification.
 
 ## 10. Phased roadmap
 
@@ -148,7 +148,7 @@ certification. (Mirrors `SPEC.md` and `runtime-data-loop.md` non-goals.)
 | **P0 — loop (done/spec)** | Runtime data loop on email fixtures | Candidate claims/tasks/draft + approval + SDK packet, deterministic |
 | **P1 — document portal (this PRD)** | Extend loop to documents; editor portal | Real matter docs → grounded candidates → approve → local proven store |
 | **P2 — librarian** | Ingest the corpus | AI librarian organizes `oppold-corpus` output into candidate claims at scale |
-| **P3 — graph & ask** | Projection + retrieval | Graph-&-ask over the Postgres/PGlite projection (per `legal-document-intake` D6; dedicated graph DB deferred behind the port), GraphRAG ask-and-check, cross-matter conflict checks |
+| **P3 — graph & ask** | Projection + retrieval | Graph-&-ask over the Postgres/PGlite projection (dedicated graph DB deferred behind the port), GraphRAG ask-and-check, cross-matter conflict checks |
 | **P4 — reason & wall** | Logic family | OWL 2 EL/RL reasoner over the TBox; enforced matter walls; bitemporal store |
 | **P5 — sync & scale** | DMS completeness | Sync engine (FS ↔ Box/S3/local), Box Events → ingest |
 
@@ -177,7 +177,7 @@ Gemini's grounding model and Perplexity's inline citations are the consumer refe
 
 ## 13. Risks & open questions
 
-- **Real-model grounding fidelity.** Span alignment must stay deterministic and verifiable; risk of model-invented offsets is mitigated by `@beep/langextract`'s alignment (exact → fuzzy) rejecting unaligned text.
+- **Real-model grounding fidelity.** Span alignment must stay deterministic and verifiable; risk of model-invented offsets is mitigated by `@beep/text`'s quote resolution, which refuses an absent or ambiguous quote.
 - **Ontology depth for IP.** FOLIO is shallow on patent/trademark specifics; the IP layer needs the `ip-law-knowledge-graph` 7-source set. FOLIO governance (SALI/SOLI fork) is unsettled — cite carefully. [13]
 - **Which first workflow.** Office-action review vs. intake vs. drafting vs. contract review — highest trust/value ratio is an open product question (`product-vision-law-practice.md`).
 - **Corpus export constraints.** What of Tom's prior-firm history can be exported, under what confidentiality terms (the corpus stays outside the repo regardless).
@@ -185,8 +185,8 @@ Gemini's grounding model and Perplexity's inline citations are the consumer refe
 
 ## 14. References
 
-Internal: `goals/agentic-professional-runtime/{SPEC.md, docs/product-vision-law-practice.md,
-docs/runtime-data-loop.md, docs/approval-and-autonomy-policy.md}` · the deleted
+Internal: goals/agentic-professional-runtime/{SPEC.md, docs/product-vision-law-practice.md,
+docs/runtime-data-loop.md, docs/approval-and-autonomy-policy.md} · the deleted
 `ip-law-knowledge-graph` packet SPEC (git history) · [goals/oppold-corpus-pipeline/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/oppold-corpus-pipeline/SPEC.md) · `docs/BEEPGRAPH_ARCHITECTURE.md` · the
 [Architecture Map](../PROSE_TO_PROOF_ARCHITECTURE_MAP.md).
 

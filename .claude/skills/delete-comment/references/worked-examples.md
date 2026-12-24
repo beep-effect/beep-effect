@@ -4,7 +4,7 @@ Taken from the tree at a1b08269809. Line numbers are historical.
 
 ## T, delete
 
-`packages/drivers/freshbooks/test/Freshbooks.token.test.ts:214`
+In a driver test:
 
 ```ts skip-type-checking
 // Every fiber observed the same rotated access token.
@@ -61,21 +61,9 @@ four more clones in exiftool (`Exiftool.errors.ts:17` and `:81`,
 `Exiftool.models.ts:13`, `Exiftool.service.ts:83`). Each clone's fix is a move to
 a shared home; group by the thing to export, not by the sentence.
 
-## X against a law
-
-`packages/law-practice/domain/src/values/ClaimElement/Antecedent.policy.ts:1136`
-
-```ts skip-type-checking
-// Internal scan outcomes: -1 exhausts work, 0 has no candidate, 1 finds a possible basis. No result escapes policy.
-```
-
-It explains sentinel numbers that a `LiteralKit` would name. X, family
-`numeric-sentinel-outcomes`; the same file's siblings and
-`ClaimClauseRole` disposition codes join it.
-
 ## D, decision file first
 
-`packages/drivers/freshbooks/src/Freshbooks.token.ts:356`
+In an OAuth token service:
 
 ```ts skip-type-checking
 // Once the single-use credential is sent, caller cancellation must wait for
@@ -112,9 +100,8 @@ home `type`. One absorption PR, not 14.
 
 ## N, retained
 
-`packages/drivers/freshbooks/test/Freshbooks.token.test.ts:239`: "TestClock
-starts at zero; expires_in is 43200 seconds." above `expiresAt: 43_200_000`. The
-arithmetic is not visible. N, home `name`.
+In a token test: "TestClock starts at zero; expires_in is 43200 seconds." above
+`expiresAt: 43_200_000`. The arithmetic is not visible. N, home `name`.
 
 ## Empty block
 
@@ -127,8 +114,5 @@ zones. This one is an ignored setter: H. A `catch` that drops an error is X.
 - `packages/drivers/cosmos/src/Cosmos.renderer.ts:7`: `/// <reference ...>`.
   Deleting it leaves the AST equal and can break the type check. Twelve exist.
 - `.semgrep/first-party.ts:20`: `// ruleid: ...`. The semgrep test reads it.
-- `packages/foundation/modeling/identity/src/packages.ts:289`:
-  `// GENERATED LAB COMPOSERS END`. `create-package` edits between the markers.
+- The start and end markers of a generated segment. A tool edits between them.
 - Line two of a two-line `// biome-ignore` reason.
-- JSDoc on `const meta` in a `*.stories.tsx` file tagged `autodocs`: Storybook
-  renders it.

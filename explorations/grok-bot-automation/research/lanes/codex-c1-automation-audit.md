@@ -337,7 +337,7 @@ The table intentionally includes low-ranked/drop candidates. A candidate can be 
 
 ### Planned in the goal packet
 
-`goals/nightly-research-routine/{SPEC,PLAN}.md` describes a local orchestrated pipeline:
+The nightly-research-routine SPEC and PLAN describe a local orchestrated pipeline:
 
 1. deterministic prelude;
 2. blind `claudeg` search using Grok;
@@ -398,10 +398,10 @@ This fixes the recurring failure classes at the repo boundary:
 
 - Laws/patterns: `AGENTS.md`, `.patterns/*.md`, `standards/effect-laws-v1.md`, `standards/generated-artifacts.policy.md`.
 - Baselines: `standards/*.jsonc`, `standards/jsdoc-documentation.inventory.md`.
-- Knowledge design: `goals/knowledge-surface-automation/` and its `research/` decisions.
+- Knowledge design: `knowledge-surface-automation` and its research decisions.
 - Quality goals: `effect-jsdoc-quality`, `jsdoc-carrier-migration`, `quality-gate-ratchets`, `agentic-governance-laws`, `speed-loop`, `ci-step-watchdog`, `ci-lane-economics`, `agent-reflection-loop`, `agent-effectiveness-loop`, `skill-contract-kernel`.
-- Research design/reality: `goals/nightly-research-routine/`, `research/README.md`, five `research/*/RUN.json` packets, `research/ledger/WATCHLIST.md`.
-- QA: `goals/professional-desktop-adversarial-qa/`, `goals/recorded-qa-acceptance/`.
+- Research design/reality: `nightly-research-routine`, `research/README.md`, five `research/*/RUN.json` packets, `research/ledger/WATCHLIST.md`.
+- QA: `professional-desktop-adversarial-qa`, `recorded-qa-acceptance`.
 - Agent-mode prior art: `explorations/beep-mode/`, its pstack distillation, and `~/YeeBois/dev/cursor-plugins/pstack` README/playbooks/`automations/benny`.
 - Portfolios: `explorations/{INBOX,ATLAS}.md`, `goals/INDEX.md`, `docs/ROADMAP.md`.
 - Agent capability inventory: 34 `.claude/skills/*/SKILL.md` frontmatter records and 7 `.claude/agents/*.md` definitions.

@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "desktop_ipc", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -93,7 +93,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
   S.Struct({
     codegen: relevancePattern("codegen"),
     ecosystem: relevancePattern("ecosystem"),
-    desktop_ipc: relevancePattern("desktop_ipc"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
   }).pipe(
@@ -112,7 +111,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
  * import { CiOperationalPatterns } from "@beep/repo-cli/commands/Ci"
  * const patterns = CiOperationalPatterns.make({
  *   goals: "^goals/",
- *   desktop: "^apps/",
  *   docs: "^docs/",
  *   codeRoots: "^(packages|apps)/"
  * })
@@ -125,7 +123,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
 export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { readonly brand: unique symbol }>()(
   S.Struct({
     goals: S.NonEmptyString.annotateKey({ description: "Convention-owned goal prose pattern." }),
-    desktop: S.NonEmptyString.annotateKey({ description: "Desktop Cargo and gate-owner pattern." }),
     docs: S.NonEmptyString.annotateKey({ description: "Additional Heavy docs-only paths." }),
     codeRoots: S.NonEmptyString.annotateKey({ description: "Roots whose paths are never docs-only." }),
     lanes: S.optionalKey(
@@ -144,136 +141,6 @@ export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { rea
     })
   )
 ) {}
-
-/**
- * How a test reaches a goal-packet path it consumes.
- *
- * **Example** (Check a consumption mode)
- *
- * ```ts
- * import { CiGoalDataConsumerMode } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(CiGoalDataConsumerMode)("spawn")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CiGoalDataConsumerMode = LiteralKit(["read", "spawn", "import", "turbo-input"]).pipe(
-  $I.annoteSchema("CiGoalDataConsumerMode", {
-    description: "How a test reads, spawns or imports a goal path, or a turbo.json declares it.",
-  })
-);
-
-/**
- * The decoded type of {@link CiGoalDataConsumerMode}.
- *
- * @category models
- * @since 0.0.0
- */
-export type CiGoalDataConsumerMode = typeof CiGoalDataConsumerMode.Type;
-
-/**
- * One goal or exploration packet path family that a test consumes, kept off the docs-only route.
- *
- * **Details**
- *
- * `pattern` is an anchored, `grep -E` compatible expression over repo-relative paths; it is
- * joined into {@link ciOperationalPatterns}' `codeRoots`, so a matching path is never docs-only.
- * Every `evidence` file must contain `reference`, the text it uses to reach the paths, so a
- * consumer that stops reading them leaves a stale row the goal-data census test rejects.
- *
- * **Example** (Describe one consumed probe)
- *
- * ```ts
- * import { CiGoalDataConsumer } from "@beep/repo-cli/commands/Ci"
- *
- * const consumer = CiGoalDataConsumer.make({
- *   pattern: "^goals/demo/ops/probe\\.py$",
- *   reference: "goals/demo/ops/probe.py",
- *   consumers: ["@beep/demo"],
- *   modes: ["spawn"],
- *   evidence: ["packages/demo/test/Probe.test.ts"],
- * })
- * console.log(consumer.modes) // ["spawn"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CiGoalDataConsumer extends S.Opaque<CiGoalDataConsumer, { readonly brand: unique symbol }>()(
-  S.Struct({
-    pattern: S.NonEmptyString.annotateKey({ description: "Anchored expression over the consumed goal paths." }),
-    reference: S.NonEmptyString.annotateKey({ description: "Text each evidence file uses to reach the paths." }),
-    consumers: S.NonEmptyArray(S.NonEmptyString).annotateKey({
-      description: "Workspace packages whose tests consume the paths.",
-    }),
-    modes: S.NonEmptyArray(CiGoalDataConsumerMode).annotateKey({ description: "How the consumers reach the paths." }),
-    evidence: S.NonEmptyArray(S.NonEmptyString).annotateKey({ description: "Repo-relative consumer files." }),
-  }).pipe(
-    $I.annoteSchema("CiGoalDataConsumer", {
-      description: "A goal-packet path family a test reads, spawns or imports, kept on the code route.",
-    })
-  )
-) {}
-
-/**
- * Goal and exploration packet paths that tests read, spawn or import, or that a package `turbo.json` declares.
- *
- * **Details**
- *
- * The rows close the #2999 widening for consumed paths (ROUT-03): each `pattern` joins
- * `codeRoots`, so a change to one of these files is never classified docs-only and the heavy
- * matrix and Test Unit still run. `packages/tooling/tool/cli/test/goal-data-consumer-census.test.ts`
- * regenerates the consumer list from test sources and per-package `turbo.json` inputs and fails
- * when a consumed path is missing here or a row goes stale.
- *
- * **Example** (List the consumer packages)
- *
- * ```ts
- * import { ciGoalDataConsumers } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(ciGoalDataConsumers.flatMap((row) => row.consumers).includes("@beep/repo-cli")) // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const ciGoalDataConsumers: A.NonEmptyReadonlyArray<CiGoalDataConsumer> = [
-  CiGoalDataConsumer.make({
-    pattern: "^goals/citation-extraction-engine/ops/",
-    reference: "goals/citation-extraction-engine/ops/",
-    consumers: ["@beep/law-practice-server"],
-    modes: ["spawn", "import"],
-    evidence: [
-      "packages/law-practice/server/test/CitationHtmlBytes.test.ts",
-      "packages/law-practice/server/test/CitationRegexCharacters.test.ts",
-      "packages/law-practice/server/test/CitationRegexTranslator.fixtures.ts",
-      "packages/law-practice/server/test/CitationTokenEquality.fixtures.ts",
-    ],
-  }),
-  CiGoalDataConsumer.make({
-    pattern:
-      "^goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile\\.frozen\\.json\\.txt$",
-    reference:
-      "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
-    consumers: ["@beep/eyecite", "@beep/law-practice-server"],
-    modes: ["read"],
-    evidence: [
-      "packages/drivers/eyecite/test/index.test.ts",
-      "packages/law-practice/server/test/CitationRecognizerWorker.test.ts",
-      "packages/law-practice/server/test/CitationSixFormProjection.test.ts",
-    ],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^goals/[^/]+/ops/.+\\.ts$",
-    reference: "goals/*/ops/**/*.ts",
-    consumers: ["@beep/repo-cli"],
-    modes: ["import"],
-    evidence: ["packages/tooling/tool/cli/test/goals-ops-typecheck.test.ts"],
-  }),
-];
 
 // JavaScript and TypeScript sources and their module variants.
 const JS_TS_SOURCES = "^.*\\.[cm]?[jt]sx?$";
@@ -420,8 +287,8 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  *
  * **Details**
  *
- * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift, Ecosystem Contracts,
- * and Professional Desktop IPC Stdio are the path gates those jobs applied after
+ * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift and Ecosystem Contracts
+ * are the path gates those jobs applied after
  * checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
  * `@beep/repo-cli` workspace closure that dispatches it. Security reads every dependency-graph
  * manifest, the OSV configuration, the workflows and the same closure, which implements its GitHub
@@ -448,21 +315,9 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
 export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
-  desktop:
-    "^(apps/professional-desktop/src-tauri/|\\.github/workflows/check\\.yml$|packages/tooling/tool/cli/src/commands/Ci/(CiBootstrap\\.command\\.ts$|CiOperational|RoutePlanRegistry\\.(schemas|service)\\.ts$))",
   // Goal packets include temporary helpers; root governance inventories retain verification.
-  // Product roots, code-shaped files and the goal-data consumer rows remain excluded by
-  // codeRoots even inside a docs root.
   docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
-  codeRoots: A.join(
-    [
-      "^(packages|apps|infra)/",
-      ...ciCodeShapedPathPatterns,
-      ...ciTestedDocumentPatterns,
-      ...A.map(ciGoalDataConsumers, (row) => row.pattern),
-    ],
-    "|"
-  ),
+  codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns, ...ciTestedDocumentPatterns], "|"),
   skills: relevance(
     "^\\.claude/skills/",
     // `.agents/skills` is a tracked symlink, so a diff names the bare path and never a file under it.
@@ -477,26 +332,10 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // Root dependency resolution changes the resolved generator or formatter, so the root
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
-    codegen: relevance(
-      // Each driver's manifest defines its `generate:check` script.
-      "^packages/drivers/(acp|ecfr|govinfo|runpod)/(package\\.json$|openapi[^/]*\\.json|spec/|scripts/|src/_generated/)",
-      "^packages/_internal/db-admin/drizzle/",
-      "^apps/professional-desktop/(package\\.json|scripts/sync-migration-bundle\\.ts|src/runtime/Migrations\\.gen\\.ts)$",
-      "^\\.gitattributes$",
-      // The generators import codegen-kit, identity, schema and utils, and the job's merge-driver
-      // bootstrap runs `beep worktree prepare`; both workspace closures sit inside the CLI closure,
-      // which ci-docs-policy.test.ts checks.
-      REPO_CLI_RUNTIME_CLOSURE
-    ),
+    codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
-    desktop_ipc: relevance(
-      "^apps/professional-desktop/",
-      "^packages/(foundation/|(agents|workspace|shared|epistemic)(/|-)|drivers/(pglite|postgres)/)",
-      "^\\.github/actions/setup-monorepo-ci/",
-      "^(bun\\.lock|package\\.json|turbo\\.json)$"
-    ),
     // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
     // dispatches it are inputs too.
     sast: relevance(
@@ -525,7 +364,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  *
  * `docs/**`, `goals/<packet>/**`, `explorations/**` and `research/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
- * Root goal governance inventories, the goal paths tests consume ({@link ciGoalDataConsumers})
+ * Root goal governance inventories, code-shaped files ({@link ciCodeShapedPathPatterns})
  * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown
  * outside product roots also qualify. Paths under `packages/` and `apps/`
  * retain verification, including their Markdown files. The tier-1
@@ -601,39 +440,6 @@ export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationa
 export type CiGoalDocument = typeof CiGoalDocument.Type;
 
 /**
- * Desktop Cargo inputs and their hosted gate owners.
- *
- * **Example** (Classify Cargo input)
- *
- * ```ts
- * import { CiDesktopInput } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- * console.log(S.is(CiDesktopInput)("apps/professional-desktop/src-tauri/Cargo.toml")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CiDesktopInput = S.String.check(S.isPattern(new RegExp(ciOperationalPatterns.desktop, "u"))).pipe(
-  $I.annoteSchema("CiDesktopInput", { description: "Paths affecting the desktop Rust gate." })
-);
-/**
- * Desktop Cargo inputs and their hosted gate owners.
- *
- * **Example** (Classify Cargo input)
- *
- * ```ts
- * import { CiDesktopInput } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- * console.log(S.is(CiDesktopInput)("apps/professional-desktop/src-tauri/Cargo.toml")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type CiDesktopInput = typeof CiDesktopInput.Type;
-
-/**
  * Safe resource lane names used as metric basenames.
  *
  * **Example** (Guard a lane name)
@@ -674,9 +480,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * ```ts
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const all = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
- * })
+ * const all = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
  * console.log(all.sast) // true
  * ```
  *
@@ -687,7 +491,6 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
   S.Struct({
     codegen: S.Boolean,
     ecosystem: S.Boolean,
-    desktop_ipc: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
   }).pipe($I.annoteSchema("CiLaneRelevance", { description: "Job-level relevance of each check.yml relevance lane." }))
@@ -701,19 +504,17 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * ```ts
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
- * })
- * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, desktopRustRelevant: true, lanes }).goalsOnly)
+ * const lanes = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
+ * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, lanes }).goalsOnly)
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 export class CiChangeProfile extends S.Opaque<CiChangeProfile, { readonly brand: unique symbol }>()(
-  S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, desktopRustRelevant: S.Boolean, lanes: CiLaneRelevance }).pipe(
+  S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, lanes: CiLaneRelevance }).pipe(
     $I.annoteSchema("CiChangeProfile", {
-      description: "Hosted goals, docs-only, Rust and per-lane execution profile.",
+      description: "Hosted goals, docs-only and per-lane execution profile.",
     })
   )
 ) {}

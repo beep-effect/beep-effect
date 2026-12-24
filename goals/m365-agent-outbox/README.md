@@ -41,7 +41,7 @@ update), #3855 (the two outbox tools built on them) and #3859 (outbox coverage).
 The live smoke passed on the firm tenant.
 
 The read-only `beep-m365` server in the same package is not this goal's to
-remove. The great deletion removes it together with `apps/practice-gateway`,
+remove. The great deletion removes it together with the practice gateway app,
 its last importer; D-30
 ([`decisions/2026-12-24-d-30-the-read-only-server-leaves-with-the-practice-gateway-so-its-tool-list-criterion-is-retired.md`](./decisions/2026-12-24-d-30-the-read-only-server-leaves-with-the-practice-gateway-so-its-tool-list-criterion-is-retired.md))
 lists exactly what goes and what stays.
@@ -75,5 +75,5 @@ attorney sends prepared drafts in Outlook.
   write scopes; do not plan around it for attachments.
 
 Research intake: [unknown send-outcome correction](research/RESEARCH-CORPUS-2026-10.md)
-from [research-corpus-synthesis](../../explorations/research-corpus-synthesis/README.md),
+from the research-corpus-synthesis exploration,
 with SPEC D-28 and a fixture-phase checkpoint. D-29 retired both on 2026-12-24.

@@ -216,9 +216,9 @@ const defaultRequestMetadata = Effect.orDie(requestMetadata(McpClientOptions.mak
  *
  * **Details**
  * The layer keeps whatever protocol list it was built with, so a host's own
- * production layer (`makeServerLayer(...)`) can be driven here to prove the
- * versions it really answers. {@link withStdioHost} wraps a host's
- * registrations in the runner's stateless transport instead.
+ * production layer can be driven here to prove the versions it really answers.
+ * {@link withStdioHost} wraps a host's registrations in the runner's stateless
+ * transport instead.
  *
  * `use` runs only once the whole server layer is built. The transport answers
  * as soon as it is up, but registrations may open databases or read bundles

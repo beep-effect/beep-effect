@@ -4,8 +4,9 @@
  *
  * **Details**
  *
- * {@link resolveRunMode} takes the first enabled flag, so a command states its
- * precedence by the order of its candidates.
+ * {@link RunMode} is the shared literal set for commands that check, write or
+ * preview their output. {@link resolveRunMode} turns ordered flags into one
+ * mode: the first flag that is set wins.
  *
  * @packageDocumentation
  * @since 0.0.0

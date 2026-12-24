@@ -165,10 +165,6 @@ layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "5 second
       const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-git-archive-" });
 
       const body = Effect.gen(function* () {
-        // The checkout deliberately sits under a deep, spaced, non-ASCII path so the differential
-        // exercises location-depth behavior in the live spawn path (the retired ASLR control's real
-        // half — research/p3-hermetic-lane-decisions.md H2/H3), and archives land in a spaced
-        // output directory so `--output` quoting is exercised live rather than only as argv.
         const repoDir = path.join(tmpDir, "nested depth", "ünïcode", "level-3", "repo");
         const outDir = path.join(tmpDir, "out put ü");
         const hostileXdg = path.join(tmpDir, "xdg-hostile");
@@ -371,10 +367,6 @@ layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "5 second
   }
 );
 
-// The clone-local info/attributes file is the one attribute layer no git invocation can disable
-// (research/p3-hermetic-lane-decisions.md "Measured residual"): the guard must pass while the file
-// is absent or empty, fail closed with the resolved path once it is non-empty, and resolve through
-// `Git.gitDir` so a worktree reaches the shared common-dir file.
 layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "5 seconds" })(
   "GitExec clone-local attributes guard",
   (it) => {

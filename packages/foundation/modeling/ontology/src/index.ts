@@ -5,27 +5,6 @@
  */
 
 /**
- * Edition-pinned classification identifiers and immutable SKOS snapshots.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Classification.models.ts";
-/**
- * Fail-closed classification loading and hierarchy lookup.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./ClassificationRegistry.ts";
-/**
- * Generic SKOS concept schemes, edition pins and the broader profile.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./ConceptScheme.ts";
-/**
  * Assembly walk and fold entrypoint for the identity-backed ontology fold.
  *
  * @category constructors
@@ -74,10 +53,3 @@ export * from "./Mapping.annotation.ts";
  * @since 0.0.0
  */
 export * from "./Mapping.ts";
-/**
- * Fail-closed taxonomy manifest loader.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./TaxonomyLoader.ts";

@@ -8,7 +8,7 @@ governs:
 enforcedBy: []
 ---
 
-The twelve elements after the `occurrence/v1` domain tag follow the order goal decision `p0-rq4-occurrence-id-confirmed-mention-id-derives-from-it` fixes.
-The unit element is the literal `utf16-code-unit`: one range spelled in two units must not mint two ids (goal decision `p2-occurrence-id-minting-and-proof-gate`).
+The twelve elements after the `occurrence/v1` domain tag are, in order: scope ref, source ref, locator, source digest, text digest, extractor name, extractor version, normalization version, unit, start, end and quote. The tuple identifies a text occurrence once; a citation mention id is derived from it together with the engine artifact and the semantic kind, so two engines at one occurrence stay two mentions.
+The unit element is the literal `utf16-code-unit`: one range spelled in two units must not mint two ids.
 Decoding builds the `Anchored` row through its own schema, so a golden vector whose width disagrees with its quote fails as a schema issue; encoding reads the row's fields.
 Rejected: an `OffsetUnit` element, which lets equal ranges hash apart by spelling.

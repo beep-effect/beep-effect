@@ -17,8 +17,8 @@
  * own name (`SHARD_OVERFLOW_RUNNER_GROUP`), so the check finds the group by
  * the group name, never by the label. The group is
  * configured by hand, as the heavy pool's is, because the infrastructure stack
- * holds no GitHub credential (the decision record in `goals/ci-lane-economics`
- * says why), so this check reads it back instead of trusting a checklist.
+ * holds no GitHub credential, so this check reads it back instead of trusting
+ * a checklist.
  *
  * It needs a token that can read organization runner groups and repository
  * webhooks (`admin:org` and repository admin): the operator's `gh` login,
@@ -254,8 +254,7 @@ export const shardOverflowAllowedWorkflow = (repository: string): string =>
  *
  * Each entry names an Inventory Import workflow pinned to `refs/heads/main`.
  * The shared pool counts this private repository's demand before Beep
- * routes its own shards. The admission decision is
- * `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`.
+ * routes its own shards.
  *
  * **Example** (The partner's admitted workflows)
  *

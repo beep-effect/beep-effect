@@ -888,11 +888,7 @@ const runWorktreeNew = Effect.fn("Worktree.runWorktreeNew")(function* (options: 
 }): Effect.fn.Return<
   void,
   WorktreeCommandError | WorktreeExistsError,
-  | FileSystem.FileSystem
-  | Path.Path
-  | SecureRandom.SecureRandom
-  | ChildProcessSpawner.ChildProcessSpawner
-  | Git
+  FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
   const context = yield* resolveWorktreeContext();
   const branch = O.getOrElse(options.branch, () => defaultWorktreeBranch(options.name));

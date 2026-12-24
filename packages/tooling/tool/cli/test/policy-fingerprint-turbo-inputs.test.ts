@@ -490,7 +490,6 @@ describe("Documentation task inputs", { concurrent: false }, () => {
           "packages/unrelated/src/index.ts",
           "scripts/check.ts",
           "tools/check.ts",
-          "apps/labs/probe/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.ts",
           "packages/tooling/policy-pack/repo-configs/src/laws/rule.ts",
@@ -528,13 +527,7 @@ describe("Documentation task inputs", { concurrent: false }, () => {
         });
         yield* assertMutation("packages/consumer/src/index.ts", [true, true, true]);
         yield* Effect.forEach(
-          [
-            "scripts/check.ts",
-            "tools/check.ts",
-            "apps/labs/probe/check.ts",
-            "packages/probe/.context/check.ts",
-            "infra/standalone/check.ts",
-          ],
+          ["scripts/check.ts", "tools/check.ts", "packages/probe/.context/check.ts", "infra/standalone/check.ts"],
           (file) => assertMutation(file, [false, false, false]),
           { concurrency: 1 }
         );

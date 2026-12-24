@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 # yeet-pr-wave-notifier: fail-open escalation worker for one pull request wave
-# whose owner session is not live (goals/yeet-pr-events W9; pr-event-awareness
-# D11, D18, D19, D36). The `--until-ready` monitor spawns it detached, once per
-# wave, with the path of a descriptor it wrote under
+# whose owner session is not live. The `--until-ready` monitor spawns it
+# detached, once per wave, with the path of a descriptor it wrote under
 # `<checkout>/.beep/yeet/pr-wave-notifier/waves/<waveKey>.json`.
 #
-# Content rule (D18): only the local desktop notification may carry the
+# Content rule: only the local desktop notification may carry the
 # descriptor's one-line summary and its `yeet resume <pr>` command. The ntfy
 # post and the evidence ledger stay generic: no pull request number, head,
 # row id, summary, or session content ever reaches them. The ledger keys rows
 # by the opaque wave key (a digest) and records only transport outcomes.
 #
-# Liveness (D19): the monitor's live-owner probe (`isClaudeSessionLive`) reads
+# Liveness: the monitor's live-owner probe (`isClaudeSessionLive`) reads
 # Claude sessions only, so every Codex-attributed owner escalates here with
 # ownerReason `non-claude-harness` until the resume-footer Codex live guard
 # ships. That is intended and recorded in every ledger row, not suppressed.
 #
-# Transports (D36): notify-send and ntfy. OSC 777 needs a terminal and a unit
+# Transports: notify-send and ntfy. OSC 777 needs a terminal and a unit
 # has none, so it is not on this path. The transport ladder is copied from
 # sequence-break-notifier.sh (same-UID bus reconstruction, ntfy through the
 # shared circuit breaker, bearer token through an inherited descriptor); that

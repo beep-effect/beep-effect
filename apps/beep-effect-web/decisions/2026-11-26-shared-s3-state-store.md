@@ -7,6 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-Recorded in goals/infra-alchemy-rebuild/decisions/2026-11-09-shared-s3-state-store-bootstrap.md (D6, D17), which holds the bucket, bootstrap and credential details; CI never creates the bucket.
+The store is the account's one regional default bucket. Its objects are encrypted under the AWS-managed S3 key, which needs no key-policy grant for the CI state role. Credentials come from the environment. CI never creates the bucket. Runbook: `docs/runbooks/alchemy-infra.md`.
 
 Rejected: a customer-managed KMS key, which needs a key-policy grant for the CI state role and a key to bootstrap before the store.

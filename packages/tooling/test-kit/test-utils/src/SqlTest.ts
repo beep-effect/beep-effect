@@ -1500,9 +1500,8 @@ const buildPgliteInProcessLayer = Effect.fn("SqlTest.PgliteInProcessTestDriver.b
  *
  * Runs PGlite (embedded PostgreSQL) in-process against a scoped temporary data
  * directory via `@effect/sql-pglite` and aliases it under the `@effect/sql-pg`
- * PgClient tag, so Drizzle-backed repositories run against it exactly as the
- * desktop sidecar does — with no docker daemon or external server. This is the
- * default driver the gate selects.
+ * PgClient tag, so Drizzle-backed repositories run against it with no docker
+ * daemon or external server. This is the default driver the gate selects.
  *
  * **Example** (Read in-process driver name)
  *

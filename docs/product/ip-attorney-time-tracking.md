@@ -5,8 +5,8 @@
 > them; FreshBooks remains the authoritative billing and accounting record.
 
 - **Status:** Ratified product doctrine (2026-07-14)
-- **First implementation packet:** [manual time-capture spine](../../goals/law-time-capture-spine/README.md)
-- **Source exploration:** [IP Attorney Time Tracking](../../explorations/ip-attorney-time-tracking/README.md)
+- **First implementation packet:** manual time-capture spine
+- **Source exploration:** IP Attorney Time Tracking
 - **Shared doctrine:** [Solo-Firm Docketing](./solo-firm-docketing.md) applies the same candidate/approval firewall to deadlines.
 
 ---
@@ -96,6 +96,6 @@ ownership; LEDES/UTBMS needs a client mandate and a concrete billing guideline.
 None is authorized merely because the manual spine graduates.
 
 The full rationale, rejected options, source ledger, and queued gates remain in
-the [exploration packet](../../explorations/ip-attorney-time-tracking/README.md);
+the exploration packet;
 the implementation contract lives in the
-[goal packet](../../goals/law-time-capture-spine/README.md).
+goal packet.

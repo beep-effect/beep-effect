@@ -86,22 +86,22 @@ describe("Effect diagnostics affected selection", () => {
       workspaceDependencies: ["core"],
     }),
     CoverageScopeOwner.make({
-      packageName: "lab",
-      packagePath: "apps/labs/demo",
+      packageName: "leaf",
+      packagePath: "apps/demo",
       hasCoverage: false,
       workspaceDependencies: ["mid"],
     }),
     CoverageScopeOwner.make({ packageName: "other", packagePath: "packages/other", hasCoverage: true }),
   ];
   it("includes transitive dependents without requiring coverage scripts", () => {
-    expect(effectDiagnosticsAffectedPackages(owners, ["packages/core/src/index.ts"])).toEqual(["core", "lab", "mid"]);
+    expect(effectDiagnosticsAffectedPackages(owners, ["packages/core/src/index.ts"])).toEqual(["core", "leaf", "mid"]);
   });
   it("supports data-last selection and transitive graph traversal", () => {
-    expect(effectDiagnosticsAffectedPackages(["packages/core/src/index.ts"])(owners)).toEqual(["core", "lab", "mid"]);
-    expect(workspaceDependentOwners(["core"])(owners)).toEqual(["lab", "mid"]);
+    expect(effectDiagnosticsAffectedPackages(["packages/core/src/index.ts"])(owners)).toEqual(["core", "leaf", "mid"]);
+    expect(workspaceDependentOwners(["core"])(owners)).toEqual(["leaf", "mid"]);
   });
   it("selects an edited leaf without unrelated workspaces", () => {
-    expect(effectDiagnosticsAffectedPackages(owners, ["apps/labs/demo/test/a.ts"])).toEqual(["lab"]);
+    expect(effectDiagnosticsAffectedPackages(owners, ["apps/demo/test/a.ts"])).toEqual(["leaf"]);
   });
   it("treats compiler policy and lockfile changes as global", () => {
     for (const file of [
@@ -110,7 +110,7 @@ describe("Effect diagnostics affected selection", () => {
       "package.json",
       "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts",
     ])
-      expect(effectDiagnosticsAffectedPackages(owners, [file])).toEqual(["core", "lab", "mid", "other"]);
+      expect(effectDiagnosticsAffectedPackages(owners, [file])).toEqual(["core", "leaf", "mid", "other"]);
   });
   it("does not match sibling prefixes or repository documentation", () => {
     expect(effectDiagnosticsAffectedPackages(owners, ["packages/core-extra/src/a.ts", "docs/a.md"])).toEqual([]);
@@ -118,6 +118,6 @@ describe("Effect diagnostics affected selection", () => {
   it("handles deleted workspace source and duplicate changed paths", () => {
     expect(
       effectDiagnosticsAffectedPackages(owners, ["packages/core/src/deleted.ts", "packages/core/src/deleted.ts"])
-    ).toEqual(["core", "lab", "mid"]);
+    ).toEqual(["core", "leaf", "mid"]);
   });
 });

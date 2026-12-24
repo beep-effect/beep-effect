@@ -8,7 +8,6 @@ import {
   redactString,
   sanitizeSensitiveText,
   summarizeCause,
-  tapRedactedCause,
 } from "@beep/observability";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -150,25 +149,6 @@ describe("CauseRedaction", () => {
           expect(annotations).toHaveLength(1);
           expect(annotations[0]?.cause_message).not.toContain("sk-EXAMPLEKEY00");
           expect(annotations[0]?.cause_classification).toBe("failure");
-        })
-      )
-  );
-
-  it.layer(Logger.layer([]), { timeout: "10 seconds" })(
-    "observes a boundary failure without changing its Cause",
-    (it) =>
-      it.effect(
-        "preserves the original cause",
-        Effect.fnUntraced(function* () {
-          const original = Cause.fail(new Error("boom"));
-          const exit = yield* original.pipe(
-            Effect.failCause,
-            tapRedactedCause(LogRedactedCauseOptions.make({ message: "boundary failed" })),
-            Effect.exit
-          );
-
-          expect(exit._tag).toBe("Failure");
-          assertTrue(exit._tag === "Failure" ? Equal.equals(exit.cause, original) : false);
         })
       )
   );

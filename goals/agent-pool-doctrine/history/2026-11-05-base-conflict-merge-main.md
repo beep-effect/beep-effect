@@ -90,7 +90,7 @@ generated conflict; and a shared GitHub identity needs REST-first polling budget
 
 ## Amendment 2026-11-09: B3 no longer offers stacking
 
-Operator ruling of 2026-11-09, taken in the `explorations/stacked-pr-adoption` reground
+Operator ruling of 2026-11-09, taken in the stacked-pr-adoption exploration's reground
 (decision `fan-out-stacking-doctrine` in that packet's `DECISIONS.md`). B3's alternative
 "or stacked on it and retargeted when the parent merges" is withdrawn. A fourth change to a
 packet is sequenced behind one of the three in the same lane. The Yeet skill's step 2c already

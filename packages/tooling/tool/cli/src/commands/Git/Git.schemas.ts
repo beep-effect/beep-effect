@@ -27,7 +27,6 @@ export const MergeDriverProjectionFile = LiteralKit([
   "standards/fallow.boundaries.generated.jsonc",
   "tsconfig.json",
   "tsconfig.packages.json",
-  "apps/professional-desktop/src/runtime/Migrations.gen.ts",
 ]).pipe(
   $I.annoteSchema("MergeDriverProjectionFile", {
     description: "Fixed repository path the regenerate merge driver accepts as a generator projection.",

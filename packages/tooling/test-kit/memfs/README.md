@@ -370,7 +370,7 @@ This package is not deprecated. When upstream ships its own `MemoryFileSystem` m
 
 ## Provenance
 
-Ported from upstream `@effected/memfs` (MIT, C. Spencer Beggs) through the effected port, then promoted out of the scratchpad into this workspace package by `goals/effected-promotion`. Schema identities moved from `@beep/scratchpad/effected/memfs/*` to `@beep/memfs/*` in the promotion; behaviour is unchanged.
+Ported from upstream `@effected/memfs` (MIT, C. Spencer Beggs) through the effected port, then promoted out of the scratchpad into this workspace package. Schema identities moved from `@beep/scratchpad/effected/memfs/*` to `@beep/memfs/*` in the promotion; behaviour is unchanged.
 
 
 ## Port notes

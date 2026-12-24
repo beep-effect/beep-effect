@@ -34,7 +34,7 @@
     "goals/great-deletion/GOAL.md",
     "goals/great-deletion/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -45,11 +45,11 @@
     }
   ],
   "phases": [
-    { "id": "P1", "name": "Prepare", "status": "in-progress" },
-    { "id": "P2", "name": "Bulk files", "status": "pending" },
-    { "id": "P3", "name": "Easy code", "status": "pending" },
+    { "id": "P1", "name": "Prepare", "status": "complete" },
+    { "id": "P2", "name": "Bulk files", "status": "complete" },
+    { "id": "P3", "name": "Easy code", "status": "in-progress" },
     { "id": "P4", "name": "Database packages", "status": "pending" },
-    { "id": "P5", "name": "Legal engines", "status": "pending" },
+    { "id": "P5", "name": "Legal engines", "status": "in-progress" },
     { "id": "P6", "name": "CLI first cut", "status": "pending" },
     { "id": "P7", "name": "CLI core", "status": "pending" },
     { "id": "P8", "name": "Parsers", "status": "pending" },

@@ -55,8 +55,8 @@ variable is present, stop the owned job and fix its launch environment before
 continuing. Do not remove these inheritance controls to make a tool pass.
 They prevent ambient credential variables and forwarded administrative sockets;
 they do not block a job running as the worker from reading its credential store
-or resolving any shared-vault item through `op`. The full-vault scope in D40
-applies to these jobs. Per-task use restrictions are instructions, not enforced
+or resolving any shared-vault item through `op`: these jobs have the full-vault
+scope. Per-task use restrictions are instructions, not enforced
 secret isolation. A narrower technical grant requires a different vault scope
 or execution identity; do not claim that the example unit supplies one.
 

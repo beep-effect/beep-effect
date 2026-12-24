@@ -128,7 +128,7 @@ export type PointerTable = typeof PointerTable.Type;
  *
  * **Details**
  *
- * The model renders the slot; the history goal fills it. `scopeDiffers` is
+ * The model renders the slot; the history service fills it. `scopeDiffers` is
  * set when the two runs did not check the same units, so items in units only
  * one of them checked were not counted; it defaults to `false`.
  *

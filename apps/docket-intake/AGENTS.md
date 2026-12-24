@@ -1,8 +1,7 @@
 # @beep/docket-intake
 
-Runnable home of the docket intake service (goal packet
-`practice-docket-intake`). The app owns no docketing logic: it reads the
-environment, composes layers and runs `poll`, `run` and `smoke`.
+Runnable home of the docket intake service. The app owns no docketing logic: it
+reads the environment, composes layers and runs `poll`, `run` and `smoke`.
 
 ## Surface
 

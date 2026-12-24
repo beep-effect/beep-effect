@@ -6,7 +6,7 @@
  *
  * Split from `Cache.runtime.ts` so the quality task runner and CI lanes route
  * their steps without importing the cache runtime's census, fingerprint and
- * signing engines (beep-cli-composition W1b).
+ * signing engines.
  *
  * @packageDocumentation
  * @since 0.0.0

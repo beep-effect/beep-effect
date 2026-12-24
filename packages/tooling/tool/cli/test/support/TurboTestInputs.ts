@@ -10,7 +10,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-export const TEST_TASKS: ReadonlyArray<string> = ["test", "test:integration", "test:integration:parallel"];
+const TEST_TASKS: ReadonlyArray<string> = ["test", "test:integration", "test:integration:parallel"];
 
 const TURBO_ROOT_INPUT = /^(!?)\$TURBO_ROOT\$\//u;
 
@@ -26,7 +26,7 @@ const decodePackageScripts = S.decodeUnknownEffect(
   S.fromJsonString(S.Struct({ scripts: S.Record(S.String, S.String).pipe(S.optionalKey) }))
 );
 
-export const testTasksOf = Effect.fnUntraced(function* (root: string, directory: string) {
+const testTasksOf = Effect.fnUntraced(function* (root: string, directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* fs.readFileString(path.join(root, directory, "package.json"));
@@ -46,7 +46,7 @@ const declaredTaskInputs = Effect.fnUntraced(function* (turboPath: string, task:
   );
 });
 
-export const testInputGlobs = Effect.fnUntraced(function* (root: string, directory: string, task: string) {
+const testInputGlobs = Effect.fnUntraced(function* (root: string, directory: string, task: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const turboPath = path.join(root, directory, "turbo.json");

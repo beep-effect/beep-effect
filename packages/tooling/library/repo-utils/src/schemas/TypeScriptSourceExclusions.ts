@@ -33,7 +33,6 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SEGMENTS = [
   "/dist/",
   "/build/",
   "/coverage/",
-  "/storybook-static/",
   "/.next/",
   "/.turbo/",
   "/docs/",

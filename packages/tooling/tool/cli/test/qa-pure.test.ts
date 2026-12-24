@@ -33,7 +33,6 @@ import {
   Viewport,
 } from "@beep/qa-capture";
 import {
-  AppHostTarget,
   artifactBudgetPath,
   CaptureTargetRequest,
   citedEventIds,
@@ -74,7 +73,6 @@ import {
   renderInventoryMarkdown,
   renderRoundReport,
   renderTimeline,
-  resolveAppHostTarget,
   resolveCaptureTarget,
   runQaExtract,
   selectJudgeEvidence,
@@ -140,13 +138,8 @@ const marker = (label: string, seq: number, tEpochMs: number) =>
 
 it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
   describe("commands/Qa Qa.session pure helpers", () => {
-    it("expands decoded app targets onto both portless host shapes", () => {
-      expect(portlessUrlForApp(AppHostTarget.make({ name: "storybook", namespace: "apps" }))).toBe(
-        `http://storybook.beep.localhost:${PORTLESS_PORT}`
-      );
-      expect(portlessUrlForApp(AppHostTarget.make({ name: "kg-scratch", namespace: "labs" }))).toBe(
-        `http://kg-scratch.labs.beep.localhost:${PORTLESS_PORT}`
-      );
+    it("expands an app name onto its portless host", () => {
+      expect(portlessUrlForApp("oip-web")).toBe(`http://oip-web.beep.localhost:${PORTLESS_PORT}`);
       expect(PORTLESS_PORT).toBe(1355);
     });
 
@@ -157,8 +150,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     it.effect("prefers --url over --app and derives loopback origins", () =>
       Effect.map(
         resolveCaptureTarget(
-          "/repo",
-          CaptureTargetRequest.make({ app: O.some("storybook"), url: O.some("http://example.test:4321/page") })
+          CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.some("http://example.test:4321/page") })
         ),
         (target) => {
           expect(target.url).toBe("http://example.test:4321/page");
@@ -169,70 +161,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    it.effect("falls back to the apps host for names that are not lab workspaces", () =>
-      Effect.flatMap(
-        temporaryDirectory,
-        Effect.fnUntraced(function* (dir) {
-          const target = yield* resolveCaptureTarget(
-            dir,
-            CaptureTargetRequest.make({ app: O.some("storybook"), url: O.none() })
-          );
-          expect(target.url).toBe(`http://storybook.beep.localhost:${PORTLESS_PORT}`);
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("keeps the apps host for names that resolve under apps/", () =>
-      Effect.flatMap(
-        temporaryDirectory,
-        Effect.fnUntraced(function* (dir) {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.makeDirectory(`${dir}/apps/my-lab`, { recursive: true });
-          const target = yield* resolveCaptureTarget(
-            dir,
-            CaptureTargetRequest.make({ app: O.some("my-lab"), url: O.none() })
-          );
-          expect(target.url).toBe(`http://my-lab.beep.localhost:${PORTLESS_PORT}`);
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("expands --app to the labs host when the workspace lives under apps/labs", () =>
-      Effect.flatMap(
-        temporaryDirectory,
-        Effect.fnUntraced(function* (dir) {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.makeDirectory(`${dir}/apps/labs/my-lab`, { recursive: true });
-          const target = yield* resolveCaptureTarget(
-            dir,
-            CaptureTargetRequest.make({ app: O.some("my-lab"), url: O.none() })
-          );
-          expect(target.url).toBe(`http://my-lab.labs.beep.localhost:${PORTLESS_PORT}`);
-          expect(target.allowedOrigins).toContain(`http://my-lab.labs.beep.localhost:${PORTLESS_PORT}`);
+    it.effect("expands --app to its portless page and origins", () =>
+      Effect.map(
+        resolveCaptureTarget(CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.none() })),
+        (target) => {
+          expect(target.url).toBe(`http://oip-web.beep.localhost:${PORTLESS_PORT}`);
+          expect(target.allowedOrigins).toContain(`http://oip-web.beep.localhost:${PORTLESS_PORT}`);
           expect(target.allowedOrigins).toContain(`http://localhost:${PORTLESS_PORT}`);
           expect(target.allowedOrigins).toContain(`http://127.0.0.1:${PORTLESS_PORT}`);
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("resolves apps over labs when both directories exist", () =>
-      Effect.flatMap(
-        temporaryDirectory,
-        Effect.fnUntraced(function* (dir) {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.makeDirectory(`${dir}/apps/shared-name`, { recursive: true });
-          yield* fs.makeDirectory(`${dir}/apps/labs/shared-name`, { recursive: true });
-          const target = yield* resolveAppHostTarget(dir, "shared-name");
-          expect(target.namespace).toBe("apps");
-          expect(portlessUrlForApp(target)).toBe(`http://shared-name.beep.localhost:${PORTLESS_PORT}`);
-        })
+        }
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
     it.effect("fails when neither --url nor --app is supplied", () =>
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
-          resolveCaptureTarget("/repo", CaptureTargetRequest.make({ app: O.none(), url: O.none() }))
+          resolveCaptureTarget(CaptureTargetRequest.make({ app: O.none(), url: O.none() }))
         );
         assertTrue(exit._tag === "Failure");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
@@ -241,7 +185,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     it.effect("fails when the supplied --url is not absolute", () =>
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
-          resolveCaptureTarget("/repo", CaptureTargetRequest.make({ app: O.none(), url: O.some("not-a-url") }))
+          resolveCaptureTarget(CaptureTargetRequest.make({ app: O.none(), url: O.some("not-a-url") }))
         );
         assertTrue(exit._tag === "Failure");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))

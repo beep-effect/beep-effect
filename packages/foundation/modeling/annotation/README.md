@@ -9,14 +9,11 @@ per activity. Every arrow is pure or needs only core's `Digest.Digest`; the pack
 
 ## Consumers
 
-- `@beep/langextract`: the extraction handoff emits an `ExtractionDocument` with its readings and residual.
-- `@beep/law-practice-use-cases`: `IrToLaw` and the office-action review read the handoff's document.
+- `@beep/epistemics`: a claim cites annotations by `AnnotationId` and reads them through an `AnnotationDocumentView`.
 
 ## Claims and their laws
 
-Each claim below is a row of the law-test plan,
-[`law-test-plan.md`](../../../../goals/text-knowledge-stack-rebuild/research/law-test-plan.md), and a test titled
-with the row id under `test/`. Rows `L2-2` and `L2-3` cover the ids, kinds and checked codec; `L2-1`, `L2-4`
+Each claim below has a row id, and a test titled with that id under `test/`. Rows `L2-2` and `L2-3` cover the ids, kinds and checked codec; `L2-1`, `L2-4`
 and `L2-5` cover merge, restriction and containment; `L2-6` covers the OA codec subpath.
 
 | Claim | Ledger row | Test |

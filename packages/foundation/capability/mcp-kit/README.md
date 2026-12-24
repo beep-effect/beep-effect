@@ -8,8 +8,7 @@ at `effect@4.0.0-rc.117`. The kit targets one protocol revision, the stateless
 `2026-07-28` adapter, and owns the two protocol lists a host chooses from:
 `statelessMcpProtocols` for a host only stateless clients reach, and
 `handshakeMcpProtocols` (stateless first, then the handshake-era adapters) for
-a host that a handshake client such as Claude Desktop launches
-(`goals/mcp-stateless-kit-and-drivers`).
+a host that a handshake client such as Claude Desktop launches.
 
 ## Consumers (`foundation/capability` ≥2-consumer gate)
 
@@ -19,23 +18,16 @@ protocol its host serves (`rg -n '"@beep/mcp-kit' --glob package.json`):
 
 | Consumer | Uses it for | Protocol state |
 | --- | --- | --- |
-| `packages/drivers/m365-mcp` | `statelessMcpProtocols` + `sanitizedToolkit` (`Server.ts`), `annotateFourHints` (`M365Tools.ts`); `conformance2026` and a kit-client-framed stdio test | `v2026_07_28` only (PR 2 of the goal) |
-| `packages/drivers/uspto-mcp` | `handshakeMcpProtocols`, `SourceAuth` registry, `composeGatedLayers`, `api_key_required` envelope, `FieldTier` document tiers, `sanitizedToolkit`; `conformance2026`, an array `structuredContent` proof through the kit client, and an `initialize` proof against the production stdio layer | `v2026_07_28` first, plus the handshake-era adapters |
-| `packages/drivers/gov-legal-mcp` | `handshakeMcpProtocols`, `SourceAuth`, `composeGatedLayers`, `annotateFourHints`, `sanitizedToolkit`; `conformance2026` and an `initialize` proof against the production stdio layer | `v2026_07_28` first, plus the handshake-era adapters |
+| `packages/drivers/m365-mcp` | `sanitizedToolkit` (`OutboxServer.ts`), `annotateFourHints` (`OutboxTools.ts`); `conformance2026` and a kit-client-framed stdio test | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/server` (+ `apps/practice-kg-mcp`) | `handshakeMcpProtocols` (as `practiceKgMcpProtocols`), `composeGatedLayers`, `SourceAuthRegistration`, `sanitizedToolkit`, `CurrentMcpCaller` in tool handlers; `conformance2026` over a fixture bundle, compiled `.mcpb` smoke speaks `server/discover` and `initialize` | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/use-cases` | `annotateFourHints` on the practice-kg toolkit | n/a (toolkit definitions) |
-| `packages/drivers/nlp-mcp` | `sanitizedToolkit`, `annotateFourHints` | `v2025_06_18` (held: the 2026-09-22 capture in the goal's `history/nlp-mcp-capture.md` shows Claude Code defaults stdio to `initialize`; re-entry gate in the exploration MAP) |
 | `packages/ontology/use-cases` | `annotateFourHints` on the ontology toolkit | n/a (toolkit definitions) |
-| `packages/ontology/server` | `TierGate`, `dispatchWithTierGate`, `CurrentMcpCaller` in tool handlers | served by the desktop sidecar |
-| `packages/execution-authority/server` | implements `TierGateShape` (`GovernedTierGate`), reads `CurrentMcpCaller` and, after the sibling goal, the dispatch anchor | served by the desktop sidecar |
-| `apps/professional-desktop` | `sanitizedToolkit` in `server/OntologyMcpTransport.ts`; integration harness | `v2025_06_18` (`goals/ontology-sidecar-stateless-identity`) |
+| `packages/ontology/server` | `TierGate`, `dispatchWithTierGate`, `CurrentMcpCaller` in tool handlers | n/a (no host serves it) |
 
-Foundation-mediated port inversion: `ontology/server` consumes `TierGate`,
-`execution-authority/server` implements it, and neither names the other; the binding
-happens at `apps/professional-desktop/server/OntologyMcpTransport.ts`. The
-dispatch anchor (`CurrentMcpDispatchAnchor`) follows the same pattern: app
-composition provides it, `execution-authority/server` and `ontology/server` read it, the
-kit never interprets it.
+`TierGate` is a port: `ontology/server` consumes it and the application that
+serves the tools provides an implementation. The dispatch anchor
+(`CurrentMcpDispatchAnchor`) follows the same pattern: the application provides
+it, `ontology/server` reads it, the kit never interprets it.
 
 ## Deliverables
 

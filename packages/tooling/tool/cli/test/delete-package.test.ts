@@ -363,7 +363,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(statusOf(observations, "tsconfig-sync")).toBe("clean");
           expect(statusOf(observations, "authored-references")).toBe("clean");
           expect(statusOf(observations, "historical-records")).toBe("clean");
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, observations)).toBe(true);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(true);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -382,7 +382,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "clean",
             "clean",
           ]);
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, observations)).toBe(true);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(true);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -420,7 +420,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(statusOf(observations, "tsconfig-sync")).toBe("drift");
           expect(evidenceOf(observations, "authored-references")).toContain("packages/consumer/notes.md");
           expect(statusOf(observations, "historical-records")).toBe("historical");
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, observations)).toBe(false);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(false);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -453,7 +453,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(statusOf(observations, "authored-references")).toBe("clean");
           expect(statusOf(observations, "historical-records")).toBe("historical");
           expect(evidenceOf(observations, "historical-records")).toStrictEqual(A.map(records, ([file]) => file));
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, observations)).toBe(true);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(true);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -500,7 +500,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(evidenceOf(observations, "historical-records")).toStrictEqual([
             "docs/reports/2026-01-01-cache-review.md",
           ]);
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, observations)).toBe(false);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(false);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -521,6 +521,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "Pulumi.dev.yaml",
             "Pulumi.yaml",
             "SKILL.md",
+            "app.conf.json",
             "app.config.json",
             "biome.json",
             "biome.jsonc",
@@ -542,7 +543,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "pnpm-workspace.yaml",
             "renovate.json",
             "syncpack.json",
-            "tauri.conf.json",
             "tsconfig.run.json",
             "turbo.json",
             "vercel.json",
@@ -887,9 +887,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "coverage-baseline",
         ])
       );
-      // The data-resource surface is conditional on decoded lab facts; a
-      // non-lab target must never declare it.
-      expect(A.map(plan.operations, (operation) => operation.surfaceId)).not.toContain("lab-postgres-schema");
       expect(A.every(plan.operations, (operation) => operation.detail.length > 0)).toBe(true);
     });
   });
@@ -973,11 +970,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       livePromotionRecord: false,
       cascadeClosureAllowed: true,
       catalogUniquenessProven: true,
-      dropData: false,
-      allowNonLocalData: false,
-      dataResourceDeclared: false,
-      dataConnectionNonLocal: false,
-      dataOwnershipProven: false,
       ...overrides,
     });
 
@@ -1906,13 +1898,13 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(statusOf(unacknowledged, "authored-references")).toBe("residue");
           const acknowledged = yield* inspectTargetAtRoot(repoRoot, rootDeployTarget, acknowledgedOccurrences);
           expect(statusOf(acknowledged, "authored-references")).toBe("clean");
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, acknowledged)).toBe(true);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(acknowledged)).toBe(true);
 
           yield* fs.writeFileString("packages/consumer/notes.md", "Builds `deploy/src/Stack.ts`.\n");
           const residue = yield* inspectTargetAtRoot(repoRoot, rootDeployTarget, acknowledgedOccurrences);
           expect(statusOf(residue, "authored-references")).toBe("residue");
           expect(evidenceOf(residue, "authored-references")).toStrictEqual(["packages/consumer/notes.md"]);
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, residue)).toBe(false);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(residue)).toBe(false);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -2124,7 +2116,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             O.some(standardsAck)
           );
           expect(statusOf(skipped, "authored-references")).toBe("clean");
-          expect(DeletePackagePolicyEvaluation.doctorIsClean(rootDeployTarget, skipped)).toBe(true);
+          expect(DeletePackagePolicyEvaluation.doctorIsClean(skipped)).toBe(true);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );

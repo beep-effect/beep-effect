@@ -196,6 +196,7 @@ const trackedDiscoveryTasks = LiteralKit([
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
+  "lint:decisions",
   "lint:markdown-fences",
   "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
@@ -233,6 +234,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
+  "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
   "lint:schema-tag-idioms": "packages/fixture/c3-probe.cts",
   "lint:holds": "hold-ledger/claims.jsonl",
@@ -529,7 +531,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "cce5dfcaa74d518d05d5365efe9d088f3e00980d2723b9204520ebe2db643551"
+            "ca724ff830f22a806ca3679bdef4aee141641a7c966fbce902598921cc360efa"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
@@ -537,11 +539,11 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocRatchet.ts",
-            "4d45471b963d0c0b174a9b005a753eda0868cbb16ed6cba8c50443dd051af433"
+            "06c67c7233e50afbe5cf5cfd772555c6b6c07cdbbc010196e425061f70bca79f"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "fd44bfec4c209211a78c12995eb7c336c4659df466c5f461a2f52ba69a68e07b"
+            "002f82836d9c6d10e74b3853142c0ed196c1d23341fffcc3943a6c9f6e6d3da8"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
@@ -700,7 +702,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("fe63c67c4b29b8781f9ca1faf9e4b94b478b2d527c7767894fefa78061d36514");
+        expect(Hex.encode(bytes)).toBe("6d69bd3dc21fc17dc124cab4261302aa9fc51240c195ff6af10110a51d3e2622");
       })
     );
   });
@@ -781,7 +783,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "packages/fixture/dist/package.json",
           "packages/fixture/coverage/report.ts",
           "apps/fixture/.next/package.json",
-          "apps/fixture/storybook-static/preview.js",
         ];
         yield* Effect.forEach(artifacts, (file) => writeFile(root, file, "{}\n"), { concurrency: 1 });
         const changed = yield* dryRun(root, binary, ids, false);
@@ -953,7 +954,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "ignores sources outside root JSDoc scan scope while retaining lab manifest discovery",
+      "ignores sources outside root JSDoc scan scope while retaining app manifest discovery",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
         const id = "//#lint:jsdoc:root";
@@ -961,7 +962,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const excludedSources = [
           "scripts/check.ts",
           "tools/check.ts",
-          "apps/labs/probe/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.tsx",
           "apps/probe/check.js",
@@ -974,7 +974,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         for (const file of excludedSources) {
           expect(R.has(rowFor(changed, id).inputs, file), file).toBe(false);
         }
-        const manifest = "apps/labs/probe/package.json";
+        const manifest = "apps/probe/package.json";
         yield* writeFile(root, manifest, "{}\n");
         const discovered = yield* dryRun(root, binary, [id], false);
         expect(R.has(rowFor(discovered, id).inputs, manifest)).toBe(true);
@@ -991,7 +991,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#lint:circular", "packages/tooling/tool/cli/src/build/cycle.ts"),
           Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/build/check.ts"),
           Tuple.make("//#lint:jsdoc:root", "packages/tooling/fixture/unit/src/.beep/check.ts"),
-          Tuple.make("//#lint:jsdoc:root", "apps/standalone/src-tauri/gen/check.ts"),
+          Tuple.make("//#lint:jsdoc:root", "apps/standalone/src/gen/check.ts"),
           Tuple.make(
             "//#lint:effect-imports-markdown",
             "packages/foundation/primitive/fixture/src/generated/bindings.ts"

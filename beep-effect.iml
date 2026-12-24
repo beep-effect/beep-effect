@@ -24,14 +24,12 @@
       <excludeFolder url="file://$MODULE_DIR$/docs" />
       <excludeFolder url="file://$MODULE_DIR$/.obsidian" />
       <excludeFolder url="file://$MODULE_DIR$/.ok" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/citation-extraction-engine" />
       <excludePattern pattern=".beep" />
       <excludePattern pattern=".next" />
       <excludePattern pattern=".turbo" />
       <excludePattern pattern="build" />
       <excludePattern pattern="coverage" />
       <excludePattern pattern="dist" />
-      <excludePattern pattern="storybook-static" />
       <excludePattern pattern="docs" />
       <excludePattern pattern=".alchemy" />
     </content>

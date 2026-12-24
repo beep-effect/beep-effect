@@ -6,7 +6,7 @@
 > [User Story](./PROSE_TO_PROOF_USER_STORY.md) and the engineering reality.
 >
 > It **complements, not replaces**, the existing
-> `goals/agentic-professional-runtime/docs/architecture-map.md` (slice ownership and
+> goals/agentic-professional-runtime/docs/architecture-map.md (slice ownership and
 > boundary rules) and `docs/BEEPGRAPH_ARCHITECTURE.md` (the authority/projection/cache
 > decision). Where they overlap, those documents win.
 
@@ -20,8 +20,8 @@
  documents ─► read+ground ──► candidates ──────────►  SHACL gate · consistency ──► proven graph ──► ask & check
    files       @beep/md         @beep/epistemic-domain    @beep/semantic-web        @beep/rdf +          GraphRAG +
    (canon)     @beep/pandoc-ast  CandidateClaim/Evidence   prov.ts · shacl-engine    FalkorDB (proj.)     conflict checks
-               @beep/langextract                          (the approval gate)        + reasoner
-               @beep/nlp-mcp                                                          (specced)
+               @beep/text                                 (the approval gate)        + reasoner
+               @beep/annotation                                                       (specced)
                     │                                                                     ▲
                     └───────────────── editor as portal (@beep/lexical-schema · artifact-ref) ──────────────┘
                                               governed by the ontology TBox (§4) · everything local
@@ -37,8 +37,7 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 |---|---|---|---|
 | **Canonical documents** | The file is the truth; format is per-document | `@beep/md` is the canonical AST; `@beep/pandoc-ast` keeps a lossless interchange wire beside its strict semantic profile; `@beep/html` owns conformant and policy-approved projections | **Have** (core slice; Pandoc tables remain an explicit mapping gap) |
 | **Editor as portal** | Hover Figure 1 → CAD; term → definition; party → matter | `@beep/lexical-schema` keeps a lossless compatibility wire beside the strict runtime grammar; `@beep/editor` consumes only the strict state and renders incompatible wire read-only | **Have** (primitive) |
-| **Read & ground to the exact line** | "Show me the source," highlighted | `@beep/langextract` `GroundedExtraction.span` (`…/capability/langextract/src/Extraction`) | **Have** (capability) |
-| **NLP precision (offsets, entities)** | The machinery behind span highlighting | `@beep/nlp-mcp` (42 tools, `AiToken.span`, a UTF-16 `Position`) over `@beep/nlp-processing` + `@beep/wink` (`packages/drivers/nlp-mcp`) | **Have** (driver) |
+| **Read & ground to the exact line** | "Show me the source," highlighted | `@beep/text` `VerifiedTextAnchor` and the `@beep/annotation` extraction kinds; the extractor is to be built | **Partial** (modeling) |
 | **Typed claims + evidence + provenance** | Every fact knows what justifies it and who approved it | `@beep/epistemic-domain` — `CandidateClaim`, `Evidence`, `Activity`, `UsageRecord` (`packages/epistemic/domain/src/entities`) | **Have** (domain) |
 | **The approval gate (shape + consistency)** | A guess can't become a fact on its own | `@beep/semantic-web` — `prov.ts` (PROV-O), `adapters/shacl-engine.ts` (bounded SHACL) | **Have** (capability) |
 | **RDF substrate** | The triples the graph is made of | `@beep/rdf` — `Rdf.ts` (Quad/Dataset), `Vocab/Owl.ts` (`packages/foundation/modeling/rdf`) | **Have** (modeling) |
@@ -49,7 +48,7 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 | **Graph projection (Cypher traversal)** | Walk the practice graph fast | FalkorDB, fed from accepted claims — the deleted `ip-law-knowledge-graph` (ADR-002) and `trustgraph-port` packets (git history) | **Specced** |
 | **Ask & check (GraphRAG + conflicts)** | Q&A and cross-matter conflict checks | BeepGraph retrieval shell — `docs/BEEPGRAPH_ARCHITECTURE.md` | **Specced** |
 | **Reasoner (entailment)** | Compute what *follows*, soundly | OWL 2 EL/RL reasoning over the TBox (§4) | **Build** |
-| **AI librarian (ingest the corpus)** | The tireless filer | corpus lane over `goals/oppold-corpus-pipeline` output | **Build** |
+| **AI librarian (ingest the corpus)** | The tireless filer | corpus lane over goals/oppold-corpus-pipeline output | **Build** |
 | **Sync engine + backups** | FS ↔ Box/S3/local, document-aware | per the system diagram; Box Events → ingest | **Build** |
 | **Embeddings** | Vectors from a configured provider, hosted or local | a configured embedding provider (e.g. Ollama `mxbai-embed-large`) | **Build** |
 
@@ -104,7 +103,7 @@ second source of truth.
 
 ## 6. The corpus feeder
 
-`goals/oppold-corpus-pipeline` (status: completed-retained) produced the seed: **8,438 files**
+goals/oppold-corpus-pipeline (status: completed-retained) produced the seed: **8,438 files**
 salvaged, deduplicated, name-restored, text-extracted, organized into 643 docket files across
 105 families, and USPTO-enriched — exposed as a **DuckDB catalog + `@beep/file-processing`
 manifests**. The librarian/ingestion lane (build) reads that surface, runs span-grounded
@@ -118,13 +117,13 @@ extraction, and emits candidate claims into the authority spine.
 
 | Status | Items |
 |---|---|
-| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/langextract` (spans), `@beep/nlp-mcp`/`@beep/wink`, `@beep/epistemic-domain` (claims/evidence/provenance/usage) + `@beep/epistemic-tables`, `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, `@beep/agents-*` chat kernel, `@beep/workspace-*`, the Tauri+React+Bun desktop chat app with local PGlite |
+| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/text` + `@beep/annotation` (verified anchors, extraction kinds), `@beep/epistemic-domain` (claims/evidence/provenance/usage) + `@beep/epistemic-tables`, `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, `@beep/agents-*` chat kernel, `@beep/workspace-*`, the Tauri+React+Bun desktop chat app with local PGlite |
 | **Specced** | `ip-law-knowledge-graph` (7-ontology TBox, typed entities, FalkorDB projection, seed pipeline), the document-portal product slice, the runtime data loop (`runtime-data-loop.md`), approval policy, `trustgraph-port` extraction kernel, GraphRAG ask-and-check |
-| **Build (net-new)** | OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
+| **Build (net-new)** | the span-grounded extractor, OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
 
 ## 8. Non-negotiable boundaries (inherited)
 
-From `goals/agentic-professional-runtime/SPEC.md` and `standards/ARCHITECTURE.md`:
+From goals/agentic-professional-runtime/SPEC.md and `standards/ARCHITECTURE.md`:
 
 - **Authority vs. projection.** Claim + evidence + provenance + lifecycle is the authoritative
   memory primitive; graph/search/retrieval are projections.
@@ -143,6 +142,6 @@ From `goals/agentic-professional-runtime/SPEC.md` and `standards/ARCHITECTURE.md
 
 - [Product Vision](./PROSE_TO_PROOF_VISION.md) · [For Tom](./PROSE_TO_PROOF_FOR_TOM.md) · [User Story](./PROSE_TO_PROOF_USER_STORY.md) · [Visualization](./PROSE_TO_PROOF_VISUALIZATION.html) · [Draft PRD](./product/prose-to-proof.md)
 - [BeepGraph Architecture](./BEEPGRAPH_ARCHITECTURE.md) — authority/projection/cache; EO spine + TG shell
-- `goals/agentic-professional-runtime/docs/architecture-map.md` — slice ownership & boundary rules
+- goals/agentic-professional-runtime/docs/architecture-map.md — slice ownership & boundary rules
 - the deleted `ip-law-knowledge-graph` packet SPEC (git history) — the 7-ontology TBox and FalkorDB projection
 - [goals/oppold-corpus-pipeline/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/oppold-corpus-pipeline/SPEC.md) — the corpus feeder

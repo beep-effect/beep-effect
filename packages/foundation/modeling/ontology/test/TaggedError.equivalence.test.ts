@@ -1,15 +1,4 @@
-import { IRIReference } from "@beep/identity/Iri";
-import {
-  OntologyAssemblyError,
-  TaxonomyManifestParseError,
-  TaxonomyManifestReadError,
-  VendorAlignmentTargetNotFound,
-  VendorSliceConceptMismatch,
-  VendorSliceParseError,
-  VendorSlicePathEscape,
-  VendorSliceReadError,
-  VendorSliceUnvetted,
-} from "@beep/ontology";
+import { OntologyAssemblyError } from "@beep/ontology";
 import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
@@ -52,95 +41,6 @@ describe("ontology modeling tagged-error declared equivalence", () => {
       subjectIri: O.none(),
       objectIri: O.none(),
     });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares TaxonomyManifestReadError by declared fields", () => {
-    const same = S.toEquivalence(TaxonomyManifestReadError);
-    const first = TaxonomyManifestReadError.make({ path: "vendor-manifest.jsonl" });
-    const second = TaxonomyManifestReadError.make({ path: "vendor-manifest.jsonl" });
-    const different = TaxonomyManifestReadError.make({ path: "missing-manifest.jsonl" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares TaxonomyManifestParseError by declared fields", () => {
-    const same = S.toEquivalence(TaxonomyManifestParseError);
-    const first = TaxonomyManifestParseError.make({ line: 1, path: "vendor-manifest.jsonl" });
-    const second = TaxonomyManifestParseError.make({ line: 1, path: "vendor-manifest.jsonl" });
-    const different = TaxonomyManifestParseError.make({ line: 2, path: "vendor-manifest.jsonl" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorSliceUnvetted by declared fields", () => {
-    const same = S.toEquivalence(VendorSliceUnvetted);
-    const first = VendorSliceUnvetted.make({ id: "folio" });
-    const second = VendorSliceUnvetted.make({ id: "folio" });
-    const different = VendorSliceUnvetted.make({ id: "fixture" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorSliceReadError by declared fields", () => {
-    const same = S.toEquivalence(VendorSliceReadError);
-    const first = VendorSliceReadError.make({ id: "folio", path: "folio.jsonld" });
-    const second = VendorSliceReadError.make({ id: "folio", path: "folio.jsonld" });
-    const different = VendorSliceReadError.make({ id: "folio", path: "missing.jsonld" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorSliceParseError by declared fields", () => {
-    const same = S.toEquivalence(VendorSliceParseError);
-    const first = VendorSliceParseError.make({ id: "folio", path: "folio.jsonld" });
-    const second = VendorSliceParseError.make({ id: "folio", path: "folio.jsonld" });
-    const different = VendorSliceParseError.make({ id: "fixture", path: "folio.jsonld" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorSlicePathEscape by declared fields", () => {
-    const same = S.toEquivalence(VendorSlicePathEscape);
-    const first = VendorSlicePathEscape.make({ id: "folio", path: "../folio.jsonld", vendorRoot: "/vendor" });
-    const second = VendorSlicePathEscape.make({ id: "folio", path: "../folio.jsonld", vendorRoot: "/vendor" });
-    const different = VendorSlicePathEscape.make({ id: "folio", path: "../folio.jsonld", vendorRoot: "/other" });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorSliceConceptMismatch by declared fields", () => {
-    const same = S.toEquivalence(VendorSliceConceptMismatch);
-    const expectedConceptIri = IRIReference.make("https://folio.openlegalstandard.org/expected");
-    const first = VendorSliceConceptMismatch.make({
-      actualConceptIri: IRIReference.make("https://folio.openlegalstandard.org/actual"),
-      expectedConceptIri,
-      id: "folio",
-      path: "folio.jsonld",
-    });
-    const second = VendorSliceConceptMismatch.make({
-      actualConceptIri: IRIReference.make("https://folio.openlegalstandard.org/actual"),
-      expectedConceptIri,
-      id: "folio",
-      path: "folio.jsonld",
-    });
-    const different = VendorSliceConceptMismatch.make({
-      actualConceptIri: expectedConceptIri,
-      expectedConceptIri,
-      id: "folio",
-      path: "folio.jsonld",
-    });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
-  it("compares VendorAlignmentTargetNotFound by declared fields", () => {
-    const same = S.toEquivalence(VendorAlignmentTargetNotFound);
-    const localConceptIri = IRIReference.make("https://example.test/missing");
-    const first = VendorAlignmentTargetNotFound.make({ id: "folio", localConceptIri });
-    const second = VendorAlignmentTargetNotFound.make({ id: "folio", localConceptIri });
-    const different = VendorAlignmentTargetNotFound.make({ id: "other", localConceptIri });
 
     expectDeclaredEquivalence(same, first, second, different);
   });

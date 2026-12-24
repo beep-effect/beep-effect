@@ -1,6 +1,5 @@
 /**
- * Live write rehearsal for the Vercel writes the `OipWeb` stack makes (goals/infra-alchemy-rebuild
- * P4, decision `2026-11-14-first-armed-oipweb-deploy-failed-on-a-sensitive-variable-edit`). Test-only,
+ * Live write rehearsal for the Vercel writes the `OipWeb` stack makes. Test-only,
  * personal stages only: a scratch project `oip-web-rehearsal-<stage>` and three variables shaped like
  * the stack's (an `encrypted` literal, a `sensitive` `valueFrom` secret, and a `plain` literal); the
  * plain and sensitive variables' targets switch to include `preview` with

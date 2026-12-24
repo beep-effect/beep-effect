@@ -71,11 +71,10 @@ export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({
  *
  * **Details**
  *
- * This is the one place a host decides which files back its stores, so a
- * stdio server, an in-process gateway and the headless self-check all read the
- * same resources. Provide it under `PracticeKgToolkitLayer` (or
- * `makePracticeKgServerLayer`) to satisfy their `DuckDb`, `SqlClient` and
- * `PracticeKgBundle` requirements.
+ * This is the one place a host decides which files back its stores, so the
+ * stdio server and the headless self-check read the same resources. Provide it
+ * under `PracticeKgToolkitLayer` (or `makePracticeKgServerLayer`) to satisfy
+ * their `DuckDb`, `SqlClient` and `PracticeKgBundle` requirements.
  *
  * **Example** (Mount the toolkit over a bundle)
  *

@@ -49,7 +49,7 @@ const changeProfileCommand = Command.make(
   },
   ({ base, head }) => CiOperational.use((service) => operationalFailure(service.changeProfile(base, head)))
 ).pipe(
-  Command.withDescription("Export goals-only, docs-only and desktop Rust lane profiles"),
+  Command.withDescription("Export goals-only, docs-only and per-lane relevance profiles"),
   Command.provide(CiOperationalLive)
 );
 const jobEnvironmentCommand = Command.make("job-env", {}, () =>

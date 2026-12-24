@@ -1,13 +1,6 @@
 import { Git } from "@beep/git/Git";
 import { TermSnapshot } from "@beep/identity/Term";
 import { lintCommand } from "@beep/repo-cli";
-import {
-  LAB_COMPOSERS_END_MARKER,
-  LAB_COMPOSERS_START_MARKER,
-  LAB_EXPORTS_END_MARKER,
-  LAB_EXPORTS_START_MARKER,
-  LabIdentitySegment,
-} from "@beep/repo-cli/commands/CreatePackage/internal/LabIdentitySegment";
 import { identityCommand } from "@beep/repo-cli/commands/Identity";
 import { RegistryLayout, renderRegistryJson } from "@beep/repo-cli/commands/Identity/Registry";
 import { TSMorphServiceLive } from "@beep/repo-utils";
@@ -54,7 +47,7 @@ const IDENTITY_REGISTRY_PATH = "packages/identity/src/packages.ts";
 const WIDGET_LEAF_PATH = "packages/widget/src/internal/WidgetId.ts";
 const LINT_TIMEOUT = 20_000;
 
-const registryContentFor = (slugs: ReadonlyArray<string>, labSlugs: ReadonlyArray<string> = []): string =>
+const registryContentFor = (slugs: ReadonlyArray<string>): string =>
   A.join(
     [
       "const composers = $I.compose(",
@@ -64,21 +57,11 @@ const registryContentFor = (slugs: ReadonlyArray<string>, labSlugs: ReadonlyArra
       ),
       ");",
       "",
-      LAB_COMPOSERS_START_MARKER,
-      LabIdentitySegment.renderLabComposersRegion(labSlugs),
-      LAB_COMPOSERS_END_MARKER,
-      "",
       ...A.map(
         slugs,
         (slug) =>
           `export const $${Str.pascalCase(slug)}Id: Identity.IdentityComposer<"@beep/${slug}"> = /*#__PURE__*/ $I.create("${slug}");`
       ),
-      "",
-      LAB_EXPORTS_START_MARKER,
-      ...(A.isReadonlyArrayEmpty(labSlugs)
-        ? A.empty<string>()
-        : A.of(LabIdentitySegment.renderLabExportsRegion(labSlugs))),
-      LAB_EXPORTS_END_MARKER,
       "",
     ],
     "\n"
@@ -86,8 +69,6 @@ const registryContentFor = (slugs: ReadonlyArray<string>, labSlugs: ReadonlyArra
 
 const writeWorkspaceFixture = Effect.fn("writeWorkspaceFixture")(function* (options: {
   readonly registrySlugs: ReadonlyArray<string>;
-  readonly registryLabSlugs?: ReadonlyArray<string>;
-  readonly labPackages?: ReadonlyArray<string>;
   readonly extraPackages?: ReadonlyArray<string>;
   readonly widgetSourceLines?: ReadonlyArray<string>;
   readonly widgetRootFileLines?: ReadonlyArray<string>;
@@ -103,17 +84,9 @@ const writeWorkspaceFixture = Effect.fn("writeWorkspaceFixture")(function* (opti
       name: "fixture-root",
       private: true,
       type: "module",
-      workspaces: ["packages/*", "apps/labs/*"],
+      workspaces: ["packages/*"],
     })}\n`
   );
-
-  for (const labSlug of options.labPackages ?? A.empty<string>()) {
-    yield* fs.makeDirectory(path.join("apps", "labs", labSlug), { recursive: true });
-    yield* fs.writeFileString(
-      path.join("apps", "labs", labSlug, "package.json"),
-      `${encodeJson({ name: `@beep/${labSlug}`, version: "0.0.0", type: "module" })}\n`
-    );
-  }
 
   yield* fs.makeDirectory(path.join("packages", "identity", "src"), { recursive: true });
   yield* fs.writeFileString(
@@ -124,10 +97,7 @@ const writeWorkspaceFixture = Effect.fn("writeWorkspaceFixture")(function* (opti
     path.join("packages", "identity", "tsconfig.json"),
     `${encodeJson({ compilerOptions: {} })}\n`
   );
-  yield* fs.writeFileString(
-    IDENTITY_REGISTRY_PATH,
-    registryContentFor(options.registrySlugs, options.registryLabSlugs ?? A.empty<string>())
-  );
+  yield* fs.writeFileString(IDENTITY_REGISTRY_PATH, registryContentFor(options.registrySlugs));
 
   for (const packageSlug of options.extraPackages ?? ["widget"]) {
     yield* fs.makeDirectory(path.join("packages", packageSlug, "src"), { recursive: true });
@@ -177,7 +147,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
             const logLines = yield* TestConsole.logLines;
             expect(logLines).toContain(
-              "[lint:identity-registry] OK: 2 workspace packages registered; 0 lab(s) in the generated labs segment; no orphan or local root composers."
+              "[lint:identity-registry] OK: 2 workspace packages registered; no orphan or local root composers."
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -530,7 +500,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
             const logLines = yield* TestConsole.logLines;
             expect(logLines).toContain(
-              "[lint:identity-registry] OK: 2 workspace packages registered; 0 lab(s) in the generated labs segment; no orphan or local root composers."
+              "[lint:identity-registry] OK: 2 workspace packages registered; no orphan or local root composers."
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -620,7 +590,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
             const logLines = yield* TestConsole.logLines;
             expect(logLines).toContain(
-              "[lint:identity-registry] OK: 2 workspace packages registered; 0 lab(s) in the generated labs segment; no orphan or local root composers."
+              "[lint:identity-registry] OK: 2 workspace packages registered; no orphan or local root composers."
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -704,253 +674,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect(A.some(logLines, (line) => P.isString(line) && Str.includes('registered "widget"')(line))).toBe(
               true
             );
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "passes when a live lab is registered in the generated labs segment",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget"],
-              registryLabSlugs: ["probe-lab"],
-              labPackages: ["probe-lab"],
-            });
-
-            yield* runLintCommand(["identity-registry"]);
-
-            const logLines = yield* TestConsole.logLines;
-            expect(logLines).toContain(
-              "[lint:identity-registry] OK: 3 workspace packages registered; 1 lab(s) in the generated labs segment; no orphan or local root composers."
-            );
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "reports a live lab registered in the flat group as misplaced",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget", "probe-lab"],
-              labPackages: ["probe-lab"],
-            });
-
-            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
-
-            expectReportedExit(exit);
-            const errorLines = yield* TestConsole.errorLines;
-            expect(errorLines).toContain("[lint:identity-registry] found 1 violation(s).");
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/probe-lab [labs-segment-misplaced]")(line)
-              )
-            ).toBe(true);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "reports an unregistered lab as missing from both the registry and the labs segment",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget"],
-              labPackages: ["probe-lab"],
-            });
-
-            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
-
-            expectReportedExit(exit);
-            const errorLines = yield* TestConsole.errorLines;
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/probe-lab [missing-registration]")(line)
-              )
-            ).toBe(true);
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/probe-lab [labs-segment-missing]")(line)
-              )
-            ).toBe(true);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "reports a labs segment entry with no live lab as extra alongside the orphan check",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget"],
-              registryLabSlugs: ["ghost-lab"],
-            });
-
-            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
-
-            expectReportedExit(exit);
-            const errorLines = yield* TestConsole.errorLines;
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/ghost-lab [labs-segment-extra]")(line)
-              )
-            ).toBe(true);
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/ghost-lab [orphan-registration]")(line)
-              )
-            ).toBe(true);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "reports a live non-lab workspace inside the labs segment as extra without an orphan",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity"],
-              registryLabSlugs: ["widget"],
-            });
-
-            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
-
-            expectReportedExit(exit);
-            const errorLines = yield* TestConsole.errorLines;
-            expect(errorLines).toContain("[lint:identity-registry] found 1 violation(s).");
-            expect(
-              A.some(
-                errorLines,
-                (line) => P.isString(line) && Str.startsWith("@beep/widget [labs-segment-extra]")(line)
-              )
-            ).toBe(true);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "registers a missing lab and prunes a ghost from the labs segment with --fix",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget"],
-              registryLabSlugs: ["ghost-lab"],
-              labPackages: ["probe-lab"],
-            });
-
-            yield* runLintCommand(["identity-registry", "--fix"]);
-
-            const registryContent = yield* fs.readFileString(IDENTITY_REGISTRY_PATH);
-            expect(registryContent).toContain('"probe-lab"');
-            expect(registryContent).toContain("export const $ProbeLabId");
-            expect(Str.includes("ghost-lab")(registryContent)).toBe(false);
-
-            const logLines = yield* TestConsole.logLines;
-            expect(A.some(logLines, (line) => P.isString(line) && Str.includes('registered "probe-lab"')(line))).toBe(
-              true
-            );
-            expect(
-              A.some(
-                logLines,
-                (line) => P.isString(line) && Str.includes('removed "ghost-lab" from the generated labs segment')(line)
-              )
-            ).toBe(true);
-
-            yield* runLintCommand(["identity-registry"]);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "consolidates a misplaced lab into the generated labs segment with --fix",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget", "probe-lab"],
-              labPackages: ["probe-lab"],
-            });
-
-            yield* runLintCommand(["identity-registry", "--fix"]);
-
-            const state = yield* LabIdentitySegment.diffLabIdentitySegment(".");
-            expect(state.expectedSlugs).toEqual(["probe-lab"]);
-            expect(state.actualComposerSlugs).toEqual(["probe-lab"]);
-            expect(state.actualExportSlugs).toEqual(["probe-lab"]);
-            expect(state.misplacedSlugs).toEqual([]);
-
-            const logLines = yield* TestConsole.logLines;
-            expect(
-              A.some(logLines, (line) => P.isString(line) && Str.includes('removed misplaced lab "probe-lab"')(line))
-            ).toBe(true);
-
-            yield* runLintCommand(["identity-registry"]);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      LINT_TIMEOUT
-    );
-
-    it.effect(
-      "fails with the substrate remediation when the labs segment markers are missing",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget"] });
-            yield* fs.writeFileString(
-              IDENTITY_REGISTRY_PATH,
-              A.join(
-                [
-                  'const composers = $I.compose("identity", "widget");',
-                  'export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PURE__*/ $I.create("identity");',
-                  'export const $WidgetId: Identity.IdentityComposer<"@beep/widget"> = /*#__PURE__*/ $I.create("widget");',
-                  "",
-                ],
-                "\n"
-              )
-            );
-
-            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));
-
-            expectReportedExit(exit);
-            const errorLines = yield* TestConsole.errorLines;
-            expect(
-              A.some(
-                errorLines,
-                (line) =>
-                  P.isString(line) &&
-                  Str.includes("Generated labs marker")(line) &&
-                  Str.includes("bun run beep lint identity-registry --fix")(line)
-              )
-            ).toBe(true);
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       LINT_TIMEOUT
@@ -2064,8 +1787,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     );
   });
 
-  // goals/prunable-product-leaves, seam 1b: a registration whose workspace the checkout pruned or
-  // owns is skipped and counted; every other ownerless registration still fails.
   describe("identity-registry lint in a trimmed checkout", { concurrent: false }, () => {
     const declare = Effect.fnUntraced(function* (declaration: unknown) {
       const fs = yield* FileSystem.FileSystem;

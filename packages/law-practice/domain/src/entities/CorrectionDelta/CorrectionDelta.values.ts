@@ -13,8 +13,7 @@
  * MPL-2.0's scope is file-level, so the obligation applies regardless of how
  * unremarkable the concept is: no shape text, no constraint bodies, and no file
  * structure from that portion were consulted or copied while authoring this
- * module. The derivation is recorded in
- * goals/legal-position-relator-runtime/research/SOURCES.md.
+ * module.
  */
 
 import { $LawPracticeDomainId } from "@beep/identity/packages";

@@ -5,8 +5,7 @@
  *
  * **Details**
  *
- * The delete-only pattern follows t3code's `PreviewTunnelSweep`
- * (`goals/infra-alchemy-rebuild/research/t3code-stack-patterns.md`).
+ * The delete-only pattern follows t3code's `PreviewTunnelSweep`.
  *
  * @packageDocumentation
  * @since 0.0.0

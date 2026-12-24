@@ -82,16 +82,7 @@ const bySourceRootLengthDescending = Order.mapInput(
   (sourceRoot: PackageSourceRoot) => -sourceRoot.sourceRoot.length
 );
 
-const PrunedWalkDirectory = LiteralKit([
-  "node_modules",
-  "dist",
-  "build",
-  ".turbo",
-  "coverage",
-  "storybook-static",
-  ".next",
-  ".beep",
-]);
+const PrunedWalkDirectory = LiteralKit(["node_modules", "dist", "build", ".turbo", "coverage", ".next", ".beep"]);
 const isPrunedDirectory = S.is(PrunedWalkDirectory);
 const isWalkedDirectory = (entry: FileSystem.DirectoryEntry): boolean =>
   entry.type === "Directory" && !isPrunedDirectory(entry.name);
@@ -342,6 +333,42 @@ const collectPackageTestImportViolations = Effect.fn("PackageTestImports.collect
 });
 
 /**
+ * Walk the workspace manifests once and return the check over loaded source files.
+ *
+ * **Details**
+ *
+ * The walk reads every manifest under `packages/`, whichever package is
+ * inspected, so a caller that inspects several packages keeps the returned
+ * function instead of paying for the walk again.
+ *
+ * **Example** (Compose the manifest walk)
+ * ```ts
+ * import { makePackageTestImportInspector } from "@beep/repo-cli/commands/Lint/PackageTestImports"
+ * import * as Effect from "effect/Effect"
+ * console.log(Effect.isEffect(makePackageTestImportInspector("/repo"))) // true
+ * ```
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The violations of the package test files among the given source files.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const makePackageTestImportInspector = Effect.fn("PackageTestImports.makeInspector")(function* (
+  repoRoot: string
+) {
+  const path = yield* Path.Path;
+  const sources = yield* collectPackageSourceRoots(path.join(repoRoot, "packages"));
+  return (sourceFiles: ReadonlyArray<SourceFile>) =>
+    A.flatMap(sourceFiles, (file) => {
+      const filePath = file.getFilePath();
+      if (!isPackageTestFilePath(normalizePath(path.relative(repoRoot, filePath)))) return [];
+      return A.getSomes(
+        A.map(collectSourceModuleSpecifierUses(file), (use) => resolveViolation(path, sources, filePath, use))
+      );
+    });
+});
+
+/**
  * Inspect package tests using the worker's already-loaded source files.
  *
  * **Details**
@@ -367,15 +394,8 @@ export const inspectPackageTestImports = Effect.fn("PackageTestImports.inspectPa
   repoRoot: string,
   sourceFiles: ReadonlyArray<SourceFile>
 ) {
-  const path = yield* Path.Path;
-  const sources = yield* collectPackageSourceRoots(path.join(repoRoot, "packages"));
-  return A.flatMap(sourceFiles, (file) => {
-    const filePath = file.getFilePath();
-    if (!isPackageTestFilePath(normalizePath(path.relative(repoRoot, filePath)))) return [];
-    return A.getSomes(
-      A.map(collectSourceModuleSpecifierUses(file), (use) => resolveViolation(path, sources, filePath, use))
-    );
-  });
+  const inspect = yield* makePackageTestImportInspector(repoRoot);
+  return inspect(sourceFiles);
 });
 
 const runLintPackageTestImports = Effect.fn("PackageTestImports.runLintPackageTestImports")(function* (

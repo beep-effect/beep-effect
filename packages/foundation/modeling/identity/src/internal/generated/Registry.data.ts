@@ -292,12 +292,7 @@ export const RegistryVocab = {
   },
   "law-practice": {
     iri: `${IdentityAuthority}law-practice/`,
-    terms: [
-      "LegalPositionRelator",
-      "Party",
-      "PositionBearer",
-      "PositionCounterparty",
-    ],
+    terms: [],
   },
   lejeune: {
     iri: `${IdentityAuthority}lejeune/ontology/`,
@@ -847,6 +842,10 @@ export const RegistryBindings = {
  * @since 0.0.0
  */
 export const RegistryDeprecations = {
+  "https://beep-effect.com/ns/law-practice/LegalPositionRelator": { since: "3.0.0" },
+  "https://beep-effect.com/ns/law-practice/Party": { since: "3.0.0" },
+  "https://beep-effect.com/ns/law-practice/PositionBearer": { since: "3.0.0" },
+  "https://beep-effect.com/ns/law-practice/PositionCounterparty": { since: "3.0.0" },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/Artifact": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/Artifact` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/Capture": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/Capture` },

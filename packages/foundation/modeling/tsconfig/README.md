@@ -99,7 +99,7 @@ Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`, 
 
 ## Provenance
 
-Ported from upstream `@effected/tsconfig-json` (MIT, C. Spencer Beggs) through the effected port, then split-promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 2a). Schema identities moved from `@beep/scratchpad/effected/tsconfig-json/*` to `@beep/tsconfig/*`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
+Ported from upstream `@effected/tsconfig-json` (MIT, C. Spencer Beggs) through the effected port, then split-promoted from the scratchpad into this workspace package. Schema identities moved from `@beep/scratchpad/effected/tsconfig-json/*` to `@beep/tsconfig/*`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
 
 Promoted here, the pure half: `CompilerOptions`, `CompilerOptionsFromProgrammatic`, `JsxConfig`, `PortableTsconfig`, `ResolvedTsconfig`, `TsconfigJson` and `TsEnumCodec`, with their tests.
 

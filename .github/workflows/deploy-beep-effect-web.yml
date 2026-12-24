@@ -2,7 +2,7 @@ name: Deploy beep-effect-web
 
 # Deploys the `prod` stage of the Alchemy stack in apps/beep-effect-web
 # (https://beep-effect.com). State lives in the repo's shared AWS S3 state
-# store (goals/infra-alchemy-rebuild); its stage lease plus this concurrency
+# store; its stage lease plus this concurrency
 # group serialize every prod deploy and never cancel one mid-apply. The store
 # stays operator-bootstrapped because the plan step runs first without `--yes`
 # and fails on a missing or outdated store; `deploy --yes` on its own would

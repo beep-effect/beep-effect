@@ -46,10 +46,7 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "bun-types": "catalog:",
-    "fast-xml-builder": "catalog:",
-    "fast-xml-parser": "catalog:",
-    "fast-xml-validator": "catalog:"
+    "bun-types": "catalog:"
   },
   "exports": {
     "./package.json": "./package.json",
@@ -206,8 +203,6 @@
     "./UnitInterval/*": null,
     "./WellFormedText": "./src/WellFormedText.ts",
     "./WellFormedText/*": null,
-    "./Xml": "./src/Xml.ts",
-    "./Xml/*": null,
     "./XssProtection": "./src/XssProtection/index.ts",
     "./XssProtection/*": null,
     "./test/Markdown": "./src/internal/test/Markdown.test-kit.ts",
@@ -384,8 +379,6 @@
       "./UnitInterval/*": null,
       "./WellFormedText": "./dist/WellFormedText.js",
       "./WellFormedText/*": null,
-      "./Xml": "./dist/Xml.js",
-      "./Xml/*": null,
       "./XssProtection": "./dist/XssProtection/index.js",
       "./XssProtection/*": null,
       "./test/Markdown": null,

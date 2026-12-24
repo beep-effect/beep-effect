@@ -7,7 +7,7 @@
  * `readOnlyHint`/`destructiveHint`/`idempotentHint`/`openWorldHint`, emitted
  * from `Tool.Readonly`/`Tool.Destructive`/`Tool.Idempotent`/`Tool.OpenWorld` —
  * in one call, in place of four chained `.annotate(...)` calls (precedent:
- * `packages/drivers/m365-mcp/src/M365Tools.ts`).
+ * `packages/drivers/m365-mcp/src/OutboxTools.ts`).
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -135,7 +135,7 @@ export const annotateFourHints: {
 /**
  * Hints for a safe, read-only, idempotent tool that may reach external data
  * (the common case for read-side MCP tools; precedent:
- * `packages/drivers/m365-mcp/src/M365Tools.ts`).
+ * `packages/drivers/m365-mcp/src/OutboxTools.ts`).
  *
  * **Example** (Log read-only tool hints)
  *

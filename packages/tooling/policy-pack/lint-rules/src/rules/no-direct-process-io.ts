@@ -21,7 +21,6 @@ import type { ESTree } from "@oxlint/plugins";
 import type { AstNode, MaybeNode } from "./utils.ts";
 
 const HOST_OPERATIONS: ReadonlyArray<readonly [path: string, operation: string]> = [
-  ["apps/professional-desktop/server/IpcStdoutGuard.prelude.ts", "process.stderr.write"],
   ["packages/foundation/capability/observability/src/server/ErrorReporting.ts", "process.stderr.write"],
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.stdout.write"],
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.exit"],
@@ -41,10 +40,10 @@ const productionTypeScript = (path: string): boolean =>
  *
  * A few synchronous host boundaries keep one named direct call each, exempt
  * by file and operation together, so a new direct write in either is still
- * flagged: the desktop IPC stdout guard and the server error reporter write to
- * stderr because they cannot yield an Effect, the full and slim CI CLI
- * entrypoints write and exit after their streams drain, and docgen forces a
- * successful exit once its runtime has completed.
+ * flagged: the server error reporter writes to stderr because it cannot yield
+ * an Effect, the full and slim CI CLI entrypoints write and exit after their
+ * streams drain, and docgen forces a successful exit once its runtime has
+ * completed.
  *
  * **Example** (Find the runtime boundary rule)
  *

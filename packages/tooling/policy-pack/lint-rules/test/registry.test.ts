@@ -119,14 +119,6 @@ describe("rule registry", () => {
     Effect.fnUntraced(function* () {
       const encodedRuleRegistry = yield* encodeRuleRegistry(RuleRegistrySchema.make(RULES));
       expect(encodedRuleRegistry).toEqual({
-        "no-citation-optional-invocation": {
-          name: "no-citation-optional-invocation",
-          severity: "error",
-          replaces: null,
-          summary:
-            "Require explicit citation authority; reject optional serviceOption/getOption/getOrUndefined and captured-context get/getUnsafe/getOrElse lookups of CitationTextBudget, CitationOperationAdmission and CitationInvocation. Not caught (syntactic rule): local aliases and aliased named imports, raw context map access, a picked or omitted Context passed along, and any Scope.Scope capture.",
-          scope: "packages/law-practice/server/src/internal/Citation/**",
-        },
         "no-file-url-pathname": {
           name: "no-file-url-pathname",
           severity: "error",

@@ -1,7 +1,6 @@
 import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { lintCommand } from "@beep/repo-cli";
-import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { TSMorphServiceLive } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { findRepoRoot } from "@beep/repo-utils/Root";
@@ -16,7 +15,6 @@ import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
@@ -147,12 +145,6 @@ describe("roadmap-refs lint command", { concurrent: false }, () => {
     );
   });
 
-  // Product-leaf packets, read from the declaration so no test source names a real packet path.
-  const productPacket = O.getOrThrow(A.get(productLeaves.packets, 0));
-  const keptProductPacket = O.getOrThrow(A.get(productLeaves.packets, 1));
-
-  // goals/prunable-product-leaves, seam 1b: a dead link into a packet the checkout pruned or owns is
-  // skipped and counted; every other dead link still blocks.
   it.layer(testLayer, { timeout: "30 seconds" })((it) => {
     const declare = Effect.fn("RoadmapRefsTest.declare")(function* (root: string, declaration: unknown) {
       const fs = yield* FileSystem.FileSystem;
@@ -189,40 +181,46 @@ describe("roadmap-refs lint command", { concurrent: false }, () => {
               [
                 "# Roadmap",
                 "",
-                `- [Product packet](../${productPacket}/README.md)`,
+                "- [Pruned exploration](../explorations/demo-gone/README.md)",
                 "- [Declared packet](../goals/demo-gone/README.md)",
                 "- [Typo](../goals/typo/README.md)",
                 "- [Kept packet](../goals/demo-kept/README.md)",
-                `- [Kept product packet](../${keptProductPacket}/README.md)`,
                 "",
               ],
               "\n"
             )
           );
-          yield* declare(root, {
-            version: 1,
-            prune: [{ path: "goals/demo-*", why: "the demo packets are not shipped" }],
-            keep: [
-              { path: "goals/demo-kept", why: "a kept tool reads it" },
-              { path: keptProductPacket, why: "this checkout keeps the packet" },
-            ],
-          });
+          const prune = [
+            { path: "goals/demo-*", why: "the demo packets are not shipped" },
+            { path: "explorations/demo-*", why: "the demo explorations are not shipped" },
+          ];
+          const keptDemo = { path: "goals/demo-kept", why: "a kept tool reads it" };
+          yield* declare(root, { version: 1, prune, keep: [keptDemo] });
 
           const outcome = yield* runRoadmap(root);
 
           expect(outcome.passed).toBe(false);
           expect(outcome.logs).toContain("[roadmap] skipped_pruned=2");
           expect(outcome.logs).toContain(
-            `[roadmap] skipped ../${productPacket}/README.md: its packet is pruned from this checkout`
+            "[roadmap] skipped ../explorations/demo-gone/README.md: its packet is pruned from this checkout"
           );
           expect(outcome.logs).toContain(
             "[roadmap] skipped ../goals/demo-gone/README.md: its packet is pruned from this checkout"
           );
-          expect(outcome.blocking).toHaveLength(3);
+          expect(outcome.blocking).toHaveLength(2);
           expect(blocks(outcome.blocking, "../goals/typo/README.md")).toBe(true);
           expect(blocks(outcome.blocking, "../goals/demo-kept/README.md")).toBe(true);
-          // A missing product-leaf packet under a keep entry fails.
-          expect(blocks(outcome.blocking, `../${keptProductPacket}/README.md`)).toBe(true);
+
+          yield* declare(root, {
+            version: 1,
+            prune,
+            keep: [keptDemo, { path: "explorations/demo-gone", why: "this checkout keeps the packet" }],
+          });
+          const kept = yield* runRoadmap(root);
+          expect(kept.passed).toBe(false);
+          expect(kept.logs).toContain("[roadmap] skipped_pruned=1");
+          expect(kept.blocking).toHaveLength(3);
+          expect(blocks(kept.blocking, "../explorations/demo-gone/README.md")).toBe(true);
         }),
       20_000
     );

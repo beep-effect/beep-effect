@@ -216,7 +216,6 @@ Digests are always exactly 64 lowercase hexadecimal characters, with no `sha256:
 | Encoder | Source | In-source anchor | Why it is pinned |
 | --- | --- | --- | --- |
 | PartyKey v1 (census E5) | `packages/party/domain/src/values/PartyKey/PartyKey.behavior.ts` (`canonicalJson`, `canonicalBytes`) | `biome-ignore lint/plugin/no-hand-rolled-canonical-json: census E5, pinned: PartyKey v1 bytes` | stored PartyKey v1 digests; `party/domain/test/PartyKey.test.ts` holds the owner-parity test |
-| eyecite 2.7.6 parity (census E6) | `packages/law-practice/server/src/internal/Citation/RuntimeHashEncoding.ts`, `PublicationResourceHash.ts`, `CaseResourceHash.ts` | `biome-ignore lint/plugin/no-hand-rolled-canonical-json: census E6, pinned: eyecite 2.7.6 json.dumps bytes` | resource hashes must equal Python eyecite 2.7.6 `json.dumps` output |
 | `LogicalEdgeIdentity` key | `packages/foundation/modeling/epistemics/src/LogicalEdgeIdentity/LogicalEdgeIdentity.model.ts` (`makeLogicalEdgeKey`) | the pinned-encoder note above `makeLogicalEdgeKey` | the escaped, `\|`-joined preimage behind the logical edge key stored in SQL; it is not JSON, so the Biome plugin never fires on it |
 
 ## Features
@@ -250,7 +249,7 @@ bun run docgen            # API docs, with every JSDoc example typechecked
 
 ## Provenance
 
-Ported from upstream `@effected/jsonc` (MIT, C. Spencer Beggs) through the effected kit port, which landed it as the scratchpad module `scratchpad/effected/jsonc` (last held at `3c931bbaefd4e860cbb7cbb5dae01064e0b3c8bb`), and promoted into this workspace package by `goals/effected-promotion`. The promotion moved the sources to `src/` and the tests to `test/`, renamed the schema identities from `@beep/scratchpad/effected/jsonc/<Name>` to `@beep/jsonc/<Name>`, and changed no behaviour.
+Ported from upstream `@effected/jsonc` (MIT, C. Spencer Beggs) through the effected kit port, which landed it as the scratchpad module `scratchpad/effected/jsonc` (last held at `3c931bbaefd4e860cbb7cbb5dae01064e0b3c8bb`), and promoted into this workspace package. The promotion moved the sources to `src/` and the tests to `test/`, renamed the schema identities from `@beep/scratchpad/effected/jsonc/<Name>` to `@beep/jsonc/<Name>`, and changed no behaviour.
 
 ## License
 
@@ -288,7 +287,7 @@ New members on existing exports (not index exports): the static `JsoncEdit.apply
 
 ### Deviations
 
-Each entry gives the test that pins it, upstream behaviour, this package's behaviour and the reason (section 14 of the port goal: `law:<id>` from `standards/effect-laws-v1.md`, or `upstream-bug:<evidence>`). Upstream behaviour was reproduced against upstream source at the commit above.
+Each entry gives the test that pins it, upstream behaviour, this package's behaviour and the reason (`law:<id>` from `standards/effect-laws-v1.md`, or `upstream-bug:<evidence>`). Upstream behaviour was reproduced against upstream source at the commit above.
 
 1. **A throwing `toJSON` fails typed instead of escaping as a defect.**
    - Test: `test/Jsonc.test.ts` ("a throwing toJSON fails typed with SerializationFailed"), adjusting upstream `__test__/Jsonc.test.ts:389` ("a throwing toJSON rethrows as a defect, never a typed error").
@@ -376,7 +375,7 @@ Each entry gives the test that pins it, upstream behaviour, this package's behav
    - Reason: `upstream-bug:` a `RangeError` defect escapes `format` and `formatToString`, which upstream documents as pure and total, and `modify`, on an option value upstream's own schema accepts. The same family as deviation 6.
 
 15. **The formatter is Microsoft's `jsonc-parser` 3.3.1 `format`, token for token.**
-   - Test: `test/JsoncFormatter.test.ts` ("keeps blank lines between tokens with keepLines", "appends a final newline only when requested and missing", "applies the final-newline edit only without a range"), plus the repository-wide differential `goals/effected-promotion/ops/jsonc-parser-drop-differential.ts` (every tracked `*.json` and `*.jsonc` file, whole and ranged, under two option sets, 0 differences).
+   - Test: `test/JsoncFormatter.test.ts` ("keeps blank lines between tokens with keepLines", "appends a final newline only when requested and missing", "applies the final-newline edit only without a range").
    - Upstream: `@effected/jsonc` reflows each gap from its neighbours with its own rules: an empty `{}` or `[]` opens onto two lines, a line comment after a comma moves to its own line, a gap before a colon or a comma is kept, `keepLines` keeps any gap holding a line break, and a range keeps only the edits it fully contains.
    - Lab: `format` follows `jsonc-parser`: empty containers stay compact, a comment on the same line stays there one space after its token, the gap before a colon or a comma is removed, the first structural error (`1 2`, `] [`) suppresses the edit it would make, a range formats the whole lines it touches from the indentation of its first line and keeps the edits that overlap it, and the document's own line ending wins over `eol`. The indent unit keeps deviations 13 and 14.
    - Reason: `upstream-bug:` upstream's own idempotence law fails on `JSON.stringify(value, null, 2)` output holding an empty container (`{}` reformats to `{\n}`), and the repository's generators (the repo-cli pretty JSON renderer and its JSONC editing facade) need `jsonc-parser`'s bytes to drop that dependency without rewriting committed files (R3b, SPEC W4-o).

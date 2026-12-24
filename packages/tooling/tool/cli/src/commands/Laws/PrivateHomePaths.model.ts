@@ -28,7 +28,6 @@ import { PacketRoot } from "@beep/repo-cli-kit/CheckoutSubject";
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { LiteralKit } from "@beep/schema";
 import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
-import { A } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
@@ -273,7 +272,7 @@ export class PrivateHomePathScopedUser extends S.Opaque<PrivateHomePathScopedUse
  * import * as A from "effect/Array"
  * import { privateHomePathScopedUsers } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
  *
- * console.log(A.map(privateHomePathScopedUsers, (row) => row.user)) // [ "beep", "box" ]
+ * console.log(A.map(privateHomePathScopedUsers, (row) => row.user)) // [ "beep" ]
  * ```
  *
  * @category constants
@@ -288,11 +287,6 @@ export const privateHomePathScopedUsers: ReadonlyArray<PrivateHomePathScopedUser
       "packages/agents/tables/src/entities/ProviderInstance/ProviderInstance.converters.ts",
     ],
     reason: "provider-instance home path examples and their test",
-  }),
-  PrivateHomePathScopedUser.make({
-    user: "box",
-    files: ["goals/cloud-agent-readiness/history/2026-10-14-reviewer-host-access.md"],
-    reason: "reviewer host access record",
   }),
 ];
 
@@ -333,98 +327,29 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
   )
 ) {}
 
-const CITATION_EVIDENCE = "goals/citation-extraction-engine/history/evidence";
-const CLAIM_CHECK_RESEARCH = "goals/claim-check-performance/research";
-const OPENCLAW_SPIKE_4_CONFIGS = "goals/openclaw-workstation-agent/history/p0/spike-4-upgrade-rollback/configs";
-const OPENCLAW_CONFIG_PREFIX_REASON =
-  "archived config; 16-hex sha256 prefix pinned by logs/v2-setup.log:13-14 and v3-adjudication-of-v2.md:120";
-const RUNTIME_FREEZE_REASON =
-  "runtime freeze self-sealed by implementationDigest; freeze-runtime-closure.py verify compares bunExecutablePath with the executing bun";
-
 /**
  * Sealed archives whose recorded home paths stay.
  *
  * **Details**
  *
- * Each file's bytes are pinned by a digest that no repository command
- * regenerates: a captured source or transcript listed in an `artifact-hashes`
- * or re-grounding artifact manifest, a runtime freeze bound by its own
- * `implementationDigest` and by later freezes, or an archived config whose
- * sha256 prefix a run log and its adjudication record. Editing one breaks its
- * seal, so the row keeps the recorded paths and the law fails if the count
- * changes.
+ * The list is empty: no tracked file needs a row. A row belongs here only when
+ * a digest that no repository command regenerates pins the file's bytes, such
+ * as a captured source or transcript listed in an artifact hash manifest.
+ * Editing such a file breaks its seal, so the row keeps the recorded paths and
+ * the law fails if the count changes.
  *
  * **Example** (Count the sealed archives)
  *
  * ```ts
  * import { privateHomePathExemptions } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
  *
- * console.log(privateHomePathExemptions.length) // 15
+ * console.log(privateHomePathExemptions.length) // 0
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = A.map(
-  [
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/effect-boundary-audit.md.txt`,
-      4,
-      "captured source retained byte-for-byte; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/typed-prototype.ts.txt`,
-      1,
-      "executed capture source; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-selection/capture.ts.txt`,
-      1,
-      "archived capture source; sha256 pinned by six-form-selection/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-smoke/screen.ts.txt`,
-      1,
-      "copied capture source; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
-    [
-      "goals/citation-extraction-engine/history/research/2026-11-08-re-grounding/grok-first-pass.txt",
-      3,
-      "raw model transcript; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/composition-candidate-measurement-001.json`,
-      3,
-      "historical measurement pinned by composition-candidate-review-locations-001.json, which supplies the ~ aliases",
-    ],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-coverage-001.json`, 2, RUNTIME_FREEZE_REASON],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-integrated-policy-001.json`,
-      3,
-      `${RUNTIME_FREEZE_REASON}; sha256 pinned by the accepted-main metadata chain`,
-    ],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-nominal-001.json`, 1, RUNTIME_FREEZE_REASON],
-    [`${CLAIM_CHECK_RESEARCH}/implementation-runtime-owner-integrated-003.json`, 1, RUNTIME_FREEZE_REASON],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-parent-001.json`,
-      1,
-      `${RUNTIME_FREEZE_REASON}; baseline of implementation-runtime-coverage-001.json`,
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-policy-work-002.json`,
-      2,
-      `${RUNTIME_FREEZE_REASON}; baseline of implementation-runtime-integrated-policy-001.json`,
-    ],
-    [
-      `${CLAIM_CHECK_RESEARCH}/implementation-runtime-predicates-001.json`,
-      1,
-      `${RUNTIME_FREEZE_REASON}; baseline of the integrated-policy and policy-work freezes`,
-    ],
-    [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-A.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
-    [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-B.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
-  ] as const,
-  ([file, count, reason]) => PrivateHomePathExemption.make({ file, count, reason })
-);
+export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = [];
 
 /**
  * **Example** (Construct a finding)
@@ -479,7 +404,7 @@ export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { r
  *
  * const options = PrivateHomePathsOptions.make({ cwd: process.cwd(), strictCheck: true })
  *
- * console.log([options.strictCheck, options.exemptions.length]) // [ true, 15 ]
+ * console.log([options.strictCheck, options.exemptions.length]) // [ true, 0 ]
  * ```
  *
  * @category models

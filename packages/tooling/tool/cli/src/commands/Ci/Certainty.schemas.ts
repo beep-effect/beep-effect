@@ -1078,8 +1078,8 @@ export class CiCertaintyMainRunRow extends S.Opaque<CiCertaintyMainRunRow, { rea
  *
  * **Details**
  *
- * `explicit` is the upper bound on agent-initiated main cancels that
- * `goals/main-verdict-every-commit` reads; `concurrency-queue` cancels are
+ * `explicit` is the upper bound on agent-initiated main cancels;
+ * `concurrency-queue` cancels are
  * GitHub replacing a pending run and are no actor's.
  *
  * **Example** (Describe a day without cancels)

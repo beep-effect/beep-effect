@@ -4,8 +4,7 @@ Local-first practice knowledge-graph MCP app: builds the portable data bundle
 (PGlite kg store + DuckDB catalog/FTS) from a corpus root, and (from PR-3 on)
 serves it to Claude Desktop as a read-only stdio MCP server.
 
-Part of `goals/practice-kg-mcp`; placement per the D-9 architecture ruling —
-this app owns the runnable process and runtime layers only, while tool
+This app owns the runnable process and runtime layers only, while tool
 declarations live in `law-practice/use-cases` and projections in
 `law-practice/server`.
 
@@ -21,27 +20,13 @@ bun run apps/practice-kg-mcp/src/build.ts \
 The bundle is self-contained and disposable: replace the folder as a unit when
 a newer bundle is delivered. Corpus content and PII never enter this repo.
 
-## Candidate claims batch
+## Matter wall
 
-The workstation-only claims command resolves the Anthropic model and redacted
-API key from `AI_ANTHROPIC_MODEL` and `AI_ANTHROPIC_API_KEY`. Remote extraction
-must be explicitly enabled for this write batch:
-
-```bash
-BEEP_LANGEXTRACT_ALLOW_REMOTE=true \
-bun run apps/practice-kg-mcp/src/claims.ts \
-  --inputs /path/to/staging/oppold-demo-inputs \
-  --bundle-out /path/to/bundle
-```
-
-The batch runs behind the matter wall. `BEEP_LAW_PRACTICE_PRINCIPAL` names the
+The host runs behind the matter wall. `BEEP_LAW_PRACTICE_PRINCIPAL` names the
 shared user id the host runs as, and `BEEP_LAW_PRACTICE_MATTER_AUTHORITY` holds
 the JSON `MatterAuthorityConfig` (matter scopes and grants). Both default to
 empty: a host without a principal denies every walled path, whatever grants are
-configured. Candidate extraction is not walled, so the batch works under the
-default.
-
-Tests inject a deterministic fake `LanguageModel` and never use this live layer.
+configured.
 
 ## Distribution
 

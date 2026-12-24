@@ -113,8 +113,8 @@ export type SourceTextLocator = typeof SourceTextLocator.Type;
  * ```ts import.meta.vitest name="Create SourceTextExtractor instance"
  * import { SourceTextExtractor } from "@beep/text/SourceTextIdentity"
  *
- * const extractor = SourceTextExtractor.make({ name: "doc-text", version: "1" })
- * extractor.name // => "doc-text"
+ * const extractor = SourceTextExtractor.make({ name: "tika", version: "1" })
+ * extractor.name // => "tika"
  * ```
  *
  * @category models
@@ -167,7 +167,7 @@ export class SourceTextExtractor extends S.Opaque<SourceTextExtractor, { readonl
  *   locator: PosixPath.make("documents/source.pdf"),
  *   sourceDigest: emptyDigest,
  *   textDigest: emptyDigest,
- *   extractor: SourceTextExtractor.make({ name: "doc-text", version: "1" }),
+ *   extractor: SourceTextExtractor.make({ name: "tika", version: "1" }),
  *   normalizationVersion: "1",
  * })
  * identity.scopeRef // => "matter:example"

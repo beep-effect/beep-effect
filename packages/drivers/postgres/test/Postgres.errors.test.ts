@@ -5,10 +5,7 @@ import {
   formatSql,
   getPgErrorAliases,
   getPgErrorName,
-  MigrationBundleConfig,
-  MigrationBundleEntry,
   migrate,
-  migrateBundle,
   NativePgClient,
   PgErrorCanonicalNameByCode,
   PgErrorCode,
@@ -20,10 +17,10 @@ import {
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { A } from "@beep/utils";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
+import { PgDialect } from "drizzle-orm/pg-core";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -35,6 +32,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type { PostgresClientValue, PostgresDrizzleDatabase } from "@beep/postgres";
+import type { SQL } from "drizzle-orm/sql";
 
 const NativeDate = globalThis.Date;
 
@@ -568,32 +566,43 @@ describe("Postgres Drizzle migrations", () => {
         expect(O.getOrThrow(error.message)).toContain("ENOENT");
       })
     );
-  });
 
-  it.layer(NodeCrypto.layer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "validates and prepares in-memory migration bundles before native execution",
+      "splits the unmarked statements of a migration file before native execution",
       Effect.fnUntraced(function* () {
-        const config = MigrationBundleConfig.make({
-          migrations: [
-            MigrationBundleEntry.make({
-              name: "20260512000000_create_example",
-              sql: "CREATE TABLE example (id TEXT PRIMARY KEY);\n",
-            }),
-          ],
-          migrationsSchema: "drizzle",
-          migrationsTable: "__drizzle_migrations",
-        });
-        const execute = () => Effect.void;
-        const session = {
-          execute,
-          objects: () => Effect.succeed([]),
-          transaction: (run: (tx: { readonly execute: typeof execute }) => Effect.Effect<unknown>) => run({ execute }),
-        };
-        const result = yield* migrateBundle({ session } as unknown as PostgresDrizzleDatabase, config);
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const migrationsFolder = yield* fs.makeTempDirectoryScoped();
+        const migrationFolder = path.join(migrationsFolder, "20260512000000_create_example");
+        yield* fs.makeDirectory(migrationFolder);
+        yield* fs.writeFileString(
+          path.join(migrationFolder, "migration.sql"),
+          "CREATE TABLE example (id TEXT PRIMARY KEY);\nCREATE INDEX example_id_idx ON example (id);\n"
+        );
 
-        yield* expectRoundTrip(MigrationBundleConfig, config);
+        const dialect = new PgDialect();
+        const applied = A.empty<string>();
+        const session = {
+          execute: () => Effect.void,
+          objects: () => Effect.succeed([]),
+          transaction: (
+            run: (tx: { readonly execute: (statement: SQL) => Effect.Effect<void> }) => Effect.Effect<unknown>
+          ) =>
+            run({
+              execute: (statement) =>
+                Effect.sync(() => {
+                  applied.push(dialect.sqlToQuery(statement).sql);
+                }),
+            }),
+        };
+        const result = yield* migrate({ session } as unknown as PostgresDrizzleDatabase, { migrationsFolder });
+
         expect(result).toBeUndefined();
+        expect(A.take(applied, 2)).toEqual([
+          "CREATE TABLE example (id TEXT PRIMARY KEY);",
+          "CREATE INDEX example_id_idx ON example (id);",
+        ]);
+        expect(applied).toHaveLength(3);
       })
     );
   });

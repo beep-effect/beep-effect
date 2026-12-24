@@ -80,8 +80,7 @@ class JSDocLegacyFileFinding extends S.Opaque<JSDocLegacyFileFinding, { readonly
 /**
  * Generated residual paths still carrying legacy tags, allowed under `--include-generated`.
  *
- * Empty since the acp resync regenerated `schema.gen.ts` with the converted
- * emitter; kept as the documented channel for any future generated residual.
+ * Empty: no generated residual is allowed today; a future one is named here.
  *
  * @category constants
  * @since 0.0.0
@@ -540,7 +539,7 @@ export const hasGeneratedFileHeader = (sourceText: string): boolean =>
  * import { isPackageSourceFile } from "@beep/repo-cli/test/Quality"
  *
  * console.log(isPackageSourceFile("packages/shared/schema/src/Kits.ts")) // true
- * console.log(isPackageSourceFile("apps/professional-desktop/src/App.tsx")) // true
+ * console.log(isPackageSourceFile("apps/beep-effect-web/src/router.tsx")) // true
  * console.log(isPackageSourceFile("packages/shared/schema/test/Kits.test.ts")) // false
  * ```
  *

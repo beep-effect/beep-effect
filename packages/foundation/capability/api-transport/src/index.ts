@@ -1,5 +1,5 @@
 /**
- * `@beep/api-transport` — shared hand-authored HTTP transport transformer.
+ * `@beep/api-transport` holds the shared egress denial error.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -13,10 +13,3 @@
  * @category errors
  */
 export * from "./EgressDenied.ts";
-/**
- * The shared transport transformer (auth, rate-limit, retry) and its models.
- *
- * @since 0.0.0
- * @category ports
- */
-export * from "./Transport.ts";

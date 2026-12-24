@@ -31,10 +31,9 @@ Tom drops the Office Action PDF into the workbench. By the time he's poured his 
 The system has pulled out the moving parts: the two cited references, the specific claims rejected, the examiner's reasoning, and the response deadline. Each one is a tidy card. Tom clicks the deadline; it lands him on the exact line of the PDF that states it, highlighted.
 
 > **Behind the glass.** The document is parsed into the canonical document model
-> (`@beep/md`, with DOCX/PDF-origin structure bridged via `@beep/pandoc-ast`). The
-> NLP driver (`packages/drivers/nlp-mcp`, 42 tools) tokenizes and finds entities and
-> dates *with character offsets*. Span-grounded extraction (`@beep/langextract`,
-> `GroundedExtraction.span`) turns "respond by April 12" into a typed **candidate
+> (`@beep/md`, with DOCX/PDF-origin structure bridged via `@beep/pandoc-ast`).
+> Span-grounded extraction (anchored by `@beep/text`
+> `VerifiedTextAnchor`) turns "respond by April 12" into a typed **candidate
 > claim** whose evidence is the exact character range in the source — the "jump to
 > the highlighted line" behavior, the same UX pattern the best document-AI tools use.
 
@@ -45,7 +44,7 @@ The examiner cited two references. Tom opens the first. The system has already l
 Hovering over "the burr alignment sensor of claim 1," a card appears: the claim text, the spec paragraphs that describe it, **and a link to the CAD file for Figure 3** where the sensor is drawn. Tom hasn't gone looking for any of it. It came to him.
 
 > **Behind the glass.** This is the **editor-as-portal**. The hover card is an
-> `ArtifactRefNode` (`packages/foundation/modeling/lexical/src/Lexical.model.ts`) —
+> `ArtifactRefNode` (packages/foundation/modeling/lexical/src/Lexical.model.ts) —
 > a block that links a spot in the document to a runtime artifact (here, the CAD
 > file) by a stable id, surfaced as `artifact://…`. The "claim ↔ spec ↔ figure"
 > links are edges in the matter's subgraph; the editor is a window onto it.
@@ -60,7 +59,7 @@ But it does **not** assert "the references are distinguishable" as a fact. It ma
 > attached **evidence** and **provenance** (`packages/epistemic/domain/src/entities/`
 > — `CandidateClaim`, `Evidence`, `Activity`). It is *candidate*, not accepted: the
 > agent may read context and propose writes, but only human approval promotes a
-> candidate into authoritative state (`goals/agentic-professional-runtime/SPEC.md`).
+> candidate into authoritative state (goals/agentic-professional-runtime/SPEC.md).
 > Before any proposal is even allowed to *become* a fact later, it must pass the
 > boundary — shape-checked by SHACL and proven consistent
 > (`packages/foundation/capability/semantic-web`). Confidence proposes; proof admits.
@@ -84,7 +83,7 @@ Only now does any of it become part of the practice's permanent memory. And when
 
 > **Behind the glass.** Approval is the promotion gate. Accepted records join the
 > authority spine — typed claims + evidence + provenance + lifecycle, the
-> authoritative memory primitive (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`).
+> authoritative memory primitive (goals/agentic-professional-runtime/docs/runtime-data-loop.md).
 > The graph view, the search index, and any future GraphRAG answer are **projections**
 > rebuilt from that accepted truth, never a second source of it
 > ([BeepGraph](./BEEPGRAPH_ARCHITECTURE.md)). Everything happened on Tom's machine; the
@@ -96,8 +95,8 @@ Only now does any of it become part of the practice's permanent memory. And when
 
 ```
 PDF dropped in
-   └─► read & structured            (md / pandoc-ast / nlp-mcp)
-   └─► claims grounded to spans      (langextract → evidence)
+   └─► read & structured            (md / pandoc-ast)
+   └─► claims grounded to spans      (extraction → evidence)
    └─► portal links surfaced         (artifact-ref: claim ↔ spec ↔ figure)
    └─► distinctions proposed         (candidate claims, NOT yet facts)
    └─► draft written in his voice    (grounded generation + style corpus)

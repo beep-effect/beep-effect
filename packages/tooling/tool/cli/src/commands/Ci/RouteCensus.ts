@@ -170,8 +170,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Determine comparison execution",
   "Determine lane execution",
   "Fetch beep CI binary",
-  "Fetch pull request base",
-  "Install Tauri Linux system dependencies",
   "Install dependencies for SAST dispatch",
   "Install dependencies for coverage comparison",
   "Install dependencies for hosted settings policy",
@@ -186,7 +184,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Setup Bun for hosted settings policy",
   "Setup Node.js",
   "Setup Node.js for coverage comparison",
-  "Setup Rust toolchain",
   "Setup monorepo CI",
   "Verify coverage runtime features",
 ];
@@ -219,7 +216,7 @@ const AGGREGATE_STEP_PREFIX = "Require every ";
  *
  * O.getOrNull(jobNameToLane("Heavy / Check")) // => "check"
  * O.getOrNull(jobNameToLane("Lint (lint-a)")) // => "lint"
- * O.getOrNull(jobNameToLane("Test Integration (lps-int-1)")) // => "test-integration"
+ * O.getOrNull(jobNameToLane("Test Integration (int-rest)")) // => "test-integration"
  * O.getOrNull(jobNameToLane("Test Unit (repo-cli-1) / Overflow")) // => "test-unit"
  * O.isNone(jobNameToLane("PR Size Label")) // => true
  * ```
@@ -562,13 +559,13 @@ export const routeJobMinutes = (runs: ReadonlyArray<HostedRun>): RouteJobMinutes
  * import { githubCheckPrePushLanes } from "@beep/repo-cli/test/Quality"
  * import * as HashSet from "effect/HashSet"
  *
- * const selected: ReadonlyArray<CiLaneId> = ["labs", "lint"]
+ * const selected: ReadonlyArray<CiLaneId> = ["codegen", "lint"]
  * const ordered = orderSelectedLanes(
  *   HashSet.fromIterable(selected),
  *   (lanes) => lanes,
  *   githubCheckPrePushLanes("/repo")
  * )
- * console.log(ordered) // ["lint", "labs"]
+ * console.log(ordered) // ["lint", "codegen"]
  * ```
  *
  * @param selected - The lanes the route selected.
@@ -641,8 +638,8 @@ export type RouteAffectedPackages = (base: string, head: string) => Effect.Effec
  *
  * Owners and dependents come from the checkout's workspace graph, not the
  * graph at `head`, so a historical head whose packages were since renamed or
- * re-wired reports today's names. The list only labels the plan in slice 1; no
- * lane is selected from it (`goals/verification-route` Decision Log).
+ * re-wired reports today's names. The list only labels the plan; no lane is
+ * selected from it.
  *
  * **Example** (Read the production affected-packages function)
  *

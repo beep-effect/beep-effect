@@ -22,28 +22,10 @@
       "path": "apps/practice-claude-mod"
     },
     {
-      "path": "apps/practice-gateway"
-    },
-    {
-      "path": "apps/practice-identify"
-    },
-    {
       "path": "apps/practice-kg-mcp"
     },
     {
-      "path": "apps/practice-m365-contacts"
-    },
-    {
-      "path": "apps/practice-mail-tagging"
-    },
-    {
       "path": "apps/practice-review-hub"
-    },
-    {
-      "path": "apps/practice-setup"
-    },
-    {
-      "path": "apps/professional-desktop"
     },
     {
       "path": "packages/_internal/db-admin"
@@ -53,9 +35,6 @@
     },
     {
       "path": "packages/agents/domain"
-    },
-    {
-      "path": "packages/agents/server"
     },
     {
       "path": "packages/agents/tables"
@@ -88,22 +67,7 @@
       "path": "packages/documents/domain"
     },
     {
-      "path": "packages/documents/server"
-    },
-    {
       "path": "packages/documents/tables"
-    },
-    {
-      "path": "packages/documents/use-cases"
-    },
-    {
-      "path": "packages/drivers/acp"
-    },
-    {
-      "path": "packages/drivers/ai-provider-cli"
-    },
-    {
-      "path": "packages/drivers/alchemy-postgres"
     },
     {
       "path": "packages/drivers/anthropic"
@@ -112,40 +76,22 @@
       "path": "packages/drivers/box"
     },
     {
-      "path": "packages/drivers/box-provisioning"
-    },
-    {
       "path": "packages/drivers/commands"
     },
     {
       "path": "packages/drivers/cosmos"
     },
     {
-      "path": "packages/drivers/discord"
-    },
-    {
-      "path": "packages/drivers/doc-text"
-    },
-    {
       "path": "packages/drivers/duckdb"
     },
     {
-      "path": "packages/drivers/ecfr"
-    },
-    {
       "path": "packages/drivers/exiftool"
-    },
-    {
-      "path": "packages/drivers/eyecite"
     },
     {
       "path": "packages/drivers/ffmpeg"
     },
     {
       "path": "packages/drivers/firecrawl"
-    },
-    {
-      "path": "packages/drivers/freshbooks"
     },
     {
       "path": "packages/drivers/git"
@@ -155,12 +101,6 @@
     },
     {
       "path": "packages/drivers/github-actions"
-    },
-    {
-      "path": "packages/drivers/gov-legal-mcp"
-    },
-    {
-      "path": "packages/drivers/govinfo"
     },
     {
       "path": "packages/drivers/graph-3d"
@@ -181,9 +121,6 @@
       "path": "packages/drivers/n3"
     },
     {
-      "path": "packages/drivers/nlp-mcp"
-    },
-    {
       "path": "packages/drivers/obs"
     },
     {
@@ -191,9 +128,6 @@
     },
     {
       "path": "packages/drivers/onepassword-cli"
-    },
-    {
-      "path": "packages/drivers/openai-compat"
     },
     {
       "path": "packages/drivers/oxigraph"
@@ -205,22 +139,13 @@
       "path": "packages/drivers/pglite"
     },
     {
-      "path": "packages/drivers/playwright"
-    },
-    {
       "path": "packages/drivers/poppler"
     },
     {
       "path": "packages/drivers/postgres"
     },
     {
-      "path": "packages/drivers/pretext"
-    },
-    {
       "path": "packages/drivers/rdf-canonize"
-    },
-    {
-      "path": "packages/drivers/runpod"
     },
     {
       "path": "packages/drivers/sanity"
@@ -232,9 +157,6 @@
       "path": "packages/drivers/sqlite"
     },
     {
-      "path": "packages/drivers/tailscale"
-    },
-    {
       "path": "packages/drivers/tesseract"
     },
     {
@@ -244,52 +166,19 @@
       "path": "packages/drivers/uspto"
     },
     {
-      "path": "packages/drivers/uspto-mcp"
-    },
-    {
-      "path": "packages/drivers/windows-secrets"
-    },
-    {
-      "path": "packages/drivers/wink"
-    },
-    {
-      "path": "packages/drivers/xstate"
-    },
-    {
       "path": "packages/ecosystem/effect-drizzle"
-    },
-    {
-      "path": "packages/epistemic/client"
     },
     {
       "path": "packages/epistemic/domain"
     },
     {
-      "path": "packages/epistemic/server"
-    },
-    {
       "path": "packages/epistemic/tables"
-    },
-    {
-      "path": "packages/epistemic/ui"
-    },
-    {
-      "path": "packages/epistemic/use-cases"
-    },
-    {
-      "path": "packages/execution-authority/config"
     },
     {
       "path": "packages/execution-authority/domain"
     },
     {
-      "path": "packages/execution-authority/server"
-    },
-    {
       "path": "packages/execution-authority/tables"
-    },
-    {
-      "path": "packages/execution-authority/use-cases"
     },
     {
       "path": "packages/foundation/capability/api-transport"
@@ -310,13 +199,7 @@
       "path": "packages/foundation/capability/file-processing"
     },
     {
-      "path": "packages/foundation/capability/langextract"
-    },
-    {
       "path": "packages/foundation/capability/mcp-kit"
-    },
-    {
-      "path": "packages/foundation/capability/nlp-processing"
     },
     {
       "path": "packages/foundation/capability/observability"
@@ -355,9 +238,6 @@
       "path": "packages/foundation/modeling/github-commands"
     },
     {
-      "path": "packages/foundation/modeling/github-references"
-    },
-    {
       "path": "packages/foundation/modeling/github-reporting"
     },
     {
@@ -374,9 +254,6 @@
     },
     {
       "path": "packages/foundation/modeling/jsonl"
-    },
-    {
-      "path": "packages/foundation/modeling/lexical"
     },
     {
       "path": "packages/foundation/modeling/lockfiles"
@@ -398,9 +275,6 @@
     },
     {
       "path": "packages/foundation/modeling/package-json"
-    },
-    {
-      "path": "packages/foundation/modeling/pandoc-ast"
     },
     {
       "path": "packages/foundation/modeling/public-site"
@@ -436,9 +310,6 @@
       "path": "packages/foundation/modeling/utils"
     },
     {
-      "path": "packages/foundation/modeling/xlsx"
-    },
-    {
       "path": "packages/foundation/modeling/yaml"
     },
     {
@@ -446,15 +317,6 @@
     },
     {
       "path": "packages/foundation/primitive/types"
-    },
-    {
-      "path": "packages/foundation/ui-system/dock"
-    },
-    {
-      "path": "packages/foundation/ui-system/dock-react"
-    },
-    {
-      "path": "packages/foundation/ui-system/editor"
     },
     {
       "path": "packages/foundation/ui-system/ui"
@@ -593,9 +455,6 @@
     },
     {
       "path": "packages/workspace/domain"
-    },
-    {
-      "path": "packages/workspace/server"
     },
     {
       "path": "packages/workspace/tables"

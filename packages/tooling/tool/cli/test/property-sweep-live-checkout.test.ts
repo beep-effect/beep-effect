@@ -14,26 +14,11 @@ import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
 import * as Str from "effect/String";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
-const CAPPED_SITES_WITH_MS_PER_RUN = [
-  [
-    "packages/law-practice/server/test/CitationBuiltinCleaners.test.ts 20",
-    "about 140 ms a run: spawns native worker processes",
-  ],
-  [
-    "packages/law-practice/server/test/CitationLiteralUnicodeComposition.test.ts 25",
-    "about 90 ms a run: spawns native worker processes",
-  ],
-  [
-    "packages/law-practice/server/test/CitationRendering.test.ts 20",
-    "about 310 ms a run: spawns native worker processes",
-  ],
-] as const;
+const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
-const SEED_LITERAL = /\bseed: (\d+)/gu;
 
 const testFilesInGit = (root: string): ReadonlyArray<string> => {
   const listed = Bun.spawnSync({ cmd: ["git", "-C", root, "ls-files", "*.test.ts", "*.test.tsx"], stdout: "pipe" });
@@ -85,42 +70,18 @@ describe("property sweep over the live checkout", () => {
         })
       );
 
-      it.effect(
-        "names every test file that draws from fast-check, which no shared seed reaches, with its own seeds",
-        () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* findRepoRoot();
-            const tracked = testFilesInGit(root);
-            const drawing = yield* Effect.filter(
-              tracked,
-              (file) =>
-                Effect.map(fs.readFileString(path.join(root, file)), (source) => FAST_CHECK_IMPORT.test(source)),
-              { concurrency: 16 }
-            );
-            const seeds = yield* Effect.forEach(
-              drawing,
-              (file) =>
-                Effect.map(
-                  fs.readFileString(path.join(root, file)),
-                  (source) =>
-                    [
-                      file,
-                      A.map(A.fromIterable(Str.matchAll(SEED_LITERAL)(source)), (match) => match[1] ?? ""),
-                    ] as const
-                ),
-              { concurrency: 1 }
-            );
-            deepStrictEqual(
-              R.fromEntries(seeds),
-              {
-                "apps/professional-desktop/test/intake-model.test.ts": ["11", "5"],
-                "packages/drivers/xstate/test/ModelTesting.test.ts": ["7", "7", "7", "1", "3"],
-              },
-              "a new entry passes a literal seed to every draw, so the nightly explores neither it nor these"
-            );
-          })
+      it.effect("finds no test file that draws from fast-check, which no shared seed reaches", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* findRepoRoot();
+          const drawing = yield* Effect.filter(
+            testFilesInGit(root),
+            (file) => Effect.map(fs.readFileString(path.join(root, file)), (source) => FAST_CHECK_IMPORT.test(source)),
+            { concurrency: 16 }
+          );
+          deepStrictEqual(drawing, [], "draw through effect/Arbitrary, so the nightly seed explores the file");
+        })
       );
 
       it.effect("names every property the nightly floor does not raise, with its count and why", () =>
@@ -155,7 +116,7 @@ describe("property sweep over the live checkout", () => {
             ["packages/tooling/infra/turbo-cache/test/integration/Runtime.test.ts"],
             "a new entry is a property file no nightly explores: name it only if the integration lane runs it"
           );
-          assertTrue(A.some(packages, (entry) => entry.name === "@beep/xlsx"));
+          assertTrue(A.some(packages, (entry) => entry.name === "@beep/markdown"));
           assertTrue(A.every(packages, (entry) => A.every(entry.files, Str.startsWith("test/"))));
         })
       );

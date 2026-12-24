@@ -4,7 +4,6 @@
  * docket here is synthetic.
  */
 
-import { TestCrypto } from "@beep/law-practice-domain/test";
 import { DocketDueDate } from "@beep/law-practice-domain/values/DocketDeadline";
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem";
 import {
@@ -14,15 +13,11 @@ import {
   DocketNeedsReviewReason,
   DocketQuestionEmail,
   DocketQuestionInput,
-  DocketQuestionItemId,
   DocketQuestions,
   DocketQuestionsLive,
   DocketWrittenEntry,
-  docketQuestionDigest,
-  docketQuestionNamesEmail,
   IntakeFailed,
   NotDocketItem,
-  withDocketQuestionEmail,
 } from "@beep/law-practice-use-cases/DocketIntake";
 import { LocalDate } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
@@ -31,6 +26,8 @@ import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -72,8 +69,6 @@ const factTexts = (question: { readonly facts: ReadonlyArray<{ readonly text: st
 const optionIds = (question: { readonly options: ReadonlyArray<{ readonly optionId: string }> }) =>
   A.map(question.options, ({ optionId }) => optionId);
 
-const decodeItemId = S.decodeUnknownOption(DocketQuestionItemId);
-
 const encodeQuestion = S.encodeEffect(ReviewItem);
 const decodeQuestion = S.decodeEffect(ReviewItem);
 
@@ -82,7 +77,10 @@ const raise = Effect.fnUntraced(function* (input: DocketQuestionInput) {
 });
 
 describe("@beep/law-practice-use-cases docket questions", () => {
-  it.layer(DocketQuestionsLive.pipe(Layer.provideMerge(TestCrypto)), { timeout: "10 seconds" })("producer", (it) => {
+  it.layer(
+    DocketQuestionsLive.pipe(Layer.provideMerge(Layer.merge(Digest.layerWebCrypto, SecureRandom.layerWebCrypto))),
+    { timeout: "10 seconds" }
+  )("producer", (it) => {
     it.effect(
       "raises one valid question per needs-review reason, with a stable id",
       Effect.fnUntraced(function* () {
@@ -237,8 +235,6 @@ describe("@beep/law-practice-use-cases docket questions", () => {
           "The date the message states and the date computed from it differ.",
         ]);
         expect(named.sourceRefs).toStrictEqual([]);
-        assertTrue(docketQuestionNamesEmail(named));
-        assertTrue(!docketQuestionNamesEmail(plain));
         const encodedQuestion16 = yield* encodeQuestion(named);
         const decodedQuestion5 = yield* decodeQuestion(encodedQuestion16);
         expect(decodedQuestion5).toStrictEqual(named);
@@ -286,47 +282,9 @@ describe("@beep/law-practice-use-cases docket questions", () => {
           })
         );
         const blank = yield* Effect.fromOption(raise10);
-        const backfilled = withDocketQuestionEmail(
-          plain,
-          DocketQuestionEmail.make({ messageLink: O.some("  "), sender: O.some("\t"), subject: O.some("  ") })
-        );
 
         expect(A.take(factTexts(blank), 1)).toStrictEqual(["The email was received October 20, 2026."]);
         expect(blank.text).toBe(plain.text);
-        expect(backfilled).toStrictEqual(plain);
-        assertTrue(!docketQuestionNamesEmail(backfilled));
-      })
-    );
-
-    it.effect(
-      "names the email of a stored question once, keeping its id, options and other facts",
-      Effect.fnUntraced(function* () {
-        const raise11 = yield* raise(
-          DocketQuestionInput.make({
-            outcome: needsReview("flagged-low-confidence"),
-            candidateDates: [candidate(day(11, 2), "extractor")],
-          })
-        );
-        const stored = yield* Effect.fromOption(raise11);
-        const email = DocketQuestionEmail.make({
-          messageLink: O.some(MESSAGE_LINK),
-          receivedDate: O.some(day(10, 20)),
-          sender: O.some(SENDER),
-          subject: O.some(SUBJECT),
-        });
-        const named = withDocketQuestionEmail(stored, email);
-
-        expect(named.itemId).toBe(stored.itemId);
-        expect(named.options).toStrictEqual(stored.options);
-        expect(factTexts(named)).toStrictEqual([
-          `The email is "${SUBJECT}" from ${SENDER}, received October 20, 2026.`,
-          `Open the email in Outlook: ${MESSAGE_LINK}`,
-          ...factTexts(stored),
-        ]);
-        expect(named.text).toBe(
-          `Docket intake is not confident about the deadline in the email "${SUBJECT}". Which date is right?`
-        );
-        expect(withDocketQuestionEmail(email)(named)).toStrictEqual(named);
       })
     );
 
@@ -339,27 +297,8 @@ describe("@beep/law-practice-use-cases docket questions", () => {
 
         expect(
           question.itemId,
-          "changing the hash, its encoding or its length would re-key every stored docket question"
+          "golden is `printf '%s' 'AAMkAGsynthetic-message-1=' | sha256sum`, cut to 32 digits; another hash, encoding or length would re-key every stored docket question"
         ).toBe(`docket-intake:no-usable-date:${golden}`);
-        const docketQuestionDigest13 = yield* docketQuestionDigest("AAMkAGsynthetic-message-1=");
-        expect(
-          docketQuestionDigest13,
-          "golden is `printf '%s' 'AAMkAGsynthetic-message-1=' | sha256sum`, cut to 32 digits"
-        ).toBe(golden);
-      })
-    );
-
-    it.effect(
-      "parses the reason and the message digest out of a question id",
-      Effect.fnUntraced(function* () {
-        const messageId = "AAMkAGsynthetic-message-9=";
-        const raise14 = yield* raise(DocketQuestionInput.make({ outcome: needsReview("due-date-past", messageId) }));
-        const question = yield* Effect.fromOption(raise14);
-        const digest = yield* docketQuestionDigest(messageId);
-
-        assertSome(decodeItemId(question.itemId), ["docket-intake:", "due-date-past", ":", digest]);
-        assertNone(decodeItemId("docket-intake:due-date-past:not-a-digest"));
-        assertNone(decodeItemId(`kg-answer:due-date-past:${digest}`));
       })
     );
 

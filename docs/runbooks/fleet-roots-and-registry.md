@@ -1,8 +1,7 @@
 # Fleet roots and registry
 
 Where the beep CLI looks for "the fleet", what the fleet registry records,
-and the three `beep worktree fleet` views. Contract:
-[`goals/fleet-root-registry/SPEC.md`](../../goals/fleet-root-registry/SPEC.md).
+and the three `beep worktree fleet` views.
 
 ## Discovery roots
 
@@ -197,7 +196,7 @@ checkout path and authors only what git cannot derive:
 | --- | --- | --- |
 | `seatRole` | `main`, `ops`, `review`, `research`, `impl`, `legacy`, `adopted` | `fleet register`; the scan for `legacy` and `adopted` |
 | `owningSeat` | path of the clone whose `.git` holds the lane, or `null` | the scan (`git rev-parse --git-common-dir`), `register --owning-seat` |
-| `drainStatus` | `active`, `draining`, `retired` (default `active`) | `legacy-drain` |
+| `drainStatus` | `active`, `draining`, `retired` (default `active`) | `quality residue-reap --fleet` |
 | `retentionExempt` | boolean (default `false`) | `register --retention-exempt` |
 
 Every write (adoption and `register`) holds `registry.json.lock` across its
@@ -215,7 +214,7 @@ a row: an origin-matched clone whose parent is a legacy root (a prefix root,
 or the derived root) becomes `legacy`, and everything else becomes `adopted`.
 Adoption only adds rows. It never changes or deletes an existing row, so a
 `register` survives every rescan, and a checkout that disappeared keeps its row
-until `legacy-drain` retires it. Plain `fleet` and `fleet --json` never write.
+until `quality residue-reap --fleet` retires it. Plain `fleet` and `fleet --json` never write.
 
 ## Views
 

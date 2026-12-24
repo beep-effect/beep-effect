@@ -246,7 +246,7 @@ bun run test:integration
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/config-file/<Module>` aliases; `test/helpers.ts` builds the `@beep/memfs` platforms, and the integration suite in `test/integration` runs on memfs too. `test/conformance/codec-corpus.test.ts` compares the four codecs' parse results with `jsonc-parser`, `yaml` and `smol-toml` over frozen copies of repo config files in `test/fixtures/codec-corpus` (loaded through `test/support/codec-corpus.ts`); `goals/effected-promotion/ops/config-file-codec-differential.ts` runs the same comparison over every tracked file. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/config-file/<Module>` aliases; `test/helpers.ts` builds the `@beep/memfs` platforms, and the integration suite in `test/integration` runs on memfs too. `test/conformance/codec-corpus.test.ts` compares the four codecs' parse results with `jsonc-parser`, `yaml` and `smol-toml` over frozen copies of repo config files in `test/fixtures/codec-corpus` (loaded through `test/support/codec-corpus.ts`). `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -277,7 +277,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 ### Promotion shifts (wave 3-3)
 
-Each is pinned by a test (`goals/effected-promotion` SPEC W3-e and W3-h (3-3)):
+Each is pinned by a test:
 
 - `ConfigMigrationError`'s `name` payload field is now `migration`, so it no longer shadows `Error.name`.
 - `ConfigResolver.systemEtc` reads the `HostProcessPlatform` reference from `@beep/utils` instead of `globalThis.process.platform`; provide the reference to pin a platform in tests.
@@ -293,7 +293,7 @@ None.
 
 ## Provenance
 
-Ported from upstream `@effected/config-file` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 3, sub-wave 3-3). The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/config-file/*` to `@beep/config-file/*`.
+Ported from upstream `@effected/config-file` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/config-file/*` to `@beep/config-file/*`.
 
 ### Attribution
 

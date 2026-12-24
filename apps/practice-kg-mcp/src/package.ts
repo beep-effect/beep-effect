@@ -23,14 +23,10 @@ import { assertBundleGraph } from "./BundleGraph.ts";
 import { PRACTICE_KG_EXTENSION_VERSION } from "./Version.ts";
 
 const ManifestToolDescriptions: Readonly<Record<keyof typeof PracticeKgToolkit.tools, string>> = {
-  claim_inspect_input:
-    "Inspect every supplied claim record and page through possible antecedent-basis and dependency issues.",
-  claim_self_check: "Check supplied claims for possible antecedent-basis and dependency issues.",
   corpus_get_document: "Read a digest-addressed document.",
   corpus_search_text: "Search extracted corpus text.",
   email_search: "Search indexed correspondence headers.",
   kg_application_lookup: "Resolve an application, patent, or docket.",
-  kg_candidate_claims: "Read span-grounded candidate claims.",
   kg_clients: "List practice clients and docket-family counts.",
   kg_correspondent_lookup: "Resolve an email address to the matters it corresponds about.",
   kg_docket_family: "Walk one docket-family spine.",
@@ -44,15 +40,7 @@ const program = mcpbPackageProgram(
     appName: "practice-kg-mcp",
     commandName: "practice-kg-package",
     repoRoot: Bun.fileURLToPath(new URL("../../..", import.meta.url)),
-    forbiddenArchiveFragments: [
-      "claims.ts",
-      "build.ts",
-      "package.ts",
-      "smoke.ts",
-      "practice-kg-build",
-      "practice-kg-claims",
-      "src/",
-    ],
+    forbiddenArchiveFragments: ["build.ts", "package.ts", "smoke.ts", "practice-kg-build", "src/"],
 
     assets: ["initdb.wasm", "pglite.data", "pglite.wasm"],
     manifest: McpbManifestFields.make({

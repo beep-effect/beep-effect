@@ -56,8 +56,8 @@ const IsoDate = S.String.check(
  * ```ts
  * import { GraduationChildInput } from "@beep/repo-cli/commands/Explore"
  *
- * const child = GraduationChildInput.make({ slug: "skill-contract-gates", title: "Skill Contract Gates" })
- * console.log(child.slug) // "skill-contract-gates"
+ * const child = GraduationChildInput.make({ slug: "demo-packet-gates", title: "Demo Packet Gates" })
+ * console.log(child.slug) // "demo-packet-gates"
  * ```
  *
  * @category models
@@ -113,8 +113,8 @@ export class GraduationRequest extends S.Opaque<GraduationRequest, { readonly br
  * import { ExistingGoalPacket } from "@beep/repo-cli/commands/Explore"
  *
  * const packet = ExistingGoalPacket.make({
- *   slug: "skill-contract-kernel",
- *   provenanceExploration: "explorations/typed-agent-skill-contracts",
+ *   slug: "demo-packet",
+ *   provenanceExploration: "explorations/demo-exploration",
  * })
  * console.log(packet.provenanceExploration)
  * ```
@@ -221,8 +221,8 @@ export type GraduationConflictReason = typeof GraduationConflictReason.Type;
  *
  * const conflict = GraduationConflict.make({
  *   reason: "duplicate-child",
- *   child: "skill-contract-gates",
- *   message: 'Child "skill-contract-gates" is requested more than once.',
+ *   child: "demo-packet-gates",
+ *   message: 'Child "demo-packet-gates" is requested more than once.',
  * })
  * console.log(conflict.reason) // "duplicate-child"
  * ```
@@ -253,12 +253,12 @@ export class GraduationConflict extends S.Opaque<GraduationConflict, { readonly 
  * import { ExplorationManifestEdit } from "@beep/repo-cli/commands/Explore"
  *
  * const edit = ExplorationManifestEdit.make({
- *   path: "explorations/typed-agent-skill-contracts/ops/manifest.json",
+ *   path: "explorations/demo-exploration/ops/manifest.json",
  *   preImageDigest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
  *   status: "graduated",
  *   stage: "graduate",
  *   updated: "2026-10-13",
- *   appendGoals: ["goals/skill-contract-gates"],
+ *   appendGoals: ["goals/demo-packet-gates"],
  * })
  * console.log(edit.appendGoals.length) // 1
  * ```
@@ -289,8 +289,8 @@ export class ExplorationManifestEdit extends S.Opaque<ExplorationManifestEdit, {
  * ```ts
  * import { GraduationPublishedChild } from "@beep/repo-cli/commands/Explore"
  *
- * const child = GraduationPublishedChild.make({ slug: "skill-contract-gates", packetPath: "goals/skill-contract-gates" })
- * console.log(child.packetPath) // "goals/skill-contract-gates"
+ * const child = GraduationPublishedChild.make({ slug: "demo-packet-gates", packetPath: "goals/demo-packet-gates" })
+ * console.log(child.packetPath) // "goals/demo-packet-gates"
  * ```
  *
  * @category models
@@ -413,7 +413,7 @@ export type GraduationChildOutcome = typeof GraduationChildOutcome.Type;
  * ```ts
  * import { GraduationChildReceipt } from "@beep/repo-cli/commands/Explore"
  *
- * const row = GraduationChildReceipt.make({ slug: "skill-contract-gates", outcome: "already-published" })
+ * const row = GraduationChildReceipt.make({ slug: "demo-packet-gates", outcome: "already-published" })
  * console.log(row.outcome) // "already-published"
  * ```
  *

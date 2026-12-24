@@ -141,7 +141,6 @@ const placeholder = S.String.check(S.isPattern(/(?:echo ['"]no codegen needed['"
 const isPlaceholder = S.is(placeholder);
 const kindForDirectory = (dir: string): PackageKind =>
   Match.value(dir).pipe(
-    Match.when(Str.startsWith("apps/labs/"), () => "lab" as const),
     Match.when(Str.startsWith("apps/"), () => "app" as const),
     Match.when(Str.startsWith("packages/tooling/tool/"), () => "tool" as const),
     Match.when(Str.startsWith("packages/ecosystem/"), () => "ecosystem" as const),

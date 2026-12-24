@@ -1,5 +1,5 @@
 /**
- * Dead-owner escalation for `--until-ready` waves (goals/yeet-pr-events W9).
+ * Dead-owner escalation for `--until-ready` waves.
  *
  * When a new wave lands on a monitored pull request, the inbox hook hands it
  * to the owner session at its next prompt or tool call. A dead owner has no

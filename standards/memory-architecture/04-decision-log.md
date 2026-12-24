@@ -68,7 +68,7 @@ product authority.
 - An Effect-native port (a proposed @beep/memory package) of basic-memory's
   store model plus Graphiti's temporal schema is recorded as medium-term intent, not
   scheduled work.
-- Origin: `goals/shared-memory-code-kg-wiring`
+- Origin: goals/shared-memory-code-kg-wiring
 
 ## 2026-08-01: Drafting Episodes Are Product Records; Cognee May Project Them (Clarification)
 
@@ -97,14 +97,14 @@ projection traffic from product ledgers into Cognee crosses neither line.
 - Product surfaces that adopt a Cognee projection must ship a
   rebuild-from-ledger path and a deterministic fallback (e.g. recent raw
   episode tails) so Cognee unavailability degrades reads, never truth.
-- Origin: `explorations/legal-patent-kg-deepening/DECISIONS.md`
+- Origin: explorations/legal-patent-kg-deepening/DECISIONS.md
   (2026-08-01 reconciliation grill, episode-ledger entry).
 
 ## 2026-07-25: Bitemporal Port Landed — Graphiti Retirement Trigger Fires
 
 **Context:** The 2026-07-08 entry below conditioned graphiti-memory's
 decommissioning on the `@beep/epistemic-tables` bitemporal port landing. That
-milestone ships with `goals/epistemic-bitemporal-edge-core`: the epistemic
+milestone ships with goals/epistemic-bitemporal-edge-core: the epistemic
 slice now owns the Postgres bitemporal claim/edge authority (immutable
 `epistemic_edge_version` history with half-open `[valid_from, valid_to)` /
 `[recorded_at, expired_at)` axes, durable `epistemic_claim_disposition`,
@@ -193,7 +193,7 @@ degradation history, operational direction of travel, and ontology alignment.
   (which carries no memory server). The operator's config keeps
   graphiti-memory read-available until the port lands (write-freeze only);
   Cognee likewise runs from the operator's plugin/user settings.
-- `explorations/agent-memory-tiers-bitemporal-edges` receives the research
+- explorations/agent-memory-tiers-bitemporal-edges receives the research
   input for its open forks (Apache-2.0 Graphiti shapes only; Postgres-native
   reaffirmed; invalidate-don't-delete; review-state enum).
 
@@ -218,7 +218,7 @@ code-intelligence work as a current priority.
 shipping-product roadmap. The deterministic-first, semantic-as-managed-cache, and
 provenance-verification **principles remain binding**. The **code-intelligence
 instantiation is superseded**: repo-memory v0 is archived; the live product is the
-**solo IP-law firm flywheel** (`goals/agentic-professional-runtime`, prose-to-proof /
+**solo IP-law firm flywheel** (goals/agentic-professional-runtime, prose-to-proof /
 BeepGraph). The No-Escape Theorem and four-layer taxonomy now govern **law-domain**
 memory. Annotate the stale passages as superseded; do not delete the theory or the
 dated history.
@@ -236,7 +236,7 @@ standard trustworthy on a cold read.
   "dev tooling, not a product moat."
 - The `effect-capability-kg` exploration (the code-intelligence tooling track) is **parked**
   (since removed from the tree).
-- `goals/file-processing-capability` status corrected `pending-implementation → active`
+- goals/file-processing-capability status corrected `pending-implementation → active`
   (the capability + tika/libpff drivers are built; P1 underway). A broader
   goal-status-vocabulary normalization is a separate, **deferred** cleanup.
 - The live residue (the since-retired @beep/repo-codegraph package, `EffectCapabilityKG.ts`) is retained as
@@ -526,7 +526,7 @@ checks until that lane merges; its eventual removal is a separate follow-up.
 ### 2026-10-15 — TS7 exit B2: ESLint removal
 
 Both documentation and deprecated-API lanes now use oxlint (PRs #1791 and #1753).
-The ESLint config, parser and plugins are removed by `goals/eslint-removal`;
+The ESLint config, parser and plugins are removed by goals/eslint-removal;
 governance helpers moved to `@beep/repo-configs/laws/*` and `internal/laws/*`.
 Earlier entries retain their historical tool names.
 

@@ -1,6 +1,5 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { formatJsonc } from "@beep/repo-cli-kit/artifacts/index";
-import { isLabsWorkspacePath } from "@beep/repo-cli-kit/cli/Labs/index";
 import { createInMemoryTsMorphProject, leadingJsDocText, topFileoverview } from "@beep/repo-cli-kit/tsmorph/index";
 import { extractFencedCodeBlocks } from "@beep/repo-docgen/Core";
 import {
@@ -325,8 +324,8 @@ export class JSDocDocumentationInventoryWriteResult extends S.Opaque<
  *
  * Production scans build every package program with `noResolve: true`: only declarations in the
  * added files are scored, so imports into other packages stay unloaded. Tests pass
- * `{ noResolve: false }` to prove the report does not depend on module resolution
- * (goals/heavy-pool-diet LINT-01); no CLI flag or environment variable reaches this seam.
+ * `{ noResolve: false }` to prove the report does not depend on module resolution;
+ * no CLI flag or environment variable reaches this seam.
  *
  * **Example** (Build with resolution on in a parity test)
  *
@@ -1692,8 +1691,7 @@ const renderMarkdown = (inventory: Inventory): string => {
  * the lane-proof tree (`git add -A`) seals, so staging an unchanged file cannot
  * reuse a cached inventory that never counted it. Turbo hashes a superset of
  * it. Ecosystem members are left out, since their own package docgen lane
- * gates them to the published-package grammar, and so are the ceremony-exempt
- * lab apps under `apps/labs`.
+ * gates them to the published-package grammar.
  *
  * A `docgen.json` exclude pattern that does not compile fails the build as a
  * wiring defect.
@@ -1744,7 +1742,7 @@ export const buildJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
   const inventoriedNames = A.filter(topoNames, (packageName) =>
     O.match(MutableHashMap.get(packageByName, packageName), {
       onNone: () => true,
-      onSome: (info) => !Str.startsWith("packages/ecosystem/")(info.path) && !isLabsWorkspacePath(info.path),
+      onSome: (info) => !Str.startsWith("packages/ecosystem/")(info.path),
     })
   );
   const packages = yield* Effect.forEach(

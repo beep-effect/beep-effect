@@ -113,9 +113,8 @@ merge. It does not, and nothing may.
 
 ## Ready
 
-`bun run beep yeet ready` flips an opt-in draft at content-final
-(push-first-publish D11, which amends D10) and applies `ready-for-heavy`. A PR
-that `yeet publish` or `yeet open` opened ready passed the same receipt rule
+`bun run beep yeet ready` flips an opt-in draft at content-final and applies
+`ready-for-heavy`. A PR that `yeet publish` or `yeet open` opened ready passed the same receipt rule
 before its push and needs no flip. It reads the PR with the monitor's own
 status read and flips the draft when, on the current head, the PR is open, no required
 check is known to be failing, every review thread is answered, and
@@ -183,9 +182,8 @@ is `review window unknown`, which blocks exactly like an open window.
 `internal/ReviewWindow.ts`. No reviewer has to post for the window to elapse.
 
 A push that leaves the PR's own patch unchanged keeps the earlier push as the anchor: a
-proven GitHub rewrite (cascade, restack; #3130) or a merge of the base (PERIL-09, ruling
-D12). For a base merge the head-move classifier (`classifyBaseMerge` in
-`internal/HeadMove.ts`) must prove that the new head is one two-parent commit whose first
+proven GitHub rewrite (cascade, restack; #3130) or a merge of the base. For a base merge the
+head-move classifier (`classifyBaseMerge` in `internal/HeadMove.ts`) must prove that the new head is one two-parent commit whose first
 parent is the old head, and whose push row in the branch's activity moved the branch from
 it; that the merged commit is on the synchronized base (`base.sha`); that the pushed tree
 is git's clean automatic merge, so no conflict was resolved and nothing was edited inside

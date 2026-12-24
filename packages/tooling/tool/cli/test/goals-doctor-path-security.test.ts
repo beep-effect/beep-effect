@@ -50,10 +50,6 @@ describe("goals doctor provenance path security", () => {
           })}\n`
         );
         yield* writeProjectFile("goals/demo/README.md", "# demo\n\n## Status\n\nLifecycle: `paused`\n");
-        yield* writeProjectFile(
-          "goals/goals-doctor.baseline.jsonc",
-          `${encodeJson({ schemaVersion: "goals-doctor-baseline/v1", findings: [] })}\n`
-        );
 
         const fs = yield* FileSystem.FileSystem;
         const unsafeProbeCount = yield* Ref.make(0);

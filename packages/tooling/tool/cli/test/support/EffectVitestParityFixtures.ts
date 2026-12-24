@@ -1,5 +1,5 @@
 /**
- * Committed fixture set for the LINT-04 S4 parity gate (goals/heavy-pool-diet).
+ * Committed fixture set for the effect-vitest identifier index parity gate.
  *
  * Each entry is one in-memory test file. The set leans on the three detector paths #3019 moved
  * onto the per-file identifier index: platform namespace members, binding references and the

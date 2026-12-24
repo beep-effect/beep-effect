@@ -21,15 +21,6 @@ const descriptor = GateArtifactDescriptor.make({
   gateId: "coverage-regression",
   kind: "baseline",
   regenerateCommand: "bun run beep quality coverage",
-  scope: "repo-code",
-});
-
-const goalsDescriptor = GateArtifactDescriptor.make({
-  artifactPath: "goals/baselines/doctor.jsonc",
-  gateId: "goals-doctor",
-  kind: "baseline",
-  regenerateCommand: "bun run beep goals doctor --write-baseline",
-  scope: "goals-packets",
 });
 
 const artifactAt = (modifiedAtMs: number) =>
@@ -75,12 +66,10 @@ describe("gate staleness assessment", () => {
     expect(assessGateStaleness(descriptor, artifactAt(1_000), O.none()).status).toBe("fresh");
   });
 
-  it("keeps every repo-code gate fresh without an input witness", () => {
-    const repoCodeDescriptors = A.filter(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.scope === "repo-code");
-
+  it("keeps every catalogued gate fresh without an input witness", () => {
     expect(
       A.every(
-        repoCodeDescriptors,
+        YEET_GATE_ARTIFACT_DESCRIPTORS,
         (entry) =>
           assessGateStaleness(
             entry,
@@ -91,25 +80,15 @@ describe("gate staleness assessment", () => {
     ).toBe(true);
   });
 
-  it("keeps repo-code gates fresh for a goals-only change but can stale goals-doctor", () => {
-    const goalsInput = "goals/widget/README.md";
-
-    expect(isGateInputRelevant(descriptor.scope, goalsInput)).toBe(false);
+  it("ignores a goals-only change", () => {
+    expect(isGateInputRelevant("goals/widget/README.md")).toBe(false);
     expect(assessGateStaleness(descriptor, artifactAt(1_000), O.none()).status).toBe("fresh");
-    expect(isGateInputRelevant(goalsDescriptor.scope, goalsInput)).toBe(true);
-    expect(
-      assessGateStaleness(
-        goalsDescriptor,
-        GateFileWitness.makeOption({ modifiedAtMs: 1_000, path: goalsDescriptor.artifactPath }),
-        GateFileWitness.makeOption({ modifiedAtMs: 2_000, path: goalsInput })
-      ).status
-    ).toBe("stale");
   });
 
   it("still stales an older code baseline after a source change", () => {
     const sourceInput = "packages/widgets/src/Widget.ts";
 
-    expect(isGateInputRelevant(descriptor.scope, sourceInput)).toBe(true);
+    expect(isGateInputRelevant(sourceInput)).toBe(true);
     expect(
       assessGateStaleness(
         descriptor,
@@ -179,11 +158,6 @@ describe("gate staleness reporting", () => {
 
     expect(A.length(YEET_GATE_ARTIFACT_DESCRIPTORS)).toBeGreaterThan(0);
     expect(A.length(A.dedupe(gateIds))).toBe(A.length(gateIds));
-    expect(A.filter(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.scope === "goals-packets")).toHaveLength(1);
-    expect(A.findFirst(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.gateId === "goals-doctor")).toMatchObject({
-      _tag: "Some",
-      value: { scope: "goals-packets" },
-    });
     expect(
       A.findFirst(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.gateId === "jsdoc-documentation-inventory")
     ).toMatchObject({
@@ -201,7 +175,6 @@ describe("gate staleness reporting", () => {
       "bun run coverage:baseline:write",
       "bun run beep quality jsdoc-inventory && bun run beep quality jsdoc-ratchet --write-baseline",
       "bun run beep lint package-test-typecheck --write-baseline",
-      "bun run beep goals doctor --write-baseline",
       "bun run beep quality jsdoc-inventory",
       "bun run fallow:health:baseline:write",
       "bun run beep lint schema-first --write",

@@ -180,29 +180,7 @@ const { log: logPolicyFinding } = makePolicyFindingLogger({
 
 const decodeReflectionFrontmatter = S.decodeUnknownEffect(ReflectionFrontmatter);
 
-/**
- * Decode a raw reflection file's YAML frontmatter as `ReflectionFrontmatter`.
- *
- * **Details**
- *
- * Shares the codec with {@link reflectionFrontmatterIsValid}: a missing block,
- * a non-YAML block or a schema mismatch all yield `None`.
- *
- * **Example** (Decode a reflection file)
- *
- * ```ts
- * import { decodeReflectionFrontmatterText } from "@beep/repo-cli/commands/Lint/ReflectionArtifact"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(decodeReflectionFrontmatterText("---\ngoal: demo\n---\n"))) // true
- * ```
- *
- * @param raw - Full reflection file text.
- * @returns The decoded frontmatter, or `None` when it is missing or invalid.
- * @category parsing
- * @since 0.0.0
- */
-export const decodeReflectionFrontmatterText = (raw: string): Effect.Effect<O.Option<ReflectionFrontmatter>> =>
+const decodeReflectionFrontmatterText = (raw: string): Effect.Effect<O.Option<ReflectionFrontmatter>> =>
   O.match(O.fromUndefinedOr(FrontmatterSource.split(raw).frontmatter), {
     onNone: () => Effect.succeedNone,
     onSome: (block) =>

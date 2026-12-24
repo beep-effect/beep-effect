@@ -8,7 +8,6 @@
 import { DuckDb } from "@beep/duckdb";
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import {
-  PracticeKgCandidateClaimToolRow,
   PracticeKgDocumentToolRow,
   PracticeKgEmailToolRow,
   PracticeKgFamilyToolRow,
@@ -390,29 +389,6 @@ export const decodePracticeKgEmailRows: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>;
   (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>;
 } = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgEmailToolRow)));
-/**
- * Decode grounded candidate-claim query rows.
- *
- * **Example** (Decode empty claim rows)
- *
- * ```ts
- * import { decodePracticeKgCandidateClaimRows } from "@beep/law-practice-server"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(decodePracticeKgCandidateClaimRows([]))) // true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const decodePracticeKgCandidateClaimRows: {
-  (
-    options?: AST.ParseOptions
-  ): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgCandidateClaimToolRow>, S.SchemaError>;
-  (
-    input: unknown,
-    options?: AST.ParseOptions
-  ): Effect.Effect<ReadonlyArray<PracticeKgCandidateClaimToolRow>, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgCandidateClaimToolRow)));
 
 /**
  * Convert any decoded tool row to the generic record accepted by the

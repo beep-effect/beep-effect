@@ -1,6 +1,3 @@
-// goals/certainty-scorecard MEAS-05 slice 1: the lane descriptors are the one job-name map. The committed table
-// records what every mapper answered before the consolidation; each answer must survive it.
-
 import {
   buildCiLaneTimingWindowReport,
   CI_LANE_DESCRIPTORS,
@@ -191,10 +188,7 @@ describe("CI lane job map", () => {
     assertSome(ciLaneOfShardFamily("Test Integration"), "test-integration");
     assertNone(ciLaneOfShardFamily("Build"));
     expect(ciLaneShardJobName("lint-b", "lint")).toBe("Lint (lint-b)");
-    expect(A.map(["lps-int-1", "int-rest"], ciLaneShardJobName("test-integration"))).toEqual([
-      "Test Integration (lps-int-1)",
-      "Test Integration (int-rest)",
-    ]);
+    expect(A.map(["int-rest"], ciLaneShardJobName("test-integration"))).toEqual(["Test Integration (int-rest)"]);
     expect(ciLaneShardJobPrefix("property")).toBe("Property Laws (");
     assertSome(ciJobShardFamily("Property Laws (property-a)"), "Property Laws");
     assertNone(ciJobShardFamily("Property Laws"));

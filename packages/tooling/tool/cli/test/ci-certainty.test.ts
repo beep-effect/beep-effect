@@ -1,6 +1,3 @@
-// Replays the committed certainty corpora (test/fixtures/ci-certainty, decision `in-repo-fixture-corpus`
-// in goals/certainty-scorecard) and pins the per-head cases, monotonicity and api-partial refusal.
-
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
@@ -229,7 +226,7 @@ describe("ci certainty fixture replay", () => {
         assertSome(report.admissionToHeavy.p50Minutes, 1.22);
         strictEqual(report.runnerMinutes.runs, 29);
         assertSome(report.runnerMinutes.greenCodeRunP50, 222.62);
-        strictEqual(report.testUnitConversion.fullLayoutJobs, 24);
+        strictEqual(report.testUnitConversion.fullLayoutJobs, 17);
         strictEqual(report.testUnitConversion.plannedRuns, 15);
         strictEqual(report.testUnitConversion.ownerScopedRuns, 2);
         // Yeet-mergeable sits beside the statistic: Coverage Regression reds miss it while required stays green.

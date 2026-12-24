@@ -199,7 +199,6 @@ describe("knowledge doctor domain evaluators", () => {
     it.effect(
       "reads record-form phase keys as phase ids when an entry has no explicit id",
       Effect.fnUntraced(function* () {
-        // Record-form phases are keyed by phase id (e.g. goals/nlp-adjunct-port); the key stands in.
         const keyed = doc(
           "{",
           `  "schemaVersion": "initiative-manifest/v2",`,

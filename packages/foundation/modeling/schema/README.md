@@ -98,8 +98,7 @@ Topology is enforced by:
 bun run beep lint schema-topology
 ```
 
-See `goals/beep-schema-topology` and `standards/ARCHITECTURE.md` for the
-canonical migration plan and doctrine.
+See `standards/ARCHITECTURE.md` for the doctrine.
 
 ## Installation
 

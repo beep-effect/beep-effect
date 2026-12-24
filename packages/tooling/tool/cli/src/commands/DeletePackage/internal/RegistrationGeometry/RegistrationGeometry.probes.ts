@@ -1,5 +1,4 @@
 import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
-import { isLabsWorkspacePath } from "@beep/repo-cli-kit/cli/Labs/index";
 import { workspaceDirectories, workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { mentionsAnyToken, mentionsRepoPath, mentionsToken, shadowPrefixesFor } from "@beep/repo-cli-kit/WholeToken";
 import { computeTransitiveClosure, decodePackageJsonEffect, toSortedRecord } from "@beep/repo-utils";
@@ -20,7 +19,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind } from "ts-morph";
 import { listGitVisiblePaths } from "../../../Quality/internal/QualityArtifactSupport.ts";
-import { DeletePackageDataResource } from "../DataResource.ts";
 import { IDENTITY_SHAPE_TEST_PATH, shapeTestRowAccessor } from "../ShapeTestRow.ts";
 import { RegistrationGeometryError } from "./RegistrationGeometry.errors.ts";
 import { surfacesForTarget } from "./RegistrationGeometry.plan.ts";
@@ -254,10 +252,7 @@ const inspectSurface = Effect.fn("RegistrationGeometry.inspectSurface")(function
         derived.outputs,
         matchNeedles([target.packageName, target.packagePath])
       );
-      const labsRootReference =
-        isLabsWorkspacePath(target.packagePath) && A.some(evidence, Str.equivalence("tsconfig.packages.json"));
-      const dirtyStatus = labsRootReference ? "residue" : "drift";
-      return observation(derived.id, A.isReadonlyArrayNonEmpty(evidence) ? dirtyStatus : "clean", evidence);
+      return observation(derived.id, A.isReadonlyArrayNonEmpty(evidence) ? "drift" : "clean", evidence);
     }),
     "generated-inventory": Effect.fn(function* (inventory) {
       const evidence = yield* existingEvidence(repoRoot, inventory.outputs, matchNeedles([inventory.membershipKey]));
@@ -299,19 +294,6 @@ const inspectSurface = Effect.fn("RegistrationGeometry.inspectSurface")(function
         A.sort(evidence, Order.String)
       );
     }),
-    "data-resource": (data) => {
-      const slug = Str.replace("@beep/", Str.empty)(target.packageName);
-      const ownershipProven = DeletePackageDataResource.labSchemaOwnershipProven(slug, data.resourceName);
-      return Effect.succeed(
-        ownershipProven
-          ? observation(data.id, "consent-required", [
-              `manual cleanup: DROP SCHEMA IF EXISTS "${data.resourceName}" CASCADE; (owner ${data.owner}, consent flag ${data.destructiveConsentFlag})`,
-            ])
-          : observation(data.id, "residue", [
-              `refused stale data resource ${data.resourceName}: expected package-owned schema ${DeletePackageDataResource.expectedLabSchemaName(slug)}; no database command emitted`,
-            ])
-      );
-    },
     "historical-record": Effect.fn(function* (historical) {
       const mentionsNeedle = matchNeedles(historical.needles);
       let evidence = A.empty<string>();
@@ -363,8 +345,6 @@ const inspectSurface = Effect.fn("RegistrationGeometry.inspectSurface")(function
  *   discovery failure fails the Effect.
  * - Any mention of the accessor left in the identity shape test is residue, because the
  *   deletion removes that accessor's rows.
- * - A labs target referenced by `tsconfig.packages.json` is residue, not rebuildable drift:
- *   labs are excluded from the root TS solution.
  *
  * **Example** (Collect doctor statuses)
  *

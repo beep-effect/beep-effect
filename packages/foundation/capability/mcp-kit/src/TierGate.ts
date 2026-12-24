@@ -9,9 +9,8 @@
  * every MCP list endpoint, not just `tools/list`). A client that already
  * knows a tool's name can call it even if that tool was filtered out of its
  * tool list. This module's dispatch wrapper is the real security boundary: a
- * `ClaimGate`-shaped (refusal-as-value, error channel `never`, fail-closed;
- * pattern: `packages/epistemic/use-cases/src/ClaimGate/ClaimGate.ports.ts:42-47`)
- * gate that wraps `tools/call` dispatch and produces a sanitized audit
+ * fail-closed gate (refusal-as-value, error channel `never`) that wraps
+ * `tools/call` dispatch and produces a sanitized audit
  * record — shaped for the `UsageRecord.metadata` jsonb sink
  * (`packages/epistemic/domain/src/entities/UsageRecord/UsageRecord.model.ts:95-97`;
  * persistence wiring is consumer-side) — for every gated or refused call.
@@ -130,9 +129,8 @@ export type TierGateOutcome = typeof TierGateOutcome.Type;
 
 /**
  * Sanitized audit record written for **every** gated `tools/call` dispatch —
- * approved and refused alike, per Q7 (`explorations/mcp-auth-gated-registration/DECISIONS.md:157`:
- * "Each gated call is audited"). Shaped as a plain JSON-serializable record
- * so it can be stored directly in the `UsageRecord.metadata` jsonb column;
+ * approved and refused alike. Shaped as a plain JSON-serializable record so it
+ * can be stored directly in the `UsageRecord.metadata` jsonb column;
  * persistence wiring belongs to the consumer.
  *
  * **Example** (Make refused audit record)
@@ -190,8 +188,8 @@ export class TierGateAuditRecord extends S.Opaque<TierGateAuditRecord, { readonl
 
 /**
  * Typed verdict returned by the tier gate, discriminated on `verdict`. Both
- * `approved` and `refused` verdicts carry a {@link TierGateAuditRecord} — Q7
- * requires every gated call to be audited, not only refusals.
+ * `approved` and `refused` verdicts carry a {@link TierGateAuditRecord}: every
+ * gated call is audited, not only refusals.
  *
  * **Example** (Decode approved verdict)
  *
@@ -432,7 +430,7 @@ const auditReason = (approved: boolean, destructive: boolean, readOnly: boolean)
  * `Tool.Readonly: true` and `Tool.Destructive: false`. Destructive tools,
  * unannotated tools, and non-read-only writes pass only when explicitly named
  * in `policy.approvedTools`. Every call produces a
- * {@link TierGateAuditRecord}, approved or refused (Q7). This policy gate
+ * {@link TierGateAuditRecord}, approved or refused. This policy gate
  * keeps no post-execution record, so its `recordOutcome` is a no-op; a
  * ledger-backed gate implements it for real.
  *
@@ -482,7 +480,7 @@ export const fromApprovedToolsPolicy = (policy: TierGatePolicy): TierGateShape =
  * carrying both its result and the approval's {@link TierGateAuditRecord};
  * `Refused` when the gate refused fail-closed, carrying the refusal's audit
  * record. The wrapped effect never runs on the refused path. Every dispatch
- * — approved or refused — carries an audit record (Q7).
+ * — approved or refused — carries an audit record.
  *
  * **Example** (Type dispatched result)
  *

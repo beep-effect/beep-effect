@@ -5,9 +5,8 @@ name: Deploy infra-github
 # settings, the `main` ruleset (its live beep-reviewer check carried through
 # unchanged), the deploy environments, their variables, repository variables
 # and labels. State lives
-# in the repo's shared AWS S3 state store (goals/infra-alchemy-rebuild); its
-# stage lease plus this concurrency group serialize every prod deploy and never
-# cancel one mid-apply.
+# in the repo's shared AWS S3 state store; its stage lease plus this
+# concurrency group serialize every prod deploy and never cancel one mid-apply.
 #
 # The job is disarmed until the reviewed live adoption: it runs only while the
 # repository variable INFRA_GITHUB_DEPLOY_ARMED is `true`. Unarmed, the job is

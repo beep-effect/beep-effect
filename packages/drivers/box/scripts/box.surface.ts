@@ -6,17 +6,14 @@
  * instantiations in `_generated/Box.models.gen.ts` alone, which is the mass that
  * keeps exposing the no-location TS2589 native-compiler flake in full proofs.
  *
- * See `goals/box-typecheck-cost/SPEC.md` for the decisions this file implements.
- *
  * ## Adding demand
  *
  * 1. Add a full `BoxClient` property name or an individual `manager.method`
  *    name below, keeping the selected list sorted by manager.
  * 2. Run `bun run generate` from `packages/drivers/box`.
- * 3. Re-measure per `goals/box-typecheck-cost/research/measurements.md` and
- *    record the numbers in the PR. Budget: `750K` marginal instantiations for
- *    any single generated file (total minus the schema-import floor, currently
- *    ~1.65M) and `3M` absolute package-wide.
+ * 3. Re-measure and record the numbers in the PR. Budget: `750K` marginal
+ *    instantiations for any single generated file (total minus the schema-import
+ *    floor, currently ~1.65M) and `3M` absolute package-wide.
  *
  * A method outside both lists has no generated operation, so calling it is a
  * compile error rather than a runtime failure.
@@ -40,12 +37,11 @@
  * - `events`: `DmsMirrorBox.ts` event polling, the `Box.streaming.ts` event stream, tests.
  * - `files`: `DmsMirrorBox.ts` file metadata, move and delete; `Box.streaming.ts` thumbnails.
  * - `folders`: `DmsMirrorBox.ts` ensure, rename and move folder, and item listing.
- * - `listCollaborations`: practice-box-provisioning inventory of folder collaborations.
+ * - `listCollaborations`: Box provisioning inventory of folder collaborations.
  * - `uploads`: `DmsMirrorBox.ts` upload and upload new version, `Box.streaming.ts`, tests.
- * - `userCollaborations`: practice-box-provisioning create, inspect, update and remove collaborations.
- * - `users`: `users.getUserMe`, the probe of the read-only live smokes (goals/box-driver
- *   manifest decision `live-smokes-read-only`).
- * - `webhooks`: practice-box-provisioning discovery and management of V2 webhooks.
+ * - `userCollaborations`: Box provisioning create, inspect, update and remove collaborations.
+ * - `users`: `users.getUserMe`, the probe of the read-only live smokes.
+ * - `webhooks`: Box provisioning discovery and management of V2 webhooks.
  * - `zipDownloads`: `Box.streaming.ts` zip download request and status models.
  *
  * **Example** (Filter discovered managers to the wrapped surface)
@@ -97,10 +93,10 @@ export const GENERATED_MANAGERS: ReadonlyArray<string> = [
  *
  * - The `folderMetadata`, `metadataCascadePolicies`, `metadataTemplates`,
  *   `retentionPolicies` and `retentionPolicyAssignments` reads serve
- *   practice-box-provisioning metadata and retention discovery, which only the
+ *   Box provisioning metadata and retention discovery, which only the
  *   Business plan offers.
  * - The `signRequests` and `signTemplates` entries are Box Sign's complete
- *   request and template manager surface, used by practice-box-provisioning.
+ *   request and template manager surface, used by Box provisioning.
  *
  * **Example** (Check an individually admitted operation)
  *

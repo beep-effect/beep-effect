@@ -13,7 +13,7 @@
 
 **Default**: every loop round is Lane A. Add ONE Lane B round per milestone
 when the fixes under test involve native drag semantics, cursor affordances,
-or OS-level selection (the dock-react `preventDefault`/`pointercancel` class),
+or OS-level selection (the `preventDefault`/`pointercancel` class),
 or as the final polish round before closeout.
 
 **Failure modes**: Lane A misses native-only artifacts (it cannot create

@@ -5,15 +5,14 @@
  *
  * **Details**
  *
- * The delegated lane implements OAuth2 authorization-code + PKCE as a public client via
- * `@azure/msal-node` with silent refresh, optionally persisting the MSAL token
- * cache encrypted via `@azure/msal-node-extensions` when `tokenCachePath` is
- * configured (DPAPI / Keychain / libsecret). That extension is an optional peer
+ * The delegated lane is a public client of `@azure/msal-node`. It refreshes the
+ * token of the one account in the MSAL token cache and never signs a user in: a
+ * cache without an account fails as `"auth"`. The cache is persisted encrypted
+ * via `@azure/msal-node-extensions` when `tokenCachePath` is configured (DPAPI /
+ * Keychain / libsecret). That extension is an optional peer
  * dependency the host installs; `MsalNodeExtensions` below is the package-private
  * surface the driver relies on, so no ambient module declaration shadows the real
  * package types in any host program.
- * Interactive redirect capture is injected by the host; the driver never owns a
- * loopback HTTP server.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -43,7 +42,6 @@ import type {
   AuthenticationResult,
   ConfidentialClientApplication,
   Configuration,
-  CryptoProvider,
   PublicClientApplication,
 } from "@azure/msal-node";
 import type { M365AppOnlyConfigInput, M365ConfigInput } from "./M365.config.ts";
@@ -80,13 +78,6 @@ interface MsalNodeExtensions {
 const loadMsalNodeExtensions = (): Promise<MsalNodeExtensions> =>
   import(MSAL_NODE_EXTENSIONS_SPECIFIER) as Promise<MsalNodeExtensions>;
 
-const CryptoProviderFromSelf = S.declare((u: unknown): u is CryptoProvider => P.isObject(u)).pipe(
-  $I.annoteSchema("CryptoProviderFromSelf", {
-    description:
-      "In-process MSAL CryptoProvider handle carried through the auth runtime. MSAL is imported dynamically, so no static constructor exists for S.instanceOf; the handle is never decoded from external input.",
-  })
-);
-
 const PublicClientApplicationFromSelf = S.declare((u: unknown): u is PublicClientApplication => P.isObject(u)).pipe(
   $I.annoteSchema("PublicClientApplicationFromSelf", {
     description:
@@ -94,164 +85,16 @@ const PublicClientApplicationFromSelf = S.declare((u: unknown): u is PublicClien
   })
 );
 
-const InteractiveAuthorizerFromSelf = S.declare((u: unknown): u is M365InteractiveAuthorizer => P.isFunction(u)).pipe(
-  $I.annoteSchema("InteractiveAuthorizerFromSelf", {
-    description: "Host-supplied interactive authorizer function carried through the auth runtime.",
-  })
-);
-
 class M365AuthRuntime extends S.Opaque<M365AuthRuntime, { readonly brand: unique symbol }>()(
   S.Struct({
-    crypto: CryptoProviderFromSelf,
-    interactiveAuthorizer: S.Option(InteractiveAuthorizerFromSelf),
     pca: PublicClientApplicationFromSelf,
     resolved: ResolvedM365Config,
   }).pipe(
     $I.annoteSchema("M365AuthRuntime", {
-      description:
-        "In-process MSAL auth runtime: crypto provider, public client, resolved config, and optional host authorizer.",
+      description: "In-process MSAL auth runtime: public client and resolved config.",
     })
   )
 ) {}
-
-/**
- * Authorization request passed from the MSAL token provider to the host-owned
- * redirect-capture flow.
- *
- * **Example** (Make authorization request)
- *
- * ```ts
- * import { M365AuthorizationRequest } from "@beep/m365"
- *
- * const request = M365AuthorizationRequest.make({
- *   authUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
- *   redirectUri: "http://127.0.0.1:3939/m365/oauth/callback"
- * })
- *
- * console.log(request.redirectUri)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365AuthorizationRequest extends S.Opaque<M365AuthorizationRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    authUrl: S.String.annotateKey({
-      description: "MSAL authorization URL the host should open for the user.",
-    }),
-    redirectUri: S.String.annotateKey({
-      description: "Redirect URI registered with Entra and captured by the host-owned authorizer.",
-    }),
-  }).pipe(
-    $I.annoteSchema("M365AuthorizationRequest", {
-      description: "Interactive authorization request handed to the host-owned redirect-capture flow.",
-    })
-  )
-) {}
-
-/**
- * Host-supplied interactive authorizer.
- *
- * **Details**
- *
- * The host owns browser opening and loopback/sidecar redirect capture, then
- * returns only the authorization code to the driver.
- *
- * **Example** (Implement interactive authorizer)
- *
- * ```ts
- * import { M365AuthorizationRequest } from "@beep/m365"
- * import type { M365InteractiveAuthorizer } from "@beep/m365"
- * import * as Effect from "effect/Effect";
- * const authorizer: M365InteractiveAuthorizer = (request) => {
- *   console.log(new URL(request.authUrl).hostname)
- *   return Effect.succeed("authorization-code")
- * }
- *
- * const code = await Effect.runPromise(
- *   authorizer(
- *     M365AuthorizationRequest.make({
- *       authUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
- *       redirectUri: "http://127.0.0.1:3939/m365/oauth/callback"
- *     })
- *   )
- * )
- *
- * console.log(code) // "authorization-code"
- * ```
- *
- * @effects
- * - Delegates browser opening or equivalent user navigation to the host.
- * - Captures the authorization redirect at the host-owned redirect URI.
- * - Returns only the authorization code; token exchange and token persistence
- *   stay inside {@link M365Auth}.
- * @category services
- * @since 0.0.0
- */
-export type M365InteractiveAuthorizer = (req: M365AuthorizationRequest) => Effect.Effect<string, M365Error>;
-
-/**
- * Host-supplied storage for the serialized MSAL token cache.
- *
- * **Details**
- *
- * An alternative to `tokenCachePath` (which needs the optional
- * `@azure/msal-node-extensions` peer): the host decides where the cache lives
- * and how it is protected, for example a DPAPI-protected file. `load` answers
- * `None` before the first sign-in. The driver deserializes the loaded cache
- * before every MSAL cache access and calls `save` only when MSAL changed the
- * cache. The contents are the serialized MSAL cache, refresh tokens included:
- * never store them in clear.
- *
- * **Example** (Keep the cache in memory)
- *
- * ```ts
- * import type { M365TokenCachePersistence } from "@beep/m365"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- *
- * let stored = O.none<string>()
- * const persistence: M365TokenCachePersistence = {
- *   load: Effect.sync(() => stored),
- *   save: (contents) => Effect.sync(() => { stored = O.some(contents) }),
- * }
- * console.log(Effect.isEffect(persistence.load))
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export type M365TokenCachePersistence = {
-  readonly load: Effect.Effect<O.Option<string>, M365Error>;
-  readonly save: (contents: string) => Effect.Effect<void, M365Error>;
-};
-
-/**
- * Options of the delegated token provider beyond its configuration.
- *
- * **Example** (Supply an authorizer)
- *
- * ```ts
- * import type { M365DelegatedAuthOptions } from "@beep/m365"
- * import * as Effect from "effect/Effect"
- *
- * const options: M365DelegatedAuthOptions = { interactiveAuthorizer: () => Effect.succeed("code") }
- * console.log(typeof options.interactiveAuthorizer)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365DelegatedAuthOptions = {
-  /**
-   * Captures the authorization redirect for the interactive flow.
-   */
-  readonly interactiveAuthorizer?: M365InteractiveAuthorizer;
-  /**
-   * Host-owned token cache storage; takes precedence over `tokenCachePath`.
-   */
-  readonly tokenCache?: M365TokenCachePersistence;
-};
 
 const importMsalNode = Effect.tryPromise({
   try: () => import("@azure/msal-node"),
@@ -277,31 +120,6 @@ const cachedAccount = (accounts: ReadonlyArray<AccountInfo>): Effect.Effect<O.Op
     ? M365Error.failEffectFromReason("auth", { cause: ambiguousCachedAccountsCause })
     : Effect.succeed(A.head(accounts));
 
-const persistencePlugin = (persistence: M365TokenCachePersistence): ICachePlugin => ({
-  beforeCacheAccess: (context) =>
-    Effect.runPromise(
-      persistence.load.pipe(
-        Effect.map(
-          O.match({
-            onNone: () => undefined,
-            onSome: (contents) => context.tokenCache.deserialize(contents),
-          })
-        )
-      )
-    ),
-  afterCacheAccess: (context) =>
-    context.cacheHasChanged ? Effect.runPromise(persistence.save(context.tokenCache.serialize())) : Promise.resolve(),
-});
-
-const buildCachePlugin = (
-  resolved: ResolvedM365Config,
-  tokenCache: O.Option<M365TokenCachePersistence>
-): Effect.Effect<O.Option<ICachePlugin>, M365Error> =>
-  O.match(tokenCache, {
-    onNone: () => buildPathCachePlugin(resolved),
-    onSome: (persistence) => Effect.succeedSome(persistencePlugin(persistence)),
-  });
-
 const buildPathCachePlugin = (resolved: ResolvedM365Config): Effect.Effect<O.Option<ICachePlugin>, M365Error> =>
   O.match(resolved.tokenCachePath, {
     onNone: () => Effect.succeed(O.none<ICachePlugin>()),
@@ -326,48 +144,6 @@ const buildPathCachePlugin = (resolved: ResolvedM365Config): Effect.Effect<O.Opt
       ),
   });
 
-const interactiveAcquire = Effect.fnUntraced(function* (
-  runtime: M365AuthRuntime
-): Effect.fn.Return<AuthenticationResult, M365Error> {
-  const authorizer = yield* pipe(
-    runtime.interactiveAuthorizer,
-    O.match({
-      onNone: () => M365Error.failEffectFromReason("auth"),
-      onSome: Effect.succeed,
-    })
-  );
-  const pkce = yield* Effect.tryPromise({
-    try: () => runtime.crypto.generatePkceCodes(),
-    catch: (cause) => M365Error.fromReason("auth", { cause }),
-  });
-  const authUrl = yield* Effect.tryPromise({
-    try: () =>
-      runtime.pca.getAuthCodeUrl({
-        codeChallenge: pkce.challenge,
-        codeChallengeMethod: "S256",
-        redirectUri: runtime.resolved.redirectUri,
-        scopes: [...runtime.resolved.scopes],
-      }),
-    catch: (cause) => M365Error.fromReason("auth", { cause }),
-  });
-  const code = yield* authorizer(
-    M365AuthorizationRequest.make({
-      authUrl,
-      redirectUri: runtime.resolved.redirectUri,
-    })
-  );
-  return yield* Effect.tryPromise({
-    try: () =>
-      runtime.pca.acquireTokenByCode({
-        code,
-        codeVerifier: pkce.verifier,
-        redirectUri: runtime.resolved.redirectUri,
-        scopes: [...runtime.resolved.scopes],
-      }),
-    catch: (cause) => M365Error.fromReason("auth", { cause }),
-  }).pipe(Effect.flatMap(requireAuthenticationResult));
-});
-
 const acquireToken = Effect.fn("M365Auth.acquireToken")(function* (
   runtime: M365AuthRuntime
 ): Effect.fn.Return<Redacted.Redacted<string>, M365Error> {
@@ -379,15 +155,12 @@ const acquireToken = Effect.fn("M365Auth.acquireToken")(function* (
   const result = yield* pipe(
     account,
     O.match({
-      onNone: () => interactiveAcquire(runtime),
+      onNone: () => M365Error.failEffectFromReason("auth"),
       onSome: (account) =>
         Effect.tryPromise({
           try: () => runtime.pca.acquireTokenSilent({ account, scopes: [...runtime.resolved.scopes] }),
           catch: (cause) => M365Error.fromReason("auth", { cause }),
-        }).pipe(
-          Effect.flatMap(requireAuthenticationResult),
-          Effect.catch(() => interactiveAcquire(runtime))
-        ),
+        }).pipe(Effect.flatMap(requireAuthenticationResult)),
     })
   );
   return Redacted.make(result.accessToken);
@@ -419,8 +192,7 @@ const acquireAppOnlyToken = Effect.fn("M365Auth.acquireAppOnlyToken")(function* 
 
 /**
  * The token-provider contract consumed by the {@link M365} service: a
- * re-runnable Effect yielding a redacted Graph access token (silent when a
- * cached account exists, interactive otherwise).
+ * re-runnable Effect yielding a redacted Graph access token.
  *
  * **Example** (Satisfy auth shape contract)
  *
@@ -475,9 +247,8 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
     Layer.succeed(M365Auth, M365Auth.of({ acquireToken: Effect.succeed(token) }));
 
   /**
-   * Build the live MSAL-backed token provider (auth-code + PKCE, silent refresh,
-   * a host-owned cache when `options.tokenCache` is given, otherwise an
-   * encrypted cache when `tokenCachePath` is configured).
+   * Build the live MSAL-backed token provider (silent refresh of the cached
+   * account, with an encrypted cache when `tokenCachePath` is configured).
    *
    * **Example** (Build live MSAL layer)
    *
@@ -493,16 +264,13 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
    * @category layers
    * @since 0.0.0
    */
-  static readonly makeLayer = (
-    config: M365ConfigInput,
-    options: M365DelegatedAuthOptions = {}
-  ): Layer.Layer<M365Auth, M365Error> =>
+  static readonly makeLayer = (config: M365ConfigInput): Layer.Layer<M365Auth, M365Error> =>
     Layer.effect(
       M365Auth,
       Effect.gen(function* () {
         const resolved = resolveM365Config(config);
         const Msal = yield* importMsalNode;
-        const cachePlugin = yield* buildCachePlugin(resolved, O.fromUndefinedOr(options.tokenCache));
+        const cachePlugin = yield* buildPathCachePlugin(resolved);
         const pca = new Msal.PublicClientApplication({
           auth: { authority: resolved.authority, clientId: resolved.clientId },
           cache: getSomesStruct({ cachePlugin }),
@@ -514,14 +282,7 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
             },
           },
         });
-        const crypto = new Msal.CryptoProvider();
-        const runtime = M365AuthRuntime.make({
-          crypto,
-          interactiveAuthorizer: O.fromUndefinedOr(options.interactiveAuthorizer),
-          pca,
-          resolved,
-        });
-        return M365Auth.of({ acquireToken: acquireToken(runtime) });
+        return M365Auth.of({ acquireToken: acquireToken(M365AuthRuntime.make({ pca, resolved })) });
       })
     );
 

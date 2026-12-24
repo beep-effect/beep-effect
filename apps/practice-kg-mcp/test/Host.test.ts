@@ -79,6 +79,7 @@ import { PRACTICE_KG_EXTENSION_VERSION } from "../src/Version.ts";
 import type { GateRules } from "@beep/observability/strict";
 
 const TestServices = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
+const canary = (label: string): string => A.join([label, "Qz", "Canary", "8301"], "");
 const textDecoder = new TextDecoder();
 
 // decision: shared-smoke-template
@@ -87,7 +88,7 @@ const makeSmokeTemplate = Effect.gen(function* () {
   return yield* Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-practice-kg-template-" });
-    const bundle = yield* makePracticeKgSmokeBundle(root);
+    const bundle = yield* makePracticeKgSmokeBundle(root, canary("Bundle"));
     return { root, bundle };
   }).pipe(Effect.provideService(Scope.Scope, scope), Effect.cached);
 });
@@ -190,7 +191,19 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
           expect(report.nodes).toBe(context.manifest.counts.nodes);
           expect(report.nodes).toBeGreaterThan(0);
           expect(report.matters).toBe(1);
-          expect(report.tools).toBe(R.keys(PracticeKgToolkit.tools).length);
+          expect(R.keys(PracticeKgToolkit.tools)).toStrictEqual([
+            "kg_clients",
+            "kg_docket_family",
+            "kg_application_lookup",
+            "kg_find",
+            "corpus_search_text",
+            "corpus_get_document",
+            "email_search",
+            "kg_provenance",
+            "kg_matter_lookup",
+            "kg_correspondent_lookup",
+          ]);
+          expect(report.tools).toBe(10);
         })
       );
 
@@ -451,9 +464,9 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
     );
   });
 
-  const canary = (label: string): string => A.join([label, "Qz", "Canary", "8301"], "");
   const canaries = {
     root: canary("Root"),
+    bundle: canary("Bundle"),
     query: canary("Query"),
     family: canary("Family"),
     docket: canary("Docket"),
@@ -488,65 +501,7 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
 
   type ToolCall = readonly [string, Record<string, unknown>];
 
-  const canaryClaim = `A camera comprising a sensor and the ${canaries.query}.`;
-  const canaryClaimsContent = `1. ${canaryClaim}`;
-  const canaryClaimsSource = `CLAIMS\n${canaryClaimsContent}`;
-
   const healthyCalls: ReadonlyArray<ToolCall> = [
-    [
-      "claim_self_check",
-      {
-        input: {
-          digest: `sha256:${sha256Hex(canaryClaimsSource)}`,
-          docket: canaries.docket,
-          document: {
-            claims: [
-              {
-                claimType: "independent",
-                claimNumber: 1,
-                claimText: canaryClaim,
-                preamble: "A camera",
-                transition: "comprising",
-                body: `a sensor and the ${canaries.query}.`,
-              },
-            ],
-            sourceText: canaryClaimsSource,
-            sections: [
-              {
-                role: "claims",
-                heading: "CLAIMS",
-                content: canaryClaimsContent,
-                sourceStart: Str.length("CLAIMS\n"),
-                sourceEnd: Str.length(canaryClaimsSource),
-              },
-            ],
-          },
-          entitySeed: 7,
-          identityDigest: `sha256:${sha256Hex(canaries.docket)}`,
-          operationId: `operation:${sha256Hex(canaries.key)}`,
-          sourceFile: canaries.path,
-        },
-      },
-    ],
-    ["claim_self_check", { input: { docket: canaries.docket } }],
-    [
-      "claim_inspect_input",
-      {
-        input: {
-          sourceKey: canaries.key,
-          records: [
-            {
-              kind: "text",
-              sourceOrdinal: 1,
-              numberText: "1",
-              sourceText: canaryClaimsSource,
-              canonicalText: canaryClaim,
-            },
-          ],
-        },
-      },
-    ],
-    ["claim_inspect_input", { input: { sourceKey: canaries.key, records: [] } }],
     ["kg_clients", {}],
     ["kg_docket_family", { family: canaries.family }],
     ["kg_application_lookup", { docket: canaries.docket }],
@@ -557,7 +512,6 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
     ["corpus_get_document", { organized_path: "dockets/20001/20001US01/fixture.txt" }],
     ["corpus_get_document", { digest: canaries.digest }],
     ["email_search", { query: canaries.query, sender: canaries.sender, family: canaries.family }],
-    ["kg_candidate_claims", { docket: canaries.docket }],
     ["kg_matter_lookup", { reference: canaries.reference }],
     ["kg_correspondent_lookup", { address: canaries.address }],
     ["kg_correspondent_lookup", { address: `${canaries.address}@example.invalid` }],
@@ -760,13 +714,7 @@ it.layer(smokeTemplateLayer, { timeout: "2 minutes" })("shared smoke bundle", (i
           );
           const printedOnOwnConsole = A.join(A.filter(stderr, P.isString), "\n");
 
-          const healthyResults = yield* Effect.fromOption(A.head(results));
-          const claimReview = yield* Effect.fromOption(A.head(healthyResults));
-          expect(
-            claimReview,
-            "Canaries reached successful tools and some returned to the client; every tool also exported spans, so leak checks are nonvacuous."
-          ).toContain("claim-finding");
-          expect(claimReview).toContain(canaries.query);
+          expect(A.join(A.flatten(results), "")).toContain(canaries.bundle);
           expect(countCanaries(A.join(A.flatten(results), "\n"), forms)).toBeGreaterThan(0);
           const spans = yield* Effect.forEach(
             A.filter(records, (record) => record.signal === "traces"),

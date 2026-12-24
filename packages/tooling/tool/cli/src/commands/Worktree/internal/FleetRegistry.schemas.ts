@@ -67,7 +67,7 @@ export type FleetSeatRole = typeof FleetSeatRole.Type;
  */
 export const FleetDrainStatus = LiteralKit(["active", "draining", "retired"]).pipe(
   $I.annoteSchema("FleetDrainStatus", {
-    description: "Drain lifecycle of a fleet checkout; written by legacy-drain, default active.",
+    description: "Drain lifecycle of a fleet checkout; default active.",
   })
 );
 

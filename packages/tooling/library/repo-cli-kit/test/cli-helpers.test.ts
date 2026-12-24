@@ -16,6 +16,7 @@ import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
 import { makePolicyFindingLogger } from "@beep/repo-cli-kit/cli/PolicyFindingLogger";
 import { printJsonOrLines, printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { isProgressEnabled, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
+import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec";
 import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
@@ -26,13 +27,19 @@ import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
+import { identity, pipe } from "effect/Function";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as Result from "effect/Result";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as TestConsole from "effect/testing/TestConsole";
+
+const encodeJson = S.encodeUnknownResult(S.fromJsonString(S.Unknown));
+
+const json = (value: unknown): string => Result.getOrThrowWith(encodeJson(value), identity);
 
 const captureJsonOutput = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
   const chunks = A.empty<string>();
@@ -436,6 +443,45 @@ describe("artifacts/ArtifactIo", () => {
           writeArtifact({ path: "/blocker/child.json", body: "{}\n", onError: (cause) => ({ mapped: cause }) })
         );
         expect(failure).toHaveProperty("mapped");
+      })
+    );
+  });
+});
+
+describe("cli/RetiredPackages", () => {
+  it.layer(MemoryFileSystem.layer, { timeout: "10 seconds" })((it) => {
+    it.effect("reads no names without a registry and every recorded name otherwise", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const resolved2 = yield* readRetiredPackageNames("/repo");
+        expect(HashSet.size(resolved2)).toBe(0);
+
+        yield* fs.makeDirectory("/repo/standards", { recursive: true });
+        yield* fs.writeFileString(
+          `/repo/${RETIRED_REGISTRY_PATH}`,
+          json({
+            packages: [
+              { name: "@beep/old", rationale: "Folded into @beep/new." },
+              { name: "@beep/gone", rationale: "Deleted." },
+            ],
+          })
+        );
+        const names = yield* readRetiredPackageNames("/repo");
+        expect(HashSet.size(names)).toBe(2);
+        expect(HashSet.has(names, "@beep/old")).toBe(true);
+        expect(HashSet.has(names, "@beep/gone")).toBe(true);
+      })
+    );
+  });
+
+  it.layer(MemoryFileSystem.layer, { timeout: "10 seconds" })((it) => {
+    it.effect("fails on a registry that does not match the schema", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.makeDirectory("/repo/standards", { recursive: true });
+        yield* fs.writeFileString(`/repo/${RETIRED_REGISTRY_PATH}`, json({ packages: [{ name: "" }] }));
+        const failure = yield* Effect.flip(readRetiredPackageNames("/repo"));
+        expect(failure._tag).toBe("SchemaError");
       })
     );
   });

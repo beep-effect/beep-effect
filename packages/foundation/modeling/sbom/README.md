@@ -144,21 +144,18 @@ bun run test
 `test/conformance.test.ts` derives its expectations from the vendored CycloneDX 1.6 schema, and
 `test/conformance.ajv.test.ts` validates whole documents against it with `ajv` (exact devDependency pins). See
 [`test/fixtures/VENDORED.md`](./test/fixtures/VENDORED.md) for the vendored files, including the SPDX and JSF sibling
-schemas the CycloneDX schema `$ref`s. `goals/effected-promotion/ops/sbom-corpus.ts` generates an SBOM for every tracked repo
-manifest and records the schema, NTIA and byte-stability verdicts
-(`goals/effected-promotion/research/sbom-corpus-w4.json`).
+schemas the CycloneDX schema `$ref`s.
 
 ## Provenance
 
 `@beep/sbom` is ported from upstream `@effected/sbom` 0.10.0 (MIT, C. Spencer Beggs) at commit
 `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through the effected port in `scratchpad/effected/sbom`
 (pure half last held at `a6ca837ca9d641e797833ff43d18e192a428c7d4`), and its pure half was promoted into this
-workspace package by `goals/effected-promotion` (wave 4-S, SPEC W4-b); the Sigstore signer is the deferred
-`@beep/sigstore` half, deleted from the lab when the packet closed (restore it from
+workspace package; the Sigstore signer is the deferred
+`@beep/sigstore` half (restore it from
 `bb2134fcb952e07580c4cebf2586c901f090ef5b`). The package [LICENSE](./LICENSE) carries both the beep-effect and the
 upstream copyright notices. [KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle verbatim; its relative
-links point into the upstream checkout. The port reviews and the lab's canon exceptions are archived under
-`goals/effected-promotion/history/`.
+links point into the upstream checkout.
 
 Promotion changes, beyond the lab port recorded below:
 
@@ -201,8 +198,7 @@ with an `Encoded` companion type.
 One entry per class of change (law- or ruling-forced) and one per behavioural divergence, each with the tests in this
 package that pin it. The `sbom` row of the lab ledger
 (`bb2134fcb952e07580c4cebf2586c901f090ef5b:scratchpad/effected/PORT_LEDGER.json`) keeps the lab-era evidence under the
-pre-promotion `scratchpad/test/sbom/` paths, which resolve at `a6ca837ca9d641e797833ff43d18e192a428c7d4`; the port
-reviews are archived in `goals/effected-promotion/history/port-reviews/sbom/`.
+pre-promotion `scratchpad/test/sbom/` paths, which resolve at `a6ca837ca9d641e797833ff43d18e192a428c7d4`.
 
 - **native-runtime** — The lab replaces upstream `Object.entries`, `Date.parse`, `Object.assign` schema statics and native `Error` with Effect Record/Schema facilities, `S.Opaque` statics and a tagged error. (test/Sbom.test.ts; test/NtiaReport.test.ts; test/InTotoStatement.test.ts)
 - **identity-keys** — The lab registers `IdentityToken` with a package `IdentityComposer` key instead of the upstream `@effected/sbom` service key. (test/IdentityToken.test.ts)

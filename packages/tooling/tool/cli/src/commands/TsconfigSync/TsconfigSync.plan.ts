@@ -7,7 +7,6 @@
 
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
-import { isLabsWorkspaceDir } from "@beep/repo-cli-kit/cli/Labs/index";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { collectTsConfigPaths, DomainError, decodePackageJsonEffect, topologicalSort } from "@beep/repo-utils";
 import { renderBiomeJson } from "@beep/repo-utils/schemas/BiomeJson";
@@ -345,15 +344,6 @@ const summaryCounts = (
 const compareReferencePathsInOrder = (parsed: TsconfigJson): ReadonlyArray<string> =>
   A.map(parsed.references ?? A.empty(), (reference) => reference.path);
 
-// Ratified lab-apps row 2 (zero-root-churn holdout A): labs workspaces never
-// enter the root solution reference set. Each lab's package-local check is its
-// typecheck authority and the non-required labs lane runs it. Workspace
-// discovery, package-local reference planning, root aliases, and syncpack
-// sources still see labs; only the root reference plan excludes them, and
-// check mode fails on any hand-added lab reference.
-const contributesRootReference = (workspace: WorkspaceDescriptor): boolean =>
-  workspace.hasProjectTsconfig && !isLabsWorkspaceDir(workspace.relativeDir);
-
 /**
  * Plan root tsconfig package-reference edits.
  *
@@ -379,9 +369,7 @@ const planRootReferenceSync = Effect.fn(function* (rootDir: string, workspaces: 
   const expected = uniqueSorted(
     pipe(
       workspaces,
-      A.flatMap((workspace) =>
-        contributesRootReference(workspace) ? A.make(workspace.relativeDir) : A.empty<string>()
-      )
+      A.flatMap((workspace) => (workspace.hasProjectTsconfig ? A.make(workspace.relativeDir) : A.empty<string>()))
     )
   );
 

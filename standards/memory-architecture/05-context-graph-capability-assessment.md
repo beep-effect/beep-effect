@@ -93,7 +93,7 @@ Sources: [llms.txt](https://trustgraph.ai/llms.txt),
 - Context Cores are a useful packaging model for portable, isolated knowledge
   bases.
 - OntologyRAG directly matches the ontology-survey scope now absorbed by
-  `semantic-foundation`; see [`explorations/legal-ontology-landscape`](../../explorations/legal-ontology-landscape/README.md).
+  `semantic-foundation`; see explorations/legal-ontology-landscape.
 - The architecture separates graph, vector, object, and structured stores in a
   way that maps cleanly to repo-owned authority plus projections.
 
@@ -595,7 +595,7 @@ Use TrustGraph OntologyRAG and Cognee ontology UX as references for OWL import,
 ontology-scoped extraction, and validation, but make Effect Schema the typed
 authority. Every node and edge type still needs source ontology traceability.
 The grounding survey is retained at
-[`explorations/legal-ontology-landscape`](../../explorations/legal-ontology-landscape/README.md).
+explorations/legal-ontology-landscape.
 
 LLM extraction may propose `Patent`, `Trademark`, `LegalProvision`, `Claim`, or
 edge candidates, but accepted legal graph facts require evidence spans and
@@ -604,7 +604,7 @@ repo-owned lifecycle state.
 ### Knowledge workspace vision (packet removed 2026-07-14)
 
 The vision was re-captured at
-[`explorations/knowledge-workspace`](../../explorations/knowledge-workspace/README.md).
+explorations/knowledge-workspace.
 
 Keep Effect `EventLog` and `SqlEventJournal` as the source of graph mutation
 history. Use TrustGraph's separation between knowledge graph, source

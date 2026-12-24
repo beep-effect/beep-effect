@@ -1,11 +1,4 @@
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
-import {
-  LAB_COMPOSERS_END_MARKER,
-  LAB_COMPOSERS_START_MARKER,
-  LAB_EXPORTS_END_MARKER,
-  LAB_EXPORTS_START_MARKER,
-  LabIdentitySegment,
-} from "@beep/repo-cli/commands/CreatePackage/internal/LabIdentitySegment";
 import { TSMorphServiceLive } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { it } from "@beep/test-runner";
@@ -16,14 +9,9 @@ import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
 import { withTempWorkingDirectory } from "./support/CommandTest.ts";
-
-const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 
 const removalLayer = Layer.mergeAll(
   NodeServices.layer,
@@ -35,17 +23,11 @@ const removalLayer = Layer.mergeAll(
 const REGISTRY_FIXTURE = A.join(
   [
     'const composers = $I.compose("alpha", "target-pkg", "langextract");',
-    LAB_COMPOSERS_START_MARKER,
-    'const generatedLabComposers = /*#__PURE__*/ $I.compose("gamma-lab");',
-    LAB_COMPOSERS_END_MARKER,
-    'const labComposers = $I.compose("gamma");',
+    'const extraComposers = $I.compose("gamma");',
     'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
     'export const $TargetPkgId: Identity.IdentityComposer<"@beep/target-pkg"> = /*#__PURE__*/ $I.create("target-pkg");',
     'export const $LangExtractId: Identity.IdentityComposer<"@beep/langextract"> = /*#__PURE__*/ $I.create("langextract");',
     'export const $GammaId: Identity.IdentityComposer<"@beep/gamma"> = /*#__PURE__*/ $I.create("gamma");',
-    LAB_EXPORTS_START_MARKER,
-    'export const $GammaLabId: Identity.IdentityComposer<"@beep/gamma-lab"> = /*#__PURE__*/ $I.create("gamma-lab");',
-    LAB_EXPORTS_END_MARKER,
     "const internalNote = buildInternalNote();",
     "export const registryHelpers = buildRegistryHelpers();",
     "",
@@ -207,75 +189,22 @@ describe("identity registration removal", () => {
     })
   );
 
-  it("reads composer slugs across every compose group including the labs group", () => {
+  it("reads composer slugs across every compose group", () => {
     expect(CreatePackageIdentityRegistration.registeredIdentityComposerSlugs(REGISTRY_FIXTURE)).toEqual([
       "alpha",
       "gamma",
-      "gamma-lab",
       "langextract",
       "target-pkg",
     ]);
   });
 
-  it("reads export slugs including manual casing aliases and labs exports", () => {
+  it("reads export slugs including manual casing aliases", () => {
     expect(CreatePackageIdentityRegistration.registeredIdentityExportSlugs(REGISTRY_FIXTURE)).toEqual([
       "alpha",
       "gamma",
-      "gamma-lab",
       "langextract",
       "target-pkg",
     ]);
-  });
-
-  it.effect("removes a lab registration through the every-compose-group path, keeping the markers", () =>
-    Effect.gen(function* () {
-      const next = yield* runRemoval("gamma-lab");
-      expect(Str.includes('"gamma-lab"')(next)).toBe(false);
-      expect(Str.includes("$GammaLabId")(next)).toBe(false);
-      expect(Str.includes(LAB_COMPOSERS_START_MARKER)(next)).toBe(true);
-      expect(Str.includes(LAB_COMPOSERS_END_MARKER)(next)).toBe(true);
-      expect(Str.includes(LAB_EXPORTS_START_MARKER)(next)).toBe(true);
-      expect(Str.includes(LAB_EXPORTS_END_MARKER)(next)).toBe(true);
-      expect(Str.includes('"gamma"')(next)).toBe(true);
-      expect(Str.includes("$GammaId")(next)).toBe(true);
-    })
-  );
-
-  it.layer(removalLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("regenerates the empty labs state after the last lab is gone from the catalog", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped();
-        yield* fs.writeFileString(path.join(root, "bun.lock"), "");
-        yield* fs.writeFileString(
-          path.join(root, "package.json"),
-          `${encodeJson({
-            name: "fixture-root",
-            private: true,
-            type: "module",
-            workspaces: ["packages/*", "apps/labs/*"],
-          })}\n`
-        );
-        yield* fs.makeDirectory(path.join(root, "packages", "identity", "src"), { recursive: true });
-        yield* fs.writeFileString(
-          path.join(root, "packages", "identity", "package.json"),
-          `${encodeJson({ name: "@beep/identity", version: "0.0.0", type: "module" })}\n`
-        );
-        yield* fs.writeFileString(path.join(root, "packages", "identity", "src", "packages.ts"), REGISTRY_FIXTURE);
-
-        const result = yield* LabIdentitySegment.syncLabIdentitySegment(root);
-        const next = yield* fs.readFileString(path.join(root, "packages", "identity", "src", "packages.ts"));
-
-        expect(result.changed).toBe(true);
-        expect(result.state.expectedSlugs).toEqual([]);
-        expect(Str.includes("const generatedLabComposers = {};")(next)).toBe(true);
-        expect(Str.includes('"gamma-lab"')(next)).toBe(false);
-        expect(Str.includes("$GammaLabId")(next)).toBe(false);
-        expect(Str.includes(LAB_COMPOSERS_START_MARKER)(next)).toBe(true);
-        expect(Str.includes(LAB_EXPORTS_END_MARKER)(next)).toBe(true);
-      })
-    );
   });
 
   it("filters slugs missing a compose segment or dedicated export", () => {

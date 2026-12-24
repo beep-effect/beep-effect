@@ -58,7 +58,7 @@ Not started.
 
 ## Notes
 
-- Graduated 2026-08-30 from `explorations/practice-office-provisioning`
+- Graduated 2026-08-30 from the practice-office provisioning exploration
   (BRIEF solution sketch point 3; an explicit appetite carve-out — the raw
   PSTs need no corpus processing).
 - The mechanics authority is

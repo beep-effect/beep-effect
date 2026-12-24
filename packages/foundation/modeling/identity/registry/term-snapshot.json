@@ -1,6 +1,6 @@
 {
   "version": "term-snapshot/v1",
-  "release": "2.4.0",
+  "release": "3.0.0",
   "namespaces": [
     {
       "prefix": "annotation",
@@ -566,10 +566,6 @@
     "https://beep-effect.com/ns/epistemic/sourceDigest",
     "https://beep-effect.com/ns/instance/",
     "https://beep-effect.com/ns/law-practice/",
-    "https://beep-effect.com/ns/law-practice/LegalPositionRelator",
-    "https://beep-effect.com/ns/law-practice/Party",
-    "https://beep-effect.com/ns/law-practice/PositionBearer",
-    "https://beep-effect.com/ns/law-practice/PositionCounterparty",
     "https://beep-effect.com/ns/lejeune/ontology/",
     "https://beep-effect.com/ns/lejeune/ontology/delivery_date",
     "https://beep-effect.com/ns/lejeune/ontology/finish",
@@ -913,6 +909,22 @@
     }
   ],
   "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/law-practice/LegalPositionRelator",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/Party",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/PositionBearer",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/PositionCounterparty",
+      "since": "3.0.0"
+    },
     {
       "term": "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/",
       "since": "2.0.0",

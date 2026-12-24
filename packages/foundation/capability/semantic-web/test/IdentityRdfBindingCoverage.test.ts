@@ -3,14 +3,7 @@ import { $SemanticWebId } from "@beep/identity/packages";
 import { iri } from "@beep/identity/Registry";
 import { Literal, makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { XSD_DOUBLE } from "@beep/rdf/Vocab/Xsd";
-import {
-  datasetToEntries,
-  entriesToDataset,
-  IdentityRdfBinding,
-  IdentityShapePolicy,
-  layerDataset,
-  projectShapes,
-} from "@beep/semantic-web";
+import { datasetToEntries, entriesToDataset, IdentityRdfBinding, layerDataset } from "@beep/semantic-web";
 import { it } from "@beep/test-runner";
 import { assert, describe } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -185,16 +178,4 @@ describe("identity RDF data-last adapters", () => {
       })
     );
   });
-
-  it.effect(
-    "matches data-first projection through the data-last projectShapes overload",
-    Effect.fnUntraced(function* () {
-      const policy = IdentityShapePolicy.make({ requiredFibers: ["label"] });
-      const dataFirst = yield* projectShapes(binding, policy)([entry]);
-      const dataLast = yield* projectShapes(policy)(binding)([entry]);
-
-      assert.strictEqual(dataLast.length, 1);
-      assert.deepStrictEqual(dataLast, dataFirst);
-    })
-  );
 });

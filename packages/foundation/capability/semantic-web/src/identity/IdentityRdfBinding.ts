@@ -241,8 +241,8 @@ export class IdentityDatasetDecodeError extends S.TaggedError<
  * **Details**
  *
  * A schema-valid `IdentityEntry` only guarantees `iri` is a string; this is the single
- * boundary where that string becomes a `NamedNode`, shared by the dataset codec and the
- * SHACL projection so both surface `IdentityEntryIriError` for malformed IRIs.
+ * boundary where that string becomes a `NamedNode`, so a malformed IRI surfaces as
+ * `IdentityEntryIriError`.
  *
  * **Example** (Decode a registered entry's subject)
  *
@@ -285,9 +285,8 @@ export const decodeEntrySubject = Effect.fn("IdentityRdfBinding.decodeEntrySubje
  *
  * **Details**
  *
- * The dataset codec and the SHACL projection both need a fiber's predicate and
- * both fail with `IdentityFiberPathError` when the binding names none, so the
- * lookup lives here once. Dual: data-first `resolveFiberPath(binding, fiber)`
+ * The dataset codec fails with `IdentityFiberPathError` when the binding names
+ * no predicate for a fiber. Dual: data-first `resolveFiberPath(binding, fiber)`
  * or data-last `resolveFiberPath(fiber)(binding)`.
  *
  * **Example** (Resolve a bound fiber)

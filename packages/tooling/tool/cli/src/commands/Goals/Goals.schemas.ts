@@ -25,7 +25,6 @@ import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { ArchiveRecord, RetentionReason } from "./Archive.schemas.ts";
 import type * as AST from "effect/SchemaAST";
 
 const $I = $RepoCliId.create("commands/Goals/Goals.schemas");
@@ -147,23 +146,6 @@ export const GoalPhaseStatus = LiteralKit(["pending", "in-progress", "complete",
  * @since 0.0.0
  */
 export type GoalPhaseStatus = typeof GoalPhaseStatus.Type;
-
-/**
- * Derived guard for {@link GoalPhaseStatus}.
- *
- * **Example** (Reject an unknown phase status)
- *
- * ```ts
- * import { isGoalPhaseStatus } from "@beep/repo-cli/commands/Goals/Goals.schemas"
- *
- * console.log(isGoalPhaseStatus("pending")) // true
- * console.log(isGoalPhaseStatus("seeded")) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isGoalPhaseStatus = S.is(GoalPhaseStatus);
 
 /**
  * **Details**
@@ -2243,8 +2225,6 @@ export class GoalManifest extends S.Opaque<GoalManifest, { readonly brand: uniqu
     opsScripts: S.Array(GoalOpsScript).pipe(S.optionalKey),
     researchReports: S.Array(S.String).pipe(S.optionalKey),
     researchReferences: S.Array(S.String).pipe(S.optionalKey),
-    archive: S.optionalKey(ArchiveRecord),
-    retentionReason: S.optionalKey(RetentionReason),
     provides: CapabilitySlugList,
     requires: CapabilitySlugList,
   })

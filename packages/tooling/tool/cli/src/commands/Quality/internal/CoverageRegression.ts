@@ -96,8 +96,8 @@ export const coverageRegressionRegenerationCommand = "bun run coverage:baseline:
  * ```ts
  * import { coverageScopedBaselineWriteCommand } from "@beep/repo-cli/test/Quality"
  *
- * console.log(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/pandoc-ast"]))
- * // "bun run coverage -- --filter=@beep/md --filter=@beep/pandoc-ast --write-baseline"
+ * console.log(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/oip-web"]))
+ * // "bun run coverage -- --filter=@beep/md --filter=@beep/oip-web --write-baseline"
  * ```
  *
  * @param packageNames - Coverage owners whose rows should be re-measured and merged.
@@ -2917,10 +2917,9 @@ export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.wri
  * **Gotchas**
  *
  * A missing baseline and a baseline with no rows for the package are both
- * successful no-ops — lab workspaces never enter the baseline at all, so the
- * lab delete path lands here by construction. A schema-version-1 document is
- * refused the same way scoped writes refuse it: v1 must be regenerated in
- * full before any row-level edit is meaningful.
+ * successful no-ops. A schema-version-1 document is refused the same way scoped
+ * writes refuse it: v1 must be regenerated in full before any row-level edit is
+ * meaningful.
  *
  * **Example** (Subtract a deleted workspace's rows)
  *

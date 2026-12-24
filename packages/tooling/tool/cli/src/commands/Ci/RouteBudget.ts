@@ -4,8 +4,7 @@
  *
  * **Details**
  *
- * The capture is a background reader (`goals/certainty-scorecard`, decision
- * `shared-rest-budget`). Before each GitHub call it reads the ledger's reserve
+ * The capture is a background reader. Before each GitHub call it reads the ledger's reserve
  * signal for the `core` bucket of the identity its responses carry. While
  * that bucket is `Below` its floor the call waits for the bucket's reset (at
  * most 60 minutes); a longer wait fails, and the per-day checkpoint resumes

@@ -315,8 +315,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/knowledge-doctor.baseline.jsonc", false],
       ["goals/knowledge-doctor.leases.jsonc", false],
       ["goals/knowledge-doctor.promotions.jsonc", false],
-      ["goals/goals-doctor.baseline.jsonc", false],
-      ["goals/tsconfig.ops.json", false],
       ["goals/time-to-certainty/GOAL.md", true],
       ["goals/time-to-certainty/PLAN.md", true],
       ["goals/time-to-certainty/README.md", true],
@@ -357,16 +355,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/x/scripts/run.sh", true],
       ["goals/x/ops/fixtures.json", true],
       ["goals/x/ops/manifest.json.bak", true],
-      // Goal-data consumer rows (ROUT-03): tests read, spawn or import these, so they keep verification.
-      ["goals/citation-extraction-engine/ops/probe-html-bytes.py", false],
-      ["goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs", false],
-      ["goals/citation-extraction-engine/ops/README.md", false],
-      [
-        "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
-        false,
-      ],
-      ["goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/README.md", true],
-      ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],
       // Every JavaScript or TypeScript module variant is code-shaped, not only the ops `.ts` row.
@@ -880,8 +868,6 @@ it.layer(platform, { timeout: "30 seconds" })("hosted admission route", (layerIt
   });
 });
 
-// HOST-06 (goals/heavy-pool-diet slice 3): Heavy Admission decides the goals-only and Docgen skips
-// heavy.yml's in-VM lane gate takes, so the caller can skip those lanes before a runner boots.
 const payloadWithShas = (shas: { readonly base?: string; readonly head?: string }) =>
   Result.getOrThrowWith(
     S.encodeUnknownResult(UnknownJson)({

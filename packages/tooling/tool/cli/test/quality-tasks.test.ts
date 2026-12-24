@@ -115,6 +115,7 @@ import {
   githubCheckRepoSanityLanesForTesting,
   githubCheckTierConcurrency,
   githubCheckWaveSegments,
+  isModuleTagScannedPathForTesting,
   LaneProofSession,
   lintFixChangedStepForTesting,
   listSourceFiles,
@@ -510,9 +511,6 @@ const withEnvVarsEffect = <Out, E, Req>(
 const isTurboConcurrencyArg = (arg: string): boolean =>
   arg === "--concurrency" || Str.startsWith("--concurrency=")(arg);
 
-// The retired exclusion must never return to root task command plans.
-const LABS_EXCLUDE_FILTER = "--filter=!./apps/labs/**";
-
 const hostDetectionInput = QualityProfileDetectionInput.make({
   ci: false,
   cpuCount: NodeOS.availableParallelism(),
@@ -543,6 +541,10 @@ const policyTurboStep = (
       ),
       (entry) => entry.label === label
     )
+  );
+const stagedHostedPolicySteps = (files?: ReadonlyArray<string>, base?: string): ReadonlyArray<QualityTaskStep> =>
+  withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "4", () =>
+    rootLintPolicyStepsForTesting("/repo", files, base, undefined, true)
   );
 const expectSweepConfigurationFailure = Effect.fnUntraced(function* (root: string) {
   const error = yield* readLintPolicySweeps(root).pipe(Effect.flip);
@@ -1377,7 +1379,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const root = yield* coverageArtifactPlanRepository();
         yield* runGit(root, ["tag", "coverage-scope-base"]);
-        // The packet slug never exists in the real tree, so the goal-data census resolves nothing for it.
         const packet = path.join(root, "goals", "coverage-scope-fixture");
         yield* fs.makeDirectory(path.join(packet, "ops"), { recursive: true });
         yield* fs.writeFileString(path.join(packet, "ops", "manifest.json"), "{}\n");
@@ -1878,7 +1879,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "quality:coverage",
         "quality:codegen",
         "quality:commitlint",
-        "quality:desktop-ipc",
         "quality:test-unit",
         "quality:test-integration",
       ]);
@@ -2231,7 +2231,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "quality:coverage")).toEqual(hostedArgs("coverage"));
       expect(qualityLaneArgs(lanes, "quality:codegen")).toEqual(hostedArgs("codegen"));
       expect(qualityLaneArgs(lanes, "quality:commitlint")).toEqual(hostedArgs("commitlint"));
-      expect(qualityLaneArgs(lanes, "quality:desktop-ipc")).toEqual(hostedArgs("desktop-ipc"));
       expect(qualityLaneArgs(lanes, "quality:docgen")).toEqual(hostedArgs("docgen"));
 
       expect(qualityLaneArgs(lanes, "quality:check")).toEqual([
@@ -2293,7 +2292,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             validateEnvelopes: false,
           });
 
-          for (const lane of ["lint", "labs", "property"] as const) {
+          for (const lane of ["lint", "check", "property"] as const) {
             const args = O.getOrThrow(A.head(ciLaneStepsForTesting("/repo", lane, options))).args;
             expect(args).toContain("--cache=local:rw");
             expect(args).not.toContain("--cache=local:rw,remote:r");
@@ -2322,17 +2321,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "repo-sanity:syncpack",
         "repo-sanity:sherif",
         "repo-sanity:config-typecheck",
-        "repo-sanity:goals-ops-typecheck",
         "repo-sanity:bun-audit",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-sanity")).toBe(true);
       expect(lanes[1]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
       expect(lanes[5]?.step.args).toEqual(["run", "check:configs"]);
-      expect(lanes[6]?.step).toMatchObject({
-        command: "bunx",
-        args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
-      });
-      expect(lanes[7]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
+      expect(lanes[6]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
     });
 
     it("maps pre-push external gates after repo diagnostics", () => {
@@ -5381,7 +5375,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(ciPlan).toMatchObject({
         profile: "ci",
         rootTurbo: 4,
-        policyLint: 4,
+        policyLint: 6,
         cheapGates: 4,
         prePushLanes: 1,
         oxlintThreads: 4,
@@ -5405,8 +5399,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         oxlintThreads: 8,
       });
 
-      // Overrides: the policy lint width honours BEEP_QUALITY_CHECK_CONCURRENCY over the
-      // local one-to-sixteen domain, the hosted profile keeps its 2/3/4 domain.
       expect(
         resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)
       ).toMatchObject({
@@ -5414,8 +5406,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         rootTurbo: 4,
       });
       expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)).toMatchObject({
+        policyLint: 6,
+        notes: ["[quality] Invalid BEEP_QUALITY_CHECK_CONCURRENCY; expected 2, 3, 4 or 6. Using the profile width."],
+      });
+      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "4" }, idle)).toMatchObject({
         policyLint: 4,
-        notes: ["[quality] Invalid BEEP_QUALITY_CHECK_CONCURRENCY; expected 2, 3 or 4. Using the profile width."],
+        notes: [],
       });
       expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "2" }, idle)).toMatchObject({
         policyLint: 2,
@@ -5721,7 +5717,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("plans ordered D10 policy runs with bare affected selectors and unfiltered state checks", () => {
-      const local = rootLintPolicyStepsForTesting("/repo", ["README.md"], "review-base", undefined, true);
+      const local = stagedHostedPolicySteps(["README.md"], "review-base");
       expect(A.map(local, (step) => step.label)).toEqual([
         "lint:policy:cheap",
         "lint:policy:medium",
@@ -5774,6 +5770,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
+        "lint:decisions",
         "lint:opaque-roundtrips",
         "lint:schema-tag-idioms",
         "lint:jsdoc-module-tags",
@@ -5793,7 +5790,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       for (const step of A.filter(A.take(local, 5), (planned) => planned.label !== "knowledge:doctor")) {
         expect(step.args).toContain("--summarize");
         expect(step.args).toContain("--continue=dependencies-successful");
-        expect(step.args).not.toContain(LABS_EXCLUDE_FILTER);
       }
       {
         const optionUnderTest = A.last(local);
@@ -5803,7 +5799,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         optionUnderTest.pipe(O.isSome, assertTrue);
         expect(O.getOrThrow(optionUnderTest)).toEqual(expectedOptionValue);
       }
-      const full = rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, true);
+      const full = stagedHostedPolicySteps();
       expect(O.getOrThrow(A.get(full, 2)).args).toEqual(repoCliEntryArgs("knowledge", "doctor", "ci"));
       expect(A.map(full, (step) => step.label)).toEqual([
         "lint:policy:cheap",
@@ -5838,6 +5834,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
+        "lint:decisions",
         "lint:opaque-roundtrips",
         "lint:schema-tag-idioms",
         "lint:jsdoc-module-tags",
@@ -5947,7 +5944,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
       expect(before).toHaveLength(25);
       for (const base of [undefined, "review-base"]) {
-        const steps = rootLintPolicyStepsForTesting("/repo", undefined, base, undefined, true);
+        const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
           steps,
           A.flatMap((step) =>
@@ -5973,6 +5970,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:private-home-paths",
           "lint:tracked-shell-allowlist",
           "lint:no-tracked-python",
+          "lint:decisions",
           "lint:comment-law",
           "lint:schema-tag-idioms",
           "lint:holds",
@@ -6021,11 +6019,24 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     );
 
     it("bounds policy Turbo concurrency using Check overrides over the profile's budget", () => {
-      // Hosted: Check's 2/3 overrides plus the four-worker budget, nothing wider.
       withEnvVar("CI", "true", () => {
-        for (const value of [undefined, "2", "3", "4", "8", "invalid", ""]) {
+        const hostedBudget = withEnvVar(
+          "BEEP_QUALITY_CHECK_CONCURRENCY",
+          undefined,
+          () => localQualityConcurrencyPlan().policyLint
+        );
+        expect([4, 6]).toContain(hostedBudget);
+        for (const [value, expected] of [
+          [undefined, hostedBudget],
+          ["2", 2],
+          ["3", 3],
+          ["4", 4],
+          ["6", 6],
+          ["8", hostedBudget],
+          ["invalid", hostedBudget],
+          ["", hostedBudget],
+        ] as const) {
           withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", value, () => {
-            const expected = value === "2" || value === "3" ? value : "4";
             expect(policyTurboStep("lint:deprecated-apis", "origin/main").args).toContain(`--concurrency=${expected}`);
           });
         }
@@ -6180,18 +6191,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             withEnvVarEffect(
               "TURBO_CACHE",
               "local:rw",
-              Effect.gen(function* () {
-                const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
-                const cheap = O.getOrThrow(A.findFirst(plan, (step) => step.label === "lint:policy:cheap"));
-                const spawner = cheapGatesSpawner([policyStepCommand(cheap)], policyCommandKey);
-                const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
-                  Effect.provideServiceEffect(Git, Git.make),
-                  provideSpawner(spawner),
-                  Effect.exit
-                );
-                expectPolicyGroupFailure(exit, "lint:policy:cheap");
-                expectPolicySpawns(spawner, plan, false);
-              })
+              withEnvVarEffect(
+                "BEEP_QUALITY_CHECK_CONCURRENCY",
+                "4",
+                Effect.gen(function* () {
+                  const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
+                  const cheap = O.getOrThrow(A.findFirst(plan, (step) => step.label === "lint:policy:cheap"));
+                  const spawner = cheapGatesSpawner([policyStepCommand(cheap)], policyCommandKey);
+                  const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
+                    Effect.provideServiceEffect(Git, Git.make),
+                    provideSpawner(spawner),
+                    Effect.exit
+                  );
+                  expectPolicyGroupFailure(exit, "lint:policy:cheap");
+                  expectPolicySpawns(spawner, plan, false);
+                })
+              )
             )
           );
         })
@@ -7278,9 +7293,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.map(result.followUpDebt, (entry) => entry.packageName)).toEqual(["@beep/debt"]);
     });
 
-    it("enforces committed coverage floors for labs above the repository minimum", () => {
-      const packageName = "@beep/lab";
-      const packagePath = "apps/labs/lab";
+    it("enforces committed coverage floors for apps above the repository minimum", () => {
+      const packageName = "@beep/demo";
+      const packagePath = "apps/demo";
       const baseline = CoverageRegressionBaseline.make({
         ...coverageRegressionBaseline,
         packages: { [packageName]: coveragePackageBaseline(packagePath, 90) },
@@ -7403,11 +7418,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         });
       });
 
-      it("includes labs while walking through coverage-less dependents", () => {
+      it("includes apps while walking through coverage-less dependents", () => {
         const owners = [
           owner("core"),
           owner("no-coverage", { hasCoverage: false, dependsOn: ["core"] }),
-          owner("demo", { path: "apps/labs/demo", dependsOn: ["core"] }),
+          owner("demo", { path: "apps/demo", dependsOn: ["core"] }),
           owner("product", { dependsOn: ["no-coverage"] }),
           owner("showcase", { dependsOn: ["demo"] }),
         ];
@@ -7417,7 +7432,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/product",
           "@beep/showcase",
         ]);
-        expect(planCoverageAffectedScope(owners, ["apps/labs/demo/src/App.tsx"])).toEqual({
+        expect(planCoverageAffectedScope(owners, ["apps/demo/src/App.tsx"])).toEqual({
           _tag: "selected",
           packageNames: ["@beep/demo", "@beep/showcase"],
           dependentPackageNames: ["@beep/showcase"],
@@ -7514,15 +7529,20 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               packageNames: ["@beep/a", "@beep/b"],
               dependentPackageNames: ["@beep/a"],
             });
-            yield* writePackage("packages/editor", { name: "@beep/editor", scripts: { coverage: "vitest" } });
-            const atlasPath = "packages/foundation/ui-system/editor/test/fixtures/capability-atlas.json";
-            const atlasOwners = yield* workspaceCoverageScopeOwners(repoRoot);
-            expect(planCoverageSelfJudgeScope(atlasOwners, [atlasPath]).packageExclusions["@beep/editor"]).toEqual({
-              _tag: "owns-changed-file",
-              filePath: atlasPath,
+            yield* writePackage("packages/repo-configs", {
+              name: "@beep/repo-configs",
+              scripts: { coverage: "vitest" },
             });
-            const atlasChangeSet = yield* coverageBaselineChangeSetFromChangedFiles(repoRoot, [atlasPath], "test");
-            expect(atlasChangeSet.packageNames).toEqual(["@beep/editor"]);
+            const fixturePath = ".claude/skills/effect-first-development/SKILL.md";
+            const fixtureOwners = yield* workspaceCoverageScopeOwners(repoRoot);
+            expect(
+              planCoverageSelfJudgeScope(fixtureOwners, [fixturePath]).packageExclusions["@beep/repo-configs"]
+            ).toEqual({
+              _tag: "owns-changed-file",
+              filePath: fixturePath,
+            });
+            const fixtureChangeSet = yield* coverageBaselineChangeSetFromChangedFiles(repoRoot, [fixturePath], "test");
+            expect(fixtureChangeSet.packageNames).toEqual(["@beep/repo-configs"]);
             for (const globalInput of ["vitest.shared.ts", "packages/b/package.json"]) {
               const changeSet = yield* coverageBaselineChangeSetFromChangedFiles(
                 repoRoot,
@@ -7584,11 +7604,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         });
       });
 
-      it("selects a registered fixture consumer in labs with a coverage script", () => {
+      it("selects a registered fixture consumer in apps with a coverage script", () => {
         const owners = [
           CoverageScopeOwner.make({
             packageName: "@beep/repo-cli",
-            packagePath: "apps/labs/cli",
+            packagePath: "apps/cli",
             hasCoverage: true,
           }),
         ];
@@ -7603,14 +7623,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
       it("registers only coverage-executed drizzle fixture consumers", () => {
         const owners = A.map(
-          [
-            "epistemic-server",
-            "workspace-server",
-            "documents-server",
-            "architecture-lab-server",
-            "law-practice-server",
-            "repo-cli",
-          ],
+          ["ontology-server", "party-server", "architecture-lab-server", "law-practice-server", "repo-cli"],
           (name) =>
             CoverageScopeOwner.make({
               packageName: `@beep/${name}`,
@@ -7619,8 +7632,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             })
         );
         expect(changedCoverageOwners(owners, ["packages/_internal/db-admin/drizzle/0001.sql"])).toEqual([
-          "@beep/documents-server",
-          "@beep/epistemic-server",
           "@beep/law-practice-server",
           "@beep/repo-cli",
         ]);
@@ -9274,8 +9285,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           false
         );
 
-        expect(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/pandoc-ast"])).toBe(
-          "bun run coverage -- --filter=@beep/md --filter=@beep/pandoc-ast --write-baseline"
+        expect(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/oip-web"])).toBe(
+          "bun run coverage -- --filter=@beep/md --filter=@beep/oip-web --write-baseline"
         );
         const lines = renderCoverageRemediation(result);
         // The writer cannot move a floor the run is judged against, so a drop on
@@ -9326,7 +9337,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
     });
 
-    it("selects repo-cli for tracked goal artifacts consumed by its tests", () => {
+    it("selects repo-cli for a standards file its tests read beside a goal packet script", () => {
       const owners = [
         CoverageScopeOwner.make({
           packageName: "@beep/repo-cli",
@@ -9426,8 +9437,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const packageNames = [
         "@beep/repo-cli",
         "@beep/repo-utils",
-        "@beep/lexical-schema",
-        "@beep/professional-desktop",
+        "@beep/duckdb",
+        "@beep/markdown",
         "@beep/a",
         "@beep/b",
       ];
@@ -9467,7 +9478,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(CoverageScopeMode.is.affected(resolveCoverageScopeMode([], false))).toBe(true);
     });
 
-    it.effect("gives law-practice-server and repo-cli their own shards across the live workspace", (ctx) =>
+    it.effect("gives repo-cli its own shard across the live workspace", (ctx) =>
       Effect.gen(function* () {
         // The plan is read from the live workspace; a checkout without the law-practice server skips.
         const inventory = yield* currentCheckoutInventory;
@@ -9496,9 +9507,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             A.sort(Order.String)
           )
         ).toEqual(A.sort(packageNames, Order.String));
-        // The two long poles are alone; law-practice-server keeps the one-worker
-        // mixed topology (a second worker would break writer/judge parity).
-        assertSome(shardOf("@beep/law-practice-server"), ["@beep/law-practice-server"]);
         assertSome(shardOf("@beep/repo-cli"), ["@beep/repo-cli"]);
         expect(coverageVitestTopologyArgs(["@beep/law-practice-server"])).toEqual([
           "--",
@@ -9506,41 +9514,36 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(9);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
       })
     );
 
-    it("isolates the two live long poles in the calibrated ten-shard plan", () => {
+    it("isolates repo-cli in the calibrated ten-shard plan", () => {
       const shards = planCoverageFullShards(
         [
           "@beep/db-admin",
-          "@beep/dock",
-          "@beep/documents-server",
-          "@beep/editor",
-          "@beep/epistemic-server",
-          "@beep/epistemic-use-cases",
+          "@beep/duckdb",
+          "@beep/law-practice-domain",
           "@beep/law-practice-server",
-          "@beep/lexical-schema",
           "@beep/lint-rules",
-          "@beep/nlp-processing",
+          "@beep/markdown",
           "@beep/observability",
           "@beep/ontology-client",
-          "@beep/professional-desktop",
+          "@beep/practice-kg-mcp",
           "@beep/repo-cli",
           "@beep/repo-utils",
+          "@beep/repo-workspaces",
           "@beep/schema",
           "@beep/test-utils",
-          "@beep/wink",
         ],
         10
       );
 
-      expect(shards[0]?.packageNames).toEqual(["@beep/law-practice-server"]);
-      expect(shards[1]?.packageNames).toEqual(["@beep/repo-cli"]);
-      expect(A.every(A.drop(shards, 2), (shard) => shard.weightSeconds < 300)).toBe(true);
+      expect(shards[0]?.packageNames).toEqual(["@beep/repo-cli"]);
+      expect(A.every(A.drop(shards, 1), (shard) => shard.weightSeconds < 300)).toBe(true);
     });
 
     it("preserves caller Turbo flags while overriding full-coverage shard controls", () =>
@@ -10213,6 +10216,18 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "[coverage-ratchet] wrote standards/coverage.regression-baseline.jsonc: replaced all 2 package(s), pruned 0 (--replace-all; base: dirty worktree only)"
       );
     });
+
+    it.effect("scans module tags by root and extension", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const isScannedPath = isModuleTagScannedPathForTesting(path);
+
+        expect(isScannedPath("packages/demo/src/File.ts")).toBe(true);
+        expect(isScannedPath("apps/demo/src/File.ts")).toBe(true);
+        expect(isScannedPath(".patterns/jsdoc-documentation.md")).toBe(true);
+        expect(isScannedPath("packages/demo/src/data.json")).toBe(false);
+      })
+    );
 
     it.effect("fails the module-tags lint on a tracked @module fileoverview and passes once it is replaced", () =>
       Effect.andThen(
@@ -11760,7 +11775,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     );
   });
 
-  describe("labs in root quality tasks", () => {
+  describe("root quality task command plans", () => {
     const argsOf = (step: QualityTaskStep | undefined): ReadonlyArray<string> => [...(step?.args ?? [])];
 
     const argIndexOf = (args: ReadonlyArray<string>, target: string): number =>
@@ -11769,21 +11784,18 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         O.getOrElse(() => -1)
       );
 
-    it("includes labs in check while the repo-wide smoke canary survives", () => {
-      // `quality:test-tsgo` has one owner (the lint-policy plan); check keeps only the canary.
+    it("keeps only the smoke canary beside a repo-wide check", () => {
       for (const argv of [["check", "--affected", "--summarize"], ["check"]]) {
         const steps = rootQualityStepsForTesting("/repo", getInvocation(argv));
         expect(A.map(steps, (step) => step.label)).toEqual(["check", "quality:tsgo-smoke"]);
-        expect(argsOf(steps[0])).not.toContain(LABS_EXCLUDE_FILTER);
       }
     });
 
-    it("includes labs in check, lint and lint:fix, including explicit labs selections", () => {
+    it("passes caller options through check, lint and lint:fix", () => {
       for (const argv of [["check"], ["lint"], ["lint", "--fix"]]) {
-        for (const options of [[], ["--affected", "--summarize"], ["--filter=./apps/labs/**"]]) {
+        for (const options of [["--affected", "--summarize"], ["--filter=./apps/**"]]) {
           const steps = rootQualityStepsForTesting("/repo", getInvocation([...argv, ...options]));
           const args = argsOf(steps[0]);
-          expect(args).not.toContain(LABS_EXCLUDE_FILTER);
           for (const option of options) {
             expect(args).toContain(option);
           }
@@ -11791,12 +11803,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }
     });
 
-    it("includes labs in scoped coverage argvs", () => {
+    it("keeps the argument delimiter in scoped coverage argvs", () => {
       const coverage = withEnvVar("BEEP_FC_SEED", undefined, () =>
         withEnvVar("NODE_OPTIONS", undefined, () => [coverageStepOf([])])
       );
       const coverageArgs = argsOf(coverage[0]);
-      expect(coverageArgs).not.toContain(LABS_EXCLUDE_FILTER);
       expect(argIndexOf(coverageArgs, "--")).toBeGreaterThan(-1);
     });
 
@@ -11804,16 +11815,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const steps = rootQualityStepsForTesting("/repo", getInvocation(["check", "--filter=@beep/schema"]));
       expect(steps).toHaveLength(1);
       expect(argsOf(steps[0])).toContain("--filter=@beep/schema");
-      expect(argsOf(steps[0])).not.toContain(LABS_EXCLUDE_FILTER);
     });
 
-    it("includes labs in coverage prebuilds and every shard", () => {
+    it("keeps the argument delimiter in the baseline run and every shard", () => {
       const baseline = withEnvVar("BEEP_FC_SEED", undefined, () =>
         withEnvVar("NODE_OPTIONS", undefined, () => [coverageStepOf(["--", "--write-baseline", "--concurrency=1"])])
       );
       const baselineArgs = argsOf(baseline[0]);
       const delimiterIndex = argIndexOf(baselineArgs, "--");
-      expect(baselineArgs).not.toContain(LABS_EXCLUDE_FILTER);
       expect(delimiterIndex).toBeGreaterThan(-1);
 
       const fullSteps = coverageFullStepsForTesting(
@@ -11832,11 +11841,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         ],
         []
       );
-      expect(argsOf(fullSteps[0])).not.toContain(LABS_EXCLUDE_FILTER);
       for (const step of A.drop(fullSteps, 1)) {
         const shardArgs = argsOf(step);
         const shardDelimiterIndex = argIndexOf(shardArgs, "--");
-        expect(shardArgs).not.toContain(LABS_EXCLUDE_FILTER);
         expect(shardDelimiterIndex).toBeGreaterThan(-1);
         expect(A.some(shardArgs, Str.startsWith("--filter=@beep/"))).toBe(true);
       }
@@ -11876,14 +11883,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }
     });
 
-    it("keeps build and audit turbo graphs unfiltered (excluded-task boundary)", () => {
+    it("keeps build and audit turbo graphs free of excluding filters", () => {
       const build = rootQualityStepsForTesting("/repo", getInvocation(["build"]));
-      expect(argsOf(build[0])).not.toContain(LABS_EXCLUDE_FILTER);
+      expect(A.some(argsOf(build[0]), Str.startsWith("--filter=!"))).toBe(false);
 
       const audit = withoutCi(() =>
         rootQualityStepsForTesting("/repo", getInvocation(["audit", "--filter=@beep/schema"]))
       );
-      expect(argsOf(audit[0])).not.toContain(LABS_EXCLUDE_FILTER);
+      expect(A.some(argsOf(audit[0]), Str.startsWith("--filter=!"))).toBe(false);
     });
   });
 

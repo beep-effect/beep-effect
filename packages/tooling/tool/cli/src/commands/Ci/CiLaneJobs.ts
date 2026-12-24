@@ -86,7 +86,7 @@ export const ciCallerJobName = (name: string): O.Option<string> =>
  * import { ciJobShardFamily } from "@beep/repo-cli/commands/Ci/CiLaneJobs"
  * import * as O from "effect/Option"
  *
- * O.getOrNull(ciJobShardFamily("Test Integration (lps-int-1)")) // => "Test Integration"
+ * O.getOrNull(ciJobShardFamily("Test Integration (int-rest)")) // => "Test Integration"
  * O.isNone(ciJobShardFamily("Test Plan")) // => true
  * ```
  *
@@ -448,8 +448,7 @@ const SHARD_CALLED_JOBS: ReadonlyArray<string> = ["Overflow"];
  * Each called job reports as `<shard> / <job>` and is that shard on another runner, so the
  * lane-timings census measures it in its layout and pickup. `Overflow` is the job of
  * shard-overflow.yml: a Test Unit partition that Test Plan routed to the self-hosted overflow pool
- * runs through it, called from check.yml's matrix job of the same name (goals/ci-lane-economics,
- * 2026-11-13).
+ * runs through it, called from check.yml's matrix job of the same name.
  *
  * **Example** (A shard routed to the overflow pool)
  *

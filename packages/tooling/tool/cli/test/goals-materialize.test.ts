@@ -1,7 +1,5 @@
 import {
-  applyAdoptionPlan,
   BootstrapInput,
-  compileAdoptionPlan,
   compileMaterializationPlan,
   GoalPlanOperationalError,
   goalsCommand,
@@ -10,7 +8,6 @@ import {
   PacketEventStoreLive,
   PlanEntry,
   publishBootstrapPlan,
-  readPacketSnapshot,
   replacePinnedFile,
   sha256Hex,
 } from "@beep/repo-cli/test/Goals";
@@ -24,7 +21,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -75,7 +71,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
       )
     );
 
-    it.effect("refuses a conflicted plan and an adoption plan without writing", () =>
+    it.effect("refuses a conflicted plan without writing", () =>
       Effect.andThen(
         temporaryWorkingDirectory,
         Effect.gen(function* () {
@@ -94,7 +90,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
       )
     );
 
-    it.effect("refuses a plan whose staged manifest does not decode and publishes nothing", () =>
+    it.effect("refuses an undecodable staged manifest or a path outside the packet and publishes nothing", () =>
       Effect.andThen(
         temporaryWorkingDirectory,
         Effect.gen(function* () {
@@ -111,6 +107,15 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
           const exit = yield* Effect.exit(publishBootstrapPlan(tampered));
           exit.pipe(Exit.isFailure, assertTrue);
           expect(String(exit)).toContain("does not decode");
+          const escaping = MaterializationPlan.make({
+            ...plan,
+            entries: A.map(plan.entries, (entry) =>
+              Str.endsWith("README.md")(entry.path) ? PlanEntry.make({ ...entry, path: "goals/escaped.md" }) : entry
+            ),
+          });
+          const escapingExit = yield* Effect.exit(publishBootstrapPlan(escaping));
+          escapingExit.pipe(Exit.isFailure, assertTrue);
+          expect(String(escapingExit)).toContain("Refusing to write");
           const listGoals6 = yield* listGoals;
           expect(listGoals6).toEqual([]);
         })
@@ -218,101 +223,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
     );
   });
 
-  describe("goals adopt --write", { concurrent: false }, () => {
-    const seedHandRolled = Effect.gen(function* () {
-      yield* writeProjectFile("goals/_template/README.md", "# <Goal Title>\n");
-      yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
-      yield* writeProjectFile("goals/_template/research/.gitkeep", "\n");
-      yield* writeProjectFile(
-        "goals/hand-rolled/README.md",
-        "# Hand Rolled\n\n## Status\n\nLifecycle: `active`\n\n## Mission\n\nA hand-rolled packet.\n"
-      );
-    });
-
-    it.effect("creates only the plan's generated files", () =>
-      Effect.andThen(
-        temporaryWorkingDirectory,
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* seedHandRolled;
-          const readPacketSnapshot15 = yield* readPacketSnapshot("hand-rolled");
-          const plan = yield* compileAdoptionPlan(readPacketSnapshot15, O.none());
-          const receipt = yield* applyAdoptionPlan(plan);
-          const creates = A.filter(plan.entries, (entry) => entry.action === "create");
-          assertTrue(A.isReadonlyArrayNonEmpty(creates));
-          expect(A.map(receipt.written, (file) => file.path)).toEqual(A.map(creates, (entry) => entry.path));
-          for (const entry of creates) {
-            const readFileString16 = yield* fs.readFileString(entry.path);
-            strictEqual(readFileString16, entry.payload);
-          }
-          const readFileString17 = yield* fs.readFileString("goals/hand-rolled/README.md");
-          strictEqual(
-            readFileString17,
-            "# Hand Rolled\n\n## Status\n\nLifecycle: `active`\n\n## Mission\n\nA hand-rolled packet.\n"
-          );
-        })
-      )
-    );
-
-    it.effect("refuses to clobber a file that appeared after planning", () =>
-      Effect.andThen(
-        temporaryWorkingDirectory,
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* seedHandRolled;
-          const readPacketSnapshot18 = yield* readPacketSnapshot("hand-rolled");
-          const plan = yield* compileAdoptionPlan(readPacketSnapshot18, O.none());
-          yield* writeProjectFile("goals/hand-rolled/research/.gitkeep", "racing writer\n");
-          const exit = yield* Effect.exit(applyAdoptionPlan(plan));
-          exit.pipe(Exit.isFailure, assertTrue);
-          const readFileString19 = yield* fs.readFileString("goals/hand-rolled/research/.gitkeep");
-          strictEqual(readFileString19, "racing writer\n");
-        })
-      )
-    );
-
-    it.effect("refuses when a preserved manifest changed since review", () =>
-      Effect.andThen(
-        temporaryWorkingDirectory,
-        Effect.gen(function* () {
-          yield* seedHandRolled;
-          yield* writeProjectFile(
-            "goals/hand-rolled/ops/manifest.json",
-            '{"initiative":{"id":"hand-rolled","status":"active"},"completionGate":{"operator":"yeet","requiresPullRequest":true,"requiresMergeable":true,"statement":"s","grandfathered":false},"steward":"x"}\n'
-          );
-          const readPacketSnapshot20 = yield* readPacketSnapshot("hand-rolled");
-          const plan = yield* compileAdoptionPlan(readPacketSnapshot20, O.none());
-          assertTrue(A.isReadonlyArrayNonEmpty(plan.preservations));
-          yield* writeProjectFile("goals/hand-rolled/ops/manifest.json", "{}\n");
-          const exit = yield* Effect.exit(applyAdoptionPlan(plan));
-          exit.pipe(Exit.isFailure, assertTrue);
-          expect(String(exit)).toContain("changed since the plan was reviewed");
-        })
-      )
-    );
-
-    it.effect("refuses a reviewed adoption write through a symlinked packet ancestor", () =>
-      Effect.andThen(
-        temporaryWorkingDirectory,
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* seedHandRolled;
-          yield* fs.makeDirectory("outside", { recursive: true });
-          yield* fs.symlink(`${process.cwd()}/outside`, "goals/hand-rolled/ops");
-          const readPacketSnapshot21 = yield* readPacketSnapshot("hand-rolled");
-          const plan = yield* compileAdoptionPlan(readPacketSnapshot21, O.none());
-
-          const exit = yield* Effect.exit(applyAdoptionPlan(plan));
-          exit.pipe(Exit.isFailure, assertTrue);
-          expect(String(exit)).toContain("Refusing to write");
-          const readDirectory22 = yield* fs.readDirectory("outside");
-          expect(readDirectory22).toEqual([]);
-        })
-      )
-    );
-  });
-
-  describe("goals bootstrap|adopt write gate", { concurrent: false }, () => {
+  describe("goals bootstrap write gate", { concurrent: false }, () => {
     const runGoalsCommand = Command.runWith(goalsCommand, { version: "0.0.0" });
     const bootstrapArgs = [
       "bootstrap",

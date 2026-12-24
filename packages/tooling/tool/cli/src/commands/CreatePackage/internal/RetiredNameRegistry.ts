@@ -14,7 +14,7 @@
  * @since 0.0.0
  */
 
-import { RETIRED_REGISTRY_PATH, RetiredPackagesRegistry } from "@beep/repo-cli-kit/cli/Labs/index";
+import { RETIRED_REGISTRY_PATH, RetiredPackagesRegistry } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { DomainError } from "@beep/repo-utils";
 import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";

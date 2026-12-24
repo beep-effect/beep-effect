@@ -1,8 +1,3 @@
-// ROUT-05 slice 2b (goals/certainty-scorecard, PLAN slice 11b): the per-task outcome records a lane job writes
-// from its Turbo run summaries, the REST read of a run's record artifacts, and the capture that fills
-// `HostedJob.tasks` from them. A seeded failing task is a `task` red, a seeded setup failure (no record) a
-// `setup` red, and the captured rows decode under `route-corpus/v1`.
-
 import { fcRuns } from "@beep/fc-runs";
 import { GateRecord } from "@beep/gate-report/GateRecord";
 import { GateReport, Totals } from "@beep/gate-report/GateReport";
@@ -136,9 +131,9 @@ it.effect(
   "the reader decodes a v1 and a v2 record and refuses an unknown version; a feed entry path never climbs out of the repository",
   () =>
     Effect.gen(function* () {
-      const v1 = yield* decodeAnyRecord('{"schemaVersion":"task-outcomes/v1","job":"Labs","tasks":[]}');
+      const v1 = yield* decodeAnyRecord('{"schemaVersion":"task-outcomes/v1","job":"SAST","tasks":[]}');
       const v2 = yield* decodeAnyRecord(
-        '{"schemaVersion":"task-outcomes/v2","job":"Labs","tasks":[],"reports":[{"gate":"test","subject":"@beep/a","record":"packages/a/.beep/gates/test/report.json","log":"packages/a/.beep/gates/test/report.log"}]}'
+        '{"schemaVersion":"task-outcomes/v2","job":"SAST","tasks":[],"reports":[{"gate":"test","subject":"@beep/a","record":"packages/a/.beep/gates/test/report.json","log":"packages/a/.beep/gates/test/report.log"}]}'
       );
       deepStrictEqual([v1.schemaVersion, v2.schemaVersion], ["task-outcomes/v1", "task-outcomes/v2"]);
       assertTrue(AnyTaskOutcomeRecord.guards["task-outcomes/v2"](v2));
@@ -146,7 +141,7 @@ it.effect(
         AnyTaskOutcomeRecord.guards["task-outcomes/v2"](v2) ? A.map(v2.reports, (entry) => entry.record) : [],
         ["packages/a/.beep/gates/test/report.json"]
       );
-      const refused = yield* decodeAnyRecord('{"schemaVersion":"task-outcomes/v3","job":"Labs","tasks":[]}').pipe(
+      const refused = yield* decodeAnyRecord('{"schemaVersion":"task-outcomes/v3","job":"SAST","tasks":[]}').pipe(
         Effect.flip
       );
       strictEqual(refused._tag, "SchemaError");
@@ -326,7 +321,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             { id: 2, name: `task-outcomes-${RUN}-1-lint-shard-lint-1`, expired: true, size_in_bytes: 300 },
             { id: 3, name: `task-outcomes-${RUN}-2-test-unit-shard-unit-a`, expired: false, size_in_bytes: 300 },
             { id: 4, name: `unit-coverage-${RUN}-1-unit-a`, expired: false, size_in_bytes: 300 },
-            { id: 5, name: `task-outcomes-${RUN}-1-labs-single`, expired: false, size_in_bytes: 64 * 1024 * 1024 + 1 },
+            { id: 5, name: `task-outcomes-${RUN}-1-sast-single`, expired: false, size_in_bytes: 64 * 1024 * 1024 + 1 },
             { id: 6, name: `task-outcomes-${RUN}-1-lint-shard-lint-2`, expired: false, size_in_bytes: 2 * 1024 * 1024 },
           ],
         };
@@ -770,10 +765,10 @@ it.layer(CommandLayer, { timeout: "60 seconds" })("ci task-outcomes command", (i
       const path = yield* Path.Path;
       const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-task-outcomes-command-" });
       const out = path.join(temp, "out", "record.json");
-      yield* runTaskOutcomesCommand(["--job-name", "Labs", "--out", out]);
+      yield* runTaskOutcomesCommand(["--job-name", "SAST", "--out", out]);
       const text = yield* fs.readFileString(out);
       const written = yield* decodeRecordV2(text);
-      strictEqual(written.job, "Labs");
+      strictEqual(written.job, "SAST");
     })
   );
 });

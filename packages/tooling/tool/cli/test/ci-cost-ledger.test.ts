@@ -1,8 +1,3 @@
-// The MEAS-05 cost ledger (goals/certainty-scorecard, PLAN slice 15). `fixtures/ci-cost-ledger/reference-runs.json`
-// is a minimal capture of three Check runs read on 2026-11-14 (steps and runner names dropped): 43604442987, a
-// push to main that allocated every partition; 43585338714, a documentation-only pull request; and 43605277972,
-// a pull request whose Test Plan allocated the catch-all `int-rest` partition with no selected task.
-
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
@@ -109,9 +104,9 @@ describe("ci ledger reference runs", () => {
       deepStrictEqual(
         A.map(report.runs, (row) => [row.runId, row.jobs, row.totalMs, row.laneMs, row.supportMs, row.unknownMs]),
         [
-          [FULL_MATRIX, 82, 18_423_000, 18_212_000, 110_000, 101_000],
+          [FULL_MATRIX, 82, 18_423_000, 17_899_000, 110_000, 414_000],
           [DOCS_ONLY, 36, 427_000, 334_000, 93_000, 0],
-          [EMPTY_PARTITION, 63, 12_223_000, 12_002_000, 221_000, 0],
+          [EMPTY_PARTITION, 63, 12_223_000, 11_849_000, 221_000, 153_000],
         ]
       );
       for (const row of report.runs) {
@@ -125,7 +120,7 @@ describe("ci ledger reference runs", () => {
       // The lane share alone: a documentation-only run is mostly its support jobs.
       deepStrictEqual(
         A.map(report.runs, (row) => O.map(row.laneShare, (share) => Num.round(share, 4))),
-        [O.some(0.9885), O.some(0.7822), O.some(0.9819)]
+        [O.some(0.9716), O.some(0.7822), O.some(0.9694)]
       );
     })
   );
@@ -472,7 +467,7 @@ describe("ci ledger markdown", () => {
       const markdown = renderCiLedgerMarkdown(report);
       expect(markdown).toContain("| turbo-tasks | absent | 0 |");
       expect(markdown).toContain(
-        "| 43605277972 | pull_request | 1 | 63 | 203.7 | 200 | 3.7 | 0 | 100% | 98.19% | 2 | |"
+        "| 43605277972 | pull_request | 1 | 63 | 203.7 | 197.5 | 3.7 | 2.6 | 98.75% | 96.94% | 2 | |"
       );
     })
   );

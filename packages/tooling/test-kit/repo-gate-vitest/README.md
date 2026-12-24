@@ -40,7 +40,7 @@ The tests call the reporter class directly with synthetic Vitest objects, and `t
 
 ## Provenance
 
-Ported from the MIT project vitest-agent by C. Spencer Beggs: the batch synthesis of a finished Vitest run into run events (`@vitest-agent/ui` `synthesize.ts`), the Vitest object handling of the report builder (`@vitest-agent/sdk` `build-report.ts`: stack-frame formatting, missing results and diagnostics, unknown states, throwing getters, suite-level failures), the guarded error-field reads (`coerce-error-text.ts`), the timeout test (`detect-timeout.ts`), the top-frame selection (`@vitest-agent/plugin` `process-failure.ts`) and the stray-output recorder (`@vitest-agent/sdk` `stray-output.ts`), widened from one test runner to the gate report contract by `goals/gate-report-core`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
+Ported from the MIT project vitest-agent by C. Spencer Beggs: the batch synthesis of a finished Vitest run into run events (`@vitest-agent/ui` `synthesize.ts`), the Vitest object handling of the report builder (`@vitest-agent/sdk` `build-report.ts`: stack-frame formatting, missing results and diagnostics, unknown states, throwing getters, suite-level failures), the guarded error-field reads (`coerce-error-text.ts`), the timeout test (`detect-timeout.ts`), the top-frame selection (`@vitest-agent/plugin` `process-failure.ts`) and the stray-output recorder (`@vitest-agent/sdk` `stray-output.ts`), widened from one test runner to the gate report contract. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
 
 ### Attribution
 

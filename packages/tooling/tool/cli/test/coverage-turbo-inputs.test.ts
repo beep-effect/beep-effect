@@ -19,8 +19,6 @@ const EXPECTED_COVERAGE_INPUTS: ReadonlyArray<string> = [
   "package.json",
   "server/**",
   "src/**",
-  "src-tauri/**",
-  "!**/src-tauri/target/**",
   "test/**",
   "tsconfig*.json",
   "vitest.config.ts",
@@ -164,7 +162,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
       yield* writeFixtureFile(root, "vitest.setup.ts", "export const setup = true;\n");
       yield* writeFixtureFile(root, "packages/coverage/server/index.ts", "export const serverValue = 1;\n");
       yield* writeFixtureFile(root, "packages/coverage/src/index.ts", "export const value = 1;\n");
-      yield* writeFixtureFile(root, "packages/coverage/src-tauri/src/lib.rs", "pub const VALUE: u8 = 1;\n");
       yield* writeFixtureFile(root, "packages/coverage/test/index.test.ts", "export const expected = 1;\n");
       yield* writeFixtureFile(root, "packages/coverage/tsconfig.json", "{}\n");
       yield* writeFixtureFile(root, "packages/coverage/vitest.config.ts", "export default {};\n");
@@ -183,11 +180,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
       yield* writeFixtureFile(root, "packages/coverage/README.md", "# Docs-only edit\n");
       const coverageHashFromSummary6 = yield* coverageHashFromSummary(root, turboBinary);
       expect(coverageHashFromSummary6).toBe(baselineHash);
-
-      // Cargo build artifacts never reach the tests (quality audit M8).
-      yield* writeFixtureFile(root, "packages/coverage/src-tauri/target/debug/build.rs", "fn main() {}\n");
-      const coverageHashFromSummary7 = yield* coverageHashFromSummary(root, turboBinary);
-      expect(coverageHashFromSummary7).toBe(baselineHash);
 
       yield* writeFixtureFile(root, "packages/coverage/src/index.ts", "export const value = 2;\n");
       const coverageHashFromSummary8 = yield* coverageHashFromSummary(root, turboBinary);

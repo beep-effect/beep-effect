@@ -7,7 +7,7 @@ governs:
 enforcedBy: []
 ---
 
-Recorded in goals/infra-alchemy-rebuild/decisions/2026-11-12-pin-the-prod-worker-name-adopt-by-name-needed-it.md, which holds the reason and the evidence.
+Alchemy names a Worker with a random instance id kept in state, so an empty S3 stage mints a second name. That Worker cannot take beep-effect.com from the live one, and every prod deploy fails. With the name pinned, the planner finds the live Worker as owned and adopts it.
 
 Rejected: the state-generated name, which minted a second prod Worker after the move to the S3 store.
 

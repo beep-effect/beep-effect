@@ -18,7 +18,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { CiGoalDocument, ciGoalDataConsumers } from "../../Ci/CiOperational.schemas.ts";
 import { routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
@@ -42,7 +41,7 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * `bun run beep lint coverage-owners` runs `coverageReaderOwners` over every
  * workspace source in the Repo Sanity lane and fails when a row and the scan
  * disagree, so the pull request that adds or removes a reader is the one
- * that fails (`goals/hosted-setup-tax`, TURB-01).
+ * that fails.
  *
  * **Example** (List the mapped reader paths)
  *
@@ -138,7 +137,6 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["standards/fallow.feature-matrix.jsonc", "@beep/repo-cli"],
-  ["packages/foundation/ui-system/editor/test/fixtures/capability-atlas.json", "@beep/editor"],
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
   ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
   ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
@@ -155,7 +153,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   ["biome.jsonc", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
-  ["packages/law-practice/server/vitest.shards.json", "@beep/repo-cli"],
   ["packages/foundation/**/package.json", "@beep/repo-cli"],
   ...A.map(COVERAGE_SCANNED_OWNER_ROWS, ([, pattern, owner]) => [pattern, owner] as const),
 ];
@@ -175,42 +172,16 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string
   ["apps/architecture-lab-proof/", "@beep/repo-cli"],
   ["packages/_internal/db-admin/", "@beep/repo-cli"],
   ["packages/agents/", "@beep/agents-domain"],
-  ["packages/law-practice/use-cases/test/fixtures/", "@beep/law-practice-server"],
-  ["packages/law-practice/domain/test/fixtures/claim-element/", "@beep/law-practice-server"],
-  ["packages/law-practice/server/test/", "@beep/repo-cli"],
-  ...A.map(
-    // Register coverage-executed reads, not any test read. Epistemic explicitly
-    // includes ContradictionTriage.pglite; law-practice reads from top-level tests.
-    // The other server consumers exclude their integration-only readers.
-    ["@beep/documents-server", "@beep/epistemic-server", "@beep/law-practice-server"],
-    (packageName): readonly [string, string] => ["packages/_internal/db-admin/drizzle/", packageName]
-  ),
+  ["packages/_internal/db-admin/drizzle/", "@beep/law-practice-server"],
 ];
-
-const GOAL_DATA_CONSUMER_OWNER_PATTERNS = A.map(ciGoalDataConsumers, (row) => ({
-  pattern: new RegExp(row.pattern, "u"),
-  consumers: row.consumers,
-}));
-const isGoalDocument = S.is(CiGoalDocument);
-const goalDataConsumerNamesForFile = (filePath: string): ReadonlyArray<string> =>
-  isGoalDocument(filePath)
-    ? A.empty<string>()
-    : pipe(
-        GOAL_DATA_CONSUMER_OWNER_PATTERNS,
-        A.filter((row) => row.pattern.test(filePath)),
-        A.flatMap((row) => row.consumers)
-      );
 
 // decision: coverage-task-weights-local-upper-bounds
 const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/agents-client": 4.4,
   "@beep/agents-domain": 3.2,
-  "@beep/agents-server": 9.1,
   "@beep/agents-tables": 3.1,
   "@beep/agents-use-cases": 3.5,
-  "@beep/ai-provider-cli": 2.6,
   "@beep/ai-sync": 3.4,
-  "@beep/alchemy-postgres": 26.7,
   "@beep/anthropic": 2.8,
   "@beep/api-transport": 2.8,
   "@beep/architecture-lab-client": 5,
@@ -223,7 +194,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/architecture-lab-use-cases": 3.2,
   "@beep/beep-effect-web": 1.6,
   "@beep/box": 3,
-  "@beep/box-provisioning": 29,
   "@beep/chalk": 2.1,
   "@beep/cli-kit": 20.9,
   "@beep/codegen-kit": 3.8,
@@ -233,56 +203,35 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/cosmos": 3.4,
   "@beep/data": 1.7,
   "@beep/db-admin": 21.4,
-  "@beep/doc-text": 29.6,
-  "@beep/dock": 3.2,
-  "@beep/dock-react": 4.4,
   "@beep/docket-intake": 8.6,
   "@beep/documents-domain": 5,
-  "@beep/documents-server": 78.2,
   "@beep/documents-tables": 3.9,
-  "@beep/documents-use-cases": 12.9,
   "@beep/duckdb": 79.7,
-  "@beep/ecfr": 2.8,
-  "@beep/editor": 25.3,
   "@beep/effect-drizzle": 3.8,
-  "@beep/epistemic-client": 3.1,
   "@beep/epistemic-domain": 4.5,
-  "@beep/epistemic-server": 23.4,
   "@beep/epistemic-tables": 5.8,
-  "@beep/epistemic-ui": 11.1,
-  "@beep/epistemic-use-cases": 6.7,
   "@beep/epistemics": 2.9,
-  "@beep/execution-authority-config": 3,
   "@beep/execution-authority-domain": 2.3,
-  "@beep/execution-authority-server": 3.6,
   "@beep/execution-authority-tables": 2.2,
-  "@beep/execution-authority-use-cases": 2.4,
-  "@beep/eyecite": 2.5,
   "@beep/fc-runs": 1.2,
   "@beep/ffmpeg": 2.7,
   "@beep/file-processing": 4.4,
-  "@beep/freshbooks": 2.5,
   "@beep/git": 7.3,
   "@beep/github": 8,
   "@beep/github-actions": 10.4,
   "@beep/github-commands": 4.4,
-  "@beep/github-references": 1.7,
   "@beep/github-reporting": 6,
   "@beep/glob": 30,
-  "@beep/gov-legal-mcp": 5.1,
-  "@beep/govinfo": 3.3,
   "@beep/graph-3d": 1.9,
   "@beep/html": 10.1,
   "@beep/hubspot": 2.5,
   "@beep/identity": 6.7,
   "@beep/jsonc": 4.9,
   "@beep/jsonl": 3.9,
-  "@beep/langextract": 5.1,
   "@beep/law-practice-domain": 157.8,
-  "@beep/law-practice-server": 2679.9,
+  "@beep/law-practice-server": 118,
   "@beep/law-practice-tables": 5,
   "@beep/law-practice-use-cases": 11.9,
-  "@beep/lexical-schema": 3.9,
   "@beep/libpff": 5.1,
   "@beep/lint-rules": 44.7,
   "@beep/lockfiles": 12.1,
@@ -295,8 +244,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/md": 33.6,
   "@beep/memfs": 4.2,
   "@beep/n3": 2.6,
-  "@beep/nlp-mcp": 3.3,
-  "@beep/nlp-processing": 4,
   "@beep/npm-spec": 4.1,
   "@beep/obs": 2.2,
   "@beep/observability": 9,
@@ -310,11 +257,9 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/ontology-server": 18.9,
   "@beep/ontology-ui": 6.2,
   "@beep/ontology-use-cases": 6.6,
-  "@beep/openai-compat": 5.2,
   "@beep/oxigraph": 2.5,
   "@beep/package-json": 6.9,
   "@beep/palantiri": 3.2,
-  "@beep/pandoc-ast": 8.9,
   "@beep/party-domain": 3,
   "@beep/party-server": 3.4,
   "@beep/party-use-cases": 2.3,
@@ -323,15 +268,8 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/poppler": 2.5,
   "@beep/postgres": 2.7,
   "@beep/practice-claude-mod": 6.6,
-  "@beep/practice-gateway": 11,
-  "@beep/practice-identify": 4.1,
   "@beep/practice-kg-mcp": 19.1,
-  "@beep/practice-m365-contacts": 5.1,
-  "@beep/practice-mail-tagging": 8.2,
   "@beep/practice-review-hub": 6,
-  "@beep/practice-setup": 3,
-  "@beep/pretext": 2.6,
-  "@beep/professional-desktop": 110.9,
   "@beep/public-site": 1.2,
   "@beep/qa-capture": 3.6,
   "@beep/rdf": 7.1,
@@ -342,7 +280,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/repo-docgen": 12.3,
   "@beep/repo-utils": 9.6,
   "@beep/repo-workspaces": 75.2,
-  "@beep/runpod": 2.8,
   "@beep/runtime-env": 4.8,
   "@beep/sanity": 2.4,
   "@beep/sbom": 4,
@@ -354,7 +291,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/shared-tables": 3.3,
   "@beep/shared-use-cases": 4.2,
   "@beep/spdx": 2.1,
-  "@beep/tailscale": 2.3,
   "@beep/technical-drawing": 18,
   "@beep/tesseract": 3.2,
   "@beep/test-runner": 1.5,
@@ -366,17 +302,12 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/types": 1.2,
   "@beep/ui": 5,
   "@beep/uspto": 2.6,
-  "@beep/uspto-mcp": 3.5,
   "@beep/utils": 6.7,
   "@beep/walker": 4.9,
-  "@beep/windows-secrets": 2.6,
-  "@beep/wink": 14,
   "@beep/workspace-domain": 4.4,
-  "@beep/workspace-server": 5.4,
   "@beep/workspace-tables": 3,
   "@beep/workspace-use-cases": 3.9,
   "@beep/xdg": 4.1,
-  "@beep/xstate": 2.6,
   "@beep/yaml": 32,
 } as const;
 
@@ -741,7 +672,6 @@ const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<str
       A.filter(COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES, ([prefix]) => Str.startsWith(prefix)(filePath))
     ),
     A.map(([, packageName]) => packageName),
-    A.appendAll(goalDataConsumerNamesForFile(filePath)),
     A.dedupe
   );
 
@@ -866,7 +796,7 @@ const dependentOriginByPackageName = (
  *
  * Edges come from each owner's `workspaceDependencies`; the closure walks the
  * inverted graph from every seed and keeps only measurable owners (coverage
- * task present, not a lab). Seeds are never returned, even when they depend on
+ * task present). Seeds are never returned, even when they depend on
  * one another, so the result composes with the directly changed owners by
  * plain union. This is the same walk {@link planCoverageSelfJudgeScope} uses to
  * name a dependent's seed, so the affected scope and the self-judge scope
@@ -880,13 +810,13 @@ const dependentOriginByPackageName = (
  * const owners = [
  *   CoverageScopeOwner.make({ packageName: "@beep/md", packagePath: "packages/md", hasCoverage: true }),
  *   CoverageScopeOwner.make({
- *     packageName: "@beep/pandoc-ast",
- *     packagePath: "packages/pandoc-ast",
+ *     packageName: "@beep/agents-domain",
+ *     packagePath: "packages/agents-domain",
  *     hasCoverage: true,
  *     workspaceDependencies: ["@beep/md"]
  *   })
  * ]
- * console.log(coverageDependentOwners(owners, ["@beep/md"])) // ["@beep/pandoc-ast"]
+ * console.log(coverageDependentOwners(owners, ["@beep/md"])) // ["@beep/agents-domain"]
  * ```
  *
  * @param owners - Current workspace packages with their workspace-internal dependencies.
@@ -908,7 +838,7 @@ export const coverageDependentOwners: {
  * Reuse the affected-package graph walk without coverage capability filtering.
  *
  * **Details**
- * Diagnostics also cover lab apps and workspaces without coverage scripts.
+ * Diagnostics also cover workspaces without coverage scripts.
  * The existing coverage helper retains its measurable-owner policy unchanged.
  *
  * **Example** (Select no dependents)
@@ -971,8 +901,7 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * A repository fixture is a live input that a coverage-executed test of its
  * owner reads or runs (a glob for inventories tests discover, a prefix for a
  * recursively read tree); every matching owner is kept beside the ordinary
- * workspace owner. Goal and exploration readers come from the
- * `ciGoalDataConsumers` registry instead.
+ * workspace owner.
  *
  * **Gotchas**
  *
@@ -1290,10 +1219,7 @@ export const coverageSelfJudgeExclusion: {
  * measured on the pull request used to surface only in the full run on `main`,
  * turning `main` red after the merge.
  *
- * A goal or exploration path selects an owner only through the
- * `ciGoalDataConsumers` registry; a packet document (packet-root prose,
- * `ops/manifest.json`, history and research `.gitkeep`) selects nothing even
- * under a registry prefix, and every other packet path is coverage-inert.
+ * A goal or exploration path is coverage-inert: no test reads a packet.
  * Under `standards/` only Markdown is coverage-inert: its JSONC baselines and
  * inventories are inputs tests read.
  *
@@ -1415,7 +1341,7 @@ const measurableBaselineRowOwners = (
  * commit used to cost the 9–15 minute full run; a row-only splice now costs
  * exactly the packages it touches. `None` keeps the global-input behaviour.
  * A present row whose package is not in the workspace, or cannot be measured
- * (no coverage task, or a lab), is a configuration problem and forces the
+ * (no coverage task), is a configuration problem and forces the
  * full run. A removed row selects its package only while that package is
  * still measurable, so its next summary is reviewed.
  *

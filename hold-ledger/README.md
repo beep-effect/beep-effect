@@ -2,8 +2,7 @@
 
 A hold records a temporary repo decision that should end one day: a held
 dependency, an exact pin, an override, a patch or an OSV exception. Each hold
-carries the probe that would show it is no longer needed. Contract:
-[`goals/hold-ledger/SPEC.md`](../goals/hold-ledger/SPEC.md).
+carries the probe that would show it is no longer needed.
 
 | File | Contents | Writers |
 | --- | --- | --- |
@@ -13,8 +12,8 @@ carries the probe that would show it is no longer needed. Contract:
 
 ```sh
 bun run beep holds list
-bun run beep holds why statelyai
-bun run beep holds probe statelyai-model-testing-404 --dry-run
+bun run beep holds why alchemy
+bun run beep holds probe alchemy-aws-lambda-permissions-boundary --dry-run
 bun run beep holds update --dry-run  # the deps:update pre-step
 bun run beep holds lint          # cheap gate: config and ledger agree
 bun run beep holds lint --write  # tombstone orphans, regenerate the held list

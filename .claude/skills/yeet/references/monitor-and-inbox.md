@@ -97,8 +97,8 @@ first-parent non-merge commits, so a merge of the base credits nothing),
 strongest evidence first:
 
 - `branch`: a branch segment is the packet slug, or carries a multi-word slug
-  as a whole hyphenated run (`feat/agent-pool-doctrine-p1` names the
-  `agent-pool-doctrine` goal).
+  as a whole hyphenated run (`feat/great-deletion-p1` names the
+  `great-deletion` goal).
 - `commit`: a commit message on the branch names `goals/<slug>` or
   `explorations/<slug>`. A `Packet: goals/<slug>` trailer is the explicit
   binding for a lane whose branch and diff do not name its packet.
@@ -132,7 +132,7 @@ line names and push (`origin/main`, or the parent's branch on a stack layer);
 the wait never spends the budget. Under `--until-ready` it is also a
 P0 `base-conflict` inbox row, and neither it nor a required red ends the loop
 (see Inbox). A context once seen registered for
-a head stays `pending` when one poll omits it, never `missing`. `heavy-not-admitted` is tier-2 admission (B8): the loop computes the
+a head stays `pending` when one poll omits it, never `missing`. `heavy-not-admitted` is tier-2 admission: the loop computes the
 heavy verdict every poll from the same function CI runs (`ready-for-heavy`
 label, docs-only diff) and, while the verdict is `hold` with `Heavy / *`
 contexts still open, moves them from `missing`/`pending` into a `gated` census
@@ -193,7 +193,7 @@ Vocabulary:
   session's harness and id for `bun run beep yeet resume <pr>`. The woken
   owner dispatches any fix itself; Yeet launches nothing.
 
-Dead-owner escalation (W9): a detached `--until-ready` job reads the pull
+Dead-owner escalation: a detached `--until-ready` job reads the pull
 request's session registry on each new wave. When no recorded owner is live
 (no row, a stale Claude session, or unknown, which counts as dead), it spawns
 `.claude/hooks/yeet-pr-wave-notifier.sh` once per wave (descriptor under

@@ -54,7 +54,7 @@ export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PackageKind = LiteralKit(["library", "tool", "ecosystem", "app", "lab", "exempt"]).pipe(
+export const PackageKind = LiteralKit(["library", "tool", "ecosystem", "app", "exempt"]).pipe(
   $I.annoteSchema("PackageKind", { description: "Workspace classifications selecting task presence." })
 );
 /**
@@ -118,7 +118,6 @@ export const ImplScriptName = LiteralKit([
   "beep:lint:fix",
   "beep:test",
   "beep:test:integration",
-  "beep:coverage",
   "beep:docgen",
   "beep:doctest",
 ]).pipe(
@@ -421,7 +420,7 @@ export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, {
  * the opening segment only for a package listed in `ownSourceCheckOverrides`.
  * Every other declaration-only package leads its `beep:check` with
  * `DECLARATION_ONLY_BUILD_COMMAND`, because its build type-checks the same
- * program; every package whose build is not declaration-only (apps, labs) leads
+ * program; every package whose build is not declaration-only (apps) leads
  * with `DECLARATION_CHECK_COMMAND`, which checks the same program and also
  * reports the declaration-emit diagnostics the editor shows.
  *
@@ -470,7 +469,7 @@ export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check
 
 /**
  * Generated opening of `beep:check` for a package whose `beep:build` is not
- * declaration-only (apps, labs).
+ * declaration-only (apps).
  *
  * **Details**
  *
@@ -1004,13 +1003,7 @@ export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.T
 export const CodegenGeneratorPackage = LiteralKit([
   "packages/tooling/policy-pack/repo-configs",
   "packages/foundation/modeling/identity",
-  "apps/professional-desktop",
-  "packages/drivers/runpod",
-  "packages/drivers/govinfo",
-  "packages/drivers/gov-legal-mcp",
-  "packages/drivers/ecfr",
   "packages/drivers/box",
-  "packages/drivers/acp",
 ]).pipe(
   $I.annoteSchema("CodegenGeneratorPackage", {
     description: "Explicit generator registry independent of current manifest script presence.",
@@ -1023,13 +1016,13 @@ export const CodegenGeneratorPackage = LiteralKit([
 export type CodegenGeneratorPackage = typeof CodegenGeneratorPackage.Type;
 
 /**
- * Canonical presence table in library, tool, ecosystem, app, lab, and exempt order.
+ * Canonical presence table in library, tool, ecosystem, app, and exempt order.
  *
  * **Example** (Inspect taskScriptRules)
  *
  * ```ts
  * import { taskScriptRules } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(taskScriptRules.length) // 96
+ * console.log(taskScriptRules.length) // 80
  * ```
  *
  * @category policies
@@ -1056,12 +1049,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   }),
   TaskScriptRule.make({
     kind: "app",
-    name: "build",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
     name: "build",
     presence: { _tag: "required" },
     binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
@@ -1111,17 +1098,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
       via: PACKAGE_CHECK_GATE_COMMAND,
     },
   }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "check",
-    presence: { _tag: "required" },
-    binding: {
-      _tag: "indirection",
-      impl: PACKAGE_CHECK_GATE_SCRIPT,
-      ifPresent: false,
-      via: PACKAGE_CHECK_GATE_COMMAND,
-    },
-  }),
   TaskScriptRule.make({ kind: "exempt", name: "check", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
@@ -1143,12 +1119,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   }),
   TaskScriptRule.make({
     kind: "app",
-    name: "lint",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
     name: "lint",
     presence: { _tag: "required" },
     binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
@@ -1178,12 +1148,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     presence: { _tag: "required" },
     binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
   }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "test",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
-  }),
   TaskScriptRule.make({ kind: "exempt", name: "test", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
@@ -1205,12 +1169,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   }),
   TaskScriptRule.make({
     kind: "app",
-    name: "lint:fix",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
     name: "lint:fix",
     presence: { _tag: "required" },
     binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
@@ -1241,12 +1199,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
   }),
   TaskScriptRule.make({
-    kind: "lab",
-    name: "test:property",
-    presence: { _tag: "absent" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
-  }),
-  TaskScriptRule.make({
     kind: "exempt",
     name: "test:property",
     presence: { _tag: "optional" },
@@ -1277,12 +1229,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
   }),
   TaskScriptRule.make({
-    kind: "lab",
-    name: "test:integration",
-    presence: { _tag: "absent" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
-  }),
-  TaskScriptRule.make({
     kind: "exempt",
     name: "test:integration",
     presence: { _tag: "optional" },
@@ -1310,12 +1256,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     kind: "app",
     name: "test:integration:parallel",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "test:integration:parallel",
-    presence: { _tag: "absent" },
     binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
   }),
   TaskScriptRule.make({
@@ -1338,12 +1278,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     binding: { _tag: "owned" },
   }),
   TaskScriptRule.make({ kind: "app", name: "coverage", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "coverage",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:coverage", ifPresent: false },
-  }),
   TaskScriptRule.make({ kind: "exempt", name: "coverage", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
@@ -1367,12 +1301,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     kind: "app",
     name: "docgen",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "docgen",
-    presence: { _tag: "absent" },
     binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
   }),
   TaskScriptRule.make({ kind: "exempt", name: "docgen", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
@@ -1401,12 +1329,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
   }),
   TaskScriptRule.make({
-    kind: "lab",
-    name: "package-test-typecheck",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
-  }),
-  TaskScriptRule.make({
     kind: "exempt",
     name: "package-test-typecheck",
     presence: { _tag: "optional" },
@@ -1432,12 +1354,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   }),
   TaskScriptRule.make({
     kind: "app",
-    name: "codegen",
-    presence: { _tag: "derived", rule: "codegen-generator" },
-    binding: { _tag: "owned" },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
     name: "codegen",
     presence: { _tag: "derived", rule: "codegen-generator" },
     binding: { _tag: "owned" },
@@ -1468,12 +1384,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
   }),
   TaskScriptRule.make({
-    kind: "lab",
-    name: "lint:deprecated-apis",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
-  }),
-  TaskScriptRule.make({
     kind: "exempt",
     name: "lint:deprecated-apis",
     presence: { _tag: "absent" },
@@ -1503,12 +1413,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     presence: { _tag: "required" },
     binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
   }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "lint:jsdoc",
-    presence: { _tag: "absent" },
-    binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
-  }),
   TaskScriptRule.make({ kind: "exempt", name: "lint:jsdoc", presence: { _tag: "absent" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
@@ -1530,12 +1434,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   }),
   TaskScriptRule.make({
     kind: "app",
-    name: "lint:laws",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "lab",
     name: "lint:laws",
     presence: { _tag: "required" },
     binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
@@ -1565,12 +1463,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     presence: { _tag: "derived", rule: "doctest-sources" },
     binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
   }),
-  TaskScriptRule.make({
-    kind: "lab",
-    name: "doctest",
-    presence: { _tag: "derived", rule: "doctest-sources" },
-    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
-  }),
   TaskScriptRule.make({ kind: "exempt", name: "doctest", presence: { _tag: "absent" }, binding: { _tag: "owned" } }),
 ];
 /**
@@ -1580,7 +1472,7 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
  *
  * ```ts
  * import { implScriptDefaults } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(implScriptDefaults.length) // 41
+ * console.log(implScriptDefaults.length) // 32
  * ```
  *
  * @category configuration
@@ -1671,27 +1563,6 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
   }),
   ImplScriptDefault.make({ kind: "app", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
   ImplScriptDefault.make({ kind: "app", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:build", value: "tsrs -p tsconfig.check.json" }),
-  ImplScriptDefault.make({
-    kind: "lab",
-    name: "beep:check",
-    value: "tsrs -p tsconfig.check.json",
-  }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:lint:fix", value: "biome check . --write" }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:test", value: "bunx --bun vitest run" }),
-  ImplScriptDefault.make({
-    kind: "lab",
-    name: "beep:coverage",
-    value: "bunx vitest run --coverage --exclude=test/integration/**",
-  }),
-  ImplScriptDefault.make({
-    kind: "lab",
-    name: "beep:test:integration",
-    value: "bunx --bun vitest run test/integration --passWithNoTests",
-  }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
-  ImplScriptDefault.make({ kind: "lab", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
 ];
 
 const ManagedKind = PackageKind.omit(["exempt"]);
@@ -1707,8 +1578,8 @@ const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel";
  * `@beep/repo-configs`, so no `beep:build` still calls the retired `babel`
  * script. A package listed in `javaScriptBuildOverrides` keeps its `beep:build`
  * as written.
- * Apps and labs generate a no-emit build, but a few apps (`architecture-lab-proof`,
- * `practice-gateway`, `practice-kg-mcp`) carry the library build, so the
+ * Apps generate a no-emit build, but two apps (`architecture-lab-proof`,
+ * `practice-kg-mcp`) carry the library build, so the
  * retirements cover every kind except `exempt`.
  *
  * **Example** (Find the replacement for the Babel build)
@@ -1795,8 +1666,8 @@ export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * One row: an app's check no longer opens with the no-emit program
  * `tsrs -p tsconfig.check.json`. It opens with `DECLARATION_CHECK_COMMAND`,
  * which checks the editor's program and its declaration emit. Flags on the
- * first segment and every later segment carry over, so
- * `@beep/professional-desktop` keeps its scripts and codegen checks.
+ * first segment and every later segment carry over, so an app keeps its
+ * scripts and codegen checks.
  *
  * **Example** (Inspect the declaration check segment)
  *
@@ -2110,7 +1981,7 @@ const scaffoldRuleEnabled =
  * **Details**
  * Includes defaults behind enabled indirections. `beep:check` is derived
  * through `generatedCheck`, as the policy writer would rewrite it: a
- * declaration-only kind leads with its build command, and an app or lab leads
+ * declaration-only kind leads with its build command, and an app leads
  * with `DECLARATION_CHECK_COMMAND`.
  * Package-owned tasks and extra scripts remain the caller's responsibility. Derived tasks
  * require filesystem evidence and are left to the policy writer.

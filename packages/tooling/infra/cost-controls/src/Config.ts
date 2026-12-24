@@ -98,7 +98,7 @@ export type CostControlsRegion = typeof CostControlsRegion.Type;
  * and subscription, so recipients are not mailed twice. `live` adds the
  * budget notifications and the anomaly subscription and needs the
  * recipient list. The prod phase went `live` before the Pulumi budget and
- * subscription were destroyed (packet gate ruling, 2026-11-14).
+ * subscription were destroyed (operator ruling, 2026-11-14).
  *
  * **Example** (Read the phases)
  *
@@ -228,9 +228,7 @@ export const productionStage = "prod";
  * guards (`accountCostControls:expectedAccountId`), its $200 monthly budget
  * and $10 anomaly impact threshold, in the `live` phase: the budget mails
  * its four threshold notifications and the daily anomaly subscription runs.
- * `live` went first in the Pulumi cutover; the old Pulumi budget and
- * subscription are destroyed after this phase is verified (cutover in
- * `docs/runbooks/alchemy-infra.md`).
+ * Operating steps: `docs/runbooks/alchemy-infra.md`, section "Cost controls".
  *
  * **Example** (Read the production budget)
  *

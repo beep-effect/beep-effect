@@ -126,9 +126,9 @@ project entity models with `toPgTable`.
 
 - **Date promoted:** 2026-06-18
 - **Shared product semantics:** The admission lifecycle of a claim — `candidate -> shape_valid -> consistency_checked -> admitted` — plus the transition value object. It is the cross-vertical vocabulary for "where is this claim in its journey to authority," product-agnostic across knowledge verticals.
-- **Current consumers (2):** `@beep/epistemic-domain` — owns the gate/lifecycle/projection mechanism that drives the states and re-exports this vocabulary on its public surface (`packages/epistemic/domain/src/values/ClaimLifecycle/ClaimLifecycle.model.ts`); `@beep/law-practice-domain` — types its `Distinction.lifecycleState` work-product field from it (`packages/law-practice/domain/src/entities/Distinction/Distinction.model.ts:12`). The promotion was sequenced ahead of the second consumer (the spike was the forcing function, per `standards/architecture/DECISIONS.md` 2026-06-18); that consumer has now landed in the spike's P0, so the >=2-current-importer bar is met.
+- **Current consumers (1):** `@beep/epistemic-domain` — owns the gate/lifecycle/projection mechanism that drives the states and re-exports this vocabulary on its public surface (`packages/epistemic/domain/src/values/ClaimLifecycle/ClaimLifecycle.model.ts`). The second consumer, a `@beep/law-practice-domain` work-product entity, was deleted on 2026-12-24 with the unused patent claim tools, so the >=2-current-importer bar is no longer met and the removal trigger below applies.
 - **Rejected homes:**
-  - Owning slice - `epistemic` owns the lifecycle *mechanism* (the SHACL gate, the transition service, the projection), but the lifecycle *vocabulary* is cross-slice product language a second vertical (`law-practice`) now types against; a slice's `domain` cannot import another slice's `domain` (`standards/architecture/01-hexagonal-vertical-slices.md:60-61`).
+  - Owning slice - `epistemic` owns the lifecycle *mechanism* (the SHACL gate, the transition service, the projection), but the lifecycle *vocabulary* is cross-slice product language meant for more than one vertical; a slice's `domain` cannot import another slice's `domain` (`standards/architecture/01-hexagonal-vertical-slices.md:60-61`).
   - Foundation - the claim-admission lifecycle is product semantics, not a domain-agnostic modeling substrate (contrast `@beep/text` `TextAnchor` / `@beep/schema` `UnitInterval`, which are substrate and live in foundation).
 - **Surface:** `@beep/shared-domain/values`, `@beep/shared-domain/values/ClaimLifecycle`, `Values.ClaimLifecycle.ClaimLifecycle`, `Values.ClaimLifecycle.ClaimLifecycleTransition`.
 - **Runtime limits:** no live Layers; pure schema-first value objects only. Transition *legality* is enforced by the owning slice's use-cases service, not here.
@@ -160,7 +160,7 @@ project entity models with `toPgTable`.
   admission constructor helper. Only authority's trusted boundary builds an
   Invocation. Schema decoding is not proof of admission; the later construction
   scan must enumerate its known gaps. Events encode Provenance only.
-- **Coupling acceptors:** exploration D7/D24/D27 and the merged model-first
+- **Coupling acceptors:** rulings D7, D24 and D27 of the merged model-first
   doctrine (#3391); implementation review remains pending.
 - **Removal trigger:** retire when a replacement shared contract replaces this
   vocabulary and all consuming models migrate; preserve read compatibility for

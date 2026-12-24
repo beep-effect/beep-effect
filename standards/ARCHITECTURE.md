@@ -61,14 +61,13 @@ Start with the smallest boundary that owns the meaning:
 | External engines, SDKs, services, frameworks, or browser platform wrappers | `drivers/*`. |
 | Domain-agnostic reusable substrate owned by this repo | `foundation/*`, after the specific-home-first routing test. |
 | Repo-authored libraries published for external consumption | `ecosystem/*`, through the promotion gate in [14-ecosystem-packages.md](architecture/14-ecosystem-packages.md). |
-| Law-abiding experimental app proving an uncertain idea | `apps/labs/*`, per [15-lab-apps.md](architecture/15-lab-apps.md). |
 | Typed application/runtime configuration contracts | The runtime that reads them: the slice `host` or the app. Legacy slices: the slice or shared `config` package. |
 | Product-agnostic UI primitives, themes, tokens, hooks, composition helpers, or repo brand identity | `foundation/ui-system`. |
 | Browser/client product state, adapters, or interaction behavior | The slice `web` package. Legacy slices: the slice `client` or `ui` package. |
 | App runtime wiring | The app entrypoint or an app-local `src/runtime/Layer.ts` helper. |
 
 Apps are executable workspaces, not reusable package surfaces by default.
-Framework apps such as Next.js and Tauri should keep their runtime modules
+Framework apps such as Next.js should keep their runtime modules
 app-local through `@/*` and should not publish a public `@beep/<app>` TypeScript
 API, root `src/index.ts`, package exports, or docgen surface. Runtime proof apps are the explicit exception: they may stay
 package-like when the app exists to prove a runtime contract from a public
@@ -77,13 +76,7 @@ workspace API.
 The `@beep/beep` app is the one repo-operations app. It composes the
 `beep` command line from `@beep/beep-<group>` command tools, may depend on any
 tooling package, publishes no TypeScript API, and nothing depends on it
-(DECISIONS 2026-10-28). Until `goals/beep-cli-composition` completes,
-`@beep/repo-cli` still holds that role.
-
-Law-abiding experimental apps live under `apps/labs/*`: they are
-production-shaped, durable while useful, and mechanically deletable without
-per-app shared-registration edits. They obey
-[15-lab-apps.md](architecture/15-lab-apps.md).
+(DECISIONS 2026-10-28). Until that app exists, `@beep/repo-cli` holds the role.
 
 The core vocabulary is deliberately small at the entry point: slice (bounded
 context), contract, model, host, web, Module, integration fact, adapter,
@@ -218,7 +211,7 @@ projections of the public substrate only, at the reserved Site Routes owned by
 `@beep/public-site`; `/ns/` is reserved forever for dereferencing identity
 IRIs; services and instances that are not projections (a practice instance,
 the proxy, anything authenticated) use subdomains. Hosted URLs come from
-`@beep/public-site` (`hostedUrl`, `labRoute`) and IRIs come from
+`@beep/public-site` (`hostedUrl`) and IRIs come from
 `@beep/identity` composers under the identity authority
 `https://beep-effect.com/ns/`; product code outside those two packages never
 writes either as a string literal (tests and the law's allowlist excepted),
@@ -347,10 +340,10 @@ A slice is a bounded context: it owns a language, its data and its
 invariants. Its write and reaction model is one `Domain.Model` from
 `@alchemy.run/domain` by default. A second Model in the same context is allowed
 only for an independent event lifecycle or storage placement. How much fits in
-an agent's context window is not a boundary test (D2). Decision numbers in this
-section cite `explorations/model-first-slices/DECISIONS.md`, the source of
-truth for this shape; the dated record is "Slices Are Model-First Bounded
-Contexts In Four Packages" (2026-11-18) in `standards/architecture/DECISIONS.md`.
+an agent's context window is not a boundary test (D2). The record of this shape
+is "Slices Are Model-First Bounded Contexts In Four Packages" (2026-11-18) in
+`standards/architecture/DECISIONS.md`. Decision numbers such as D2 are defined
+in the full text that record links.
 
 This is the target shape. Every new slice uses it, and no new slice migration
 to `@alchemy.run/domain` starts on the seven-package shape (D17). Slices built
@@ -397,7 +390,7 @@ capabilities. Its client Apis are `Domain.Api` declarations over a catalog
 shaped like a Model that holds the context's commands, view read contracts and
 queries and no aggregate. The typed nested client survives, and a parity test
 asserts that each contract Api's RPC group equals the model Api's group (D9, as
-amended in phase 1 of the exploration).
+amended).
 
 An Api over a catalog is a client contract only; serving it, or calling
 `clientInProcess` on it, has no model behind it and fails. The library builds an
@@ -585,12 +578,9 @@ proven in process, and their cluster cases have not run yet:
   receipt (D55).
 
 Effect Cluster meets them with library fixes that are not yet in an Alchemy
-release. Goal work adds those fixes as root patches in `patchedDependencies`
-(`goals/effect-cluster-host`), and they come out when a release includes them
-(D61).
-`@beep/alchemy-postgres` remains until an Alchemy release carries the fixes and
-the conformance suite passes on it unpatched (D5, D53). `Domain.InMemory` hosts
-stories and tests.
+release. Those fixes are root patches in `patchedDependencies`, and they come
+out when a release includes them (D61). `Domain.InMemory` hosts stories and
+tests.
 
 ### Between Contexts
 
@@ -683,15 +673,16 @@ evidence. The inventory is rendered from data and a check fails on drift (D8).
 
 ### Scaffolding And Checks
 
-`bun run beep architecture` will generate a four-package context through
-`bun run beep create-package`, which stays the only package bootstrap, once
-`goals/model-first-standard` retargets it (P1 step 2); until then it emits only
-the legacy shape and is not used for a new context. The
+`bun run beep architecture create context <context> <Module>` generates the
+contract, model and host packages of a context with its first Module and
+registers them. It does not generate the web package, which waits for the
+bindings generator. `bun run beep create-package` is the bootstrap for every
+other package. The
 shell `create-package` emits is the package skeleton law, and every package
-with tests type-checks its test tree. Checkers for role suffix and placement,
-exact exports and imports between contexts start from a day-one baseline of the
-legacy slices' violations and only ratchet down; a slice leaves the baseline
-with its own migration (D17). A syntactic check is a Biome GritQL rule; a check
+with tests type-checks its test tree. `bun run beep lint model-first` checks
+role suffix and placement, exact exports and imports between contexts. Its
+baselines hold the legacy slices' violations and only ratchet down; a slice
+leaves the baseline with its own migration (D17). A syntactic check is a Biome GritQL rule; a check
 that needs the import graph, the file system or generation lives in the repo
 CLI.
 
@@ -1128,8 +1119,8 @@ and `index.ts` as the curated public facade. Use earned semantic roles such as
 backed settings and `<Group>.layer.ts` for non-trivial layer variants.
 Each command tool exposes its package root and explicit `/commands/<Group>`
 facades only; deep role files are private, and package-local tests use
-source-only `/test/<Group>` aliases rather than package exports. Until
-`goals/beep-cli-composition` completes, every command group still lives in
+source-only `/test/<Group>` aliases rather than package exports. Until the
+`@beep/beep` app exists, every command group lives in
 `@beep/repo-cli`, so today those surfaces are
 `@beep/repo-cli/commands/<Group>` and `@beep/repo-cli/test/<Group>`.
 
@@ -1698,8 +1689,8 @@ Drivers own technical engines and dev-safe wrappers:
 
 - Drizzle, Postgres, SQLite, EventLog, message storage, workflow engines,
   sharding, queues, locks, browser APIs, retries, and low-level config
-- event-store platforms, such as the `@alchemy.run/domain` `Platform` on
-  Postgres (`@beep/alchemy-postgres`)
+- event-store platforms, such as an `@alchemy.run/domain` `Platform` on
+  Postgres
 - technical errors, boundary-local layer constructors, and test layers
 - service facades that hide unsafe third-party shape
 
@@ -2142,9 +2133,8 @@ State machine placement:
 > migration. A new slice places blocks by closure instead (see
 > [Model-First Slice Topology](#model-first-slice-topology)): declarations a
 > client needs in `contract`, decisions and reactions in `model`, adapters and
-> cluster classes in `host`. Its Platform is Effect Cluster on Postgres, and
-> `@beep/alchemy-postgres` remains for legacy slices until an Alchemy release
-> carries the host fixes. The rules below about provenance as a
+> cluster classes in `host`. Its Platform is Effect Cluster on Postgres. The
+> rules below about provenance as a
 > `RequestContext` and upcast-on-read versions are refined for model-first
 > slices by [Authority](#authority) and
 > [Stored Formats Convert On Read](#stored-formats-convert-on-read).
@@ -2155,7 +2145,7 @@ A slice whose write model is event-sourced declares it with
 `Aggregate`, `View`, `Policy`, `Saga`, `Projection`, `Stream`,
 `ExternalSystem`, `RequestContext`, `Api` and `Model`. Slice packages import it
 directly; there is no shared-kernel facade over it. The first such slice is
-`documents` vault-sync (`goals/alchemy-vault-sync-slice`).
+`documents` vault-sync.
 
 Placement follows purity. Declarative constructors describe; Layers host.
 
@@ -2169,7 +2159,6 @@ Placement follows purity. Declarative constructors describe; Layers host.
 | `Domain.ExternalSystem` contract | `domain` | `<Concept>/<Name>.external.ts` | `server` adapter named after the port |
 | `Domain.Policy`, `Domain.Saga`, `Domain.Projection` declarations | `use-cases` | `.policy.ts`, `.saga.ts`, `.projection.ts` | `server` `.policy-handlers.ts`, `.saga-handlers.ts`, `.projections.ts` (`toLayer`) |
 | `Domain.Model`, `Domain.Api` | `use-cases` | `Model.ts`, `Api.ts` composers | `server` Layer: Platform + workflow engine + handlers |
-| Platform driver | `drivers` | `@beep/alchemy-postgres` | app runtime |
 
 Rules that follow from the decision:
 
@@ -2592,10 +2581,10 @@ High-risk rules get an explicit lane and current status:
 | App Layer boundaries | `Doctrine` + `Review Gate` | Docs-only ownership test | No private reach-through imports from app runtime helpers |
 | Migration posture | `Doctrine` | Docs-only taxonomy | Repo-check reporting by bucket |
 | Browser capability routing | `Doctrine` + future `Hard Check` | Docs-only routing table | Browser-root and driver-root import checks |
-| Model-first role suffix and placement | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Repo CLI checker with a day-one baseline for legacy slices |
-| Exact package exports | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Export-map lint with a day-one baseline |
-| Imports between contexts and package closures | `Hard Check` | Doctrine; checker lands with `goals/model-first-standard` | Import-graph checker with a day-one baseline |
-| Handler registry and proof inventory | `Generated Default` + `Hard Check` | Doctrine; generators land with `goals/model-first-standard` | Generators with `--check` drift mode and executed-outcome coverage |
+| Model-first role suffix and placement | `Hard Check` | `bun run beep lint model-first` | Repo CLI checker with a day-one baseline for legacy slices |
+| Exact package exports | `Hard Check` | `bun run beep lint model-first` | Export-map lint with a day-one baseline |
+| Imports between contexts and package closures | `Hard Check` | `bun run beep lint model-first` | Import-graph checker with a day-one baseline |
+| Handler registry and proof inventory | `Generated Default` + `Hard Check` | Doctrine; the generators are not built yet | Generators with `--check` drift mode and executed-outcome coverage |
 | Context naming, capability scope, public facts, retention | `Review Gate` | Doctrine | An independent reviewer that did not write the change |
 | No new slice migration on the seven-package shape | `Doctrine` | Doctrine | The scaffolder generates only the four-package shape for new contexts |
 

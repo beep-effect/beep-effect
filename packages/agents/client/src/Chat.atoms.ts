@@ -1,5 +1,5 @@
 /**
- * Desktop chat surface atoms.
+ * Browser chat surface atoms.
  *
  * **Details**
  *
@@ -63,7 +63,7 @@ type StreamingTurnReconciliation = typeof StreamingTurnReconciliation.Type;
 Atom.runtime.addGlobalLayer(ClientObservabilityLive);
 
 /**
- * Default HTTP protocol for browser and non-IPC desktop chat sessions.
+ * Default HTTP protocol for browser chat sessions.
  *
  * @category layers
  * @since 0.0.0
@@ -76,9 +76,7 @@ export { HttpChatProtocolLive } from "./Chat.layer.ts";
  * **Details**
  *
  * Apps that own a non-HTTP transport set this atom before mounting chat atoms;
- * otherwise the client keeps the default HTTP protocol. Professional Desktop
- * uses this to swap in its Tauri IPC protocol only after the shell confirms the
- * sidecar was spawned in IPC mode.
+ * otherwise the client keeps the default HTTP protocol.
  *
  * **Gotchas**
  *

@@ -34,8 +34,7 @@ The shim bypasses the patch on purpose: a preserved
 `.original` backup can make a newer patcher mistake an older Effect compiler for
 the current one (`tools/tsgo-shim/tsgo.js`).
 
-The typecheck and build gates run on the Effect-patched `tsrs` (adopted in
-`goals/tsrs-gates`, which succeeded the tsc-rs gates of 2026-10-14), which
+The typecheck and build gates run on the Effect-patched `tsrs`, which
 prints `Version 7.1.0-beta+effect-tsgo.0.74.4 (tsrs 7.1.0-beta.tsrs8, …)`:
 
 ```text
@@ -51,8 +50,8 @@ against tsc-rs 0.8.0 ([goals/tsrs-gates/research/measurements-2026-10-26.md](htt
 identical diagnostics on all 181 check projects and infra's `-b` build, serial
 wall 21.3 s against 26.4 s at a higher peak RSS per project, and every rule of
 the standalone profile known to the compiler (tsc-rs printed eleven TS377134
-unknown-rule warnings). The 2026-10-13 tsc-rs measurement against the Go
-compiler (3.7× faster at half the RSS) is in `goals/tsc-rs-gates`. Rules of the road:
+unknown-rule warnings). On 2026-10-13 tsc-rs ran 3.7× faster than the Go
+compiler at half the RSS. Rules of the road:
 
 - The bin is tsrs's own JavaScript launcher (`bin/tsrs` imports `lib/tsrs.js`),
   with no postinstall; it costs about 20 ms per run. The `effect-tsgo tsrs`
@@ -151,14 +150,14 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   declaration-only package whose check program is wider than its build program.
   Two rows today: `@beep/effect-drizzle` and `@beep/markdown` add `scripts` to
   their `tsconfig.check.json` `include`.
-- Every other package with a `check` (the bundler apps, the no-emit apps and
-  labs whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
+- Every other package with a `check` (the bundler apps, the no-emit apps
+  whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
   `^build` and not `build`, without `$TURBO_EXTENDS$`. Otherwise `check` would
   run a whole `next build` or `vite build` first. The scripts lint reports a
   missing override as a `derivation-conflict` on `check`, and
-  `bun run beep create-package` emits it for service, runtime-proof, Next.js,
-  Vite and Tauri apps. Its check leads with the declaration check below, not
+  `bun run beep create-package` emits it for service, runtime-proof, Next.js
+  and Vite apps. Its check leads with the declaration check below, not
   with the no-emit program.
 
 #### Apps check the declaration program
@@ -211,7 +210,7 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
   serves a declaration-only build's check from the build and leads every other
   check with the declaration check. An `ownSourceCheckOverrides` row suppresses
   both. `bun run beep lint package-scripts` reports the old opening as
-  `retired-impl` drift and `--write` regenerates it. The app and lab
+  `retired-impl` drift and `--write` regenerates it. The app
   `beep:check` default rows stay `tsrs -p tsconfig.check.json`, so an app with
   a declaration-only build is still served by its build.
 - Effect-diagnostics project discovery follows each check's `-p`, so for these
@@ -660,12 +659,9 @@ the law and its documentation checks. Enabling the diagnostic separately
 requires resolving the Function import policy and migrating its consumers;
 it does not qualify deletion of the law.
 
-History: from 2026-10-14 to `goals/tsrs-gates` PR 2 (2026-10-27) the newest
-rules ran in a standalone `Heavy / Effect Diagnostics` job
-(`goals/effect-rules-diagnostics-lane`), because the gate compiler then was
-tsc-rs with an older rule set compiled in. That job needed an 8-vCPU runner, a
-19 GiB cgroup and 20 to 25 minutes per PR; the Effect-patched tsrs runs the same
-rules inside the four-minute `Heavy / Check`. A bump that adds rules must
+The Effect-patched tsrs runs every Effect rule inside the four-minute
+`Heavy / Check`. Do not split the rules into a job of their own: that job needs
+an 8-vCPU runner, a 19 GiB cgroup and 20 to 25 minutes per PR. A bump that adds rules must
 update the complete root severity map and the copied profiles, keep the
 declared-off ledger explicit, remove retired plugin options, and run the full
 check graph as the census.
@@ -709,14 +705,9 @@ Effect-patched tsrs.
 
 ## What still needs TS6
 
-- **Classic API scripts:** the schema-opaque goal codemod/fixup use the
-  TypeScript 6 `ts` namespace that ts-morph bundles (`import { ts } from
-  "ts-morph"`), so no classic `typescript` package is declared at the root.
-  Microsoft's `@typescript/typescript6` bridge and the scratchpad JSDoc census
-  that imported it were removed on 2026-11-09.
-- **Frozen ontology replay:** reproducing the frozen 2026-08-29
-  `beep-ci-operational-ontology` TypeScript adapter needs a 6.x `typescript`
-  (for example in a scratch install); preserve its bytes and digest.
+Code that needs the classic compiler API uses the TypeScript 6 `ts` namespace
+that ts-morph bundles (`import { ts } from "ts-morph"`), so no classic
+`typescript` package is declared at the root.
 
 Effect-drizzle stays on exact tstyche `8.0.0-beta.0`. Its hosted matrix is
 `5.9.3 || 6.0.3`, both exact; explicit targets load compilers from tstyche's
@@ -729,8 +720,7 @@ bun run --cwd packages/ecosystem/effect-drizzle beep:type-test --target next
 On 2026-10-14 `next` resolved to `7.1.0-dev.20261014.1` and all 78 assertions
 passed. It stays out of hosted checks because it moves daily; the beta excludes
 7.0 (including 7.0.2) and refuses exact prerelease targets. Add an accepted exact
-7.1 beta/stable to the hosted matrix when available. See
-`goals/ts7-tstyche8-type-tests` for the lane-C ruling and migration evidence.
+7.1 beta/stable to the hosted matrix when available.
 Commitlint loads its config through jiti; ts-morph vendors its compiler.
 Deprecated API scanning uses Oxlint with the patched `tsrs-lint` worker by default;
 `BEEP_LINT_TSGOLINT=true` restores the bundled Go worker for rollback.
@@ -762,5 +752,4 @@ worktrees (`standards/git-worktrees.md`). A `MANUAL` path is absolute, so a
 copied file still points at the source worktree's `node_modules`; re-point it
 per worktree if the worktrees drift in `@effect/tsgo` version.
 
-Documentation lint uses repo-owned oxlint plugins. Both lint lanes use oxlint;
-ESLint and its TypeScript parser were removed in TS7 exit lane B2.
+Documentation lint uses repo-owned oxlint plugins. Both lint lanes use oxlint.

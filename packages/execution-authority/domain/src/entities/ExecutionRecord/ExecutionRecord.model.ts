@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * The ledger stores exactly one class of data (exploration decision 4):
+ * The ledger stores exactly one class of data:
  * hashes, opaque identifiers, bounded literals, and typed outcomes. Every
  * field on these schemas is a `Sha256Hex`-derived brand, a `LiteralKit`
  * member, a branded semantic version, a sequence number, or a timestamp —
@@ -239,8 +239,7 @@ export type GrantOperationDigest = typeof GrantOperationDigest.Type;
  * literal rather than an `Exit` so no failure detail — which is payload — can
  * reach the ledger. Mirrored (deliberately, without an import) by
  * `@beep/mcp-kit`'s settlement vocabulary; foundation may not import slices,
- * so member equality between the two is asserted by a test in
- * `execution-authority/server`, which may import both.
+ * so change the members of both together.
  *
  * **Example** (Settlement enum interrupted value)
  *
@@ -621,7 +620,7 @@ export type ChainVerification = typeof ChainVerification.Type;
  * rewritten and resealed, or any suffix deleted, and the result still verifies
  * intact. `chain-intact` is tamper evidence only relative to an externally
  * anchored tail hash and expected length — which this slice deliberately does
- * not ship (anchoring is a separate candidate packet). Read it as "these
+ * not ship. Read it as "these
  * records are mutually consistent," never as "nothing was removed."
  *
  * **Example** (Empty chain verifies intact)

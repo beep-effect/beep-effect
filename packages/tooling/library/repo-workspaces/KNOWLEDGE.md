@@ -23,9 +23,9 @@ passages that describe them. The upstream `pnpm` commands below do not apply;
 run `bun run test`, `bun run test:integration` and `bun run check` in this directory, or
 `bun run beep quality package-verify @beep/repo-workspaces` from the repo root.
 
-The `lockfiles` sibling ships as `@beep/lockfiles` (`packages/foundation/modeling/lockfiles`) since
-wave 3-5 of `goals/effected-promotion`, and this module imports it from there. Its own knowledge
-bundle moved with it to `packages/foundation/modeling/lockfiles/KNOWLEDGE.md`. The mentions of
+The `lockfiles` sibling ships as `@beep/lockfiles` (`packages/foundation/modeling/lockfiles`),
+and this module imports it from there. Its own knowledge
+bundle is `packages/foundation/modeling/lockfiles/KNOWLEDGE.md`. The mentions of
 `@effected/lockfiles` below are upstream text and still describe the upstream package.
 
 ---

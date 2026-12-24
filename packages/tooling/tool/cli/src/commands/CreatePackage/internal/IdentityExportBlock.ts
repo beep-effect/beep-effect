@@ -1,7 +1,5 @@
 /**
- * Leaf rendering helpers for identity composer registration, shared by the
- * flat registration writer and the generated labs segment without creating an
- * import cycle between them.
+ * Leaf rendering helpers for identity composer registration.
  *
  * @packageDocumentation
  * @since 0.0.0

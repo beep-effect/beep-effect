@@ -604,11 +604,6 @@ export const OXLINT_SOURCES: {
       { count: 0, filename: "packages/demo/src/fixture.js", source: `process.exit(1);` },
       {
         count: 0,
-        filename: "apps/professional-desktop/server/IpcStdoutGuard.prelude.ts",
-        source: `process.stderr.write("protocol diagnostic");`,
-      },
-      {
-        count: 0,
         filename: "packages/foundation/capability/observability/src/server/ErrorReporting.ts",
         source: `globalThis.process.stderr.write("synchronous reporter");`,
       },

@@ -41,7 +41,7 @@ const $I = $RepoCliId.create("commands/Lint/internal/SchemaFirstDetectors");
 
 const IDENTIFIER_PROPERTY_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const RUNTIME_HANDLE_TYPE_PATTERN =
-  /^(?:(?:import\([^)]*\)|globalThis)\.)?(?:Layer\.Layer|Effect\.Effect|AbortSignal|AbortController|Zod[A-Za-z0-9_$]*|z\.[A-Za-z0-9_$]+|Atom\.[A-Za-z0-9_$]+|MutableHashMap\.[A-Za-z0-9_$]+|Queue\.[A-Za-z0-9_$]+|Ref\.[A-Za-z0-9_$]+|Stream\.[A-Za-z0-9_$]+|Stdio\.Stdio|(?:RpcClient|RpcServer)\.Protocol|NodeJS\.(?:Readable|Writable)Stream|StartedTestContainer|pulumi\.Input|WinkMethods|React(?:\.[A-Za-z0-9_$]+)?|ReactNode|JSX\.Element|d3\.Simulation(?:Link|Node)Datum|AstNode|MaybeNode|HTML[A-Za-z]*Element|WeakMap|WeakSet)(?:<.*>)?(?:\[[^\]]+\])?(?: \| (?:null|undefined))*$/;
+  /^(?:(?:import\([^)]*\)|globalThis)\.)?(?:Layer\.Layer|Effect\.Effect|AbortSignal|AbortController|Zod[A-Za-z0-9_$]*|z\.[A-Za-z0-9_$]+|Atom\.[A-Za-z0-9_$]+|MutableHashMap\.[A-Za-z0-9_$]+|Queue\.[A-Za-z0-9_$]+|Ref\.[A-Za-z0-9_$]+|Stream\.[A-Za-z0-9_$]+|Stdio\.Stdio|(?:RpcClient|RpcServer)\.Protocol|NodeJS\.(?:Readable|Writable)Stream|StartedTestContainer|pulumi\.Input|React(?:\.[A-Za-z0-9_$]+)?|ReactNode|JSX\.Element|d3\.Simulation(?:Link|Node)Datum|AstNode|MaybeNode|HTML[A-Za-z]*Element|WeakMap|WeakSet)(?:<.*>)?(?:\[[^\]]+\])?(?: \| (?:null|undefined))*$/;
 const SCHEMA_REPRESENTABLE_CONTAINER_PATTERN =
   /^(?:(?:import\([^)]*\)|globalThis)\.)?(?:HashMap\.HashMap|HashSet\.HashSet|(?:O|Option)\.Option|(?:Readonly)?(?:Map|Set))(?:<|\b)/;
 const NULLISH_DATA_TYPE_PATTERN = /^(?:null|undefined)$/;

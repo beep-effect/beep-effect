@@ -658,8 +658,9 @@ persist_path
 # ---------------------------------------------------------------------------
 # 3. Workspace dependencies (lockfile-keyed, so a resumed VM skips it)
 # ---------------------------------------------------------------------------
-# --ignore-scripts skips only the root lifecycle scripts. Bun runs no dependency
-# lifecycle scripts without a trustedDependencies allowlist (none declared), so
+# --ignore-scripts skips the root lifecycle scripts and those of the three
+# packages in trustedDependencies (esbuild, lefthook, workerd). Those three only
+# check or shortcut the platform binary that is installed beside them, so
 # nothing dependency-side is lost. The root postinstall (`lefthook install` +
 # GHA-runner prep) is not needed to build or run anything here, and lefthook
 # fails whenever the vendor overrides git core.hooksPath. The one root script

@@ -1,6 +1,6 @@
 /**
  * The change classifier of the verification route: a total map from a commit
- * range to a {@link ChangeSet} (`goals/verification-route`, slice 1).
+ * range to a {@link ChangeSet}.
  *
  * **Details**
  *

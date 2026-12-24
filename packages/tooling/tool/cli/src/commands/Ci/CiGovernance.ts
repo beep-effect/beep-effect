@@ -1,5 +1,5 @@
 /**
- * Hosted CI settings and workflow policy checks.
+ * Hosted ruleset and workflow policy checks.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -104,31 +104,6 @@ class Ruleset extends S.Opaque<Ruleset, { readonly brand: unique symbol }>()(
   )
 ) {}
 /**
- * **Example** (Require a named reviewer on the desktop environment)
- *
- * ```ts
- * import { desktopEnvironmentApproved, SettingsEnvironment } from "@beep/repo-cli/commands/Ci"
- *
- * const unreviewed = SettingsEnvironment.make({ protection_rules: [{ type: "required_reviewers", reviewers: [] }] })
- * const reviewed = SettingsEnvironment.make({
- *   protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User", reviewer: { login: "octocat" } }] }]
- * })
- *
- * console.log(desktopEnvironmentApproved(unreviewed)) // => false
- * console.log(desktopEnvironmentApproved(reviewed)) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SettingsEnvironment extends S.Opaque<SettingsEnvironment, { readonly brand: unique symbol }>()(
-  S.Struct({
-    protection_rules: S.Array(S.Struct({ type: S.String, reviewers: S.Unknown.pipe(S.Array, S.optionalKey) })),
-  }).pipe(
-    $I.annoteSchema("SettingsEnvironment", { description: "Desktop environment reviewer rules without secret values." })
-  )
-) {}
-/**
  * **Example** (Find the stale main run holding the concurrency group)
  *
  * ```ts
@@ -165,7 +140,6 @@ const PrFileCount = S.Struct({ changed_files: S.Int });
 const PrLabels = S.Array(S.Struct({ name: S.String }));
 const PendingDeployments = S.Array(S.Unknown);
 const decodeRulesetJson = Ruleset.pipe(S.decodeUnknownEffect);
-const decodeEnvironmentJson = SettingsEnvironment.pipe(S.decodeUnknownEffect);
 const decodeHeldRunsJson = HeldRunList.pipe(S.decodeUnknownEffect);
 const decodePendingDeploymentsJson = PendingDeployments.pipe(S.decodeUnknownEffect);
 const decodePrFileCountJson = PrFileCount.pipe(S.decodeUnknownEffect);
@@ -626,26 +600,6 @@ export const heldGroupRunIds: {
     )
 );
 
-/**
- * Require a configured desktop reviewer rather than GitHub's implicit empty environment.
- *
- * **Example** (Missing approval)
- *
- * ```ts
- * import { desktopEnvironmentApproved, SettingsEnvironment } from "@beep/repo-cli/commands/Ci"
- * desktopEnvironmentApproved(SettingsEnvironment.make({ protection_rules: [] })) // => false
- * ```
- *
- * @param environment - The decoded protection rules returned by GitHub.
- * @returns Whether at least one required-reviewer rule contains a reviewer.
- * @category predicates
- * @since 0.0.0
- */
-export const desktopEnvironmentApproved = (environment: SettingsEnvironment): boolean =>
-  A.some(
-    environment.protection_rules,
-    (rule) => rule.type === "required_reviewers" && A.isReadonlyArrayNonEmpty(rule.reviewers ?? [])
-  );
 const requiredContextEntries = (ruleset: Ruleset): ReadonlyArray<RequiredContext> =>
   pipe(
     ruleset.rules,
@@ -786,21 +740,6 @@ const ciRulesetCommand = Command.make(
       })
     )
 ).pipe(Command.withDescription("Read-only ruleset drift check; --capture updates the local snapshot"));
-const ciSettingsCommand = Command.make("settings", { check: Flag.Boolean("check").pipe(Flag.withDefault(false)) }, () =>
-  withClient(
-    Effect.gen(function* () {
-      const client = yield* GithubPolicyClient;
-      const env = yield* client
-        .read("repos/{owner}/{repo}/environments/professional-desktop-release")
-        .pipe(Effect.flatMap(decodeEnvironmentJson));
-      if (!desktopEnvironmentApproved(env))
-        return yield* CiCommandError.make({
-          message: "Desktop release environment requires a non-empty required_reviewers rule.",
-        });
-      yield* Console.log("settings: desktop release reviewer protection present");
-    })
-  )
-).pipe(Command.withDescription("Read-only desktop release environment check"));
 const ciHeldGroupCommand = Command.make("held-group", {}, () =>
   withClient(
     Effect.gen(function* () {
@@ -889,22 +828,16 @@ const ciWorkflowPolicyCommand = Command.make(
 ).pipe(Command.withDescription("Lint cache writers, push concurrency, artifact retention and gate-report uploads"));
 
 /**
- * Register the hosted-settings, held-group, size-label and workflow-policy commands.
+ * Register the ruleset, held-group, size-label and workflow-policy commands.
  *
  * **Example** (List the governance command count)
  *
  * ```ts
  * import { ciGovernanceCommands } from "@beep/repo-cli/commands/Ci"
- * ciGovernanceCommands.length // => 5
+ * ciGovernanceCommands.length // => 4
  * ```
  *
  * @category cli-commands
  * @since 0.0.0
  */
-export const ciGovernanceCommands = [
-  ciRulesetCommand,
-  ciSettingsCommand,
-  ciHeldGroupCommand,
-  ciPrSizeCommand,
-  ciWorkflowPolicyCommand,
-];
+export const ciGovernanceCommands = [ciRulesetCommand, ciHeldGroupCommand, ciPrSizeCommand, ciWorkflowPolicyCommand];

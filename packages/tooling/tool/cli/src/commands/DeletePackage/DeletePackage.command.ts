@@ -10,20 +10,13 @@ import { Jsonc } from "@beep/jsonc/Jsonc";
 import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
-import {
-  decodeLabManifestJson,
-  isLabsWorkspacePath,
-  LAB_MANIFEST_FILENAME,
-  RETIRED_REGISTRY_PATH,
-  readRetiredPackageNames,
-} from "@beep/repo-cli-kit/cli/Labs/index";
+import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { runToExit } from "@beep/repo-cli-kit/process/index";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { DomainError, decodePackageJsonEffect, findRepoRoot } from "@beep/repo-utils";
 import { normalizePath } from "@beep/schema";
 import { PosixPath } from "@beep/schema/PosixPath";
 import { A, Str, thunkFalse } from "@beep/utils";
-import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
@@ -37,7 +30,6 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts";
-import { LabIdentitySegment } from "../CreatePackage/internal/LabIdentitySegment.ts";
 import { subtractPackageFromCoverageRegressionBaseline } from "../Quality/internal/CoverageRegression.ts";
 import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts";
 import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts";
@@ -51,14 +43,7 @@ import {
   DeletePackageManifest,
   DeletePackagePolicy,
 } from "./DeletePackage.schemas.ts";
-import { DeletePackageDataResource } from "./internal/DataResource.ts";
-import {
-  LabTargetFacts,
-  makeRegistrationGeometryService,
-  RegistrationSurface,
-  RegistrationTarget,
-  surfacesForTarget,
-} from "./internal/RegistrationGeometry/index.ts";
+import { makeRegistrationGeometryService, RegistrationTarget } from "./internal/RegistrationGeometry/index.ts";
 import { IDENTITY_SHAPE_TEST_PATH, shapeTestRowAccessor } from "./internal/ShapeTestRow.ts";
 import type {
   DependentsReport,
@@ -143,30 +128,6 @@ const findDeletedTargetPath = Effect.fn("DeletePackage.findDeletedTargetPath")(f
   return O.none<string>();
 });
 
-const resolveLabFacts = Effect.fn("DeletePackage.resolveLabFacts")(function* (repoRoot: string, relativeDir: string) {
-  if (!isLabsWorkspacePath(relativeDir)) return O.none<LabTargetFacts>();
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestFile = `${relativeDir}/${LAB_MANIFEST_FILENAME}`;
-  const decoded = yield* fs
-    .readFileString(path.join(repoRoot, manifestFile))
-    .pipe(Effect.flatMap(decodeLabManifestJson), Effect.option);
-  return yield* O.match(decoded, {
-    onNone: () =>
-      Console.error(
-        `[delete-package] warning: ${manifestFile} is missing or invalid; continuing without lab manifest facts.`
-      ).pipe(Effect.as(O.none<LabTargetFacts>())),
-    onSome: (labManifest) =>
-      Effect.succeedSome(
-        LabTargetFacts.make({
-          manifestFile: PosixPath.make(manifestFile),
-          postgresSchema: labManifest.postgresSchema,
-          localOnly: true,
-        })
-      ),
-  });
-});
-
 const resolveDeleteTarget = Effect.fn("DeletePackage.resolveTarget")(function* (
   repoRoot: string,
   input: string,
@@ -193,13 +154,11 @@ const resolveDeleteTarget = Effect.fn("DeletePackage.resolveTarget")(function* (
     const manifest = yield* fs
       .readFileString(manifestPath)
       .pipe(Effect.flatMap((content) => decodeManifest(manifestPath, content)));
-    const lab = yield* resolveLabFacts(repoRoot, relativeDir);
     return ResolvedDeleteTarget.make({
       target: RegistrationTarget.make({
         packageName: name,
         packagePath: relativeDir,
         private: manifest.private === true,
-        lab,
       }),
       liveWorkspace: true,
       workspacePaths,
@@ -551,8 +510,6 @@ type DeletePackageHandlerOptions = {
   readonly allowStalePackets: boolean;
   readonly allowPublished: boolean;
   readonly pruneCatalog: boolean;
-  readonly dropData: boolean;
-  readonly allowNonLocalData: boolean;
   readonly acknowledge: O.Option<string>;
 };
 
@@ -596,9 +553,6 @@ const assembleDeletePolicy = Effect.fn("DeletePackage.assembleDeletePolicy")(fun
     resolved.liveWorkspace && (yield* hasRetiredCollision(repoRoot, resolved.target.packageName));
   const livePromotionRecord =
     resolved.liveWorkspace && (yield* hasLivePromotionRecord(repoRoot, resolved.target.packagePath));
-  const dataSurface = A.findFirst(surfacesForTarget(resolved.target), RegistrationSurface.guards["data-resource"]);
-  const databaseUrl = yield* Config.String("DATABASE_URL").pipe(Config.option);
-  const slug = pipe(resolved.target.packageName, Str.replace("@beep/", Str.empty));
   return DeletePackagePolicy.make({
     allowPublished: options.allowPublished,
     allowStalePackets: options.allowStalePackets,
@@ -611,13 +565,6 @@ const assembleDeletePolicy = Effect.fn("DeletePackage.assembleDeletePolicy")(fun
     livePromotionRecord,
     cascadeClosureAllowed: false,
     catalogUniquenessProven: false,
-    dropData: options.dropData,
-    allowNonLocalData: options.allowNonLocalData,
-    dataResourceDeclared: O.isSome(dataSurface),
-    dataConnectionNonLocal: O.exists(databaseUrl, (url) => !DeletePackageDataResource.isLocalDatabaseUrl(url)),
-    dataOwnershipProven: O.exists(dataSurface, (surface) =>
-      DeletePackageDataResource.labSchemaOwnershipProven(slug, surface.resourceName)
-    ),
     acknowledgements,
   });
 });
@@ -632,7 +579,7 @@ const runCheckMode = Effect.fn("DeletePackage.runCheckMode")(function* (
       yield* Console.log(`[check] ${item.surfaceId}: ${item.status} ${A.join(item.evidence, ", ")}`);
   }
   if (!resolved.liveWorkspace) {
-    if (!DeletePackagePolicyEvaluation.doctorIsClean(resolved.target, observations))
+    if (!DeletePackagePolicyEvaluation.doctorIsClean(observations))
       return yield* failWithReportedExit("delete-package --check: residue found.");
     yield* Console.log("[delete-package --check] clean: no registration residue remains for the deleted target.");
     return;
@@ -650,23 +597,15 @@ const reportResidueObservations = (observations: ReadonlyArray<RegistrationObser
     { concurrency: 1, discard: true }
   );
 
-const reportConsentRequiredObservations = (observations: ReadonlyArray<RegistrationObservation>) =>
-  Effect.forEach(
-    A.filter(observations, (item) => Str.equivalence(item.status, "consent-required")),
-    (item) => Console.log(`[delete-package] data-resource ${item.surfaceId}: ${A.join(item.evidence, ", ")}`),
-    { concurrency: 1, discard: true }
-  );
-
 const runApplyMode = Effect.fn("DeletePackage.runApplyMode")(function* (
   geometry: RegistrationGeometryServiceShape,
   plan: RegistrationPlan
 ) {
   const observations = yield* geometry.apply(plan);
-  if (!DeletePackagePolicyEvaluation.doctorIsClean(plan.target, observations)) {
+  if (!DeletePackagePolicyEvaluation.doctorIsClean(observations)) {
     yield* reportResidueObservations(observations);
     return yield* failWithReportedExit("delete-package: post-apply doctor found residue.");
   }
-  yield* reportConsentRequiredObservations(observations);
   yield* Console.log(`[delete-package] complete: ${plan.target.packageName} removed with zero declared residue.`);
 });
 
@@ -679,24 +618,6 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
   const executePlan = Effect.fn("DeletePackage.executePlan")(function* (plan: RegistrationPlan) {
     const workspacePathsAtRoot4 = yield* workspacePathsAtRoot(repoRoot);
     yield* enforceOwnedTreeTargetPolicy(plan.target, workspacePathsAtRoot4);
-    const dataSurface = A.findFirst(surfacesForTarget(plan.target), RegistrationSurface.guards["data-resource"]);
-    const dataSlug = pipe(plan.target.packageName, Str.replace("@beep/", Str.empty));
-    yield* O.match(dataSurface, {
-      onNone: () => Effect.void,
-      onSome: (surface) => {
-        if (!DeletePackageDataResource.labSchemaOwnershipProven(dataSlug, surface.resourceName)) {
-          return Console.error(
-            `[delete-package] data-resource ${surface.id}: REFUSE stale manifest resource ${surface.resourceName}; no database command emitted.`
-          );
-        }
-        return Console.log(
-          options.dropData
-            ? `[delete-package] data-resource ${surface.id}: consent received; the live drop is deferred in P2; run manually: ${DeletePackageDataResource.renderManualDropStep(surface.resourceName)}`
-            : `[delete-package] data-resource ${surface.id}: requires ${surface.destructiveConsentFlag}; manual step: ${DeletePackageDataResource.renderManualDropStep(surface.resourceName)}`
-        );
-      },
-    });
-
     yield* CreatePackageIdentityRegistration.removeIdentityPackageRegistration(
       path.join(repoRoot, "packages/foundation/modeling/identity/src/packages.ts"),
       pipe(plan.target.packageName, Str.replace("@beep/", Str.empty))
@@ -704,10 +625,6 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
     yield* removeShapeTestRow(repoRoot, plan.target.packageName);
     yield* removeWorkspaceLiteral(repoRoot, plan.target.packagePath);
     yield* fs.remove(path.join(repoRoot, plan.target.packagePath), { recursive: true, force: true });
-    if (isLabsWorkspacePath(plan.target.packagePath))
-      yield* LabIdentitySegment.syncLabIdentitySegment(repoRoot).pipe(
-        Effect.mapError(DomainError.newCause("labs identity-segment sync failed after tree removal."))
-      );
     yield* syncTsconfigAtRoot(
       repoRoot,
       TsconfigSyncRunOptionsSync.make({ mode: "sync", filter: undefined, verbose: false })
@@ -751,15 +668,7 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
  * edge-matching or wrong-target entry refuses, and the doctor reads the same
  * file. No flag overrides an unacknowledged dependent.
  *
- * A registered workspace below `apps/labs` whose `lab.manifest.json` is missing or corrupt warns
- * and proceeds with no lab facts in both check and apply modes, so a half-created lab can still be
- * deleted. Apply refuses a directory that is not a registered workspace, with
- * `No workspace matches`, before any manifest is read.
- *
- * Apply never drops a lab's Postgres schema. When the lab manifest loads and names a
- * `postgresSchema`, apply prints the manual `DROP SCHEMA` step whether or not consent was given.
- * With a missing or corrupt manifest it prints no step, and the manifest is deleted with the lab,
- * so read the schema name from it before deleting and drop the schema by hand.
+ * Apply refuses a directory that is not a registered workspace, with `No workspace matches`.
  *
  * **Example** (Preview a deletion)
  *
@@ -783,8 +692,6 @@ export const deletePackageCommand = Command.make(
     allowStalePackets: Flag.Boolean("allow-stale-packets").pipe(Flag.withDefault(false)),
     allowPublished: Flag.Boolean("allow-published").pipe(Flag.withDefault(false)),
     pruneCatalog: Flag.Boolean("prune-catalog").pipe(Flag.withDefault(false)),
-    dropData: Flag.Boolean("drop-data").pipe(Flag.withDefault(false)),
-    allowNonLocalData: Flag.Boolean("allow-non-local-data").pipe(Flag.withDefault(false)),
     acknowledge: Flag.String("acknowledge").pipe(Flag.optional),
   },
   handler

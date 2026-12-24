@@ -70,7 +70,7 @@ export const ROUTE_REFINEMENTS: ReadonlyArray<RouteRefinement> = [
       "docs markdown edit selects build and check",
       "packet markdown with a source edit selects build and check",
     ],
-    evidence: "goals/verification-route/research/slice-2-replay.md",
+    evidence: "replay of the packet-markdown refinement over the hosted corpus",
   }),
 ];
 
@@ -131,14 +131,12 @@ export const ROUTE_FOOTPRINTS = {
   codegen: unrefined("codegen", "none", LOCAL_CLASS),
   commitlint: unrefined("commitlint", "none", LOCAL_CLASS),
   coverage: unrefined("coverage", "covered-pkgs", COVERAGE_CLASS),
-  "desktop-ipc": unrefined("desktop-ipc", "reverse-deps", BUILD_CLASS),
   docgen: unrefined("docgen", "reverse-deps", BUILD_CLASS),
   "docs-policy": unrefined("docs-policy", "none", LOCAL_CLASS),
   doctest: unrefined("doctest", "reverse-deps", BUILD_CLASS),
   ecosystem: unrefined("ecosystem", "reverse-deps", BUILD_CLASS),
   fallow: unrefined("fallow", "none", LOCAL_CLASS),
   "jsdoc-ratchet": unrefined("jsdoc-ratchet", "none", LOCAL_CLASS),
-  labs: unrefined("labs", "reverse-deps", BUILD_CLASS),
   lint: unrefined("lint", "none", LOCAL_CLASS),
   "lint-policy": unrefined("lint-policy", "none", LOCAL_CLASS),
   property: unrefined("property", "reverse-deps", BUILD_CLASS),

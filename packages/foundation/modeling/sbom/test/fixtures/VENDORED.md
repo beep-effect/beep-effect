@@ -31,11 +31,11 @@ The filename says `SNAPSHOT` because that is what the library ships; the `$id` i
 Two layers read this file through a JSON import (no filesystem at test time):
 
 - `test/conformance.test.ts` derives its expectations from it — `required` arrays, `enum` members, property names — rather than hand-writing them, so a wrong `externalReference.type`, a missing `required` field or a renamed property fails against the specification itself.
-- `test/conformance.ajv.test.ts` validates whole emitted documents against it with `ajv` `8.20.0` and `ajv-formats` `3.0.1` (exact devDependency pins, effected-promotion W4-b): a fixed document exercising every field, a seeded property over valid inputs, and pinned gaps (an unparseable timestamp and duplicate components emit invalid documents; an empty `bomRef` is refused at construction). `goals/effected-promotion/ops/sbom-corpus.ts` builds the same validator (same vendored siblings, same format registrations) over this file, read as data, and runs it over an SBOM for every tracked repo manifest.
+- `test/conformance.ajv.test.ts` validates whole emitted documents against it with `ajv` `8.20.0` and `ajv-formats` `3.0.1` (exact devDependency pins): a fixed document exercising every field, a seeded property over valid inputs, and pinned gaps (an unparseable timestamp and duplicate components emit invalid documents; an empty `bomRef` is refused at construction).
 
 ### External references: vendored siblings
 
-The schema names two sibling schemas by `$ref`: `spdx.SNAPSHOT.schema.json` (the SPDX license-id enumeration) and `jsf-0.82.SNAPSHOT.schema.json` (the JSF signature). Both are vendored here from the same `@cyclonedx/cyclonedx-library@10.1.0` `res/schema/` directory (#2169, replacing the recorded stand-ins W4-b first shipped):
+The schema names two sibling schemas by `$ref`: `spdx.SNAPSHOT.schema.json` (the SPDX license-id enumeration) and `jsf-0.82.SNAPSHOT.schema.json` (the JSF signature). Both are vendored here from the same `@cyclonedx/cyclonedx-library@10.1.0` `res/schema/` directory (#2169):
 
 | File | Schema `$id` | sha256 |
 | --- | --- | --- |
