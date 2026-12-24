@@ -33,5 +33,4 @@ The upstream tokenizer can warn and skip a failed pattern. The isolated caller
 must refuse unexpected parser diagnostics; this synchronous wrapper alone cannot
 certify complete discovery after a swallowed upstream failure. That integration
 safeguard is required before switching the production service. New workspace
-tasks remain explicitly uncached until separately qualified; this driver does
-not expand the cache-qualification baseline.
+tasks remain explicitly uncached.

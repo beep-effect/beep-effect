@@ -1,5 +1,5 @@
 /**
- * Bounded glibc startup linkage discovery for qualification runtime identity.
+ * Bounded glibc startup linkage discovery for runtime identity.
  *
  * @packageDocumentation
  * @since 0.0.0

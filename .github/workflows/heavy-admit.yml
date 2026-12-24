@@ -253,7 +253,6 @@ jobs:
     if: ${{ needs.admission.outputs.verdict == 'run' || needs.admission.outputs.verdict == 'skip-satisfied' }}
     permissions:
       contents: read
-      # GitHub validates every nested job, including the gated producer.
       actions: read
     uses: beep-effect/beep-effect/.github/workflows/heavy.yml@main
     secrets: inherit

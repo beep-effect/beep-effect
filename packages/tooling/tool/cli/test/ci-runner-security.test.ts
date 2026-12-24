@@ -31,7 +31,6 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -93,10 +92,8 @@ const LANE_WRITE_TOKEN =
   "${{ github.event_name == 'push' && env.BEEP_CI_LANE_USES_TURBO == 'true' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}";
 const SECRET_INPUT_LINES = [...A.map(SECRET_INPUTS, secretInputLine), `turbo-token: ${LANE_WRITE_TOKEN}`];
 const SECRET_REFERENCES = A.map(SECRET_INPUTS, ([, name]) => `secrets.${callerSecret(name)}`);
-// Lint Policy's job-level guard: after the required lanes (ruling D11), off for the producer and
-// pilot dispatchers, and skipped before boot by `lane_skips` or a pull request route skip (HOST-06).
 const HEAVY_VERIFY_IF =
-  "${{ !cancelled() && inputs.admitted && !inputs.producer_inspection && !inputs.producer_preparation && !inputs.producer_execution && !inputs.local_pilot_observation && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}";
+  "${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}";
 
 const WorkflowStep = S.Struct({
   name: S.optionalKey(S.String),
@@ -117,9 +114,6 @@ const WorkflowJobs = S.Record(
 type WorkflowJobs = typeof WorkflowJobs.Type;
 const decodeWorkflowSteps = S.decodeUnknownEffect(S.Array(WorkflowStep));
 const decodeWorkflowJobs = S.decodeUnknownEffect(WorkflowJobs);
-const decodeInspectionPolicy = S.decodeUnknownEffect(
-  S.Struct({ permissions: S.Record(S.String, S.String), on: S.Record(S.String, S.Unknown) })
-);
 const encodeJobsFixture = S.encodeEffect(S.fromJsonString(S.Unknown));
 const decodeYamlRecord = S.decodeUnknownEffect(S.Record(S.String, S.Unknown));
 const decodeBranchProtectionContexts = S.decodeUnknownEffect(
@@ -207,51 +201,6 @@ const assertUsesAptInstall = (step: WorkflowStep, packages: ReadonlyArray<string
   assert.strictEqual(step.uses, APT_INSTALL_ACTION, step.name);
   assert.isUndefined(step.run, step.name);
   assert.deepStrictEqual(Str.split(Str.trim(String(step.with?.packages ?? "")), /\s+/u), [...packages], step.name);
-};
-
-const PRODUCER_BUILD_TOOL_PIN_KEYS = [
-  "ZIG_VERSION",
-  "ZIG_URL",
-  "ZIG_SHA256",
-  "CARGO_ZIGBUILD_VERSION",
-  "CARGO_ZIGBUILD_URL",
-  "CARGO_ZIGBUILD_SHA256",
-];
-
-// The pins file is the single source of the installed producer build tools and is digested into build.json.
-const expectPinnedProducerBuildTools = (installRun: string, buildTools: string): void => {
-  expect(installRun).not.toMatch(/python3|pip install|venv/u);
-  expect(installRun).toContain("pins=packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt");
-  for (const key of PRODUCER_BUILD_TOOL_PIN_KEYS) expect(installRun).toContain(`"$(pin ${key})"`);
-  expect(installRun).not.toMatch(/https:\/\/|[0-9a-f]{64}/u);
-  expect(installRun).toContain('fetch zig.tar.xz "$zig_url"');
-  expect(installRun).toContain('"$zig_sha256" "$tools/downloads/zig.tar.xz"');
-  expect(installRun).toContain('"$zigbuild_sha256" "$tools/downloads/cargo-zigbuild.whl"');
-  expect(installRun).toContain("sha256sum --check --strict");
-  expect(installRun).toContain('test "$("$tools/bin/zig" version)" = "$zig_version"');
-  expect(installRun).toContain('test "$("$tools/bin/cargo-zigbuild" --version)" = "cargo-zigbuild $zigbuild_version"');
-  expect(buildTools).toContain("\nZIG_VERSION=0.14.1\n");
-  expect(buildTools).toContain("\nZIG_URL=https://ziglang.org/download/0.14.1/zig-x86_64-linux-0.14.1.tar.xz\n");
-  expect(buildTools).toContain("\nZIG_SHA256=24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c\n");
-  expect(buildTools).toContain("\nCARGO_ZIGBUILD_VERSION=0.20.1\n");
-  expect(buildTools).toContain(
-    "\nCARGO_ZIGBUILD_SHA256=cb9508149ee63d60e5110ff24b527ab25ed418a6329252aa4f86868197c55bf6\n"
-  );
-  expect(buildTools).not.toMatch(/ziglang==|--hash=/u);
-};
-
-// Only the cleanup step carries env; no step may set up the monorepo, touch caches, read secrets or run producers.
-const expectCredentialFreeProducerSteps = (steps: ReadonlyArray<WorkflowStep>, cleanupName: string): void => {
-  for (const step of steps) {
-    if (step.name !== cleanupName) expect(step.env).toBeUndefined();
-    expect(step.uses).not.toBe(SETUP_MONOREPO_ACTION);
-    const uses = step.uses ?? "";
-    const run = step.run ?? "";
-    expect(uses).not.toContain("actions/cache");
-    for (const forbidden of ["secrets.", "producer-install", "producer-run", "op read"]) {
-      expect(run).not.toContain(forbidden);
-    }
-  }
 };
 
 const setupMonorepoStep = (jobs: WorkflowJobs, jobId: string): WorkflowStep =>
@@ -364,9 +313,6 @@ const gitIn =
 // for the `beep` the fetch-beep-ci action puts on PATH.
 const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
 const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci";
-// The typed commands that replaced the cache-pilot shell adapters.
-const CACHE_PILOT_HOST_SOURCE = "packages/tooling/tool/cli/src/commands/Ci/CiCachePilotHost.ts";
-const CACHE_PILOT_INPUTS_SOURCE = "packages/tooling/tool/cli/src/commands/Ci/CiCachePilotInputs.ts";
 
 const changeProfile = (
   cliEntry: string,
@@ -583,7 +529,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
   it.effect(
-    "gives every Heavy caller the read-only permission ceiling required by its nested producer",
+    "gives every Heavy caller the read-only permission ceiling",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* findRepoRoot();
@@ -592,16 +538,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // Callers and required contexts name the workflow "Heavy"; a stray paste into the plain
       // scalar folds into the name without breaking the YAML (seen on PR #3296).
       expect(yamlAt(heavy, ["name"])).toBe("Heavy");
-      const requested = yamlAt(heavy, ["jobs", "producer-execute", "permissions"]);
-      expect(requested).toEqual({ contents: "read", actions: "read" });
+      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
       expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" });
       for (const { file, job } of [
         { file: "check.yml", job: "heavy" },
         { file: "heavy-admit.yml", job: "heavy" },
-        { file: "cache-producer-inspect.yml", job: "inspect" },
-        { file: "cache-producer-prepare.yml", job: "prepare" },
-        { file: "cache-local-observe.yml", job: "observe" },
-        { file: "cache-producer.yml", job: "produce" },
       ]) {
         const workflowYaml = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
         const workflow = parseWorkflowYaml(workflowYaml);
@@ -611,7 +552,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         const permissions = O.fromUndefinedOr(yamlAt(workflow, ["jobs", job, "permissions"])).pipe(
           O.getOrElse(() => yamlAt(workflow, ["permissions"]))
         );
-        assert.deepEqual(permissions, requested, file);
+        assert.deepEqual(permissions, { contents: "read", actions: "read" }, file);
       }
     })
   );
@@ -2781,17 +2722,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "cache-warm.yml:Warm Turbo cache",
         // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.
         "certainty-nightly.yml:Certainty Nightly Report",
-        // Manual source inspection is operational evidence, not a required quality lane.
-        "cache-local-observe.yml:Observe local cache pilot",
-        "heavy.yml:Heavy / Observe local cache pilot",
-        "cache-producer-inspect.yml:Inspect producer sources and tools",
-        "heavy.yml:Heavy / Inspect producer sources and tools",
-        // A candidate adapter build grants no producer or quality verdict authority.
-        "cache-producer-prepare.yml:Build candidate producer adapter",
-        "heavy.yml:Heavy / Build candidate producer adapter",
-        // Protected execution authenticates observations; required quality proof stays separate.
-        "cache-producer.yml:Execute approved signed producer",
-        "heavy.yml:Heavy / Execute approved signed producer",
         // Draft-only writer of the catalog shards a worker-profile lane skipped, and the
         // job that pushes them; Repo Sanity still proves the shards, so neither grants a verdict.
         "catalog-regeneration.yml:Catalog Regeneration",
@@ -4143,21 +4073,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(crashed.stdout).toContain("::error title=Certainty capture failed::No report for 2026-11-12");
     })
   );
-  it.effect("keeps reusable Heavy callers compatible with the protected producer permission ceiling", () =>
+  it.effect("keeps reusable Heavy callers compatible with the Heavy permission ceiling", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* findRepoRoot();
       const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
       const heavy = parseWorkflowYaml(heavyText);
-      const requested = yamlAt(heavy, ["jobs", "producer-execute", "permissions"]);
-      expect(requested).toEqual({ contents: "read", actions: "read" });
       const callers = [
         ["check.yml", "heavy"],
         ["heavy-admit.yml", "heavy"],
-        ["cache-producer-inspect.yml", "inspect"],
-        ["cache-producer-prepare.yml", "prepare"],
-        ["cache-local-observe.yml", "observe"],
-        ["cache-producer.yml", "produce"],
       ] as const;
       for (const [file, job] of callers) {
         const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
@@ -4168,535 +4092,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
         );
         const allowed = yamlAt(caller, ["jobs", job, "permissions"]) ?? yamlAt(caller, ["permissions"]);
-        expect(allowed, file).toEqual(requested);
+        expect(allowed, file).toEqual({ contents: "read", actions: "read" });
       }
-      // The caller ceiling permits validation; ordinary quality jobs still
-      // strip Actions access and cannot select the protected producer mode.
       expect(yamlAt(heavy, ["jobs", "verify", "permissions"])).toEqual({ contents: "read" });
-      const checkText = yield* fs.readFileString(`${root}/.github/workflows/check.yml`);
-      const check = parseWorkflowYaml(checkText);
-      expect(yamlAt(check, ["jobs", "heavy", "with", "producer_execution"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "if"])).toContain(
-        "github.workflow_ref == 'beep-effect/beep-effect/.github/workflows/cache-producer.yml@refs/heads/main'"
-      );
-    })
-  );
-
-  it.effect("keeps source inspection credential-free with bounded dependency diagnostics", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const text = yield* fs.readFileString(`${root}/.github/workflows/cache-producer-inspect.yml`);
-      const workflow = parseWorkflowYaml(text);
-      const policy = yield* decodeInspectionPolicy(workflow);
-      expect(policy.permissions).toEqual({ contents: "read" });
-      expect(policy.on).toEqual({ workflow_dispatch: null });
-      expect(yamlAt(workflow, ["jobs", "inspect", "if"])).toBe("github.ref == 'refs/heads/main'");
-      // A matching label is insufficient: the live runner group admits the
-      // Heavy workflow at main, and only jobs defined there can use the fleet.
-      expect(yamlAt(workflow, ["jobs", "inspect", "uses"])).toBe(
-        "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
-      );
-      expect(yamlAt(workflow, ["jobs", "inspect", "with"])).toEqual({
-        admitted: false,
-        producer_inspection: true,
-      });
-      expect(yamlAt(workflow, ["jobs", "inspect", "runs-on"])).toBeUndefined();
-      expect(yamlAt(workflow, ["jobs", "inspect", "steps"])).toBeUndefined();
-      expect(yamlAt(workflow, ["jobs", "inspect", "secrets"])).toBeUndefined();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" });
-      expect(yamlAt(workflow, ["jobs", "inspect", "permissions"])).toEqual(
-        yamlAt(heavy, ["jobs", "producer-execute", "permissions"])
-      );
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "permissions"])).toBeUndefined();
-      expect(yamlAt(heavy, ["on", "workflow_call", "inputs", "producer_inspection"])).toEqual({
-        description:
-          "Run only the credential-free protected source inspection for the exact main manual dispatcher. Ordinary quality callers leave this off.",
-        required: false,
-        type: "boolean",
-        default: false,
-      });
-      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "if"])).toBe(
-        A.join(
-          [
-            "inputs.producer_inspection && !inputs.producer_preparation && !inputs.producer_execution &&",
-            "!inputs.local_pilot_observation &&",
-            "github.repository == 'beep-effect/beep-effect' &&",
-            "github.event_name == 'workflow_dispatch' &&",
-            "github.ref == 'refs/heads/main' &&",
-            "github.workflow_ref == 'beep-effect/beep-effect/.github/workflows/cache-producer-inspect.yml@refs/heads/main'",
-          ],
-          " "
-        )
-      );
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "runs-on"])).toBe("beep-fleet-heavy");
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "environment"])).toBe("turbo-cache-write");
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "timeout-minutes"])).toBe(10);
-      expect(yamlAt(heavy, ["jobs", "producer-inspect", "env"])).toEqual({
-        PYTHONDONTWRITEBYTECODE: "1",
-      });
-      expect(yamlAt(heavy, ["env", "PYTHONDONTWRITEBYTECODE"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "verify", "env", "PYTHONDONTWRITEBYTECODE"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "env", "PYTHONDONTWRITEBYTECODE"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "env", "PYTHONDONTWRITEBYTECODE"])).toBeUndefined();
-      const workflowJobs24 = yield* workflowJobs(heavy);
-      const steps = jobSteps(workflowJobs24, "producer-inspect");
-      const setup = stepByName(steps, "Setup pinned toolchain without cache capabilities");
-      expect(setup.uses).toBe(SETUP_MONOREPO_ACTION);
-      expect(setup.with).toEqual({
-        "turbo-remote-cache": "false",
-        "r2-enabled": "false",
-        "app-secrets": "false",
-      });
-      const sandboxName = "Ensure native sandbox inspection dependency";
-      const sandbox = stepByName(steps, sandboxName);
-      expect(sandbox.run).toBe("bun --no-env-file run beep ci cache-sandbox");
-      const sandboxSource = yield* fs.readFileString(`${root}/${CACHE_PILOT_HOST_SOURCE}`);
-      expect(sandboxSource).toContain('withPrivilege("dnf", ["install", "-y", "bubblewrap"])');
-      expect(sandboxSource).toContain(
-        'withPrivilege("apt-get", ["install", "-y", "--no-install-recommends", "bubblewrap"])'
-      );
-      expect(sandboxSource).toContain('bwrap: "/usr/bin/bwrap"');
-      expect(sandboxSource).toContain('runStep(paths.bwrap, ["--version"])');
-      expect(stepIndexByName(steps, sandboxName)).toBeLessThan(
-        stepIndexByName(steps, "Write bounded source inspection")
-      );
-      const inspect = stepByName(steps, "Write bounded source inspection");
-      expect(inspect.env).toEqual({ BEEP_TURBO_HOST_CACHE_DISABLED: "true" });
-      expect(inspect.run).toContain("bun --no-env-file run beep cache producer-inspect");
-      expect(inspect.run).toContain("set -euo pipefail");
-      const diagnosticName = "Diagnose installed dependency drift without capabilities";
-      const diagnostic = stepByName(steps, diagnosticName);
-      expect(diagnostic.env).toEqual({ SOURCE_REPORT: "${{ steps.inspection.outputs.report }}" });
-      expect(diagnostic.run).toContain('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"');
-      expect(diagnostic.run).toContain("bun --no-env-file run beep cache producer-diagnose");
-      expect(diagnostic.run).not.toContain("python");
-      expect(diagnostic.run).toContain('--source-report "$SOURCE_REPORT" --output "$diagnostic"');
-      expect(diagnostic.run).toContain('--revision "$GITHUB_SHA"');
-      expect(stepIndexByName(steps, "Write bounded source inspection")).toBeLessThan(
-        stepIndexByName(steps, diagnosticName)
-      );
-      expect(stepIndexByName(steps, diagnosticName)).toBeLessThan(
-        stepIndexByName(steps, "Bound inspection artifact publication")
-      );
-      const publication = stepByName(steps, "Bound inspection artifact publication");
-      expect(publication.if).toBe(
-        "always() && steps.inspection.outcome == 'success' && steps.inspection.outputs.report != ''"
-      );
-      expect(publication.env).toEqual({
-        SOURCE_REPORT: "${{ steps.inspection.outputs.report }}",
-        DIAGNOSTIC_REPORT: "${{ steps.dependency-diagnostics.outputs.report }}",
-      });
-      expect(publication.run).toContain("bun --no-env-file run beep cache producer-diagnose");
-      expect(publication.run).not.toContain("python");
-      expect(publication.run).toContain('--publication-only --source-report "$SOURCE_REPORT"');
-      expect(publication.run).toContain('--output "$DIAGNOSTIC_REPORT"');
-      expect(publication.run).toContain('>> "$GITHUB_OUTPUT"');
-      expect(stepIndexByName(steps, "Bound inspection artifact publication")).toBeLessThan(
-        stepIndexByName(steps, "Retain inspection for at most one day")
-      );
-      const retain = stepByName(steps, "Retain inspection for at most one day");
-      expect(retain.if).toBe(
-        "always() && steps.inspection.outcome == 'success' && steps.inspection-publication.outputs.source == 'true'"
-      );
-      expect(retain.with).toEqual({
-        name: "cache-producer-inspection-${{ github.run_id }}-${{ github.run_attempt }}",
-        path: "${{ steps.inspection.outputs.report }}",
-        "if-no-files-found": "error",
-        "retention-days": 1,
-        "compression-level": 0,
-      });
-      const dependencyRetain = stepByName(steps, "Retain dependency diagnostic for at most one day");
-      expect(dependencyRetain.if).toBe("always() && steps.inspection-publication.outputs.diagnostic == 'true'");
-      expect(dependencyRetain.with).toEqual({
-        name: "cache-producer-dependencies-${{ github.run_id }}-${{ github.run_attempt }}",
-        path: "${{ steps.dependency-diagnostics.outputs.report }}",
-        "if-no-files-found": "warn",
-        "retention-days": 1,
-        "compression-level": 0,
-      });
-      const workflowPolicyDiagnostics25 = yield* workflowPolicyDiagnostics("cache-producer-inspect.yml", text);
-      expect(workflowPolicyDiagnostics25).toEqual([]);
-      const workflowPolicyDiagnostics26 = yield* workflowPolicyDiagnostics("heavy.yml", heavyText);
-      expect(workflowPolicyDiagnostics26).toEqual([]);
-    })
-  );
-
-  it.effect("pins portable producer build tools to the checkout policy", (ctx) =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const checkoutInventory = yield* currentCheckoutInventory;
-      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [
-        "packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt",
-      ]);
-      const text = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(text));
-      const steps = jobSteps(jobs, "producer-prepare");
-      const buildTools = yield* fs.readFileString(
-        `${root}/packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt`
-      );
-      expectPinnedProducerBuildTools(stepRun(steps, "Install pinned portable build tools"), buildTools);
-    })
-  );
-
-  it.effect("keeps candidate adapter builds main-only, credential-free and separate from proof", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const text = yield* fs.readFileString(`${root}/.github/workflows/cache-producer-prepare.yml`);
-      const workflow = parseWorkflowYaml(text);
-      const policy = yield* decodeInspectionPolicy(workflow);
-      expect(policy.permissions).toEqual({ contents: "read" });
-      expect(policy.on).toEqual({ workflow_dispatch: null });
-      expect(yamlAt(workflow, ["concurrency"])).toEqual({
-        group: "cache-producer-preparation-main",
-        "cancel-in-progress": false,
-      });
-      expect(yamlAt(workflow, ["jobs", "prepare", "if"])).toBe("github.ref == 'refs/heads/main'");
-      expect(yamlAt(workflow, ["jobs", "prepare", "uses"])).toBe(
-        "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
-      );
-      expect(yamlAt(workflow, ["jobs", "prepare", "with"])).toEqual({
-        admitted: false,
-        producer_preparation: true,
-      });
-      expect(yamlAt(workflow, ["jobs", "prepare", "secrets"])).toBeUndefined();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      expect(yamlAt(workflow, ["jobs", "prepare", "permissions"])).toEqual(
-        yamlAt(heavy, ["jobs", "producer-execute", "permissions"])
-      );
-      expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" });
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "permissions"])).toBeUndefined();
-      expect(yamlAt(heavy, ["on", "workflow_call", "inputs", "producer_preparation"])).toEqual({
-        description:
-          "Build only the credential-free candidate adapter for the exact main manual dispatcher. This grants no producer or cache-write authority.",
-        required: false,
-        type: "boolean",
-        default: false,
-      });
-      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "if"])).toBe(
-        A.join(
-          [
-            "inputs.producer_preparation && !inputs.producer_inspection && !inputs.producer_execution &&",
-            "!inputs.local_pilot_observation &&",
-            "github.repository == 'beep-effect/beep-effect' &&",
-            "github.event_name == 'workflow_dispatch' &&",
-            "github.ref == 'refs/heads/main' &&",
-            "github.workflow_ref == 'beep-effect/beep-effect/.github/workflows/cache-producer-prepare.yml@refs/heads/main'",
-          ],
-          " "
-        )
-      );
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "runs-on"])).toBe("beep-fleet-heavy");
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "timeout-minutes"])).toBe(20);
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "environment"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "secrets"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "producer-prepare", "env"])).toEqual({
-        BEEP_TURBO_HOST_CACHE_DISABLED: "true",
-        RUSTUP_TOOLCHAIN: "1.96.0",
-        CARGO_BUILD_JOBS: "2",
-      });
-      const workflowJobs27 = yield* workflowJobs(heavy);
-      const steps = jobSteps(workflowJobs27, "producer-prepare");
-      expect(stepByName(steps, "Checkout exact main source").with).toEqual({
-        ref: "${{ github.sha }}",
-        "fetch-depth": 0,
-        filter: "blob:none",
-        "persist-credentials": false,
-      });
-      expect(stepByName(steps, "Setup pinned Rust without shared caches").with).toEqual({
-        toolchain: "1.96.0",
-        target: "x86_64-unknown-linux-musl",
-        cache: "false",
-        override: "false",
-        matcher: "false",
-      });
-      const hostTools = "Ensure native build and ELF inspection prerequisites";
-      const hostSetup = stepRun(steps, hostTools);
-      expect(hostSetup).toContain("command -v cc");
-      expect(hostSetup).toContain("command -v ld");
-      expect(hostSetup).toContain("command -v readelf");
-      expect(hostSetup).toContain("! command -v make");
-      expect(hostSetup).toContain("! perl -MFindBin -MIPC::Cmd -MFile::Compare -MFile::Copy -e 'use 5.010;'");
-      expect(hostSetup).toContain("dnf install -y gcc binutils make perl-core");
-      expect(hostSetup).toContain("apt-get install -y --no-install-recommends gcc binutils make perl");
-      expect(hostSetup).toContain("make --version");
-      expect(hostSetup).toContain("perl --version");
-      assertPrunesAptSourcesBefore(hostSetup, '"${privilege[@]}" apt-get update');
-      expect(stepIndexByName(steps, hostTools)).toBeLessThan(stepIndexByName(steps, "Build pinned portable candidate"));
-
-      const build = stepByName(steps, "Build pinned portable candidate");
-      expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh cargo-build-musl");
-      expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh prepare");
-      expect(build.run).toContain("readelf -lW");
-      expect(build.run).not.toContain("python");
-      expect(build.run).toContain("size + manifest > 16*1024*1024");
-      expect(build.run).toContain("manifest > 64*1024");
-      expect(build.run).toContain("independent approval and runtime qualification are required");
-      expect(build.run).toContain("toolExecutables: $toolExecutables");
-      expect(build.run).toContain('rustc_path="$(rustup which rustc)"');
-      expect(build.run).toContain('"hostCc:cc:cc --version"');
-      expect(build.run).toContain('"hostLinker:ld:ld --version"');
-      expect(build.run).toContain('"readelf:readelf:readelf --version"');
-      expect(stepByName(steps, "Retain candidate for at most one day").with).toEqual({
-        name: "cache-producer-adapter-${{ github.run_id }}-${{ github.run_attempt }}",
-        path: "${{ steps.scratch.outputs.artifact }}",
-        "if-no-files-found": "error",
-        "retention-days": 1,
-        "compression-level": 0,
-      });
-      const cleanupName = "Remove only this job's build scratch";
-      const cleanup = stepByName(steps, cleanupName);
-      expect(cleanup.if).toBe("always() && steps.scratch.outputs.root != ''");
-      expect(cleanup.env).toEqual({ BUILD_SCRATCH_ROOT: "${{ steps.scratch.outputs.root }}" });
-      expect(cleanup.run).toContain("*/beep/cache-producer-build.??????)");
-      expectCredentialFreeProducerSteps(steps, cleanupName);
-      const workflowPolicyDiagnostics28 = yield* workflowPolicyDiagnostics("cache-producer-prepare.yml", text);
-      expect(workflowPolicyDiagnostics28).toEqual([]);
-      const workflowPolicyDiagnostics29 = yield* workflowPolicyDiagnostics("heavy.yml", heavyText);
-      expect(workflowPolicyDiagnostics29).toEqual([]);
-    })
-  );
-
-  it.effect("restricts the protected producer caller to the closed main-only trial", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const text = yield* fs.readFileString(`${root}/.github/workflows/cache-producer.yml`);
-      const caller = parseWorkflowYaml(text);
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      expect(text).toMatch(/^[\u0000-\u007f]*$/u);
-      expect(heavyText).toMatch(/^[\u0000-\u007f]*$/u);
-      expect(text.length + heavyText.length).toBeLessThanOrEqual(64 * 1024);
-      expect(yamlAt(caller, ["permissions"])).toEqual({ contents: "read", actions: "read" });
-      expect(yamlAt(caller, ["on", "workflow_dispatch", "inputs", "channel", "options"])).toEqual(["stable", "canary"]);
-      expect(yamlAt(caller, ["concurrency"])).toEqual({
-        group: "cache-protected-producer-main",
-        "cancel-in-progress": false,
-      });
-      expect(yamlAt(caller, ["jobs", "produce", "if"])).toBe("github.ref == 'refs/heads/main'");
-      expect(yamlAt(caller, ["jobs", "produce", "uses"])).toBe(
-        "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
-      );
-      expect(yamlAt(caller, ["jobs", "produce", "with"])).toEqual({
-        admitted: false,
-        producer_execution: true,
-        producer_channel: "${{ inputs.channel }}",
-      });
-      const expectedSecrets = {
-        BEEP_CACHE_PRODUCER_STABLE_APPROVAL_JSON:
-          "${{ inputs.channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_APPROVAL_JSON || '' }}",
-        BEEP_CACHE_PRODUCER_CANARY_APPROVAL_JSON:
-          "${{ inputs.channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_APPROVAL_JSON || '' }}",
-        BEEP_CACHE_PRODUCER_STABLE_RUNTIME_JSON:
-          "${{ inputs.channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_RUNTIME_JSON || '' }}",
-        BEEP_CACHE_PRODUCER_CANARY_RUNTIME_JSON:
-          "${{ inputs.channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_RUNTIME_JSON || '' }}",
-        BEEP_CACHE_PRODUCER_STABLE_ISSUER_MATERIAL_BASE64:
-          "${{ inputs.channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_ISSUER_MATERIAL_BASE64 || '' }}",
-        BEEP_CACHE_PRODUCER_CANARY_ISSUER_MATERIAL_BASE64:
-          "${{ inputs.channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_ISSUER_MATERIAL_BASE64 || '' }}",
-        BEEP_CACHE_TRIAL_R2_ACCESS_KEY_ID: "${{ secrets.BEEP_CACHE_TRIAL_R2_ACCESS_KEY_ID }}",
-        BEEP_CACHE_TRIAL_R2_SECRET_ACCESS_KEY: "${{ secrets.BEEP_CACHE_TRIAL_R2_SECRET_ACCESS_KEY }}",
-        BEEP_CACHE_TRIAL_ARTIFACT_KEY: "${{ secrets.BEEP_CACHE_TRIAL_ARTIFACT_KEY }}",
-        BEEP_CACHE_TRIAL_READER_BEARER: "${{ secrets.BEEP_CACHE_TRIAL_READER_BEARER }}",
-        BEEP_CACHE_TRIAL_WRITER_BEARER: "${{ secrets.BEEP_CACHE_TRIAL_WRITER_BEARER }}",
-      };
-      const forwarded = yield* decodeYamlRecord(yamlAt(caller, ["jobs", "produce", "secrets"]));
-      expect(forwarded).toEqual(expectedSecrets);
-      for (const name of R.keys(expectedSecrets)) {
-        expect(yamlAt(heavy, ["on", "workflow_call", "secrets", name, "required"])).toBe(false);
-      }
-      expect(yamlAt(heavy, ["on", "workflow_call", "inputs", "producer_execution", "default"])).toBe(false);
-      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "if"])).toBe(
-        A.join(
-          [
-            "inputs.producer_execution && !inputs.producer_inspection && !inputs.producer_preparation &&",
-            "!inputs.local_pilot_observation &&",
-            "(inputs.producer_channel == 'stable' || inputs.producer_channel == 'canary') &&",
-            "github.repository == 'beep-effect/beep-effect' &&",
-            "github.event_name == 'workflow_dispatch' &&",
-            "github.ref == 'refs/heads/main' &&",
-            "github.workflow_ref == 'beep-effect/beep-effect/.github/workflows/cache-producer.yml@refs/heads/main'",
-          ],
-          " "
-        )
-      );
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "environment"])).toBe("turbo-cache-write");
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "timeout-minutes"])).toBe(60);
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "permissions"])).toEqual({ contents: "read", actions: "read" });
-      expect(yamlAt(heavy, ["jobs", "producer-execute", "env"])).toEqual({
-        BEEP_TURBO_HOST_CACHE_DISABLED: "true",
-        BEEP_CACHE_PRODUCER_CHANNEL: "${{ inputs.producer_channel }}",
-      });
-      const producerDiagnostics = yield* workflowPolicyDiagnostics("cache-producer.yml", text);
-      expect(producerDiagnostics).toEqual([]);
-      const heavyDiagnostics = yield* workflowPolicyDiagnostics("heavy.yml", heavyText);
-      expect(heavyDiagnostics).toEqual([]);
-    })
-  );
-
-  it.effect("binds producer installation and publication to their approved capabilities", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      const jobs = yield* workflowJobs(heavy);
-      const steps = jobSteps(jobs, "producer-execute");
-      const setup = stepByName(steps, "Setup pinned toolchain without trial capabilities");
-      expect(setup.with).toEqual({
-        "turbo-remote-cache": "false",
-        "r2-enabled": "false",
-        "app-secrets": "false",
-      });
-      expect(setup.env).toEqual({ PYTHONDONTWRITEBYTECODE: "1" });
-      expect(A.filter(steps, (step) => step.env?.PYTHONDONTWRITEBYTECODE !== undefined)).toEqual([setup]);
-      const download = stepByName(steps, "Download independently selected candidate");
-      expect(download.with?.["artifact-ids"]).toBe("${{ steps.selection.outputs.artifact }}");
-      expect(download.with?.["digest-mismatch"]).toBe("error");
-      const installName = "Install independently approved issuer only";
-      const runName = "Execute closed signed trial and retain private observation";
-      const publishName = "Publish issued observation using storage capabilities only";
-      expect(stepRun(steps, "Reserve exclusive private trial directory")).toContain(
-        'trial_root="$HOME/.cache/beep/cache-producer-trial-v1"'
-      );
-      const install = stepByName(steps, installName);
-      expect(A.sort(R.keys(install.env ?? {}), Order.String)).toEqual([
-        "BEEP_CACHE_PRODUCER_APPROVAL_JSON",
-        "BEEP_CACHE_PRODUCER_ISSUER_MATERIAL_BASE64",
-        "BEEP_CACHE_PRODUCER_RUNTIME_JSON",
-      ]);
-      // Name each secret statically; a missing stable value must not fall back to canary material.
-      expect(install.env?.BEEP_CACHE_PRODUCER_APPROVAL_JSON).toBe(
-        "${{ inputs.producer_channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_APPROVAL_JSON || inputs.producer_channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_APPROVAL_JSON || '' }}"
-      );
-      expect(install.env?.BEEP_CACHE_PRODUCER_RUNTIME_JSON).toBe(
-        "${{ inputs.producer_channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_RUNTIME_JSON || inputs.producer_channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_RUNTIME_JSON || '' }}"
-      );
-      expect(install.env?.BEEP_CACHE_PRODUCER_ISSUER_MATERIAL_BASE64).toBe(
-        "${{ inputs.producer_channel == 'stable' && secrets.BEEP_CACHE_PRODUCER_STABLE_ISSUER_MATERIAL_BASE64 || inputs.producer_channel == 'canary' && secrets.BEEP_CACHE_PRODUCER_CANARY_ISSUER_MATERIAL_BASE64 || '' }}"
-      );
-      expect(install.run).toContain("producer-install --from-environment");
-      expect(stepIndexByName(steps, "Verify selected candidate before issuer delivery")).toBeLessThan(
-        stepIndexByName(steps, installName)
-      );
-      expect(stepIndexByName(steps, "Prepare fixed full-pilot inputs without credentials")).toBeLessThan(
-        stepIndexByName(steps, installName)
-      );
-      expect(stepRun(steps, runName)).toContain("timeout --signal=TERM --kill-after=30s 50m");
-      expect(stepRun(steps, runName)).toContain("cache producer-run");
-      expect(stepRun(steps, "Prepare fixed full-pilot inputs without credentials")).toBe(
-        "bun --no-env-file run beep ci cache-pilot-inputs signed"
-      );
-      const inputSource = yield* fs.readFileString(`${root}/${CACHE_PILOT_INPUTS_SOURCE}`);
-      expect(inputSource).toContain('selection: "full"');
-      expect(inputSource).toContain("Signed execution remains restricted to identity lint.");
-      expect(stepByName(steps, publishName).env).toEqual({
-        R2_ACCESS_KEY_ID: "${{ secrets.BEEP_CACHE_TRIAL_R2_ACCESS_KEY_ID }}",
-        R2_SECRET_ACCESS_KEY: "${{ secrets.BEEP_CACHE_TRIAL_R2_SECRET_ACCESS_KEY }}",
-      });
-    })
-  );
-
-  it.effect("keeps other producer steps unprivileged and bounds public artifacts and cleanup", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      const jobs = yield* workflowJobs(heavy);
-      const steps = jobSteps(jobs, "producer-execute");
-      const installName = "Install independently approved issuer only";
-      const runName = "Execute closed signed trial and retain private observation";
-      const publishName = "Publish issued observation using storage capabilities only";
-      for (const step of A.filter(steps, (step) => step.name !== installName)) {
-        expect(step.run ?? "").not.toContain("producer-install");
-      }
-      const unprivilegedValues = pipe(
-        steps,
-        A.filter((step) => !A.contains([installName, runName, publishName], step.name ?? "")),
-        A.flatMap((step) => [...R.values(step.env ?? {}), ...R.values(step.with ?? {}), step.run ?? ""]),
-        A.filter(S.is(S.String))
-      );
-      for (const value of unprivilegedValues) expect(value).not.toMatch(/\bsecrets\s*(?:\.|\[)/iu);
-      for (const step of steps) {
-        expect(step.uses ?? "").not.toContain("actions/cache");
-        expect(step.run ?? "").not.toContain("op read");
-      }
-      expect(stepByName(steps, "Retain only digest publication for one day").with).toEqual({
-        name: "cache-producer-${{ github.run_id }}-${{ github.run_attempt }}",
-        path: "${{ steps.private.outputs.root }}/publication/cache-producer.json",
-        "if-no-files-found": "error",
-        "retention-days": 1,
-        "compression-level": 0,
-      });
-      expect(stepRun(steps, "Check bounded public digest report")).toContain("64*1024");
-      expect(stepByName(steps, "Remove only this trial's private files and worktrees").if).toBe(
-        "always() && steps.private.outputs.root != ''"
-      );
-      expect(stepRun(steps, "Remove only this trial's private files and worktrees")).toBe(
-        "bun --no-env-file run beep ci cache-pilot-cleanup signed"
-      );
-      const cleanupSource = yield* fs.readFileString(`${root}/${CACHE_PILOT_HOST_SOURCE}`);
-      expect(cleanupSource).toContain('trialRoot === `${yield* variable("HOME")}/.cache/beep/cache-producer-trial-v1`');
-      expect(cleanupSource).toContain('runInherited("git", ["worktree", "remove", "--", tree])');
-      expect(cleanupSource).not.toContain("--force");
-    })
-  );
-
-  it.effect("refuses disabled or malformed producer selection before any private trial setup", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      const jobs = yield* workflowJobs(heavy);
-      const script = stepRun(jobSteps(jobs, "producer-execute"), "Require independent frozen trial selection");
-      const directory = yield* fs.makeTempDirectoryScoped();
-      const source = "1111111111111111111111111111111111111111";
-      const base = {
-        PATH: "/usr/bin:/bin",
-        TRIAL_ENABLED: "true",
-        EXPECTED_SOURCE: source,
-        GITHUB_SHA: source,
-        ADAPTER_RUN: "12",
-        ADAPTER_ARTIFACT: "34",
-        ADAPTER_SHA256: "1111111111111111111111111111111111111111111111111111111111111111",
-      };
-      const cases: ReadonlyArray<readonly [Readonly<Record<string, string>>, boolean]> = [
-        [{}, true],
-        [{ TRIAL_ENABLED: "" }, false],
-        [{ EXPECTED_SOURCE: "private-marker" }, false],
-        [{ ADAPTER_RUN: "" }, false],
-        [{ ADAPTER_RUN: "1\nprivate-marker" }, false],
-        [{ ADAPTER_ARTIFACT: "-1" }, false],
-        [{ ADAPTER_SHA256: "private-marker" }, false],
-      ];
-      let index = 0;
-      for (const [override, succeeds] of cases) {
-        const output = `${directory}/output-${index++}`;
-        yield* fs.writeFileString(output, "");
-        const result = Bun.spawnSync(["/usr/bin/bash", "-c", script], {
-          env: { ...base, ...override, GITHUB_OUTPUT: output },
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        expect(result.exitCode).toBe(succeeds ? 0 : 1);
-        const record = yield* fs.readFileString(output);
-        if (succeeds) expect(record).toContain("run=12\nartifact=34\n");
-        else expect(record).toBe("");
-        expect(result.stdout.toString()).not.toContain("private-marker");
-        expect(result.stderr.toString()).not.toContain("private-marker");
-      }
     })
   );
 
@@ -5061,93 +4459,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const laneGate = stepByName(jobSteps(jobs, "coverage-regression"), "Determine comparison execution");
       expect(laneGate.env).not.toHaveProperty("LEGACY_COVERAGE");
       expect(laneGate.run ?? "").not.toContain("LEGACY_COVERAGE");
-    })
-  );
-  it.effect("executes local and signed pilots with the private activation creation mask", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(heavyText));
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const pilotSteps: ReadonlyArray<readonly [string, string]> = [
-        ["local-pilot-observe", "Observe the existing local pilot"],
-        ["producer-execute", "Execute closed signed trial and retain private observation"],
-      ];
-      for (const [job, name] of pilotSteps) {
-        const script = stepRun(jobSteps(jobs, job), name);
-        // Observe the mask at the real shell's execution boundary, without running a pilot.
-        // `--norc`: bash reads ~/.bashrc when its stdin is a socket, as it is here, and
-        // a user file that writes to stderr would fail the empty-stderr assertion.
-        const child = yield* spawner.spawn(
-          ChildProcess.make("/usr/bin/bash", ["--norc", "-c", `umask 022\ntimeout() { umask; }\n${script}`], {
-            env: { BEEP_CACHE_PRODUCER_PRIVATE_ROOT: "/private-pilot-fixture" },
-            stdout: "pipe",
-            stderr: "pipe",
-          })
-        );
-        const [status, stdout, stderr] = yield* Effect.all(
-          [
-            child.exitCode,
-            child.stdout.pipe(Stream.decodeText(), Stream.mkString),
-            child.stderr.pipe(Stream.decodeText(), Stream.mkString),
-          ],
-          { concurrency: "unbounded" }
-        );
-        expect(Number(status)).toBe(0);
-        expect(Str.trim(stdout)).toBe("0077");
-        expect(stderr).toBe("");
-      }
-    })
-  );
-  it.effect("keeps manual local observations separate from protected producers and quality verdicts", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const callerText = yield* fs.readFileString(`${root}/.github/workflows/cache-local-observe.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      const caller = parseWorkflowYaml(callerText);
-      expect(yamlAt(caller, ["on", "workflow_dispatch", "inputs", "computation", "options"])).toEqual([
-        "@beep/types#lint",
-        "@beep/identity#lint",
-      ]);
-      expect(yamlAt(caller, ["jobs", "observe", "secrets"])).toBeUndefined();
-      expect(yamlAt(caller, ["concurrency", "cancel-in-progress"])).toBe(false);
-      expect(yamlAt(heavy, ["on", "workflow_call", "inputs", "local_pilot_observation", "default"])).toBe(false);
-      expect(yamlAt(heavy, ["jobs", "local-pilot-observe", "environment"])).toBeUndefined();
-      expect(yamlAt(heavy, ["jobs", "local-pilot-observe", "timeout-minutes"])).toBe(20);
-      expect(yamlAt(heavy, ["jobs", "local-pilot-observe", "runs-on"])).toBe("beep-fleet-heavy");
-      expect(yamlAt(heavy, ["jobs", "local-pilot-observe", "if"])).toContain(
-        "github.workflow_ref == 'beep-effect/beep-effect/.github/workflows/cache-local-observe.yml@refs/heads/main'"
-      );
-      const jobs = yield* workflowJobs(heavy);
-      expect(setupMonorepoInputs(jobs, "local-pilot-observe")).toEqual({
-        "turbo-remote-cache": "false",
-        "r2-enabled": "false",
-        "app-secrets": "false",
-      });
-      const localSteps = jobSteps(jobs, "local-pilot-observe");
-      expect(stepRun(localSteps, "Observe the existing local pilot")).toContain("15m");
-      expect(stepRun(localSteps, "Observe the existing local pilot")).toContain("cache pilot");
-      expect(stepRun(localSteps, "Project only bounded digest and count evidence")).toContain(
-        "bun --no-env-file run beep ci cache-local-summary"
-      );
-      expect(stepByName(localSteps, "Retain only the public summary for one day").with).toMatchObject({
-        "retention-days": 1,
-        path: "${{ steps.summary.outputs.path }}",
-      });
-      const local = yield* encodeJobsFixture(yamlAt(heavy, ["jobs", "local-pilot-observe"]));
-      for (const forbidden of [
-        "secrets.",
-        "producer-install",
-        "producer-run",
-        "producer-publish",
-        "BEEP_CACHE_PRODUCER_STORE",
-      ])
-        expect(local).not.toContain(forbidden);
-      for (const job of ["verify", "producer-inspect", "producer-prepare", "producer-execute"])
-        expect(yamlAt(heavy, ["jobs", job, "if"])).toContain("!inputs.local_pilot_observation");
     })
   );
 });

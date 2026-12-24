@@ -122,20 +122,6 @@ const exclusions: ReadonlyArray<CensusExclusion> = [
     kind: "synthetic-fixture",
     reason: "asserts the harvester skips template rows of a temp tree it builds",
   }),
-  CensusExclusion.make({
-    reference: "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    source: "packages/tooling/tool/cli/test/ci-cache-pilot.test.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the test writes its own copy into a temp root",
-  }),
-  CensusExclusion.make({
-    reference: "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    source: "packages/tooling/tool/cli/test/ci-cache-pilot-in-process.test.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the test writes its own copy into a temp root",
-  }),
 ];
 
 // One census finding: a consumed tracked path and the source file whose reference reaches it.
@@ -720,10 +706,7 @@ describe("the checkout-subject rule for census rows", () => {
     );
   });
 
-  for (const reference of [
-    "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
-    "explorations/demo/research/",
-  ]) {
+  for (const reference of ["goals/demo/research/fixture.json", "explorations/demo/research/"]) {
     const subject = A.join(A.take(Str.split(reference, "/"), 2), "/");
     for (const scenario of [
       { name: "absent declared", present: false, prune: true, owned: false, keep: false, skips: true },

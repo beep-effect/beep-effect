@@ -53,28 +53,6 @@ export * from "./CiAnnotationsUsed.ts";
  */
 export * from "./CiBinary.ts";
 export * from "./CiBootstrap.command.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./CiCacheLocalSummary.ts";
-/**
- * @category models
- * @since 0.0.0
- */
-export * from "./CiCachePilot.schemas.ts";
-/**
- * Public cache pilot host preparation and cleanup export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./CiCachePilotHost.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./CiCachePilotInputs.ts";
 export * from "./CiCompileBinary.ts";
 /**
  * The base a coverage lane diffs against, resolved from the workflow event.

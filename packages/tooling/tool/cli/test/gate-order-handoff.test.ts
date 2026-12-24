@@ -217,9 +217,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           `gate-order seed does not cover the pre-push plan (unseeded: ${idsOfKind(findings, "unseeded-lane")}; orphan: ${idsOfKind(findings, "orphan-seed-row")}). Add a DEFAULT_GATE_ORDER_SEED row and a DEFAULT_GATE_ORDER_COST_SOURCES entry in packages/tooling/tool/cli/src/commands/Yeet/internal/WaveOrder.ts for the measured lane, then rerun this file once with vitest -u, which writes packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json when the run ends, and once without -u, which must pass; review the handoff diff.`
         ).toEqual([]);
 
-        // Must-fail: a seed without a declared lane's row reports exactly that lane as
-        // unseeded (the pre-D1 shape, which left `quality:cache-policy` unseeded while it
-        // was still a pre-push lane).
         const preD1Seed = GateOrderSeed.make({
           ...DEFAULT_GATE_ORDER_SEED,
           lanes: A.filter(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId !== "repo-sanity:bun-audit"),
@@ -548,8 +545,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             )
           )
         ).toBe(true);
-        // One cost source per seed row: 31 unique lane ids, exactly the seed's
-        // (`quality:cache-policy` and `quality:shadcn-lint` left the pre-push plan 2026-11-02).
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
         expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(31);
         expect(A.sort(costIds, Order.String)).toEqual(

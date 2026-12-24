@@ -97,7 +97,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })((it) => {
           "goalsx/run.sh",
           "packages/tooling/tool/cli/test/fixtures/models/other.sh",
           "nested/.claude/hooks/hook.sh",
-          "scripts/ci-cache-pilot-build.sh",
+          "scripts/ci-retired-build.sh",
           "scripts/ci/ci-change-profile.sh",
         ]) {
           expect(isTrackedShellAllowed(file), file).toBe(false);

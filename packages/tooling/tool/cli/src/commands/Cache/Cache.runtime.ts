@@ -42,7 +42,7 @@ const isReadOrLocalMode = S.is(CacheAccessMode.pick(["remote:r", "local:r", "loc
  * **Details**
  * A reader without a resolved required key receives an attributable local-only
  * decision. Writers and signing canaries fail before remote execution. This
- * function handles metadata only and grants no producer or qualification authority.
+ * function handles metadata only.
  *
  * **Example** (Fail closed for a reader without its signing key)
  * ```ts
@@ -160,7 +160,7 @@ const runtimeSigningPlan = Effect.fn("Cache.runtimeSigningPlan")(function* (
  * profile even with caching disabled. Its fixed selection rejects caller input;
  * native task selection checks strict mode and prevents cross-task forwarding.
  * The calculated key is applied only at the native spawn and cannot be replaced
- * by caller input. This does not promote a qualification or authorize activation.
+ * by caller input.
  *
  * **Example** (Prepare a types-only execution)
  *

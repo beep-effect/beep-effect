@@ -37,6 +37,7 @@ import * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -431,6 +432,7 @@ const liveTarget = (root: string) =>
 interface LiveScenario {
   readonly environment?: Readonly<Record<string, string | undefined>>;
   readonly health?: number;
+  readonly refusedHealthRequests?: number;
   readonly turboExit?: number;
 }
 
@@ -471,13 +473,20 @@ const liveHarness = Effect.fnUntraced(function* (scenario: LiveScenario = {}) {
   const requests: Array<HttpClientRequest.HttpClientRequest> = [];
   const spawned: Array<ChildProcess.StandardCommand> = [];
   const client = HttpClient.make((request, url) =>
-    Effect.sync(() => {
+    Effect.suspend(() => {
       urls.push(url.toString());
       requests.push(request);
-      const response = Str.endsWith("/management/health")(url.pathname)
+      const isHealth = Str.endsWith("/management/health")(url.pathname);
+      if (isHealth && urls.length <= (scenario.refusedHealthRequests ?? 0))
+        return Effect.fail(
+          new HttpClientError.HttpClientError({
+            reason: new HttpClientError.TransportError({ description: "connection refused", request }),
+          })
+        );
+      const response = isHealth
         ? new Response(null, { status: scenario.health ?? 200 })
         : artifactResponse(request.method);
-      return HttpClientResponse.fromWeb(request, response);
+      return Effect.succeed(HttpClientResponse.fromWeb(request, response));
     })
   );
   const spawner = fakeSpawnerLayer((command) =>
@@ -587,6 +596,21 @@ describe("R2 live probe layer", () => {
         expect(message).toContain("R2_READ_ACCESS_KEY_ID is required for the reader proof");
       })
     );
+
+    it.layer(TestClock.layer(), { timeout: "30 seconds" })("isolated reader refusal clock", (it) => {
+      it.effect("waits for a reader adapter that refuses its first connections", () =>
+        Effect.gen(function* () {
+          const h = yield* liveHarness({
+            refusedHealthRequests: 2,
+            environment: { R2_READ_ACCESS_KEY_ID: "reader-key", R2_READ_SECRET_ACCESS_KEY: "reader-secret" },
+          });
+          const fiber = yield* Effect.forkChild(h.io.readerAdapter);
+          yield* TestClock.adjust(Duration.seconds(1));
+          const api = yield* Fiber.join(fiber);
+          expect(h.urls).toEqual(A.replicate(`${api}/management/health`, 3));
+        })
+      );
+    });
 
     it.layer(TestClock.layer(), { timeout: "30 seconds" })("isolated reader readiness clock", (it) => {
       it.effect("gives up on a reader adapter that never becomes healthy", () =>
