@@ -23,11 +23,11 @@ const ShardNumberFromString = S.FiniteFromString.check(S.isInt(), S.isGreaterTha
 /**
  * **Example** (Describe the second of three shards)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe the second of three shards"
  * import { DocgenShard } from "@beep/repo-cli/test/Docgen"
  *
  * const shard = DocgenShard.make({ count: 3, index: 2 })
- * console.log(shard.index) // 2
+ * shard.index // => 2
  * ```
  *
  * @category models
@@ -53,11 +53,11 @@ export class DocgenShard extends S.Opaque<DocgenShard, { readonly brand: unique 
 /**
  * **Example** (Decode a shard selector)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Decode a shard selector"
  * import { DocgenShardFromString } from "@beep/repo-cli/test/Docgen"
  * import * as S from "effect/Schema"
  *
- * console.log(S.decodeUnknownSync(DocgenShardFromString)("2/3").count) // 3
+ * S.decodeUnknownSync(DocgenShardFromString)("2/3").count // => 3
  * ```
  *
  * @category schemas
@@ -86,11 +86,11 @@ export const DocgenShardFromString = S.TemplateLiteralParser([ShardNumberFromStr
  *
  * **Example** (Read the shard)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the shard"
  * import { docgenShardConfig } from "@beep/repo-cli/test/Docgen"
  * import * as Config from "effect/Config"
  *
- * console.log(Config.isConfig(docgenShardConfig)) // true
+ * Config.isConfig(docgenShardConfig) // => true
  * ```
  *
  * @category configuration
@@ -103,10 +103,10 @@ export const docgenShardConfig = Config.option(Config.schema(DocgenShardFromStri
  *
  * **Example** (Render a shard)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render a shard"
  * import { DocgenShard, renderDocgenShard } from "@beep/repo-cli/test/Docgen"
  *
- * console.log(renderDocgenShard(DocgenShard.make({ count: 3, index: 2 }))) // "2/3"
+ * renderDocgenShard(DocgenShard.make({ count: 3, index: 2 })) // => "2/3"
  * ```
  *
  * @param shard - Shard to render.
@@ -121,10 +121,10 @@ export const renderDocgenShard = (shard: DocgenShard): string => `${shard.index}
  *
  * **Example** (Find the shard that runs unassigned packages)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Find the shard that runs unassigned packages"
  * import { DocgenShard, runsUnassignedDocgenPackages } from "@beep/repo-cli/test/Docgen"
  *
- * console.log(runsUnassignedDocgenPackages(DocgenShard.make({ count: 3, index: 1 }))) // true
+ * runsUnassignedDocgenPackages(DocgenShard.make({ count: 3, index: 1 })) // => true
  * ```
  *
  * @param shard - Shard to classify.
@@ -144,11 +144,11 @@ export const runsUnassignedDocgenPackages = (shard: DocgenShard): boolean => sha
  *
  * **Example** (Select a shard's packages)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Select a shard's packages"
  * import { DocgenShard, docgenShardPackages } from "@beep/repo-cli/test/Docgen"
  *
  * const packages = docgenShardPackages(["a", "b", "c", "d"], DocgenShard.make({ count: 3, index: 1 }))
- * console.log(packages) // ["a", "d"]
+ * packages // => ["a", "d"]
  * ```
  *
  * @param packages - Every package of the proof, in an order all shards share.
@@ -185,7 +185,7 @@ const isTurboFilterArg = Str.startsWith("--filter=");
  *
  * **Example** (Narrow a full proof)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Narrow a full proof"
  * import { DocgenShard, docgenShardTurboArgs } from "@beep/repo-cli/test/Docgen"
  *
  * const args = docgenShardTurboArgs(["run", "docgen"], {
@@ -193,7 +193,7 @@ const isTurboFilterArg = Str.startsWith("--filter=");
  *   selected: ["b"],
  *   shard: DocgenShard.make({ count: 2, index: 2 })
  * })
- * console.log(args) // ["run", "docgen", "--filter=b"]
+ * args // => ["run", "docgen", "--filter=b"]
  * ```
  *
  * @param args - Turbo arguments that select the whole proof.
@@ -224,12 +224,12 @@ export const docgenShardTurboArgs: {
  *
  * **Example** (Describe a shard)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a shard"
  * import { describeDocgenShard, DocgenShard } from "@beep/repo-cli/test/Docgen"
  * import * as O from "effect/Option"
  *
- * console.log(describeDocgenShard(O.some(DocgenShard.make({ count: 3, index: 2 })))) // "2/3"
- * console.log(describeDocgenShard(O.none())) // "whole proof"
+ * describeDocgenShard(O.some(DocgenShard.make({ count: 3, index: 2 }))) // => "2/3"
+ * describeDocgenShard(O.none()) // => "whole proof"
  * ```
  *
  * @param shard - Shard this process runs, if any.

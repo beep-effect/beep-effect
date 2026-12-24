@@ -107,11 +107,11 @@ const copyDocsTree: (
  *
  * **Example** (Check an empty workspace)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Check an empty workspace"
  * import { assertUniqueDocsOutputPaths } from "@beep/repo-cli/test/Docgen"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(assertUniqueDocsOutputPaths([]))) // true
+ * Effect.isEffect(assertUniqueDocsOutputPaths([])) // => true
  * ```
  *
  * @param packages - Packages whose aggregate paths must differ.
