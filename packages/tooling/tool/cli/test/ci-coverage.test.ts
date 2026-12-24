@@ -31,10 +31,12 @@ import {
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils";
+import { fcRuns } from "@beep/test-utils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, beforeEach, expect, it } from "@effect/vitest";
-import { assertDefined } from "@effect/vitest/utils";
+import { assertDefined, assertTrue } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -64,8 +66,11 @@ type CapturedCommand = Parameters<typeof nativeRunCaptured>[0];
 const captured = (output: string) => ({ output, exitCode: 0, truncated: false });
 
 const decodeCensusRequest = S.decodeEffect(S.fromJsonString(CoverageCensusRequest));
+const encodeCensusRequest = S.encodeEffect(S.fromJsonString(CoverageCensusRequest));
 const decodeCensusReceipt = S.decodeEffect(S.fromJsonString(CoverageCensusReceipt));
 const encodeCensusReceipt = S.encodeEffect(S.fromJsonString(CoverageCensusReceipt));
+const sameCensusRequest = S.toEquivalence(CoverageCensusRequest);
+const sameCensusReceipt = S.toEquivalence(CoverageCensusReceipt);
 const isCensus = ({ args = [] }: CapturedCommand) => A.some(args, Str.includes("runCoverageCensusProcess"));
 const censusRequests = ({ args = [] }: CapturedCommand) =>
   Effect.forEach(
@@ -611,6 +616,21 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       })
     );
   }
+
+  it.effect.prop(
+    "keeps every census request and receipt unchanged across the process boundary",
+    [Arbitrary.schema(CoverageCensusRequest), Arbitrary.schema(CoverageCensusReceipt)],
+    ([request, receipt]) =>
+      Effect.gen(function* () {
+        const sentRequest = yield* encodeCensusRequest(request);
+        const readRequest = yield* decodeCensusRequest(sentRequest);
+        assertTrue(sameCensusRequest(readRequest, request));
+        const sentReceipt = yield* encodeCensusReceipt(receipt);
+        const readReceipt = yield* decodeCensusReceipt(sentReceipt);
+        assertTrue(sameCensusReceipt(readReceipt, receipt));
+      }),
+    { arbitrary: fcRuns(30) }
+  );
 
   it.effect("refuses a census that ran under an off-pin Node", () =>
     Effect.gen(function* () {

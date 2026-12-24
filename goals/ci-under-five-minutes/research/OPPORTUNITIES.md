@@ -47,3 +47,12 @@
    lane missing there has its skipped aggregator counted as a failure on every green run. All
    tests passed, and only a review found it. Prevention: a test that reads the shard jobs from the
    workflows and requires each such lane in that list.
+10. **Two green PRs turned `main` red together.** Doing: merging #3877 and #3857 the same day.
+    Evidence: one renamed the Repo Sanity options, the other added a test that used the old
+    name. Each passed alone, and #3883 had to repair `main` before any lane could go green.
+    Prevention: re-run the cheap type check of the changed files against current `main` at the
+    merge gate.
+11. **A bad merge subject is only caught after it is pushed.** Doing: merging `main` into two open
+    lanes with a `merge: ...` subject. Evidence: Commitlint failed on #3873 and #3878, and as
+    pushed history may not be rewritten, both PRs had to be replaced by #3885 and #3884.
+    Prevention: run commitlint over the unpublished commits before `yeet` publishes a branch.
