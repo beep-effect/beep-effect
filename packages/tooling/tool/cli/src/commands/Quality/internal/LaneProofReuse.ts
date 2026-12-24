@@ -29,6 +29,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
 import { QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV, QUALITY_TASK_LANE_RUN_PARENT_ID_ENV } from "../Quality.schemas.ts";
+import { QUALITY_HOST_RUN_ENV } from "../QualityHostRuns.service.ts";
 import type { GithubCheckLaneSpec } from "../Quality.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Quality/internal/LaneProofReuse");
@@ -55,6 +56,7 @@ const LANE_PROOF_BOOKKEEPING_ENV = [
   QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
   LANE_PROOF_MODE_ENV,
   LANE_PROOF_BASE_ENV,
+  QUALITY_HOST_RUN_ENV,
   "CODEX_TOOL_CALL_ID",
 ] as const;
 
