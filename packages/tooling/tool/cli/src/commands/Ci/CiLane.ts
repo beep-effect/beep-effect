@@ -2393,7 +2393,7 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
 export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
   laneId: CiLaneId,
   steps: ReadonlyArray<QualityTaskStep>,
-  serial = false
+  serial?: boolean
 ) {
   const label = `ci:${laneId}`;
   if (ciLaneFailurePolicy(laneId) === "fail-fast") {
@@ -2402,7 +2402,7 @@ export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
       discard: true,
     });
   }
-  const abreast = CiLaneId.is["repo-sanity"](laneId) && !serial;
+  const abreast = CiLaneId.is["repo-sanity"](laneId) && serial !== true;
   return yield* runQualityTaskStreamingStepGroup(label, steps, abreast ? REPO_SANITY_STEP_CONCURRENCY : 1, abreast);
 });
 
