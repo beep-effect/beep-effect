@@ -1,0 +1,26 @@
+# Friction receipts: ci-under-five-minutes
+
+1. **A probe dispatched from a branch waits forever, silently.** Doing: running a diagnostic
+   version of `fleet-lane-probe.yml` from a throwaway branch to time the fleet install.
+   Evidence: run 51645156078 stayed `queued` from 18:36Z to 19:09Z on 2026-12-24 while newer
+   Heavy jobs were picked up. `docs/runbooks/aws-cost-operations.md` says the runner group
+   admits the workflow from `main` only; the workflow file does not. Prevention: a first job
+   on a hosted runner in `fleet-lane-probe.yml` that fails when the ref is not `main` and
+   names the rule.
+2. **One of Bun's two file-clone switches looked like both.** Doing: shortening the fleet
+   install (#3867). Evidence: with `BUN_CONFIG_DISABLE_COPY_FILE_RANGE=1`, Heavy / Build still
+   installed in 76.9 s (job 159628172225). Bun's copy routine tries the `FICLONE` ioctl first,
+   and `BUN_CONFIG_DISABLE_ioctl_ficlonerange` is its separate switch. A local system-call
+   trace could not show this, because ext4 has no clone. Prevention: read the copy routine
+   before choosing a switch, and prove a fleet-only cost on the fleet.
+3. **Tests depended on a folder that an unrelated native build left behind.** Doing: dropping
+   the `ssh2` and `cpu-features` builds (#3868). Evidence: 21 cases of
+   `research-library-evidence.test.ts` failed with `ENOENT ... mkdtemp '~/.cache/...'`; the
+   likely creator was node-gyp. Prevention: a test that needs a folder creates it.
+4. **`apt-get install ./file.deb` downloads the package again.** Doing: installing two verified
+   poppler packages (#3868). Evidence: the job log shows both fetched from the archive after
+   the checksum passed, then a scan for services to restart; 14 s on a slow disk. Prevention:
+   unpack verified files with `dpkg-deb --extract`.
+5. **`beep ci failures` needs a token that `gh` will not print on a worker.** Doing: reading red
+   jobs. Evidence: `gh did not return a gh login token (exit 1)`, while `gh api` works in the
+   same shell. Prevention: let the command fall back to `gh api`.
