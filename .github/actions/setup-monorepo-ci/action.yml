@@ -165,7 +165,8 @@ runs:
     # again, re-read the package database and scan for services to restart: up to
     # 14 s on a slow disk. `pdftotext -v` proves the result. Any failure, such as
     # an image whose libraries no longer fit, falls through to the ordinary apt
-    # install below, which overwrites these files.
+    # install below, which overwrites these files. That holds only while apt has
+    # neither package on record, so an image that ships one goes straight to apt.
     - name: Install native PDF text extraction (pinned)
       id: pinned-pdf-tools
       if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'apt'
@@ -184,6 +185,11 @@ runs:
         if [[ "${ImageOS:-}/$RUNNER_ARCH" != "ubuntu24/X64" ]]; then
           fall_back "the pinned poppler packages are for ubuntu-24.04/X64"
         fi
+        for package in libpoppler134 poppler-utils; do
+          if dpkg-query --status "$package" 2>/dev/null | grep ' ok installed$' >/dev/null; then
+            fall_back "apt already manages $package on this image"
+          fi
+        done
         directory="${RUNNER_TEMP}/pinned-poppler"
         mkdir -p "$directory"
         fetch() {

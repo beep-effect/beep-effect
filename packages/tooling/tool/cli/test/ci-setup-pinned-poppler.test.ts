@@ -31,6 +31,7 @@ const ActionStep = S.Struct({
 const decodeActionSteps = S.decodeUnknownEffect(S.Array(ActionStep));
 
 type RunnerCase = {
+  readonly aptManaged: string;
   readonly imageOs: string;
   readonly regionalBody: string;
   readonly snapshotBody: string;
@@ -38,6 +39,7 @@ type RunnerCase = {
   readonly pdftotextStatus: string;
 };
 const HEALTHY: RunnerCase = {
+  aptManaged: "",
   imageOs: "ubuntu24",
   regionalBody: PINNED_BODY,
   snapshotBody: PINNED_BODY,
@@ -73,6 +75,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
     yield* stub("sudo", '[[ "$1" == "-n" ]] && shift\nexec "$@"');
     yield* stub("apt-get", 'echo "apt-get $*" >> "$STUB_LOG"');
     yield* stub("dpkg-deb", 'echo "dpkg-deb $*" >> "$STUB_LOG"\nexit "$STUB_UNPACK_STATUS"');
+    yield* stub(
+      "dpkg-query",
+      '[[ "$2" == "$STUB_APT_MANAGED" ]] || exit 1\nprintf "Package: %s\\nStatus: install ok installed\\n" "$2"'
+    );
     yield* stub("ldconfig", 'echo "ldconfig" >> "$STUB_LOG"');
     yield* stub("pdftotext", 'echo "pdftotext $*" >> "$STUB_LOG"\nexit "$STUB_PDFTOTEXT_STATUS"');
     yield* stub(
@@ -101,6 +107,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
           POPPLER_VERSION: "1.2.3",
           RUNNER_ARCH: "X64",
           RUNNER_TEMP: work,
+          STUB_APT_MANAGED: runner.aptManaged,
           STUB_LOG: `${work}/log`,
           STUB_PDFTOTEXT_STATUS: runner.pdftotextStatus,
           STUB_REGIONAL_BODY: runner.regionalBody,
@@ -155,6 +162,20 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
         assert.strictEqual(result.status, 0);
         assert.strictEqual(result.output, "installed=true");
         assert.strictEqual(A.filter(result.downloads, Str.includes(SNAPSHOT)).length, 2);
+      }
+    })
+  );
+
+  it.effect.skipIf(currentHostPlatform !== "linux")(
+    "leaves files that apt already manages to apt, before any download",
+    Effect.fnUntraced(function* () {
+      for (const aptManaged of ["libpoppler134", "poppler-utils"]) {
+        const result = yield* runPinnedStep({ ...HEALTHY, aptManaged });
+        assert.strictEqual(result.status, 0);
+        assert.strictEqual(result.output, "installed=false");
+        assert.include(result.stdout, `apt already manages ${aptManaged}`);
+        assert.deepStrictEqual(result.downloads, []);
+        assert.deepStrictEqual(result.installs, []);
       }
     })
   );
