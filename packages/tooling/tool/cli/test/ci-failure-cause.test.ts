@@ -137,6 +137,36 @@ describe("ciFailureCauses", () => {
     });
   });
 
+  it("names a red law sweep by the packages it lists, beside the steps that ran abreast of it", () => {
+    const listed = [
+      "[lint:laws] strict law findings in 2 package(s):",
+      "  - packages/a native-runtime: [error] packages/a/src/index.ts:1:22 Use HashSet",
+      "  - packages/b effect-fn: packages/b/src/Load.ts:7:3 Use Effect.fn",
+    ];
+    const causes = causesOf([
+      "[beep-cli] ci:lint-policy: running 1 streaming step(s)",
+      "[beep-cli] ci:lint-policy: bun run beep lint policy",
+      "[beep-cli] lint:policy: running 3 ordered step(s)",
+      "[beep-cli] lint:schema-first: bunx turbo run lint:schema-first",
+      "[beep-cli] lint:laws:1/2: bun run beep lint laws --all-packages --shard 1/2",
+      "[beep-cli] lint:laws:2/2: bun run beep lint laws --all-packages --shard 2/2",
+      "[beep-cli] lint:laws:2/2: done in 81000ms",
+      "[beep-cli] lint:laws:1/2: done in 92000ms",
+      "[beep-cli] lint:schema-first: done in 110000ms",
+      "[beep-cli] lint:schema-first output:",
+      "//:lint:schema-first: [schema-first] ok",
+      "[beep-cli] lint:laws:1/2 output:",
+      ...listed,
+      "[beep-cli] lint:laws:2/2 output:",
+      "lint laws: swept 108 package(s); failed=0",
+      "[beep-cli] lint:policy: failed 1 step(s)",
+      "[beep-cli]   lint:laws:1/2: exit 1",
+      "[beep-cli]     command: bun run beep lint laws --all-packages --shard 1/2",
+      "[beep-cli] ci:lint-policy: failed in 111000ms",
+    ]);
+    deepStrictEqual(causes, [{ source: "lint:laws:1/2", lines: listed }]);
+  });
+
   it("keeps an error whose path is under node_modules, and a step's own count of failures", () => {
     deepStrictEqual(
       causesOf([

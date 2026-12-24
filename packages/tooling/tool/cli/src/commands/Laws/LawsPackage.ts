@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 import { FsUtils, GlobOptions } from "@beep/repo-utils/FsUtils";
-import { TSMorphService, TsMorphProjectInspectionRequest } from "@beep/repo-utils/TSMorph/index";
+import { createTSMorphService, TSMorphService, TsMorphProjectInspectionRequest } from "@beep/repo-utils/TSMorph/index";
 import { normalizePath } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
@@ -14,13 +14,14 @@ import * as FileSystem from "effect/FileSystem";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
-import { inspectPackageTestImports } from "../Lint/PackageTestImports.ts";
+import { inspectPackageTestImports, makePackageTestImportInspector } from "../Lint/PackageTestImports.ts";
 import { EffectFnRulesOptions, runEffectFnRules } from "./EffectFn.ts";
 import { FrozenGrantSetRulesOptions, runFrozenGrantSetRules } from "./FrozenGrantSet.ts";
 import { LawScanProject } from "./internal/LawScan.ts";
 import { LawsPackageFinding, LawsPackageLaw, LawsPackageReport, LawsPackageScope } from "./LawsPackage.model.ts";
 import { NoNativeRuntimeRulesOptions, runNoNativeRuntimeRules } from "./NoNativeRuntime.ts";
 import { runTerseEffectRules, TerseEffectRulesOptions } from "./TerseEffect.ts";
+import type { SourceFile } from "ts-morph";
 
 /**
  * Resolve a package's law inventory and explicit syntax overlay.
@@ -59,20 +60,9 @@ export const resolveLawsPackageScope = Effect.fn("LawsPackage.resolveScope")(fun
   });
 });
 
-/**
- * Run all package laws against one syntax project without loading dependency sources.
- *
- * **Example** (Compose a package scan)
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { resolveLawsPackageScope, scanLawsPackage } from "@beep/repo-cli/commands/Laws/LawsPackage"
- * console.log(resolveLawsPackageScope("/repo", "packages/demo").pipe(Effect.flatMap(scanLawsPackage)))
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const scanLawsPackage = Effect.fn("LawsPackage.scan")(function* (scope: LawsPackageScope) {
+type InspectTestImports = (sourceFiles: ReadonlyArray<SourceFile>) => ReturnType<typeof inspectPackageTestImports>;
+
+const scanPackageLaws = Effect.fnUntraced(function* (scope: LawsPackageScope, inspectTestImports: InspectTestImports) {
   const fsUtils = yield* FsUtils;
   const path = yield* Path.Path;
   const service = yield* TSMorphService;
@@ -173,7 +163,7 @@ export const scanLawsPackage = Effect.fn("LawsPackage.scan")(function* (scope: L
             )
           ),
         "package-test-imports": () =>
-          inspectPackageTestImports(scope.repoRoot, context.sourceFiles).pipe(
+          inspectTestImports(context.sourceFiles).pipe(
             Effect.map((result) =>
               LawsPackageFinding.make({
                 law,
@@ -195,5 +185,65 @@ export const scanLawsPackage = Effect.fn("LawsPackage.scan")(function* (scope: L
   });
   return yield* program.pipe(
     Effect.provideService(LawScanProject, { project: context.project, repoRoot: scope.repoRoot })
+  );
+});
+
+/**
+ * Run all package laws against one syntax project without loading dependency sources.
+ *
+ * **Example** (Compose a package scan)
+ * ```ts
+ * import * as Effect from "effect/Effect";
+ * import { resolveLawsPackageScope, scanLawsPackage } from "@beep/repo-cli/commands/Laws/LawsPackage"
+ * console.log(resolveLawsPackageScope("/repo", "packages/demo").pipe(Effect.flatMap(scanLawsPackage)))
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const scanLawsPackage = Effect.fn("LawsPackage.scan")((scope: LawsPackageScope) =>
+  scanPackageLaws(scope, (sourceFiles) => inspectPackageTestImports(scope.repoRoot, sourceFiles))
+);
+
+/**
+ * Run all package laws over several packages in one process, one package after another.
+ *
+ * **Details**
+ *
+ * Every package gets a TSMorph service of its own, because the service keeps
+ * each project it opened for as long as it lives: a shared one would hold the
+ * syntax trees of the whole repository at once. The workspace-manifest walk
+ * behind `package-test-imports` runs once, for the first package that needs it.
+ *
+ * **Example** (Compose a sweep over two packages)
+ * ```ts
+ * import * as Effect from "effect/Effect";
+ * import { scanLawsPackages } from "@beep/repo-cli/commands/Laws/LawsPackage"
+ * console.log(Effect.isEffect(scanLawsPackages("/repo", ["packages/demo", "apps/demo"]))) // true
+ * ```
+ *
+ * @param repoRoot - Absolute repository root.
+ * @param packageDirs - Repository-relative package directories, in report order.
+ * @returns Each package directory with its report, in the given order.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const scanLawsPackages = Effect.fn("LawsPackage.scanPackages")(function* (
+  repoRoot: string,
+  packageDirs: ReadonlyArray<string>
+) {
+  const inspector = yield* Effect.cached(makePackageTestImportInspector(repoRoot));
+  const inspectTestImports: InspectTestImports = (sourceFiles) =>
+    Effect.map(inspector, (inspect) => inspect(sourceFiles));
+  return yield* Effect.forEach(
+    packageDirs,
+    (packageDir) =>
+      resolveLawsPackageScope(repoRoot, packageDir).pipe(
+        Effect.flatMap((scope) => scanPackageLaws(scope, inspectTestImports)),
+        Effect.provideServiceEffect(TSMorphService, createTSMorphService()),
+        Effect.onError(() => Console.log(`lint laws: ${packageDir}; the scan itself failed`)),
+        Effect.map((report) => [packageDir, report] as const)
+      ),
+    { concurrency: 1 }
   );
 });

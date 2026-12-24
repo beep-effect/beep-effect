@@ -74,6 +74,7 @@ const stepLabelled = (stages: ReadonlyArray<ReadonlyArray<QualityTaskStep>>, lab
 const targets = LintPolicyAffectedTargets.make({
   jsdoc: ["packages/a", "packages/b"],
   deprecatedApis: ["packages/a", "packages/c"],
+  laws: ["packages/a", "packages/b", "packages/c"],
 });
 
 const TurboTaskCache = S.Struct({ cache: S.optionalKey(S.Boolean) });
@@ -160,6 +161,8 @@ describe("lint policy target probe", () => {
           { task: "lint:jsdoc", directory: "packages/a", command: "beep-cli lint jsdoc --package ." },
           { task: "lint:deprecated-apis", directory: "packages/c", command: "beep-cli lint deprecated-apis" },
           { task: "lint:deprecated-apis", directory: "packages/d", command: "<NONEXISTENT>" },
+          { task: "lint:laws", directory: "packages/f", command: "beep-cli lint laws --package ." },
+          { task: "lint:laws", directory: "packages/a", command: "beep-cli lint laws --package ." },
           { task: "transit", directory: "packages/e", command: "<NONEXISTENT>" },
           { task: "lint:deprecated-apis", directory: "packages/c", command: "beep-cli lint deprecated-apis" },
         ],
@@ -167,7 +170,11 @@ describe("lint policy target probe", () => {
       const encodedJson = yield* encodeJson(plan);
       const parsed = yield* lintPolicyAffectedTargetsFromDryRun(encodedJson);
       expect(parsed).toEqual(
-        LintPolicyAffectedTargets.make({ jsdoc: ["packages/a", "packages/b"], deprecatedApis: ["packages/c"] })
+        LintPolicyAffectedTargets.make({
+          jsdoc: ["packages/a", "packages/b"],
+          deprecatedApis: ["packages/c"],
+          laws: ["packages/a", "packages/f"],
+        })
       );
       expect((yield* Effect.flip(lintPolicyAffectedTargetsFromDryRun("")))._tag).toBe("QualityTaskConfigurationError");
     })
@@ -240,7 +247,7 @@ describe("lint policy plan stages", () => {
   });
 
   it("uses the live budget for changed-scope grouping and state width", () => {
-    const stages = rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: true, targets });
+    const stages = rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: false, targets });
     const graphLabels = A.filter(
       A.take(labels(stages), width < 3 ? 4 : 2),
       (stage) => !A.contains(stage, "lint:policy:cheap")
@@ -270,10 +277,19 @@ describe("lint policy plan stages", () => {
       hosted: true,
       docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
       targets,
+      plan: parallelPlan,
     });
     expect(stepLabelled(stages, "lint:jsdoc")).toMatchObject({
       command: "bunx",
-      args: ["oxlint", "--config", PREBUILT_DOCS_OXLINT_CONFIG, "--max-warnings=0", "packages/a", "packages/b"],
+      args: [
+        "oxlint",
+        "--config",
+        PREBUILT_DOCS_OXLINT_CONFIG,
+        "--max-warnings=0",
+        "--threads=4",
+        "packages/a",
+        "packages/b",
+      ],
     });
     expect(A.drop(stepLabelled(stages, "lint:deprecated-apis").args, 3)).toEqual([
       "lint",
@@ -287,14 +303,19 @@ describe("lint policy plan stages", () => {
     const empty = rootLintPolicyStagesForTesting("/repo", {
       base: "origin/main",
       hosted: true,
-      targets: LintPolicyAffectedTargets.make({ jsdoc: [], deprecatedApis: [] }),
+      targets: LintPolicyAffectedTargets.make({ jsdoc: [], deprecatedApis: [], laws: [] }),
+      plan: parallelPlan,
     });
     expect(A.flatten(labels(empty))).not.toContain("lint:jsdoc");
     expect(A.flatten(labels(empty))).not.toContain("lint:deprecated-apis");
   });
 
   it("keeps the per-package Turbo tasks when no target probe answered", () => {
-    const stages = rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: true });
+    const stages = rootLintPolicyStagesForTesting("/repo", {
+      base: "origin/main",
+      hosted: true,
+      plan: parallelPlan,
+    });
     expect(turboTaskNames(stepLabelled(stages, "lint:policy:medium"))).toContain("lint:jsdoc");
     expect(A.flatten(labels(stages))).not.toContain("lint:jsdoc");
     const deprecated = stepLabelled(stages, "lint:deprecated-apis");
@@ -303,31 +324,40 @@ describe("lint policy plan stages", () => {
   });
 
   it("keeps the full sweep's single graph and runs the three root sweeps abreast, reading the prepared docs config", () => {
-    const stages = rootLintPolicyStagesForTesting("/repo", { hosted: true, docsConfig: PREBUILT_DOCS_OXLINT_CONFIG });
+    const stages = rootLintPolicyStagesForTesting("/repo", {
+      hosted: true,
+      docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
+      plan: parallelPlan,
+    });
     // The tail shares no inputs or outputs, so its three steps form one stage (perf plan P6).
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
       ["lint:policy:medium", "knowledge:doctor"],
       ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
     ]);
-    expect(stepLabelled(stages, "lint:policy:medium").args).toContain(`--concurrency=${width}`);
+    expect(stepLabelled(stages, "lint:policy:medium").args).toContain("--concurrency=4");
     expect(stepLabelled(stages, "lint:jsdoc").args).toEqual([
       "oxlint",
       ".",
       "--config",
       PREBUILT_DOCS_OXLINT_CONFIG,
       "--max-warnings=0",
-      `--threads=${localQualityConcurrencyPlan().oxlintThreads}`,
+      "--threads=4",
     ]);
     expect(A.drop(stepLabelled(stages, "lint:deprecated-apis").args, 3)).toEqual(["lint", "deprecated-apis", "--full"]);
     expect(A.drop(stepLabelled(stages, "quality:test-tsgo").args, 3)).toEqual(["quality", "test-tsgo"]);
     expect(A.every(A.flatten(stages), (step) => !A.contains(step.args, "--affected"))).toBe(true);
     // A local full sweep leaves the knowledge doctor to the hosted plan and keeps the same tail.
-    expect(labels(rootLintPolicyStagesForTesting("/repo", { hosted: false }))).toEqual([
+    const local = rootLintPolicyStagesForTesting("/repo", { hosted: false });
+    expect(labels(local)).toEqual([
       ["lint:policy:cheap"],
       ["lint:policy:medium"],
       ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
     ]);
+    expect(stepLabelled(local, "lint:policy:medium").args).toContain(`--concurrency=${width}`);
+    expect(stepLabelled(local, "lint:jsdoc").args).toContain(
+      `--threads=${localQualityConcurrencyPlan().oxlintThreads}`
+    );
   });
 
   it("runs the knowledge doctor abreast of the medium graph in both scopes, never in a stage of its own", () => {
@@ -365,6 +395,7 @@ describe("lint policy plan stages", () => {
     const stages = rootLintPolicyStagesForTesting("/repo", {
       hosted: true,
       sweeps: LintPolicySweeps.make({ schemaVersion: "lint-policy-sweeps/v1", deprecatedApis: "turbo" }),
+      plan: parallelPlan,
     });
     // The rollback graph takes the whole policy width, so it never runs abreast of another graph.
     expect(labels(stages)).toEqual([
@@ -375,7 +406,7 @@ describe("lint policy plan stages", () => {
     ]);
     const deprecated = stepLabelled(stages, "lint:deprecated-apis");
     expect(turboTaskNames(deprecated)).toEqual(["lint:deprecated-apis"]);
-    expect(deprecated.args).toContain(`--concurrency=${width}`);
+    expect(deprecated.args).toContain("--concurrency=4");
     expect(deprecated.args).not.toContain("--affected");
   });
 });
