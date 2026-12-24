@@ -219,10 +219,12 @@ const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebui
   const { run, fs, fixture, before, nq, reportPath, telemetryPath, reportCandidate, injected } =
     yield* measureWorkflow(stage);
   const failure = yield* Effect.flip(run);
-  expect(yield* fs.readFile(fixture)).toEqual(before);
-  expect(yield* fs.exists(nq)).toBe(false);
-  expect(yield* fs.exists(reportPath)).toBe(false);
-  expect(yield* fs.exists(telemetryPath)).toBe(false);
+  const after = yield* fs.readFile(fixture);
+  const present = yield* Effect.forEach([nq, reportPath, telemetryPath], (file) => fs.exists(file), {
+    concurrency: 1,
+  });
+  expect(after).toEqual(before);
+  expect(present).toEqual([false, false, false]);
   return { failure, injected, fs, reportCandidate };
 });
 
@@ -237,7 +239,8 @@ it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 s
     it.effect("preserves gold and withholds the report when candidate telemetry cannot be written", () =>
       Effect.gen(function* () {
         const { failure, fs, reportCandidate } = yield* measureFailure("telemetry");
-        expect(yield* fs.exists(reportCandidate)).toBe(true);
+        const candidateKept = yield* fs.exists(reportCandidate);
+        expect(candidateKept).toBe(true);
         expect(failure).toMatchObject({
           reason: "report-invalid",
           message: "A C1 output artifact could not be written.",
@@ -258,9 +261,10 @@ it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 s
           .readFileString(telemetryPath)
           .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalTelemetry))));
         expect(telemetry.reportDigest).toBe(report.reportDigest);
-        expect(yield* fs.exists(reportCandidate)).toBe(false);
-        expect(yield* fs.exists(telemetryCandidate)).toBe(false);
-        expect(yield* fs.exists(nq)).toBe(true);
+        const present = yield* Effect.forEach([reportCandidate, telemetryCandidate, nq], (file) => fs.exists(file), {
+          concurrency: 1,
+        });
+        expect(present).toEqual([false, false, true]);
         const pinned = yield* fs.readFileString(fixture).pipe(Effect.flatMap(decodeGProjectionExpectationJson));
         expect(pinned).toMatchObject({ schemaVersion: "g-projection/v2", datasetDigest: report.datasetDigest });
       })

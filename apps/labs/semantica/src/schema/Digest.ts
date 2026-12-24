@@ -71,7 +71,7 @@ type DigestEffect<Type> = Type extends unknown
   ? (value: Type) => Effect.Effect<Sha256Hex, S.SchemaError, Digest.Digest>
   : never;
 
-type DigestResult<Type> = Type extends unknown ? (value: Type) => Result.Result<Sha256Hex, S.SchemaError> : never;
+type DigestResult<Type> = [Type] extends [unknown] ? (value: Type) => Result.Result<Sha256Hex, S.SchemaError> : never;
 
 /**
  * Encodes a schema value, canonicalizes its wire form, and hashes the result.
