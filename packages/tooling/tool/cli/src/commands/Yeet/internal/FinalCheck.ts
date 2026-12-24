@@ -60,6 +60,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Scope from "effect/Scope";
 import * as Str from "effect/String";
 import {
   COMPUTE_PROFILE_WORKER_SKIP_REASON,
@@ -87,6 +88,7 @@ import { resolveLintPolicyScope } from "../../Quality/internal/LintPolicyScope.t
 import {
   localQualityConcurrencyPlan,
   resolveLiveQualityConcurrencyPlan,
+  slotHolderQualityConcurrencyPlan,
   VITEST_MAX_WORKERS_ENV,
 } from "../../Quality/Quality.plan.ts";
 import { GithubCheckLaneSpec } from "../../Quality/Quality.schemas.ts";
@@ -130,7 +132,6 @@ import {
 import { YeetFailureKind, YeetVerdict, YeetVerdictLane } from "./Verdict.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type * as Scope from "effect/Scope";
 import type { ComputeProfile } from "../../../internal/repo-run/ComputeProfile.schemas.ts";
 import type { AdmissionRouteOutcome } from "../../../internal/repo-run/QualityScheduler.schemas.ts";
 import type { CiLaneId } from "../../Ci/CiLane.ts";
@@ -472,11 +473,13 @@ export const planFinalCheckSteps: {
       hostedContext: string,
       label: string,
       argv: readonly [string, ...Array<string>],
-      env: Record<string, string> = {}
+      env: Record<string, string> = {},
+      takesHostSlot = true
     ) =>
       FinalCheckPlannedStep.make({
         gate,
         hostedContext,
+        takesHostSlot,
         step: QualityTaskStep.make({
           label: `final-check:${label}`,
           command: argv[0],
@@ -532,7 +535,9 @@ export const planFinalCheckSteps: {
               "lint",
               "pre-commit Biome over the diff's files (goals/, scripts/ and other non-package paths)",
               "lint:changed-files",
-              ["bunx", "biome", "check", "--files-ignore-unknown=true", "--no-errors-on-unmatched", ...changedFiles]
+              ["bunx", "biome", "check", "--files-ignore-unknown=true", "--no-errors-on-unmatched", ...changedFiles],
+              {},
+              false
             ),
           ]),
       lane("repo-sanity", "Repo Sanity", "repo-sanity"),
@@ -884,6 +889,7 @@ const workerStep =
     entry.gate === "repo-sanity"
       ? FinalCheckPlannedStep.make({
           ...entry,
+          takesHostSlot: false,
           step: QualityTaskStep.make({
             label: entry.step.label,
             command: "bun",
@@ -905,6 +911,7 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
   FinalCheckPlannedStep.make({
     gate: "lint",
     hostedContext: FINAL_CHECK_EFFECT_VITEST_FILES_CONTEXT,
+    takesHostSlot: false,
     step: QualityTaskStep.make({
       label: "final-check:lint:effect-vitest-files",
       command: "bun",
@@ -1217,15 +1224,69 @@ const finalCheckProofLane = (planned: FinalCheckPlannedStep) =>
     step: QualityTaskStep.make({ ...planned.step, useLocalEnv: true }),
   });
 
-// This runner belongs to one sequential final-check invocation. A post-command
-// session fences that command and identifies the following command's start.
-const makeFinalCheckStepRunner = (planned: ReadonlyArray<FinalCheckPlannedStep>, resume: boolean) => {
-  const lanes = pipe(
+type TakeHostSlot = (
+  gate: FinalCheckGate
+) => Effect.Effect<
+  ReadonlyArray<FinalCheckPlannedStep>,
+  never,
+  | SecureRandom.SecureRandom
+  | Digest.Digest
+  | FileSystem.FileSystem
+  | Path.Path
+  | ChildProcessSpawner.ChildProcessSpawner
+  | Scope.Scope
+>;
+
+type FinalCheckHostSlot = {
+  readonly take: TakeHostSlot;
+  readonly release: Effect.Effect<void>;
+};
+
+// decision: final-check-takes-the-slot-at-its-first-heavy-step
+const makeFinalCheckHostSlot = Effect.fnUntraced(function* (
+  takeHostSlot: TakeHostSlot
+): Effect.fn.Return<FinalCheckHostSlot, never, Scope.Scope> {
+  const runScope = yield* Effect.scope;
+  const held = yield* Scope.fork(runScope, "sequential");
+  let steps = O.none<ReadonlyArray<FinalCheckPlannedStep>>();
+  return {
+    take: Effect.fnUntraced(function* (gate) {
+      if (O.isSome(steps)) return steps.value;
+      const taken = yield* takeHostSlot(gate).pipe(Scope.provide(held));
+      steps = O.some(taken);
+      return taken;
+    }),
+    release: Scope.close(held, Exit.void),
+  };
+});
+
+const sameTaskStep = S.toEquivalence(QualityTaskStep);
+
+const finalCheckProofLanes = (planned: ReadonlyArray<FinalCheckPlannedStep>) =>
+  pipe(
     planned,
     A.filter((entry) => S.is(reusableFinalCheckGate)(entry.gate)),
     A.map(finalCheckProofLane)
   );
+
+// This runner belongs to one sequential final-check invocation. A post-command
+// session fences that command and identifies the following command's start.
+const makeFinalCheckStepRunner = (
+  planned: ReadonlyArray<FinalCheckPlannedStep>,
+  resume: boolean,
+  takeHostSlot: TakeHostSlot
+) => {
+  let lanes = finalCheckProofLanes(planned);
   let session = O.none<LaneProofSession>();
+  const atSlotWidths = Effect.fnUntraced(function* (entry: FinalCheckPlannedStep) {
+    if (!entry.takesHostSlot) return entry;
+    const taken = yield* takeHostSlot(entry.gate);
+    return pipe(
+      A.findFirst(taken, (candidate) => candidate.step.label === entry.step.label),
+      O.filter((candidate) => !sameTaskStep(candidate.step, entry.step)),
+      O.getOrElse(() => entry)
+    );
+  });
   const prepare = () =>
     prepareLaneProofSession(lanes, resume ? "active" : "shadow").pipe(
       Effect.mapError(YeetCommandError.new("Failed to prepare final-check step proof."))
@@ -1236,12 +1297,11 @@ const makeFinalCheckStepRunner = (planned: ReadonlyArray<FinalCheckPlannedStep>,
   const execute = Effect.fn("Yeet.runFinalCheckStepWithProof")(function* (entry: FinalCheckPlannedStep) {
     if (!S.is(reusableFinalCheckGate)(entry.gate)) {
       yield* invalidate;
-      return yield* runStep(entry);
+      const sized = yield* atSlotWidths(entry);
+      return yield* runStep(sized);
     }
-    const lane = finalCheckProofLane(entry);
     if (O.isNone(session)) session = yield* prepare();
-    const started = session;
-    if (O.isSome(started) && resume && hasReusableLaneProof(started.value, lane.id)) {
+    if (O.isSome(session) && resume && hasReusableLaneProof(session.value, entry.step.label)) {
       // A reused step executes no command, so there is no intervening command
       // boundary to re-identify before the next reuse decision.
       const reason = FINAL_CHECK_REUSED_STEP_REASON;
@@ -1256,14 +1316,20 @@ const makeFinalCheckStepRunner = (planned: ReadonlyArray<FinalCheckPlannedStep>,
         reason,
       });
     }
-    const result = yield* runStep(entry);
+    const ready = yield* atSlotWidths(entry);
+    if (ready !== entry) {
+      lanes = A.map(lanes, (lane) => (lane.id === ready.step.label ? finalCheckProofLane(ready) : lane));
+      session = yield* prepare();
+    }
+    const started = session;
+    const result = yield* runStep(ready);
     // A failed command can also move the tree or environment. Discard its
     // start snapshot; a subsequent step must prepare a fresh boundary.
     yield* invalidate;
     if (O.isSome(started) && result.status === "passed") {
       session = yield* prepare();
       if (O.isSome(session)) {
-        yield* persistLaneProofs(started.value, [[lane, result.durationMs]], session.value).pipe(
+        yield* persistLaneProofs(started.value, [[finalCheckProofLane(ready), result.durationMs]], session.value).pipe(
           Effect.ignore({ log: "Warn", message: "[yeet] final-check completed step could not be saved for resume" })
         );
       }
@@ -1296,7 +1362,7 @@ export const runFinalCheckStep = Effect.fn("Yeet.runFinalCheckStepWithProof")(fu
   planned: FinalCheckPlannedStep,
   resume: boolean
 ) {
-  return yield* makeFinalCheckStepRunner([planned], resume).execute(planned);
+  return yield* makeFinalCheckStepRunner([planned], resume, () => Effect.succeed([planned])).execute(planned);
 });
 
 const runExpectationRewriteGate = Effect.fn("Yeet.runExpectationRewriteGate")(function* (
@@ -1372,6 +1438,7 @@ type FinalCheckRun = {
   readonly route?: FinalCheckRoute;
   readonly headSha?: string;
   readonly coverageScope?: CoverageAffectedScope;
+  readonly takeHostSlot?: TakeHostSlot;
 };
 
 type GateOutcome = {
@@ -1406,6 +1473,13 @@ const skipFor = (run: FinalCheckRun, gate: FinalCheckGate) =>
 // is decided before this (C5), so it only applies when `skipFor` returned None.
 const plansNoCoverage = (run: FinalCheckRun, gate: FinalCheckGate): boolean =>
   gate === "coverage" && run.coverageScope?._tag === "noop";
+
+const gateTakesHostSlot =
+  (run: FinalCheckRun) =>
+  (gate: FinalCheckGate): boolean =>
+    O.isNone(skipFor(run, gate)) &&
+    !plansNoCoverage(run, gate) &&
+    A.some(plannedFor(run, gate), (entry) => entry.takesHostSlot);
 
 const noopCoverageStep = (entry: FinalCheckPlannedStep): FinalCheckStepResult =>
   FinalCheckStepResult.make({
@@ -1518,14 +1592,17 @@ const runGates = Effect.fn("Yeet.runFinalCheckGates")(function* (
   gates: ReadonlyArray<FinalCheckGate>,
   failFast: boolean
 ) {
+  const slot = yield* makeFinalCheckHostSlot(run.takeHostSlot ?? (() => Effect.succeed(run.planned)));
   const runner = makeFinalCheckStepRunner(
     A.filter(run.planned, (entry) => A.contains(gates, entry.gate) && O.isNone(skipFor(run, entry.gate))),
-    run.resume
+    run.resume,
+    slot.take
   );
   let outcome: GateOutcome = { steps: [], verdicts: [], shadowMisses: [] };
-  for (const gate of gates) {
+  for (const [index, gate] of gates.entries()) {
     if (failFast && hasFailure(outcome.steps)) break;
     const next = yield* runGate(run, gate, runner);
+    if (!A.some(A.drop(gates, index + 1), gateTakesHostSlot(run))) yield* slot.release;
     const miss = routeFor(run, gate).pipe(
       O.filter((entry) => entry.decision === "shadow-skipped" && hasFailure(next.steps))
     );
@@ -1540,7 +1617,7 @@ const runGates = Effect.fn("Yeet.runFinalCheckGates")(function* (
     };
   }
   return outcome;
-});
+}, Effect.scoped);
 
 /**
  * Exercise the sequential final-check gate runner with controlled subprocess plans.
@@ -1950,6 +2027,10 @@ const recordWorkerFinalCheckRoutes = (
  * A full run writes the head receipt. `--dry-run` prints the plan and runs
  * nothing.
  *
+ * The host's run slot is taken just before the first step that needs it and
+ * given back after the last gate that may. A run whose heavy gates are all
+ * skipped, routed away or reused under `--resume` never waits for it.
+ *
  * A run past the dirty-tree refusal appends a start row and a terminal row
  * ({@link finalCheckAttemptTerminal}) to the branch attempt journal. A journal
  * that cannot be written is reported on stderr and changes nothing else.
@@ -2004,19 +2085,8 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     A.contains(gates, "lint-policy") && !A.some(skips, (skip) => skip.gate === "lint-policy")
       ? yield* resolveFullLintPolicySweeps(repoRoot, mergeBase)
       : O.none<LintPolicySweeps>();
-  const waitsForHostSlot = !options.dryRun;
-  const concurrencyPlan = yield* resolveLiveQualityConcurrencyPlan(undefined, waitsForHostSlot);
-  const route = yield* Effect.scopedWith((scope) =>
-    Layer.buildWithScope(ChangeClassifierLive, scope).pipe(
-      Effect.flatMap((context) =>
-        collectFinalCheckRoute(repoRoot, mergeBase, headSha).pipe(Effect.provideContext(context))
-      )
-    )
-  );
-  const plannedRun: FinalCheckRun = {
-    repoRoot,
-    mergeBase,
-    planned: routeFinalCheckStepsForProfile({
+  const plannedAt = (concurrencyPlan: QualityConcurrencyPlan) =>
+    routeFinalCheckStepsForProfile({
       planned: planFinalCheckSteps(
         repoRoot,
         mergeBase,
@@ -2027,7 +2097,24 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
       profile: computeProfile,
       forceLocal: options.forceLocal,
       changedFiles,
-    }),
+    });
+  const planningWidths = options.dryRun
+    ? resolveLiveQualityConcurrencyPlan(undefined, false)
+    : slotHolderQualityConcurrencyPlan();
+  const concurrencyPlan = yield* planningWidths;
+  const route = yield* Effect.scopedWith((scope) =>
+    Layer.buildWithScope(ChangeClassifierLive, scope).pipe(
+      Effect.flatMap((context) =>
+        collectFinalCheckRoute(repoRoot, mergeBase, headSha).pipe(Effect.provideContext(context))
+      )
+    )
+  );
+  const plannedRun: FinalCheckRun = {
+    repoRoot,
+    mergeBase,
+    planned: plannedAt(concurrencyPlan),
+    takeHostSlot: (gate) =>
+      Effect.map(resolveLiveQualityConcurrencyPlan(undefined, true, `final-check ${gate}`), plannedAt),
     skips,
     resume: options.resume,
     route,

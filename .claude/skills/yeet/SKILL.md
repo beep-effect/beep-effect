@@ -448,7 +448,8 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
     ready needs no flip. Reviewers start when the PR is ready and take 8–15
     minutes, so the CI run is the review window (review-window ruling,
     2026-10-06). The flip refuses on a missing or red final-check receipt, a
-    required check that is already red, or an unanswered thread. A job that
+    required check that is already red, or an unanswered thread (a hold thread
+    only the PR's author has commented on is a warning). A job that
     ends `ready-pending-flip` (exit 0) means a draft is green on the cheap
     tier: flip it, then the heavy matrix and the full review window still run.
     Mergeable means all of: required checks green; no outstanding review thread —
@@ -515,7 +516,7 @@ comments exist). Deep review is on-demand:
 
 `bun run beep yeet ready` flips an opt-in draft at content-final once the head
 has a passing `yeet final-check` receipt, no required check is red, and every
-thread is answered, then applies `ready-for-heavy`; refusals name `pr-open`, `no-required-red`, `threads-resolved` or
+thread is answered (one only the PR's author has commented on, such as a merge hold, is a warning), then applies `ready-for-heavy`; refusals name `pr-open`, `no-required-red`, `threads-resolved` or
 `final-check`. A main-merge head that only refreshed inventories or packet files carries an
 ancestor's receipt (`final <F> #N receipt <R>`); that rule, the reviewer request, the review window: [`references/merge-loop.md`](references/merge-loop.md#ready).
 

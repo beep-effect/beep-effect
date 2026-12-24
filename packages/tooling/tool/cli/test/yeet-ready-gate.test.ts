@@ -48,6 +48,7 @@ import {
   YeetReadyPullRequestRead,
   YeetStatusArtifact,
   YeetStatusRemote,
+  YeetStatusReviewThread,
   YeetWatchCheck,
   yeetOpenReadyHooks,
 } from "@beep/repo-cli/test/Yeet";
@@ -117,6 +118,7 @@ const prView = (
     readonly pendingRequiredCheckCount: number;
     readonly state: string;
     readonly unresolvedReviewThreadCount: number;
+    readonly unresolvedThreads: O.Option<ReadonlyArray<YeetStatusReviewThread>>;
   }> = {}
 ): YeetReadyPullRequestRead => {
   const remote = YeetStatusRemote.make({
@@ -814,6 +816,49 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         expect(error.message).toContain("now blocked on threads-resolved");
         const got6 = yield* Ref.get(calls);
         expect(got6).toEqual([]);
+      })
+    );
+
+    it.effect("flips past the author's own hold threads and warns that they still block the merge", () =>
+      Effect.gen(function* () {
+        const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const held = prView({
+          unresolvedReviewThreadCount: 2,
+          unresolvedThreads: O.some([
+            YeetStatusReviewThread.make({
+              threadId: "PRRT_1",
+              author: "octocat",
+              excerpt: "Merge hold: review running",
+              path: O.some("src/a.ts"),
+              authorOnly: true,
+            }),
+            YeetStatusReviewThread.make({
+              threadId: "PRRT_2",
+              author: "octocat",
+              excerpt: "Merge hold: wait for the parent",
+              authorOnly: true,
+            }),
+          ]),
+        });
+        const read = YeetReadyPullRequestRead.make({ ...held, onlyAuthorThreads: true });
+        const decision = yield* runYeetReadyGate(context, {
+          rewriteCarry: () => Effect.succeedNone,
+          finalCheck: passingFinalCheck,
+          squashCommitlint: passingSquashCommitlint,
+          recordInherited: () => Effect.void,
+          requestReview: stubReviewerRequest,
+          read: () => Effect.succeed(read),
+          markReady: recordingMarkReady(calls),
+        });
+        expect(decision._tag).toBe("flip");
+        const flips = yield* Ref.get(calls);
+        expect(flips).toEqual([["ready", "42"]]);
+        const warnLines = yield* TestConsole.warnLines;
+        const warned = A.join(A.map(warnLines, String), "\n");
+        expect(warned).toContain("2 open review thread(s) have comments only from the pull request's author");
+        expect(warned).toContain("the merge gate blocks until each one is resolved");
+        expect(warned).toContain("src/a.ts: Merge hold: review running");
+        expect(warned).toContain("PRRT_2: Merge hold: wait for the parent");
       })
     );
 

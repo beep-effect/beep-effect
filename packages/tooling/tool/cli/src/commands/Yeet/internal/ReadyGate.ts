@@ -10,7 +10,9 @@
  * amends D10). The flip reads the pull request through the same status read
  * the readiness monitor uses and flips it (the GraphQL-only mutation, through
  * the budget guard) when, on the current head, no required check is known to
- * be failing and every review thread is answered. Pending checks and optional
+ * be failing and every review thread is answered. A thread only the pull
+ * request's author has commented on is a merge hold, not a question: the flip
+ * warns about it and the merge gate blocks on it. Pending checks and optional
  * lanes do not hold it. The flip also requires a complete, passing
  * `yeet final-check` receipt for that exact head (`FinalCheck.ts`): the local
  * replay of every hosted gate the push-first cheap tier skips, so a lane
@@ -87,6 +89,7 @@ import {
   mergeGateLatestRunPerName,
   parseAttributedCheck,
 } from "./MergeGate.ts";
+import { authorOnlyThreads, onlyAuthorThreadsOutstanding } from "./MergeReadiness.policy.ts";
 import { YEET_READY_COMMAND } from "./MonitorPolicy.ts";
 import { isLiveReadyMonitorJob } from "./ProofJob.ts";
 import { ProofJobLauncher, pickLiveReadyMonitor, readyMonitorRunnerStatus } from "./ProofJobLauncher.ts";
@@ -122,7 +125,8 @@ const YEET_MONITOR_SUBMIT_COMMAND = "bun run beep yeet monitor --until-ready --d
  * **Details**
  *
  * The pull request must be open, no required check may be known to be failing
- * on the current head, and every review thread must be answered. `no-required-red`
+ * on the current head, and every review thread must be answered, except one
+ * only the pull request's author has commented on. `no-required-red`
  * is deliberately weaker than the merge gate's `required-checks-green`: a
  * pending required check, a pending or red optional lane (the `Heavy / *`
  * matrix), and a check census that could not be read all let the flip through,
@@ -198,6 +202,12 @@ export const parseYeetReadyInheritedRed = parseAttributedCheck((fields) => YeetR
  * The pull request read the flip decides on: the live remote summary and the
  * merge-readiness verdict derived from the same read.
  *
+ * **Details**
+ *
+ * `onlyAuthorThreads` is true when threads are outstanding and nobody but the
+ * pull request's author has commented on any of them. It never changes the
+ * merge-readiness verdict.
+ *
  * **Example** (A read with no pull request)
  *
  * ```ts
@@ -218,6 +228,7 @@ export class YeetReadyPullRequestRead extends S.Opaque<YeetReadyPullRequestRead,
   S.Struct({
     remote: YeetStatusRemote,
     mergeReady: S.Option(YeetMergeReady),
+    onlyAuthorThreads: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
   }).pipe(
     $I.annoteSchema("YeetReadyPullRequestRead", {
       description: "The live pull request summary and merge-readiness verdict the yeet ready gate decides on.",
@@ -441,7 +452,8 @@ const readyGateCriterionHolds = (
     YeetReadyGateCriterion.match(criterion, {
       "pr-open": () => mergeReadyCriterionHolds(ready.criteria, "pr-open"),
       "no-required-red": () => noRequiredRed(read.remote, inherited),
-      "threads-resolved": () => mergeReadyCriterionHolds(ready.criteria, "threads-resolved"),
+      // decision: ready-warns-on-author-only-threads
+      "threads-resolved": () => read.onlyAuthorThreads || mergeReadyCriterionHolds(ready.criteria, "threads-resolved"),
     })
   );
 
@@ -546,7 +558,25 @@ export const decideYeetReadyGate: {
 
 const readPullRequestForReady = Effect.fn("Yeet.readPullRequestForReady")(function* (context: RepoRunContext) {
   const snapshot = yield* collectYeetStatus(context, true);
-  return YeetReadyPullRequestRead.make({ remote: snapshot.remote, mergeReady: snapshot.mergeReady });
+  return YeetReadyPullRequestRead.make({
+    remote: snapshot.remote,
+    mergeReady: snapshot.mergeReady,
+    onlyAuthorThreads: onlyAuthorThreadsOutstanding(snapshot.closeout, snapshot.remote),
+  });
+});
+
+const warnOfAuthorThreads = Effect.fnUntraced(function* (read: YeetReadyPullRequestRead) {
+  if (!read.onlyAuthorThreads) return;
+  const threads = authorOnlyThreads(read.remote);
+  yield* Console.warn(
+    A.join(
+      [
+        `[yeet] warning: ${A.length(threads)} open review thread(s) have comments only from the pull request's author. They do not stop this flip; the merge gate blocks until each one is resolved:`,
+        ...A.map(threads, (thread) => `[yeet]   ${O.getOrElse(thread.path, () => thread.threadId)}: ${thread.excerpt}`),
+      ],
+      "\n"
+    )
+  );
 });
 
 type ReadyGateMonitorRequirements =
@@ -1591,7 +1621,9 @@ const recordAndConfirmInherited = Effect.fn("Yeet.recordAndConfirmInherited")(fu
  *
  * The read is the status snapshot `monitor --until-ready` takes on every poll,
  * so the flip and the monitor never disagree about the current head, its
- * checks, or its threads. A blocked decision fails with
+ * checks, or its threads. The flip and the merge gate differ on one point: open
+ * threads only the pull request's author has commented on print a warning here
+ * and still block the merge. A blocked decision fails with
  * {@link YeetReadyGateRefused}; a failed flip (the GraphQL-only
  * `markPullRequestReadyForReview`, spent through the budget guard) fails with
  * `YeetCommandError`. With S11 `inherited` attributions, a flip first records
@@ -1706,6 +1738,7 @@ export const runYeetReadyGate = Effect.fn("Yeet.runYeetReadyGate")(function* (
       // flip; a failed non-empty write refuses it. Empty-section cleanup warns.
       const applied = confirmation.inherited;
       yield* recordAndConfirmInherited(context, dependencies, confirmation, inherited, sameHead);
+      yield* warnOfAuthorThreads(value2);
       // markPullRequestReadyForReview is GraphQL-only; the default flip spends it
       // through the GraphQL budget guard, waiting for the hourly reset when the
       // shared budget is spent instead of failing the way `gh pr ready` did.
