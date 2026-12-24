@@ -100,7 +100,6 @@
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"PracticeKgDocketReferenceRow","kind":"struct-const","owner":"@beep/law-practice-server","identity":"PracticeKgDocketReferenceRow","description":"One client-prefixed docket-family reference found in a docket document's text."},
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"PracticeKgEnrichmentRow","kind":"struct-const","owner":"@beep/law-practice-server","identity":"PracticeKgEnrichmentRow","description":"One USPTO enrichment candidate joined to a docket family from the catalog DuckDB."},
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"PracticeKgNumberMentionRow","kind":"struct-const","owner":"@beep/law-practice-server","identity":"PracticeKgNumberMentionRow","description":"One USPTO number mentioned by a docket document, with where it was found."},
-    {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"decodePracticeKgCandidateClaimRows","kind":"schema-const","owner":"@beep/law-practice-server"},
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"decodePracticeKgDocumentRows","kind":"schema-const","owner":"@beep/law-practice-server"},
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"decodePracticeKgEmailRows","kind":"schema-const","owner":"@beep/law-practice-server"},
     {"file":"packages/law-practice/server/src/PracticeKg.rows.ts","symbol":"decodePracticeKgFamilyRows","kind":"schema-const","owner":"@beep/law-practice-server"},

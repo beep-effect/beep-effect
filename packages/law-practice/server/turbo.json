@@ -5,9 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/packages/law-practice/use-cases/test/fixtures/**",
-        "$TURBO_ROOT$/packages/_internal/db-admin/drizzle/**",
-        "$TURBO_ROOT$/packages/law-practice/domain/test/fixtures/claim-element/**"
+        "$TURBO_ROOT$/packages/_internal/db-admin/drizzle/**"
       ]
     }
   }

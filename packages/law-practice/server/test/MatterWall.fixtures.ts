@@ -1,4 +1,4 @@
-import { LawPrincipalId } from "@beep/law-practice-domain/values/LawClaim";
+import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope";
 import { MatterAuthorityLayer } from "@beep/law-practice-server/MatterAuthority";
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";

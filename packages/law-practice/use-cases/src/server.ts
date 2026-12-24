@@ -7,34 +7,6 @@
  */
 
 /**
- * Local failure-preserving source inspection tool.
- * @category tools
- * @since 0.0.0
- */
-export * from "./ClaimInspection.tools.ts";
-/**
- * Claim self-check models, errors, USPTO claims port and service contract.
- *
- * **Example** (Verify the self-check service export)
- *
- * ```ts
- * import { ClaimSelfCheck } from "@beep/law-practice-use-cases/server"
- *
- * console.log(Object.keys(ClaimSelfCheck).includes("ClaimSelfCheck")) // true
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * as ClaimSelfCheck from "./ClaimSelfCheck/index.ts";
-/**
- * Local advisory claim self-check tool and source-quoted review envelopes.
- *
- * @category tools
- * @since 0.0.0
- */
-export * from "./ClaimSelfCheck.tools.ts";
-/**
  * Daily notice: the count-only notice email, the notice-mailbox port and the
  * once-a-day notice contract.
  *
@@ -54,21 +26,6 @@ export * as DailyNotice from "./DailyNotice/index.ts";
  * @since 0.0.0 */
 export * as DocumentIdentification from "./DocumentIdentification/index.ts";
 /**
- * IR-to-law mapping service contract exports.
- *
- * **Example** (Verify IrToLaw factory export)
- *
- * ```ts
- * import * as IrToLaw from "@beep/law-practice-use-cases/IrToLaw"
- *
- * console.log(Object.keys(IrToLaw).includes("makeIrToLaw")) // true
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * as IrToLaw from "./IrToLaw/index.ts";
-/**
  * Mail-tagging ports, pure matter tagger, tagging job, attachment filer, and
  * undo exports.
  *
@@ -84,31 +41,6 @@ export * as IrToLaw from "./IrToLaw/index.ts";
  * @since 0.0.0
  */
 export * as MailTagging from "./MailTagging/index.ts";
-/**
- * Office-action review loop service contract exports.
- *
- * **Example** (Verify review factory export)
- *
- * ```ts
- * import * as OfficeActionReview from "@beep/law-practice-use-cases/OfficeActionReview"
- *
- * console.log(Object.keys(OfficeActionReview).includes("makeOfficeActionReview")) // true
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * as OfficeActionReview from "./OfficeActionReview/index.ts";
-/** Atomic office-action evidence exports. @category services
- * @since 0.0.0 */
-export * as OfficeActionStructure from "./OfficeActionStructure/index.ts";
-/**
- * Typed patent-claim candidate mapping exports.
- *
- * @category mapping
- * @since 0.0.0
- */
-export * from "./PatentClaimCandidate/index.ts";
 /**
  * Practice knowledge-graph MCP declaration exports.
  *
@@ -142,22 +74,6 @@ export * from "./PracticeKg.tools.ts";
  * @since 0.0.0
  */
 export * as QuestionQueue from "./QuestionQueue/index.ts";
-/**
- * Question writes: proposed and applied calendar writes, typed errors, the
- * calendar port and the write contract.
- *
- * **Example** (Reference the question writes service)
- *
- * ```ts
- * import { QuestionWrites } from "@beep/law-practice-use-cases/server"
- *
- * console.log(QuestionWrites.QuestionWrites.key)
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * as QuestionWrites from "./QuestionWrites/index.ts";
 /**
  * Workstation review hub: the tool failure, the tool envelopes, the hub
  * contract, its layer and the MCP tools.
@@ -212,19 +128,3 @@ export * as ReviewQueue from "./ReviewQueue/index.ts";
  * @since 0.0.0
  */
 export * from "./Tools.ts";
-/**
- * Verdict projector: claim-disposition projection values and the pure
- * projector contract.
- *
- * **Example** (Read the projector's confirm reason)
- *
- * ```ts
- * import { VerdictProjector } from "@beep/law-practice-use-cases/server"
- *
- * console.log(VerdictProjector.ATTORNEY_CONFIRMED_REASON) // "Attorney confirmed the finding"
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * as VerdictProjector from "./VerdictProjector/index.ts";

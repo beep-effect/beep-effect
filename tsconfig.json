@@ -227,18 +227,6 @@
       "@beep/law-practice-domain/entities": [
         "./packages/law-practice/domain/src/entities/index.ts"
       ],
-      "@beep/law-practice-domain/entities/LegalClient": [
-        "./packages/law-practice/domain/src/entities/LegalClient/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/LegalContact": [
-        "./packages/law-practice/domain/src/entities/LegalContact/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/Matter": [
-        "./packages/law-practice/domain/src/entities/Matter/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/PatentAsset": [
-        "./packages/law-practice/domain/src/entities/PatentAsset/index.ts"
-      ],
       "@beep/workspace-domain/entities": [
         "./packages/workspace/domain/src/entities/index.ts"
       ],
@@ -915,29 +903,8 @@
       "@beep/epistemic-use-cases/server": [
         "./packages/epistemic/use-cases/src/server.ts"
       ],
-      "@beep/law-practice-domain/entities/Claim": [
-        "./packages/law-practice/domain/src/entities/Claim/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/Distinction": [
-        "./packages/law-practice/domain/src/entities/Distinction/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/OfficeAction": [
-        "./packages/law-practice/domain/src/entities/OfficeAction/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/PriorArtReference": [
-        "./packages/law-practice/domain/src/entities/PriorArtReference/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/Rejection": [
-        "./packages/law-practice/domain/src/entities/Rejection/index.ts"
-      ],
       "@beep/law-practice-use-cases": [
         "./packages/law-practice/use-cases/src/index.ts"
-      ],
-      "@beep/law-practice-use-cases/IrToLaw": [
-        "./packages/law-practice/use-cases/src/IrToLaw/index.ts"
-      ],
-      "@beep/law-practice-use-cases/OfficeActionReview": [
-        "./packages/law-practice/use-cases/src/OfficeActionReview/index.ts"
       ],
       "@beep/law-practice-use-cases/public": [
         "./packages/law-practice/use-cases/src/public.ts"
@@ -953,9 +920,6 @@
       ],
       "@beep/law-practice-server": [
         "./packages/law-practice/server/src/index.ts"
-      ],
-      "@beep/law-practice-server/layer": [
-        "./packages/law-practice/server/src/Layer.ts"
       ],
       "@beep/pglite": ["./packages/drivers/pglite/src/index.ts"],
       "@beep/pglite/*": ["./packages/drivers/pglite/src/*"],
@@ -1080,9 +1044,6 @@
       ],
       "@beep/law-practice-domain/values/OfficeCode": [
         "./packages/law-practice/domain/src/values/OfficeCode/index.ts"
-      ],
-      "@beep/law-practice-domain/values/PatentDocumentTriplet": [
-        "./packages/law-practice/domain/src/values/PatentDocumentTriplet/index.ts"
       ],
       "@beep/law-practice-domain/values/PatentNumber": [
         "./packages/law-practice/domain/src/values/PatentNumber/index.ts"
@@ -1664,12 +1625,6 @@
       "@beep/shared-domain/entity/OrgEntity": [
         "./packages/shared/domain/src/entity/OrgEntity.ts"
       ],
-      "@beep/law-practice-domain/values/PatentDocument": [
-        "./packages/law-practice/domain/src/values/PatentDocument/index.ts"
-      ],
-      "@beep/law-practice-use-cases/PatentClaimCandidate": [
-        "./packages/law-practice/use-cases/src/PatentClaimCandidate/index.ts"
-      ],
       "@beep/repo-cli/commands/Cache": [
         "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
       ],
@@ -1888,15 +1843,6 @@
       "@beep/law-practice-use-cases/DocumentIdentification": [
         "./packages/law-practice/use-cases/src/DocumentIdentification/index.ts"
       ],
-      "@beep/law-practice-domain/values/DocStructure": [
-        "./packages/law-practice/domain/src/values/DocStructure/index.ts"
-      ],
-      "@beep/law-practice-server/OfficeActionStructure": [
-        "./packages/law-practice/server/src/OfficeActionStructure/index.ts"
-      ],
-      "@beep/law-practice-use-cases/OfficeActionStructure": [
-        "./packages/law-practice/use-cases/src/OfficeActionStructure/index.ts"
-      ],
       "@beep/epistemic-domain/values/ContradictionDetection": [
         "./packages/epistemic/domain/src/values/ContradictionDetection/index.ts"
       ],
@@ -1918,17 +1864,8 @@
       "@beep/law-practice-use-cases/ReviewQueue": [
         "./packages/law-practice/use-cases/src/ReviewQueue/index.ts"
       ],
-      "@beep/law-practice-use-cases/VerdictProjector": [
-        "./packages/law-practice/use-cases/src/VerdictProjector/index.ts"
-      ],
       "@beep/repo-cli/commands/Reviewer": [
         "./packages/tooling/tool/cli/src/commands/Reviewer/index.ts"
-      ],
-      "@beep/law-practice-domain/values/ClaimElement": [
-        "./packages/law-practice/domain/src/values/ClaimElement/index.ts"
-      ],
-      "@beep/law-practice-use-cases/ClaimSelfCheck": [
-        "./packages/law-practice/use-cases/src/ClaimSelfCheck/index.ts"
       ],
       "@beep/lint-rules/oxlint-docs": [
         "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
@@ -1945,14 +1882,8 @@
       "@beep/repo-configs/laws/*": [
         "./packages/tooling/policy-pack/repo-configs/src/laws/*"
       ],
-      "@beep/law-practice-server/UsptoClaims": [
-        "./packages/law-practice/server/src/UsptoClaims/index.ts"
-      ],
       "@beep/law-practice-server/NoticeMailbox": [
         "./packages/law-practice/server/src/NoticeMailbox/index.ts"
-      ],
-      "@beep/law-practice-server/QuestionCalendar": [
-        "./packages/law-practice/server/src/QuestionCalendar/index.ts"
       ],
       "@beep/law-practice-server/ReviewFiles": [
         "./packages/law-practice/server/src/ReviewFiles/index.ts"
@@ -1962,9 +1893,6 @@
       ],
       "@beep/law-practice-use-cases/QuestionQueue": [
         "./packages/law-practice/use-cases/src/QuestionQueue/index.ts"
-      ],
-      "@beep/law-practice-use-cases/QuestionWrites": [
-        "./packages/law-practice/use-cases/src/QuestionWrites/index.ts"
       ],
       "@beep/law-practice-use-cases/ReviewHub": [
         "./packages/law-practice/use-cases/src/ReviewHub/index.ts"
@@ -2311,9 +2239,6 @@
       "@beep/epistemic-use-cases/Retention": [
         "./packages/epistemic/use-cases/src/Retention/index.ts"
       ],
-      "@beep/law-practice-domain/test": [
-        "./packages/law-practice/domain/src/test.ts"
-      ],
       "@beep/repo-cli/commands/Holds": [
         "./packages/tooling/tool/cli/src/commands/Holds/index.ts"
       ],
@@ -2425,9 +2350,6 @@
       ],
       "@beep/execution-authority-use-cases/server": [
         "./packages/execution-authority/use-cases/src/server.ts"
-      ],
-      "@beep/law-practice-server/ClaimInspection": [
-        "./packages/law-practice/server/src/ClaimInspection/index.ts"
       ],
       "@beep/repo-cli/commands/Compute": [
         "./packages/tooling/tool/cli/src/commands/Compute/index.ts"
@@ -2559,15 +2481,6 @@
       "@beep/md/MdSections": [
         "./packages/foundation/modeling/md/src/MdSections.ts"
       ],
-      "@beep/law-practice-domain/values/IntakeTaxonomy": [
-        "./packages/law-practice/domain/src/values/IntakeTaxonomy/index.ts"
-      ],
-      "@beep/law-practice-domain/values/LegalVocabularyPack": [
-        "./packages/law-practice/domain/src/values/LegalVocabularyPack/index.ts"
-      ],
-      "@beep/law-practice-domain/values/LibrarianLoop": [
-        "./packages/law-practice/domain/src/values/LibrarianLoop/index.ts"
-      ],
       "@beep/nlp-processing/Activity": [
         "./packages/foundation/capability/nlp-processing/src/Activity.ts"
       ],
@@ -2577,9 +2490,6 @@
       "@beep/nlp-processing/NlpProcessing.instruments": [
         "./packages/foundation/capability/nlp-processing/src/NlpProcessing.instruments.ts"
       ],
-      "@beep/law-practice-domain/values/LawClaim": [
-        "./packages/law-practice/domain/src/values/LawClaim/index.ts"
-      ],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"
       ],
@@ -2588,24 +2498,6 @@
       ],
       "@beep/law-practice-use-cases/MatterWall": [
         "./packages/law-practice/use-cases/src/MatterWall/index.ts"
-      ],
-      "@beep/law-practice-server/ClaimStore": [
-        "./packages/law-practice/server/src/ClaimStore/index.ts"
-      ],
-      "@beep/law-practice-use-cases/ClaimProposal": [
-        "./packages/law-practice/use-cases/src/ClaimProposal/index.ts"
-      ],
-      "@beep/law-practice-use-cases/ClaimStore": [
-        "./packages/law-practice/use-cases/src/ClaimStore/index.ts"
-      ],
-      "@beep/law-practice-use-cases/LawAdmission": [
-        "./packages/law-practice/use-cases/src/LawAdmission/index.ts"
-      ],
-      "@beep/law-practice-server/ProvenanceTraversal": [
-        "./packages/law-practice/server/src/ProvenanceTraversal/index.ts"
-      ],
-      "@beep/law-practice-use-cases/ProvenanceTraversal": [
-        "./packages/law-practice/use-cases/src/ProvenanceTraversal/index.ts"
       ],
       "@beep/lint-rules/comment-grammar": [
         "./packages/tooling/policy-pack/lint-rules/src/rules/comment-grammar.ts"

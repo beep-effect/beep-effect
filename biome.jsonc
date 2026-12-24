@@ -74,14 +74,8 @@
       "!**/fixtures/f1/documents",
       // Retained archive inputs and generator-owned KPI bytes keep their original
       // serialization; consumer regression/digest checks own these exact files.
-      "!packages/law-practice/server/test/fixtures/claim-element/positive-sampling.json",
-      "!packages/law-practice/server/test/fixtures/claim-element/allowed-sampling.json",
-      "!packages/law-practice/server/test/fixtures/claim-element/reference-freeze.json",
-      "!packages/law-practice/server/test/fixtures/claim-element/implementation-freeze.json",
-      "!packages/law-practice/server/test/fixtures/claim-element/positive-source-freeze.json",
       "!apps/labs/ciops/test/fixtures/retained-evidence/kpi-reading.json",
       // RFC 8785 concept schemes of the legal vocabulary pack; the manifest pins their SHA-256.
-      "!packages/law-practice/domain/assets/vocabulary/*.json",
       // Captured certainty corpora replayed byte-for-byte by ci-certainty.test.ts.
       "!packages/tooling/tool/cli/test/fixtures/ci-certainty/*.json",
       "!scratchpad",
@@ -1246,7 +1240,6 @@
       "includes": [
         "goals/turborepo-task-qualification/research/**/*.json",
         // Claim references and prior rounds are byte-bound to critic/attorney receipts.
-        "packages/law-practice/domain/test/fixtures/claim-element/positive/**/*.json",
         "packages/epistemic/server/test/fixtures/retention-calibration/protocol-v1.json",
         "packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1.json",
         "goals/ciops-ontology-pipeline/research/kpi-reading.json",

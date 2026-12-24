@@ -33,7 +33,6 @@ export const PracticeKgToolName = LiteralKit([
   "corpus_search_text",
   "corpus_get_document",
   "email_search",
-  "kg_candidate_claims",
   "kg_matter_lookup",
   "kg_correspondent_lookup",
   "kg_provenance",

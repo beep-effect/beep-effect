@@ -64,44 +64,6 @@ SELECT n.iri, n.kind, n.natural_key AS "naturalKey", n.label,
 FROM kg_node n JOIN related r ON r.iri = n.iri
 WHERE ${grantedNode(scope, "n")}
 ORDER BY n.kind, n.natural_key`,
-  candidateClaims: (scope: PracticeKgReadScope): string => `
-SELECT
-  c.snapshot->>'activityOperation' AS "activityOperation",
-  c.snapshot->>'claimText' AS "claimText",
-  doc.client AS client,
-  c.snapshot->>'digest' AS digest,
-  c.snapshot->>'docket' AS docket,
-  CAST(COALESCE(e.span->'position'->>'endChar', e.span->>'endChar') AS FLOAT8) AS "endChar",
-  COALESCE(e.span->'position'->>'quote', e.span->>'quote') AS "evidenceQuote",
-  c.snapshot->>'family' AS family,
-  CASE WHEN doc.client IS NULL THEN NULL ELSE doc.client || '.' || doc.docket_family END AS "familyKey",
-  'candidate-unreviewed' AS label,
-  c.snapshot->>'sourceDocumentDigest' AS "sourceDocumentDigest",
-  c.snapshot->>'sourceFile' AS "sourceFile",
-  CAST(COALESCE(e.span->'position'->>'startChar', e.span->>'startChar') AS FLOAT8) AS "startChar"
-FROM epistemic_candidate_claim c
-JOIN epistemic_evidence e
-  ON e.span_fixture_key = c.snapshot->>'evidenceFixtureKey'
-LEFT JOIN kg_node doc
-  ON doc.kind = 'document' AND doc.provenance_ref = c.snapshot->>'sourceDocumentDigest'
-  AND (
-    doc.payload->>'docket' = c.snapshot->>'docket'
-    OR (SELECT COUNT(*) FROM kg_node shared
-      WHERE shared.kind = 'document' AND shared.provenance_ref = doc.provenance_ref) = 1
-  )
-WHERE (CAST($1 AS TEXT) IS NULL OR c.snapshot->>'docket' = CAST($1 AS TEXT)
-    OR c.snapshot->>'docket' = split_part(CAST($1 AS TEXT), '.', 2))
-  AND (CAST($2 AS TEXT) IS NULL OR c.snapshot->>'family' = CAST($2 AS TEXT)
-    OR (doc.client IS NOT NULL AND doc.client || '.' || doc.docket_family = CAST($2 AS TEXT)))
-  AND (CAST($3 AS TEXT) IS NULL OR c.snapshot->>'digest' = CAST($3 AS TEXT))
-  AND ${grantedNode(scope, "doc")}
-ORDER BY c.snapshot->>'family', c.snapshot->>'docket', c.public_id, doc.natural_key`,
-  claimsTableProbe: `
-SELECT table_name AS "tableName"
-FROM information_schema.tables
-WHERE table_schema = 'public'
-  AND table_name IN ('epistemic_candidate_claim', 'epistemic_evidence')
-ORDER BY table_name`,
   clients: (scope: PracticeKgReadScope): string => `
 SELECT c.iri, c.kind, c.natural_key AS "naturalKey", c.label,
   c.docket_family AS "docketFamily", c.client, c.attribution_source AS "attributionSource",

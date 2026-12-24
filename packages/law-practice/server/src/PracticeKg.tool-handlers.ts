@@ -7,21 +7,8 @@
 
 import { DuckDb } from "@beep/duckdb";
 import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
-import {
-  ClaimInspection,
-  ClaimInspectionPageRequest,
-  ClaimSelfCheck,
-  ClaimSelfCheckLive,
-  UsptoClaimInputs,
-  UsptoClaims,
-  UsptoClaimsError,
-} from "@beep/law-practice-use-cases/ClaimSelfCheck";
 import { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
 import {
-  ClaimSelfCheckReviewRequest,
-  claimInspectInput,
-  claimSelfCheckReview,
-  PracticeKgCandidateClaimsNotLoadedResult,
   PracticeKgCorrespondentAddressError,
   PracticeKgCorrespondentLookupRequest,
   PracticeKgCorrespondentToolRow,
@@ -31,7 +18,6 @@ import {
   PracticeKgToolError,
   PracticeKgToolkit,
   PracticeKgToolResult,
-  practiceKgCandidateClaimFieldTiers,
   practiceKgCorrespondentFieldTiers,
   practiceKgDocumentFieldTiers,
   practiceKgEmailFieldTiers,
@@ -44,20 +30,17 @@ import { thunkEffectVoid } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { SqlClient as SqlClientService } from "effect/sql/SqlClient";
-import { ClaimInspectionWithLexicalEvidenceLive } from "./ClaimInspection/ClaimInspection.layer.ts";
 import { lookupPracticeKgCorrespondents } from "./PracticeKg.correspondents.ts";
 import { PracticeKgBundle } from "./PracticeKg.host.ts";
 import { lookupPracticeKgMatters } from "./PracticeKg.matters.ts";
 import { PracticeKgQueries } from "./PracticeKg.queries.ts";
 import {
   addPracticeKgCorpusPointers,
-  decodePracticeKgCandidateClaimRows,
   decodePracticeKgDocumentRows,
   decodePracticeKgEmailRows,
   decodePracticeKgFamilyRows,
@@ -72,12 +55,11 @@ import type {
   PracticeKgToolFailureReason,
 } from "@beep/law-practice-use-cases/server";
 import type { FieldTierSet } from "@beep/mcp-kit";
-import type { WinkIntrinsicNounActivationError } from "@beep/wink";
 import type * as Tool from "effect/ai/Tool";
+import type * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 const spineStatus = PracticeKgEpistemicStatus.Enum["derived-from-official-records"];
-const candidateStatus = PracticeKgEpistemicStatus.Enum["candidate-unreviewed"];
 const emailLinkageNote =
   "Matter linkage is archive-level confidence only; a matching message header is not message-level matter proof.";
 const nodeProvenanceNote =
@@ -300,58 +282,6 @@ const queryPglite = <A>(
     .pipe(Effect.mapError(failureOf("store-query-failed")), Effect.flatMap(decodeRows(decode)));
 
 /**
- * Local claim checks with public-document acquisition explicitly unavailable.
- *
- * **Details**
- * The read-only toolkit uses this composition for caller-supplied claims and
- * source ledgers. Both published-source methods fail through their typed port
- * errors; this layer requires no HTTP client or external credentials.
- *
- * **Example** (Compose local claim checks)
- * ```ts
- * import { PracticeKgLocalClaimChecksLive } from "@beep/law-practice-server"
- * import * as Layer from "effect/Layer"
- * console.log(Layer.isLayer(PracticeKgLocalClaimChecksLive))
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const PracticeKgLocalClaimChecksLive: Layer.Layer<
-  ClaimSelfCheck | ClaimInspection,
-  WinkIntrinsicNounActivationError
-> = Layer.merge(
-  ClaimSelfCheckLive.pipe(
-    Layer.provide(
-      Layer.succeed(UsptoClaims, {
-        claims: Effect.fn("ClaimSelfCheckLocal.publicClaimsUnavailable")(() =>
-          Effect.fail(
-            UsptoClaimsError.make({
-              reason: "unavailable",
-              message: "This local review tool accepts supplied claims and does not fetch USPTO documents.",
-            })
-          )
-        ),
-      })
-    )
-  ),
-  ClaimInspectionWithLexicalEvidenceLive.pipe(
-    Layer.provide(
-      Layer.succeed(UsptoClaimInputs, {
-        inputs: Effect.fn("ClaimInspectionLocal.publicInputsUnavailable")(() =>
-          Effect.fail(
-            UsptoClaimsError.make({
-              reason: "unavailable",
-              message: "This local inspection tool accepts supplied source records and does not fetch USPTO documents.",
-            })
-          )
-        ),
-      })
-    )
-  )
-);
-
-/**
  * Live toolkit handlers over injected PGlite SQL, DuckDB, and bundle metadata.
  *
  * **Details**
@@ -371,12 +301,10 @@ export const PracticeKgLocalClaimChecksLive: Layer.Layer<
  */
 export const PracticeKgToolkitHandlersLive: Layer.Layer<
   Tool.HandlersFor<typeof PracticeKgToolkit.tools>,
-  WinkIntrinsicNounActivationError,
+  never,
   DuckDb | LawPrincipal | MatterAuthority | Path.Path | PracticeKgBundle | SqlClientService
 > = PracticeKgToolkit.toLayer(
   Effect.gen(function* () {
-    const selfCheck = yield* ClaimSelfCheck;
-    const inspection = yield* ClaimInspection;
     const bundle = yield* PracticeKgBundle;
     const duckdb = yield* DuckDb;
     const sql = (yield* SqlClientService).withoutTransforms();
@@ -480,46 +408,6 @@ export const PracticeKgToolkitHandlersLive: Layer.Layer<
           emailLinkageNote
         );
       }, stampFailureReasonOnHandlerSpan),
-      claim_self_check: Effect.fn("PracticeKgTools.claim_self_check")((request) =>
-        claimSelfCheckReview(ClaimSelfCheckReviewRequest.make(request)).pipe(
-          Effect.provideService(ClaimSelfCheck, selfCheck)
-        )
-      ),
-      claim_inspect_input: Effect.fn("PracticeKgTools.claim_inspect_input")((request) =>
-        claimInspectInput(ClaimInspectionPageRequest.make(request)).pipe(
-          Effect.provideService(ClaimInspection, inspection)
-        )
-      ),
-      kg_candidate_claims: Effect.fn("PracticeKgTools.kg_candidate_claims")(
-        function* (request) {
-          const scope = yield* readScope;
-          const tables = yield* sql.unsafe(PracticeKgQueries.claimsTableProbe);
-          if (A.length(tables) < 2) {
-            return PracticeKgCandidateClaimsNotLoadedResult.make({
-              available: false,
-              bundle_version: version,
-              epistemic_status: candidateStatus,
-              reason: "claims batch not yet loaded",
-            });
-          }
-          const rows = yield* queryPglite(
-            sql,
-            PracticeKgQueries.candidateClaims(scope),
-            [request.docket ?? null, request.family ?? null, request.digest ?? null],
-            decodePracticeKgCandidateClaimRows
-          );
-          return projectRows(
-            A.map(rows, toToolRecord),
-            practiceKgCandidateClaimFieldTiers,
-            request.budgetBytes,
-            version,
-            undefined,
-            candidateStatus
-          );
-        },
-        Effect.mapError(stampToolNameKeepingCauseReasonElseStoreFault("kg_candidate_claims")),
-        stampFailureReasonOnHandlerSpan
-      ),
       kg_matter_lookup: Effect.fn("PracticeKgTools.kg_matter_lookup")(
         function* (request) {
           const scope = yield* readScope;
@@ -658,4 +546,4 @@ export const PracticeKgToolkitHandlersLive: Layer.Layer<
       ),
     });
   })
-).pipe(Layer.provide(PracticeKgLocalClaimChecksLive));
+);

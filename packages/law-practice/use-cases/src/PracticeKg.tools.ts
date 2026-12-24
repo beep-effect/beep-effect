@@ -318,41 +318,6 @@ export class EmailSearchParams extends S.Opaque<EmailSearchParams, { readonly br
 ) {}
 
 /**
- * **Details**
- *
- * The family may be bare (10008) or client-keyed (12345.10008).
- *
- * **Example** (Load candidate claims for one family)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { CandidateClaimsParams } from "@beep/law-practice-use-cases/server"
- *
- * const params = S.decodeUnknownSync(CandidateClaimsParams)({ family: "12345.10008" })
- *
- * console.log(params.family) // => "12345.10008"
- * console.log(params.digest === undefined && params.docket === undefined) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CandidateClaimsParams extends S.Opaque<CandidateClaimsParams, { readonly brand: unique symbol }>()(
-  S.Struct({
-    budgetBytes: BudgetBytes,
-    digest: S.optionalKey(S.NonEmptyString),
-    docket: S.optionalKey(S.NonEmptyString),
-    family: S.optionalKey(S.NonEmptyString).annotateKey({
-      description: "Docket family, bare (10008) or client-keyed (12345.10008).",
-    }),
-  }).pipe(
-    $I.annoteSchema("CandidateClaimsParams", {
-      description: "Candidate-claim lookup key accepted before the claims batch is loaded.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Trace where a graph node came from)
  *
  * ```ts
@@ -449,88 +414,6 @@ export class PracticeKgToolResult extends S.Opaque<PracticeKgToolResult, { reado
     })
   )
 ) {}
-
-/**
- * Typed empty response returned when a bundle has no claims batch.
- *
- * **Example** (Make not-loaded claims result)
- *
- * ```ts
- * import { PracticeKgCandidateClaimsNotLoadedResult } from "@beep/law-practice-use-cases/server"
- *
- * const result = PracticeKgCandidateClaimsNotLoadedResult.make({
- *   available: false,
- *   bundle_version: "2026-07-27-01",
- *   epistemic_status: "candidate-unreviewed",
- *   reason: "claims batch not yet loaded"
- * })
- * console.log(result.available) // false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PracticeKgCandidateClaimsNotLoadedResult extends S.Opaque<
-  PracticeKgCandidateClaimsNotLoadedResult,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    available: S.tag(false),
-    bundle_version: S.NonEmptyString,
-    epistemic_status: PracticeKgEpistemicStatus,
-    reason: S.tag("claims batch not yet loaded"),
-  }).pipe(
-    $I.annoteSchema("PracticeKgCandidateClaimsNotLoadedResult", {
-      description: "Manifest-labelled empty result used before candidate claims are loaded.",
-    })
-  )
-) {}
-
-/**
- * Candidate-claims response: either a budgeted loaded result or the typed
- * not-loaded state used by bundles built before the claims batch.
- *
- * **Example** (Check not-loaded claims union)
- *
- * ```ts
- * import { PracticeKgCandidateClaimsNotLoadedResult, PracticeKgCandidateClaimsResult } from "@beep/law-practice-use-cases/server"
- * import * as S from "effect/Schema"
- *
- * const result = PracticeKgCandidateClaimsNotLoadedResult.make({
- *   available: false,
- *   bundle_version: "2026-07-27-01",
- *   epistemic_status: "candidate-unreviewed",
- *   reason: "claims batch not yet loaded"
- * })
- * console.log(S.is(PracticeKgCandidateClaimsResult)(result)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const PracticeKgCandidateClaimsResult = S.Union([
-  PracticeKgCandidateClaimsNotLoadedResult,
-  PracticeKgToolResult,
-]).pipe(
-  $I.annoteSchema("PracticeKgCandidateClaimsResult", {
-    description: "Loaded candidate-claim rows or a typed not-loaded bundle state.",
-  })
-);
-
-/**
- * **Example** (Type claims result parameter)
- *
- * ```ts
- * import type { PracticeKgCandidateClaimsResult } from "@beep/law-practice-use-cases/server"
- *
- * const read = (result: PracticeKgCandidateClaimsResult) => result.bundle_version
- * console.log(typeof read) // "function"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type PracticeKgCandidateClaimsResult = typeof PracticeKgCandidateClaimsResult.Type;
 
 /**
  * PGlite graph row shared by decoding and field-tier projection.
@@ -650,44 +533,6 @@ export class PracticeKgEmailToolRow extends S.Opaque<PracticeKgEmailToolRow, { r
     subject: S.String,
     submitIso: S.NullOr(S.String),
   }).pipe($I.annoteSchema("PracticeKgEmailToolRow", { description: "Decoded header-only email tool row." }))
-) {}
-
-/**
- * **Example** (Inspect claim row fields)
- *
- * ```ts
- * import { PracticeKgCandidateClaimToolRow } from "@beep/law-practice-use-cases/server"
- *
- * console.log(PracticeKgCandidateClaimToolRow.fields.label)
- * ```
- *
- * @category tool-schemas
- * @since 0.0.0
- */
-export class PracticeKgCandidateClaimToolRow extends S.Opaque<
-  PracticeKgCandidateClaimToolRow,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    activityOperation: S.String,
-    claimText: S.String,
-    client: S.NullOr(S.String),
-    digest: S.String,
-    docket: S.String,
-    endChar: S.Natural,
-    evidenceQuote: S.String,
-    family: S.String,
-    familyKey: S.NullOr(S.String),
-    label: PracticeKgEpistemicStatus,
-    sourceDocumentDigest: S.NullOr(S.String),
-    sourceFile: S.String,
-    startChar: S.Natural,
-  }).pipe(
-    $I.annoteSchema("PracticeKgCandidateClaimToolRow", {
-      description:
-        "Candidate claim row carrying its docket join, extraction activity, evidence span, and the catalogued source-document digest when the input resolved to one.",
-    })
-  )
 ) {}
 
 /**
@@ -826,74 +671,6 @@ export const practiceKgEmailFieldTiers = defineFieldTiers({
   complete: S.Struct({
     ...PracticeKgEmailToolRow.fields,
   }),
-});
-
-/**
- * Minimal grounded candidate-claim projection.
- *
- * @category models
- * @since 0.0.0
- */
-class PracticeKgCandidateClaimMinimalRow extends S.Opaque<
-  PracticeKgCandidateClaimMinimalRow,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    claimText: PracticeKgCandidateClaimToolRow.fields.claimText,
-    docket: PracticeKgCandidateClaimToolRow.fields.docket,
-    label: PracticeKgCandidateClaimToolRow.fields.label,
-    sourceFile: PracticeKgCandidateClaimToolRow.fields.sourceFile,
-  }).pipe(
-    $I.annoteSchema("PracticeKgCandidateClaimMinimalRow", {
-      description: "Minimal grounded candidate-claim projection.",
-    })
-  )
-) {}
-
-/**
- * Balanced grounded candidate-claim projection.
- *
- * @category models
- * @since 0.0.0
- */
-class PracticeKgCandidateClaimBalancedRow extends S.Opaque<
-  PracticeKgCandidateClaimBalancedRow,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    claimText: PracticeKgCandidateClaimToolRow.fields.claimText,
-    digest: PracticeKgCandidateClaimToolRow.fields.digest,
-    docket: PracticeKgCandidateClaimToolRow.fields.docket,
-    evidenceQuote: PracticeKgCandidateClaimToolRow.fields.evidenceQuote,
-    family: PracticeKgCandidateClaimToolRow.fields.family,
-    familyKey: PracticeKgCandidateClaimToolRow.fields.familyKey,
-    label: PracticeKgCandidateClaimToolRow.fields.label,
-    sourceDocumentDigest: PracticeKgCandidateClaimToolRow.fields.sourceDocumentDigest,
-  }).pipe(
-    $I.annoteSchema("PracticeKgCandidateClaimBalancedRow", {
-      description: "Balanced grounded candidate-claim projection.",
-    })
-  )
-) {}
-
-/**
- * Progressive fields for grounded candidate claim rows.
- *
- * **Example** (Check complete claim fields)
- *
- * ```ts
- * import { practiceKgCandidateClaimFieldTiers } from "@beep/law-practice-use-cases/server"
- *
- * console.log(Object.keys(practiceKgCandidateClaimFieldTiers.complete.fields).includes("evidenceQuote"))
- * ```
- *
- * @category tool-schemas
- * @since 0.0.0
- */
-export const practiceKgCandidateClaimFieldTiers = defineFieldTiers({
-  minimal: S.Struct(PracticeKgCandidateClaimMinimalRow.fields),
-  balanced: S.Struct(PracticeKgCandidateClaimBalancedRow.fields),
-  complete: S.Struct(PracticeKgCandidateClaimToolRow.fields),
 });
 
 /**
@@ -1291,26 +1068,6 @@ export const EmailSearchTool = readTool(
   "Search email headers. Matter linkage is an archive-level heuristic, not message-level proof.",
   EmailSearchParams,
   PracticeKgToolResult
-);
-
-/**
- * Declares candidate-claims lookup with a typed fallback for older bundles.
- *
- * **Example** (Log candidate claims tool name)
- *
- * ```ts
- * import { KgCandidateClaimsTool } from "@beep/law-practice-use-cases/server"
- * console.log(KgCandidateClaimsTool.name)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const KgCandidateClaimsTool = readTool(
-  "kg_candidate_claims",
-  "Use this first for any question about an office action in a docket or family: what was rejected, which references were cited, how the response distinguished them. Returns candidate-unreviewed claims, each with its evidence quote, character span, and source document digest. Always repeat the candidate-unreviewed label when you report these. Returns a typed not-loaded result when the bundle carries no claims.",
-  CandidateClaimsParams,
-  PracticeKgCandidateClaimsResult
 );
 
 /**

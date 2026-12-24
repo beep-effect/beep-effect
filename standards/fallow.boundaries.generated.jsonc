@@ -3358,32 +3358,22 @@
       {
         "from": "@beep/law-practice-domain",
         "allow": [
-          "@beep/epistemics",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/law-practice-domain",
-          "@beep/md",
-          "@beep/ontology",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ],
         "allowTypeOnly": [
-          "@beep/epistemics",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/law-practice-domain",
-          "@beep/md",
-          "@beep/ontology",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ]
       },
       {
@@ -3392,14 +3382,9 @@
           "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-tables",
@@ -3407,7 +3392,6 @@
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/md",
           "@beep/memfs",
           "@beep/party-use-cases",
           "@beep/pglite",
@@ -3421,21 +3405,15 @@
           "@beep/text",
           "@beep/tika",
           "@beep/uspto",
-          "@beep/utils",
-          "@beep/wink"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-tables",
@@ -3443,7 +3421,6 @@
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/md",
           "@beep/memfs",
           "@beep/party-use-cases",
           "@beep/pglite",
@@ -3457,8 +3434,7 @@
           "@beep/text",
           "@beep/tika",
           "@beep/uspto",
-          "@beep/utils",
-          "@beep/wink"
+          "@beep/utils"
         ]
       },
       {
@@ -3483,48 +3459,28 @@
       {
         "from": "@beep/law-practice-use-cases",
         "allow": [
-          "@beep/annotation",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
           "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/rdf",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ],
         "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
           "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/rdf",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ]
       },
       {
@@ -4647,7 +4603,6 @@
       {
         "from": "@beep/practice-kg-mcp",
         "allow": [
-          "@beep/anthropic",
           "@beep/duckdb",
           "@beep/identity",
           "@beep/law-practice-server",
@@ -4663,7 +4618,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/anthropic",
           "@beep/duckdb",
           "@beep/identity",
           "@beep/law-practice-server",

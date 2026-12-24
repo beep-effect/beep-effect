@@ -224,10 +224,9 @@ not claimed against `Unmapped`. All six are tested in `@beep/text`, under
 ### L2 · Annotation
 
 **Owner.** `@beep/annotation`, a `foundation/modeling` package created in P3
-with `bun run beep create-package`. Its named consumers at creation are the
-langextract handoff (`@beep/langextract`), the semantica projection
-(`apps/labs/semantica`) and the law-practice office-action flow
-(`packages/law-practice/use-cases`). Its OA and NIF codec lives in an adapter
+with `bun run beep create-package`. Its named consumers are the
+langextract handoff (`@beep/langextract`) and the semantica projection
+(`apps/labs/semantica`). Its OA and NIF codec lives in an adapter
 subpath so the base entry stays rdf-free, enforced by its import-boundary test.
 
 **Denotes.** One standoff annotation model over one text capture for every
@@ -296,17 +295,13 @@ the type of type (`Kind`, `SubKind`, `Role`, `Phase`, `Category`, `Mixin`,
 `Relator`, the role terms it mediates, each with the minimum number of
 individuals it connects. The audit rules of `L3-3` read it, and an untyped term
 is skipped. `MappingSet` (`Mapping.ts`) and the gUFO typing (`Gufo.ts`)
-landed in P5; the pilot types `LegalPositionRelator` in the law-practice
-domain, under the `law-practice` registry namespace.
+landed in P5.
 
 **Arrows.** The fold to an RDF `Dataset` as the only serialization path;
 `checkMappingCoherence` over a mapping set's SKOS closure against a gUFO
 typing; `audit` over the typed subset of terms, a function since P5, which
 the ontology session runs since P6 on every term an agent batch adds quads
-about, before the batch is saved. The legal seeds and their seed
-data files moved to the law-practice asset pack and load through
-`packages/foundation/modeling/ontology/src/TaxonomyLoader.ts`; the FOLIO HTTP
-DTOs and their data are deleted.
+about, before the batch is saved.
 
 **Laws.** `L3-1` (profile: `skos:broader` is acyclic in repo-owned schemes, and
 an imported cycle is recorded), `L3-2` (profile: mapping sets are coherent and
@@ -640,8 +635,7 @@ views over the records; they are not the storage model. Implemented in P4.
 
 The five typed evidence signals stay as they are, each present or
 `Absent{reason}`. Absence is information: it never coerces to a number, and no
-signal has a default (`L4-7`; since P4 the semantica extractor and the
-office-action review record `Absent` where they wrote `1` and `0.9`, and old
+signal has a default (`L4-7`; the semantica extractor records `Absent` and old
 semantica rows import their stored number as `legacy-unknown`). There is no algebra across signals: no
 blended score, no default combination, and no provenance semiring outside a
 bounded derivation query with a stored provenance term.
@@ -717,18 +711,13 @@ access path calls it with a caller-independent principal:
 3. graph query,
 4. search and vector filtering,
 5. cache lookup,
-6. draft assembly,
-7. provenance traversal.
+6. draft assembly.
 
 Identical bytes in two matters never grant cross-matter access. Comparing two
 caller-supplied scope values is a consistency check, not authorization. The
 proof is `packages/law-practice/server/test/MatterWall.two-matter.test.ts`: it
-loads identical bytes into two matters with distinct decisions and makes one
-assertion per path against the layer that owns the path. Paths 1 and 2 run the
-walled source resolver and citation source resolution, paths 3 and 4 serve two
-Practice KG bundles built from a two-matter corpus through the host toolkit,
-path 5 checks that each citation request keeps its own scope, path 6 checks
-that a notice carries no matter material, and path 7 runs `LawPracticeServerLive`.
+loads identical bytes into two matters with distinct decisions and checks
+source retrieval, scoped cache reads, graph access, search and draft assembly.
 The Practice KG hosts provide the principal and `MatterAuthority` from their
 environment and deny every walled path when unconfigured; the operational
 bundle rebuild and the operator grants configuration run outside the repo.
@@ -742,24 +731,14 @@ bundle rebuild and the operator grants configuration run outside the repo.
   langextract prompt bytes key semantica's hosted artifact hash and every
   handoff's `promptDigest`, so the change needs a measured re-pin (decision
   `2026-11-24-p6-chapter-12-pending-notes-close-as-delivered-or-scoped`).
-- **Write tools emit proposed records only.** A tool may write a `proposed`
-  record; it never mints an admission. The first claim-writing tool,
-  `claim_propose` in `LawClaimToolkit`, is defined in the law-practice
-  use-cases package; its success schema is `LawProposedClaimRecord`, built by
-  `@beep/epistemics`'s `makeClaimRecords`, and `WriteTools.proposed-only.test.ts`
-  in the law-practice use-cases tests proves that every law-practice write tool
-  emits proposed records only. The `TierGate` in `@beep/mcp-kit` stays the
-  dispatch gate. No app hosts the toolkit until a host binds a
-  caller-independent principal per dispatch.
+- **Write tools emit proposed records only.** The `TierGate` in `@beep/mcp-kit` controls dispatch.
 - **Proposed terms are linted.** The ontology session runs the L3 audit on every
   term an agent batch adds quads about and refuses the save on a finding.
 - **Attorney-facing output.** Every emitted quotation and citation has
   verified source evidence; every attributed factual assertion has evidence or
   a visible unresolved flag; original argument is labelled as proposed with
   its authorities and review status; approval binds to a versioned draft
-  revision. P6 delivers the approval half for claims: `LawAdmission` checks the
-  gate first and binds an attorney admission to the opened revision. The
-  drafting invariants wait for a drafting surface.
+  revision.
 
 ## 13. What counts as a law
 

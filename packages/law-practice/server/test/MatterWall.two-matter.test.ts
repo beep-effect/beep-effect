@@ -1,23 +1,12 @@
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import { GenerationFact } from "@beep/epistemics/Admission";
 import { ResolvedSourceText, ResolveSourceTextRequest, SourceTextResolver } from "@beep/file-processing/SourceText";
-import { IRI } from "@beep/identity/Iri";
-import { ActivityRecord } from "@beep/jsonc/ActivityRecord";
-import { ActivityPin, ActivityStart } from "@beep/jsonc/ActivityStart";
 import {
-  DistinctionProposition,
-  LawClaimArrows,
-  LawClaimCore,
   LawPrincipalId,
-  LawProposedClaimRecord,
-  logicalKey,
-  ScopeRef,
-} from "@beep/law-practice-domain/values/LawClaim";
-import {
   MailFolderBinding,
   MatterGrant,
   MatterScope,
   PracticeKgFamilyKey,
+  ScopeRef,
 } from "@beep/law-practice-domain/values/MatterScope";
 import {
   buildPracticeKgBundle,
@@ -25,7 +14,6 @@ import {
   PracticeKgProjectionsLive,
   PracticeKgToolkitLayer,
 } from "@beep/law-practice-server";
-import { LawPracticeServerLive } from "@beep/law-practice-server/layer";
 import {
   AuthorizedSourceTextResolver,
   MatterAuthorityConfig,
@@ -36,17 +24,13 @@ import {
   loadPracticeKgBundleContext,
   makePracticeKgHostResourcesLayer,
 } from "@beep/law-practice-server/PracticeKgHost";
-import { LawClaimProposals, ProposedClaimEntry } from "@beep/law-practice-use-cases/ClaimStore";
 import { NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice";
 import { LawPrincipal } from "@beep/law-practice-use-cases/MatterWall";
-import { ProvenanceResult, ProvenanceTraversal } from "@beep/law-practice-use-cases/ProvenanceTraversal";
 import { PracticeKgToolResult } from "@beep/law-practice-use-cases/server";
 import * as Pglite from "@beep/pglite";
-import { ActivityId } from "@beep/schema/ContentHash";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
 import { it } from "@beep/test-runner";
 import { fcRuns, provideScopedLayer } from "@beep/test-utils";
-import { mintCaptureId } from "@beep/text/Capture";
 import {
   SourceTextDigest,
   SourceTextExtractor,
@@ -57,33 +41,24 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";
-import { assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import * as LanguageModel from "effect/ai/LanguageModel";
 import { McpServerClient } from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
-import * as Model from "effect/ai/Model";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import * as SqlClient from "effect/sql/SqlClient";
-import { OFFICE_ACTION_FIXTURE } from "./fixture.ts";
 import { serviceOf } from "./MatterWall.fixtures.ts";
-import type { ContentHash } from "@beep/schema/ContentHash";
 
+const OFFICE_ACTION_FIXTURE = "An office action shared by two matters.";
 const matterA = LawPractice.MatterId.make(1);
 const matterB = LawPractice.MatterId.make(2);
 const principalA = LawPrincipalId.make(7);
@@ -152,76 +127,6 @@ const authorizedResolverFor = (principal: LawPrincipalId) =>
       Layer.provide(wallFor(principal))
     )
   );
-
-const proposition = DistinctionProposition.make({
-  authority: "office-action",
-  applicationNumber: "16/123,456",
-  claimNumber: 1,
-  ground: "102",
-  referenceDocument: "US 9,876,543 B2",
-  detail: { kind: "missing_limitation", limitation: "a hinged lid" },
-});
-
-const hashOf = (digit: string): `sha256:${string}` => `sha256:${Str.repeat(64)(digit)}`;
-
-const coreIn = (scope: ScopeRef) =>
-  LawClaimCore.make({
-    proposition,
-    logicalKey: logicalKey(proposition),
-    supportAtCreation: HashSet.empty(),
-    derivedFrom: HashSet.empty(),
-    supersedes: O.none(),
-    generatedBy: ActivityId.make(hashOf("f")),
-    assertedBy: { _tag: "Person", principal: principalA },
-    valid: { _tag: "Unknown" },
-    knowledgeStart: DateTime.makeUnsafe(1_000),
-    scope,
-  });
-
-const recordUsing = (digit: string, used: ReadonlyArray<ContentHash>) =>
-  ActivityRecord.make({
-    id: ActivityId.make(hashOf(digit)),
-    start: ActivityStart.make({
-      operation: IRI.make("https://example.test/ops/run"),
-      pin: ActivityPin.cases.Engine.make({ engine: "fixture", edition: "1" }),
-      promptDigest: O.none(),
-      used: HashSet.fromIterable(used),
-      started: DateTime.makeUnsafe(0),
-    }),
-    generated: HashSet.empty(),
-    ended: DateTime.makeUnsafe(5),
-    outcome: "completed",
-  });
-
-const entryOf = Effect.fn("TwoMatterTest.entryOf")(function* (
-  scope: ScopeRef,
-  activities: ReadonlyArray<ActivityRecord>,
-  captures: ReadonlyArray<SourceTextIdentity>
-) {
-  const core = coreIn(scope);
-  const claim = yield* LawClaimArrows.mint(core);
-  return ProposedClaimEntry.make({
-    record: LawProposedClaimRecord.make({ claim, core, stance: "proposed" }),
-    generation: GenerationFact.make({ activity: core.generatedBy, at: DateTime.makeUnsafe(1_000) }),
-    activities: HashSet.fromIterable(activities),
-    captures: HashSet.fromIterable(captures),
-  });
-});
-
-const stubModel = Model.make(
-  "test",
-  "stub-model",
-  Layer.succeed(LanguageModel.LanguageModel, {
-    generateObject: () => Effect.die("the two-matter test runs no model") as never,
-    generateText: () => Effect.die("the two-matter test runs no model") as never,
-    streamText: () => Stream.empty as never,
-  } as unknown as LanguageModel.LanguageModel)
-);
-
-const serverFor = (principal: LawPrincipalId) =>
-  LawPracticeServerLive.pipe(Layer.provide(Layer.mergeAll(stubModel, NodeCrypto.layer, wallFor(principal))));
-
-const sortedIds = (ids: Iterable<string>) => A.sort(A.fromIterable(ids), Order.String);
 
 class CatalogFile extends S.Opaque<CatalogFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -424,36 +329,6 @@ const writeCorpus = Effect.fn("TwoMatterTest.writeCorpus")(function* (withBeta: 
   return corpusRoot;
 });
 
-const candidateRow = (digest: string, docket: string, key: string) =>
-  `('{"activityOperation":"extract","claimText":"claim ${key}","digest":"${digest}","docket":"${docket}","evidenceFixtureKey":"${key}","family":"${family}","sourceDocumentDigest":"${digest}","sourceFile":"${key}.txt"}', '${key}')`;
-
-const seedCandidateClaims = Effect.fn("TwoMatterTest.seedCandidateClaims")(function* (dataDir: string) {
-  yield* Effect.gen(function* () {
-    const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-    yield* sql.unsafe("CREATE TABLE epistemic_candidate_claim (snapshot JSONB, public_id TEXT)");
-    yield* sql.unsafe("CREATE TABLE epistemic_evidence (span JSONB, span_fixture_key TEXT)");
-    yield* sql.unsafe(
-      `INSERT INTO epistemic_candidate_claim VALUES ${A.join(
-        [
-          candidateRow(digests.shared, `${family}US01`, "shared-a"),
-          candidateRow(digests.shared, `${family}US02`, "shared-b"),
-          candidateRow(digests.betaOnly, `${family}US02`, "beta-only"),
-        ],
-        ", "
-      )}`
-    );
-    yield* sql.unsafe(
-      `INSERT INTO epistemic_evidence VALUES ${A.join(
-        A.map(
-          ["shared-a", "shared-b", "beta-only"],
-          (key) => `('{"startChar":0,"endChar":8,"quote":"Response","confidence":0}', '${key}')`
-        ),
-        ", "
-      )}`
-    );
-  }).pipe(provideScopedLayer(Pglite.makeLayer({ dataDir, relaxedDurability: true })));
-});
-
 const buildBundle = Effect.fn("TwoMatterTest.buildBundle")(function* (withBeta: boolean) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -475,7 +350,6 @@ const buildBundle = Effect.fn("TwoMatterTest.buildBundle")(function* (withBeta: 
       )
     )
   );
-  yield* seedCandidateClaims(path.join(bundleDir, "kg.pglite"));
   return { bundleDir, corpusRoot };
 });
 
@@ -561,7 +435,6 @@ const graphReads = Effect.fn("TwoMatterTest.graphReads")(function* () {
   const bundleStatus = yield* toolRows("kg_provenance", {});
   const bareFamily = yield* toolRows("kg_docket_family", { family });
   const matters = yield* toolRows("kg_matter_lookup", { reference: family });
-  const candidate = yield* toolRows("kg_candidate_claims", {});
   return {
     clients: A.dedupe(
       columnValues(
@@ -575,7 +448,6 @@ const graphReads = Effect.fn("TwoMatterTest.graphReads")(function* () {
     bundleStatusCounted: A.map(bundleStatus, P.hasProperty("count")),
     families: A.dedupe(columnValues(bareFamily, "family")),
     matters: A.dedupe(columnValues(matters, "familyKey")),
-    candidates: A.sort(A.filter(columnValues(candidate, "claimText"), P.isString), Order.String),
   };
 });
 
@@ -593,23 +465,6 @@ const searchReads = Effect.fn("TwoMatterTest.searchReads")(function* () {
 });
 
 describe("MatterWall two matters with identical bytes", () => {
-  it.layer(NodeCrypto.layer)("identity", (it) => {
-    it.effect("MatterWall 0 identity mints two claim ids for cores that differ only by matter scope", () =>
-      Effect.gen(function* () {
-        const [underA, underB, againA] = yield* Effect.all(
-          [
-            LawClaimArrows.mint(coreIn(scopeA)),
-            LawClaimArrows.mint(coreIn(scopeB)),
-            LawClaimArrows.mint(coreIn(scopeA)),
-          ],
-          { concurrency: 1 }
-        );
-        expect(underA).not.toBe(underB);
-        expect(underA).toBe(againA);
-      })
-    );
-  });
-
   it.effect("MatterWall 1 source retrieval returns A's capture and refuses B's identical bytes to pA", () =>
     Effect.gen(function* () {
       const resolverA = yield* authorizedResolverFor(principalA);
@@ -646,49 +501,8 @@ describe("MatterWall two matters with identical bytes", () => {
     })
   );
 
-  it.layer(NodeCrypto.layer, { timeout: "1 minute" })("provenance through the composed server", (it) => {
-    it.effect("MatterWall 7 provenance traversal omits B's capture under pA and returns it under pAB", () =>
-      Effect.gen(function* () {
-        const captureA = yield* mintCaptureId(officeActionIn(scopeA));
-        const captureB = yield* mintCaptureId(officeActionIn(scopeB));
-        const extract = recordUsing("a", [captureA, captureB]);
-        const propose = recordUsing("b", [captureA]);
-        const traverseAs = Effect.fn("TwoMatterTest.traverseAs")(function* (principal: LawPrincipalId) {
-          const built = yield* Layer.build(serverFor(principal));
-          const proposals = Context.get(built, LawClaimProposals);
-          const claimA = yield* entryOf(scopeA, [extract, propose], [officeActionIn(scopeA), officeActionIn(scopeB)]);
-          const claimB = yield* entryOf(scopeB, [recordUsing("c", [captureB])], [officeActionIn(scopeB)]);
-          yield* proposals.appendProposed(claimA);
-          yield* proposals.appendProposed(claimB);
-          const traversal = Context.get(built, ProvenanceTraversal);
-          const ofA = yield* traversal.fromClaim(claimA.record.claim);
-          const ofB = yield* traversal.fromClaim(claimB.record.claim);
-          return { ofA, ofB };
-        });
-        const summary = (result: ProvenanceResult) =>
-          ProvenanceResult.match(result, {
-            Found: ({ provenance }) =>
-              O.some({
-                activities: sortedIds(HashSet.map(provenance.activities, (record) => record.id)),
-                captures: sortedIds(provenance.captures),
-              }),
-            Missing: () => O.none(),
-          });
-        const underA = yield* traverseAs(principalA);
-        const underAB = yield* traverseAs(principalAB);
-        assertSome(summary(underA.ofA), { activities: [propose.id], captures: [captureA] });
-        expect(underA.ofB).toEqual(ProvenanceResult.cases.Missing.make({}));
-        assertSome(summary(underAB.ofA), {
-          activities: sortedIds([extract.id, propose.id]),
-          captures: sortedIds([captureA, captureB]),
-        });
-        summary(underAB.ofB).pipe(O.isSome, assertTrue);
-      })
-    );
-  });
-
   it.layer(Layer.merge(fileServices, bundlesLayer), { timeout: "3 minutes" })("the Practice KG bundle", (it) => {
-    it.effect("builds both bundles on disk, each with its own claims store", () =>
+    it.effect("builds both bundles on disk", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -715,7 +529,6 @@ describe("MatterWall two matters with identical bytes", () => {
         expect(underA.betaProvenance).toEqual([]);
         expect(underA.bundleStatusCounted).toEqual([false]);
         expect(A.some(underA.found, (key) => P.isString(key) && Str.includes(`${clients.b}.`)(key))).toBe(false);
-        expect(underA.candidates).toEqual(["claim shared-a"]);
         expect(underA.found).not.toEqual([]);
         expect(underAB.clients).toEqual([clients.a, clients.b]);
         expect(underAB.provenance).toEqual([
@@ -723,7 +536,6 @@ describe("MatterWall two matters with identical bytes", () => {
           `${digests.shared}@${clients.b}.${family}US02`,
         ]);
         expect(underAB.matters).toEqual([`${clients.a}.${family}`, `${clients.b}.${family}`]);
-        expect(underAB.candidates).toEqual(["claim beta-only", "claim shared-a", "claim shared-b"]);
         expect(A.some(underAB.found, (key) => P.isString(key) && Str.includes(`${clients.b}.`)(key))).toBe(true);
       })
     );

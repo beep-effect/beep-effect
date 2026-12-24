@@ -89,12 +89,6 @@ const sentenceFor = (tool: PracticeKgToolName, input: PhraseInput): string =>
       const from = input.sender !== undefined ? ` from ${input.sender}` : "";
       return `Searching filed email${subject}${from}`;
     },
-    kg_candidate_claims: () =>
-      input.docket !== undefined
-        ? `Reading the candidate claims for ${input.docket}`
-        : input.family !== undefined
-          ? `Reading the candidate claims for family ${input.family}`
-          : "Reading candidate claims",
     kg_matter_lookup: () =>
       input.reference !== undefined ? `Looking up matter ${input.reference}` : "Looking up a matter",
     kg_correspondent_lookup: () =>

@@ -42,19 +42,7 @@
       "path": "../../../drivers/uspto/tsconfig.json"
     },
     {
-      "path": "../../../drivers/wink/tsconfig.json"
-    },
-    {
-      "path": "../../../epistemic/domain/tsconfig.json"
-    },
-    {
-      "path": "../../../epistemic/tables/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/capability/file-processing/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/capability/langextract/tsconfig.json"
     },
     {
       "path": "../../../foundation/capability/mcp-kit/tsconfig.json"
@@ -63,19 +51,10 @@
       "path": "../../../foundation/modeling/csv/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/epistemics/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/identity/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/jsonc/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/jsonl/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/md/tsconfig.json"
     },
     {
       "path": "../../../foundation/modeling/schema/tsconfig.json"

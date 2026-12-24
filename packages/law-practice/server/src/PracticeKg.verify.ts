@@ -13,7 +13,6 @@ import * as HashSet from "effect/HashSet";
 import * as S from "effect/Schema";
 import { SqlClient as SqlClientService } from "effect/sql/SqlClient";
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { PracticeKgQueries } from "./PracticeKg.queries.ts";
 import { decodePracticeKgGraphRows } from "./PracticeKg.rows.ts";
 import type * as SqlClient from "effect/sql/SqlClient";
 
@@ -43,8 +42,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.verify");
  * const summary = PracticeKgVerifySummary.make({
  *   anchorReferencesUnresolved: 0,
  *   catalogReferencesUnresolved: 0,
- *   claims: 0,
- *   claimsWithSourceDocument: 0,
  *   contactLinksWithoutMatter: 0,
  *   correspondentMatters: 0,
  *   correspondents: 0,
@@ -69,8 +66,6 @@ export class PracticeKgVerifySummary extends S.Opaque<PracticeKgVerifySummary, {
   S.Struct({
     anchorReferencesUnresolved: S.Finite,
     catalogReferencesUnresolved: S.Finite,
-    claims: S.Finite,
-    claimsWithSourceDocument: S.Finite,
     contactLinksWithoutMatter: S.Finite,
     correspondentMatters: S.Finite,
     correspondents: S.Finite,
@@ -97,13 +92,9 @@ class CountRow extends S.Opaque<CountRow, { readonly brand: unique symbol }>()(
 class RefRow extends S.Opaque<RefRow, { readonly brand: unique symbol }>()(
   S.Struct({ ref: S.String }).pipe($I.annoteSchema("RefRow"))
 ) {}
-class TableRow extends S.Opaque<TableRow, { readonly brand: unique symbol }>()(
-  S.Struct({ tableName: S.String }).pipe($I.annoteSchema("TableRow"))
-) {}
 
 const decodeCountRows = S.decodeUnknownEffect(S.NonEmptyArray(CountRow));
 const decodeRefRows = S.decodeUnknownEffect(S.Array(RefRow));
-const decodeTableRows = S.decodeUnknownEffect(S.Array(TableRow));
 
 const allNodesSql = `
 SELECT iri, kind, natural_key AS "naturalKey", label, docket_family AS "docketFamily",
@@ -136,10 +127,6 @@ const danglingEdgesSql = `
 SELECT COUNT(*)::FLOAT8 AS count FROM kg_edge e
 WHERE NOT EXISTS (SELECT 1 FROM kg_node n WHERE n.iri = e.subject_iri)
    OR NOT EXISTS (SELECT 1 FROM kg_node n WHERE n.iri = e.object_iri)`;
-
-const claimsWithSourceDocumentSql = `
-SELECT COUNT(DISTINCT c.public_id)::FLOAT8 AS count FROM epistemic_candidate_claim c
-JOIN kg_node doc ON doc.kind = 'document' AND doc.provenance_ref = c.snapshot->>'sourceDocumentDigest'`;
 
 const pgCount = (sql: SqlClient.SqlClient, statement: string) =>
   sql.unsafe(statement).pipe(
@@ -203,20 +190,12 @@ export const verifyPracticeKgBundle: Effect.Effect<
   );
   const correspondentsWithoutMatter = yield* duckCount(correspondentsWithoutMatterSql);
   const contactLinksWithoutMatter = yield* duckCount(contactLinksWithoutMatterSql);
-  const claimTables = yield* sql.unsafe(PracticeKgQueries.claimsTableProbe).pipe(Effect.flatMap(decodeTableRows));
-  const claimsLoaded = A.length(claimTables) === 2;
-  const claims = claimsLoaded
-    ? yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM epistemic_candidate_claim")
-    : 0;
-  const claimsWithSourceDocument = claimsLoaded ? yield* pgCount(sql, claimsWithSourceDocumentSql) : 0;
   const catalogReferencesUnresolved = missingFrom(catalogRefs, documents);
   const anchorReferencesUnresolved = missingFrom(anchorRefs, usptoRecords);
   const nodesResolved = A.length(resolvedNodes);
   return PracticeKgVerifySummary.make({
     anchorReferencesUnresolved,
     catalogReferencesUnresolved,
-    claims,
-    claimsWithSourceDocument,
     contactLinksWithoutMatter,
     correspondentMatters,
     correspondents,
