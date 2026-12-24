@@ -61,6 +61,12 @@ const codexFile = t3File(
    {"id":"secondary","kind":"session","label":"Session","usedPercent":10,"resetsAt":"2026-01-05T02:00:00Z"}`,
   `,"resetCredits":{"availableCount":0}`
 );
+const readBy = (accountId: string, usedPercent: string) =>
+  pipe(
+    codexFile,
+    Str.replace(mailbox, `${mailbox},"organizationId":"${accountId}"`),
+    Str.replace(`"usedPercent":71`, `"usedPercent":${usedPercent}`)
+  );
 const connectionFile = t3File("codex", `${mailbox},"plan":"ChatGPT"`, "", unsupported);
 
 const antigravityLogin = `{"token":{"access_token":"a","refresh_token":"r"},"auth_method":"consumer","id_token_email":"me@example.com"}`;
@@ -305,12 +311,6 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
   it.effect("keeps two Codex accounts with one email apart through repeated failed reads", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const readBy = (accountId: string, usedPercent: string) =>
-        pipe(
-          codexFile,
-          Str.replace(mailbox, `${mailbox},"organizationId":"${accountId}"`),
-          Str.replace(`"usedPercent":71`, `"usedPercent":${usedPercent}`)
-        );
       const unread = t3File("codex", mailbox, "", `,"unavailable":{"reason":"error","message":"Demo"}`);
       const rowsOf = (report: AccountsStatusReport) =>
         R.fromIterableWith(
@@ -335,6 +335,36 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
       expect(second).toEqual(first);
       expect(third).toEqual(first);
       expect(fourth).toEqual({ ...first, "acct-1": { ...first?.["acct-1"], shown: [12, 10] } });
+    })
+  );
+
+  it.effect("gives a collector's Codex snapshot to nobody after one of two T3 files disappears", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const snapshot = Str.replace("cursor", "codex")(cursorSnapshot("2026-01-04T23:59:30Z"));
+      const rowsOf = (report: AccountsStatusReport) =>
+        R.fromIterableWith(
+          A.flatMap(report.groups, (group) => group.rows),
+          ({ usage }) => [usage.account.accountId ?? "no id", { source: usage.account.source, shown: shownBy(usage) }]
+        );
+      const polls = yield* withFiles(
+        { "t3/a.json": readBy("acct-1", "10"), "t3/b.json": readBy("acct-2", "90") },
+        Effect.gen(function* () {
+          const first = yield* loadAccountsReport(O.none());
+          const gone = rowsOf(first)["acct-2"]?.source ?? "";
+          const snapshots = path.join(path.dirname(path.dirname(gone)), "snapshots");
+          yield* fs.remove(gone);
+          yield* fs.makeDirectory(snapshots);
+          yield* fs.writeFileString(path.join(snapshots, "codex.json"), snapshot);
+          const second = yield* loadAccountsReport(O.some(first));
+          const third = yield* loadAccountsReport(O.some(second));
+          return A.map([first, second, third], (report) => R.map(rowsOf(report), ({ shown }) => shown));
+        })
+      );
+      const [first, ...later] = polls;
+      expect(first).toEqual({ "acct-1": [10, 10], "acct-2": [90, 10] });
+      expect(later).toEqual(A.makeBy(2, () => ({ ...first, "no id": [50] })));
     })
   );
 

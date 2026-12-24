@@ -1127,6 +1127,9 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
   });
 };
 
+type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
+const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
+
 const accountOf = (usage: AccountUsage): AccountRef => usage.account;
 
 const nameAsBefore = (
@@ -1135,13 +1138,10 @@ const nameAsBefore = (
 ): ReadonlyArray<AccountUsage> => {
   const named = withLastAccountId(A.map(previous, accountOf));
   return A.map(usages, (usage) => {
-    const account = named(usage.account);
+    const account = isOk(usage) ? usage.account : named(usage.account);
     return account === usage.account ? usage : AccountUsage.make({ ...usage, account });
   });
 };
-
-type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
-const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
 
 const observationTime = (row: AccountUsage) =>
   isOk(row) ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt;
@@ -1437,6 +1437,8 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  * Two Codex logins with one email are separate accounts when their account ids
  * differ. A login without an id joins the only id known for its email, and the row
  * that stays carries that id; when there are several, it keeps a row of its own.
+ * An id counts as known when this poll or the last report has it, so an account
+ * whose own file just disappeared does not hand its quota to the other one.
  * See {@link isSameAccountAmong}.
  *
  * **Example** (Drop nothing from an empty poll)
@@ -1449,20 +1451,32 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  *
  * @param usages - Every polled login.
  * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
+ * @param previous - The rows of the last report. They only tell which account ids exist; none of them is returned.
  * @returns One usage per provider, label and known account id.
  * @category utilities
  * @since 0.0.0
  */
 export const dedupeAccountUsages: {
-  (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
+  (
+    now: DateTime.Utc,
+    previous?: ReadonlyArray<AccountUsage>
+  ): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
   (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage>;
-  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountUsage>;
+  (
+    usages: ReadonlyArray<AccountUsage>,
+    now: DateTime.Utc,
+    previous?: ReadonlyArray<AccountUsage>
+  ): ReadonlyArray<AccountUsage>;
 } = dual(
   (args) => A.isArray(args[0]),
-  (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
-    const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
-    const accounts = A.map(usages, accountOf);
-    const isSameAccount = isSameAccountAmong(accounts);
+  (
+    input: ReadonlyArray<AccountUsage>,
+    now?: DateTime.Utc,
+    previous: ReadonlyArray<AccountUsage> = []
+  ): ReadonlyArray<AccountUsage> => {
+    const named = nameAsBefore(input, previous);
+    const usages = now === undefined ? named : A.map(named, expireClaudeDetails(now));
+    const isSameAccount = isSameAccountAmong(A.map(A.appendAll(usages, previous), accountOf));
     return A.flatMap(usages, (usage, index) => {
       const twins = A.filter(usages, (other) => other === usage || isSameAccount(usage.account, other.account));
       const readable = A.filter(twins, isOk);
@@ -1476,7 +1490,8 @@ export const dedupeAccountUsages: {
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
-      return [AccountUsage.make({ ...usage, account: withKnownAccountId(accounts)(usage.account), outcome, polledAt })];
+      const account = withKnownAccountId(A.map(twins, accountOf))(usage.account);
+      return [AccountUsage.make({ ...usage, account, outcome, polledAt })];
     });
   }
 );
@@ -2182,7 +2197,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(nameAsBefore(A.appendAll(polled, snapshots), previous), now);
+  return dedupeAccountUsages(A.appendAll(polled, snapshots), now, previous);
 });
 
 /**
@@ -2255,9 +2270,9 @@ const isMissingFromT3 =
  * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
  * definite answer too. An account only T3 Code knows keeps its last good reading
  * until that reading is seven days old at `now`, after its usage file stops
- * yielding a row; by then every window in that reading is over. A row without an
- * account id takes the one its file had before. If it had none, it gets no reading
- * back while several accounts share its email.
+ * yielding a row; by then every window in that reading is over. An unreadable row
+ * without an account id takes the one its file had before. If it had none, it gets
+ * no reading back while several accounts share its email.
  *
  * **Example** (Nothing to keep)
  *

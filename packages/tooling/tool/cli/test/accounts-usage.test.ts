@@ -792,6 +792,8 @@ describe("Codex accounts that share an email", () => {
   const first = from(read(10, 2), "/auth/1.json", "acct-1");
   const second = from(read(20, 2), "/auth/2.json", "acct-2");
   const broken = from(failed(email, "codex"), "/t3/3.json");
+  const inT3 = (usage: AccountUsage) =>
+    AccountUsage.make({ ...usage, account: AccountRef.make({ ...usage.account, origin: "t3" }) });
   const shown = (rows: ReadonlyArray<AccountUsage>) =>
     A.map(rows, ({ account: { accountId }, outcome }) => [
       accountId,
@@ -832,6 +834,44 @@ describe("Codex accounts that share an email", () => {
     expect(shown(retainLastGood(next, kept, previousAt, now))).toEqual(shown(next));
   });
 
+  it("gives a snapshot without an id to nobody after one account's file disappears", () => {
+    const previous = [inT3(first), inT3(second)];
+    const snapshot = from(read(90, 0), "/collector/codex.json");
+    const next = dedupeAccountUsages([inT3(first), snapshot], now, previous);
+    expect(shown(next)).toEqual([
+      ["acct-1", [10]],
+      [undefined, [90]],
+    ]);
+    expect(dedupeAccountUsages(now, previous)([inT3(first), snapshot])).toEqual(next);
+    const kept = retainLastGood(next, previous, previousAt, now);
+    expect(shown(kept)).toEqual([...shown(next), ["acct-2", [20]]]);
+    expect(shown(retainLastGood(dedupeAccountUsages([snapshot], now, kept), kept, previousAt, now))).toEqual([
+      [undefined, [90]],
+      ["acct-1", [10]],
+      ["acct-2", [20]],
+    ]);
+  });
+
+  it("does not take an inferred account id for one the file has itself", () => {
+    const snapshot = from(read(90, 0), "/collector/codex.json");
+    const inferred = dedupeAccountUsages([inT3(first), snapshot], now);
+    expect(shown(inferred)).toEqual([["acct-1", [90]]]);
+    const next = dedupeAccountUsages([inT3(first), inT3(second), snapshot], now, inferred);
+    expect(shown(next)).toEqual(shown([first, second, snapshot]));
+  });
+
+  it("keeps an account whose file goes missing while another file fails before it was ever read", () => {
+    const previous = [inT3(second)];
+    const polled = (row: AccountUsage, last: ReadonlyArray<AccountUsage>) =>
+      retainLastGood(dedupeAccountUsages([inT3(row)], now, last), last, previousAt, now);
+    const kept = polled(broken, previous);
+    expect(shown(kept)).toEqual([["acct-2", [20]]]);
+    expect(shown(polled(from(read(12, 0), "/t3/3.json", "acct-1"), kept))).toEqual([
+      ["acct-1", [12]],
+      ["acct-2", [20]],
+    ]);
+  });
+
   it("does not lose a reading that stood in for a file whose account was not known yet", () => {
     const kept = retainLastGood([broken], [fromT3(second)], previousAt, now);
     expect(shown(kept)).toEqual([["acct-2", [20]]]);
@@ -843,8 +883,6 @@ describe("Codex accounts that share an email", () => {
   });
 
   it("keeps each T3 file's own account when its read fails and names no id", () => {
-    const inT3 = (usage: AccountUsage) =>
-      AccountUsage.make({ ...usage, account: AccountRef.make({ ...usage.account, origin: "t3" }) });
     const previous = [inT3(from(read(10, 2), "/t3/1.json", "acct-1")), inT3(from(read(20, 2), "/t3/2.json", "acct-2"))];
     const unread = (source: string) => from(failed(email, "codex"), source);
     const both = retainLastGood([unread("/t3/2.json"), unread("/t3/1.json")], previous, previousAt, now);
@@ -900,6 +938,16 @@ describe("Codex accounts that share an email", () => {
     expect(plainBoard(reportOf([used, ready], signedInTo("acct-1")))).toContain(`switch to ${email} (Pro 200)`);
     expect(plainBoard(reportOf([used, ready], signedInTo("acct-2")))).toContain(`stay on ${email} (Pro 200)`);
     expect(plainBoard(reportOf([ready], signedInTo("acct-2")))).toContain(`stay on ${email} ─`);
+    const id = "e3541b00-0000-4000-8000-000000000000";
+    const twin = planned(from(read(20, 2), "/auth/3.json", id), "pro");
+    const alsoPro = planned(used, "pro");
+    expect(plainBoard(reportOf([alsoPro, twin], signedInTo(id)))).toContain(`stay on ${email} (Pro 200, e3541b…) ─`);
+    expect(plainBoard(reportOf([used, twin], signedInTo(id)))).toContain(`stay on ${email} (Pro 200) ─`);
+    const noPlan = [
+      from(ok(email, [weekly(100, inHours(50))], "codex"), "/auth/1.json", "acct-1"),
+      from(read(20, 2), "/auth/3.json", id),
+    ];
+    expect(plainBoard(reportOf(noPlan, signedInTo("acct-1")))).toContain(`switch to ${email} (e3541b…) ─`);
   });
 });
 

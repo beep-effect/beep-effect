@@ -195,13 +195,21 @@ const planNameOf = (row: AccountRanking): O.Option<string> =>
     Failed: O.none<string>,
   });
 
-const labelWithPlanIfShared = (group: AccountGroup, row: AccountRanking): string => {
-  const { label } = row.usage.account;
-  const sharing = A.filter(group.rows, (other) => other.usage.account.label === label);
-  return O.match(sharing.length > 1 ? planNameOf(row) : O.none(), {
-    onNone: () => label,
-    onSome: (plan) => `${label} (${plan})`,
-  });
+const shortAccountId = ({ accountId }: AccountRef): ReadonlyArray<string> =>
+  accountId === undefined ? [] : [`${Str.slice(0, 6)(accountId)}…`];
+
+const isSamePlanName = O.makeEquivalence(Str.Equivalence);
+
+const unambiguousLabel = (group: AccountGroup, row: AccountRanking): string => {
+  const { account } = row.usage;
+  const plan = planNameOf(row);
+  const sharing = A.filter(group.rows, (other) => other.usage.account.label === account.label);
+  const samePlan = A.filter(sharing, (other) => isSamePlanName(planNameOf(other), plan));
+  const details = [
+    ...(sharing.length > 1 ? O.toArray(plan) : []),
+    ...(samePlan.length > 1 ? shortAccountId(account) : []),
+  ];
+  return A.isReadonlyArrayEmpty(details) ? account.label : `${account.label} (${A.join(details, ", ")})`;
 };
 
 const productLabel = (group: AccountGroup, { provider, label }: AccountRef): string => {
@@ -564,7 +572,7 @@ const panelHint = (
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
-      const label = labelWithPlanIfShared(group, row);
+      const label = unambiguousLabel(group, row);
       if (row.signedIn) return O.some(palette.good(Fmt.truncate(`stay on ${label}`, room)));
       return O.some(
         A.some(group.rows, (other) => other.signedIn)

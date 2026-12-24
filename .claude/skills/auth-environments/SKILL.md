@@ -36,9 +36,12 @@ bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 reached within the 10 s ssh connect timeout prints `[host] unreachable:
 <reason>`, shows `unreachable` in the summary, and makes the run exit 1; the
 other hosts are still checked. Choose the account the board recommends for that
-provider (`use`, `switch to` or `stay on`), and name it by its label (the board
-adds the plan when two accounts share an email), not by a Palantiri number such
-as `codex #4`. Do not pick by the highest percentage: the board weighs each
+provider (`use`, `switch to` or `stay on`), and name it by its label, not by a
+Palantiri number such as `codex #4`. When two accounts share an email the board
+adds the plan, and when they share the plan too, the first six characters of the
+account id, as `status --provider codex` prints them. For Codex, section 4 says
+what to do when the recommended account is not the workstation's. Do not pick by
+the highest percentage: the board weighs each
 plan's size, so 30% of a large plan can rank ahead of 91% of a small one. If
 the board recommends none, ask the operator with `AskUserQuestion`. Leave the
 local DankStation login alone unless the operator asks: a local switch is plain
@@ -132,6 +135,29 @@ unless `--force`, even if it is on another account, and its summary says
 `account not compared`. After a login, the account check is then best-effort:
 the run fails only when the login itself failed or the host is still signed
 out.
+
+**When the board recommends an account other than the workstation's.** The
+script knows nothing about the board: it skips and checks hosts against the
+workstation CLI's own account only. Say the board recommends B while the
+workstation and a host are on A. A plain `login` leaves that host on A and
+prints `unchanged`. So move the hosts like this:
+
+1. Run `status --provider codex` and note the account prefix of each host and of
+   the workstation. A host without the `(not this workstation's)` mark is on A
+   and has to move.
+2. Tell the operator that the browser must hold B, then run `login --provider
+   codex --force <host> ...` with those hosts.
+3. Expect `<-- expected account <A's prefix>…` for each of them, and exit
+   code 1. That only compares the host with the workstation: the login worked
+   and nothing is undone. `<-- login failed` is a real failure.
+4. Check that every moved host shows one and the same prefix. When the board
+   prints B's id prefix, it must match.
+5. Until the workstation is on B too, leave the hosts on B out of every later
+   `login`. Even without `--force` it signs them in again, with whatever
+   account the browser then holds.
+
+Moving the workstation to B first makes the skip and the check correct, but
+change that login only when the operator asks for it.
 
 **One login per machine.** Each host signs in through its own device login and
 holds its own tokens. Never copy `auth.json` between hosts or from the
