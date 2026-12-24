@@ -85,8 +85,8 @@ Higher sources outrank lower sources when they conflict.
 
 ## Decision Log
 
-Binding decisions live in the source exploration —
-[`explorations/practice-office-provisioning/DECISIONS.md`](../../explorations/practice-office-provisioning/DECISIONS.md):
+Binding decisions live in the source exploration's decision log,
+[`research/practice-office-provisioning/DECISIONS.md`](./research/practice-office-provisioning/DECISIONS.md):
 mail search modality, SKU preflight resolved, PST-import rights path. This
 spec binds to them without restating.
 

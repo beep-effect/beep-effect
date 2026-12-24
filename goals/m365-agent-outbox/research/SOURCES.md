@@ -48,10 +48,9 @@ Read 2026-10-06.
 
 ## 4. In-repo capability references
 
-- `packages/drivers/m365` and `goals/m365-driver` — the driver and its error
-  taxonomy.
-- `packages/drivers/m365-mcp` and `goals/m365-mcp` — the read-only server, the
-  sanitized toolkit and the conformance pattern.
+- `packages/drivers/m365` — the driver and its error taxonomy.
+- `packages/drivers/m365-mcp` — the read-only server, the sanitized toolkit and
+  the conformance pattern.
 - `packages/drivers/nlp-mcp` and `.mcp.json` — the precedent for a repo-local
   stdio registration.
 - `docs/runbooks/onepassword-beep-secrets-layout.md` — field label rules.

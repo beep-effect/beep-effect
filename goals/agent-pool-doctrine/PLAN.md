@@ -29,7 +29,7 @@ separates workstation adoption from checks on a worker with an older manifest.
 
 - [x] Reflection at `history/reflections/<date>-<agent>.md`; `bun run beep lint reflection-artifacts`.
 - [x] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
-- [x] Check the picker dependency. Its [November 13 pause](../agent-pool-picker/README.md)
+- [x] Check the picker dependency. Its November 13 pause
   stays in force until the picker is picked up after this goal ships.
 - [x] Verify the archived exploration link and run `bun run beep explore atlas --check`.
   The generated archive stub already points to the full packet.

@@ -26,7 +26,7 @@ I'll read the prior review, then the decision log and revised artifacts.Now let 
 
 **6. Permission footgun backwards — RESOLVED.** `:244-247` now says every permission-event hook "must print a decision — an empty stdout is malformed JSON and **blocks the tool**", with `allow` as lowest priority. Matches the adapter's own header at `.cursor/hooks/hook-pulse.sh:7-9` and `SPEC.md:49`.
 
-**7. Codex block — PARTIAL.** Runnability is fixed: `:277-278` now carries a prompt argument and `</dev/null`, and `-s workspace-write` is gone. But `--cd <workdir>` is still uncited — grep across `explorations/cursor-agent-pool/` finds no `--cd` in `RESEARCH.md` or any brief; the packet's only Codex invocations are `RESEARCH.md:67-72` and `research/2026-09-16-L4-field-reports.md:227`. `:281` hedges sandbox and `--add-dir` to "the operator's Codex rules" but leaves `--cd` in the copy-paste block. Either cite it or move it into that hedge.
+**7. Codex block — PARTIAL.** Runnability is fixed: `:277-278` now carries a prompt argument and `</dev/null`, and `-s workspace-write` is gone. But `--cd <workdir>` is still uncited — grep across the cursor-agent-pool exploration finds no `--cd` in `RESEARCH.md` or any brief; the packet's only Codex invocations are `RESEARCH.md:67-72` and `research/2026-09-16-L4-field-reports.md:227`. `:281` hedges sandbox and `--add-dir` to "the operator's Codex rules" but leaves `--cd` in the copy-paste block. Either cite it or move it into that hedge.
 
 **8. Missing auth — RESOLVED.** `:110-112` adds one-time `cursor-agent login` or `export CURSOR_API_KEY=…` for CI plus the argv/`ps`-leakage warning, sourced to the authentication page (also in Sources at `:312`). Matches `research/2026-09-16-L1-brief.md:14,41` (CONFIRMED).
 

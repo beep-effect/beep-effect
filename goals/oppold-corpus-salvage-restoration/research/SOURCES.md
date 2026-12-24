@@ -7,12 +7,12 @@ exploration. The exploration ledger remains the primary copy.
 
 - [Parent source ledger](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/research/SOURCES.md)
   - primary provenance for the exploration.
-- [BRIEF](../../../explorations/oppold-corpus-overhaul/BRIEF.md) - ratified
+- [BRIEF](./oppold-corpus-overhaul/BRIEF.md) - ratified
   problem, appetite, G1 sketch, rabbit holes, and no-gos.
 - [MAP](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/MAP.md) - ratified G1
   mission, sequence, first vertical slice, capability citations, and gated
   re-entry candidates.
-- [DECISIONS](../../../explorations/oppold-corpus-overhaul/DECISIONS.md) -
+- [DECISIONS](./oppold-corpus-overhaul/DECISIONS.md) -
   bar v2, scope discipline, and the three operator-ratified 2026-08-24
   graduation decisions.
 - [Corrected restoration census](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/research/2026-08-17-restoration-census.md)
@@ -23,10 +23,10 @@ exploration. The exploration ledger remains the primary copy.
 
 ## Binding predecessors
 
-- [`goals/oppold-corpus-pipeline`](../../oppold-corpus-pipeline/README.md) -
+- [`oppold-corpus-pipeline`](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/goals/oppold-corpus-pipeline) -
   June extract run. Its extraction failures, unsorted residue, recovered-mail
   deferral, and related debt ledger are inherited opening obligations.
-- [`goals/oppold-corpus-refresh`](../../oppold-corpus-refresh/README.md) -
+- [`oppold-corpus-refresh`](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/goals/oppold-corpus-refresh) -
   July consolidation. Its successor boundary and refresh debt remain binding.
 
 ## Parent ledger entries reproduced
@@ -35,8 +35,8 @@ exploration. The exploration ledger remains the primary copy.
   [`CAPTURE.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/CAPTURE.md).
 - **Salvage source:** the machine-local T7 archive, which remains out of repo.
   Only the parent's aggregate census and ledgers may enter evidence.
-- **Composition targets:** `goals/semantic-foundation`,
-  `goals/patent-document-schema`, `goals/folio-lynx-taxonomy-browse`, and
+- **Composition targets:** `semantic-foundation`,
+  `patent-document-schema`, `folio-lynx-taxonomy-browse`, and
   `apps/practice-kg-mcp`. They remain gated parent-MAP work, not G1 scope.
 
 ## Live capability citations
@@ -60,7 +60,7 @@ Faithful to G1 of the parent MAP:
 
 ## Cross-links
 
-- Source exploration:
-  [`explorations/oppold-corpus-overhaul`](../../../explorations/oppold-corpus-overhaul/README.md).
+- Source exploration: [`BRIEF.md`](./oppold-corpus-overhaul/BRIEF.md) and
+  [`DECISIONS.md`](./oppold-corpus-overhaul/DECISIONS.md).
 - G2-G4, practice-kg bundle v2, and the deferred solo-practice corpus kit stay
-  in the parent MAP. A fired gate reopens that exploration at `decompose`.
+  in the parent MAP. A fired gate restores that exploration from the goals archive at `decompose`.

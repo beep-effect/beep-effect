@@ -74,8 +74,8 @@ different home from the workstation that supplied the December 18
 receipt. Passing the fixture check does not establish installed parity
 on this worker. No files in the live home were replaced.
 
-The [picker](../../agent-pool-picker/README.md) remains paused by the
+The picker remains paused by the
 November 13 decision in #3220. Its earlier dependency on admission has
-been met. The [source exploration](../../../explorations/cursor-agent-pool/README.md)
+been met. The [source exploration](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool)
 has been archived since November 9. Its generated stub points to the
 archive, and the Atlas is current.

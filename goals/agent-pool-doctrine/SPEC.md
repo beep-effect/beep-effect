@@ -3,8 +3,8 @@
 ## Objective
 
 Bind the pool order and admit the Cursor lane as a measurable second volume pool. Graduated from
-`explorations/cursor-agent-pool` (BRIEF.md; decisions D1–D21 are the decision log and are cited, not
-copied).
+the cursor-agent-pool exploration: its [brief](./research/cursor-agent-pool/BRIEF.md) and its
+[decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D21, which are the decision log.
 
 ## Non-Goals
 
@@ -15,13 +15,13 @@ copied).
 - A `.cursor/rules/*.mdc` restating `AGENTS.md`; copied skills; a full agents mirror (D20).
 - Any change to how `codex exec` lanes run when the operator opts into one (pins, sandbox,
   `--add-dir`, commit flags stay as the Codex rules state them).
-- The picker command (`goals/agent-pool-picker`).
+- The picker command (`beep agent-pool pick`).
 
 ## Source Hierarchy
 
 1. `AGENTS.md` (repo laws) and `standards/ARCHITECTURE.md`.
-2. `explorations/cursor-agent-pool/DECISIONS.md` D1–D21 and `BRIEF.md`.
-3. [explorations/cursor-agent-pool/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/RESEARCH.md) and `research/2026-09-16-L{1,2,3,4}-brief.md` for
+2. [`DECISIONS.md`](./research/cursor-agent-pool/DECISIONS.md) D1–D21 and [`BRIEF.md`](./research/cursor-agent-pool/BRIEF.md).
+3. [explorations/cursor-agent-pool/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/RESEARCH.md) and its `research/2026-09-16-L{1,2,3,4}-brief.md` for
    facts (prices, flags, hook events, sandbox rules); every cited fact carries its brief URL.
 4. `packages/tooling/library/ai-metrics/src/hook-pulse.ts` — the ledger schema is the oracle for rows.
 
