@@ -50,7 +50,7 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
  *
  * **Example** (The same command under another runtime is another invocation)
  *
- * ```ts
+ * ```ts import.meta.vitest name="The same command under another runtime is another invocation"
  * import { CoverageCensus, CoverageCensusInvocation, CoverageCensusRequest } from "@beep/repo-cli/test/Quality"
  *
  * const key = (testRuntime: "bun" | "node") =>
@@ -62,7 +62,7 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
  *       request: CoverageCensusRequest.make({ cwd: "/repo/packages/example", argv: ["vitest", "run"] })
  *     })
  *   )
- * console.log(key("bun") === key("node")) // false
+ * key("bun") === key("node") // => false
  * ```
  *
  * @param invocation - The package, launch and canonical command to identify.
@@ -89,7 +89,7 @@ const CENSUS_PROCESS_MEMORY_GIB = 2;
  *
  * **Example** (A hosted runner and a worker limited to 7 GiB)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A hosted runner and a worker limited to 7 GiB"
  * import { CoverageCensus } from "@beep/repo-cli/test/Quality"
  *
  * const GIB = 1024 ** 3
@@ -98,8 +98,8 @@ const CENSUS_PROCESS_MEMORY_GIB = 2;
  *   totalMemoryBytes: () => 16 * GIB,
  *   residentBytes: () => 0
  * })
- * console.log(CoverageCensus.coverageCensusWidth({ cores: 4, memory: memory(undefined) })) // 4
- * console.log(CoverageCensus.coverageCensusWidth({ cores: 8, memory: memory(7 * GIB) })) // 3
+ * CoverageCensus.coverageCensusWidth({ cores: 4, memory: memory(undefined) }) // => 4
+ * CoverageCensus.coverageCensusWidth({ cores: 8, memory: memory(7 * GIB) }) // => 3
  * ```
  *
  * @param host - `os.availableParallelism()` and the memory readings of the host.
@@ -180,11 +180,11 @@ const censusProcess = Effect.fn("CoverageCensus.process")(function* (
  *
  * **Example** (Inspect an empty census)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect an empty census"
  * import { CoverageCensus } from "@beep/repo-cli/test/Quality"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(CoverageCensus.runCoverageCensus("/repo", []))) // true
+ * Effect.isEffect(CoverageCensus.runCoverageCensus("/repo", [])) // => true
  * ```
  *
  * @param repoRoot - The checkout the census processes start in.

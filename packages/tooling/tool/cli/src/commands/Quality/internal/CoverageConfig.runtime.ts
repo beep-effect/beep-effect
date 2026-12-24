@@ -189,12 +189,12 @@ const listInvocation = Effect.fnUntraced(function* ({ argv, provider }: Coverage
  *
  * **Example** (Inspect census construction)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect census construction"
  * import { CoverageConfig, CoverageCensusRequest } from "@beep/repo-cli/test/Quality"
  * import * as Effect from "effect/Effect"
  *
  * const request = CoverageCensusRequest.make({ cwd: "/repo/packages/example", argv: ["vitest", "run"] })
- * console.log(Effect.isEffect(CoverageConfig.inspectCoverageCensus([request]))) // true
+ * Effect.isEffect(CoverageConfig.inspectCoverageCensus([request])) // => true
  * ```
  *
  * @param requests - The commands to resolve, all with this process's runtime and environment.
@@ -247,10 +247,10 @@ export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): 
  *
  * **Example** (Inspect the census bootstrap)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the census bootstrap"
  * import { CoverageConfig } from "@beep/repo-cli/test/Quality"
  *
- * console.log(typeof CoverageConfig.runCoverageCensusProcess) // "function"
+ * typeof CoverageConfig.runCoverageCensusProcess // => "function"
  * ```
  *
  * @param argv - Child process arguments: the executable, then the encoded requests.

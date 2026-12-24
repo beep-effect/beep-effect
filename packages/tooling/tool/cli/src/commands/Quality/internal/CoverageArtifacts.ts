@@ -621,10 +621,10 @@ const validateRuntimeReceipt = Effect.fn("CoverageArtifacts.validateRuntimeRecei
  *
  * **Example** (Key a package's first invocation)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Key a package's first invocation"
  * import { packageInvocationKey } from "@beep/repo-cli/test/Quality"
  *
- * console.log(packageInvocationKey({ packageName: "@beep/example", invocationId: "0" })) // "@beep/example:0"
+ * packageInvocationKey({ packageName: "@beep/example", invocationId: "0" }) // => "@beep/example:0"
  * ```
  *
  * @param selection - The package and the id of its invocation.

@@ -13,7 +13,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas")
 /**
  * **Example** (Ask for a package's tests and V8 sources)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Ask for a package's tests and V8 sources"
  * import { CoverageCensusRequest } from "@beep/repo-cli/test/Quality"
  *
  * const request = CoverageCensusRequest.make({
@@ -21,7 +21,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas")
  *   argv: ["vitest", "run", "--coverage"],
  *   provider: "v8"
  * })
- * console.log(request.provider) // "v8"
+ * request.provider // => "v8"
  * ```
  *
  * @internal
@@ -44,11 +44,11 @@ export class CoverageCensusRequest extends S.Opaque<CoverageCensusRequest, { rea
 /**
  * **Example** (Report a command whose configuration did not load)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Report a command whose configuration did not load"
  * import { CoverageCensusEntry } from "@beep/repo-cli/test/Quality"
  *
  * const entry = CoverageCensusEntry.cases.refused.make({ message: "Cannot resolve the configuration" })
- * console.log(entry._tag) // "refused"
+ * entry._tag // => "refused"
  * ```
  *
  * @internal
@@ -70,11 +70,11 @@ export type CoverageCensusEntry = typeof CoverageCensusEntry.Type;
 /**
  * **Example** (Read the runtime that answered)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the runtime that answered"
  * import { CoverageCensusReceipt } from "@beep/repo-cli/test/Quality"
  *
  * const receipt = CoverageCensusReceipt.make({ testRuntime: "node", runtimeVersion: "22.23.4", entries: [] })
- * console.log(receipt.runtimeVersion) // "22.23.4"
+ * receipt.runtimeVersion // => "22.23.4"
  * ```
  *
  * @internal
@@ -96,7 +96,7 @@ export class CoverageCensusReceipt extends S.Opaque<CoverageCensusReceipt, { rea
 /**
  * **Example** (Name a unit command that runs under Bun)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Name a unit command that runs under Bun"
  * import { CoverageCensusInvocation, CoverageCensusRequest } from "@beep/repo-cli/test/Quality"
  *
  * const invocation = CoverageCensusInvocation.make({
@@ -105,7 +105,7 @@ export class CoverageCensusReceipt extends S.Opaque<CoverageCensusReceipt, { rea
  *   testEnvironment: {},
  *   request: CoverageCensusRequest.make({ cwd: "/repo/packages/example", argv: ["vitest", "run"] })
  * })
- * console.log(invocation.testRuntime) // "bun"
+ * invocation.testRuntime // => "bun"
  * ```
  *
  * @internal
@@ -128,7 +128,7 @@ export class CoverageCensusInvocation extends S.Opaque<CoverageCensusInvocation,
 /**
  * **Example** (Read the sources of an answered command)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the sources of an answered command"
  * import {
  *   CoverageCensusAnswer,
  *   CoverageCensusInvocation,
@@ -146,7 +146,7 @@ export class CoverageCensusInvocation extends S.Opaque<CoverageCensusInvocation,
  *   testFiles: ["/repo/packages/example/test/index.test.ts"],
  *   sources: ["/repo/packages/example/src/index.ts"]
  * })
- * console.log(answer.sources.length) // 1
+ * answer.sources.length // => 1
  * ```
  *
  * @internal
