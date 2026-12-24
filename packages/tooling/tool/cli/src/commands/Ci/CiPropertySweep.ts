@@ -6,6 +6,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { isPropertyTestFile, relativeImportCandidates } from "@beep/fc-runs/PropertySelection";
 import { $RepoCliId } from "@beep/identity/packages";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import * as A from "effect/Array";
@@ -18,35 +19,15 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Tuple from "effect/Tuple";
 import { CiCommandError } from "./Ci.errors.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiPropertySweep");
 
-/**
- * Matches the source of a test file that draws from an arbitrary.
- *
- * **Details**
- *
- * The same expression as `propertyTestMarker` in `@beep/fc-runs`, which the
- * shared Vitest configuration selects the sweep's files with; a test holds the
- * two equal.
- *
- * **Example** (Recognise a property file)
- *
- * ```ts
- * import { PROPERTY_TEST_MARKER } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(PROPERTY_TEST_MARKER.test('it.effect.prop("law", [arb], f)')) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const PROPERTY_TEST_MARKER: RegExp =
-  /\bFastCheck\b|\bfast-check\b|\bit\.prop\b|\bit\.effect\.prop\b|\bassertSchemaArbitraryDecodesToSelf\b|\bArbitrary\.(?:checkEffect|sampleEffect|schema)\b|\bunstable\/arbitrary\/Arbitrary\b|\bfc\.(?:property|asyncProperty|assert|sample|check)\b/;
-
+const MODULE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.test\.tsx?$/;
-const SKIPPED_DIRECTORIES = ["node_modules", ".context", "fixtures"];
+const UNREAD_DIRECTORIES = ["node_modules", ".context"];
+const FIXTURES_DIRECTORY = "fixtures";
 const INTEGRATION_DIRECTORY = "test/integration/";
 const INTEGRATION_EXCLUDE = "--exclude=test/integration/**";
 
@@ -124,41 +105,49 @@ export class PropertySweepReceipt extends S.Opaque<PropertySweepReceipt, { reado
 
 const decodeReceipt = S.decodeUnknownEffect(S.fromJsonString(PropertySweepReceipt));
 
-const testFilesUnder = Effect.fnUntraced(function* (directory: string) {
+const isUnder = (file: string, directories: ReadonlyArray<string>): boolean =>
+  A.some(Str.split(file, "/"), (segment) => A.contains(directories, segment));
+
+const isSweptTestFile = (file: string): boolean => TEST_FILE.test(file) && !isUnder(file, [FIXTURES_DIRECTORY]);
+
+const testModulesOf = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const entries = yield* fs.readDirectory(directory, { recursive: true }).pipe(
+  const entries = yield* fs.readDirectory(path.join(directory, "test"), { recursive: true }).pipe(
     Effect.catchIf(
       (error) => error.reason._tag === "NotFound",
       () => Effect.succeed(A.empty<string>())
     )
   );
-  return pipe(
+  const modules = pipe(
     entries,
-    A.map(Str.replaceAll(path.sep, "/")),
-    A.filter(
-      (entry) =>
-        TEST_FILE.test(entry) && !A.some(SKIPPED_DIRECTORIES, (skipped) => A.contains(Str.split(entry, "/"), skipped))
-    ),
-    A.map((entry) => `test/${entry}`),
-    A.sort(Order.String)
+    A.map((entry) => `test/${Str.replaceAll(path.sep, "/")(entry)}`),
+    A.filter((file) => MODULE_FILE.test(file) && !isUnder(file, UNREAD_DIRECTORIES))
   );
+  const sources = yield* Effect.forEach(
+    modules,
+    Effect.fnUntraced(function* (file) {
+      const absolute = path.join(directory, file);
+      const { type } = yield* fs.stat(absolute);
+      return type === "File" ? O.some(Tuple.make(file, yield* fs.readFileString(absolute))) : O.none();
+    }),
+    { concurrency: 16 }
+  );
+  return HashMap.fromIterable(A.getSomes(sources));
 });
 
 const propertyFilesOf = Effect.fnUntraced(function* (directory: string) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* testFilesUnder(path.join(directory, "test"));
-  return yield* Effect.filter(
-    files,
-    Effect.fnUntraced(function* (file) {
-      // A screenshot directory carries its test file's name.
-      const info = yield* fs.stat(path.join(directory, file));
-      if (info.type !== "File") return false;
-      const source = yield* fs.readFileString(path.join(directory, file));
-      return PROPERTY_TEST_MARKER.test(source);
-    }),
-    { concurrency: 16 }
+  const modules = yield* testModulesOf(directory);
+  const readSource = (file: string) => HashMap.get(modules, file);
+  const resolveCandidates = (importer: string, specifier: string) =>
+    A.map(relativeImportCandidates(specifier), (candidate) =>
+      Str.replaceAll(path.sep, "/")(path.join(path.dirname(importer), candidate))
+    );
+  return pipe(
+    A.fromIterable(HashMap.keys(modules)),
+    A.filter((entry) => isSweptTestFile(entry) && isPropertyTestFile({ entry, readSource, resolveCandidates })),
+    A.sort(Order.String)
   );
 });
 
@@ -167,7 +156,7 @@ const isLeftToIntegration = (file: string, unitScript: O.Option<string>): boolea
 
 /**
  * The packages with property test files and no `test:property` script, read
- * from the tree.
+ * from the tree with the selector the shared Vitest configuration uses.
  *
  * **Example** (Read the census)
  *

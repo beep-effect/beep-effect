@@ -1,8 +1,9 @@
 import {
   isPlainRegistrationLine,
+  isPropertyTestFile,
+  isPropertyTestSource,
   moduleGraphRunsPropertiesInline,
   plainRegistrationLines,
-  propertyTestMarker,
   relativeImportCandidates,
   relativeImportSpecifiers,
   runsPropertiesInline,
@@ -12,6 +13,72 @@ import { assertNone } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
+
+const graph = (files: Record<string, string>) => ({
+  read: (path: string) => R.get(files, path),
+  resolve: (_importer: string, specifier: string) =>
+    A.map(relativeImportCandidates(specifier), (candidate) => `/t/${Str.replace(/^\.{1,2}\//, "")(candidate)}`),
+});
+
+const propertyCode: ReadonlyArray<readonly [form: string, source: string]> = [
+  ["a default import of fast-check", 'import fc from "fast-check";'],
+  ["a namespace import of fast-check", "import * as fc from 'fast-check';"],
+  ["a named import of fast-check", 'import { assert as check, property } from "fast-check";'],
+  ["a dynamic import of fast-check", 'const load = () => import("fast-check");'],
+  ["a re-export of fast-check", 'export * from "fast-check";'],
+  ["Effect's FastCheck module", 'import * as Fuzz from "effect/testing/FastCheck";'],
+  ["fc from a local module", 'import { fc } from "./support.ts";\nfc.assert(fc.property(values, check));'],
+  ["it.prop", 'it.prop("law", [S.Int], check);'],
+  ["it.effect.prop", 'it.effect.prop("law", [S.Int], check);'],
+  ["it.live.prop", 'it.live.prop("law", [S.Int], check);'],
+  ["a conditional law", 'it.effect.prop.skipIf(isWindows)("law", [S.Int], check);'],
+  ["a law split over lines", 'it.effect\n  .prop("law", [S.Int], check);'],
+  ["a renamed it", 'import { it as rootIt } from "@effect/vitest";\nrootIt.prop("law", [S.Int], check);'],
+  ["the it of a layer", 'it.layer(services)("suite", (layered) => layered.effect.prop("law", [S.Int], check));'],
+  ["the prop function", 'import { prop } from "@effect/vitest";\nprop("law", [S.Int], check);'],
+  ["a renamed prop function", 'import { prop as law } from "@effect/vitest";\nlaw("adds", [S.Int], check);'],
+  ["Arbitrary.checkEffect", "const law = Arbitrary.checkEffect(values, check);"],
+  ["Arbitrary.sampleEffect", "const samples = Arbitrary.sampleEffect(values);"],
+  ["Arbitrary.schema", "const values = Arbitrary.schema(S.Int);"],
+  [
+    "a renamed Arbitrary module",
+    'import * as Arb from "effect/Arbitrary";\nconst law = Arb.checkEffect(values, check);',
+  ],
+  [
+    "a named import of checkEffect",
+    'import { checkEffect } from "effect/Arbitrary";\nconst law = checkEffect(values, check);',
+  ],
+  [
+    "a renamed import of sampleEffect",
+    'import { sampleEffect as draw } from "effect/Arbitrary";\nconst some = draw(values);',
+  ],
+  ["a named import of schema", 'import { schema } from "effect/Arbitrary";\nconst values = schema(S.Int);'],
+  ["a re-export of effect/Arbitrary", 'export * as Arb from "effect/Arbitrary";'],
+  ["a named re-export of effect/Arbitrary", 'export { checkEffect as law } from "effect/Arbitrary";'],
+  ["the shared schema law", "const law = assertSchemaArbitraryDecodesToSelf(Model);"],
+  ["the shared schema law renamed", 'import { assertSchemaArbitraryDecodesToSelf as law } from "@beep/test-utils";'],
+  ["fcRuns handed to a helper", "const law = runLaw(values, fcRuns(10));"],
+  ["fcRunsCapped handed to a helper", "const law = runLaw(values, fcRunsCapped(10));"],
+  ["a renamed fcRuns", 'import { fcRuns as deep } from "@beep/fc-runs";\nconst law = runLaw(values, deep(10));'],
+  ["a call inside a template", "const title = `law ${Arbitrary.checkEffect(values, check)}`;"],
+  ["a call inside JSX", "const view = <p>{Arbitrary.checkEffect(values, check)}</p>;"],
+  ["code beside a string that names no law", 'it.prop("https://example.test // law", [S.Int], check);'],
+  ["a source that does not parse", 'it.effect.prop("law", [S.Int], check'],
+];
+
+const wordsWithoutCode: ReadonlyArray<readonly [form: string, source: string]> = [
+  ["a plain test", 'it.effect("adds", () => Effect.void);'],
+  ["a test title", 'it("bans it.effect.prop and fast-check", check);'],
+  ["a string", "const banned = 'fc.assert(law); Arbitrary.checkEffect(values, check)';"],
+  ["a quoted import", "const banned = 'import fc from \"fast-check\";';"],
+  ["a template", 'const source = `it.prop("law", [S.Int], check); fcRuns(10)`;'],
+  ["a template around code", 'const source = `import "fast-check"; ${name}; it.prop("law")`;'],
+  ["a line comment", '// Arbitrary.checkEffect(values, check)\nit("adds", check);'],
+  ["a block comment", "/** Runs it.effect.prop with fcRuns(10). */\nconst total = 1;"],
+  ["a regular expression", "const law = /it\\.prop|fast-check/u;"],
+  ["JSX text", "const view = <p>it.prop, fast-check</p>;"],
+  ["a JSX attribute", 'const view = <Law name="Arbitrary.schema" />;'],
+];
 
 describe("isPlainRegistrationLine", () => {
   it("recognises plain registrations and their non-property modifiers", () => {
@@ -114,6 +181,24 @@ describe("runsPropertiesInline", () => {
   it("leaves a plain .prop file and an Arbitrary.schema derivation non-inline", () => {
     expect(runsPropertiesInline('const arb = Arbitrary.schema(S.String)\nit.prop("law", [arb], f)')).toBe(false);
   });
+
+  it("does not count an inline call that code only names, beside a real .prop registration", () => {
+    const law = 'it.prop("law", [S.Int], check);';
+    expect(A.filter(wordsWithoutCode, ([, source]) => runsPropertiesInline(A.join([source, law], "\n")))).toEqual([]);
+  });
+
+  it("counts a renamed effect/Arbitrary and a module that re-exports it", () => {
+    const inline = [
+      'import * as Arb from "effect/Arbitrary";\nconst law = Arb.checkEffect(values, check);',
+      'import { checkEffect as law } from "effect/Arbitrary";',
+      'export { sampleEffect } from "effect/Arbitrary";',
+      'import { fcRuns as deep } from "@beep/fc-runs";',
+    ];
+    expect(A.filter(inline, (source) => !runsPropertiesInline(source))).toEqual([]);
+    expect(runsPropertiesInline('import * as Arb from "effect/Arbitrary";\nconst values = Arb.schema(S.Int);')).toBe(
+      false
+    );
+  });
 });
 
 describe("relative imports", () => {
@@ -140,12 +225,6 @@ describe("relative imports", () => {
 });
 
 describe("moduleGraphRunsPropertiesInline", () => {
-  const graph = (files: Record<string, string>) => ({
-    read: (path: string) => R.get(files, path),
-    resolve: (_importer: string, specifier: string) =>
-      A.map(relativeImportCandidates(specifier), (candidate) => `/t/${Str.replace(/^\.{1,2}\//, "")(candidate)}`),
-  });
-
   it("is false for a graph of plain registrations and .prop options", () => {
     const { read, resolve } = graph({
       "/t/a.test.ts": 'import { fixture } from "./fixture"\nit.effect.prop("law", [arb], f, { arbitrary: fcRuns(9) })',
@@ -190,25 +269,63 @@ describe("moduleGraphRunsPropertiesInline", () => {
   });
 });
 
-describe("propertyTestMarker", () => {
-  it.each([
-    ["it.prop", 'it.prop("law", [S.Int], check);', "\\bit\\.prop\\b|"],
-    ["it.effect.prop", 'it.effect.prop("law", [S.Int], check);', "\\bit\\.effect\\.prop\\b|"],
-    ["Arbitrary.checkEffect", "yield* Arbitrary.checkEffect(values, check);", "checkEffect|"],
-    ["Arbitrary.sampleEffect", "yield* Arbitrary.sampleEffect(values);", "sampleEffect|"],
-    [
-      "assertSchemaArbitraryDecodesToSelf",
-      "yield* assertSchemaArbitraryDecodesToSelf(Model);",
-      "\\bassertSchemaArbitraryDecodesToSelf\\b|",
-    ],
-  ])("sees %s by its own alternative and by no other", (_shape, source, alternative) => {
-    const without = Str.replace(alternative, "")(propertyTestMarker.source);
-    expect(without).not.toBe(propertyTestMarker.source);
-    expect(propertyTestMarker.test(source)).toBe(true);
-    expect(new RegExp(without).test(source)).toBe(false);
+describe("isPropertyTestSource", () => {
+  it.each(propertyCode)("sees %s", (_form, source) => {
+    expect(isPropertyTestSource(source)).toBe(true);
   });
 
-  it("does not see a plain test", () => {
-    expect(propertyTestMarker.test('it.effect("adds", () => Effect.void);')).toBe(false);
+  it.each(wordsWithoutCode)("does not see %s", (_form, source) => {
+    expect(isPropertyTestSource(source)).toBe(false);
+  });
+});
+
+describe("isPropertyTestFile", () => {
+  const ENTRY = "/t/a.test.ts";
+  const isSelected = (files: Record<string, string>): boolean => {
+    const { read, resolve } = graph(files);
+    return isPropertyTestFile({ entry: ENTRY, readSource: read, resolveCandidates: resolve });
+  };
+  const importer = 'import { law } from "./support.ts";\nlaw("adds");';
+
+  const supportWithALaw: ReadonlyArray<readonly [form: string, support: Record<string, string>]> = [
+    [
+      "registers the law",
+      { "/t/support.ts": "export const law = (name: string) => it.effect.prop(name, [S.Int], check);" },
+    ],
+    [
+      "runs the law inline",
+      {
+        "/t/support.ts": "export const law = (name: string) => it.effect(name, () => Arbitrary.checkEffect(ints, f));",
+      },
+    ],
+    [
+      "re-exports the law of another",
+      {
+        "/t/support.ts": 'export { law } from "./law.ts";',
+        "/t/law.tsx": "export const law = (name: string) => rootIt.prop(name, [S.Int], check);",
+      },
+    ],
+    ["re-exports fast-check", { "/t/support.ts": 'export { assert as law } from "fast-check";' }],
+  ];
+  it.each(supportWithALaw)("counts a file whose support module %s", (_form, support) => {
+    expect(isSelected({ [ENTRY]: importer, ...support })).toBe(true);
+  });
+
+  const supportWithoutALaw: ReadonlyArray<readonly [form: string, support: Record<string, string>]> = [
+    ["only derives an arbitrary", { "/t/support.ts": "export const law = Arbitrary.schema(S.Int);" }],
+    ["only names a law", { "/t/support.ts": 'export const law = (name: string) => `it.prop("${name}")`;' }],
+    [
+      "imports its own importer",
+      { "/t/support.ts": 'import "./a.test.ts";\nexport const law = (name: string) => name;' },
+    ],
+    ["cannot be read", {}],
+  ];
+  it.each(supportWithoutALaw)("leaves out a file whose support module %s", (_form, support) => {
+    expect(isSelected({ [ENTRY]: importer, ...support })).toBe(false);
+  });
+
+  it("counts a file by its own code and leaves out one that cannot be read", () => {
+    expect(isSelected({ [ENTRY]: "const values = Arbitrary.schema(S.Int);" })).toBe(true);
+    expect(isSelected({})).toBe(false);
   });
 });

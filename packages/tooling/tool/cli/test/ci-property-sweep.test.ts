@@ -1,10 +1,8 @@
-import { propertyTestMarker } from "@beep/fc-runs/PropertySelection";
 import {
   clearPropertySweepReceipts,
   judgePropertySweep,
   PROPERTY_SWEEP_NO_CACHE,
   PROPERTY_SWEEP_RECEIPTS,
-  PROPERTY_TEST_MARKER,
   PropertySweepPackage,
   propertySweepIsComplete,
   propertySweepLines,
@@ -25,6 +23,9 @@ import * as R from "effect/Record";
 const UNIT = "bunx --bun vitest run --exclude=test/integration/**";
 const PROPERTY = 'it.effect.prop("law", [S.Int], check);\n';
 const PLAIN = 'it("adds", check);\n';
+const NAMES_A_PROPERTY = 'it("bans it.effect.prop and fast-check", check);\n';
+const REGISTERS_THROUGH_SUPPORT = 'import { law } from "./nested/law.ts";\nlaw("adds");\n';
+const SUPPORT = "export const law = (name: string) => it.effect.prop(name, [S.Int], check);\n";
 const replay = { seed: "7", runs: "1000" };
 
 const manifest = (name: string, scripts: Record<string, string>): string =>
@@ -63,11 +64,6 @@ const swept = PropertySweepPackage.make({
 });
 
 describe("property sweep", () => {
-  it("selects files by the marker the shared Vitest configuration selects with", () => {
-    strictEqual(PROPERTY_TEST_MARKER.source, propertyTestMarker.source);
-    strictEqual(PROPERTY_TEST_MARKER.flags, propertyTestMarker.flags);
-  });
-
   it("names the replay command, uncached, with the run's seed and floor", () => {
     strictEqual(
       propertySweepReplay("@t/a", replay),
@@ -83,6 +79,9 @@ describe("property sweep", () => {
           "packages/a/test/a.test.ts": PROPERTY,
           "packages/a/test/nested/b.test.tsx": PROPERTY,
           "packages/a/test/plain.test.ts": PLAIN,
+          "packages/a/test/names.test.ts": NAMES_A_PROPERTY,
+          "packages/a/test/through.test.ts": REGISTERS_THROUGH_SUPPORT,
+          "packages/a/test/nested/law.ts": SUPPORT,
           "packages/a/test/support.ts": PROPERTY,
           "packages/a/test/__screenshots__/a.test.ts/image.txt": PROPERTY,
           "packages/a/test/fixtures/f.test.ts": PROPERTY,
@@ -102,7 +101,7 @@ describe("property sweep", () => {
           PropertySweepPackage.make({
             name: "@t/a",
             dir: "packages/a",
-            files: ["test/a.test.ts", "test/nested/b.test.tsx"],
+            files: ["test/a.test.ts", "test/nested/b.test.tsx", "test/through.test.ts"],
             integration: ["test/integration/c.test.ts"],
           }),
           PropertySweepPackage.make({

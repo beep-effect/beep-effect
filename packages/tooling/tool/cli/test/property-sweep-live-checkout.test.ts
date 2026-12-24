@@ -1,4 +1,4 @@
-import { propertyTestMarker } from "@beep/fc-runs/PropertySelection";
+import { isPropertyTestSource } from "@beep/fc-runs/PropertySelection";
 import { propertySweepPackages } from "@beep/repo-cli/commands/Ci";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils";
@@ -53,15 +53,6 @@ describe("property sweep over the live checkout", () => {
           const root = yield* findRepoRoot();
           const workspaces = yield* Effect.map(workspaceManifests(root), flow(HashMap.entries, A.fromIterable));
           const listed = testFilesInGit(root);
-          const marked = yield* Effect.filter(
-            A.filter(listed, (file) => !Str.includes("/fixtures/")(file)),
-            (file) => Effect.map(fs.readFileString(path.join(root, file)), (source) => propertyTestMarker.test(source)),
-            { concurrency: 16 }
-          );
-          const holding = A.filter(workspaces, ([, workspace]) => {
-            const tests = `${path.relative(root, workspace.dir)}/test/`;
-            return A.some(marked, Str.startsWith(tests));
-          });
           const packages = yield* propertySweepPackages(root);
           const second = A.map(packages, (entry) => entry.name);
           const first = pipe(
@@ -74,12 +65,28 @@ describe("property sweep over the live checkout", () => {
             A.filter(second, (name) => A.contains(first, name)),
             []
           );
+          const testsOutsideBothSteps = pipe(
+            workspaces,
+            A.filter(([name]) => !A.contains(first, name) && !A.contains(second, name)),
+            A.map(([name, workspace]) => {
+              const tests = `${path.relative(root, workspace.dir)}/test/`;
+              return [
+                name,
+                A.filter(listed, (file) => Str.startsWith(tests)(file) && !Str.includes("/fixtures/")(file)),
+              ] as const;
+            })
+          );
+          const holding = yield* Effect.filter(
+            testsOutsideBothSteps,
+            ([, files]) =>
+              Effect.map(
+                Effect.forEach(files, (file) => fs.readFileString(path.join(root, file)), { concurrency: 16 }),
+                A.some(isPropertyTestSource)
+              ),
+            { concurrency: 1 }
+          );
           deepStrictEqual(
-            pipe(
-              holding,
-              A.map(([name]) => name),
-              A.filter((name) => !A.contains(first, name) && !A.contains(second, name))
-            ),
+            A.map(holding, ([name]) => name),
             ["@beep/scratchpad"],
             "only @beep/scratchpad, which has no test script and so no hosted lane, holds property files outside both steps"
           );

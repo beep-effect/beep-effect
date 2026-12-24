@@ -271,47 +271,49 @@ const readSourceSync = (file: string): O.Option<string> => {
     return O.none();
   }
 };
-const propertyTestFiles = (packageRoot: string, marker: RegExp): ReadonlyArray<string> =>
-  pipe(
-    listTestFiles(NodePath.join(packageRoot, "test")),
-    A.filter((file) => O.exists(readSourceSync(file), (source) => marker.test(source))),
-    A.sort(Order.String)
-  );
-const propertySweepFiles = O.match(propertySelectionModule, {
-  onNone: A.empty<string>,
-  onSome: (selection) => propertyTestFiles(process.cwd(), selection.propertyTestMarker),
-});
-const propertySweepInclude = A.map(propertySweepFiles, (file) => toPosixRelative(process.cwd(), file));
-const propertySweepPlainLines = (
-  files: ReadonlyArray<string>,
+type PropertySweepSelection = {
+  readonly include: ReadonlyArray<string>;
+  readonly plainLines: Readonly<Record<string, ReadonlyArray<number>>>;
+};
+const selectPropertySweep = (
+  packageRoot: string,
   Selection: typeof import("@beep/fc-runs/PropertySelection")
-): Readonly<Record<string, ReadonlyArray<number>>> => {
+): PropertySweepSelection => {
   const sources = MutableHashMap.empty<string, O.Option<string>>();
-  const read = (file: string): O.Option<string> =>
+  const readSource = (file: string): O.Option<string> =>
     O.getOrElse(MutableHashMap.get(sources, file), () => {
       const source = readSourceSync(file);
       MutableHashMap.set(sources, file, source);
       return source;
     });
-  const resolve = (importer: string, specifier: string): ReadonlyArray<string> =>
+  const resolveCandidates = (importer: string, specifier: string): ReadonlyArray<string> =>
     A.map(Selection.relativeImportCandidates(specifier), (candidate) =>
       NodePath.resolve(NodePath.dirname(importer), candidate)
     );
-  return pipe(
-    files,
-    A.flatMap((file) =>
-      Selection.moduleGraphRunsPropertiesInline({ entry: file, readSource: read, resolveCandidates: resolve })
-        ? []
-        : A.map(O.toArray(read(file)), (source) =>
-            Tuple.make(toPosixRelative(process.cwd(), file), Selection.plainRegistrationLines(source))
-          )
-    ),
-    R.fromEntries
+  const graphOf = (entry: string) => ({ entry, readSource, resolveCandidates });
+  const files = pipe(
+    listTestFiles(NodePath.join(packageRoot, "test")),
+    A.filter((file) => Selection.isPropertyTestFile(graphOf(file))),
+    A.sort(Order.String)
   );
+  return {
+    include: A.map(files, (file) => toPosixRelative(packageRoot, file)),
+    plainLines: pipe(
+      files,
+      A.flatMap((file) =>
+        Selection.moduleGraphRunsPropertiesInline(graphOf(file))
+          ? []
+          : A.map(O.toArray(readSource(file)), (source) =>
+              Tuple.make(toPosixRelative(packageRoot, file), Selection.plainRegistrationLines(source))
+            )
+      ),
+      R.fromEntries
+    ),
+  };
 };
 const propertySweepSelection = O.match(propertySelectionModule, {
-  onNone: (): Readonly<Record<string, ReadonlyArray<number>>> => ({}),
-  onSome: (selection) => propertySweepPlainLines(propertySweepFiles, selection),
+  onNone: (): PropertySweepSelection => ({ include: [], plainLines: {} }),
+  onSome: (selection) => selectPropertySweep(process.cwd(), selection),
 });
 const propertySweepRunner = new URL("./vitest.property-runner.ts", import.meta.url);
 const propertySweepReporter = new URL("./vitest.property-reporter.ts", import.meta.url);
@@ -319,7 +321,7 @@ const modulePath = (url: URL): string => (url.protocol === "file:" ? NodeURL.fil
 const exactPropertySweepInclude = (): Plugin => ({
   name: "beep:exact-property-sweep-include",
   config(userConfig: ViteUserConfig) {
-    if (userConfig.test !== undefined) userConfig.test.include = [...propertySweepInclude];
+    if (userConfig.test !== undefined) userConfig.test.include = [...propertySweepSelection.include];
   },
 });
 const coverageThresholds = undefined;
@@ -457,10 +459,14 @@ const config: ViteUserConfig = {
           runner: modulePath(propertySweepRunner),
           reporters: [...configDefaults.reporters, modulePath(propertySweepReporter)],
           includeTaskLocation: true,
-          provide: { beepPropertySweepPlainLines: propertySweepSelection },
+          provide: { beepPropertySweepPlainLines: propertySweepSelection.plainLines },
         }
       : {}),
-    include: vitestDoctestActive ? [] : fcDeepSweepActive ? [...propertySweepInclude] : ["test/**/*.test.{ts,tsx}"],
+    include: vitestDoctestActive
+      ? []
+      : fcDeepSweepActive
+        ? [...propertySweepSelection.include]
+        : ["test/**/*.test.{ts,tsx}"],
     includeSource: vitestDoctestActive ? ["src/**/*.{ts,tsx}"] : [],
     coverage: {
       provider: coverageProvider,
