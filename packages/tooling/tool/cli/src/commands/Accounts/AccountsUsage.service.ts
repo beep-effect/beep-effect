@@ -2063,11 +2063,11 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
   });
 
 const isMissingFromT3 =
-  (next: ReadonlyArray<AccountUsage>, previousAt: DateTime.Utc) =>
+  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
   (row: ReadableUsage): boolean =>
     row.account.origin === "t3" &&
     !A.some(next, (other) => sameAccount(row, other) || row.account.source === other.account.source) &&
-    O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, previousAt), T3_RETENTION));
+    O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, now), T3_RETENTION));
 
 /**
  * Keep the last good reading of an account whose newest poll failed.
@@ -2085,8 +2085,8 @@ const isMissingFromT3 =
  * A 429/5xx refresh or unknown `active` is `Failed` and keeps the last reading.
  * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
  * definite answer too. An account only T3 Code knows keeps its last good reading
- * for up to seven days after its usage file stops yielding a row; by then every
- * window in that reading is over.
+ * until that reading is seven days old at `now`, after its usage file stops
+ * yielding a row; by then every window in that reading is over.
  *
  * **Example** (Nothing to keep)
  *
@@ -2094,12 +2094,13 @@ const isMissingFromT3 =
  * import { retainLastGood } from "@beep/repo-cli/test/Accounts"
  * import * as DateTime from "effect/DateTime"
  *
- * console.log(retainLastGood([], [], DateTime.makeUnsafe(0))) // []
+ * console.log(retainLastGood([], [], DateTime.makeUnsafe(0), DateTime.makeUnsafe(5))) // []
  * ```
  *
  * @param next - The newest poll.
  * @param previous - The rows shown before it.
- * @param previousAt - When the previous rows were polled.
+ * @param previousAt - When the previous rows were polled, the stamp for a reading with no time of its own.
+ * @param now - The instant to measure a missing account's reading against.
  * @returns The newest poll, with failed or missing rows replaced by their last good reading.
  * @category utilities
  * @since 0.0.0
@@ -2107,19 +2108,22 @@ const isMissingFromT3 =
 export const retainLastGood: {
   (
     previous: ReadonlyArray<AccountUsage>,
-    previousAt: DateTime.Utc
+    previousAt: DateTime.Utc,
+    now: DateTime.Utc
   ): (next: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
   (
     next: ReadonlyArray<AccountUsage>,
     previous: ReadonlyArray<AccountUsage>,
-    previousAt: DateTime.Utc
+    previousAt: DateTime.Utc,
+    now: DateTime.Utc
   ): ReadonlyArray<AccountUsage>;
 } = dual(
-  3,
+  4,
   (
     next: ReadonlyArray<AccountUsage>,
     previous: ReadonlyArray<AccountUsage>,
-    previousAt: DateTime.Utc
+    previousAt: DateTime.Utc,
+    now: DateTime.Utc
   ): ReadonlyArray<AccountUsage> =>
     A.appendAll(
       A.map(next, (usage) =>
@@ -2130,7 +2134,7 @@ export const retainLastGood: {
             )
           : usage
       ),
-      A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, previousAt)), (kept) =>
+      A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, now)), (kept) =>
         asLastGood(kept, kept, previousAt)
       )
     )
@@ -2176,7 +2180,7 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
   const now = yield* DateTime.now;
   const usages = O.match(previous, {
     onNone: () => polled,
-    onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt),
+    onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt, now),
   });
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",

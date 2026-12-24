@@ -483,17 +483,24 @@ const rowLines = (
     : [framed(head, columns, palette), framed(`${indent}${detailLine}`, columns, palette)];
 };
 
-const panelHint = (group: AccountGroup, now: DateTime.Utc, firstReady: O.Option<AccountRanking>, palette: Palette) => {
-  if (group.section === "supergrok") return O.map(A.head(group.rows), (row) => palette.dim(row.usage.account.label));
+const panelHint = (
+  group: AccountGroup,
+  room: number,
+  now: DateTime.Utc,
+  firstReady: O.Option<AccountRanking>,
+  palette: Palette
+) => {
+  if (group.section === "supergrok")
+    return O.map(A.head(group.rows), (row) => palette.dim(Fmt.truncate(row.usage.account.label, room)));
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
       const label = row.usage.account.label;
-      if (row.signedIn) return O.some(palette.good(`stay on ${label}`));
+      if (row.signedIn) return O.some(palette.good(Fmt.truncate(`stay on ${label}`, room)));
       return O.some(
         A.some(group.rows, (other) => other.signedIn)
-          ? palette.accent(`switch to ${label}`)
-          : palette.accent(`use ${label}`)
+          ? palette.accent(Fmt.truncate(`switch to ${label}`, room))
+          : palette.accent(Fmt.truncate(`use ${label}`, room))
       );
     }),
     () => {
@@ -505,12 +512,13 @@ const panelHint = (group: AccountGroup, now: DateTime.Utc, firstReady: O.Option<
       const unknown = A.length(A.filter(group.rows, (row) => row.availability === "unknown"));
       return O.some(
         (unknown > 0 ? palette.warn : palette.bad)(
-          A.join(
+          joinWholePartsThatFit(
             [
-              unknown > 0 ? `none confirmed ready · ${unknown} unknown` : "none ready",
+              "none ready",
+              ...(unknown > 0 ? [`${unknown} unknown`] : A.empty<string>()),
               ...O.toArray(O.map(soonest, (hours) => `first back in ${renderHours(hours)}`)),
             ],
-            SEPARATOR
+            room
           )
         )
       );
@@ -525,7 +533,7 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
   );
   const firstReady = A.findFirst(group.rows, (row) => row.availability === "ready");
   const title = ` ${sectionTitle[group.section]} `;
-  const hint = O.map(panelHint(group, now, firstReady, palette), (text) => ` ${text} `);
+  const hint = O.map(panelHint(group, width - 6 - Str.length(title), now, firstReady, palette), (text) => ` ${text} `);
   const fill = Math.max(width - 4 - Str.length(title) - O.match(hint, { onNone: () => 0, onSome: Fmt.width }), 0);
   const top = `${palette.border("╭─")}${palette.title(title)}${palette.border(Str.repeat(fill)("─"))}${O.getOrElse(hint, () => "")}${palette.border("─╮")}`;
   const bottom = palette.border(`╰${Str.repeat(width - 2)("─")}╯`);

@@ -563,7 +563,7 @@ describe("account ranking", () => {
     expect(full(limit).availability).toBe("weekly-exhausted");
     expect(full(past).availability).toBe("unknown");
     expect(O.getOrNull(full(past).reading)).toMatchObject({ _tag: "Stale", reason: "too-old" });
-    expect(O.isSome(full(past).dataAgeHours)).toBe(true);
+    expect(O.getOrNull(full(past).dataAgeHours)).toBeCloseTo(5 / 60);
     const polled = AccountUsage.make({ ...ok("polled", [weekly(100, inHours(9))]), polledAt: past });
     expect(rankAccount(polled, now).availability).toBe("unknown");
   });
@@ -657,7 +657,7 @@ describe("last good reading", () => {
   const previousAt = DateTime.makeUnsafe("2026-01-04T23:00:00.000Z");
 
   it("keeps an account's last good reading when its newest poll fails, stamped with its age", () => {
-    const kept = retainLastGood([failed("me"), ok("other", [])], [ok("me", [weekly(20, inHours(5))])], previousAt);
+    const kept = retainLastGood([failed("me"), ok("other", [])], [ok("me", [weekly(20, inHours(5))])], previousAt, now);
     const readings = A.map(kept, (usage): readonly [DateTime.Utc | null, number] =>
       AccountUsageOutcome.match(usage.outcome, {
         Ok: ({ asOf, windows }): readonly [DateTime.Utc | null, number] => [O.getOrNull(asOf), A.length(windows)],
@@ -677,15 +677,15 @@ describe("last good reading", () => {
       account: account("me"),
       outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "the provider rejected the stored login" }),
     });
-    const kept = retainLastGood([rejected], [ok("me", [weekly(20, inHours(5))])], previousAt);
+    const kept = retainLastGood([rejected], [ok("me", [weekly(20, inHours(5))])], previousAt, now);
     expect(A.map(kept, (usage) => usage.outcome._tag)).toEqual(["NeedsLogin"]);
   });
 
   it("keeps an older stamp, and leaves a failure with no earlier reading as it is", () => {
     const older = DateTime.makeUnsafe("2026-01-04T20:00:00.000Z");
-    const kept = retainLastGood([ok("x", [])], previousAt)([failed("me"), failed("new")]);
+    const kept = retainLastGood([ok("x", [])], previousAt, now)([failed("me"), failed("new")]);
     expect(A.map(kept, (usage) => usage.outcome._tag)).toEqual(["Failed", "Failed"]);
-    const stamped = retainLastGood([failed("me")], [ok("me", [], "claude", O.some(older))], previousAt);
+    const stamped = retainLastGood([failed("me")], [ok("me", [], "claude", O.some(older))], previousAt, now);
     expect(
       A.map(stamped, (usage) =>
         AccountUsageOutcome.match(usage.outcome, {
@@ -740,28 +740,29 @@ describe("accounts only T3 Code knows", () => {
   const known = fromT3(ok("t3-only", [weekly(20, inHours(5))], "claude", O.some(previousAt)));
 
   it("keeps the last good reading when the account goes missing from the newest poll", () => {
-    const kept = retainLastGood([ok("other", [])], [known], previousAt);
+    const kept = retainLastGood([ok("other", [])], [known], previousAt, now);
     expect(A.map(kept, (usage) => usage.account.label)).toEqual(["other", "t3-only"]);
     expect(kept[1]).toEqual(known);
     expect(rankAccount(A.getUnsafe(kept, 1), now).availability).toBe("unknown");
   });
 
   it("drops it after a week, when it has no reading, when its file names another account, or when it is not T3's", () => {
-    const ancient = fromT3(ok("ancient", [], "claude", O.some(DateTime.subtract(previousAt, { days: 7 }))));
+    const ancient = fromT3(ok("ancient", [], "claude", O.some(DateTime.subtract(now, { days: 7 }))));
     const renamed = AccountUsage.make({
       ...ok("renamed", []),
       account: AccountRef.make({ ...known.account, label: "renamed" }),
     });
-    expect(retainLastGood([], [ancient, unreadable("never-read", "unsupported"), ok("proxy", [])], previousAt)).toEqual(
-      []
-    );
-    expect(retainLastGood([renamed], [known], previousAt)).toEqual([renamed]);
-    expect(retainLastGood([known], [known], previousAt)).toEqual([known]);
+    expect(
+      retainLastGood([], [ancient, unreadable("never-read", "unsupported"), ok("proxy", [])], previousAt, now)
+    ).toEqual([]);
+    expect(retainLastGood([], [known], previousAt, DateTime.add(now, { days: 10 }))).toEqual([]);
+    expect(retainLastGood([renamed], [known], previousAt, now)).toEqual([renamed]);
+    expect(retainLastGood([known], [known], previousAt, now)).toEqual([known]);
   });
 
   it("keeps the last reading through a failed read but shows a sign-in that reports no usage at once", () => {
     const tagsOf = (next: AccountUsage) =>
-      A.map(retainLastGood([next], [known], previousAt), (usage) => usage.outcome._tag);
+      A.map(retainLastGood([next], [known], previousAt, now), (usage) => usage.outcome._tag);
     expect(tagsOf(unreadable("t3-only", "read-failed"))).toEqual(["Ok"]);
     expect(tagsOf(unreadable("t3-only", "unsupported"))).toEqual(["Failed"]);
     expect(tagsOf(unreadable("t3-only", "needs-usage-access"))).toEqual(["Failed"]);
@@ -802,6 +803,8 @@ describe("limit-reset counts", () => {
         asOf: O.some(asOf),
       }),
     });
+  const limitResetsOf = (usage: AccountUsage) =>
+    usage.outcome._tag === "Ok" ? usage.outcome.limitResets : O.none<number>();
   const merged = (windows: ReadonlyArray<UsageWindow>, older: AccountUsage) =>
     A.getUnsafe(dedupeAccountUsages([ok("me", windows, "claude", O.some(at(-1))), older], now), 0);
 
@@ -814,14 +817,16 @@ describe("limit-reset counts", () => {
       resetsIn("weekly-scoped", week - 2),
     ]) {
       const usage = merged([window], counted(1, at(-3)));
-      expect(usage.outcome).toMatchObject({ limitResets: O.none(), limitResetsUnknownSince: at(-3) });
+      assertNone(limitResetsOf(usage));
+      expect(usage.outcome).toMatchObject({ limitResetsUnknownSince: at(-3) });
       expect(usage.outcome).not.toHaveProperty("resetDetails");
       const board = plainBoard(reportOf([usage]));
       expect(board).toContain("unused limit resets unknown");
       expect(board).not.toContain("1 limit reset unused");
     }
     const borrowed = merged([resetsIn("session", fiveHours - 3)], counted(1, at(-2), [], at(-4)));
-    expect(borrowed.outcome).toMatchObject({ limitResets: O.none(), limitResetsUnknownSince: at(-4) });
+    assertNone(limitResetsOf(borrowed));
+    expect(borrowed.outcome).toMatchObject({ limitResetsUnknownSince: at(-4) });
   });
 
   it("borrows a count read inside the current window, or when no window start is known", () => {
@@ -832,22 +837,21 @@ describe("limit-reset counts", () => {
       weekly(5, O.none()),
     ]) {
       const usage = merged([window], counted(1, at(-3)));
-      expect(usage.outcome).toMatchObject({
-        limitResets: O.some(1),
-        resetDetails: { options: [{ availableCount: 1 }] },
-      });
+      assertSome(limitResetsOf(usage), 1);
+      expect(usage.outcome).toMatchObject({ resetDetails: { options: [{ availableCount: 1 }] } });
       expect(usage.outcome).not.toHaveProperty("limitResetsUnknownSince");
     }
   });
 
   it("withholds the count of a reading whose own window has since reset", () => {
     const row = rankAccount(counted(2, at(-3), [resetsIn("session", -1)]), now);
-    expect(row.usage.outcome).toMatchObject({ limitResets: O.none(), limitResetsUnknownSince: at(-3) });
+    assertNone(limitResetsOf(row.usage));
+    expect(row.usage.outcome).toMatchObject({ limitResetsUnknownSince: at(-3) });
     expect(row.usage.outcome).not.toHaveProperty("resetDetails");
     const borrowed = rankAccount(counted(2, at(-3), [resetsIn("session", -1)], at(-4)), now);
     expect(borrowed.usage.outcome).toMatchObject({ limitResetsUnknownSince: at(-4) });
     const old = rankAccount(counted(2, at(-30), [resetsIn("session", 9)]), now);
-    expect(old.usage.outcome).toMatchObject({ limitResets: O.some(2) });
+    assertSome(limitResetsOf(old.usage), 2);
   });
 
   it("omits a count of zero and pluralises the rest", () => {
@@ -936,7 +940,22 @@ describe("accounts board rendering", () => {
     ).toContain("none ready ─");
     expect(
       plainBoard(reportOf([unreadable("token", "unsupported"), ok("spent", [weekly(100, inHours(1))])]))
-    ).toContain("none confirmed ready · 1 unknown · first back in 1h 0m");
+    ).toContain("none ready · 1 unknown · first back in 1h 0m");
+  });
+
+  it("keeps every panel hint inside a 64-column board", () => {
+    const long = `${Str.repeat("long-", 20)}@example.com`;
+    const fits = (board: string) => A.every(linesOf(board), (line) => Fmt.width(line) <= 64);
+    const spent = ok("spent", [weekly(100, inHours(1))]);
+    const mixed = plainBoard(reportOf([unreadable("token", "unsupported"), spent]), 64);
+    expect(mixed).toContain("none ready · 1 unknown · first back in 1h 0m");
+    expect(fits(mixed)).toBe(true);
+    const ready = ok(long, [weekly(10, inHours(5))]);
+    const signedIn = (label: string) => [SignedInLogin.make({ provider: "claude", label })];
+    expect(fits(plainBoard(reportOf([ready]), 64))).toBe(true);
+    expect(fits(plainBoard(reportOf([ready], signedIn(long)), 64))).toBe(true);
+    expect(fits(plainBoard(reportOf([ready, spent], signedIn("spent")), 64))).toBe(true);
+    expect(fits(plainBoard(reportOf([ok(long, [weekly(10, inHours(5))], "grok")]), 64))).toBe(true);
   });
 
   it("names SuperGrok tools by product and marks a stale reading unknown with its age", () => {
@@ -2239,8 +2258,12 @@ describe("Junie direct balance", () => {
       expect(outcome).toEqual(
         AccountUsageOutcome.cases.Failed.make({ detail: "JetBrains AI activity is unavailable" })
       );
-      const retained = retainLastGood([AccountUsage.make({ account, outcome })], previous, DateTime.makeUnsafe(0))[0]
-        ?.outcome;
+      const retained = retainLastGood(
+        [AccountUsage.make({ account, outcome })],
+        previous,
+        DateTime.makeUnsafe(0),
+        DateTime.makeUnsafe(0)
+      )[0]?.outcome;
       expect(retained).toMatchObject({ _tag: "Ok", credits: [{ remaining: 8.8 }] });
       if (retained?._tag === "Ok") assertSome(retained.asOf, DateTime.makeUnsafe(0));
     }
@@ -2263,7 +2286,7 @@ describe("Junie direct balance", () => {
     ];
     for (const detail of ["JetBrains AI poll timed out", "JetBrains AI request is unavailable"]) {
       const next = [AccountUsage.make({ account, outcome: AccountUsageOutcome.cases.Failed.make({ detail }) })];
-      const retained = retainLastGood(next, previous, DateTime.makeUnsafe(0))[0]?.outcome;
+      const retained = retainLastGood(next, previous, DateTime.makeUnsafe(0), DateTime.makeUnsafe(0))[0]?.outcome;
       expect(retained?._tag).toBe("Ok");
       if (retained?._tag === "Ok") assertSome(retained.asOf, DateTime.makeUnsafe(0));
     }
@@ -2273,7 +2296,7 @@ describe("Junie direct balance", () => {
         outcome: junieUsageOutcome({ identity: O.none(), status: 200, body: '{"active":false}' }),
       }),
     ];
-    expect(retainLastGood(inactive, previous, DateTime.makeUnsafe(0))).toEqual(inactive);
+    expect(retainLastGood(inactive, previous, DateTime.makeUnsafe(0), DateTime.makeUnsafe(0))).toEqual(inactive);
   });
   it("ranks nonpositive balances unavailable without fabricating a window", () => {
     const outcome = junieUsageOutcome({
@@ -2329,6 +2352,7 @@ describe("Junie direct balance", () => {
       const retained = retainLastGood(
         [AccountUsage.make({ account, outcome: refresh.failure })],
         previous,
+        DateTime.makeUnsafe(0),
         DateTime.makeUnsafe(0)
       )[0]?.outcome;
       expect(retained).toMatchObject({ _tag: "Ok", credits: [{ remaining: 8.8 }] });
@@ -2343,7 +2367,7 @@ describe("Junie direct balance", () => {
         })
       );
       const next = [AccountUsage.make({ account, outcome: refresh.failure })];
-      expect(retainLastGood(next, previous, DateTime.makeUnsafe(0))).toEqual(next);
+      expect(retainLastGood(next, previous, DateTime.makeUnsafe(0), DateTime.makeUnsafe(0))).toEqual(next);
     }
   });
   it("accepts rotated, unchanged and omitted refresh tokens", () => {
@@ -3324,10 +3348,9 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
         ["antigravity", "g@example.com", "Failed"],
       ]);
       expect(A.map(signedOut, (usage) => usage.outcome._tag)).toEqual(["NeedsLogin"]);
-      expect(rankAccount(A.getUnsafe(signedIn, 0), now)).toMatchObject({
-        availability: "unknown",
-        reading: O.some({ _tag: "Unreadable", reason: "unsupported" }),
-      });
+      const ranked = rankAccount(A.getUnsafe(signedIn, 0), now);
+      expect(ranked.availability).toBe("unknown");
+      expect(O.getOrNull(ranked.reading)).toMatchObject({ _tag: "Unreadable", reason: "unsupported" });
       const board = plainBoard(reportOf(signedIn), 64);
       expect(board).toMatch(/g@example\.com +unreadable/);
       expect(board).toContain("signed in; Google serves quota only to its own clients");
@@ -3497,7 +3520,7 @@ describe("T3 HTTP quota source", () => {
         const stamp = (seconds: number) => DateTime.makeUnsafe(DateTime.toEpochMillis(now) + seconds * 1000);
         const kept = AccountUsage.make({ ...ok("cached", [session(20)]), polledAt: O.some(now) });
         const retry = AccountUsage.make({ ...failed("cached"), polledAt: O.some(stamp(360)) });
-        const retained = retainLastGood([retry], [kept], stamp(290));
+        const retained = retainLastGood([retry], [kept], stamp(290), stamp(360));
         const [row] = retained;
         assertTrue(row !== undefined && row.outcome._tag === "Ok");
         assertSome(row.polledAt, stamp(360));
