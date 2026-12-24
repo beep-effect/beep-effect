@@ -5,10 +5,10 @@ The repository's Turborepo remote cache: a Cloudflare Worker serving the
 `TurboCache` (`alchemy.run.ts`). It replaces the AWS Lambda cache (the
 retired Pulumi `CiTurboCache`) and the R2 pilot as the repo's only cache
 (goals/infra-alchemy-rebuild, D7). The pilot's scripts moved here from
-`infra/r2-cache` and live in `r2-pilot/` until its paused goals
-(turborepo-cache-trust-observability, turborepo-quality-cache-adoption)
-decide its future; the dispatch-only producer jobs and `beep cache r2` read them. Deploying, issuing and
-rotating tokens, and enrolling a client: `docs/runbooks/alchemy-infra.md`,
+`infra/r2-cache` and live in `r2-pilot/`. Hosted workflows call only
+`adapter.sh start-ci` and `adapter.sh stop-ci`; the signed policy build
+(`policy.sh`, `policy-build-tools.txt`, `patches/`) is manual. Deploying,
+issuing and rotating tokens, and enrolling a client: `docs/runbooks/alchemy-infra.md`,
 section "Turbo cache".
 
 ## Layout
