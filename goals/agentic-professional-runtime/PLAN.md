@@ -55,18 +55,10 @@ bun run --filter=@beep/agents-use-cases test
 
 ## Next Implementation Target
 
-The active law-practice vertical has graduated beyond the rung-0 fixed
-candidate set: the live workflow invokes `@beep/langextract` over an injected
-LLM, preserves span-bearing `GroundedExtraction[]` into `IrToLaw`, and tests
-missing and unaligned required extraction outputs.
+The law-practice office-action loop was deleted on 2026-12-24 with the unused
+law code, so no office-action rung is open. P1 product interviews stay open.
 
-The next tracked implementation rung is multi-reference section 103 plus
-section 101/112 handling. Keep deterministic test mode, synthetic/public
-fixtures, and the privilege wall while broadening extraction targets, mapping,
-and review behavior.
-
-The broader runtime P4 remains native first-run onboarding and local runtime
-bootstrap design:
+P4 is native first-run onboarding and local runtime bootstrap design:
 
 - dependency checks for git, Node/Bun, and Python
 - Claude Desktop and OpenClaw setup guidance
