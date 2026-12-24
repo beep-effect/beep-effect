@@ -215,8 +215,7 @@ const sha256Bytes = Effect.fn("Evidence.sha256Bytes")(function* (
   bytes: Uint8Array
 ): Effect.fn.Return<string, never, Digest.Digest> {
   const crypto = yield* Digest.Digest;
-  const digest = yield* crypto.digest(Digest.sha256, bytes);
-  return Hex.encode(digest);
+  return yield* Effect.map(crypto.digest(Digest.sha256, bytes), Hex.encode);
 });
 
 const sha256 = (content: string) => sha256Bytes(utf8.encode(content));
