@@ -23,13 +23,13 @@ const $I = $M365Id.create("M365.config");
  *
  * The driver never targets `beta` in product code (surface drift / no SLA).
  *
- * **Example** (Build Graph drives URL)
+ * **Example** (Build Graph messages URL)
  *
  * ```ts
  * import { GRAPH_API_BASE_URL } from "@beep/m365"
  *
- * const drivesUrl = new URL(`${GRAPH_API_BASE_URL}/me/drives`)
- * console.log(drivesUrl.pathname) // "/v1.0/me/drives"
+ * const messagesUrl = new URL(`${GRAPH_API_BASE_URL}/me/messages`)
+ * console.log(messagesUrl.pathname) // "/v1.0/me/messages"
  * ```
  *
  * @category constants
@@ -53,28 +53,6 @@ export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0";
  * @since 0.0.0
  */
 export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com";
-
-/**
- * Default loopback redirect URI for the delegated authorization-code + PKCE flow.
- *
- * **Details**
- *
- * AAD allows any port for `http://localhost` / `http://127.0.0.1` loopback
- * redirects (RFC 8252); the host-owned interactive authorizer binds the port.
- *
- * **Example** (Parse default redirect URI)
- *
- * ```ts
- * import { DEFAULT_REDIRECT_URI } from "@beep/m365"
- *
- * const redirect = new URL(DEFAULT_REDIRECT_URI)
- * console.log(redirect.protocol) // "http:"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const DEFAULT_REDIRECT_URI = "http://localhost";
 
 /**
  * Default throttle-retry budget honored on `429` / `503` responses.
@@ -176,7 +154,6 @@ const M365ConfigUrl = S.String.pipe(
 
 const m365ConfigInputGraphBaseUrlDefault = makeNormalizedUrl(GRAPH_API_BASE_URL);
 const m365ConfigInputMaxRetriesDefault = S.Natural.make(DEFAULT_MAX_RETRIES);
-const m365ConfigInputRedirectUriDefault = makeNormalizedUrl(DEFAULT_REDIRECT_URI);
 const m365EndpointFields = {
   authority: S.OptionFromOptionalKey(M365ConfigUrl).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
     description: "Full normalized authority URL; defaults to `${DEFAULT_AUTHORITY_HOST}/${tenantId}` when omitted.",
@@ -200,11 +177,11 @@ const m365EndpointFields = {
 /**
  * **Details**
  *
- * Public-client (delegated, auth-code + PKCE) configuration. `tenantId` and
- * `clientId` are not secrets; confidential credentials belong to the separate
- * app-only lane ({@link M365AppOnlyConfigInput}) and cannot be supplied here.
+ * Public-client (delegated) configuration. `tenantId` and `clientId` are not
+ * secrets; confidential credentials belong to the separate app-only lane
+ * ({@link M365AppOnlyConfigInput}) and cannot be supplied here.
  * This is an application-boundary input the host constructs: constant-default
- * fields (`scopes`, `redirectUri`, `graphBaseUrl`, `maxRetries`) carry their
+ * fields (`scopes`, `graphBaseUrl`, `maxRetries`) carry their
  * defaults in the schema, so the host may omit them and {@link resolveM365Config}
  * only derives `authority` and folds the genuinely-absent fields into `Option`.
  *
@@ -233,16 +210,9 @@ export class M365ConfigInput extends S.Opaque<M365ConfigInput, { readonly brand:
       description: "Entra tenant id (a GUID, `common`, `organizations`, or `consumers`).",
     }),
     clientId: S.NonEmptyString.annotateKey({
-      description: "Entra application (public client) id used for the delegated PKCE flow.",
+      description: "Entra application (public client) id used for the delegated lane.",
     }),
     ...m365EndpointFields,
-    redirectUri: M365ConfigUrl.pipe(
-      S.withConstructorDefault(Effect.succeed(m365ConfigInputRedirectUriDefault)),
-      S.annotateKey({
-        description: "Loopback redirect URI base for the interactive authorizer; defaults to http://localhost.",
-      }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(m365ConfigInputRedirectUriDefault))
-    ),
     scopes: S.Array(M365DelegatedReadScope).pipe(
       S.withConstructorDefault(Effect.succeed(M365_READ_SCOPES)),
       S.annotateKey({
@@ -287,7 +257,6 @@ export class ResolvedM365Config extends S.Opaque<ResolvedM365Config, { readonly 
     clientId: S.NonEmptyString.annotateKey({ description: "Resolved Entra public-client application id." }),
     authority: URLStr.annotateKey({ description: "Resolved normalized authority URL." }),
     scopes: S.Array(S.NonEmptyString).annotateKey({ description: "Resolved delegated read scopes." }),
-    redirectUri: URLStr.annotateKey({ description: "Resolved normalized loopback redirect URI base." }),
     graphBaseUrl: URLStr.annotateKey({ description: "Resolved Graph base URL (normalized, no trailing slash)." }),
     maxRetries: S.Natural.annotateKey({ description: "Resolved throttle-retry budget." }),
     tokenCachePath: S.Option(S.NonEmptyString).annotateKey({
@@ -328,7 +297,6 @@ export const resolveM365Config = (input: M365ConfigInput): ResolvedM365Config =>
       O.getOrElse(() => makeNormalizedUrl(`${DEFAULT_AUTHORITY_HOST}/${input.tenantId}`))
     ),
     scopes: input.scopes,
-    redirectUri: makeNormalizedUrl(input.redirectUri),
     graphBaseUrl: makeNormalizedUrl(input.graphBaseUrl),
     maxRetries: input.maxRetries,
     tokenCachePath: input.tokenCachePath,

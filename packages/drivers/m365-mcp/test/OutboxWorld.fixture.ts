@@ -271,8 +271,6 @@ const StubM365Layer = Layer.effect(
         yield* called("deleteDraftMessage", request);
       }),
       deleteEvent: notScripted,
-      deltaDriveItems: notScripted,
-      downloadDriveItemContent: notScripted,
       downloadMessageAttachment: Effect.fn("StubM365.downloadMessageAttachment")(function* (request) {
         yield* called("downloadMessageAttachment", request);
         const current = yield* Ref.get(state);
@@ -295,7 +293,6 @@ const StubM365Layer = Layer.effect(
           O.match({ onNone: () => Effect.succeed(current.event), onSome: Effect.fail })
         );
       }),
-      getListItem: notScripted,
       getMailFolder: Effect.fn("StubM365.getMailFolder")(function* (request) {
         yield* called("getMailFolder", request);
         const current = yield* Ref.get(state);
@@ -317,10 +314,6 @@ const StubM365Layer = Layer.effect(
         );
       }),
       getMessageAuthoredText: notScripted,
-      getSite: notScripted,
-      listDriveItemVersions: notScripted,
-      listDrives: notScripted,
-      listEvents: notScripted,
       listMasterCategories: notScripted,
       listMessageAttachments: Effect.fn("StubM365.listMessageAttachments")(function* (request) {
         yield* called("listMessageAttachments", request);
@@ -354,7 +347,6 @@ const StubM365Layer = Layer.effect(
           }),
         });
       }),
-      listSites: notScripted,
       sendDraftMessage: Effect.fn("StubM365.sendDraftMessage")(function* (request) {
         yield* called("sendDraftMessage", request);
         const current = yield* Ref.get(state);

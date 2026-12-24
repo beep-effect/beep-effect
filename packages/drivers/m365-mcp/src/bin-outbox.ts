@@ -13,8 +13,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { VERSION } from "./index.ts";
 import { loadOutboxConfig } from "./OutboxConfig.ts";
-import { makeOutboxLiveServices, makeOutboxServerLayer, outboxHandlerSettings } from "./OutboxServer.ts";
-import { M365McpServerConfig } from "./Server.ts";
+import {
+  M365McpServerConfig,
+  makeOutboxLiveServices,
+  makeOutboxServerLayer,
+  outboxHandlerSettings,
+} from "./OutboxServer.ts";
 
 const ServerConfig = M365McpServerConfig.make({
   name: "beep-m365-outbox",

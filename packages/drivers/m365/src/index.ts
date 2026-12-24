@@ -6,7 +6,7 @@
  */
 
 /**
- * MSAL-backed delegated token provider.
+ * MSAL-backed token providers of the delegated and app-only lanes.
  *
  * @category services
  * @since 0.0.0
@@ -48,7 +48,7 @@ export * from "./M365.links.ts";
  */
 export * from "./M365.schemas.ts";
 /**
- * Microsoft Graph read-only service.
+ * Microsoft Graph service.
  *
  * @category services
  * @since 0.0.0

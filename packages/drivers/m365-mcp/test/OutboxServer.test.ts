@@ -1,13 +1,10 @@
 import {
   loadOutboxConfig,
-  M365_MCP_INSTRUCTIONS,
   M365_OUTBOX_MCP_INSTRUCTIONS,
   M365McpServerConfig,
-  M365Toolkit,
   makeOutboxLiveServices,
   makeOutboxRegistrations,
   makeOutboxServerLayer,
-  makeServerLayer,
   OutboxToolkit,
   outboxHandlerSettings,
 } from "@beep/m365-mcp";
@@ -49,20 +46,6 @@ const OUTBOX_TOOL_NAMES = [
   "m365_outbox_send_draft",
   "m365_outbox_update_draft",
   "m365_outbox_update_event",
-];
-
-const READ_ONLY_TOOL_NAMES = [
-  "m365_delta_drive_items",
-  "m365_download_drive_item_content",
-  "m365_get_event",
-  "m365_get_list_item",
-  "m365_get_message",
-  "m365_get_site",
-  "m365_list_drive_item_versions",
-  "m365_list_drives",
-  "m365_list_events",
-  "m365_list_messages",
-  "m365_list_sites",
 ];
 
 const sortedNames = (tools: Readonly<Record<string, unknown>>): ReadonlyArray<string> =>
@@ -140,15 +123,6 @@ describe("@beep/m365-mcp outbox server", () => {
     assert.deepStrictEqual(sortedNames(OutboxToolkit.tools), OUTBOX_TOOL_NAMES);
   });
 
-  it("keeps the read-only toolkit free of write tools", () => {
-    assert.deepStrictEqual(sortedNames(M365Toolkit.tools), READ_ONLY_TOOL_NAMES);
-    assert.deepStrictEqual(A.intersection(sortedNames(M365Toolkit.tools), OUTBOX_TOOL_NAMES), []);
-    for (const tool of R.values(M365Toolkit.tools)) {
-      assert.deepStrictEqual(hints(tool), { destructive: false, openWorld: true, readOnly: true }, tool.name);
-    }
-    assert.isTrue(Str.startsWith("Read-only Microsoft 365")(M365_MCP_INSTRUCTIONS));
-  });
-
   it("marks send and delete destructive, the other writes non-read-only, and get_draft read-only", () => {
     const { tools } = OutboxToolkit;
 
@@ -195,27 +169,6 @@ describe("@beep/m365-mcp outbox server", () => {
       for (const name of OUTBOX_TOOL_NAMES) {
         assert.include(output, `"name":"${name}"`);
       }
-      assert.notInclude(output, `"name":"m365_list_drives"`);
-    }),
-    { timeout: 10_000 }
-  );
-
-  it.effect(
-    "answers the same handshake on the read-only server and lists only its read-only tools",
-    Effect.fnUntraced(function* () {
-      const output = yield* handshake((stdio) =>
-        makeServerLayer(M365McpServerConfig.make({ name: "beep-m365-test", version: "0.0.0" })).pipe(
-          Layer.provide(stdio),
-          Layer.provide(OutboxWorldServices)
-        )
-      );
-
-      assert.include(output, `"protocolVersion":"2025-11-25"`);
-      assert.notInclude(output, `"error"`);
-      for (const name of READ_ONLY_TOOL_NAMES) {
-        assert.include(output, `"name":"${name}"`);
-      }
-      assert.notInclude(output, "m365_outbox_");
     }),
     { timeout: 10_000 }
   );
