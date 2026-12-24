@@ -6,7 +6,7 @@ boundary (a new credential, network peer or allocation) needs a decision by
 Benjamin first.
 
 The tracked sources of the workstation wrappers and the worker service files are
-in the operator's private dankstation-ops records, under `config/fleet-hosts/`.
+in the operator's private operations records.
 The installed copies on each host are what runs.
 
 | Target | T3 route | Ordinary workstation connection | Readiness and boundary |

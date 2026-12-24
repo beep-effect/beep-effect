@@ -173,7 +173,7 @@ Do it in one pull request, after
    [`docs/ROADMAP.md`](../docs/ROADMAP.md), and its slug in other manifests.
 
 Leave nothing in its place. To read a deleted packet, find the deleting commit
-with `git log -1 --format=%H -- goals/<slug>`, then run
+with `git log -1 --format=%H -- goals/<slug>/SPEC.md`, then run
 `git show <commit>^:goals/<slug>/SPEC.md`.
 
 A closed packet stays only while a tool or an open goal reads it. Its row in
