@@ -761,6 +761,9 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
     );
 });
 
+const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
+const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code";
+
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
 /**
@@ -771,8 +774,9 @@ const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
  * `LogFailed` is `gh run view --job <id> --log-failed`'s answer: `output` is
  * its text with the GitHub decoration stripped and `raw` the text as served.
  * `EndpointRegion` is the per-job logs endpoint's whole-job log (`raw`) with
- * its failing step cut out (`region`); `truncated` says the region overruns
- * the repo-run capture bound. `EndpointUnbounded` is an endpoint log whose
+ * its last failing step cut out (`region`); `truncated` says the region
+ * overruns the repo-run capture bound, and `severalStepsFailed` that another
+ * step of the job exited with an error too, so the region alone proves no flake. `EndpointUnbounded` is an endpoint log whose
  * failing step could not be bounded. `Unreadable` is a refused `gh` read whose
  * endpoint read failed or overran 64 MiB.
  *
@@ -790,7 +794,7 @@ const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
  */
 export const YeetJobLogRead = S.TaggedUnion({
   LogFailed: { exitCode: S.Int, output: S.String, truncated: S.Boolean, raw: S.String },
-  EndpointRegion: { region: S.String, truncated: S.Boolean, raw: S.String },
+  EndpointRegion: { region: S.String, truncated: S.Boolean, severalStepsFailed: S.Boolean, raw: S.String },
   EndpointUnbounded: { raw: S.String },
   Unreadable: {},
 }).pipe(
@@ -817,8 +821,10 @@ export type YeetJobLogRead = typeof YeetJobLogRead.Type;
  * reading no kit member has). It refuses (non-zero exit) while the parent run
  * is still in progress ("run … is still in progress; logs will be available
  * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
- * versions exit 0 without printing a line, so a failure or a blank answer
- * falls back to the per-job endpoint
+ * versions exit 0 without printing a line. Others cannot match the log to its
+ * steps and print the whole job under `UNKNOWN STEP`, which overruns the
+ * capture bound and loses its middle. A failure, or a blank, unsliced or
+ * truncated answer, falls back to the per-job endpoint
  * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
  * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
  * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
@@ -858,17 +864,20 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
   ).pipe(Effect.orElseSucceed(() => unreadableJobLog));
   // Only the exit code says `gh` refused: a successful body may itself contain
   // "is still in progress" on some log line.
-  if (primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)))) {
-    return YeetJobLogRead.cases.LogFailed.make({
+  const answered = primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)));
+  const logFailed = () =>
+    YeetJobLogRead.cases.LogFailed.make({
       exitCode: primary.exitCode,
       output: stripYeetMonitorLogDecoration(primary.output),
       truncated: primary.truncated,
       raw: primary.output,
     });
+  if (answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output)) {
+    return logFailed();
   }
   const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
   if (O.isNone(fallback)) {
-    return YeetJobLogRead.cases.Unreadable.make({});
+    return answered ? logFailed() : YeetJobLogRead.cases.Unreadable.make({});
   }
   const raw = fallback.value;
   return O.match(isolateYeetMonitorJobLogFailure(raw), {
@@ -877,6 +886,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
       YeetJobLogRead.cases.EndpointRegion.make({
         region,
         truncated: region.length > repoRunOutputBound.maxChars,
+        severalStepsFailed: Str.split(raw, GITHUB_STEP_EXIT_MARKER).length > 2,
         raw,
       }),
   });
@@ -888,7 +898,11 @@ const monitorJobLogOf: (read: YeetJobLogRead) => {
   readonly truncated: boolean;
 } = YeetJobLogRead.match({
   LogFailed: ({ exitCode, output, truncated }) => ({ exitCode, output, truncated }),
-  EndpointRegion: ({ region, truncated }) => ({ exitCode: 0, output: region, truncated }),
+  EndpointRegion: ({ region, truncated, severalStepsFailed }) => ({
+    exitCode: 0,
+    output: region,
+    truncated: truncated || severalStepsFailed,
+  }),
   EndpointUnbounded: () => unreadableJobLog,
   Unreadable: () => unreadableJobLog,
 });
