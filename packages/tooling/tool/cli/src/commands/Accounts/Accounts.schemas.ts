@@ -629,6 +629,13 @@ export class AccountUsage extends S.Opaque<AccountUsage, { readonly brand: uniqu
         description:
           "When the provider was last asked for this account, even if it refused; none for snapshot rows and readings from before the field existed.",
       }),
+    lastFailure: S.String.annotateKey({
+      description: "Why the newest read failed, when an earlier reading is kept in its place.",
+    }).pipe(S.optionalKey),
+    collectorOnly: S.Boolean.annotateKey({
+      description:
+        "True when only a local collector's file gives this account's usage: no proxy login or T3 Code usage file for it can be read.",
+    }).pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountUsage", { description: "One account and the outcome of polling its plan limits." }))
 ) {}
 
@@ -912,6 +919,27 @@ export class AccountsPoll extends S.Opaque<AccountsPoll, { readonly brand: uniqu
 ) {}
 
 /**
+ * **Example** (A refresh that worked)
+ *
+ * ```ts
+ * import { T3Refresh } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * console.log(T3Refresh.make({ askedAt: DateTime.makeUnsafe(0) }).failure) // undefined
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class T3Refresh extends S.Opaque<T3Refresh, { readonly brand: unique symbol }>()(
+  S.Struct({ askedAt: S.DateTimeUtcFromString, failure: S.String.pipe(S.optionalKey) }).pipe(
+    $I.annoteSchema("T3Refresh", {
+      description: "When T3 Code was last asked to read its accounts again, and why it did not, if it did not.",
+    })
+  )
+) {}
+
+/**
  * The `accounts status --json` document.
  *
  * **Details**
@@ -949,6 +977,7 @@ export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { reado
       asOf: S.optionalKey(S.DateTimeUtcFromString),
     }).pipe(S.Array, S.optionalKey),
     groups: S.Array(AccountGroup),
+    t3Refresh: T3Refresh.pipe(S.optionalKey),
     poll: AccountsPoll.pipe(
       S.optionalKey,
       S.encodeTo(S.optionalKey(S.Json), { decode: SchemaGetter.omit(), encode: SchemaGetter.omit() })
@@ -956,6 +985,33 @@ export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { reado
   }).pipe(
     $I.annoteSchema("AccountsStatusReport", {
       description: "Every registered account, one panel per provider, each ranked most urgent first.",
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * `waiting` names the provider of each login that has not answered, once per login, and `t3`
+ * while T3 Code reads its accounts again.
+ *
+ * **Example** (One login still to answer)
+ *
+ * ```ts
+ * import { AccountsProgress, AccountsStatusReport } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const report = AccountsStatusReport.make({ generatedAt: DateTime.makeUnsafe(0), groups: [] })
+ * console.log(AccountsProgress.make({ report, waiting: ["claude"] }).waiting) // ["claude"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AccountsProgress extends S.Opaque<AccountsProgress, { readonly brand: unique symbol }>()(
+  S.Struct({ report: AccountsStatusReport, waiting: S.Array(S.String) }).pipe(
+    $I.annoteSchema("AccountsProgress", {
+      description: "How far a poll has come: the report so far, and who has not answered yet.",
     })
   )
 ) {}

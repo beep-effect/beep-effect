@@ -194,6 +194,10 @@ if (process.argv[2] === "read") {
 process.exit(1);
 `;
   yield* fs.writeFileString(`${fakeBin}/op`, opScript, { mode: 0o755 });
+  for (const runtime of ["bun", "node"]) {
+    const installed = Str.trim(Bun.spawnSync(["sh", "-c", `${runtime} -p process.execPath`]).stdout.toString());
+    if (Str.isNonEmpty(installed)) yield* fs.symlink(installed, `${fakeBin}/${runtime}`);
+  }
   yield* fs.writeFileString(`${fakeBin}/grok`, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
   yield* fs.writeFileString(`${fakeBin}/t3`, '#!/bin/sh\necho "t3 v0.1.15-test"\n', { mode: 0o755 });
   yield* fs.writeFileString(

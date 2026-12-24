@@ -3,29 +3,38 @@
  *
  * **Details**
  *
- * Seven tools: prepare, read and delete a mail draft; check a send request;
- * create and update a calendar event; recheck every open draft. A draft can
+ * Nine tools: prepare a new mail draft or a reply or forward draft; read,
+ * change and delete a draft; check a send request; create and update a
+ * calendar event; recheck every open draft. A draft can
  * be pinned to the Graph items it rests on, as the caller read them;
  * creation refuses a pin whose item changed since, `get_draft` reports later
  * changes, and `check_drafts` marks a stale draft with one Outlook category.
  * Sending is fail-closed while Graph's draft-send action cannot bind the
- * checked version. None takes a mailbox, and none takes attendees. `get_draft` reads any draft id; deleting is
- * limited to drafts this server created, and updating to events it created
- * that have no attendee.
+ * checked version. None takes a mailbox, and none takes attendees. `get_draft` reads any draft id; changing and
+ * deleting are limited to drafts this server created, and updating an event to
+ * events it created that have no attendee.
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
-import { GraphBodyContentType, GraphPathSegment, M365EventDraft, M365EventPatch, M365MailAddress } from "@beep/m365";
+import {
+  GraphBodyContentType,
+  GraphPathSegment,
+  M365DraftResponseKind,
+  M365EventDraft,
+  M365EventPatch,
+  M365MailAddress,
+  M365MailBody,
+} from "@beep/m365";
 import { annotateFourHints, destructiveWriteToolHints, FourHintAnnotations, readOnlyToolHints } from "@beep/mcp-kit";
 import { LiteralKit } from "@beep/schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { emptyByDefault } from "./internal/OutboxFields.ts";
+import { emptyByDefault, replacedWhenPresent } from "./internal/OutboxFields.ts";
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts";
 import { OutboxDraftClosedReason, OutboxSendOutcome } from "./OutboxAuditLog.ts";
 import { OutboxBasisPin, OutboxBasisPinRef, OutboxBasisReport, OutboxBasisVerdict } from "./OutboxBasis.ts";
@@ -34,6 +43,29 @@ import { OutboxSendExpectation, OutboxSendMismatchField } from "./OutboxSendGuar
 const $I = $M365McpId.create("OutboxTools");
 
 const draftId = GraphPathSegment.annotateKey({ description: "Graph id of the draft, as create_draft returned it." });
+
+const basisPins = emptyByDefault(
+  OutboxBasisPinRef,
+  "Graph items the draft rests on: the calendar event a date came from, the message being answered. Give each its kind, its Graph id and the view you composed the draft from. For an event: subject, start and end (dateTime and timeZone exactly as Graph returned them with no time-zone preference, so UTC), isAllDay and isCancelled. For a message: its internetMessageId and, if you saw one, the internetMessageId of the newest later message from another sender as newestOtherReply (omit it when you saw none). The server reads each item itself and keeps its own read; if the item no longer matches your view, creation is refused with basis-changed naming the fields, and you should read the item again and redo the draft. get_draft reports when a pinned item changes later. Empty when the draft rests on nothing in Microsoft 365."
+);
+
+const attachmentPaths = emptyByDefault(
+  S.NonEmptyString,
+  "Absolute paths of files to attach. Each must be a regular file under a configured attachment root."
+);
+
+const webLink = S.OptionFromOptionalKey(S.String)
+  .pipe(S.withConstructorDefault(Effect.succeedNone))
+  .annotateKey({ description: "Outlook web URL of the draft." });
+
+const unverifiedAttachmentCount = S.Natural.pipe(
+  S.withConstructorDefault(Effect.succeed(0)),
+  S.annotateKey({
+    description:
+      "Stored attachments that are not plain file attachments (an inline image of a quoted message, a forwarded item) and so were not hashed. They are not listed in attachments.",
+  }),
+  S.withDecodingDefaultTypeKey(Effect.succeed(0))
+);
 
 const additiveWriteToolHints = FourHintAnnotations.make({
   destructive: false,
@@ -61,7 +93,7 @@ const additiveWriteToolHints = FourHintAnnotations.make({
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxToolError extends S.Opaque<OutboxToolError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -98,18 +130,12 @@ export class OutboxToolError extends S.Opaque<OutboxToolError, { readonly brand:
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxCreateDraftParams extends S.Opaque<OutboxCreateDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
-    attachmentPaths: emptyByDefault(
-      S.NonEmptyString,
-      "Absolute paths of files to attach. Each must be a regular file under a configured attachment root."
-    ),
-    basis: emptyByDefault(
-      OutboxBasisPinRef,
-      "Graph items the draft rests on: the calendar event a date came from, the message being answered. Give each its kind, its Graph id and the view you composed the draft from. For an event: subject, start and end (dateTime and timeZone exactly as Graph returned them with no time-zone preference, so UTC), isAllDay and isCancelled. For a message: its internetMessageId and, if you saw one, the internetMessageId of the newest later message from another sender as newestOtherReply (omit it when you saw none). The server reads each item itself and keeps its own read; if the item no longer matches your view, creation is refused with basis-changed naming the fields, and you should read the item again and redo the draft. get_draft reports when a pinned item changes later. Empty when the draft rests on nothing in Microsoft 365."
-    ),
+    attachmentPaths,
+    basis: basisPins,
     bcc: emptyByDefault(M365MailAddress, "Blind-carbon-copy addresses."),
     body: S.String.annotateKey({ description: "Message body." }),
     bodyType: GraphBodyContentType.annotateKey({ description: "Body format: `text` or `html`." }),
@@ -133,7 +159,7 @@ export class OutboxCreateDraftParams extends S.Opaque<OutboxCreateDraftParams, {
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftCreated extends S.Opaque<OutboxDraftCreated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -145,12 +171,169 @@ export class OutboxDraftCreated extends S.Opaque<OutboxDraftCreated, { readonly 
       "Each pinned Graph item as the server observed it before creating the draft."
     ),
     draftId,
-    webLink: S.OptionFromOptionalKey(S.String)
-      .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "Outlook web URL of the draft." }),
+    webLink,
   }).pipe(
     $I.annoteSchema("OutboxDraftCreated", { description: "A prepared draft and the digests of its attachments." })
   )
+) {}
+
+/**
+ * **Example** (Prepare a reply draft)
+ *
+ * ```ts
+ * import { OutboxCreateReplyDraftParams } from "@beep/m365-mcp/OutboxTools"
+ *
+ * const params = OutboxCreateReplyDraftParams.make({
+ *   comment: "Thank you, received.",
+ *   kind: "reply",
+ *   messageId: "source-message-id"
+ * })
+ * console.log(params.to.length)
+ * // 0
+ * ```
+ *
+ * @category tool-schemas
+ * @since 0.0.0
+ */
+export class OutboxCreateReplyDraftParams extends S.Opaque<
+  OutboxCreateReplyDraftParams,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    attachmentPaths,
+    basis: basisPins,
+    comment: S.String.annotateKey({
+      description:
+        "Text placed above the quoted original. Microsoft 365 keeps the original message below it; the original is not passed in and cannot be changed here.",
+    }),
+    kind: M365DraftResponseKind.annotateKey({
+      description:
+        "reply answers the sender, reply-all answers the sender and every other recipient, forward passes the message and its attachments on to the addresses in to.",
+    }),
+    messageId: GraphPathSegment.annotateKey({ description: "Graph id of the message to reply to or forward." }),
+    to: emptyByDefault(
+      M365MailAddress,
+      "Recipients of a forward; required for forward. Leave empty for reply and reply-all: Microsoft 365 addresses those itself, and the call is refused otherwise."
+    ),
+  }).pipe(
+    $I.annoteSchema("OutboxCreateReplyDraftParams", {
+      description: "Parameters for preparing a reply, reply-all or forward draft from an existing message.",
+    })
+  )
+) {}
+
+/**
+ * Result of `m365_outbox_create_reply_draft`.
+ *
+ * **Example** (Read a created reply draft result)
+ *
+ * ```ts
+ * import { OutboxReplyDraftCreated } from "@beep/m365-mcp/OutboxTools"
+ *
+ * const result = OutboxReplyDraftCreated.make({
+ *   attachments: [],
+ *   cc: [],
+ *   draftId: "message-id",
+ *   subject: "RE: Filing receipt",
+ *   to: ["counsel@example.test"]
+ * })
+ * console.log(result.unverifiedAttachmentCount)
+ * // 0
+ * ```
+ *
+ * @category tool-schemas
+ * @since 0.0.0
+ */
+export class OutboxReplyDraftCreated extends S.Opaque<OutboxReplyDraftCreated, { readonly brand: unique symbol }>()(
+  S.Struct({
+    attachments: S.Array(OutboxAttachmentDigest).annotateKey({
+      description:
+        "Name, size and sha256 of every plain file attachment the draft stores: the files attached by this call and, for a forward, the forwarded message's own files.",
+    }),
+    basis: emptyByDefault(
+      OutboxBasisPin,
+      "Each pinned Graph item as the server observed it before creating the draft."
+    ),
+    cc: S.Array(S.String).annotateKey({ description: "Carbon-copy addresses Microsoft 365 put on the draft." }),
+    draftId,
+    subject: S.String.annotateKey({ description: "Subject Microsoft 365 gave the draft." }),
+    to: S.Array(S.String).annotateKey({ description: "Primary recipient addresses Microsoft 365 put on the draft." }),
+    unverifiedAttachmentCount,
+    webLink,
+  }).pipe(
+    $I.annoteSchema("OutboxReplyDraftCreated", {
+      description: "A prepared reply or forward draft as the mailbox stores it.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Correct a draft's subject)
+ *
+ * ```ts
+ * import { OutboxUpdateDraftParams } from "@beep/m365-mcp/OutboxTools"
+ * import * as O from "effect/Option"
+ *
+ * const params = OutboxUpdateDraftParams.make({
+ *   draftId: "message-id",
+ *   subject: O.some("Filing receipt, corrected")
+ * })
+ * console.log(O.isNone(params.body))
+ * // true
+ * ```
+ *
+ * @category tool-schemas
+ * @since 0.0.0
+ */
+export class OutboxUpdateDraftParams extends S.Opaque<OutboxUpdateDraftParams, { readonly brand: unique symbol }>()(
+  S.Struct({
+    bcc: replacedWhenPresent(S.Array(M365MailAddress), "Replacement blind-carbon-copy list; an empty list clears it."),
+    body: replacedWhenPresent(
+      M365MailBody,
+      "Replacement body with its format. Refused for a reply or forward draft, where it would erase the quoted original."
+    ),
+    cc: replacedWhenPresent(S.Array(M365MailAddress), "Replacement carbon-copy list; an empty list clears it."),
+    draftId,
+    subject: replacedWhenPresent(S.NonEmptyString, "Replacement subject."),
+    to: replacedWhenPresent(S.Array(M365MailAddress), "Replacement primary recipient list; an empty list clears it."),
+  }).pipe(
+    $I.annoteSchema("OutboxUpdateDraftParams", {
+      description: "A draft id and the fields to replace; absent fields are left as they are.",
+    })
+  )
+) {}
+
+/**
+ * Result of `m365_outbox_update_draft`: the changed draft's recipients and subject as stored.
+ *
+ * **Example** (Read an updated draft result)
+ *
+ * ```ts
+ * import { OutboxDraftUpdated } from "@beep/m365-mcp/OutboxTools"
+ *
+ * const result = OutboxDraftUpdated.make({
+ *   bcc: [],
+ *   cc: [],
+ *   draftId: "message-id",
+ *   subject: "Filing receipt, corrected",
+ *   to: ["counsel@example.test"]
+ * })
+ * console.log(result.subject)
+ * // "Filing receipt, corrected"
+ * ```
+ *
+ * @category tool-schemas
+ * @since 0.0.0
+ */
+export class OutboxDraftUpdated extends S.Opaque<OutboxDraftUpdated, { readonly brand: unique symbol }>()(
+  S.Struct({
+    bcc: S.Array(S.String).annotateKey({ description: "Blind-carbon-copy addresses as stored after the change." }),
+    cc: S.Array(S.String).annotateKey({ description: "Carbon-copy addresses as stored after the change." }),
+    draftId,
+    subject: S.String.annotateKey({ description: "Subject as stored after the change." }),
+    to: S.Array(S.String).annotateKey({ description: "Primary recipient addresses as stored after the change." }),
+    webLink,
+  }).pipe($I.annoteSchema("OutboxDraftUpdated", { description: "A changed draft's recipients and subject." }))
 ) {}
 
 /**
@@ -167,7 +350,7 @@ export class OutboxDraftCreated extends S.Opaque<OutboxDraftCreated, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftRef extends S.Opaque<OutboxDraftRef, { readonly brand: unique symbol }>()(
   S.Struct({ draftId }).pipe($I.annoteSchema("OutboxDraftRef", { description: "A draft addressed by its Graph id." }))
@@ -198,12 +381,12 @@ export class OutboxDraftRef extends S.Opaque<OutboxDraftRef, { readonly brand: u
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftView extends S.Opaque<OutboxDraftView, { readonly brand: unique symbol }>()(
   S.Struct({
     attachments: S.Array(OutboxAttachmentDigest).annotateKey({
-      description: "Attachments as stored: name, byte length and sha256 of the stored bytes.",
+      description: "Plain file attachments as stored: name, byte length and sha256 of the stored bytes.",
     }),
     basis: OutboxBasisReport.annotateKey({
       description:
@@ -218,9 +401,8 @@ export class OutboxDraftView extends S.Opaque<OutboxDraftView, { readonly brand:
     isDraft: S.Boolean.annotateKey({ description: "False once the message has been sent." }),
     subject: S.String.annotateKey({ description: "Subject as stored." }),
     to: S.Array(S.String).annotateKey({ description: "Primary recipient addresses as stored." }),
-    webLink: S.OptionFromOptionalKey(S.String)
-      .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "Outlook web URL of the draft." }),
+    unverifiedAttachmentCount,
+    webLink,
   }).pipe($I.annoteSchema("OutboxDraftView", { description: "A stored draft's recipients, subject and attachments." }))
 ) {}
 
@@ -246,7 +428,7 @@ export class OutboxDraftView extends S.Opaque<OutboxDraftView, { readonly brand:
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxSendDraftParams extends S.Opaque<OutboxSendDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -276,7 +458,7 @@ export class OutboxSendDraftParams extends S.Opaque<OutboxSendDraftParams, { rea
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxSendResult extends S.Opaque<OutboxSendResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -309,7 +491,7 @@ export class OutboxSendResult extends S.Opaque<OutboxSendResult, { readonly bran
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxEventCreated extends S.Opaque<OutboxEventCreated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -336,7 +518,7 @@ export class OutboxEventCreated extends S.Opaque<OutboxEventCreated, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxUpdateEventParams extends S.Opaque<OutboxUpdateEventParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -363,7 +545,7 @@ export class OutboxUpdateEventParams extends S.Opaque<OutboxUpdateEventParams, {
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxEventUpdated extends S.Opaque<OutboxEventUpdated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -390,7 +572,7 @@ export class OutboxEventUpdated extends S.Opaque<OutboxEventUpdated, { readonly 
  * ```
  *
  * @category constants
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OUTBOX_BASIS_STALE_CATEGORY = "Draft - recheck before sending";
 
@@ -415,7 +597,7 @@ export const OUTBOX_BASIS_STALE_CATEGORY = "Draft - recheck before sending";
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxDraftMarkOutcome = LiteralKit([
   "set",
@@ -441,7 +623,7 @@ export const OutboxDraftMarkOutcome = LiteralKit([
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxDraftMarkOutcome = typeof OutboxDraftMarkOutcome.Type;
 
@@ -465,7 +647,7 @@ const recordedSubject = S.String.annotateKey({
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftCheck extends S.Opaque<OutboxDraftCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -494,7 +676,7 @@ export class OutboxDraftCheck extends S.Opaque<OutboxDraftCheck, { readonly bran
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftClosed extends S.Opaque<OutboxDraftClosed, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -523,7 +705,7 @@ export class OutboxDraftClosed extends S.Opaque<OutboxDraftClosed, { readonly br
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftUnreadable extends S.Opaque<OutboxDraftUnreadable, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -558,7 +740,7 @@ const verdictCount = (description: string) => S.Natural.annotateKey({ descriptio
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxDraftsChecked extends S.Opaque<OutboxDraftsChecked, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -597,7 +779,7 @@ export class OutboxDraftsChecked extends S.Opaque<OutboxDraftsChecked, { readonl
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxCreateDraftTool = annotateFourHints(
   Tool.make("m365_outbox_create_draft", {
@@ -607,6 +789,60 @@ export const OutboxCreateDraftTool = annotateFourHints(
     failureMode: "return",
     parameters: OutboxCreateDraftParams,
     success: OutboxDraftCreated,
+  }),
+  additiveWriteToolHints
+);
+
+/**
+ * Prepares a reply, reply-all or forward draft. Sends nothing.
+ *
+ * **Example** (Read the create reply draft tool name)
+ *
+ * ```ts
+ * import { OutboxCreateReplyDraftTool } from "@beep/m365-mcp/OutboxTools"
+ *
+ * console.log(OutboxCreateReplyDraftTool.name)
+ * // "m365_outbox_create_reply_draft"
+ * ```
+ *
+ * @category tools
+ * @since 0.0.0
+ */
+export const OutboxCreateReplyDraftTool = annotateFourHints(
+  Tool.make("m365_outbox_create_reply_draft", {
+    description:
+      "Prepare a reply, reply-all or forward draft from a message in the configured mailbox. Microsoft 365 builds the draft: it sets the subject, quotes the original below your comment, keeps the conversation thread, addresses a reply or reply-all itself, and carries the original's attachments on a forward. This does not send anything, and automated draft sending is disabled. Give to only for a forward; a reply or reply-all with to, or a forward without it, is refused before anything is created. Files from attachmentPaths are attached, read back and compared with the local files; if one fails or does not round-trip, the draft is deleted and the call fails. Returns the draft id, the subject and recipients Microsoft 365 set, the name, size and sha256 of every plain file attachment the draft stores, and unverifiedAttachmentCount for stored attachments that could not be hashed (inline images, forwarded items). Pass basis exactly as for create_draft; pinning the message you are answering lets get_draft and check_drafts report a later reply from someone else.",
+    failure: OutboxToolError,
+    failureMode: "return",
+    parameters: OutboxCreateReplyDraftParams,
+    success: OutboxReplyDraftCreated,
+  }),
+  additiveWriteToolHints
+);
+
+/**
+ * Replaces the subject, body or recipients of a draft this server created.
+ *
+ * **Example** (Read the update draft tool name)
+ *
+ * ```ts
+ * import { OutboxUpdateDraftTool } from "@beep/m365-mcp/OutboxTools"
+ *
+ * console.log(OutboxUpdateDraftTool.name)
+ * // "m365_outbox_update_draft"
+ * ```
+ *
+ * @category tools
+ * @since 0.0.0
+ */
+export const OutboxUpdateDraftTool = annotateFourHints(
+  Tool.make("m365_outbox_update_draft", {
+    description:
+      "Replace the subject, body or recipient lists of a draft that this server created and that is still a draft. Absent fields are left as they are; a recipient list you give replaces the whole list, and an empty list clears it. Any other message is refused with reason not-created-here, a sent message with not-a-draft, and a call that names no field with nothing-to-change. The body of a reply or forward draft cannot be replaced here (reply-body), because that would erase the quoted original: delete the draft and create it again with a new comment. The change is made only if the draft is as this call read it; if it was edited in between (for example in Outlook) the call fails with changed-since-read and nothing is changed, so read it again with get_draft. Attachments are not changed by this tool. Nothing is sent.",
+    failure: OutboxToolError,
+    failureMode: "return",
+    parameters: OutboxUpdateDraftParams,
+    success: OutboxDraftUpdated,
   }),
   additiveWriteToolHints
 );
@@ -624,12 +860,12 @@ export const OutboxCreateDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxGetDraftTool = annotateFourHints(
   Tool.make("m365_outbox_get_draft", {
     description:
-      "Read a draft as the mailbox stores it: whether it is still a draft, its recipients, subject and attachments (name, size and sha256 of the stored bytes, downloaded and hashed on each call). The body is not returned, only its length. The basis report rechecks every item the draft was pinned to when this server created it and gives a verdict: unpinned, pinned-current, pinned-stale (review the draft before it is sent) or pinned-unverified (a pinned item could not be read). This reads any draft id in the mailbox; only a draft created by this server's create_draft can be deleted through this server. Automated sending is disabled.",
+      "Read a draft as the mailbox stores it: whether it is still a draft, its recipients, subject and attachments (name, size and sha256 of the stored bytes, downloaded and hashed on each call; attachments that are not plain files, such as an inline image of a quoted message, are counted in unverifiedAttachmentCount and not listed). The body is not returned, only its length. The basis report rechecks every item the draft was pinned to when this server created it and gives a verdict: unpinned, pinned-current, pinned-stale (review the draft before it is sent) or pinned-unverified (a pinned item could not be read). This reads any draft id in the mailbox; only a draft created by this server can be changed or deleted through this server. Automated sending is disabled.",
     failure: OutboxToolError,
     failureMode: "return",
     parameters: OutboxDraftRef,
@@ -651,7 +887,7 @@ export const OutboxGetDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxDeleteDraftTool = annotateFourHints(
   Tool.make("m365_outbox_delete_draft", {
@@ -679,7 +915,7 @@ export const OutboxDeleteDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxSendDraftTool = annotateFourHints(
   Tool.make("m365_outbox_send_draft", {
@@ -706,7 +942,7 @@ export const OutboxSendDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxCreateEventTool = annotateFourHints(
   Tool.make("m365_outbox_create_event", {
@@ -734,7 +970,7 @@ export const OutboxCreateEventTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxUpdateEventTool = annotateFourHints(
   Tool.make("m365_outbox_update_event", {
@@ -762,7 +998,7 @@ export const OutboxUpdateEventTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxCheckDraftsTool = annotateFourHints(
   Tool.make("m365_outbox_check_drafts", {
@@ -783,15 +1019,17 @@ export const OutboxCheckDraftsTool = annotateFourHints(
  * import { OutboxToolkit } from "@beep/m365-mcp/OutboxTools"
  *
  * console.log(Object.keys(OutboxToolkit.tools).length)
- * // 7
+ * // 9
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxToolkit = Toolkit.make(
   OutboxCreateDraftTool,
+  OutboxCreateReplyDraftTool,
   OutboxGetDraftTool,
+  OutboxUpdateDraftTool,
   OutboxDeleteDraftTool,
   OutboxSendDraftTool,
   OutboxCreateEventTool,
@@ -813,6 +1051,6 @@ export const OutboxToolkit = Toolkit.make(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxToolkit = typeof OutboxToolkit;
