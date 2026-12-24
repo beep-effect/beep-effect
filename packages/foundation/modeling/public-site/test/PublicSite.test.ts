@@ -1,28 +1,11 @@
 import { IdentityAuthority } from "@beep/identity/Authority";
 import { $I } from "@beep/identity/packages";
-import {
-  FileRoute,
-  HostedUrl,
-  hostedUrl,
-  LabLabel,
-  LabPortlessName,
-  labRoute,
-  PathRoute,
-  PublicOrigin,
-  SitePath,
-  SiteRoute,
-} from "@beep/public-site";
+import { FileRoute, HostedUrl, hostedUrl, PathRoute, PublicOrigin, SitePath, SiteRoute } from "@beep/public-site";
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import { assertNone } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { IsDnsLabel, LabLabelOf } from "@beep/public-site";
-
-const isDecodedLabLabel = S.is(S.toType(LabLabel));
 
 const D3_ROUTES = [
   "ns",
@@ -31,7 +14,6 @@ const D3_ROUTES = [
   "api",
   "llms.txt",
   "mcp",
-  "labs",
   "goals",
   "explorations",
   "research",
@@ -54,10 +36,10 @@ describe("SiteRoute", () => {
     expectTypeOf<SiteRoute>().toEqualTypeOf<(typeof D3_ROUTES)[number]>();
   });
 
-  it("partitions into file routes, nested-path routes, and labs", () => {
-    const partition = [...FileRoute.literals, ...PathRoute.literals, "labs"];
+  it("partitions into file routes and nested-path routes", () => {
+    const partition = [...FileRoute.literals, ...PathRoute.literals];
     expect(A.sort(partition, Order.String)).toEqual(A.sort(D3_ROUTES, Order.String));
-    expectTypeOf<FileRoute | PathRoute | "labs">().toEqualTypeOf<SiteRoute>();
+    expectTypeOf<FileRoute | PathRoute>().toEqualTypeOf<SiteRoute>();
   });
 });
 
@@ -83,20 +65,18 @@ describe("hostedUrl", () => {
     expect(S.is(HostedUrl)(hostedUrl("api", "repo-cli"))).toBe(true);
   });
 
-  it("rejects a path on file routes and labs at the type level", () => {
+  it("rejects a path on file routes and an unknown route at the type level", () => {
     // @ts-expect-error -- file routes take no path. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
     hostedUrl("llms.txt", "extra");
     // @ts-expect-error -- file routes take no path. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
     hostedUrl("sitemap.xml", "extra");
-    // @ts-expect-error -- lab URLs go through labRoute. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    hostedUrl("labs", "semantica");
     // @ts-expect-error -- unknown route. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
     hostedUrl("blog");
   });
 
-  it("rejects a path when a union route may be a file route or labs", () => {
+  it("rejects a path when a union route may be a file route", () => {
     const anyRoute = (route: SiteRoute) =>
-      // @ts-expect-error -- the union includes file routes and labs. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
+      // @ts-expect-error -- the union includes file routes. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
       hostedUrl(route, "x");
     const fileOrDocs = (route: "llms.txt" | "docs") =>
       // @ts-expect-error -- the union includes a file route. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
@@ -144,6 +124,16 @@ describe("hostedUrl", () => {
       expect(S.is(SitePath)(unsafe)).toBe(false);
     }
   });
+
+  it.prop(
+    "hosts every schema-derived route at a URL the HostedUrl schema accepts",
+    [Arbitrary.schema(SiteRoute)],
+    ([route]) => {
+      const url = hostedUrl(route);
+      expect(url).toBe(`https://beep-effect.com/${route}`);
+      expect(S.is(HostedUrl)(url)).toBe(true);
+    }
+  );
 });
 
 describe("identity drift", () => {
@@ -155,104 +145,4 @@ describe("identity drift", () => {
     expectTypeOf(authority).toEqualTypeOf<typeof $I.iri>();
     expectTypeOf(authority).toEqualTypeOf<"https://beep-effect.com/ns/">();
   });
-});
-
-describe("labRoute", () => {
-  it("strips the portless host suffix", () => {
-    expect(labRoute("api-docs.labs.beep.localhost")).toBe("https://beep-effect.com/labs/api-docs");
-    expectTypeOf(labRoute("api-docs.labs.beep.localhost")).toEqualTypeOf<"https://beep-effect.com/labs/api-docs">();
-  });
-
-  it("strips the portless name used by dev scripts", () => {
-    expect(labRoute("semantica.labs.beep")).toBe("https://beep-effect.com/labs/semantica");
-    expectTypeOf(labRoute("semantica.labs.beep")).toEqualTypeOf<"https://beep-effect.com/labs/semantica">();
-  });
-
-  it("accepts the bare label", () => {
-    expect(labRoute("trustgraph-workbench")).toBe("https://beep-effect.com/labs/trustgraph-workbench");
-    expectTypeOf(labRoute("ciops")).toEqualTypeOf<"https://beep-effect.com/labs/ciops">();
-    expect(S.is(HostedUrl)(labRoute("ciops"))).toBe(true);
-  });
-
-  it("computes the label type", () => {
-    expectTypeOf<LabLabelOf<"x.labs.beep.localhost">>().toEqualTypeOf<"x">();
-    expectTypeOf<LabLabelOf<"x.labs.beep">>().toEqualTypeOf<"x">();
-    expectTypeOf<LabLabelOf<"x">>().toEqualTypeOf<"x">();
-  });
-
-  it("rejects literal labels that are not DNS labels at the type level", () => {
-    // @ts-expect-error -- uppercase is not a lowercase DNS label. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("Api-Docs");
-    // @ts-expect-error -- underscore is not a DNS label character. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("api_docs.labs.beep.localhost");
-    // @ts-expect-error -- a DNS label may not start with a hyphen. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("-api.labs.beep.localhost");
-    // @ts-expect-error -- a DNS label may not end with a hyphen. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("api-");
-    // @ts-expect-error -- a dot leaves more than one label. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("a.b");
-    // @ts-expect-error -- a port is not part of the portless name. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute("api-docs.labs.beep.localhost:1355");
-    // @ts-expect-error -- the label may not be empty. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute(".labs.beep.localhost");
-    const dynamicName: string = "semantica";
-    // @ts-expect-error -- a dynamic name must be decoded through LabPortlessName first. Owner: @beep/public-site. Exit: remove if the API is meant to accept this.
-    labRoute(dynamicName);
-    expectTypeOf<
-      IsDnsLabel<"a234567890123456789012345678901234567890123456789012345678901234">
-    >().toEqualTypeOf<false>();
-    expectTypeOf<IsDnsLabel<"a23456789012345678901234567890123456789012345678901234567890123">>().toEqualTypeOf<true>();
-  });
-
-  it("agrees with the LabPortlessName schema on the same names", () => {
-    const decodes = isDecodedLabLabel;
-    const rejected = [
-      "Api-Docs",
-      "api_docs.labs.beep.localhost",
-      "-api.labs.beep.localhost",
-      "api-",
-      "a.b",
-      "api-docs.labs.beep.localhost:1355",
-      ".labs.beep.localhost",
-      Str.repeat(64)("a"),
-    ];
-    for (const name of rejected) {
-      assertNone(S.decodeOption(LabPortlessName)(name));
-    }
-    expect(decodes(O.getOrThrow(S.decodeOption(LabPortlessName)(Str.repeat(63)("a"))))).toBe(true);
-  });
-
-  it("routes a label decoded by schema", () => {
-    const label = O.getOrThrow(S.decodeOption(LabPortlessName)("lejeune-bolt-workbench.labs.beep"));
-    expect(labRoute(label)).toBe("https://beep-effect.com/labs/lejeune-bolt-workbench");
-    expectTypeOf(labRoute(label)).toEqualTypeOf<`https://beep-effect.com/labs/${LabLabel}`>();
-  });
-
-  it("decodes through LabPortlessName and encodes to the bare label", () => {
-    const label = O.getOrThrow(S.decodeOption(LabPortlessName)("api-docs.labs.beep.localhost"));
-    expect(label).toBe("api-docs");
-    expect(O.getOrThrow(S.encodeOption(LabPortlessName)(label))).toBe("api-docs");
-    expect(S.is(LabLabel)("api-docs")).toBe(true);
-  });
-
-  it.prop(
-    "hosts every schema-derived route at a URL the HostedUrl schema accepts",
-    [Arbitrary.schema(SiteRoute)],
-    ([route]) => {
-      const url = hostedUrl(route);
-      expect(url).toBe(`https://beep-effect.com/${route}`);
-      expect(S.is(HostedUrl)(url)).toBe(true);
-    }
-  );
-
-  it.prop(
-    "routes every schema-derived lab label through its portless host",
-    [Arbitrary.schema(LabLabel)],
-    ([label]) => {
-      expect(O.getOrThrow(S.decodeOption(LabPortlessName)(`${label}.labs.beep.localhost`))).toBe(label);
-      expect(labRoute(label)).toBe(`https://beep-effect.com/labs/${label}`);
-      expect(S.is(HostedUrl)(labRoute(label))).toBe(true);
-    },
-    { arbitrary: { runs: 50 } }
-  );
 });

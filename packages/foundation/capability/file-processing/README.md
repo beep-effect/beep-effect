@@ -15,15 +15,13 @@ port for resolving a provenance `SourceTextIdentity` to complete canonical text
 inside a trusted server boundary. It also owns the fixed 65,536 UTF-16-code-unit
 paging helper used to transport that text without splitting surrogate pairs.
 Authority roots, filesystem reads, and extractor selection remain provider
-responsibilities; the initial provider lives in `@beep/workspace-server`.
+responsibilities.
 
 Current real consumers proving this foundation/capability promotion are:
 
 - `@beep/tika` for Apache Tika-backed detection, text extraction, and metadata extraction driver scaffolding.
 - `@beep/libpff` for PST archive export driver scaffolding.
 - `@beep/repo-cli` for the initial `beep files process` manifest proof surface.
-- `@beep/documents-server` for containment-checked, symlink-resistant atomic
-  document materialization.
 - `@beep/ontology-server` for workspace-root-pinned Turtle reads and atomic
   writes that reject post-startup root symlink swaps.
 

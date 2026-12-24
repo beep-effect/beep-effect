@@ -14,7 +14,6 @@ const $I = $PublicSiteId.create("SiteRoute");
  *
  * `ns` is reserved for identity dereference and must stay equal to the
  * `@beep/identity` authority. `taxonomy` is its HTML discovery projection.
- * `labs` hosts lab projections through `labRoute`.
  *
  * **Example** (Check a reserved route)
  *
@@ -22,7 +21,7 @@ const $I = $PublicSiteId.create("SiteRoute");
  * import { SiteRoute } from "@beep/public-site/SiteRoute.schema"
  *
  * SiteRoute.is.ns("ns") // => true
- * SiteRoute.literals.length // => 12
+ * SiteRoute.literals.length // => 11
  * ```
  *
  * @category schemas
@@ -35,7 +34,6 @@ export const SiteRoute = LiteralKit([
   "api",
   "llms.txt",
   "mcp",
-  "labs",
   "goals",
   "explorations",
   "research",
@@ -86,7 +84,7 @@ export type FileRoute = typeof FileRoute.Type;
  *
  * **Details**
  *
- * Excludes the file routes and `labs`; lab URLs go through `labRoute`.
+ * Every reserved route except the file routes.
  *
  * **Example** (Recognize nested-path routes)
  *
@@ -94,7 +92,7 @@ export type FileRoute = typeof FileRoute.Type;
  * import { PathRoute } from "@beep/public-site/SiteRoute.schema"
  *
  * PathRoute.is.docs("docs") // => true
- * PathRoute.is.mcp("labs") // => false
+ * PathRoute.is.mcp("llms.txt") // => false
  * ```
  *
  * @category schemas

@@ -30,19 +30,15 @@ Reserved now, deployed later by per-surface goals.
 | `/api` | nested path | Scalar docs for every HttpApi contract |
 | `/llms.txt` | file | agent index |
 | `/mcp` | nested path | MCP surface |
-| `/labs/<name>` | lab | hosted projection of `apps/labs/<name>` via `labRoute` |
 | `/goals` | nested path | goal packet projections |
 | `/explorations` | nested path | exploration packet projections |
 | `/research` | nested path | research projections |
 | `/.well-known/*` | nested path | origin-scoped well-known resources |
 | `/sitemap.xml` | file | sitemap |
 
-Labs keep the `/labs` segment so nothing lab-grade reads as official. `<name>`
-is the portless name with `.labs.beep.localhost` stripped.
-
 ## Ownership
 
-- Hosted URLs come from `@beep/public-site` (`hostedUrl`, `labRoute`).
+- Hosted URLs come from `@beep/public-site` (`hostedUrl`).
 - IRIs come from `@beep/identity` (`$I` and its composers).
 - Never write either as a string literal elsewhere. The
   `retired-iri-authorities` law rejects `https://beep-effect.com` literals in
@@ -54,17 +50,15 @@ is the portless name with `.labs.beep.localhost` stripped.
 ## Usage
 
 ```ts
-import { hostedUrl, labRoute } from "@beep/public-site"
+import { hostedUrl } from "@beep/public-site"
 
 hostedUrl("docs") // "https://beep-effect.com/docs"
 hostedUrl("docs", "identity/Id") // "https://beep-effect.com/docs/identity/Id"
 hostedUrl("llms.txt") // "https://beep-effect.com/llms.txt"
-labRoute("api-docs.labs.beep.localhost") // "https://beep-effect.com/labs/api-docs"
 ```
 
-Return types are the exact URL templates. File routes and `labs` take no path at
-the type level. Literal lab names are checked as DNS labels at the type level;
-decode dynamic names through `LabPortlessName` first.
+Return types are the exact URL templates. File routes take no path at the type
+level.
 
 ## Development
 

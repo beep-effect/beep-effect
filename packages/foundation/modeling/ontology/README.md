@@ -15,11 +15,11 @@ The classification registry also admits `classification-scheme` rows. The
 taxonomy loader validates those rows and skips them, preserving its original
 seed and alignment behavior when both runtime kinds share a manifest.
 
-The professional-desktop ontology workbench is a separate vertical slice under
+The ontology workbench is a separate vertical slice under
 `packages/ontology/*`, with its domain entrypoint published as
 `@beep/ontology-domain`. That slice edits user-supplied Turtle ontology
 documents through `@beep/rdf` and `@beep/semantic-web` ports. Do not route
-workbench product state, sidecar file IO, or UI concerns through this
+workbench product state, file IO, or UI concerns through this
 foundation package.
 
 ## Installation

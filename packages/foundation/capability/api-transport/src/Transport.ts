@@ -6,9 +6,7 @@
  * Bundles the transport concerns — auth, rate-limit, retry, and an observable
  * rate-limit snapshot — onto native `effect/http` primitives
  * (`HttpClient.mapRequest`, `HttpClient.withRateLimiter`, `HttpClient.retryTransient`
- * with a jittered exponential `Schedule`). Incubated inside `@beep/govinfo` and
- * promoted here once a second driver (`@beep/ecfr`) consumed it — see this
- * package's README for the ≥2-consumer promotion record.
+ * with a jittered exponential `Schedule`).
  *
  * The transformer never touches value-model decoding or `Context.Service` wiring;
  * those stay in each driver's hand-authored service. Response caching is layered

@@ -153,7 +153,7 @@ const attributesOf = (spans: ReadonlyArray<Tracer.NativeSpan>, index: number) =>
   O.map(A.get(spans, index), (span) => span.attributes);
 
 const overridingSpan = Effect.gen(function* () {
-  yield* Effect.annotateCurrentSpan({ "beep.privacy_tier": "dev-verbose", "beep.family": "lab" });
+  yield* Effect.annotateCurrentSpan({ "beep.privacy_tier": "dev-verbose", "beep.family": "app" });
   const span = yield* Effect.currentSpan;
   span.event("checkpoint", 1n, { [allowedKey]: "event" });
 }).pipe(

@@ -9,8 +9,7 @@ Canonical RDF value models, URI schemas, vocabularies, PROV-O models,
 evidence anchors, and Web Annotation DTOs live in `@beep/rdf`. The RFC 3987
 IRI schemas live in `@beep/identity` (`@beep/identity/Iri`). RDF Dataset
 Canonicalization lives in the driver package `@beep/rdf-canonize`; the
-`shacl-engine`-backed validator lives in `@beep/shacl`; the bounded validator
-behind the epistemic claim gate lives in `@beep/epistemic-server`.
+`shacl-engine`-backed validator lives in `@beep/shacl`.
 
 ## Surface
 
@@ -35,8 +34,6 @@ import { ProvBundle, makeQuad } from "@beep/rdf"
 
 Named importers (the `foundation/capability` gate requires this list):
 
-- `@beep/epistemic-use-cases` — programs the claim gate against `ShaclValidationService`.
-- `@beep/epistemic-server` — provides the bounded validator for the claim gate and wires the contract at the layer boundary.
 - `@beep/ontology-use-cases` — session validation and SPARQL aggregates over the contracts.
 - `@beep/ontology-server` — wires the `@beep/shacl` and `@beep/oxigraph` drivers to the contracts.
 - `@beep/shacl` — driver implementing `ShaclValidationService` over `shacl-engine`.
