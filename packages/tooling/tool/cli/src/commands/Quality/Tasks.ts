@@ -1838,8 +1838,8 @@ const runStepBuffered = Effect.fn("QualityTasks.runStepBuffered")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<O.Option<QualityTaskFailed>, QualityTaskConfigurationError, QualityTaskEnvironment> {
   const attempt = yield* runStepCaptured(step, repoRunOutputBound, false);
-  if (Str.isNonEmpty(Str.trim(attempt.output))) {
-    yield* Console.log(attempt.output);
+  if (attempt.exitCode !== 0 || Str.isNonEmpty(Str.trim(attempt.output))) {
+    yield* Console.log(`[beep-cli] ${attempt.label} output:\n${attempt.output}`);
   }
   return attempt.exitCode === 0
     ? O.none()
@@ -5885,8 +5885,10 @@ export const runQualityTaskStreamingStepGroup = runStreamingStepGroup;
  * Use this for steps that run beside other steps (two coverage producers on
  * one runner): streaming both would interleave their lines, so each step's
  * combined stdout and stderr is captured without teeing and printed in one
- * block, bounded by `repoRunOutputBound`. Flake quarantine does not apply to
- * a buffered step.
+ * block, bounded by `repoRunOutputBound`, under a `[beep-cli] <step> output:`
+ * line. `beep ci failures` reads that line to tell a red step's own output from
+ * its neighbours', so a red step prints it even when it wrote nothing. Flake
+ * quarantine does not apply to a buffered step.
  *
  * **Example** (Run a buffered group)
  *

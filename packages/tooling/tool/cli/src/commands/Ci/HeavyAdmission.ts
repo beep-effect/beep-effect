@@ -48,7 +48,7 @@ import { CiCommandError } from "./Ci.errors.ts";
 import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLane.ts";
 import { isCiHeavyLane } from "./CiLaneJobs.ts";
 import { isHeavyDocsOnlyPath } from "./CiOperational.schemas.ts";
-import { classifyChangeProfile, readBaseCiPatterns, readPinnedPrDiff } from "./CiOperational.service.ts";
+import { readBaseCiPatterns, readPinnedPrDiff } from "./CiOperational.service.ts";
 import type { CiOperationalPatterns } from "./CiOperational.schemas.ts";
 
 export { heavyDocsOnlyPattern, isHeavyDocsOnlyPath } from "./CiOperational.schemas.ts";
@@ -57,6 +57,7 @@ import { CHANGE_ATOM_KIND_VALUES, RouteLaneDecision, RouteSentinel } from "./Rou
 import { ChangeClassifier, ClassifyInput } from "./Route.service.ts";
 import { routeFootprintDigest } from "./RouteCensus.ts";
 import { routeLaneDecisions } from "./RouteFootprints.ts";
+import { routePlanRegistry } from "./RoutePlanRegistry.service.ts";
 import type * as Path from "effect/Path";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -789,7 +790,7 @@ export const decideHeavyLaneSkips: {
     const changed = paths.value;
     const goalsOnly = O.match(patterns, {
       onNone: () => false,
-      onSome: (data) => classifyChangeProfile(data, changed).goalsOnly,
+      onSome: (data) => routePlanRegistry.isGoalsOnly(data, changed),
     });
     const docgenIrrelevant = !A.some(changed, (path) => heavyDocgenRelevantPattern.test(path));
     return A.filter(HEAVY_LANE_IDS, (lane) => goalsOnly || (docgenIrrelevant && CiLaneId.is.docgen(lane)));
