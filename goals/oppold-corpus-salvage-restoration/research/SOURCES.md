@@ -16,7 +16,8 @@ exploration. The exploration ledger remains the primary copy.
   bar v2, scope discipline, and the three operator-ratified 2026-08-24
   graduation decisions.
 - [Corrected restoration census](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/research/2026-08-17-restoration-census.md)
-  - aggregate preservation and transformation denominators.
+  - aggregate preservation and transformation denominators. Preservation
+  receipts name this file by its old path in this repository.
 - [Graduation dossier](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/research/2026-08-24-graduation-dossier.md)
   - GPT-5.6 Sol xhigh synthesis of the four adversarial reports used for the
   final align, shape, and decompose decisions.

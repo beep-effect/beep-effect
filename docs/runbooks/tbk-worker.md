@@ -53,14 +53,16 @@ protective stop is latched. A direct `virsh start` cannot get around it: every
 start needs a single-use permit from the helper.
 
 The guard checks execution and consensus synchronization, fresh chain heads and
-the full configured set of active validators. It also checks available host
-memory, host memory and I/O pressure, and filesystem headroom. It answers
-trouble in this order:
+the full configured set of active validators. It also requires at least 16 GiB
+available host memory, host memory full pressure at most 1%, host I/O full
+pressure at most 10%, and filesystem headroom. Pressure values are the kernel's
+ten-second averages. It answers trouble in this order:
 
 1. Under pressure it moves the guest from the FULL profile to the THROTTLE
    profile (limits below). After five clear minutes it returns to FULL.
-2. It stops the guest only for a boundary failure that lasts 30 seconds or for
-   a sustained host failure. Loss of the guard also stops the guest.
+2. It stops the guest only for a boundary failure that lasts 30 seconds, or for
+   a host failure or missing readings that last 90 seconds. Loss of the guard
+   also stops the guest.
 
 A stop asks the guest to shut down, waits 60 seconds, then forces it off. A
 forced stop can lose running work. The guard never restarts or reconfigures the

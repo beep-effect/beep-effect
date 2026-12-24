@@ -2711,13 +2711,13 @@ are settled against the four-package shape:
 | lab `WorkItem.view-model.ts` | Not admitted: a screen's state is a `.machine.ts` with a `.controller.ts`. The lab keeps its file until its own migration. |
 
 The member-vocabulary and contract sub-choices ratified on 2026-08-30 in that
-packet (`Repo`, bare values, the `Client` member, the `Contract` kit,
+audit (`Repo`, bare values, the `Client` member, the `Contract` kit,
 `contracts/` and `handlers/` sub-folders) describe the seven-package grammar
 and bind legacy slices only.
 
 Rationale:
 
-The grilled decisions D1 to D66, the shaped brief confirmed by the operator
+The grilled decisions D1 to D66 ([full text](https://github.com/beep-effect/beep-effect/blob/3f9f76f87f6c1b5f1e0e865d12f7e1f7d808de94/explorations/model-first-slices/DECISIONS.md)), the shaped brief confirmed by the operator
 (D59), and the prototype in [the prototype tree](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices), which proved the shape in memory
 (196 tests, 109 of 109 declared command outcomes executed, a proof inventory of
 41 entries, zero Effect diagnostics) and passed the conformance suite on a

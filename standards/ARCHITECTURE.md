@@ -348,8 +348,8 @@ invariants. Its write and reaction model is one `Domain.Model` from
 only for an independent event lifecycle or storage placement. How much fits in
 an agent's context window is not a boundary test (D2). The record of this shape
 is "Slices Are Model-First Bounded Contexts In Four Packages" (2026-11-18) in
-`standards/architecture/DECISIONS.md`. Decision numbers such as D2 name single
-rulings of that record.
+`standards/architecture/DECISIONS.md`. Decision numbers such as D2 are defined
+in the full text that record links.
 
 This is the target shape. Every new slice uses it, and no new slice migration
 to `@alchemy.run/domain` starts on the seven-package shape (D17). Slices built
