@@ -10,8 +10,7 @@
  * lane step tallies the commands in the output it streams, caps each level
  * at the per-step limit, and adds the result to
  * `.beep/ci/annotations-used.json`. The projection step reads that total as
- * the annotations its job already spent (goals/ci-gate-reports, decision
- * `annotations-used-tally`).
+ * the annotations its job already spent.
  *
  * @packageDocumentation
  * @since 0.0.0

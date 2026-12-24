@@ -1,6 +1,6 @@
 /**
- * `beep ci route`: the verification route's command surface for slice 1 of
- * `goals/verification-route`. `plan` classifies a change and prints the lanes
+ * `beep ci route`: the verification route's command surface.
+ * `plan` classifies a change and prints the lanes
  * it selects; `capture` pins the hosted corpus; `census` prints the loss
  * census over it; `replay` prints the route's recall with base-green
  * attribution.

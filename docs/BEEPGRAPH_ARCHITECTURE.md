@@ -44,14 +44,14 @@ spine + TG shell**.
 beep-effect has three goal packets that all need knowledge-graph machinery, but at different
 altitudes:
 
-- **`goals/agentic-professional-runtime`** — the durable product spine. Doctrine: *claim +
+- **goals/agentic-professional-runtime** — the durable product spine. Doctrine: *claim +
   evidence + provenance + lifecycle is the authoritative memory primitive; graph views are
   rebuildable projections* (`SPEC.md`).
 - **`ip-law-knowledge-graph`** (packet since deleted; recover it from git history) — a typed,
   OWL-grounded IP-law graph (7 published ontologies → Effect Schema → FalkorDB/Cypher). Carries
   an **unresolved P0**: *is FalkorDB a second source of truth, or a projection?* (its
   ontology-grounding-corpus research note, lines 29-39).
-- **`goals/oppold-corpus-pipeline`** — completed batch salvage (8,438 files → DuckDB catalog +
+- **goals/oppold-corpus-pipeline** — completed batch salvage (8,438 files → DuckDB catalog +
   `@beep/file-processing` manifests) that **feeds** the other two.
 
 And the user's `standards/memory-architecture/` vision frames all of it: the **No-Escape
@@ -95,8 +95,7 @@ packets. The spine must satisfy them.
 
 1. **Authority is typed, schema-first, evidence-backed, replayable.** Durable truth is
    repo-native Effect Schema claims with source spans, provenance, and an event log
-   (`standards/memory-architecture/05-context-graph-capability-assessment.md`;
-   `agentic-professional-runtime/SPEC.md`).
+   (`standards/memory-architecture/05-context-graph-capability-assessment.md`).
 2. **Authority / projection / cache discipline.** Graph stores are *projections*; GraphRAG /
    OntologyRAG / vectors are *candidate producers / managed caches*; they never become
    source-of-truth (`04-decision-log.md:18-31`, `54-56`).
@@ -320,7 +319,7 @@ multi-store projection, retrieval, and packaging that effect-ontology lacks.
 `EO` = `@core-v2/src/` in the effect-ontology project (machine-local checkout) ·
 `TG-Py` = the trustgraph repo root (upstream: https://github.com/trustgraph-ai/trustgraph) · `TG-TS` = its `ts/` subtree
 
-- **Authority / criteria:** `beep standards/memory-architecture/{00-no-escape-theorem,01-memory-layer-taxonomy,04-decision-log,05-context-graph-capability-assessment}.md`; `beep goals/agentic-professional-runtime/SPEC.md`; the retired `ontology-modeling-foundation` SPEC, lines 10-11 (git history).
+- **Authority / criteria:** `beep standards/memory-architecture/{00-no-escape-theorem,01-memory-layer-taxonomy,04-decision-log,05-context-graph-capability-assessment}.md`; beep goals/agentic-professional-runtime/SPEC.md; the retired `ontology-modeling-foundation` SPEC, lines 10-11 (git history).
 - **beep live:** `beep packages/foundation/modeling/rdf/src/{Rdf.ts,Vocab/Owl.ts}`; `beep packages/foundation/modeling/rdf/src/Prov.ts`; `beep packages/drivers/shacl/src/Shacl.validation.ts`; `beep packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle`; `beep docker-compose.yml` (`pgvector/pgvector:pg17`).
 - **beep specced (packets since deleted; git history):** `trustgraph-port`, `knowledge-workspace`, `ip-law-knowledge-graph`, `ontology-modeling-foundation`.
 - **EO spine:** `EO Workflow/{StreamingExtraction.ts,Merge.ts:161}`; `EO Service/{Shacl,Sparql,GraphRAG,EntityResolution}.ts`; `EO Domain/Model/{Ontology,Entity,EntityResolution}.ts`; `EO Repository/Embedding.ts`.

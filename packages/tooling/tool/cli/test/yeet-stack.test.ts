@@ -1,6 +1,3 @@
-// The pure stack decisions of slice C (goals/yeet-async-merge-and-stacks):
-// whether a lane may publish a layer on a parent, what one merge request from a
-// pull request would merge, and which branch's ruleset governs a layer.
 import {
   GithubPullRequestRecord,
   GithubPullRequestStackRef,

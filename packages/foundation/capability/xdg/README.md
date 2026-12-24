@@ -157,7 +157,7 @@ bun run test
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays; `goals/effected-promotion/ops/xdg-systemd-differential.ts` regenerates it (`--golden`) and compares the live `systemd-path` with `XdgBase` and `Xdg.layer` (record: `goals/effected-promotion/research/xdg-systemd-differential-w4.json`). `test/rootClosure.test.ts` walks the raw `src` modules (`test/support/rawModules.ts`) and pins that the root barrel never loads `XdgConfig`, `@beep/config-file` or `@beep/walker`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays. `test/rootClosure.test.ts` walks the raw `src` modules (`test/support/rawModules.ts`) and pins that the root barrel never loads `XdgConfig`, `@beep/config-file` or `@beep/walker`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -196,7 +196,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 ## Provenance
 
-Ported from upstream `@effected/xdg` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 4, PR 4-X). The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/xdg/*` to `@beep/xdg/*`.
+Ported from upstream `@effected/xdg` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/xdg/*` to `@beep/xdg/*`.
 
 ### Attribution
 

@@ -125,8 +125,7 @@ x11grab` + CDP for assertions. XTEST enters through the X server's input
 pipeline, so Chrome cannot distinguish it from hardware — it anchors real
 native text selections, which CDP provably cannot — and it needs no human and
 no portal. Until the lane ships as `--lane x11`, treat native-input classes as
-UNPROVEN rather than reaching for OBS: see the campaign packet's lane-decision
-row for the evidence and the follow-up.
+UNPROVEN rather than reaching for OBS.
 
 The OBS recipe below is retained only for an existing session that already has
 a working scene:

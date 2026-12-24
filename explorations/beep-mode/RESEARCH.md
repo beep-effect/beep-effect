@@ -48,6 +48,6 @@ Tan). A local checkout was used for the following reports:
   `effect-first-development`, `schema-first-development`,
   `jsdoc-annotation-specialist`.
 - Principle re-surfacing: `.claude/hooks/law-pulse.sh` (every 5th edit).
-- Eval machinery: `goals/skillopt-training-pilot` (rollout runner, law
-  scorers, Phoenix); `goals/skill-contract-kernel` (`@beep/skill-contract`).
+- Eval machinery: `skillopt-training-pilot` (rollout runner, law scorers,
+  Phoenix); `skill-contract-kernel` (`@beep/skill-contract`).
 - Related capture: `explorations/INBOX.md` `agent-config-canonicalization`.

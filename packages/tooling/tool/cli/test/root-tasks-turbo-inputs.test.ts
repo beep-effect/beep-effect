@@ -196,6 +196,7 @@ const trackedDiscoveryTasks = LiteralKit([
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
+  "lint:decisions",
   "lint:markdown-fences",
   "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
@@ -233,6 +234,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
+  "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
   "lint:schema-tag-idioms": "packages/fixture/c3-probe.cts",
   "lint:holds": "hold-ledger/claims.jsonl",
@@ -529,7 +531,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "ea4f80706e30cddab9c8005f4fccadd4a3c7558d5eadb16ebce363b87565aa81"
+            "ca724ff830f22a806ca3679bdef4aee141641a7c966fbce902598921cc360efa"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",

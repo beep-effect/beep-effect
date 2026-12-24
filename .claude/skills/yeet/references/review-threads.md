@@ -149,22 +149,40 @@ is the accepted miss. Inline review comments reach the inbox as
    a first-line excerpt, so drafts are writable straight from that output without
    a second REST pass. A follow-up line excerpts the reviewer's follow-up, not
    the thread's opening comment, because that is what is unanswered.
-2. Write `.beep/yeet/reply-drafts.json` (`yeet-reply-drafts/v1`): `prNumber`
-   plus one draft per thread with a non-empty `body` and either the GraphQL
-   `threadId` (`PRRT_...`) or the numeric `commentId`; `resolve` defaults to
-   true. Declare `disposition` on every draft, how you disposed of the finding:
+2. Run `bun run beep yeet reply --init`. It writes an empty, valid
+   `.beep/yeet/reply-drafts.json` for the branch's open pull request, posts
+   nothing and never overwrites drafts that are already there. Then add one
+   entry per thread to `drafts`:
+
+   ```json
+   {
+     "schemaVersion": "yeet-reply-drafts/v1",
+     "prNumber": 3871,
+     "drafts": [{ "threadId": "PRRT_...", "disposition": "fixed", "body": "Fixed in 0123456." }]
+   }
+   ```
+
+   Each draft has a non-empty `body` and either the GraphQL `threadId`
+   (`PRRT_...`) or the numeric `commentId`; `resolve` defaults to true.
+   Declare `disposition` on every draft, how you disposed of the finding:
    `fixed`, `rejected`, `intentional` (correct, kept on purpose) or
    `immaterial` (true, did not matter). It is what `yeet economics` measures
-   reviewer precision from (ruling 81); a draft without one records `unknown`,
+   reviewer precision from; a draft without one records `unknown`,
    and nothing reads the body to guess.
 3. Run `bun run beep yeet reply`. Drafts are validated against the live threads
    first, and each one is routed by the thread's state: an `unresolved` thread is
    posted and resolved; a `resolved-follow-up` thread is posted with resolve
    forced false, whatever the draft's `resolve` flag says, so the already-closed
-   thread is not re-resolved; a `resolved-answered`, `resolved-acknowledged` or
-   deleted thread is recorded `stale` and nothing is written for it. Each surviving draft is posted and resolved one at a time,
-   and a denied scope or rate limit becomes that draft's `failed` outcome with a
-   retry command rather than aborting the pass.
+   thread is not re-resolved; a `resolved-answered` or `resolved-acknowledged`
+   thread is recorded `stale` and nothing is written for it; a thread id that
+   matches nothing live is recorded `failed`. To answer a settled thread
+   anyway, for example one the review bot closed by itself after the fix, set
+   `"answerResolved": true` on its draft: the reply is posted without
+   re-resolving, and only while someone other than the pull request author has
+   the newest comment and no comment on the thread has the same body, so a
+   second run of the same draft does not post it twice. Each surviving draft is posted and resolved one at a time, and a denied scope or rate limit
+   becomes that draft's `failed` outcome with a retry command rather than
+   aborting the pass.
 4. Read `.beep/yeet/reply-report.json` (`yeet-reply-report/v1`) for the per-draft
    outcomes, each carrying the disposition it recorded. Either party can run the
    command; when the agent session lacks the write scope, hand the operator the

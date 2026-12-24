@@ -24,18 +24,6 @@ import {
 } from "./jsdoc-inventory-fixtures.ts";
 import type { FixtureFiles } from "./jsdoc-inventory-fixtures.ts";
 
-/**
- * noResolve parity contract (goals/heavy-pool-diet LINT-01, #3019).
- *
- * The inventory builds each package program with `noResolve: true` so imports into other
- * packages stay unloaded. That is only sound while every detector reads declarations of the
- * added files alone. These fixtures cover the five shapes the lever's gate names (merged
- * namespace, module augmentation, star export, local named re-export, overload groups): the
- * inventory built with resolution off must deeply equal the one built with resolution on, and
- * both must match the explicit listing below. A detector that starts depending on resolved
- * imports fails here instead of silently changing the committed inventory.
- */
-
 /** A namespace merged with a function and with a class, mixing documented and undocumented members. */
 const mergedNamespaceFiles: FixtureFiles = [
   [

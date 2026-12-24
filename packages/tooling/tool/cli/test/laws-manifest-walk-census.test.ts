@@ -1,6 +1,3 @@
-// LINT-04 P28 parity gate (goals/heavy-pool-diet): the pruned lint:laws manifest walk reads exactly
-// the workspace manifests the lint-laws seal hashes, including manifests seven to nine directories
-// deep, and its module still carries the marker that routes those manifests onto the seal.
 import { inspectPackageTestImports, WORKSPACE_MANIFEST_WALK } from "@beep/repo-cli/commands/Lint/PackageTestImports";
 import { moduleRootFileReads, POLICY_ROOT_FILE_ROUTES } from "@beep/repo-cli/test/Lint";
 import { findRepoRoot } from "@beep/repo-utils/Root";

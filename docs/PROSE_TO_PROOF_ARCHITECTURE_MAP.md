@@ -6,7 +6,7 @@
 > [User Story](./PROSE_TO_PROOF_USER_STORY.md) and the engineering reality.
 >
 > It **complements, not replaces**, the existing
-> `goals/agentic-professional-runtime/docs/architecture-map.md` (slice ownership and
+> goals/agentic-professional-runtime/docs/architecture-map.md (slice ownership and
 > boundary rules) and `docs/BEEPGRAPH_ARCHITECTURE.md` (the authority/projection/cache
 > decision). Where they overlap, those documents win.
 
@@ -48,7 +48,7 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 | **Graph projection (Cypher traversal)** | Walk the practice graph fast | FalkorDB, fed from accepted claims — the deleted `ip-law-knowledge-graph` (ADR-002) and `trustgraph-port` packets (git history) | **Specced** |
 | **Ask & check (GraphRAG + conflicts)** | Q&A and cross-matter conflict checks | BeepGraph retrieval shell — `docs/BEEPGRAPH_ARCHITECTURE.md` | **Specced** |
 | **Reasoner (entailment)** | Compute what *follows*, soundly | OWL 2 EL/RL reasoning over the TBox (§4) | **Build** |
-| **AI librarian (ingest the corpus)** | The tireless filer | corpus lane over `goals/oppold-corpus-pipeline` output | **Build** |
+| **AI librarian (ingest the corpus)** | The tireless filer | corpus lane over goals/oppold-corpus-pipeline output | **Build** |
 | **Sync engine + backups** | FS ↔ Box/S3/local, document-aware | per the system diagram; Box Events → ingest | **Build** |
 | **Embeddings** | Vectors from a configured provider, hosted or local | a configured embedding provider (e.g. Ollama `mxbai-embed-large`) | **Build** |
 
@@ -103,7 +103,7 @@ second source of truth.
 
 ## 6. The corpus feeder
 
-`goals/oppold-corpus-pipeline` (status: completed-retained) produced the seed: **8,438 files**
+goals/oppold-corpus-pipeline (status: completed-retained) produced the seed: **8,438 files**
 salvaged, deduplicated, name-restored, text-extracted, organized into 643 docket files across
 105 families, and USPTO-enriched — exposed as a **DuckDB catalog + `@beep/file-processing`
 manifests**. The librarian/ingestion lane (build) reads that surface, runs span-grounded
@@ -123,7 +123,7 @@ extraction, and emits candidate claims into the authority spine.
 
 ## 8. Non-negotiable boundaries (inherited)
 
-From `goals/agentic-professional-runtime/SPEC.md` and `standards/ARCHITECTURE.md`:
+From goals/agentic-professional-runtime/SPEC.md and `standards/ARCHITECTURE.md`:
 
 - **Authority vs. projection.** Claim + evidence + provenance + lifecycle is the authoritative
   memory primitive; graph/search/retrieval are projections.
@@ -142,6 +142,6 @@ From `goals/agentic-professional-runtime/SPEC.md` and `standards/ARCHITECTURE.md
 
 - [Product Vision](./PROSE_TO_PROOF_VISION.md) · [For Tom](./PROSE_TO_PROOF_FOR_TOM.md) · [User Story](./PROSE_TO_PROOF_USER_STORY.md) · [Visualization](./PROSE_TO_PROOF_VISUALIZATION.html) · [Draft PRD](./product/prose-to-proof.md)
 - [BeepGraph Architecture](./BEEPGRAPH_ARCHITECTURE.md) — authority/projection/cache; EO spine + TG shell
-- `goals/agentic-professional-runtime/docs/architecture-map.md` — slice ownership & boundary rules
+- goals/agentic-professional-runtime/docs/architecture-map.md — slice ownership & boundary rules
 - the deleted `ip-law-knowledge-graph` packet SPEC (git history) — the 7-ontology TBox and FalkorDB projection
 - [goals/oppold-corpus-pipeline/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/oppold-corpus-pipeline/SPEC.md) — the corpus feeder

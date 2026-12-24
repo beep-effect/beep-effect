@@ -11,9 +11,6 @@
  * so they are testable without touching a machine. The OpenClaw stack runs
  * the applicator steps as ordered `Command.Exec` resources.
  *
- * Moved from the retired Pulumi program (`infra/src/OpenClaw.ts`) by
- * goals/infra-alchemy-rebuild P4.
- *
  * @packageDocumentation
  * @since 0.0.0
  */

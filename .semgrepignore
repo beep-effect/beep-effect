@@ -3,6 +3,3 @@
 
 # Rule fixtures hold deliberate violations; `semgrep --test` targets them directly.
 .semgrep/
-
-# Goal history outputs are documentation, not shipped code.
-goals/**/history/outputs/

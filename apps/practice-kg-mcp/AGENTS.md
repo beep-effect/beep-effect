@@ -1,7 +1,6 @@
 # @beep/practice-kg-mcp Agent Guide
 
-Runnable home of the practice knowledge-graph MCP surface (goals/practice-kg-mcp,
-D-9 placement ruling). The app owns NO business logic: it parses flags, composes
+Runnable home of the practice knowledge-graph MCP surface. The app owns NO business logic: it parses flags, composes
 runtime layers, and calls into `@beep/law-practice-server` projections.
 
 | Surface | Key exports | Notes |

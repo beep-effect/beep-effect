@@ -41,7 +41,7 @@ const $I = $RepoCliId.create("commands/Lint/internal/SchemaParityCodemodLiteralK
 const RULE_ID = "literal-kit-facets" as const;
 
 /**
- * LiteralKit facets retired by the P2 trim of `goals/effect-schema-parity`.
+ * Retired LiteralKit facets that the rule rewrites.
  *
  * **Details**
  *

@@ -18,7 +18,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { CiGoalDocument, ciGoalDataConsumers } from "../../Ci/CiOperational.schemas.ts";
 import { routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
@@ -42,7 +41,7 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * `bun run beep lint coverage-owners` runs `coverageReaderOwners` over every
  * workspace source in the Repo Sanity lane and fails when a row and the scan
  * disagree, so the pull request that adds or removes a reader is the one
- * that fails (`goals/hosted-setup-tax`, TURB-01).
+ * that fails.
  *
  * **Example** (List the mapped reader paths)
  *
@@ -187,20 +186,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string
   ["packages/agents/", "@beep/agents-domain"],
   ["packages/_internal/db-admin/drizzle/", "@beep/law-practice-server"],
 ];
-
-const GOAL_DATA_CONSUMER_OWNER_PATTERNS = A.map(ciGoalDataConsumers, (row) => ({
-  pattern: new RegExp(row.pattern, "u"),
-  consumers: row.consumers,
-}));
-const isGoalDocument = S.is(CiGoalDocument);
-const goalDataConsumerNamesForFile = (filePath: string): ReadonlyArray<string> =>
-  isGoalDocument(filePath)
-    ? A.empty<string>()
-    : pipe(
-        GOAL_DATA_CONSUMER_OWNER_PATTERNS,
-        A.filter((row) => row.pattern.test(filePath)),
-        A.flatMap((row) => row.consumers)
-      );
 
 // decision: coverage-task-weights-local-upper-bounds
 const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
@@ -707,7 +692,6 @@ const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<str
       A.filter(COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES, ([prefix]) => Str.startsWith(prefix)(filePath))
     ),
     A.map(([, packageName]) => packageName),
-    A.appendAll(goalDataConsumerNamesForFile(filePath)),
     A.dedupe
   );
 
@@ -937,8 +921,7 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * A repository fixture is a live input that a coverage-executed test of its
  * owner reads or runs (a glob for inventories tests discover, a prefix for a
  * recursively read tree); every matching owner is kept beside the ordinary
- * workspace owner. Goal and exploration readers come from the
- * `ciGoalDataConsumers` registry instead.
+ * workspace owner.
  *
  * **Gotchas**
  *
@@ -1256,10 +1239,7 @@ export const coverageSelfJudgeExclusion: {
  * measured on the pull request used to surface only in the full run on `main`,
  * turning `main` red after the merge.
  *
- * A goal or exploration path selects an owner only through the
- * `ciGoalDataConsumers` registry; a packet document (packet-root prose,
- * `ops/manifest.json`, history and research `.gitkeep`) selects nothing even
- * under a registry prefix, and every other packet path is coverage-inert.
+ * A goal or exploration path is coverage-inert: no test reads a packet.
  * Under `standards/` only Markdown is coverage-inert: its JSONC baselines and
  * inventories are inputs tests read.
  *

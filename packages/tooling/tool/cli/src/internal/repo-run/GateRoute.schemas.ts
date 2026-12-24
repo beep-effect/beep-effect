@@ -227,13 +227,8 @@ export type WorkerForcedRoute = typeof WorkerForcedRoute.Type;
 const forcedSerial = WorkerForcedRoute.cases.Serial.make({});
 const forcedRefused = (reason: string): WorkerForcedRoute => WorkerForcedRoute.cases.Refused.make({ reason });
 
-// Measured on dankserver (15 GiB host, 7 GiB worker slice) and recorded in
-// goals/compute-profile-gate-routing/research/2026-11-13-worker-host-acceptance.md,
-// its -repeat.md sibling and the 2026-11-08 repo-sanity decision. Only coverage, scoped to the
-// diff's own packages, stays forceable; a gate whose measured run did not complete inside the slice
-// refuses, and a gate without a measurement refuses as having no measured worker budget.
-const FIRST_NOTE = "2026-11-13-worker-host-acceptance.md";
-const REPEAT_NOTE = "2026-11-13-worker-host-acceptance-repeat.md";
+const FIRST_NOTE = "dankserver run of 2026-11-13";
+const REPEAT_NOTE = "dankserver repeat run of 2026-11-13";
 const NO_MEASURED_BUDGET = "no measured worker budget on dankserver";
 const testTypeCheckReason = `the @beep/repo-cli test type-check's tsc held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap (${FIRST_NOTE})`;
 

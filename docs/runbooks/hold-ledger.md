@@ -5,8 +5,7 @@ package held back from `deps:update`, an exact pin, a root override, a patch,
 an OSV exception or a syncpack version group. Every hold is a record in
 [`hold-ledger/claims.jsonl`](../../hold-ledger/claims.jsonl) that says why it
 exists, which config entries enforce it, how to tell when it is no longer
-needed, and what to do then. Contract:
-[`goals/hold-ledger/SPEC.md`](../../goals/hold-ledger/SPEC.md).
+needed, and what to do then.
 
 ```sh
 bun run beep holds list                    # live holds and their confirmed verdicts

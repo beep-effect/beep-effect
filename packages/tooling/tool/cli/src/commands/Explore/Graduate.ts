@@ -160,7 +160,7 @@ const readOptionalBytes = Effect.fn("Explore.readOptionalManifestBytes")(functio
  * import { readExplorationSnapshot } from "@beep/repo-cli/commands/Explore"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(readExplorationSnapshot("typed-agent-skill-contracts"))) // true
+ * console.log(Effect.isEffect(readExplorationSnapshot("demo-exploration"))) // true
  * ```
  *
  * @param exploration - Exploration slug under `explorations/`.
@@ -944,7 +944,7 @@ export const renderGraduationReceiptJson: (receipt: GraduationReceipt) => Effect
  * import { resumeGraduationEvents } from "@beep/repo-cli/commands/Explore"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(resumeGraduationEvents("typed-agent-skill-contracts"))) // true
+ * console.log(Effect.isEffect(resumeGraduationEvents("demo-exploration"))) // true
  * ```
  *
  * @param exploration - Exploration slug under `explorations/`.
@@ -1009,7 +1009,7 @@ export const resumeGraduationEvents = Effect.fn("Explore.resumeGraduationEvents"
  * import { parseGraduationGoal } from "@beep/repo-cli/commands/Explore"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(parseGraduationGoal("skill-contract-gates=Skill Contract Gates"))) // true
+ * console.log(Effect.isEffect(parseGraduationGoal("demo-packet-gates=Demo Packet Gates"))) // true
  * ```
  *
  * @param raw - The flag text, `slug=title`.

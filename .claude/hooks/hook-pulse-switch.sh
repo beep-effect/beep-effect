@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # hook-pulse-switch: arm / disarm / status for the hook-pulse kill switch
-# (goals/coding-agent-effectiveness-evidence-loop, P1: "one file disarms every
-# telemetry hook in under a second; the disarm window self-labels
-# `evidenceTier: unknown`").
+# ("one file disarms every telemetry hook in under a second; the disarm window
+# self-labels `evidenceTier: unknown`").
 #
 # The switch is the sentinel file's existence — `hook-pulse.sh` tests for it as
 # its first action, before jq and before reading stdin, so `touch`/`rm` on the

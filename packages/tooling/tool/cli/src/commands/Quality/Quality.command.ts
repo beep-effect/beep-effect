@@ -467,7 +467,7 @@ export class EffectDiagnosticsDirectiveExemption extends S.Opaque<
 ) {}
 
 /**
- * The complete allowlist of Effect diagnostics directives (goals/tsgo-045-effect-idiom-sweep, D1).
+ * The complete allowlist of Effect diagnostics directives.
  *
  * **Details**
  *

@@ -41,7 +41,7 @@ export const program = runGate(
 - `GateRecorder`: writes the raw stream to the log in full while keeping an 8 KiB head-and-tail excerpt (an `OutputBound` from `@beep/repo-cli-kit/process/OutputBound`, the leaf with no platform layer) for the errored fallback item, settles the report, writes the record and returns the paths with the log's size. A failed write is an omission, not a failure.
 - `GateConsole`: maps the model's fitted console document onto `@beep/cli-kit` documents and renders them with `Render`: `plain` for an agent or CI, `ansi` after a line-clearing sequence for a person, plus `progress` frames for the terminal.
 - `GateAudience`: the audience (the one audience flag given, else the detected `Audience`: agent beats CI beats human) and the projection it gets. CI renders the agent projection until the CI projection exists.
-- `GateHistory`: the history slot contract (labels by item key fingerprint and a run delta, under a read deadline) with a no-op layer and fixed, failing and slow test layers. The real service is the history goal's.
+- `GateHistory`: the history slot contract (labels by item key fingerprint and a run delta, under a read deadline) with a no-op layer and fixed, failing and slow test layers. `GateHistoryStore` with `GateHistorySqlite` is the stored history.
 - `TypeCheckAdapter`: compiler output (pretty, plain and location-less forms) and the unbuilt-reference probe's finding as `check` gate events. Every diagnostic is emitted under its plain key with its location, and the reducer numbers repeats; a probe finding, which has no location, is keyed on its reference. A nonzero exit with no diagnostic carries an excerpt of the output under the recorder's 8 KiB bound (`Excerpt`).
 - `GateQueries`: show a run's record and show one item in full, the services behind `beep gate show` and `beep gate item`. A position counts failing and warning items, as the console lists them.
 - `RepoPointers`, `ConsoleDefaults`, `Omission`: the pointer table as data with the check every pointer line must pass, the TS6305 fix command (a model-free leaf the package-check probe shares), and the line naming what could not be written or read. The agent budget (8,000 characters, 240 per line, 12 diff lines) is `GateConsole.agentBudget`.
@@ -58,13 +58,13 @@ The adapter tests run the repository's own compiler on fixture projects written 
 
 ## Provenance
 
-Ported from the MIT project vitest-agent by C. Spencer Beggs: the agent renderer of `@vitest-agent/ui` (the final frame an agent reads), the render-before-persist and fallback-report invariants of `@vitest-agent/plugin`, and the footer's pointers, widened from one test runner to any gate by `goals/gate-report-core`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
+Ported from the MIT project vitest-agent by C. Spencer Beggs: the agent renderer of `@vitest-agent/ui` (the final frame an agent reads), the render-before-persist and fallback-report invariants of `@vitest-agent/plugin`, and the footer's pointers, widened from one test runner to any gate. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. No `@vitest-agent/*` package is a dependency.
 
 ### Attribution
 
 - Upstream packages: `@vitest-agent/ui` 6.0.7, `@vitest-agent/plugin` 6.0.15
 - Upstream commit: `1cf1ab94` (reference checkout `.repos/vitest-agent`)
-- Ported by `goals/gate-run-history`: `packages/engine/src/layers/HistoryTrackerLive.ts` and
+- Run history: `packages/engine/src/layers/HistoryTrackerLive.ts` and
   `packages/engine/src/services/HistoryTracker.ts` (the window and series key, in
   `src/GateHistoryStore.ts` and `src/internal/MemoryHistoryBackend.ts`),
   `packages/engine/src/utils/persist-transaction.ts` (the no-yield transaction invariant, in

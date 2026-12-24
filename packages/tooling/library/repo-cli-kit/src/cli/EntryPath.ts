@@ -4,9 +4,8 @@
  * **Details**
  *
  * Commands that spawn the CLI again (quality task children, systemd units,
- * lane retirement, eval sandboxes) name the entry by this one constant, so the
- * beep-cli-composition move of the bin into the composition app (W8) edits a
- * single line.
+ * lane retirement, eval sandboxes) name the entry by this one constant, so a
+ * move of the bin edits a single line.
  *
  * @internal
  * @packageDocumentation

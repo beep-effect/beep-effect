@@ -1,5 +1,5 @@
 # Publishes refs/notes/history, the commit-message overlay projected from
-# docs/history/commit-message-map.json (goals/history-message-overlay).
+# docs/history/commit-message-map.json.
 #
 # This job is the only writer of origin's notes ref: the map changes only by
 # pull request, and after it lands on main this rebuilds the ref with

@@ -27,8 +27,7 @@
 ## Adding `CREATE EXTENSION` to a shared migration
 
 A single `CREATE EXTENSION` line is replayed by every migration consumer; one such
-line had a nine-consumer blast radius (2026-07-25 epistemic edge migration —
-evidence in `goals/epistemic-bitemporal-edge-core/history/2026-07-25-p1-implementation.md`).
+line had a nine-consumer blast radius (2026-07-25 epistemic edge migration).
 Sweep all of these before landing:
 
 - PGlite in-process test lanes: wire the extension bundle through the

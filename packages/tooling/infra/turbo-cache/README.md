@@ -3,8 +3,7 @@
 The repository's Turborepo remote cache: a Cloudflare Worker serving the
 `/v8/artifacts` protocol over an R2 bucket, deployed by the Alchemy stack
 `TurboCache` (`alchemy.run.ts`). It replaces the AWS Lambda cache (the
-retired Pulumi `CiTurboCache`) and the R2 pilot as the repo's only cache
-(goals/infra-alchemy-rebuild, D7). The pilot's scripts moved here from
+retired Pulumi `CiTurboCache`) and the R2 pilot as the repo's only cache. The pilot's scripts moved here from
 `infra/r2-cache` and live in `r2-pilot/`. Hosted workflows call only
 `adapter.sh start-ci` and `adapter.sh stop-ci`; the signed policy build
 (`policy.sh`, `policy-build-tools.txt`, `patches/`) is manual. Deploying,

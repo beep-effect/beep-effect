@@ -49,6 +49,8 @@ evidence and must not be repurposed as such.
 - Primary provenance surface:
   [explorations/solo-firm-docketing/research/SOURCES.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/research/SOURCES.md).
 - Synthesis: [explorations/solo-firm-docketing/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/RESEARCH.md).
-- Ratified contract: `explorations/solo-firm-docketing/{DECISIONS,BRIEF,MAP}.md`.
+- Ratified contract: [`DECISIONS.md`](../../law-docketing-patent-spine/research/solo-firm-docketing/DECISIONS.md),
+  [`BRIEF.md`](../../law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md) and
+  [`MAP.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/MAP.md).
 - Dependency and blocked acceptance:
   `goals/law-docketing-patent-spine/`.

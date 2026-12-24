@@ -42,6 +42,7 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "goals:index-check",
   "knowledge:refs-check",
   "knowledge:semantic-delta",
+  "lint:decisions",
   "lint:effect-imports-markdown",
   "lint:entity-kit-freeze",
   "lint:holds",

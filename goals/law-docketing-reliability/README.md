@@ -32,7 +32,7 @@ Use this command for execution-capable sessions:
 4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
 5. [`research/SOURCES.md`](./research/SOURCES.md) - inherited implementation provenance.
 6. [`history/`](./history/) - evidence and closeouts, when present.
-7. [`solo-firm-docketing`](../../explorations/solo-firm-docketing/README.md) - source exploration.
+7. [`solo-firm-docketing`](../law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md) - source exploration.
 
 ## Current Phase
 

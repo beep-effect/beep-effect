@@ -1,8 +1,7 @@
 # @beep/alchemy-aws-extras
 
 Alchemy resources for the AWS settings that `@alchemy.run/aws` does not cover,
-written to Alchemy's provider conventions so they can go upstream (decision D14
-in `explorations/pulumi-to-alchemy/DECISIONS.md`).
+written to Alchemy's provider conventions so they can go upstream.
 
 | Resource | Type | AWS API | Removal default |
 | --- | --- | --- | --- |

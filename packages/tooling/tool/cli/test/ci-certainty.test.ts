@@ -1,6 +1,3 @@
-// Replays the committed certainty corpora (test/fixtures/ci-certainty, decision `in-repo-fixture-corpus`
-// in goals/certainty-scorecard) and pins the per-head cases, monotonicity and api-partial refusal.
-
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {

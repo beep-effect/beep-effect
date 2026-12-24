@@ -74,7 +74,7 @@ Ask these questions in order. Record each answer before moving on; early answers
 
 **Recommendation.** A if Benjamin accepts an issue as a mailbox. Receiver verifies schema, part count, record/byte counts, SHA-256, completion, and redaction before model or publisher use.
 
-**Documents changed.** `standards/architecture/DECISIONS.md`; new pack/handoff schemas; `goals/nightly-research-routine/SPEC.md` **Pipeline architecture** and **Scanner gates**.
+**Documents changed.** `standards/architecture/DECISIONS.md`; new pack/handoff schemas; [nightly SPEC](../nightly-research-routine-SPEC.md) **Pipeline architecture** and **Scanner gates**.
 
 ## 7. Is the nightly routine amended to the hosted reality, and what is "complete"?
 
@@ -87,7 +87,7 @@ Ask these questions in order. Record each answer before moving on; early answers
 
 **Recommendation.** A. Keep the productive front half; require typed per-source capability status, blinded verification for completion, and a deterministic publisher. Partial remains a valid result.
 
-**Documents changed.** `goals/nightly-research-routine/SPEC.md` sections **Product**, **Pipeline architecture**, **Ownership & CLI surface**, **Scheduler**, **Model & quota routing**, and **Telemetry**; update PLAN and README consistently.
+**Documents changed.** [nightly SPEC](../nightly-research-routine-SPEC.md) sections **Product**, **Pipeline architecture**, **Ownership & CLI surface**, **Scheduler**, **Model & quota routing**, and **Telemetry**; update PLAN and README consistently.
 
 ## 8. What must Benjamin prove in the logged-in X and GitHub UIs before scheduling?
 
@@ -99,7 +99,7 @@ Ask these questions in order. Record each answer before moving on; early answers
 
 **Recommendation.** B. First check X Project + Pay-per-use + Production and the first-party connector; inspect GitHub tools/OAuth. Never silently call a packet complete or repeat auth loops.
 
-**Documents changed.** `goals/nightly-research-routine/SPEC.md` capability/status schema; AGENTS.md **1Password MCP** and **Docs & Knowledge**; per-pack deployment examples.
+**Documents changed.** [nightly SPEC](../nightly-research-routine-SPEC.md) capability/status schema; AGENTS.md **1Password MCP** and **Docs & Knowledge**; per-pack deployment examples.
 
 ## 9. What trigger, dedupe, and scheduler-backpressure contract is mandatory?
 
@@ -140,7 +140,7 @@ Ask these questions in order. Record each answer before moving on; early answers
 ## Expected outputs of the grill
 
 - Open a sibling `grok-bot-automation` exploration at capture/align. Do not add beep-mode P4.
-- Amend `goals/nightly-research-routine/SPEC.md` and PLAN to state the hosted front half, typed partials, blinded local verification, bounded handoff, and deterministic local publisher.
+- Amend [nightly SPEC](../nightly-research-routine-SPEC.md) and PLAN to state the hosted front half, typed partials, blinded local verification, bounded handoff, and deterministic local publisher.
 - Add one architecture decision covering the canonical pack root, source of truth, runtime split, proposal-only authority, handoff, dedupe, budgets, security boundary, and receipts.
 - First PR: the decision and packet plus the read-only convention proof for `effect-v4-upstream-watch`: schema-first manifest/receipt/handoff models, one `BOT.md`, sanitized no-change and real-change fixtures, and `beep bots list|validate|render-prompt|dry-run` with tests. It contains no production timer, hosted credential, issue writer, PR writer, merge path, or deployment side effect.
 - A later supervised acceptance run may enable one report-only hosted routine. Local verification and fallback come next; pack-specific local Yeet PR authority is earned last.

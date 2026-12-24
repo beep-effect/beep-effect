@@ -9,7 +9,7 @@ governs:
 enforcedBy: []
 ---
 
-Package mirror of goal decisions `p3-text-arbitraries-in-src` and `p3-target-annotation-vocabulary`. Text, scalar ranges, captures and anchors rows come from `@beep/text/Arbitrary`; the annotation generators build annotations and documents over them.
+Text, scalar ranges, captures and anchors rows come from `@beep/text/Arbitrary`; the annotation generators build annotations and documents over them.
 Every dependent value (occurrence, annotation and run ids) is minted through the preimages' synchronous twins, over the platform SHA-256, while the value is built, so a generated document passes the schema checks and the checked decode by construction; nothing is filtered.
 A relation's one target is its own evidence occurrence, drawn independently of its endpoints' occurrences, and a coreference cluster targets the union of its members' targets.
 Time is drawn once per activity, so each (content, activity) pair has one time.

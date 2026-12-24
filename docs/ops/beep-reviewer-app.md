@@ -280,8 +280,7 @@ credentials. Restore enforcement once the reviewer runs again:
 BEEP_REVIEWER_APP_ID=5321138 beep reviewer ruleset require --apply
 ```
 
-Record each switch, its reason and the restore condition in the owning packet's
-decision log (`goals/cloud-agent-readiness/SPEC.md`).
+Record each switch, its reason and the restore condition in this runbook.
 
 The `InfraGithub` Alchemy stack (`packages/tooling/infra/github`) also writes this
 ruleset, as a whole body, once its deploy workflow is armed. It does not own the
@@ -361,8 +360,8 @@ and bypass actor was preserved, including the fleet orchestrator's bypass actor.
 On 2026-10-26 the operator switched the reviewer to advisory mode after the
 model quota behind it ran out: the `beep-reviewer` entry was removed from
 ruleset 10240248 and the other 16 required checks, the conditions and both bypass
-actors were confirmed unchanged (decision D41 in
-`goals/cloud-agent-readiness/SPEC.md`).
+actors were confirmed unchanged. The required check is restored once the reviewer
+runs on a healthy quota.
 
 These results verify the installed App and this checkout's CLI gate. They do not
 establish that a separately deployed fleet controller has adopted the commands;

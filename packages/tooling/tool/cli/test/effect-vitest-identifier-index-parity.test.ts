@@ -1,7 +1,3 @@
-// LINT-04 S4 parity gate (goals/heavy-pool-diet): the detector rows over a committed fixture set.
-// The pre-#3019 detectors (whole-file identifier walks per binding) produce this same digest; the
-// method and the repo-wide findings diff are recorded in
-// goals/heavy-pool-diet/history/2026-11-13-lint-04-parity-gates.md.
 import { detectEffectVitestFindings, EffectVitestFinding } from "@beep/repo-cli/test/Lint";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { layer } from "@effect/vitest";

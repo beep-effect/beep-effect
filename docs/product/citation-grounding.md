@@ -4,7 +4,7 @@
 > unless identified source text verifies the exact raw span it would emit.
 
 - **Status:** Ratified product doctrine (2026-07-14)
-- **Source exploration:** [Citation Grounding & Hallucination Guard](../../explorations/citation-grounding-hallucination-guard/README.md)
+- **Source exploration:** Citation Grounding & Hallucination Guard
 - **Shared firewall family:** [Solo-Firm Docketing](./solo-firm-docketing.md) · [IP Attorney Time Tracking](./ip-attorney-time-tracking.md)
 
 ---
@@ -62,7 +62,7 @@ explicitly non-privileged text, carries managed authentication and audit
 metadata, and verifies or enriches after the exact-equality path is proven. It is never
 the parser and never the grounding truth.
 
-## 4. Three lanes, three gates
+## 4. Two lanes, two gates
 
 The program proceeds in order:
 
@@ -71,17 +71,14 @@ The program proceeds in order:
    conversion, deterministic normalization-to-source mapping, straddle, and
    fail-closed source-drift behavior. A hostile-text fixture spike gates
    implementation.
-2. **Citation extraction engine.** An Effect-native eyecite-parity engine emits
-   the existing law-practice citation values. It waits on the verified-span
-   substrate and versioned stable-ID artifacts from the separately graduating
-   court-vocabulary resolver; attribution and stage-level parity evidence are
-   gates.
-3. **Ground-before-cite integration.** Law-practice extraction/resolution ports
-   and the guard carry verified matter-scoped evidence through composition into
-   the existing epistemic admission machinery. It waits on both prior lanes and
-   must prove absent, ambiguous, stale, cross-matter, and `NO_CITATION`
-   behavior.
+2. **Ground-before-cite integration.** The guard carries verified matter-scoped
+   evidence through composition into the existing epistemic admission
+   machinery. It waits on the verified-span lane and must prove absent,
+   ambiguous, stale, cross-matter, and `NO_CITATION` behavior.
+
+A citation extraction engine was built as a third lane and retired in
+December 2026.
 
 MPEP patterns, hosted enrichment, matter-wall enforcement, and rich-text
 annotation remain gated follow-ons. The full rationale, rejected options, and
-source ledger remain in the [exploration packet](../../explorations/citation-grounding-hallucination-guard/README.md).
+source ledger remain in the exploration packet.

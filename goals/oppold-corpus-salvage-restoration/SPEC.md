@@ -20,7 +20,7 @@ Close two independently accepted gates:
    recycle volumes, and convert distinct legacy-Word digests while retaining
    originals and measuring declared fidelity dimensions.
 
-The [BRIEF](../../explorations/oppold-corpus-overhaul/BRIEF.md) defines the
+The [BRIEF](./research/oppold-corpus-overhaul/BRIEF.md) defines the
 problem and appetite. The [MAP](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/oppold-corpus-overhaul/MAP.md)
 defines G1's boundary and re-entry gates.
 
@@ -52,7 +52,7 @@ defines G1's boundary and re-entry gates.
 ## Non-goals
 
 These are the parent
-[BRIEF no-gos](../../explorations/oppold-corpus-overhaul/BRIEF.md#no-gos)
+[BRIEF no-gos](./research/oppold-corpus-overhaul/BRIEF.md#no-gos)
 translated into this packet's boundary:
 
 - Store corpus content or client filenames in this public repo or agent
@@ -71,7 +71,7 @@ translated into this packet's boundary:
 ## Constraints
 
 The parent
-[BRIEF rabbit holes](../../explorations/oppold-corpus-overhaul/BRIEF.md#rabbit-holes)
+[BRIEF rabbit holes](./research/oppold-corpus-overhaul/BRIEF.md#rabbit-holes)
 become these binding constraints:
 
 - P0 guarantees no further loss from current T7 state. Bytes or NTFS metadata
@@ -131,9 +131,9 @@ Faithful to G1 in the
 
 The packet inherits both binding predecessor debt ledgers:
 
-- [`goals/oppold-corpus-pipeline`](../oppold-corpus-pipeline/README.md), the
+- [`oppold-corpus-pipeline`](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/goals/oppold-corpus-pipeline), the
   June extract run and its extraction, unsorted, and recovered-mail debt.
-- [`goals/oppold-corpus-refresh`](../oppold-corpus-refresh/README.md), the
+- [`oppold-corpus-refresh`](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/goals/oppold-corpus-refresh), the
   July consolidation and its explicit successor boundary.
 
 ## Acceptance criteria
@@ -264,7 +264,7 @@ reconciliation, fail-closed verification, a separate root archive object, and
 independent preservation/transformation gates are binding.
 
 Source:
-[`DECISIONS.md`](../../explorations/oppold-corpus-overhaul/DECISIONS.md).
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md).
 
 ### 2026-08-17: scope discipline
 
@@ -272,7 +272,7 @@ Both predecessor debts bind this goal. Mail leads through source-path
 `-m all`, and DOC conversion is a measured net-new subsystem.
 
 Source:
-[`DECISIONS.md`](../../explorations/oppold-corpus-overhaul/DECISIONS.md).
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md).
 
 ### 2026-08-24: graduation shape, timing, archive home, and appetite
 
@@ -281,7 +281,7 @@ home and extends the provenance ledger, followed by one approximately
 three-week transformation wave.
 
 Source:
-[`DECISIONS.md`](../../explorations/oppold-corpus-overhaul/DECISIONS.md).
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md).
 
 ### 2026-08-24: four stop conditions
 
@@ -290,7 +290,7 @@ immutable-run improvement, and closed-register enrichment keep G2-G4 outside
 G1.
 
 Source:
-[`DECISIONS.md`](../../explorations/oppold-corpus-overhaul/DECISIONS.md).
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md).
 
 ### 2026-08-24: MAP and graduation ceremony
 
@@ -298,7 +298,7 @@ The candidate set and docs-only ceremony are ratified. Ordinary provider
 configuration adds no new policy gate.
 
 Source:
-[`DECISIONS.md`](../../explorations/oppold-corpus-overhaul/DECISIONS.md).
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md).
 
 ### 2026-10-06: P0 source mutated after the approved preflight
 

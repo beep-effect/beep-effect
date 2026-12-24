@@ -21,8 +21,7 @@ Party slice domain: deterministic PartyKey v1 and graduated identifier normalize
 
   A bump of any of them must re-run the pinned fixtures in
   `test/PartyKey.test.ts`. Any change to canonical bytes or keys needs a
-  `pk:v2` assessment with an explicit KeyAssignment migration, per the
-  party-slice SPEC (PartyKey v1 bytes).
+  `pk:v2` assessment with an explicit KeyAssignment migration.
 - Phone contract: decoding a stored `PhoneNumber` or `tel` basis checks the
   E.164 shape only. Validity under phone metadata is checked once, at
   graduation (`normalizePhone`), so stored identifiers keep decoding after a

@@ -1,10 +1,10 @@
 ---
 title: Coverage shard weights are locally measured upper bounds
 date: 2026-11-27
-reversal: Follow the reversal in goals/ci-lane-economics/decisions/2026-11-09-local-coverage-affected-default-and-lps-shard.md.
+reversal: Measure the coverage duration of each task again and replace COVERAGE_TASK_WEIGHT_SECONDS in CoverageScope.ts.
 governs:
   - src/commands/Quality/internal/CoverageScope.ts#COVERAGE_TASK_WEIGHT_SECONDS
 enforcedBy: []
 ---
 
-Anchor for `goals/ci-lane-economics/decisions/2026-11-09-local-coverage-affected-default-and-lps-shard.md` (P5a), which records how the shard weight table was measured, why it is an upper bound and why it influences placement only.
+No hosted run reports how long one package's coverage task takes, so the weights come from one local measurement on a loaded workstation. They are upper bounds. They decide which shard a package goes to and are never a time limit.

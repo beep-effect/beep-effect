@@ -8,6 +8,6 @@ governs:
 enforcedBy: []
 ---
 
-The eight elements after the `capture/v1` domain tag are the first eight of `occurrence/v1`, in the same order (goal decision `p3-capture-id-in-text`).
+The eight elements after the `capture/v1` domain tag are the first eight of `occurrence/v1`, in the same order.
 Each element is decoded through the schema of its `SourceTextIdentity` field, so building the identity from decoded elements cannot fail; encoding reads the identity's fields.
 Rejected: a separate element order, which would let a capture and the occurrences over it disagree about which source they name.

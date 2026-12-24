@@ -13,8 +13,8 @@ bun run plugin:test
 
 `plugin:test` builds `dist/` (a directory marketplace with the plugin at
 `dist/plugin`), runs `claude plugin validate` and `claude plugin test`.
-The validator's `calls:` line must list only the calls the SPEC's D9/D18
-envelope allows.
+The validator's `calls:` line must list only the calls that decisions D9 and
+D18 of that spec allow.
 
 ## Try it on the operator machine
 

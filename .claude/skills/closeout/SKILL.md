@@ -85,12 +85,10 @@ Prefer these, so prompts read the same across sessions:
   file naming it with its cause and fix PR; a final GitHub can no longer
   verify needs an `operatorRuling` decision file. A goal is not done, and
   `/goal` must not stop, until it verifies or an operator ruling closes it.
-- `Archive the <slug> packet (Recommended)` — after the closeout verifies:
-  `bun run beep goals archive --kind goals --slug <slug> --plan`, then
-  `--write --expect <planId>`, push the archive checkout, then land the
-  tombstone in a packet-state PR; or set
-  `retentionReason` in the manifest when the evidence must stay on `main`.
-  Explorations use `--kind explorations` once graduated or killed.
+- `Delete the <slug> folder (Recommended)` — after the closeout verifies. Move
+  each durable decision to the owning package's `decisions/` first, then delete
+  `goals/<slug>/` and the exploration it came from in one PR. Git history keeps
+  them, so leave nothing in their place. Steps: `goals/README.md`, "Deletion".
 - `Park it: record state and stop` — writes the state to memory or the packet
   and ends the turn.
 

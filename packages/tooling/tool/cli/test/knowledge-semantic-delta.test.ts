@@ -555,7 +555,7 @@ describe("knowledge semantic-delta golden paired fixtures", () => {
         const report = yield* scan(
           fixture(
             { "docs/guide.md": "No command.\n" },
-            { "docs/guide.md": "Run `bun run beep goals doctor --write-baseline`.\n" }
+            { "docs/guide.md": "Run `bun run beep goals doctor --online`.\n" }
           )
         );
         expect(introducedIds(report)).toEqual([]);
@@ -2111,10 +2111,6 @@ describe("knowledge semantic-delta base probe boot failure", () => {
   });
 });
 
-// The clone-local info/attributes file is the one attribute layer no git invocation can disable
-// (research/p3-hermetic-lane-decisions.md "Measured residual"). The GitExec primitive's states are
-// pinned in step-git-exec.test.ts; this block pins the service wiring — the typed errors both
-// tree-materializing entry points surface through guardKnowledgeCloneAttributes.
 describe("knowledge clone-local attributes guard", () => {
   const runGit = (cwd: string, args: ReadonlyArray<string>, env: Record<string, string>): void => {
     const result = Bun.spawnSync(["git", ...args], { cwd, env, stderr: "pipe", stdout: "pipe" });

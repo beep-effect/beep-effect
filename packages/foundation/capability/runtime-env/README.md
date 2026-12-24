@@ -101,7 +101,7 @@ Tests live in `test/` and import package source through `@beep/runtime-env/<Modu
 
 ## Provenance
 
-Ported from upstream `@effected/env` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 2b). The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/env/*` to `@beep/runtime-env/*`.
+Ported from upstream `@effected/env` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/env/*` to `@beep/runtime-env/*`.
 
 ### Attribution
 

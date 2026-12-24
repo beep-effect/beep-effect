@@ -440,66 +440,6 @@
       "reason": "Mixed React render configuration: id is data, while each Step carries ReactNode content and Popover component-prop values consumed directly by TourProvider."
     },
     {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "extractPatentFigures",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1314,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure in-memory parser over optional API image maps and Markdown content; it normalizes directly into the schema-backed PatentFigure model and neither decodes nor persists the transient option bag."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "extractPatentNumber",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1477,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure in-memory text parser whose required content and optional title are already strings; the transient option bag is call-site ergonomics and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getKindCodeExplanation",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 910,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure lookup over optional in-memory office and kind-code strings; it returns Effect Option and the transient option bag is never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getPatentDisplay",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1070,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure projection from optional API metadata and content into the schema-backed PatentDisplay model; the transient option bag is assembled in-process and never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "getStatusFromKindCode",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 827,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure lookup over optional in-memory country text and an Effect Option kind code; it returns the schema-backed PatentStatus literal and the transient option bag is never decoded or persisted."
-    },
-    {
-      "file": "packages/law-practice/domain/src/values/PatentMetadata/PatentMetadata.model.ts",
-      "symbol": "parsePatentSections",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1405,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Pure parser over in-memory content plus schema-backed PatentSectionKind values; it returns the schema-backed PatentSections model and the transient option bag is never decoded or persisted."
-    },
-    {
       "file": "packages/law-practice/server/test/CandorRecord.test.ts",
       "symbol": "schema-codec-tests",
       "kind": "schema-policy-advisory",

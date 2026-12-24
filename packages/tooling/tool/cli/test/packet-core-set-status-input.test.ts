@@ -58,14 +58,6 @@ const expectInputRejection = Effect.fnUntraced(function* (args: ReadonlyArray<st
 
 it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
   describe("goals set-status input validation", () => {
-    it.effect("rejects slug or status arguments in --migrate mode before touching packets", () =>
-      expectInputRejection(["--migrate", "demo"], "--migrate takes no slug/status arguments")
-    );
-
-    it.effect("rejects --preview combined with --migrate", () =>
-      expectInputRejection(["--migrate", "--preview"], "--migrate has its own dry-run default")
-    );
-
     it.effect("rejects an unknown status with the closed status domain", () =>
       expectInputRejection(["demo", "bogus-status"], 'Unknown status "bogus-status"')
     );
@@ -93,10 +85,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
     it.effect("rejects --final-pr on a status other than completed-retained", () =>
       expectInputRejection(["demo", "active", "--final-pr", "3150"], "active takes no final")
-    );
-
-    it.effect("rejects --final-pr and --adopt-merged in --migrate mode", () =>
-      expectInputRejection(["--migrate", "--final-pr", "3150", "--adopt-merged"], "--migrate binds no final")
     );
 
     it.effect(

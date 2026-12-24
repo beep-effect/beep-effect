@@ -1,15 +1,12 @@
 /**
- * Materialization-plan schemas for `beep goals bootstrap|adopt --plan`.
+ * Materialization-plan schemas for `beep goals bootstrap`.
  *
  * **Details**
  *
- * Workstream E phase 0 of the knowledge-surface-automation initiative ships
- * plan-only commands: a pure compiler maps a decoded {@link BootstrapInput}
- * (or a read-only {@link PacketSnapshot}) to a content-addressed
- * {@link MaterializationPlan} that fully describes the intended change —
- * payload bytes included — without any writer existing. These schemas are the
- * shared dry-run contract for bootstrap, graduation, adoption, and future
- * editor tooling.
+ * A pure compiler maps a decoded {@link BootstrapInput} to a
+ * content-addressed {@link MaterializationPlan} that fully describes the
+ * intended change, payload bytes included. These schemas are the shared
+ * dry-run contract for bootstrap and graduation.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -19,10 +16,8 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { CapabilitySlug, GoalManifest, GoalStatus } from "./Goals.schemas.ts";
-import type { GoalDoctorFindingKind } from "./Doctor.ts";
+import { CapabilitySlug, GoalStatus } from "./Goals.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Goals/Bootstrap.schemas");
 
@@ -98,7 +93,7 @@ export type GoalSlug = typeof GoalSlug.Type;
  * @category models
  * @since 0.0.0
  */
-export const PlanMode = LiteralKit(["bootstrap", "adopt"]).pipe(
+export const PlanMode = LiteralKit(["bootstrap"]).pipe(
   $I.annoteSchema("PlanMode", { description: "Which compiler produced this plan." })
 );
 
@@ -108,7 +103,7 @@ export const PlanMode = LiteralKit(["bootstrap", "adopt"]).pipe(
  * ```ts
  * import type { PlanMode } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
  *
- * const mode: PlanMode = "adopt"
+ * const mode: PlanMode = "bootstrap"
  * console.log(mode)
  * ```
  *
@@ -122,9 +117,7 @@ export type PlanMode = typeof PlanMode.Type;
  *
  * `generated` bytes derive entirely from machine inputs and may be
  * rematerialized; `generated-seed` bytes are written once and human-owned
- * immediately after; `authored` bytes are human-owned from the start;
- * `preserved` bytes must survive byte-for-byte (the manifest byte-preserving
- * rule).
+ * immediately after.
  *
  * **Example** (Narrow an ownership value)
  *
@@ -137,7 +130,7 @@ export type PlanMode = typeof PlanMode.Type;
  * @category models
  * @since 0.0.0
  */
-export const PlanOwnership = LiteralKit(["generated", "generated-seed", "authored", "preserved"]).pipe(
+export const PlanOwnership = LiteralKit(["generated", "generated-seed"]).pipe(
   $I.annoteSchema("PlanOwnership", { description: "Who owns a path's bytes after materialization." })
 );
 
@@ -147,7 +140,7 @@ export const PlanOwnership = LiteralKit(["generated", "generated-seed", "authore
  * ```ts
  * import type { PlanOwnership } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
  *
- * const ownership: PlanOwnership = "authored"
+ * const ownership: PlanOwnership = "generated"
  * console.log(ownership)
  * ```
  *
@@ -159,10 +152,8 @@ export type PlanOwnership = typeof PlanOwnership.Type;
 /**
  * **Details**
  *
- * `create` writes new bytes; `retain` leaves a conforming file untouched;
- * `preserve` keeps existing bytes byte-for-byte while enumerating what must
- * not be lost; `report` names a gap a human resolves — diagnosis never
- * mutates, and it never invents prose.
+ * `create` writes new bytes; `report` names a follow-up outside the packet that
+ * the plan never performs.
  *
  * **Example** (Narrow an action value)
  *
@@ -175,7 +166,7 @@ export type PlanOwnership = typeof PlanOwnership.Type;
  * @category models
  * @since 0.0.0
  */
-export const PlanAction = LiteralKit(["create", "retain", "preserve", "report"]).pipe(
+export const PlanAction = LiteralKit(["create", "report"]).pipe(
   $I.annoteSchema("PlanAction", { description: "What the executor would do to one path." })
 );
 
@@ -185,7 +176,7 @@ export const PlanAction = LiteralKit(["create", "retain", "preserve", "report"])
  * ```ts
  * import type { PlanAction } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
  *
- * const action: PlanAction = "retain"
+ * const action: PlanAction = "create"
  * console.log(action)
  * ```
  *
@@ -210,8 +201,6 @@ export const ValidationRequirement = LiteralKit([
   "manifest-decodes",
   "doctor-clean",
   "index-regenerates",
-  "links-resolve",
-  "reflection-frontmatter-valid",
   "goal-md-within-budget",
   "readme-lifecycle-line",
 ]).pipe(
@@ -247,7 +236,7 @@ export type ValidationRequirement = typeof ValidationRequirement.Type;
  * @category models
  * @since 0.0.0
  */
-export const PlanConflictReason = LiteralKit(["slug-exists", "packet-not-found", "manifest-unparseable"]).pipe(
+export const PlanConflictReason = LiteralKit(["slug-exists"]).pipe(
   $I.annoteSchema("PlanConflictReason", {
     description: "Why plan compilation failed closed instead of emitting entries.",
   })
@@ -350,7 +339,7 @@ export const ExplorationPacketFile = LiteralKit(["RESEARCH.md", "DECISIONS.md", 
 export type ExplorationPacketFile = typeof ExplorationPacketFile.Type;
 
 /**
- * Lowercase SHA-256 hex digest carried by plan rows and snapshots.
+ * Lowercase SHA-256 hex digest carried by plan rows and receipts.
  *
  * **Example** (Validate a digest string)
  *
@@ -398,8 +387,8 @@ export type PlanDigest = typeof PlanDigest.Type;
  * **Details**
  *
  * The digest half is the SHA-256 of the compact canonical JSON encoding of
- * every plan field except `planId` itself, so an adoption patch is hash-pinned
- * and a later executor refuses to apply a plan whose tree moved.
+ * every plan field except `planId` itself, so a reviewed plan is hash-pinned
+ * and the executor refuses to apply a plan whose tree moved.
  *
  * **Example** (Validate a plan id)
  *
@@ -479,20 +468,19 @@ export class PlanConflict extends S.Opaque<PlanConflict, { readonly brand: uniqu
  * **Details**
  *
  * `payload` carries the complete bytes a `create` entry would write, which is
- * what makes plans golden-testable and lets a later executor replay a
- * reviewed, hash-pinned artifact. `existingDigest` pins the current bytes of
- * `retain`/`preserve` entries so a stale plan refuses rather than clobbering.
+ * what makes plans golden-testable and lets the executor replay a reviewed,
+ * hash-pinned artifact.
  *
- * **Example** (Construct a retain entry)
+ * **Example** (Construct a report entry)
  *
  * ```ts
  * import { PlanEntry } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
  *
  * const entry = PlanEntry.make({
- *   path: "goals/x/SPEC.md",
- *   action: "retain",
- *   ownership: "authored",
- *   reason: "Tracked packet file conforms to the standard.",
+ *   path: "goals/INDEX.md",
+ *   action: "report",
+ *   ownership: "generated",
+ *   reason: "Regenerate the index after publish.",
  * })
  * console.log(entry.action)
  * ```
@@ -508,55 +496,16 @@ export class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symb
     reason: S.String,
     payload: S.optionalKey(S.String),
     payloadDigest: S.optionalKey(PlanDigest),
-    existingDigest: S.optionalKey(PlanDigest),
-  }).pipe($I.annoteSchema("PlanEntry", { description: "One path the plan would create, retain, preserve, or report." }))
-) {}
-
-/**
- * **Details**
- *
- * The canonical manifest decoder accepts unknown top-level keys and strips
- * them from decoded output; re-encoding a decoded manifest would silently
- * delete them. A preservation row enumerates every unmodeled key with a digest
- * of the pre-image so a later hash-pinned adoption patch binds to the exact
- * bytes reviewed.
- *
- * **Example** (Construct a preservation row)
- *
- * ```ts
- * import { PlanPreservation } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
- *
- * const preservation = PlanPreservation.make({
- *   path: "goals/x/ops/manifest.json",
- *   unmodeledKeys: ["stopConditions"],
- *   preImageDigest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
- *   reason: "Unmodeled manifest keys survive only through byte-preserving JSONC edits.",
- * })
- * console.log(preservation.unmodeledKeys.length)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PlanPreservation extends S.Opaque<PlanPreservation, { readonly brand: unique symbol }>()(
-  S.Struct({
-    path: S.String,
-    unmodeledKeys: S.Array(S.String),
-    preImageDigest: PlanDigest,
-    reason: S.String,
-  }).pipe($I.annoteSchema("PlanPreservation", { description: "Bytes and unmodeled keys adoption must not lose." }))
+  }).pipe($I.annoteSchema("PlanEntry", { description: "One path the plan would create or report." }))
 ) {}
 
 /**
  * **Details**
  *
  * The plan is the complete description of the intended change: every path with
- * its action, ownership, and payload bytes; every preservation obligation; the
- * validation set a later executor must satisfy; and any conflicts that made
- * compilation fail closed (a conflicted plan carries no entries). Adoption
- * plans additionally record the archetype they measured against and the
- * `goals/_template` snapshot hash, making the measurement basis explicit under
- * template drift.
+ * its action, ownership, and payload bytes; the validation set the executor
+ * must satisfy; and any conflicts that made compilation fail closed (a
+ * conflicted plan carries no entries).
  *
  * **Example** (Inspect the schema identifier)
  *
@@ -578,11 +527,8 @@ export class MaterializationPlan extends S.Opaque<MaterializationPlan, { readonl
     slug: S.String,
     packetPath: S.String,
     entries: S.Array(PlanEntry),
-    preservations: S.Array(PlanPreservation),
     validations: S.Array(ValidationRequirement),
     conflicts: S.Array(PlanConflict),
-    towardArchetype: S.optionalKey(PhaseArchetype),
-    templateSnapshotHash: S.optionalKey(PlanDigest),
   }).pipe(
     $I.annoteSchema("MaterializationPlan", { description: "Deterministic, content-addressed materialization intent." })
   )
@@ -645,180 +591,6 @@ export class BootstrapInput extends S.Opaque<BootstrapInput, { readonly brand: u
     })
   )
 ) {}
-
-/**
- * One file captured by a read-only packet snapshot.
- *
- * **Example** (Construct a snapshot file)
- *
- * ```ts
- * import { PacketSnapshotFile } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
- *
- * const file = PacketSnapshotFile.make({
- *   path: "README.md",
- *   text: "# Example\n",
- *   digest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
- * })
- * console.log(file.path)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PacketSnapshotFile extends S.Opaque<PacketSnapshotFile, { readonly brand: unique symbol }>()(
-  S.Struct({
-    path: S.String,
-    text: S.String,
-    digest: PlanDigest,
-  }).pipe(
-    $I.annoteSchema("PacketSnapshotFile", {
-      description: "One packet-relative file with its exact text and SHA-256 digest.",
-    })
-  )
-) {}
-
-/**
- * Decoded value boundary between packet reads and pure adoption compilation.
- *
- * **Details**
- *
- * `readPacketSnapshot` only ever calls read members of `FileSystem`; once this
- * value exists, adoption is a pure function of it, which is what makes the
- * adoption plan golden-testable. `templateFiles` carries the current
- * `goals/_template` tree (the standard the packet is measured against) and
- * `templateSnapshotHash` pins that measurement basis under template drift.
- *
- * **Example** (Construct an empty snapshot)
- *
- * ```ts
- * import { PacketSnapshot } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
- *
- * const snapshot = PacketSnapshot.make({
- *   slug: "example-goal",
- *   packetPath: "goals/example-goal",
- *   exists: false,
- *   files: [],
- *   templateFiles: [],
- *   templateSnapshotHash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
- * })
- * console.log(snapshot.exists)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PacketSnapshot extends S.Opaque<PacketSnapshot, { readonly brand: unique symbol }>()(
-  S.Struct({
-    slug: S.String,
-    packetPath: S.String,
-    exists: S.Boolean,
-    files: S.Array(PacketSnapshotFile),
-    templateFiles: S.Array(PacketSnapshotFile),
-    templateSnapshotHash: PlanDigest,
-  }).pipe(
-    $I.annoteSchema("PacketSnapshot", {
-      description: "Read-only packet and template capture that pure adoption compilation consumes.",
-    })
-  )
-) {}
-
-/**
- * Top-level manifest keys the `GoalManifest` schema models.
- *
- * **Details**
- *
- * The canonical decoder strips every other top-level key from decoded output,
- * so adoption enumerates `unmodeledKeys` as the set difference against this
- * list. The list is derived from the `GoalManifest` class fields, so it cannot
- * drift from the schema; the preservation counterfactual test proves the naive
- * decode-encode round trip loses exactly the keys outside it.
- *
- * **Example** (Check a modeled key)
- *
- * ```ts
- * import { MODELED_GOAL_MANIFEST_KEYS } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
- * import * as A from "effect/Array"
- *
- * console.log(A.contains(MODELED_GOAL_MANIFEST_KEYS, "initiative")) // true
- * console.log(A.contains(MODELED_GOAL_MANIFEST_KEYS, "stopConditions")) // false
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const MODELED_GOAL_MANIFEST_KEYS: ReadonlyArray<string> = R.keys(GoalManifest.fields);
-
-const VALIDATION_REQUIREMENTS_BY_FINDING_KIND: Readonly<
-  Record<GoalDoctorFindingKind, ReadonlyArray<ValidationRequirement>>
-> = {
-  "manifest-missing": ["manifest-decodes"],
-  "manifest-invalid": ["manifest-decodes"],
-  "lifecycle-mismatch": ["readme-lifecycle-line", "doctor-clean"],
-  "readme-status-line": ["readme-lifecycle-line", "doctor-clean"],
-  "goal-md-oversize": ["goal-md-within-budget"],
-  "phases-terminal-but-active": ["doctor-clean"],
-  "reflection-frontmatter-invalid": ["reflection-frontmatter-valid"],
-  "stale-active": [],
-  "active-after-merge": [],
-  "active-missing-goal-md": [],
-  "schema-version-upgrade": [],
-  "completion-gate-unsatisfied": [],
-  "completion-gate-unknown": [],
-  "closeout-unverified": ["doctor-clean"],
-  "superseded-without-pointer": [],
-  "exploration-backlink-missing": [],
-  "packet-status-drift": [],
-  "packet-stream-fork": [],
-  "packet-stream-integrity": [],
-  "packet-trace-stale": [],
-  "packet-trace-missing": [],
-  "packet-graduation-pending": [],
-  "packet-fleet-duplicate-slug": [],
-  "packet-fleet-dependency-cycle": [],
-  "packet-fleet-unreachable": [],
-  "packet-fleet-unmigrated-reference": [],
-  "capability-duplicate-declaration": ["manifest-decodes", "doctor-clean"],
-  "capability-packet-id-mismatch": ["manifest-decodes", "doctor-clean"],
-  "capability-reference-provides": ["doctor-clean"],
-  "capability-stranded": [],
-  "ops-script-missing": ["doctor-clean"],
-  "ops-script-unregistered": ["doctor-clean"],
-  "ops-script-unregistrable": ["doctor-clean"],
-  "ops-script-duplicate": ["doctor-clean"],
-  "decision-file-invalid": ["doctor-clean"],
-  "decision-log-drift": ["doctor-clean"],
-  "research-reports-drift": ["doctor-clean"],
-  "archive-decision-missing": [],
-};
-
-/**
- * Maps one goals-doctor finding kind onto executor validation requirements.
- *
- * **Details**
- *
- * Doctor stays the diagnostic; adoption is the remediation plan. Every
- * blocking finding kind maps to at least one {@link ValidationRequirement}
- * the executor must satisfy against the prospective overlay; advisory kinds
- * map to none. The backing record is exhaustive over
- * `GoalDoctorFindingKind`, so a new doctor finding fails compilation here
- * until it is mapped.
- *
- * **Example** (Map a blocking finding)
- *
- * ```ts
- * import { validationRequirementsForGoalDoctorFinding } from "@beep/repo-cli/commands/Goals/Bootstrap.schemas"
- *
- * console.log(validationRequirementsForGoalDoctorFinding("goal-md-oversize")) // ["goal-md-within-budget"]
- * ```
- *
- * @param kind - The goals-doctor finding kind to map.
- * @returns The validation requirements the executor must satisfy.
- * @category mapping
- * @since 0.0.0
- */
-export const validationRequirementsForGoalDoctorFinding = (
-  kind: GoalDoctorFindingKind
-): ReadonlyArray<ValidationRequirement> => VALIDATION_REQUIREMENTS_BY_FINDING_KIND[kind];
 
 /**
  * **Example** (Record a written file)

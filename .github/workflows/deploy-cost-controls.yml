@@ -4,7 +4,7 @@ name: Deploy cost controls
 # packages/tooling/infra/cost-controls: the AWS account budget, the services
 # anomaly monitor (adopted) and its subscription, six cost allocation tags and
 # the Compute Optimizer and Cost Optimization Hub enrollments. State lives in
-# the repo's shared AWS S3 state store (goals/infra-alchemy-rebuild); its stage
+# the repo's shared AWS S3 state store; its stage
 # lease plus this concurrency group serialize every prod deploy and never
 # cancel one mid-apply. The plan step runs first without `--yes` and fails on a
 # missing or outdated store, so the store stays operator-bootstrapped.
@@ -80,7 +80,7 @@ jobs:
             exit 1
           fi
 
-      # Pre-deploy gate (window-5 ruling): the job stops here, before any
+      # Pre-deploy gate: the job stops here, before any
       # deploy, unless the nine adopted account settings (six cost allocation
       # tags, two enrollments, the services anomaly monitor) plan as adopt or
       # no-op with no property change, their live values already equal the

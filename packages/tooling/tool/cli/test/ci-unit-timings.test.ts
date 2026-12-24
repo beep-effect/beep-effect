@@ -1,8 +1,3 @@
-// MEAS-06 (goals/certainty-scorecard, PLAN slice 13): the Test Unit timing projection. Each test builds a
-// scratch workspace with Vitest JSON reports where the CI coverage producer writes them, plus the sealed
-// manifest a passing shard leaves, and checks that every executed package gets a row and that executed files
-// equal the selection per event.
-
 import {
   ciUnitTimingsCommand,
   projectUnitTimings,

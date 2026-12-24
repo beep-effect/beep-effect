@@ -1,8 +1,3 @@
-// ROUT-05 slice 2b (goals/certainty-scorecard, PLAN slice 11b): the per-task outcome records a lane job writes
-// from its Turbo run summaries, the REST read of a run's record artifacts, and the capture that fills
-// `HostedJob.tasks` from them. A seeded failing task is a `task` red, a seeded setup failure (no record) a
-// `setup` red, and the captured rows decode under `route-corpus/v1`.
-
 import { fcRuns } from "@beep/fc-runs";
 import { GateRecord } from "@beep/gate-report/GateRecord";
 import { GateReport, Totals } from "@beep/gate-report/GateReport";

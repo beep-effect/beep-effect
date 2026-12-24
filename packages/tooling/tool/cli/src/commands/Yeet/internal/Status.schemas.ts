@@ -6,8 +6,7 @@
  * **Details**
  *
  * Split from `Status.ts` so merge readiness reads the status shapes without
- * importing the status command's `gh` and git reads (beep-cli-composition
- * W1b).
+ * importing the status command's `gh` and git reads.
  *
  * @packageDocumentation
  * @since 0.0.0

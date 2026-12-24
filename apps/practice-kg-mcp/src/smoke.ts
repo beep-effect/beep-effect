@@ -187,18 +187,18 @@ const makeCatalog = Effect.fn("PracticeKgSmoke.makeCatalog")(function* (database
  * ```ts
  * import { makePracticeKgSmokeBundle } from "../../src/smoke.ts"
  * import * as Effect from "effect/Effect";
- * const building = makePracticeKgSmokeBundle("/work/practice-kg-smoke")
+ * const building = makePracticeKgSmokeBundle("/work/practice-kg-smoke", "smoke")
  * console.log(Effect.isEffect(building)) // true
  * ```
  *
  * @param root - Empty directory that receives the fixture corpus and bundle.
- * @param bundleVersion - Optional version marker for the fixture bundle.
+ * @param bundleVersion - Version marker for the fixture bundle.
  * @category testing
  * @since 0.0.0
  */
 export const makePracticeKgSmokeBundle = Effect.fn("PracticeKgSmoke.makeFixtureBundle")(function* (
   root: string,
-  bundleVersion?: string
+  bundleVersion: string
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -220,7 +220,7 @@ export const makePracticeKgSmokeBundle = Effect.fn("PracticeKgSmoke.makeFixtureB
   const buildBundle = buildPracticeKgBundle(
     PracticeKgOptions.make({
       bundleOut,
-      ...(bundleVersion === undefined ? {} : { bundleVersion }),
+      bundleVersion,
       corpusRoot,
       includeRefresh: false,
       overwrite: false,
@@ -465,7 +465,7 @@ const program = Effect.scoped(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const root = yield* fs.makeTempDirectoryScoped({ prefix: "practice-kg-compiled-smoke-" });
-    const bundleOut = yield* makePracticeKgSmokeBundle(root);
+    const bundleOut = yield* makePracticeKgSmokeBundle(root, "smoke");
     const executable = path.resolve(import.meta.dir, "..", ".mcpb", "linux-x64", "practice-kg-mcp");
     if (!(yield* fs.exists(executable))) {
       return yield* SmokeFailure.make({

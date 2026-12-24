@@ -5,11 +5,10 @@ AI metrics (Arize Phoenix) on dankserver, and the OpenClaw generation
 applicator on the operator workstation. The package is composition only: every
 resource is an Alchemy primitive (`Docker.Context`, `Docker.Network`,
 `Docker.Volume.lookup`, `Docker.Container`, `Command.Exec`); it owns no
-resource of its own (goals/infra-alchemy-rebuild D9, D16, D21).
+resource of its own.
 
 Operating steps (session setup, rehearsal, cutover, rollback):
-`docs/runbooks/alchemy-infra.md`, section "Host stacks". The decisions behind
-this design are the 2026-11-13 files in `goals/infra-alchemy-rebuild/decisions/`.
+`docs/runbooks/alchemy-infra.md`, section "Host stacks".
 
 ## Design order
 
@@ -34,9 +33,8 @@ address, login, path or port; the files live on the workstation and hold
 `HostsStage.stageKind` maps `prod` to `prod` and every other stage name to
 `rehearsal`. `prod` yields `HostsStage.WorkstationOnly` first, which fails when
 `CI` is true: the host stacks deploy prod from the operator workstation only,
-the inverse of the CI-only rule the other stacks follow (D21, SPEC Exception
-Ledger). The shared S3 store's stage lease is the overlap guard; there is no
-deploy workflow.
+the inverse of the CI-only rule the other stacks follow. The shared S3 store's
+stage lease is the overlap guard; there is no deploy workflow.
 
 ## AI metrics
 

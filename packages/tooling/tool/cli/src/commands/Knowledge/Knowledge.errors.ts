@@ -272,7 +272,7 @@ export class KnowledgeHostPathDebtError extends S.TaggedError<
  *
  * The clone-local attributes file (`git rev-parse --git-path info/attributes`) outranks every
  * attribute layer the canonical archive contract pins, and no git invocation can disable it
- * (measured against git 2.55.0 — `goals/knowledge-surface-automation/research/p3-hermetic-lane-decisions.md`).
+ * (measured against git 2.55.0).
  * A non-empty file would silently rewrite the hermetic archive bytes both knowledge commands
  * compare, so tree materialization refuses to archive while one is present. The file is absent
  * from fresh clones and CI, where this guard is vacuously green; an empty file also passes.

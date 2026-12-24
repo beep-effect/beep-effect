@@ -1,9 +1,8 @@
 # @beep/infra-ci-runners
 
 The `CiRunners` Alchemy stack: the self-hosted GitHub Actions runner fleet,
-built beside the former Pulumi `beep-ci-runners/production` fleet under new names
-(`goals/infra-alchemy-rebuild`, phase P5, D2, D12, D19). Production now runs in
-the `primary` phase.
+built beside the former Pulumi `beep-ci-runners/production` fleet under new
+names. Production now runs in the `primary` phase.
 
 ## Design
 

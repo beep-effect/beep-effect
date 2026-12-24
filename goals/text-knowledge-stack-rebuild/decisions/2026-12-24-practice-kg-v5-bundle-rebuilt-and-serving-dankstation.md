@@ -1,8 +1,0 @@
----
-title: "Version 5 Practice KG bundle rebuilt and serving the DankStation readers"
-date: 2026-12-24
-lane: "goals/text-knowledge-operational-closeout"
-reversal: "Point both DankStation services back at their .bak-20261224 environment files and disable them; the rebuilt bundle and grants file are disposable."
----
-
-For #3555. The operator approved on 2026-12-24: one principal staffed on every matter, deploy to DankStation now, and tom-pc-1 only after reviewing the principal id and matter counts. The corpus inputs were restored selectively (25.4 GiB) from the backup snapshot of 2026-11-03 and `apps/practice-kg-mcp/src/build.ts` built bundle 2026-12-24-01 with run 2026-10-tom-pc and the docket register. Its manifest reads schema duckdb 5 and pglite 5 with 13,940 documents, 15,003 nodes, 6,599 edges and 118,771 emails, the same counts as the version 4 bundle of 2026-10-07. The archived contacts export does not decode as contact rows and no mail index was archived, so the bundle carries neither. docket-intake and practice-mail-tagging now read the bundle and run. A grants configuration was generated out of repo from the bundle's matters table and decodes as MatterAuthorityConfig: principal 1 holds 159 of 187 matters across 31 clients. The other 28 matters have a client-only family key, which PracticeKgFamilyKey cannot spell, so they stay denied with their 163 documents; mail folder bindings are empty, so walled mail stays denied. Still open: the walled hosts on tom-pc-1 have neither the bundle nor the grants, and the two-matter guarantees have not been observed on a configured host.

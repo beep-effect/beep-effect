@@ -87,11 +87,9 @@ manufactures hallucinated relations.
 
 ## Provenance
 
-Derived from: (1) an external foundational-ontology adversarial review of the
-beep-ci-operational-ontology exploration packet (2026-08-27; the second-round
-partner review is
-explorations/beep-ci-operational-ontology/research/reviews/pre-s4/round2-partner-review2.md,
-beside the first-round reviews), and (2) the follow-up deep-research report "A Reusable
+Derived from: (1) an external foundational-ontology adversarial review of an
+ontology of this repository's CI operations (2026-08-27), and (2) the
+follow-up deep-research report "A Reusable
 Foundational-Ontology Adversary for Software Repositories" (2026-08-28). Primary
 literature: Guizzardi et al. (UFO), Guarino & Welty (OntoClean), OntoUML spec,
 Grüninger & Fox (CQ methodology), OBO Foundry principles, W3C OWL 2 Profiles / SHACL /

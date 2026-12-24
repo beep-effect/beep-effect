@@ -27,7 +27,7 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
 - If Yeet refuses untracked, unstaged, or newly generated paths, inspect the
   paths and decide whether they belong in the reviewed publish intent.
 - Full proofs use machine-wide weighted admission as the sole current-version
-  concurrency authority (ship-velocity D1). New tickets and leases identify
+  concurrency authority. New tickets and leases identify
   `scheduler-origin-concurrency/v1`; state written before this migration
   decodes as `legacy-origin-lock/v1`, and same-origin legacy state drains first.
   The first current contender then atomically installs a persistent
@@ -78,9 +78,8 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
   requests the complete diagnostic picture. Fix every reported lane before
   retrying. A lane added to `githubCheckPrePushLanes` (`GithubChecks.ts`),
   directly or through a lane group it composes, needs a gate-order seed row and
-  cost-source entry under the time-to-certainty ruling 76 seeding rule, or
-  `gate-order-handoff.test.ts` fails. The runtime pre-push check still
-  assembles its own copy of that list in `Quality.command.ts` until a follow-up
+  a cost-source entry, or `gate-order-handoff.test.ts` fails. The runtime
+  pre-push check still assembles its own copy of that list in `Quality.command.ts` until a follow-up
   PR adopts `githubCheckPrePushLanes`, so a lane group added only there escapes
   the fixture and runs last.
 - Failure packets are written for proof/commit/publish/monitor step failures,

@@ -142,8 +142,7 @@ const supportsElicitation = (client: McpSchema.McpServerClient["Service"]) =>
  * without a client session, or with a client that does not advertise
  * elicitation, the answer is `declined` without prompting. A declined,
  * cancelled or timed-out prompt is also `declined`. Host support for
- * elicitation in Claude Desktop and Claude Code is unverified (see
- * `goals/practice-gateway/history/p1/gateway-tools.md`).
+ * elicitation in Claude Desktop and Claude Code is unverified.
  *
  * **Example** (Compose the approvals)
  *

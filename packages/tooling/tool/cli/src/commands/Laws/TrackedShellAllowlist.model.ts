@@ -4,10 +4,9 @@
  * **Details**
  *
  * Shell is allowed only where no repo toolchain exists yet (the agent hook
- * directories and the cloud bootstrap) and in the reviewed exceptions of the
- * `goals/scripts-to-beep-cli` Exception Ledger (decision
- * 2026-11-07-tracked-shell-allowlist-scope). The allowlist is two exact
- * literal domains, roots and files, with no glob patterns.
+ * directories and the cloud bootstrap) and in the reviewed exceptions listed
+ * here. The allowlist is two exact literal domains, roots and files, with no
+ * glob patterns.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -28,8 +27,8 @@ const $I = $RepoCliId.create("commands/Laws/TrackedShellAllowlist.model");
  *
  * Each root is a repository-relative directory prefix ending in `/`. The hook
  * directories run inside the agent harness before any toolchain; `goals/` and
- * `explorations/` hold packet evidence; the R2 cache pilot keeps its
- * scripts until its paused goals decide its future.
+ * `explorations/` hold packet evidence; the R2 cache pilot keeps the scripts
+ * its hosts run.
  *
  * **Example** (Check an allowed root)
  *

@@ -271,10 +271,6 @@ describe("opaque-roundtrips", () => {
     })
   );
 
-  // LINT-04 P12/P11 parity gate (goals/heavy-pool-diet): the assertion-ancestor pre-pass must not
-  // drop an assertion whose Arbitrary only an inferred type names, whose Opaque class is reached
-  // through a const and a type alias, and which sits two callbacks below the property call. The
-  // pre-#3019 scanner reports the same single row for this fixture.
   it.effect(
     "reports an aliased assertion whose Arbitrary and Opaque class are reached only through inference",
     Effect.fnUntraced(function* () {

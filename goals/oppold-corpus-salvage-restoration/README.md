@@ -45,7 +45,8 @@ history/p2/2026-10-14-recovery-progress.md. No accepted recovery output.
 ## Provenance
 
 Graduated 2026-08-24 from
-[`explorations/oppold-corpus-overhaul`](../../explorations/oppold-corpus-overhaul/README.md)
+the oppold-corpus-overhaul exploration ([`BRIEF.md`](./research/oppold-corpus-overhaul/BRIEF.md),
+[`DECISIONS.md`](./research/oppold-corpus-overhaul/DECISIONS.md))
 as G1, the exploration's only promised-now candidate. Pipeline v2, semantic
 ingestion v2, enrichment v2, and practice-kg bundle v2 remain gated MAP
 re-entry points. The solo-practice corpus kit remains deferred.

@@ -592,11 +592,6 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
     })
   );
 
-  // goals/compute-profile-gate-routing (2026-11-13 decision "A forced gate on a worker completes
-  // serially inside its measured budget or refuses with the reason"): forced coverage over the
-  // diff's own package runs one task at a time and its receipt records forceLocal; a gate the worker
-  // cannot hold stays with hosted CI; and every routing decision leaves an admission row, because a
-  // worker never takes a ticket.
   it.effect(
     "forces coverage serially on a worker, refuses check, and journals each routing decision",
     Effect.fnUntraced(function* () {
@@ -717,9 +712,6 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
     })
   );
 
-  // The dankserver sequence (goals/compute-profile-gate-routing, 2026-11-13 worker-host acceptance
-  // "Host notes"): a refusal run after a forced coverage run on the same head used to replace the
-  // forced receipt. Each subset run now keeps its own receipt, in run order.
   it.effect(
     "keeps a forced coverage receipt readable after a refused forced gate runs on the same head",
     Effect.fnUntraced(function* () {

@@ -146,7 +146,7 @@ Before handing back a change, run `bun run beep quality package-verify @beep/glo
 
 ## Provenance
 
-Ported from upstream `@effected/glob` 0.10.0 (MIT, C. Spencer Beggs) through the effected port, which carried it in the repo scratchpad until `goals/effected-promotion` promoted it into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices; the vendored engine files keep their own minimatch, brace-expansion and balanced-match notices. `KNOWLEDGE.md` is the verbatim upstream knowledge bundle.
+Ported from upstream `@effected/glob` 0.10.0 (MIT, C. Spencer Beggs) through the effected port, which carried it in the repo scratchpad until its promotion into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices; the vendored engine files keep their own minimatch, brace-expansion and balanced-match notices. `KNOWLEDGE.md` is the verbatim upstream knowledge bundle.
 
 ## License
 

@@ -61,10 +61,6 @@ const writeActivePacket = Effect.fn("GoalsDoctorGitTest.writeActivePacket")(func
     })}\n`
   );
   yield* writeProjectFile("goals/quiet/README.md", "# quiet\n\nLifecycle: `active`\n");
-  yield* writeProjectFile(
-    "goals/goals-doctor.baseline.jsonc",
-    `${encodeJson({ schemaVersion: "goals-doctor-baseline/v1", findings: [] })}\n`
-  );
 });
 
 const doctorOutput = Effect.fnUntraced(function* (stubs: Partial<GitStubs>) {

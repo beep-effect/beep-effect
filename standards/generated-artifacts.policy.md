@@ -1,7 +1,6 @@
 # Generated Standards Artifacts — Refresh Policy
 
-Decision (2026-07-25, from the `epistemic-bitemporal-edge-core` closeout
-reflection, todo #5): whole-repo generated artifacts under `standards/` are
+Decision (2026-07-25): whole-repo generated artifacts under `standards/` are
 refreshed **only in dedicated chore PRs**, never on feature branches.
 
 ## Scope
@@ -72,8 +71,5 @@ census) are deleted.
 
 ## Standing posture
 
-Regen *tooling* (a single `beep quality regen-generated` operator command) was
-evaluated and deliberately deferred: `goals/one-round-loop` C5 is `wont_fix`
-until median PR CI round-trips exceed one ([goals/one-round-loop/ops/progress.json](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/one-round-loop/ops/progress.json)).
-The changed-files-scoped `jsdoc-inventory` refresh wished for in that
-reflection is moot now that the inventory is not committed.
+There is no single `beep quality regen-generated` command. It stays deferred until
+median PR CI round-trips exceed one.

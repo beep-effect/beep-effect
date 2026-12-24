@@ -13,11 +13,6 @@ import * as A from "effect/Array";
 import * as Order from "effect/Order";
 import { rowFixtureOwners, rowFixtureReaders } from "./support/CoverageOwnerRows.ts";
 
-// TURB-01 slice 1b (goals/hosted-setup-tax): root tooling inputs that fell through to the
-// "no current workspace owner" fallback select their scanned readers instead of the full
-// Test Unit matrix. The live drift check over these rows is in
-// coverage-scope-standards-owners.test.ts and `beep lint coverage-owners`.
-
 const CLAUDE_READERS = [
   "@beep/ai-sync",
   "@beep/palantiri",

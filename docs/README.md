@@ -7,7 +7,7 @@ Tracked, authored documentation for the beep-effect monorepo.
 | Path | Tracked | Purpose |
 | --- | --- | --- |
 | `docs/*.md` | yes | Repo-level identity documents (mission, story). |
-| `docs/ROADMAP.md` | yes | Canonical cross-portfolio priority layer (lanes, horizons, resume conditions); lifecycle status truth stays in tracked packet manifests. |
+| `docs/ROADMAP.md` | yes | The only place that orders work across goals (now, paused, resume conditions); lifecycle status truth stays in tracked packet manifests. |
 | `docs/product/` | yes | Per-product specs and PRDs (one named file per product — no generic `PRD.md`). |
 | `docs/security/` | yes | Reviewed shared threat models and security context. |
 | `docs/history/` | yes | Commit-history overlay data: the reviewed commit-message map that `beep history notes` projects into `refs/notes/history` (no SHA is ever rewritten). |
@@ -36,6 +36,8 @@ dependency holds, and what `deps:update` does with them: [hold ledger](runbooks/
 Running the docket intake and mail-tagging jobs as always-on user services from
 a pinned deploy checkout, with upgrades and removal:
 [practice services](runbooks/practice-services.md).
+Connecting to the `tbk-worker` guest, starting it, answering a protective stop, and its limits and credentials:
+[tbk-worker operation](runbooks/tbk-worker.md).
 The attorney's review hub on the tailnet, the questions docket intake stores for it, and its daily
 notice: [practice review hub](runbooks/practice-review-hub.md).
 Unit-test coverage artifacts, shard merging, regression comparison and the Heavy

@@ -312,11 +312,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Goals/Migration.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Laws/EffectFn.ts": {
       "complexity_moderate": {
         "count": 1

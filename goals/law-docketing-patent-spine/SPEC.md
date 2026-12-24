@@ -24,13 +24,13 @@ event and reminders one way through `@beep/m365`.
 ## Source Hierarchy
 
 1. The user-approved graduation objective and
-   [`BRIEF.md`](../../explorations/solo-firm-docketing/BRIEF.md).
+   [`BRIEF.md`](./research/solo-firm-docketing/BRIEF.md).
 2. `AGENTS.md`, `CLAUDE.md`, and required skills.
 3. `standards/ARCHITECTURE.md` and governing package standards.
 4. This `SPEC.md`.
 5. `PLAN.md`.
 6. `GOAL.md`.
-7. The exploration [`DECISIONS.md`](../../explorations/solo-firm-docketing/DECISIONS.md),
+7. The exploration [`DECISIONS.md`](./research/solo-firm-docketing/DECISIONS.md),
    [`MAP.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/MAP.md), and supporting
    `research/`, `ops/`, and `history/` files.
 
@@ -89,24 +89,24 @@ these summaries seed implementation without copying that discussion.
 
 | Date | Decision summary | Source |
 | --- | --- | --- |
-| 2026-06-18 | The product is a vigilance/approval overlay; candidates and reminders never replace the attorney's docket of record. | [`docketing-overlay-not-record`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--docketing-overlay-not-record-locked) |
-| 2026-06-18 | Build/buy/hybrid remained open until research ranked the L2 choices behind one candidate interface. | [`build-vs-buy-disposition`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--build-vs-buy-disposition-locked) |
-| 2026-06-18 | Research covered IP, court, and official-data tracks and stopped at a human review gate before shaping. | [`research-breadth--end-state`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--research-breadth--end-state-locked) |
-| 2026-06-18 | Recommended official-register trigger truth, attorney-authoritative computed dates, and escalation on disagreement. | [`authoritative-date-source`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--authoritative-date-source-recommended) |
-| 2026-06-18 | Recommended a narrow US deterministic handroll first, with vendors only as additive candidates. | [`l2-first-slice`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--l2-first-slice-recommended) |
-| 2026-06-18 | Recommended one-way Outlook push through `@beep/m365`; two-way sync stayed out. | [`outlook-depth`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--outlook-depth-recommended) |
-| 2026-06-18 | Recommended US patents first, then trademarks, court orders, and foreign work. | [`jurisdiction-scope-v1`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--jurisdiction-scope-v1-recommended) |
-| 2026-06-18 | Recommended durable records, redundant reminders, escalation, dead-man heartbeat, and audit as one reliability model. | [`reliability-model`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--reliability-model-recommended) |
-| 2026-06-18 | Deferred court orders to a later event-source and licensed-rules track. | [`court-orders-track`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-06-18--court-orders-track-deferred) |
-| 2026-07-14 | Ratified the bounded, authority/version-pinned US rules handroll and prohibited broad foreign/litigation computation. | [`l2-rules-engine`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--l2-rules-engine-locked) |
-| 2026-07-14 | Ratified patents → trademarks → court orders → foreign, each behind its matter gate. | [`jurisdiction-order`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--jurisdiction-order-locked) |
-| 2026-07-14 | Made an external, desktop-independent kill-app alert a v1 acceptance requirement. | [`external-dead-mans-switch`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--external-dead-mans-switch-locked) |
-| 2026-07-14 | Deferred CPI until handroll v1 lands and LawToolBox until the court track. | [`vendor-evaluation-trigger`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--vendor-evaluation-trigger-locked) |
-| 2026-07-14 | Kept the attorney's current setup as docket of record with personal reconciliation. | [`docket-of-record-first-slice`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--docket-of-record-first-slice-locked) |
-| 2026-07-14 | Ratified official event dates, attorney-approved computed dates, and escalation instead of auto-resolution. | [`authoritative-date-policy`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--authoritative-date-policy-locked) |
-| 2026-07-14 | Ratified one-way Outlook writes through `@beep/m365`. | [`outlook-one-way-push`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--outlook-one-way-push-locked) |
-| 2026-07-14 | Assigned rule-fixture approval to the attorney and made upstream change a reviewed new version. | [`rule-validation-change-control`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--rule-validation-change-control-locked) |
-| 2026-07-14 | Recorded overlay now and a deliberate doctrine re-vote only after reliability is proven in practice. | [`docket-of-record-trajectory`](../../explorations/solo-firm-docketing/DECISIONS.md#2026-07-14--docket-of-record-trajectory-locked) |
+| 2026-06-18 | The product is a vigilance/approval overlay; candidates and reminders never replace the attorney's docket of record. | [`docketing-overlay-not-record`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--docketing-overlay-not-record-locked) |
+| 2026-06-18 | Build/buy/hybrid remained open until research ranked the L2 choices behind one candidate interface. | [`build-vs-buy-disposition`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--build-vs-buy-disposition-locked) |
+| 2026-06-18 | Research covered IP, court, and official-data tracks and stopped at a human review gate before shaping. | [`research-breadth--end-state`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--research-breadth--end-state-locked) |
+| 2026-06-18 | Recommended official-register trigger truth, attorney-authoritative computed dates, and escalation on disagreement. | [`authoritative-date-source`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--authoritative-date-source-recommended) |
+| 2026-06-18 | Recommended a narrow US deterministic handroll first, with vendors only as additive candidates. | [`l2-first-slice`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--l2-first-slice-recommended) |
+| 2026-06-18 | Recommended one-way Outlook push through `@beep/m365`; two-way sync stayed out. | [`outlook-depth`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--outlook-depth-recommended) |
+| 2026-06-18 | Recommended US patents first, then trademarks, court orders, and foreign work. | [`jurisdiction-scope-v1`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--jurisdiction-scope-v1-recommended) |
+| 2026-06-18 | Recommended durable records, redundant reminders, escalation, dead-man heartbeat, and audit as one reliability model. | [`reliability-model`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--reliability-model-recommended) |
+| 2026-06-18 | Deferred court orders to a later event-source and licensed-rules track. | [`court-orders-track`](./research/solo-firm-docketing/DECISIONS.md#2026-06-18--court-orders-track-deferred) |
+| 2026-07-14 | Ratified the bounded, authority/version-pinned US rules handroll and prohibited broad foreign/litigation computation. | [`l2-rules-engine`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--l2-rules-engine-locked) |
+| 2026-07-14 | Ratified patents → trademarks → court orders → foreign, each behind its matter gate. | [`jurisdiction-order`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--jurisdiction-order-locked) |
+| 2026-07-14 | Made an external, desktop-independent kill-app alert a v1 acceptance requirement. | [`external-dead-mans-switch`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--external-dead-mans-switch-locked) |
+| 2026-07-14 | Deferred CPI until handroll v1 lands and LawToolBox until the court track. | [`vendor-evaluation-trigger`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--vendor-evaluation-trigger-locked) |
+| 2026-07-14 | Kept the attorney's current setup as docket of record with personal reconciliation. | [`docket-of-record-first-slice`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--docket-of-record-first-slice-locked) |
+| 2026-07-14 | Ratified official event dates, attorney-approved computed dates, and escalation instead of auto-resolution. | [`authoritative-date-policy`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--authoritative-date-policy-locked) |
+| 2026-07-14 | Ratified one-way Outlook writes through `@beep/m365`. | [`outlook-one-way-push`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--outlook-one-way-push-locked) |
+| 2026-07-14 | Assigned rule-fixture approval to the attorney and made upstream change a reviewed new version. | [`rule-validation-change-control`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--rule-validation-change-control-locked) |
+| 2026-07-14 | Recorded overlay now and a deliberate doctrine re-vote only after reliability is proven in practice. | [`docket-of-record-trajectory`](./research/solo-firm-docketing/DECISIONS.md#2026-07-14--docket-of-record-trajectory-locked) |
 
 <!-- beep:decisions:begin -->
 _Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug law-docketing-patent-spine`; add a `kind: decision` file there, never edit this block._

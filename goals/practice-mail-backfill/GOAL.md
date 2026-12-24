@@ -18,7 +18,7 @@ as the detailed contract:
 - `goals/practice-mail-backfill/ops/manifest.json`
 
 Read those first, then `AGENTS.md`, `CLAUDE.md`, the source exploration's
-decision log (`explorations/practice-office-provisioning/DECISIONS.md` —
+decision log (`goals/practice-mail-backfill/research/practice-office-provisioning/DECISIONS.md` —
 binding), and the mechanics reference
 [explorations/practice-office-provisioning/research/r2-purview-pst-import.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/practice-office-provisioning/research/r2-purview-pst-import.md).
 
