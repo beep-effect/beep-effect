@@ -1,5 +1,11 @@
 import { isPropertyTestSource } from "@beep/fc-runs/PropertySelection";
-import { propertySweepPackages } from "@beep/repo-cli/commands/Ci";
+import {
+  PropertySweepSlice,
+  PropertySweepSliceRequest,
+  planPropertySweepSlice,
+  propertyScriptPackages,
+  propertySweepPackages,
+} from "@beep/repo-cli/commands/Ci";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
@@ -16,6 +22,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
 const CAPPED_SITES_WITH_MS_PER_RUN = [
@@ -150,6 +157,49 @@ describe("property sweep over the live checkout", () => {
             A.map(CAPPED_SITES_WITH_MS_PER_RUN, ([site]) => site),
             "a new capped site fails until CAPPED_SITES_WITH_MS_PER_RUN lists it with its measured cost and reason"
           );
+        })
+      );
+
+      it.effect("gives every nightly slice a package to run and every package a slice", () =>
+        Effect.gen(function* () {
+          const root = yield* findRepoRoot();
+          const scripted = yield* propertyScriptPackages(root);
+          const tested = yield* propertySweepPackages(root);
+          const plans = yield* Effect.forEach(
+            PropertySweepSlice.literals,
+            (slice) =>
+              planPropertySweepSlice(PropertySweepSliceRequest.make({ slice, scripted, tested, runs: 1000, seed: 7 })),
+            { concurrency: 1 }
+          );
+          const planned = A.flatMap(plans, (plan) => [...plan.scripted, ...A.map(plan.tested, (entry) => entry.name)]);
+          const swept = A.map([...scripted, ...tested], (entry) => entry.name);
+          deepStrictEqual(A.sort(A.dedupe(planned), Order.String), A.sort(swept, Order.String));
+        })
+      );
+
+      it.effect("runs one nightly job per slice, and one verdict over all of them that alone files the issue", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* findRepoRoot();
+          const text = yield* fs.readFileString(path.join(root, ".github/workflows/property-laws-nightly.yml"));
+          const jobs = yamlAt(parseWorkflowYaml(text), ["jobs"]);
+          const slices = yamlAt(jobs, ["property-sweep"]);
+          const verdict = yamlAt(jobs, ["property-sweep-verdict"]);
+          deepStrictEqual(yamlAt(slices, ["strategy"]), {
+            "fail-fast": false,
+            matrix: { slice: [...PropertySweepSlice.literals] },
+          });
+          deepStrictEqual(yamlAt(slices, ["steps", 0, "with", "filter"]), "blob:none");
+          deepStrictEqual(yamlAt(slices, ["permissions"]), { contents: "read" });
+          deepStrictEqual(yamlAt(slices, ["continue-on-error"]), undefined);
+          deepStrictEqual(yamlAt(verdict, ["needs"]), ["property-sweep"]);
+          deepStrictEqual(yamlAt(verdict, ["if"]), "${{ !cancelled() }}");
+          deepStrictEqual(yamlAt(verdict, ["permissions"]), { contents: "read", issues: "write" });
+          deepStrictEqual(yamlAt(verdict, ["steps", 0, "env"]), {
+            BEEP_PROPERTY_SWEEP_RESULT: "${{ needs.property-sweep.result }}",
+          });
+          deepStrictEqual(yamlAt(verdict, ["steps", 1, "if"]), "failure()");
         })
       );
 

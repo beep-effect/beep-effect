@@ -48,7 +48,7 @@ const INTEGRATION_EXCLUDE = "--exclude=test/integration/**";
 export const PROPERTY_SWEEP_RECEIPTS = ".beep/property-sweep";
 
 /**
- * The property files of one package the second step must run, and the ones it
+ * The property files of one package a sweep step must run, and the ones it
  * does not run because the package's unit script leaves them to the
  * integration lane.
  *
@@ -72,7 +72,7 @@ export class PropertySweepPackage extends S.Opaque<PropertySweepPackage, { reado
     integration: S.Array(S.NonEmptyString),
   }).pipe(
     $I.annoteSchema("PropertySweepPackage", {
-      description: "A package the nightly's second property step sweeps, its expected files and its integration files.",
+      description: "A package a property sweep step runs, its expected files and its integration files.",
     })
   )
 ) {}
@@ -154,6 +154,38 @@ const propertyFilesOf = Effect.fnUntraced(function* (directory: string) {
 const isLeftToIntegration = (file: string, unitScript: O.Option<string>): boolean =>
   Str.startsWith(INTEGRATION_DIRECTORY)(file) && O.exists(unitScript, Str.includes(INTEGRATION_EXCLUDE));
 
+const isPropertyScripted = (scripts: HashMap.HashMap<string, string>): boolean => HashMap.has(scripts, "test:property");
+
+const packagesWithTheirPropertyFiles = Effect.fnUntraced(function* (
+  repoRoot: string,
+  isCandidate: (scripts: HashMap.HashMap<string, string>) => boolean
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  // Workspace directories are resolved through links, so the root they are relative to is too.
+  const root = yield* fs.realPath(repoRoot);
+  const workspaces = yield* workspaceManifests(root);
+  const candidates = pipe(
+    workspaces,
+    HashMap.entries,
+    A.fromIterable,
+    A.filter(([, workspace]) => isCandidate(workspace.manifest.scripts))
+  );
+  const found = yield* Effect.forEach(
+    candidates,
+    Effect.fnUntraced(function* ([name, workspace]) {
+      const all = yield* propertyFilesOf(workspace.dir);
+      const unitScript = HashMap.get(workspace.manifest.scripts, "beep:test");
+      const integration = A.filter(all, (file) => isLeftToIntegration(file, unitScript));
+      const files = A.filter(all, (file) => !isLeftToIntegration(file, unitScript));
+      const dir = Str.replaceAll(path.sep, "/")(path.relative(root, workspace.dir));
+      return PropertySweepPackage.make({ name, dir, files, integration });
+    }),
+    { concurrency: 8 }
+  );
+  return A.sortWith(found, (entry) => entry.name, Order.String);
+});
+
 /**
  * The packages with property test files and no `test:property` script, read
  * from the tree with the selector the shared Vitest configuration uses.
@@ -174,39 +206,42 @@ const isLeftToIntegration = (file: string, unitScript: O.Option<string>): boolea
  */
 export const propertySweepPackages = Effect.fn("CiPropertySweep.packages")(
   function* (repoRoot: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    // Workspace directories are resolved through links, so the root they are relative to is too.
-    const root = yield* fs.realPath(repoRoot);
-    const workspaces = yield* workspaceManifests(root);
-    const candidates = pipe(
-      workspaces,
-      HashMap.entries,
-      A.fromIterable,
-      A.filter(
-        ([, workspace]) =>
-          HashMap.has(workspace.manifest.scripts, "test") && !HashMap.has(workspace.manifest.scripts, "test:property")
-      )
+    const found = yield* packagesWithTheirPropertyFiles(
+      repoRoot,
+      (scripts) => HashMap.has(scripts, "test") && !isPropertyScripted(scripts)
     );
-    const found = yield* Effect.forEach(
-      candidates,
-      Effect.fnUntraced(function* ([name, workspace]) {
-        const all = yield* propertyFilesOf(workspace.dir);
-        const unitScript = HashMap.get(workspace.manifest.scripts, "beep:test");
-        const integration = A.filter(all, (file) => isLeftToIntegration(file, unitScript));
-        const files = A.filter(all, (file) => !isLeftToIntegration(file, unitScript));
-        const dir = Str.replaceAll(path.sep, "/")(path.relative(root, workspace.dir));
-        return PropertySweepPackage.make({ name, dir, files, integration });
-      }),
-      { concurrency: 8 }
-    );
-    return pipe(
+    return A.filter(
       found,
-      A.filter((entry) => A.isReadonlyArrayNonEmpty(entry.files) || A.isReadonlyArrayNonEmpty(entry.integration)),
-      A.sortWith((entry) => entry.name, Order.String)
+      (entry) => A.isReadonlyArrayNonEmpty(entry.files) || A.isReadonlyArrayNonEmpty(entry.integration)
     );
   },
   Effect.mapError(CiCommandError.new("Failed to read the property sweep's packages."))
+);
+
+/**
+ * The packages with a `test:property` script, which the sweep's first step
+ * runs, with their property files. A package whose script finds no property
+ * file is listed too, because the first step still runs it.
+ *
+ * **Example** (Read the census)
+ *
+ * ```ts
+ * import { propertyScriptPackages } from "@beep/repo-cli/commands/Ci"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(propertyScriptPackages("/repo"))) // true
+ * ```
+ *
+ * @param repoRoot - the repository root
+ * @returns the packages the first step runs, by name
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const propertyScriptPackages = Effect.fn("CiPropertySweep.scriptPackages")(
+  function* (repoRoot: string) {
+    return yield* packagesWithTheirPropertyFiles(repoRoot, isPropertyScripted);
+  },
+  Effect.mapError(CiCommandError.new("Failed to read the packages with a property script."))
 );
 
 const receiptsOf = Effect.fnUntraced(function* (repoRoot: string, entry: PropertySweepPackage) {

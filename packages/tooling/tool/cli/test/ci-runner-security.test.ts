@@ -2823,6 +2823,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "hub-pipe-security.yml:Collect Windows pipe scripts",
         "hub-pipe-security.yml:Windows pipe owner authentication",
         "knowledge-baseline-mint.yml:Mint Knowledge Baseline",
+        "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
         "property-laws-nightly.yml:Property Laws Sweep",
         "release-desktop.yml:Validate desktop release inputs",
         "release-desktop.yml:macOS arm64",

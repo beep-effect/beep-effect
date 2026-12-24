@@ -1,21 +1,47 @@
 import * as NodeOS from "node:os";
 import * as NodeURL from "node:url";
+import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 import { defineConfig, mergeConfig } from "vitest/config";
 import shared, {
   boundVitestMaxWorkers,
   fcDeepSweepActive,
   makeMeasuredSequencer,
   packageTestTimeout,
+  propertySweepInclude,
   vitestDoctestActive,
 } from "../../../../vitest.shared.ts";
 import { repoScanSuites } from "./vitest.repo-scans.config.ts";
 import shardPlan from "./vitest.shards.json" with { type: "json" };
+import type { TestSpecification } from "vitest/node";
 
 // A committed plan keeps every hosted runner on the same assignment. New files use Vitest's
 // hash partition over the unknown set; removed files simply disappear from collection.
 // Other shard counts retain Vitest's default behavior. The plan changes scheduling only;
 // `beep ci partitions rebalance --write --run <id>` refreshes it from a green main run.
 const MeasuredSequencer = makeMeasuredSequencer(shardPlan);
+
+const slowestSweepSuites = [
+  "test/verification-layer1-turbo.test.ts",
+  "test/corpus-command.test.ts",
+  "test/research-library-views.test.ts",
+];
+const isSlowestSweepSuite = (file: TestSpecification): boolean =>
+  A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId));
+
+// decision: property-sweep-shares-workers
+class SweepSequencer extends MeasuredSequencer {
+  override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    return Effect.promise(() => super.sort(files)).pipe(
+      Effect.map((sorted) => [
+        ...A.filter(sorted, isSlowestSweepSuite),
+        ...A.filter(sorted, (file) => !isSlowestSweepSuite(file)),
+      ]),
+      Effect.runPromise
+    );
+  }
+}
 
 /**
  * Suites that leak process-wide state into whatever runs next in the same worker, so they keep
@@ -148,9 +174,13 @@ Reflect.deleteProperty(process.env, "BEEP_YEET_PROOF_BASE");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID");
 
-// Doctest mode collects `src/**` through `includeSource` and the property sweep resolves its own
-// include list, so both keep the single isolated project; splitting would run doctests twice.
-const splitProjects = !vitestDoctestActive && !fcDeepSweepActive;
+// decision: property-sweep-shares-workers
+const isolatedSweepSuites = [...isolatedSuites, ...repoScanSuites];
+const sharedSweepSuites = A.filter(propertySweepInclude, (file) => !A.contains(isolatedSweepSuites, file));
+const sweepProjects = [
+  { extends: true, test: { name: "shared", exclude: isolatedSweepSuites, isolate: false } },
+  { extends: true, test: { name: "isolated", exclude: sharedSweepSuites, isolate: true } },
+];
 
 const config = mergeConfig(
   shared,
@@ -173,7 +203,7 @@ const config = mergeConfig(
       // suites share fixtures or the working directory between their tests.
       sequence: {
         concurrent: false,
-        sequencer: MeasuredSequencer,
+        sequencer: fcDeepSweepActive ? SweepSequencer : MeasuredSequencer,
       },
       testTimeout: packageTestTimeout(30_000),
       // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
@@ -188,38 +218,30 @@ const config = mergeConfig(
 
 // Projects that extend the root concatenate `include`, so the root include is cleared and each
 // project names its own files.
-export default splitProjects
-  ? {
-      ...config,
+const unitTest = {
+  include: [],
+  projects: [
+    {
+      extends: true,
       test: {
-        ...config.test,
-        include: [],
-        projects: [
-          {
-            extends: true,
-            test: {
-              name: "shared",
-              include: ["test/**/*.test.{ts,tsx}"],
-              exclude: [...isolatedSuites, ...repoScanSuites],
-              isolate: false,
-            },
-          },
-          {
-            extends: true,
-            test: {
-              name: "isolated",
-              include: isolatedSuites,
-              // Even under coverage (vitest.shared.ts shares the graph there by default).
-              isolate: true,
-            },
-          },
-        ],
+        name: "shared",
+        include: ["test/**/*.test.{ts,tsx}"],
+        exclude: [...isolatedSuites, ...repoScanSuites],
+        isolate: false,
       },
-    }
-  : mergeConfig(config, {
-      // Preserve the property sweep's exact include list and fresh worker per file. These
-      // suites already run concurrently in the unit lane; serializing the deep sweep used
-      // only one hosted core for nearly twenty minutes. Keep a three-worker ceiling above.
-      // Doctests retain their serial execution and are never collected twice.
-      test: { isolate: true, fileParallelism: fcDeepSweepActive && !vitestDoctestActive },
-    });
+    },
+    {
+      extends: true,
+      test: {
+        name: "isolated",
+        include: isolatedSuites,
+        // Even under coverage (vitest.shared.ts shares the graph there by default).
+        isolate: true,
+      },
+    },
+  ],
+};
+
+export default vitestDoctestActive
+  ? mergeConfig(config, { test: { isolate: true, fileParallelism: false } })
+  : { ...config, test: { ...config.test, ...(fcDeepSweepActive ? { projects: sweepProjects } : unitTest) } };

@@ -315,6 +315,26 @@ const propertySweepSelection = O.match(propertySelectionModule, {
   onNone: (): PropertySweepSelection => ({ include: [], plainLines: {} }),
   onSome: (selection) => selectPropertySweep(process.cwd(), selection),
 });
+/**
+ * The property files a deep sweep collects in this package, relative to it.
+ *
+ * **Details**
+ *
+ * Empty outside a sweep. A package that splits its sweep over Vitest projects tells them apart
+ * with `exclude`: every project inherits this list, and an `include` of its own would add to it.
+ *
+ * **Example** (Name the files one project of a sweep leaves to the other)
+ *
+ * ```ts
+ * import { propertySweepInclude } from "./vitest.shared.ts"
+ * const isolated = ["test/chdir.test.ts"]
+ * const exclude = propertySweepInclude.filter((file) => !isolated.includes(file))
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const propertySweepInclude: ReadonlyArray<string> = propertySweepSelection.include;
 const propertySweepRunner = new URL("./vitest.property-runner.ts", import.meta.url);
 const propertySweepReporter = new URL("./vitest.property-reporter.ts", import.meta.url);
 const modulePath = (url: URL): string => (url.protocol === "file:" ? NodeURL.fileURLToPath(url) : url.pathname);
