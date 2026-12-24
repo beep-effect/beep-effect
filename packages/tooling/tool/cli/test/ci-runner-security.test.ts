@@ -9,6 +9,7 @@ import {
   workflowJobContexts,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
+import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command";
 import { coverageNodeVersion } from "@beep/repo-cli/test/Quality";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { it } from "@beep/test-runner";
@@ -458,6 +459,15 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
 ];
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
+  it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
+    Effect.gen(function* () {
+      const workflow = yield* readRepoText(".github/workflows/check.yml");
+      const action = /^ +uses: google\/osv-scanner-action\/osv-scanner-action@[a-f0-9]{40} +# (v\d+\.\d+\.\d+)$/gmu;
+      const pins = A.map(A.fromIterable(Str.matchAll(action)(workflow)), (match) => match[1]);
+      expect(pins).toEqual([osvScannerVersion]);
+    })
+  );
+
   it.effect("keeps every hosted coverage Node pin equal to the local pin", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
