@@ -706,8 +706,9 @@
       "@beep/schema/Slug": [
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
-      "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/schema/Xml": ["./packages/foundation/modeling/schema/src/Xml.ts"],
+      "@beep/schema/URL": [
+        "./packages/foundation/modeling/schema/src/URL.ts"
+      ],
       "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
       "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
       "@beep/schema/test/Markdown": [

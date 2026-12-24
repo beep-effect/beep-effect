@@ -22,7 +22,6 @@
   },
   "follow_ups": {
     "@beep/ai-sync": "Branch coverage remains below the tier across synchronization behavior.",
-    "@beep/api-transport": "Transport behavior needs additional typed error and request-path tests.",
     "@beep/architecture-lab-config": "The proof-slice config package remains seeded pending broader config tests.",
     "@beep/architecture-lab-server": "The proof-slice server package remains materially below the tier.",
     "@beep/box": "Archive and platform-driver behavior remains materially below the tier.",
@@ -2198,18 +2197,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/api-transport/src/Transport.ts": {
-          "lines": 60.41,
-          "statements": 60.41,
-          "branches": 50,
-          "functions": 48,
-          "uncovered": {
-            "lines": 19,
-            "statements": 19,
-            "branches": 4,
-            "functions": 13
-          }
-        },
         "packages/foundation/capability/api-transport/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -4193,18 +4180,6 @@
         "functions": 61
       },
       "files": {
-        "packages/tooling/library/codegen-kit/src/CodegenKit.cli.ts": {
-          "lines": 25,
-          "statements": 23.52,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 12,
-            "statements": 13,
-            "branches": 7,
-            "functions": 5
-          }
-        },
         "packages/tooling/library/codegen-kit/src/CodegenKit.errors.ts": {
           "lines": 100,
           "statements": 100,
@@ -4263,30 +4238,6 @@
             "statements": 9,
             "branches": 3,
             "functions": 7
-          }
-        },
-        "packages/tooling/library/codegen-kit/src/internal/postProcess.ts": {
-          "lines": 93.58,
-          "statements": 92.38,
-          "branches": 80.16,
-          "functions": 88.41,
-          "uncovered": {
-            "lines": 19,
-            "statements": 24,
-            "branches": 24,
-            "functions": 19
-          }
-        },
-        "packages/tooling/library/codegen-kit/src/internal/transforms.ts": {
-          "lines": 100,
-          "statements": 98.7,
-          "branches": 88.88,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 1,
-            "branches": 3,
-            "functions": 0
           }
         }
       }
@@ -20126,42 +20077,6 @@
         "functions": 22
       },
       "files": {
-        "packages/foundation/modeling/ontology/src/Classification.models.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/ontology/src/ClassificationRegistry.ts": {
-          "lines": 97.12,
-          "statements": 95.94,
-          "branches": 94.44,
-          "functions": 92.95,
-          "uncovered": {
-            "lines": 4,
-            "statements": 6,
-            "branches": 1,
-            "functions": 5
-          }
-        },
-        "packages/foundation/modeling/ontology/src/ConceptScheme.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/ontology/src/Fold.assembly.ts": {
           "lines": 92.33,
           "statements": 92.43,
@@ -20246,43 +20161,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/ontology/src/TaxonomyLoader.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/ontology/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts": {
-          "lines": 97.58,
-          "statements": 97.79,
-          "branches": 100,
-          "functions": 95.89,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 3
-          }
-        },
-        "packages/foundation/modeling/ontology/src/internal/ContentDigest.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24492,18 +24371,6 @@
           }
         },
         "packages/foundation/modeling/rdf/src/JsonLd.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/NamespacePin.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -40550,18 +40417,6 @@
             "functions": 1
           }
         },
-        "packages/foundation/modeling/schema/src/Xml.ts": {
-          "lines": 86.95,
-          "statements": 86.95,
-          "branches": 33.33,
-          "functions": 88.88,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 4,
-            "functions": 1
-          }
-        },
         "packages/foundation/modeling/schema/src/XssProtection/XssProtection.schema.ts": {
           "lines": 94.11,
           "statements": 94.11,
@@ -40758,18 +40613,6 @@
           }
         },
         "packages/foundation/capability/semantic-web/src/identity/IdentityRegistryDataset.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/semantic-web/src/identity/IdentityShaclProjection.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -44123,30 +43966,6 @@
             "functions": 4
           }
         },
-        "packages/foundation/ui-system/ui/src/components/alert-dialog.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 13,
-            "statements": 13,
-            "branches": 5,
-            "functions": 12
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/alert.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 0,
-            "functions": 4
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/aspect-ratio.tsx": {
           "lines": 0,
           "statements": 0,
@@ -44471,18 +44290,6 @@
             "functions": 15
           }
         },
-        "packages/foundation/ui-system/ui/src/components/effect-date-time-picker.tsx": {
-          "lines": 40.68,
-          "statements": 42.01,
-          "branches": 26.43,
-          "functions": 34.53,
-          "uncovered": {
-            "lines": 156,
-            "statements": 167,
-            "branches": 64,
-            "functions": 91
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/emoji-picker.tsx": {
           "lines": 0,
           "statements": 0,
@@ -44493,30 +44300,6 @@
             "statements": 17,
             "branches": 10,
             "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/empty.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 1,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/field.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 32,
-            "statements": 32,
-            "branches": 20,
-            "functions": 17
           }
         },
         "packages/foundation/ui-system/ui/src/components/hover-card.tsx": {
@@ -44601,18 +44384,6 @@
             "statements": 172,
             "branches": 84,
             "functions": 45
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/label.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 1
           }
         },
         "packages/foundation/ui-system/ui/src/components/link-preview.tsx": {
@@ -44819,30 +44590,6 @@
             "functions": 3
           }
         },
-        "packages/foundation/ui-system/ui/src/components/resizable.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 7,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/scroll-area.tsx": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/select.tsx": {
           "lines": 0,
           "statements": 0,
@@ -44891,18 +44638,6 @@
             "functions": 49
           }
         },
-        "packages/foundation/ui-system/ui/src/components/skeleton.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/slider.tsx": {
           "lines": 0,
           "statements": 0,
@@ -44913,18 +44648,6 @@
             "statements": 14,
             "branches": 18,
             "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/sonner.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 1,
-            "functions": 1
           }
         },
         "packages/foundation/ui-system/ui/src/components/speech-input.tsx": {
@@ -44985,18 +44708,6 @@
             "statements": 9,
             "branches": 0,
             "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/tabs.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 2,
-            "functions": 4
           }
         },
         "packages/foundation/ui-system/ui/src/components/textarea.tsx": {
@@ -45117,18 +44828,6 @@
             "statements": 3,
             "branches": 3,
             "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/ui/tooltip.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 5,
-            "functions": 4
           }
         },
         "packages/foundation/ui-system/ui/src/components/upload.tsx": {

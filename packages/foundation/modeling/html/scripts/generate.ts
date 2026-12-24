@@ -34,7 +34,6 @@ import * as Eq from "effect/Equal";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import { flow, pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Match from "effect/Match";
@@ -4191,12 +4190,7 @@ const program = Command.make(
   })
 );
 
-const platform = Layer.mergeAll(
-  Logger.layer([Logger.consolePretty()]),
-  NodeServices.layer,
-  NodeCrypto.layerDigest,
-  FetchHttpClient.layer
-);
+const platform = Layer.mergeAll(Logger.layer([Logger.consolePretty()]), NodeServices.layer, NodeCrypto.layerDigest);
 const runtimeLayer = Layer.merge(platform, CodegenKit.layer().pipe(Layer.provide(platform)));
 
 const main = runtimeLayer.pipe(

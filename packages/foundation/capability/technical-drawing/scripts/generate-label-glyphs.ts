@@ -27,7 +27,6 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { identity, pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -165,8 +164,7 @@ export const SERIF_FACE = LabelFace.make(${serialize(serif.face)});
   })
 );
 
-const platform = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
-const runtime = Layer.merge(platform, CodegenKit.layer().pipe(Layer.provide(platform)));
+const runtime = Layer.merge(NodeServices.layer, CodegenKit.layer().pipe(Layer.provide(NodeServices.layer)));
 const main = runtime.pipe(
   Layer.build,
   Effect.flatMap((context) => Command.run(program, { version: "0.0.0" }).pipe(Effect.provide(context))),

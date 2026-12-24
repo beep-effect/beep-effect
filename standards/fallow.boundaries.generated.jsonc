@@ -1219,18 +1219,12 @@
         "allow": [
           "@beep/api-transport",
           "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-runner"
         ],
         "allowTypeOnly": [
           "@beep/api-transport",
           "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-runner"
         ]
       },
       {
@@ -2869,26 +2863,22 @@
         "allow": [
           "@beep/annotation",
           "@beep/identity",
-          "@beep/memfs",
           "@beep/ontology",
           "@beep/rdf",
           "@beep/schema",
           "@beep/spdx",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-utils"
         ],
         "allowTypeOnly": [
           "@beep/annotation",
           "@beep/identity",
-          "@beep/memfs",
           "@beep/ontology",
           "@beep/rdf",
           "@beep/schema",
           "@beep/spdx",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-utils"
         ]
       },
       {

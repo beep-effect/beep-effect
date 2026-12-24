@@ -1,5 +1,5 @@
 /**
- * Typed failures for the shared code-generation pipeline.
+ * Typed failures raised while checking generated modules.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -7,7 +7,7 @@
 
 import { $CodegenKitId } from "@beep/identity/packages";
 import * as S from "effect/Schema";
-import { DriftReport, NamedTransform } from "./CodegenKit.models.ts";
+import { DriftReport } from "./CodegenKit.models.ts";
 
 const $I = $CodegenKitId.create("CodegenKit.errors");
 const FailureFields = {
@@ -16,94 +16,25 @@ const FailureFields = {
 };
 
 /**
- * **Example** (Create a source failure)
+ * **Example** (Create a read failure)
  *
  * ```ts
- * import { CodegenFetchError } from "@beep/codegen-kit"
+ * import { CodegenReadError } from "@beep/codegen-kit"
  *
- * const error = CodegenFetchError.make({ message: "cache missing", cause: new Error("missing") })
+ * const error = CodegenReadError.make({ message: "module unreadable", cause: new Error("denied") })
  * console.log(error._tag)
  * ```
  *
  * @category errors
  * @since 0.0.0
  */
-export class CodegenFetchError extends S.TaggedError<CodegenFetchError, { readonly brand: unique symbol }>(
-  $I`CodegenFetchError`
+export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly brand: unique symbol }>(
+  $I`CodegenReadError`
 )(
-  "CodegenFetchError",
+  "CodegenReadError",
   FailureFields,
-  $I.annoteError<CodegenFetchError>("CodegenFetchError", {
-    description: "Reading or refreshing a pinned source document failed.",
-  })
-) {}
-
-/**
- * **Example** (Create a patch failure)
- *
- * ```ts
- * import { CodegenPatchError } from "@beep/codegen-kit"
- *
- * const error = CodegenPatchError.make({ message: "patch failed", cause: new Error("invalid pointer") })
- * console.log(error._tag)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class CodegenPatchError extends S.TaggedError<CodegenPatchError, { readonly brand: unique symbol }>(
-  $I`CodegenPatchError`
-)(
-  "CodegenPatchError",
-  FailureFields,
-  $I.annoteError<CodegenPatchError>("CodegenPatchError", {
-    description: "Applying configured JSON Patch documents failed.",
-  })
-) {}
-
-/**
- * **Example** (Create a generation failure)
- *
- * ```ts
- * import { CodegenGenerateError } from "@beep/codegen-kit"
- *
- * const error = CodegenGenerateError.make({ message: "generation failed", cause: new Error("bad schema") })
- * console.log(error._tag)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class CodegenGenerateError extends S.TaggedError<CodegenGenerateError, { readonly brand: unique symbol }>(
-  $I`CodegenGenerateError`
-)(
-  "CodegenGenerateError",
-  FailureFields,
-  $I.annoteError<CodegenGenerateError>("CodegenGenerateError", {
-    description: "The upstream generator could not emit TypeScript from the document.",
-  })
-) {}
-
-/**
- * **Example** (Create a post-processing failure)
- *
- * ```ts
- * import { CodegenPostProcessError } from "@beep/codegen-kit"
- *
- * const error = CodegenPostProcessError.make({ message: "malformed output", cause: new Error("parse") })
- * console.log(error._tag)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class CodegenPostProcessError extends S.TaggedError<CodegenPostProcessError, { readonly brand: unique symbol }>(
-  $I`CodegenPostProcessError`
-)(
-  "CodegenPostProcessError",
-  FailureFields,
-  $I.annoteError<CodegenPostProcessError>("CodegenPostProcessError", {
-    description: "Generated TypeScript did not match the post-processor contract.",
+  $I.annoteError<CodegenReadError>("CodegenReadError", {
+    description: "Reading the committed copy of a generated module failed.",
   })
 ) {}
 
@@ -156,39 +87,5 @@ export class CodegenDriftError extends S.TaggedError<CodegenDriftError, { readon
   },
   $I.annoteError<CodegenDriftError>("CodegenDriftError", {
     description: "Check mode found generated output that is absent or out of date.",
-  })
-) {}
-
-/**
- * **Details**
- *
- * Transforms run inside the generator's `onEnter` hook, so the generator wraps this failure as the
- * `cause` of a {@link CodegenGenerateError}.
- *
- * **Example** (Create a transform failure)
- *
- * ```ts
- * import { CodegenTransformError } from "@beep/codegen-kit"
- *
- * const error = CodegenTransformError.make({
- *   transform: "notDiscriminatorPattern",
- *   message: "Unsupported not shape: expected not.anyOf"
- * })
- * console.log(error.transform)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class CodegenTransformError extends S.TaggedError<CodegenTransformError, { readonly brand: unique symbol }>(
-  $I`CodegenTransformError`
-)(
-  "CodegenTransformError",
-  {
-    transform: NamedTransform,
-    message: S.String,
-  },
-  $I.annoteError<CodegenTransformError>("CodegenTransformError", {
-    description: "A registered JSON Schema transform met a schema shape it cannot rewrite faithfully.",
   })
 ) {}

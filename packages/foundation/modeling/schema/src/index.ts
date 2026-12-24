@@ -237,8 +237,3 @@ export * from "./TerritoryCode.ts";
  * @category validation
  */
 export * from "./URL.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Xml.ts";

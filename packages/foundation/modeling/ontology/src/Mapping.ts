@@ -71,22 +71,6 @@ export const MappingPredicate = LiteralKit([
 export type MappingPredicate = typeof MappingPredicate.Type;
 
 /**
- * Expand a mapping predicate to its predicate IRI through the registry.
- *
- * **Example** (Expand closeMatch)
- *
- * ```ts import.meta.vitest name="Expand closeMatch"
- * import { mappingPredicateIri } from "@beep/ontology/Mapping"
- *
- * mappingPredicateIri("skos:closeMatch") // => "http://www.w3.org/2004/02/skos/core#closeMatch"
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const mappingPredicateIri = (predicate: MappingPredicate): IRI => IRI.make(Registry.iri(predicate));
-
-/**
  * The SEMAPV justifications a mapping row may carry, spelled as registry CURIEs.
  *
  * **Example** (Guard a justification)

@@ -125,10 +125,6 @@ extend-exclude = [
   "packages/foundation/modeling/rdf/data/vocab/nanopub-nschema/LICENSE",
   # The HTML5 named-character-reference table generated for @beep/markdown (entity names).
   "packages/foundation/modeling/markdown/src/internal/entityMap.ts",
-  # Vendored upstream API documents drivers generate from (OpenAPI / JSON Schema);
-  # kept byte-faithful to upstream, so their spelling is not ours to fix.
-  "packages/drivers/*/openapi.json",
-  "packages/drivers/*/spec/*.json",
   # Exploration capture files are verbatim, append-only human dumps
   # (explorations/README.md conventions) — never spell-gated.
   "explorations/*/CAPTURE.md",
@@ -150,7 +146,6 @@ extend-exclude = [
   "dist/**",
   "coverage/**",
   ".next/**",
-  "**/storybook-static/**",
   ".beep/**",
   "explorations/**",
   "outputs/agent-reliability/**",

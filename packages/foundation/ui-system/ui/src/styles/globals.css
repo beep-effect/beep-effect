@@ -99,7 +99,6 @@
 
   /* Structural sizes with no spacing-scale step. */
   --height-switch: 1.15rem;
-  --height-full-minus-px: calc(100% - 1px);
   --width-sidebar-icon-floating: calc(var(--sidebar-width-icon) + var(--spacing) * 4 + 2px);
   --min-height-sidebar-inset: calc(100svh - var(--spacing) * 4);
   --min-width-combobox-popup: calc(var(--anchor-width) + var(--spacing) * 7);
@@ -111,17 +110,12 @@
   --spacing-addon-kbd: 0.15rem;
   --gap-toggle-group: calc(var(--spacing) * var(--gap));
   --translate-switch-thumb: calc(100% - 2px);
-  --translate-tooltip-arrow: calc(-50% - 2px);
 
   /* Grid templates. */
-  --grid-template-columns-auto-fr: auto 1fr;
   --grid-template-columns-fr-auto: 1fr auto;
-  --grid-template-rows-auto-fr: auto 1fr;
   --grid-template-rows-auto-auto: auto auto;
-  --grid-template-rows-auto-auto-fr: auto auto 1fr;
   --grid-template-columns-emoji: repeat(var(--frimousse-list-columns), 2rem);
   --grid-template-columns-key-value: 70px minmax(0, 1fr);
-  --grid-template-columns-triage: minmax(15rem, 0.8fr) minmax(34rem, 2fr) minmax(19rem, 1fr);
   --grid-template-columns-workbench-lg: 260px minmax(320px, 1fr);
   --grid-template-columns-workbench-xl: 300px minmax(360px, 1fr) 340px;
 

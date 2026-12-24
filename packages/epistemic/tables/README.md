@@ -4,7 +4,7 @@ Epistemic persistence boundary for metadata-only table projections.
 
 This package owns epistemic slice table metadata projected from epistemic domain
 entity schemas. It provides the `usage_record` table projection that backs the
-real UsageRecord sink used by the desktop chat surface.
+real UsageRecord sink used by the chat surface.
 
 ## Belongs Here
 

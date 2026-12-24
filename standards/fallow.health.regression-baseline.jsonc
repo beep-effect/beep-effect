@@ -466,7 +466,6 @@
     "packages/drivers/occt/src/internal/kernel.ts:hidden coupling",
     "packages/tooling/library/ai-metrics/src/install.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Architecture/OperationPlanPackageJson.ts:hidden coupling",
-    "packages/tooling/library/codegen-kit/src/internal/transforms.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-monitor-ready.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.render.ts:hidden coupling",

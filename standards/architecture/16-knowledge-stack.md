@@ -81,7 +81,8 @@ pattern check and the literal domains use `S.Literals`, the standing exception
 for the bottom package that `@beep/schema` itself depends on; `@beep/schema`'s
 tests cross-check both, because an identity test dependency on `@beep/schema`
 would close a workspace cycle. Records that need `@beep/schema` primitives sit
-above it: an external namespace's pin is `NamespacePin` in `@beep/rdf` (L6)
+above it: an external namespace's pin is a row of
+`NamespacePins.data.ts` in `@beep/rdf` (L6)
 and the gUFO class typing is a record in `@beep/ontology` (L3). `@beep/schema`
 owns the digest primitive (`Sha256PrefixedDigest`, `sha256:` plus 64 hex) and
 `ContentHash` over it. `@beep/jsonc` owns canonical JSON (RFC 8785,
@@ -279,13 +280,11 @@ form, and preserves `resolve`).
 **Owner.** `@beep/ontology`. OWL authoring with a reasoner remains the
 ontology slice (`packages/ontology`).
 
-**Denotes.** Knowledge organization systems and their alignments: SKOS concept
-schemes, classification registries with pinned editions, SSSOM mapping sets,
+**Denotes.** Alignments between vocabularies: SSSOM mapping sets, gUFO typing,
 and the assembly fold that emits RDFS and OWL declarations.
 
-**Objects.** `ConceptScheme` and `Concept` (SKOS); classification editions
-(the existing IPC, CPC and Nice pins, with no `latest`); `MappingSet` (SSSOM:
-subject, predicate, object, justification, and confidence as a typed field);
+**Objects.** `MappingSet` (SSSOM: subject, predicate, object, justification,
+and confidence as a typed field);
 the optional gUFO class typing, a record keyed by term IRI with three fields:
 the type of type (`Kind`, `SubKind`, `Role`, `Phase`, `Category`, `Mixin`,
 `RoleMixin`, `PhaseMixin`), the category of its instances (`Object`,
@@ -301,10 +300,8 @@ typing; `audit` over the typed subset of terms, a function since P5, which
 the ontology session runs since P6 on every term an agent batch adds quads
 about, before the batch is saved.
 
-**Laws.** `L3-1` (profile: `skos:broader` is acyclic in repo-owned schemes, and
-an imported cycle is recorded), `L3-2` (profile: mapping sets are coherent and
-consistent), `L3-3` (the audit is sound on the typed subset and silent on
-untyped terms), `L3-4` (acceptance: a pinned edition is immutable).
+**Laws.** `L3-2` (profile: mapping sets are coherent and consistent), `L3-3`
+(the audit is sound on the typed subset and silent on untyped terms).
 
 ### L4 · Claims
 
@@ -417,9 +414,9 @@ into it.
 isomorphism and a digest on the canonical form; `Literal` with the cases
 `Simple`, `Typed` and `LangTagged`; the `prov:Entity` projection of
 `SourceTextIdentity` through `packages/foundation/modeling/rdf/src/Prov.ts`;
-`NamespacePin` (source, license, version, digest), keyed by prefix, beside the
-vendored vocabularies it describes. The `@beep/rdf` to `@beep/md` edge is
-removed. These landed in P5, except `NamespacePin`, which P1 landed.
+the namespace pin rows (source, license, version, digest), keyed by prefix,
+beside the vendored vocabularies they describe. The `@beep/rdf` to `@beep/md` edge is
+removed. These landed in P5, except the pin rows, which P1 landed.
 
 **Laws.** `L6-1` (dataset equality up to blank-node isomorphism; digest on the
 canonical form), `L6-2` (a projection is deterministic and its kept fields
@@ -647,7 +644,7 @@ The packet's status census (`research/status-census.md`) is final as of P4. `Cla
 
 Upstream-first extends beyond Effect to pinned external vocabularies (OA,
 PROV-O, NIF, DoCO, SKOS, gUFO, LKIF, ELI). Each enters as a registry
-`Namespace` in `@beep/identity`, a `NamespacePin` with source, license,
+`Namespace` in `@beep/identity`, a pin row with source, license,
 version and digest in `@beep/rdf`, and an adapter at the
 interchange boundary. Internal kinds stay repo-stable; nothing internal is
 renamed to an external vocabulary until a decision names the kind and its

@@ -378,22 +378,6 @@
       "reason": "Compile-time authoring grammar: datatype is the RegistryCurie | AbsoluteIri closed literal union, which a runtime schema cannot express without widening to string and losing the typo-is-a-compile-error property (D3). The runtime validation lives in the internal TypedLiteralValue schema inside TripleValue."
     },
     {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "CpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<CpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "IpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<IpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
       "file": "packages/foundation/modeling/schema/src/SemanticVersion.ts",
       "symbol": "SemanticVersionSchema",
       "kind": "exported-interface",
