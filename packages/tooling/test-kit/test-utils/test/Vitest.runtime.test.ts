@@ -440,12 +440,25 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("instrumented Vitest run
         expect(result.output).toContain(evidence);
       }
       expect(result.cleanup).toContain("alpha expired while beta remained active");
-      expect(result.output).toContain(
-        'Instrumented test "isolated concurrent cases > case alpha" exceeded its 155ms watchdog. Last log: last-alpha'
+      const records = yield* Effect.forEach(
+        Str.split("\n")(Str.trim(result.diagnostics)),
+        (line) => decodeDiagnosticErrors(line),
+        { concurrency: 1 }
       );
-      expect(result.output).toContain(
-        'Instrumented test "isolated concurrent cases > case beta" exceeded its 215ms watchdog. Last log: last-beta'
+      expect(
+        Arr.map(records, ({ errors }) => Arr.map(errors, ({ message }) => message)),
+        "each case reports only its own watchdog"
+      ).toEqual(
+        expect.arrayContaining([
+          [
+            'Instrumented test "isolated concurrent cases > case alpha" exceeded its 155ms watchdog. Last log: last-alpha',
+          ],
+          [
+            'Instrumented test "isolated concurrent cases > case beta" exceeded its 215ms watchdog. Last log: last-beta',
+          ],
+        ])
       );
+      expect(records).toHaveLength(2);
     })
   );
 

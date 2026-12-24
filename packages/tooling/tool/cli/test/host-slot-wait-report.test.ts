@@ -1,6 +1,10 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { QualityHostRunRecord, QualityHostRunRecordJson, QualityHostRunSlot } from "@beep/repo-cli/commands/Quality";
-import { joinQualityHostRuns, slotHolderQualityConcurrencyPlan } from "@beep/repo-cli/test/Quality";
+import {
+  joinQualityHostRuns,
+  QUALITY_HOST_BUDGET_FILE,
+  slotHolderQualityConcurrencyPlan,
+} from "@beep/repo-cli/test/Quality";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -19,6 +23,11 @@ const testHome = "/home/ada";
 const registry = `${testHome}/.cache/beep/host-runs`;
 const holderPid = process.ppid;
 const budget = { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3, agent_pool_cpus: 6 };
+const planVariables = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION", "TURBO_CONCURRENCY", "VITEST_MAX_WORKERS"];
+const budgetFileText = `{
+  "schema": "fleet-host-budget/v1",
+  "budget": { "run_cpus": 6, "turbo_concurrency": 2, "vitest_max_workers": 3 }
+}`;
 const encodeRecord = S.encodeEffect(QualityHostRunRecordJson);
 const decodeRecord = S.decodeUnknownEffect(QualityHostRunRecordJson);
 const hostLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
@@ -49,6 +58,22 @@ const waitingLines = Effect.fnUntraced(function* (waitsFor?: string) {
   const lines = yield* TestConsole.warnLines;
   return A.map(lines, String);
 });
+
+const outsideCi = Effect.acquireRelease(
+  Effect.sync(() => {
+    const saved = A.map(planVariables, (name) => [name, Bun.env[name]] as const);
+    A.forEach(planVariables, (name) => {
+      delete Bun.env[name];
+    });
+    return saved;
+  }),
+  (saved) =>
+    Effect.sync(() =>
+      A.forEach(saved, ([name, value]) => {
+        if (value !== undefined) Bun.env[name] = value;
+      })
+    )
+);
 
 const lineFor = Effect.fnUntraced(function* (record: QualityHostRunRecord, commandLine: string) {
   const text = yield* encodeRecord(record);
@@ -176,6 +201,16 @@ describe("the line a run prints while it waits for a host slot", () => {
   });
 
   it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("names the recorded holder as written when its number cannot be a PID", () =>
+      Effect.gen(function* () {
+        const slot = QualityHostRunSlot.makeOption({ holder: "99999999999-gone", born: 0 });
+        const line = yield* lineFor(QualityHostRunRecord.make({ ...recorded, slot }), "bun\0run\0");
+        expect(line).toContain("held by PID 99999999999 for 0s.");
+      })
+    );
+  });
+
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
     it.effect("says when a holder registered if it never recorded taking the slot", () =>
       Effect.gen(function* () {
         const slot = QualityHostRunSlot.makeOption({ holder: `${holderPid}-holder`, born: 1000 });
@@ -216,6 +251,22 @@ describe("the line a run prints while it waits for a host slot", () => {
         expect(plan.rootTurbo).toBeGreaterThan(0);
         const registered = yield* fs.exists(registry);
         expect(registered).toBe(false);
+      })
+    );
+  });
+
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("plans a slot holder's widths from the host budget file outside CI", () =>
+      Effect.gen(function* () {
+        yield* outsideCi;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const file = path.join(testHome, QUALITY_HOST_BUDGET_FILE);
+        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+        yield* fs.writeFileString(file, budgetFileText);
+        const plan = yield* slotHolderQualityConcurrencyPlan(testHome);
+        expect(plan.rootTurbo).toBe(2);
+        assertSome(plan.vitestMaxWorkers, 3);
       })
     );
   });

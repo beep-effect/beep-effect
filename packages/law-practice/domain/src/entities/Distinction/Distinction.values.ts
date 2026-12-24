@@ -26,14 +26,6 @@ const DistinctionDetailDefinition = DistinctionKind.toTaggedUnion("kind")({
   },
 });
 
-const DistinctionDetailUntagged = S.make<(typeof DistinctionDetailDefinition)["Rebuild"]>(
-  DistinctionDetailDefinition.ast
-).pipe(
-  $I.annoteSchema("DistinctionDetail", {
-    description: "Substantive detail of a distinction, discriminated on its kind.",
-  })
-);
-
 /**
  * The substantive detail of a distinction, discriminated on its kind. The single
  * `missing_limitation` kind names the claim limitation the cited prior art fails
@@ -56,7 +48,12 @@ const DistinctionDetailUntagged = S.make<(typeof DistinctionDetailDefinition)["R
  * @category value-objects
  * @since 0.0.0
  */
-export const DistinctionDetail = DistinctionDetailUntagged.pipe(S.toTaggedUnion("kind"));
+export const DistinctionDetail = DistinctionDetailDefinition.pipe(
+  $I.annoteSchema("DistinctionDetail", {
+    description: "Substantive detail of a distinction, discriminated on its kind.",
+  }),
+  S.toTaggedUnion("kind")
+);
 
 /**
  * Type-level tagged union produced by {@link DistinctionDetail}.

@@ -1,6 +1,6 @@
 # Effect module index: files, processes & terminal
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -18,6 +18,8 @@ Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Terminal` | Service definition for interactive terminal capabilities. |  |
 | `effect/cli/Prompt` | Builds interactive terminal prompts for CLI applications. | `@beep/cli-kit` |
 | `effect/cli/TerminalCapabilities` | Detection of whether a CLI can color, animate, or prompt. |  |
+| `effect/encoding/Crc32` | IEEE 802.3 CRC-32 checksums for buffers and streamed bytes. |  |
+| `effect/encoding/Crc32c` | Castagnoli CRC-32C checksums for buffers and streamed bytes. |  |
 | `effect/encoding/Tar` | Encodes and decodes tar archives as streams in Effect channels. |  |
 | `effect/encoding/Zip` | Encodes and decodes zip archives as streams in Effect channels. |  |
 | `effect/http/HttpPlatform` | Platform-specific support for serving files as HTTP server responses. |  |

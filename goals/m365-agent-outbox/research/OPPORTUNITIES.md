@@ -59,3 +59,25 @@
 - **Would have prevented it:** `yeet reply --init` writing an empty, valid
   drafts file, and `yeet reply` posting to a thread that was resolved without
   an author answer.
+
+## 2026-12-24: a local proof for a package-scoped change was stopped by the load cap
+
+- **Doing:** running `yeet final-check` on a slice 3 commit.
+- **Evidence:** the run was stopped when the workstation's 5-minute load
+  passed the cap set by the operator's 2026-11-12 rule, with other lanes'
+  proofs running at the same time. The rerun passed once the load fell. The
+  change touched two driver packages.
+- **Would have prevented it:** routing the final-check of a package-scoped
+  change to a linked worker by default, as the rules already ask for full
+  checks.
+
+## 2026-12-24: an unreachable error mapping hid as an uncovered line
+
+- **Doing:** raising `@beep/m365-mcp` coverage from the hosted report.
+- **Evidence:** `OutboxAttachmentSource.ts` mapped an error on
+  `crypto.digest(...)`, whose effect has no failure channel. No test could
+  reach the line, so it stayed uncovered until the source was read; #3859
+  removed it. The type checker accepts a `mapError` on an effect that cannot
+  fail.
+- **Would have prevented it:** a lint rule or diagnostic for `Effect.mapError`
+  and `Effect.catch` applied to an effect whose error type is `never`.

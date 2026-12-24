@@ -363,7 +363,7 @@ const SwcPlugins = S.Tuple([S.String, UnknownRecord]).pipe(S.mutable, S.Array, S
  * import { ExperimentalConfig } from "@beep/repo-configs/next/models/ExperimentalConfig.schema"
  * const config = ExperimentalConfig.make({
  *   cssChunking: true,
- *   mcpServer: true
+ *   useNodeStreams: true
  * })
  * console.log(config)
  * ```
@@ -532,7 +532,6 @@ export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly 
     rootParams: S.optionalKey(S.Boolean),
     middlewareClientMaxBodySize: S.optionalKey(SizeLimit),
     proxyClientMaxBodySize: S.optionalKey(SizeLimit),
-    mcpServer: S.optionalKey(S.Boolean),
     lockDistDir: S.optionalKey(S.Boolean),
     hideLogsAfterAbort: S.optionalKey(S.Boolean),
     runtimeServerDeploymentId: S.optionalKey(S.Boolean),

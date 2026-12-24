@@ -24,13 +24,13 @@ describe("NextConfig", () => {
         allowedDevOrigins: ["oip-web.beep.localhost"],
         cacheComponents: true,
         headers,
+        mcpServer: true,
         pageExtensions: ["ts", "tsx", "mdx"],
         reactStrictMode: true,
         turbopack: { root: process.cwd() },
         typedRoutes: true,
         experimental: {
           cssChunking: true,
-          mcpServer: true,
           webVitalsAttribution: ["INP"],
         },
       } satisfies NextConfigFromNext;
@@ -40,7 +40,7 @@ describe("NextConfig", () => {
       expect(decoded.allowedDevOrigins).toEqual(["oip-web.beep.localhost"]);
       expect(decoded.headers).toBe(headers);
       expect(headersCalled).toBe(false);
-      expect(decoded.experimental?.mcpServer).toBe(true);
+      expect(decoded.mcpServer).toBe(true);
       expect(decoded.experimental?.webVitalsAttribution).toEqual(["INP"]);
     })
   );
