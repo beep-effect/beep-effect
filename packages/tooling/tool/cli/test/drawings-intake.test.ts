@@ -206,6 +206,7 @@ const FakeM365 = Layer.succeed(
     createDraftMessage: unused,
     createEvent: unused,
     createMasterCategory: unused,
+    createResponseDraft: unused,
     deleteDraftMessage: unused,
     deleteEvent: unused,
     deltaDriveItems: unused,
@@ -246,6 +247,7 @@ const FakeM365 = Layer.succeed(
     }),
     listSites: unused,
     sendDraftMessage: unused,
+    updateDraftMessage: unused,
     updateEvent: unused,
     updateMessageCategories: unused,
   })

@@ -32,6 +32,9 @@ On the app-only lane:
   application permission beside it: the two add up, and the unscoped one wins.
 - A create (`POST`) is replayed only after an explicit 429. After a transport
   failure or a 503 its outcome is unknown, so it fails as `"ambiguous write"`.
+  A draft, response draft, event or contact create whose response cannot be
+  read fails the same way, and so does `updateDraftMessage`: Graph accepted
+  the write.
   Give `createEvent` an `idempotencyKey` and look it up with
   `findEventsByIdempotencyKey` before creating again.
 - `updateEvent` and `updateMessageCategories` replace the whole category list.
@@ -63,12 +66,14 @@ const program = Effect.gen(function* () {
 
 ### Mail outbound
 
-Four verbs prepare and send mail from a mailbox on the app-only lane; reading a
+Six verbs prepare and send mail from a mailbox on the app-only lane; reading a
 draft back is the existing `getMessage`, which returns `bccRecipients` too.
 
 | Verb | Graph call |
 | --- | --- |
 | `createDraftMessage` | `POST /users/{id}/messages` (lands in Drafts; nothing is sent) |
+| `createResponseDraft` | `POST .../messages/{id}/createReply`, `createReplyAll` or `createForward`, chosen by `kind` (lands in Drafts; nothing is sent) |
+| `updateDraftMessage` | `PATCH .../messages/{id}` with only the named fields, under `If-Match` when a change key is given |
 | `addMessageAttachment` | `POST .../messages/{id}/attachments`, or an upload session |
 | `sendDraftMessage` | `POST .../messages/{id}/send` |
 | `deleteDraftMessage` | `DELETE .../messages/{id}` (Outlook moves it to Deleted Items) |
@@ -83,13 +88,17 @@ draft back is the existing `getMessage`, which returns `bccRecipients` too.
   after a transport failure or a 503 it fails as `"ambiguous write"`. Read the
   draft back with `getMessage` before deciding anything: a draft that has left
   the Drafts folder was sent.
+- `updateDraftMessage` follows the same rule. A replayed patch could overwrite
+  an edit made in Outlook in between, or report 412 for an update that was
+  stored, so read the draft back before patching again.
 - A throttled chunk is retried with the same byte range. A failed attachment
   leaves the draft in place; delete it with `deleteDraftMessage` if it should
   not stay.
 
 The write verbs are not exposed through the read-only `beep-m365` MCP server.
-The mail verbs and the event create and update verbs are exposed by the
-`beep-m365-outbox` server in `@beep/m365-mcp`.
+The `beep-m365-outbox` server in `@beep/m365-mcp` exposes the draft create,
+attachment, delete and send verbs and the event create and update verbs.
+`createResponseDraft` and `updateDraftMessage` are driver-only for now.
 
 ## Token Cache Persistence
 

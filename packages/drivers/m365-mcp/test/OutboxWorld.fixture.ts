@@ -246,6 +246,7 @@ const StubM365Layer = Layer.effect(
         return GraphEvent.make({ id: EVENT_ID, subject: O.some(request.event.subject) });
       }),
       createMasterCategory: notScripted,
+      createResponseDraft: notScripted,
       deleteDraftMessage: Effect.fn("StubM365.deleteDraftMessage")(function* (request) {
         yield* called("deleteDraftMessage", request);
       }),
@@ -342,6 +343,7 @@ const StubM365Layer = Layer.effect(
           O.match({ onNone: () => Effect.void, onSome: (error) => Effect.fail(error) })
         );
       }),
+      updateDraftMessage: notScripted,
       updateEvent: Effect.fn("StubM365.updateEvent")(function* (request) {
         yield* called("updateEvent", request);
         return GraphEvent.make({ id: request.eventId });
