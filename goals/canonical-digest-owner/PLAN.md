@@ -41,7 +41,7 @@ Done 2026-11-12. No production code changed.
   and the `@beep/md` frontmatter encoder), no legacy row.
 - Differential and off-domain tests:
   `packages/tooling/tool/cli/test/canonical-digest-owner-differential.test.ts`
-  and `apps/labs/semantica/test/CanonicalDifferential.test.ts`.
+  and apps/labs/semantica/test/CanonicalDifferential.test.ts.
 - Replay: `packages/tooling/tool/cli/test/canonical-digest-owner-replay.test.ts`
   (76 of 76 stored packet events) and the new block in
   `packages/execution-authority/domain/test/ExecutionAuthority.test.ts` (four
@@ -84,7 +84,7 @@ Carried into slice C, from this slice:
   `packages/tooling/tool/cli/src/commands/Goals/Completion.ts`.
 - Two more spellings of the `sha256:` grammar, both regular expressions in
   `@beep/repo-cli`:
-  `packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts` and
+  packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts and
   `packages/tooling/tool/cli/src/commands/Files/internal/Media.schemas.ts`.
   Derive them from `Sha256PrefixedDigest`
   in the PacketCore commit or its neighbour.
@@ -110,7 +110,7 @@ the W1 `corpusHash` still recompute, after every commit.
 The indented renderer `canonicalJsonTextPretty` stays; its compact branch,
 reachable only from the old `canonicalJsonText`, was removed. The two
 `sha256:` regular expressions, the GitHub artifact digest in
-`packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts` and
+packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts and
 `FileSha256Hash` in
 `packages/tooling/tool/cli/src/commands/Files/internal/Media.schemas.ts`,
 accepted exactly what `Sha256PrefixedDigest` accepts and are now that schema,
@@ -247,7 +247,7 @@ object text:
 | `packages/tooling/tool/cli/src/commands/Cache/Cache.census.ts`, `Cache/Cache.pilot.ts` | tooling K10 and K11, outside: `[key, value]` pairs in an array; `Cache.pilot.ts:2325` sorts environment names for a report field |
 | `packages/drivers/libpff/src/Libpff.pffexport.ts` | not an encoder: orders directory paths before building items |
 | `packages/tooling/library/repo-workspaces/src/internal/packedInstallPlan.ts` | not an encoder: dependency names for a closure walk |
-| `packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts` | not an encoder: shard owners in order; shards are schema-encoded |
+| packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts | not an encoder: shard owners in order; shards are schema-encoded |
 | `packages/tooling/tool/cli/src/commands/Quality/internal/TurboConfigProof.ts` | not an encoder: a `key:value` summary line |
 | `packages/tooling/tool/cli/src/commands/Quality/Quality.command.ts` | not an encoder: rule names compared as lists |
 | `packages/tooling/tool/cli/src/commands/Ci/HeavyAdmission.ts`, `Qa/JudgeContract.ts` | not an encoder: `Object.keys(...).sort()` inside a JSDoc example |

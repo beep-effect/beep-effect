@@ -10,7 +10,6 @@ dist/
 # caches never archive bundles.
 .mcpb/
 build/
-.direnv/
 .envrc.local
 .playwright-mcp
 # Nested IDE dirs stay machine-local; the root .idea is tracked and curates
@@ -76,7 +75,6 @@ map.html
 /docs/oip-web/
 /docs/professional-desktop/
 /docs/shared/
-/docs/storybook/
 /docs/tooling/
 /docs/workspace/
 /docs/generated/
@@ -95,7 +93,6 @@ test-results/
 
 # Storybook build output
 storybook-static/
-apps/storybook/site/
 
 # Rust/Tauri local build output
 **/src-tauri/target/

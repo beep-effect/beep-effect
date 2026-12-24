@@ -19,7 +19,6 @@ import * as Str from "effect/String";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
 const CAPPED_SITES_WITH_MS_PER_RUN = [
-  ["apps/labs/ciops/test/backfill-fairness.test.ts 64", "about 40 ms a run: simulates a train of up to 80 arrivals"],
   [
     "packages/law-practice/server/test/CitationBuiltinCleaners.test.ts 20",
     "about 140 ms a run: spawns native worker processes",
@@ -31,10 +30,6 @@ const CAPPED_SITES_WITH_MS_PER_RUN = [
   [
     "packages/law-practice/server/test/CitationRendering.test.ts 20",
     "about 310 ms a run: spawns native worker processes",
-  ],
-  [
-    "packages/tooling/tool/cli/test/cache-private-producer-object.test.ts 20",
-    "an I/O-heavy cache producer property, capped before this list",
   ],
 ] as const;
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;

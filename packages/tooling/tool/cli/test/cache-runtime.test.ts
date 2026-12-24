@@ -28,10 +28,12 @@ import { QualityTaskStep } from "@beep/repo-cli/test/Quality";
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { Sha256Hex } from "@beep/schema";
+import { HostProcessPlatform } from "@beep/utils/HostProcess";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "@effect/vitest";
 import { assertInstanceOf } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -432,6 +434,41 @@ it.layer(runtimeLayer, { timeout: "10 seconds" })("runtime native spawn", (it) =
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
+
+  it.effect("refuses tool and tracked-file discovery without PATH before starting a process", () =>
+    Effect.gen(function* () {
+      const capture = vi.spyOn(StepExec, "runCaptured");
+      const failures = yield* Effect.all(
+        [
+          Fingerprint.collectCacheFileCreationMask("/fixture", "bun").pipe(Effect.flip),
+          collectCacheGitExclusions("/fixture").pipe(Effect.flip),
+          collectCacheTrackedTestMembership("/fixture").pipe(Effect.flip),
+          collectCacheTrackedSourceIndex("/fixture").pipe(Effect.flip),
+        ],
+        { concurrency: 1 }
+      ).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({})));
+      expect(A.map(failures, (failure) => failure.message)).toEqual([
+        "Cannot observe the process file creation mask.",
+        "Toolchain discovery requires PATH.",
+        "Tracked test discovery requires PATH.",
+        "Tracked source discovery requires PATH.",
+      ]);
+      expect(capture).not.toHaveBeenCalled();
+    })
+  );
+
+  it.effect("refuses a toolchain observation outside Linux x64 before starting a process", () =>
+    Effect.gen(function* () {
+      const capture = vi.spyOn(StepExec, "runCaptured");
+      const failure = yield* Fingerprint.collectCacheToolchain("/fixture").pipe(
+        Effect.provideService(HostProcessPlatform, "darwin"),
+        Effect.flip
+      );
+      assertInstanceOf(failure, CacheCommandError);
+      expect(failure.message).toBe("The cache runtime requires Linux x64.");
+      expect(capture).not.toHaveBeenCalled();
+    })
+  );
 
   it.effect("rejects failed, truncated or unterminated tracked-test discovery without retaining paths", () =>
     Effect.gen(function* () {

@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "nix", "desktop_ipc", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "desktop_ipc", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -82,8 +82,8 @@ const relevancePattern = (lane: CiRelevanceLane) =>
  * ```ts
  * import { CiLaneRelevancePatterns } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevancePatterns.make({ nix: "^flake\\.(nix|lock)$" })
- * console.log(lanes.nix) // "^flake\\.(nix|lock)$"
+ * const lanes = CiLaneRelevancePatterns.make({ codegen: "^schema/" })
+ * console.log(lanes.codegen) // "^schema/"
  * ```
  *
  * @category models
@@ -93,7 +93,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
   S.Struct({
     codegen: relevancePattern("codegen"),
     ecosystem: relevancePattern("ecosystem"),
-    nix: relevancePattern("nix"),
     desktop_ipc: relevancePattern("desktop_ipc"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
@@ -268,75 +267,6 @@ export const ciGoalDataConsumers: A.NonEmptyReadonlyArray<CiGoalDataConsumer> = 
     ],
   }),
   CiGoalDataConsumer.make({
-    pattern: "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$",
-    reference: "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
-    consumers: ["@beep/semantica"],
-    modes: ["read"],
-    evidence: ["apps/labs/semantica/test/CanaryC2Report.test.ts"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^goals/time-to-certainty/research/economics\\.json$",
-    reference: "goals/time-to-certainty/research/economics.json",
-    consumers: ["@beep/repo-cli"],
-    modes: ["read", "turbo-input"],
-    evidence: ["packages/tooling/tool/cli/test/gate-order-handoff.test.ts", "packages/tooling/tool/cli/turbo.json"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^goals/time-to-certainty/research/gate-order-handoff\\.json$",
-    reference: "goals/time-to-certainty/research/gate-order-handoff.json",
-    consumers: ["@beep/ciops", "@beep/repo-cli"],
-    modes: ["read", "turbo-input"],
-    evidence: ["apps/labs/ciops/test/lane-plan.test.ts", "packages/tooling/tool/cli/turbo.json"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^goals/speed-loop/ops/runner-burst/",
-    reference: "goals/speed-loop/ops/runner-burst",
-    consumers: ["@beep/repo-cli"],
-    modes: ["read"],
-    evidence: ["packages/tooling/tool/cli/test/ci-runner-security.test.ts"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern:
-      "^explorations/beep-ci-operational-ontology/ontology/extraction/s6/(graphs/abox\\.ttl|snapshot/raw/journal\\.ndjson)$",
-    reference: "explorations/beep-ci-operational-ontology/ontology/extraction/s6/",
-    consumers: ["@beep/ciops"],
-    modes: ["read"],
-    evidence: [
-      "apps/labs/ciops/test/evidence.test.ts",
-      "apps/labs/ciops/test/live-replay.test.ts",
-      "apps/labs/ciops/test/projection.test.ts",
-    ],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet/",
-    reference: "explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet",
-    consumers: ["@beep/ciops"],
-    modes: ["read"],
-    evidence: ["apps/labs/ciops/test/live-replay.test.ts"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern:
-      "^explorations/beep-ci-operational-ontology/research/(control-interventions\\.yaml|evidence/journal-snapshot-2026-10-01/journal\\.redacted\\.ndjson)$",
-    reference: "explorations/beep-ci-operational-ontology/research/",
-    consumers: ["@beep/ciops"],
-    modes: ["read"],
-    evidence: ["apps/labs/ciops/src/kpi/Pins.ts"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^explorations/beep-ci-operational-ontology/ontology/docs/competency-questions\\.yaml$",
-    reference: "explorations/beep-ci-operational-ontology/ontology/docs/competency-questions.yaml",
-    consumers: ["@beep/ciops"],
-    modes: ["read"],
-    evidence: ["apps/labs/ciops/test/cq-harness.ts"],
-  }),
-  CiGoalDataConsumer.make({
-    pattern: "^explorations/legal-ontology-landscape/assets/manifest\\.jsonl$",
-    reference: "explorations/legal-ontology-landscape/assets/manifest.jsonl",
-    consumers: ["@beep/ontology"],
-    modes: ["read"],
-    evidence: ["packages/foundation/modeling/ontology/test/TaxonomyLoader.manifest.test.ts"],
-  }),
-  CiGoalDataConsumer.make({
     pattern: "^goals/[^/]+/ops/.+\\.ts$",
     reference: "goals/*/ops/**/*.ts",
     consumers: ["@beep/repo-cli"],
@@ -491,7 +421,7 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  * **Details**
  *
  * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift, Ecosystem Contracts,
- * Nix Shell and Professional Desktop IPC Stdio are the path gates those jobs applied after
+ * and Professional Desktop IPC Stdio are the path gates those jobs applied after
  * checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
  * `@beep/repo-cli` workspace closure that dispatches it. Security reads every dependency-graph
  * manifest, the OSV configuration, the workflows and the same closure, which implements its GitHub
@@ -523,7 +453,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
   // Goal packets include temporary helpers; root governance inventories retain verification.
   // Product roots, code-shaped files and the goal-data consumer rows remain excluded by
   // codeRoots even inside a docs root.
-  docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|^\\.changeset/[^/]+\\.md$|\\.md$",
+  docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
   codeRoots: A.join(
     [
       "^(packages|apps|infra)/",
@@ -561,7 +491,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
-    nix: relevance("^flake\\.(nix|lock)$"),
     desktop_ipc: relevance(
       "^apps/professional-desktop/",
       "^packages/(foundation/|(agents|workspace|shared|epistemic)(/|-)|drivers/(pglite|postgres)/)",
@@ -597,7 +526,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  * `docs/**`, `goals/<packet>/**`, `explorations/**` and `research/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
  * Root goal governance inventories, the goal paths tests consume ({@link ciGoalDataConsumers})
- * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. `.changeset/*.md` and Markdown
+ * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown
  * outside product roots also qualify. Paths under `packages/` and `apps/`
  * retain verification, including their Markdown files. The tier-1
  * change profile and Yeet publication reuse this same schema-owned path rule.
@@ -746,7 +675,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
  * const all = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, nix: true, desktop_ipc: true, sast: true, security: true,
+ *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
  * })
  * console.log(all.sast) // true
  * ```
@@ -758,7 +687,6 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
   S.Struct({
     codegen: S.Boolean,
     ecosystem: S.Boolean,
-    nix: S.Boolean,
     desktop_ipc: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
@@ -774,7 +702,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
  * const lanes = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, nix: true, desktop_ipc: true, sast: true, security: true,
+ *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
  * })
  * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, desktopRustRelevant: true, lanes }).goalsOnly)
  * ```

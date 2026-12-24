@@ -27,11 +27,6 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 
-// Route-soundness-repair ROUT-02 (exploration ruling D8): a docs_only pull request never starts
-// Heavy / Lint Policy, so every root Turbo task that can fail on a docs-classified path must run in
-// the Docs Policy lane or carry a reason in DOCS_POLICY_EXCLUSIONS. Uncached root tasks are always
-// classified: only cached task inputs are certified (standards/cache-baseline/).
-
 const TurboTask = S.Struct({
   inputs: S.String.pipe(S.Array, S.optionalKey),
   cache: S.optionalKey(S.Boolean),
@@ -316,7 +311,6 @@ const readCheckWorkflow = Effect.fnUntraced(function* () {
 const RELEVANCE_JOBS = {
   codegen: "codegen",
   ecosystem: "ecosystem",
-  nix: "nix",
   desktop_ipc: "professional-desktop-ipc-stdio",
   sast: "sast",
   security: "security",
@@ -398,12 +392,10 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
   [".gitattributes", ["codegen"]],
   ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
-  ["flake.nix", ["nix"]],
   ["apps/professional-desktop/src-tauri/src/lib.rs", ["desktop_ipc"]],
   ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "desktop_ipc", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
-  [".github/workflows/storybook.yml", ["security"]],
   // Every job runs the shared setup actions.
   [".github/actions/setup-bun/action.yml", CI_RELEVANCE_LANE_VALUES],
   [".github/actions/fetch-beep-ci/action.yml", CI_RELEVANCE_LANE_VALUES],

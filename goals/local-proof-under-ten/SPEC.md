@@ -96,7 +96,7 @@ Higher sources outrank lower sources when they conflict.
   `withQualityAdmission` wrappers for full-proof or merged-preview, merged-preview and review-fix tiers),
   `packages/tooling/tool/cli/src/commands/Yeet/internal/FinalCheck.ts` (no admission today; it spawns
   cheap-gates), the five Cache sites that borrow `review-fix` (for example
-  `packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.ts`), and the package-verify and agent-shell
+  packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.ts), and the package-verify and agent-shell
   entry points under `packages/tooling/tool/cli/src/commands/Quality`.
 - Coverage and partitions: `packages/tooling/tool/cli/src/commands/Quality/internal/CoverageScope.ts`
   (`changedCoverageOwners`, `CoverageScopeMode` affected, full, explicit since #3008),
@@ -121,7 +121,7 @@ Higher sources outrank lower sources when they conflict.
   `packages/tooling/tool/cli/src/commands/Yeet/internal/GhOps.ts`.
 - Scheduler status rendering: `packages/tooling/tool/cli/src/commands/Quality/Quality.command.ts` (one quarantine
   summary line since slice 2; `--json` keeps every path).
-- Simulation lab for backfill and fairness: `apps/labs/ciops`.
+- Simulation lab for backfill and fairness: apps/labs/ciops.
 - Docs: `.claude/skills/yeet/SKILL.md`, `.claude/skills/yeet/references/detached-jobs.md`,
   `.claude/skills/orchestrate/SKILL.md` (the `beep-heavy` doctrine PERIL-10 retired), and the AGENTS.md
   Quality Operator lines that D12 and D15 amend.
@@ -324,7 +324,7 @@ fixture); mixed-version decode with the `cpu` key on; shadow rows record each wo
   censored until PERIL-11 lands. None of them is a target; each lever is judged on its own gate.
 - **Hosted workflow rules.** `.github/workflows/heavy.yml` is called at `@main`, so any change to a hosted heavy
   lane's inputs is two PRs. Any `turbo.json`, `bun.lock` or workflow change freezes coverage rows and needs a
-  cache-policy baseline re-record (`standards/cache-baseline/`,
+  cache-policy baseline re-record (standards/cache-baseline/,
   `docs/runbooks/turbo-cache-inputs.md`) in the same PR; the three paused cache levers must not need one.
 - **Compute profile.** `goals/compute-profile-gate-routing` owns the worker-host refusal in the scheduler; new
   admission kinds keep that refusal and the `--force-local` receipt field.
@@ -625,7 +625,7 @@ Reverse: Drop the patch and override triggers from decideTurboForce (pathReasons
 
 ### SCHE-06 model: EASY backfill against the head's projected start, a bound stamped at protection, and origin-then-checkout fairness on token-milliseconds, 2026-11-18
 
-Slice 11 models SCHE-06 in `apps/labs/ciops/src/backfill/` so slice 12 can port it into `selfMayAttempt`. Schema first (`Schemas.ts`), then the `BackfillModel` service (`BackfillModel.ts`: `verdict`, `order`, `deadline`, `simulate`), then the pure policy (`Policy.ts`) and an event-driven simulator (`Simulation.ts`). Every policy function reads one `SchedulerView` (the queue, the live leases and the released leases still inside the fairness window), the state one live scan already has.
+Slice 11 models SCHE-06 in apps/labs/ciops/src/backfill/ so slice 12 can port it into `selfMayAttempt`. Schema first (`Schemas.ts`), then the `BackfillModel` service (`BackfillModel.ts`: `verdict`, `order`, `deadline`, `simulate`), then the pure policy (`Policy.ts`) and an event-driven simulator (`Simulation.ts`). Every policy function reads one `SchedulerView` (the queue, the live leases and the released leases still inside the fairness window), the state one live scan already has.
 
 Choices, each one a place where SPEC's SCHE-06 row and the merged scheduler critique left a degree of freedom:
 
@@ -637,7 +637,7 @@ Choices, each one a place where SPEC's SCHE-06 row and the merged scheduler crit
 - **Tier units carry no ETA**, so they never backfill; with no ETAs anywhere and fairness off, EASY replays the deployed admissions exactly. Fairness compares usage, not ETAs, so with it on the order can differ from the deployed one even for tier units. Oversized requests clamp to the capacity on enqueue, as the live scheduler clamps to the machine ceiling.
 - **Out of the model:** the skippable tickets of the live scheduler (same-checkout lease, legacy origin owner, origin stamp, review-fix class cap). Slice 12 keeps those checks ahead of the new verdict unchanged. The model decides at events (arrivals, releases, protection and aging boundaries, the instant after a deadline), where the live scheduler polls on a heartbeat; `promotionOverheadMillis` is the slack slice 12 sets from that heartbeat. With fairness on, windowed usage drifts between events, so a polling scheduler can reorder the queue and admit a unit earlier than the model does; no law reads the admission instant, and the protected order the bound reads never drifts.
 
-Gate evidence: `apps/labs/ciops/test/backfill-fairness.test.ts`, 16 cases, effect/Arbitrary streams at the repo's run floor (64 to 96 runs; 600 runs per law pass locally). Laws: capacity never exceeded and oversized units clamped under any stream, overruns included; every arrival admitted exactly once and the journal deterministic under input reordering; with honest ETAs (crashes and early finishes included) no bound is breached, also under continuous tiny arrivals behind a full-capacity unit; no backfill while a bound is breached under overrun streams; protected units lead in enqueue order and fairness orders the rest by origin usage; modes off equal the deployed order and verdicts; tier units replay the deployed admissions; under a one-origin flood a quiet origin is overtaken only by protected or backfilled units. Mutants prove the laws can fail: greedy backfill (attempt whenever the unit fits) starves the full-capacity unit past its bound, and fairness without protection or aging lets fresh origins overtake an old unit past its bound. The S7 replay stays 41/41; no existing lab file changed.
+Gate evidence: apps/labs/ciops/test/backfill-fairness.test.ts, 16 cases, effect/Arbitrary streams at the repo's run floor (64 to 96 runs; 600 runs per law pass locally). Laws: capacity never exceeded and oversized units clamped under any stream, overruns included; every arrival admitted exactly once and the journal deterministic under input reordering; with honest ETAs (crashes and early finishes included) no bound is breached, also under continuous tiny arrivals behind a full-capacity unit; no backfill while a bound is breached under overrun streams; protected units lead in enqueue order and fairness orders the rest by origin usage; modes off equal the deployed order and verdicts; tier units replay the deployed admissions; under a one-origin flood a quiet origin is overtaken only by protected or backfilled units. Mutants prove the laws can fail: greedy backfill (attempt whenever the unit fits) starves the full-capacity unit past its bound, and fairness without protection or aging lets fresh origins overtake an old unit past its bound. The S7 replay stays 41/41; no existing lab file changed.
 
 Rejected: shortest-job-first backfill (starvation, and SPEC rules it out without fairness); a stored latch (two writers would have to agree on it); bounding the wait unconditionally (no bound exists under nonpreemption with a measured 88.6-minute maximum hold); counting fairness in lease-seconds unweighted.
 
@@ -672,7 +672,7 @@ Under `origin-checkout`, each scan folds the journal history into the released i
 
 The SCHE-06 section of `QualityScheduler.ts` and the lab's `JournalReplay.ts` are at 100% line, branch and function coverage.
 
-**The A/B harness.** `apps/labs/ciops/src/backfill/JournalReplay.ts` and `apps/labs/ciops/scripts/backfill-ab.ts` replay a journal root (archive day segments, then the live file). The replay:
+**The A/B harness.** apps/labs/ciops/src/backfill/JournalReplay.ts and apps/labs/ciops/scripts/backfill-ab.ts replay a journal root (archive day segments, then the live file). The replay:
 - joins each nonce's admitted and released rows into an arrival with its recorded enqueue instant, weight, priority, origin, checkout and true hold;
 - declares a causal ETA from holds already released when the unit enqueued, so it never reads the future;
 - runs each arm through the slice 11 simulator;
@@ -700,7 +700,7 @@ The pressure-stamped window since 2026-11-17T23:46:54Z holds only 12 chains. The
 - *Fairness reordered unprotected proofs* among the journal's 144 checkouts in two origins. It raised p99 by 4% and max by 21% at capacity 8 and 6, and it lowered p95 at capacity 6 by 2%. The tail cost outweighs that.
 - *The constant-capacity replay is not the live machine.* At capacity 10 it predicts p99 24.8 s against 181.6 s recorded, because the live capacity follows MemAvailable, and the skippable checks and the review-fix cap sit outside the model. Arm-to-arm differences are the measurement; absolute values are not.
 
-**Recommendation to the driver.** Leave both gates off. Re-run the A/B (`bun run apps/labs/ciops/scripts/backfill-ab.ts <admission-root>`) once SCHE-02 (slice 13) admits final-check gates per step and lane or package units mix weights on the queue. That is the workload backfill exists for. Turn `--backfill easy` on only if that run shows a lower p99 with zero breaches. Leave fairness off unless a run shows it does not lengthen the tail.
+**Recommendation to the driver.** Leave both gates off. Re-run the A/B (bun run apps/labs/ciops/scripts/backfill-ab.ts &lt;admission-root>) once SCHE-02 (slice 13) admits final-check gates per step and lane or package units mix weights on the queue. That is the workload backfill exists for. Turn `--backfill easy` on only if that run shows a lower p99 with zero breaches. Leave fairness off unless a run shows it does not lengthen the tail.
 
 Lane t3/local-proof-backfill-self-may-attempt
 

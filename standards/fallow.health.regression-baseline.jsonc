@@ -255,11 +255,6 @@
         "count": 1
       }
     },
-    "packages/foundation/ui-system/ui/stories/components/input-otp.stories.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx": {
       "complexity_moderate": {
         "count": 1
@@ -407,11 +402,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Lint/SchemaTopology.ts": {
       "complexity_moderate": {
         "count": 2
@@ -505,15 +495,12 @@
     "packages/documents/domain/src/aggregates/VaultSync/SyncDestination.aggregate.ts:high impact",
     "packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts:high impact",
     "packages/law-practice/server/src/internal/Citation/TokenObjects.ts:high impact",
-    "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.ts:high impact",
     "packages/law-practice/server/src/internal/Citation/RegexPointSets.ts:high impact",
     "packages/law-practice/server/src/internal/Citation/PythonCase.ts:high impact",
     "packages/law-practice/server/src/internal/Citation/RegexProgram.ts:high impact",
     "packages/law-practice/server/src/internal/Citation/RegexTranslator.ts:high impact",
     "packages/foundation/capability/cli-kit/test/helpers/renderContext.ts:high impact",
-    "apps/labs/semantica/src/canary/Command.ts:hidden coupling",
     "packages/tooling/test-kit/repo-gate-vitest/test/support/vitest.ts:high impact",
-    "apps/labs/semantica/src/runtime/Layer.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts:complexity",
     "packages/drivers/git/test/GitTestDouble.test.ts:hidden coupling",
     "packages/drivers/postgres/src/Postgres.errors.ts:hidden coupling",
@@ -526,8 +513,6 @@
     "packages/tooling/library/ai-metrics/src/privacy.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.service.ts:hidden coupling",
-    "apps/labs/semantica/test/Canary.test.ts:hidden coupling",
-    "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.signed.ts:high impact",
     "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts:hidden coupling",
     "packages/drivers/git/src/GitCommand.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts:complexity",
@@ -542,7 +527,6 @@
     "packages/ecosystem/effect-drizzle/src/pg/model.ts:complexity",
     "packages/law-practice/server/src/PracticeKg.matters.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Goals/Goals.errors.ts:hidden coupling",
-    "apps/labs/semantica/test/C0Slice.test.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.correspondents.ts:hidden coupling",
     "packages/law-practice/server/test/CitationCleanerCustom.fixtures.ts:high impact",
     "packages/tooling/library/ai-metrics/src/config-snapshot.ts:hidden coupling",
@@ -558,7 +542,6 @@
     "packages/law-practice/server/src/PracticeKg.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-monitor-ready.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.render.ts:hidden coupling",
-    "apps/labs/semantica/test/Gold.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.families.ts:hidden coupling",
@@ -581,7 +564,6 @@
     "packages/drivers/occt/test/Shading.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/goals-doctor.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/refs-schemas.test.ts:hidden coupling",
-    "apps/todox/src/app/page.tsx:hidden coupling",
     "packages/tooling/tool/cli/test/setup-effect-ref.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-verdict-json.test.ts:hidden coupling",
     "packages/drivers/git/test/Git.test.ts:hidden coupling",

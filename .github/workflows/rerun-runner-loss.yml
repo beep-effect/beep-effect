@@ -21,7 +21,7 @@ name: Rerun Runner Loss
 
 on:
   workflow_run:
-    workflows: [Check, Heavy Admit, Catalog Regeneration, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe security, Skills Update Train]
+    workflows: [Check, Heavy Admit, Vercel Deploy, Job Context Contract PR, Hub pipe security, Skills Update Train]
     types: [completed]
 
 # One evaluation per triggering run at a time. A rerun's own completion
@@ -39,7 +39,7 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&
       (github.event.workflow_run.event == 'pull_request' ||
-       (github.event.workflow_run.event == 'push' && contains(fromJSON('["Check","Storybook","Hub pipe security"]'), github.event.workflow_run.name))) &&
+       (github.event.workflow_run.event == 'push' && contains(fromJSON('["Check","Hub pipe security"]'), github.event.workflow_run.name))) &&
       vars.BEEP_RERUN_RUNNER_LOSS != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

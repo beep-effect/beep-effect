@@ -13,7 +13,7 @@ The gzip fixture stores a sorted dictionary of 63,501 repo-relative paths and 4,
 | Coverage | Live local affected planner and the current workspace coverage owners. Full and selected scopes both count as measurement. |
 | Lint policy | Live planner with current policy seal and path-deletion facts. Full sweep is compared as a scope obligation. |
 | Docgen | Live auto mode. Full and affected are both active. |
-| Workflow greps | POSIX ERE matching on the inline Labs expression and the projected Codegen, Ecosystem, Nix and desktop IPC patterns. |
+| Workflow greps | POSIX ERE matching on the inline Labs expression and the projected Codegen, Ecosystem and desktop IPC patterns. |
 | Lefthook | Current Biome and JSDoc pre-commit globs on prospective staged paths. A disposable Lefthook 2.2.4 run confirmed the scalar pipe-delimited exclusion in Biome is one glob. |
 | Test Plan | Live `plannedCiLanePartitions` for Test Unit and Test Integration and per-partition verdicts, using current task-bearing workspace owners and the unit coverage scope. The test pins the hosted job's two planner invocations and their docs-only guard. |
 
@@ -37,7 +37,7 @@ Heavy / Lint Policy required module-level decoders and Effect-based handling of 
 
 ```text
 codegen: route runs / profile+workflow skips | 2040 | f57972de8ea350659bc6ad4c4b58dc2124ef6ea88b81896be83b298521b80769 | 00292192e288560d8d68ef0f2792faafe28fddc9
-coverage: route runs / scope skips | 1194 | 4e34878ab8fcdc7f8d2ed4f148dae81bf3b1dc486b88edeed57f4fdda9abd8b6 | 00cf70a2290b771e68714f16da5501cc253899d6
+coverage: route runs / scope skips | 1204 | 830fb781033d41159292d93b48fac5e9a965cea009c2db2f4808b3cc410b18da | 00cf70a2290b771e68714f16da5501cc253899d6
 desktop-ipc: route runs / profile+workflow skips | 4866 | c06bdb9a580ba8b6d9bc0f5277e3b300ff8fb58acfb5f5df847f518f17ac9d25 | 00015677179f80b071500ab5ebc4be3c76374619
 docgen: route runs / heavy+mode skips | 158 | cb9ca5b50708efd174df77d55adc2f267db3178bb57ac8b7b91bdb2493bdc145 | 00c2398a68b000742175c0846c589c68a115c446
 docgen: route+mode runs / heavy skips | 91 | 9e9fa0851e4d6edc9071f3591e3e379db56c22d836888b3c868ba4d8235c5ca5 | 01504abeb2af3b7bcd3fde48f6e778a31fc8e22e
@@ -47,10 +47,9 @@ labs: route runs / workflow skips | 5650 | 61fb0a73c302ac5dbd8c59501807b6e57daf2
 lint-policy: heavy runs / route+scope+jsdocHook skips | 5 | 759397cac0bb251491b169265234a50ffb508c4692658b4faeb3a0d1c066431e | 0bd9d700d2d93a03c91ba56c6cbd9f9425693f53
 lint-policy: route runs / heavy+scope+jsdocHook skips | 55 | b1e28c600536d131a2cd8a1a42862a61fff5d7ea0f2d463fadcc65fc2f7127a9 | 01504abeb2af3b7bcd3fde48f6e778a31fc8e22e
 lint-policy: route+heavy runs / scope+jsdocHook skips | 2621 | 6dc96bd5ece3d6b2809effd066360802077a32b08e7278e77ecd0637412cfd7f | 001e75f2d2b1c069c3fe9c9e95db3d3c046e69f6
-lint-policy: route+heavy+jsdocHook runs / scope skips | 603 | e82f5dfc661b3376a0f0f6113d1e099403153660d4ddc20d1cdff1f944db070e | 003f420437cacdc0a8e3b68889bec25df32992d4
+lint-policy: route+heavy+jsdocHook runs / scope skips | 809 | 707b8345c8e35d9a710af482ad745010a89491dfbe103bfe3eb9da9acc557b72 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
 lint-policy: route+heavy+scope runs / jsdocHook skips | 1413 | 6057b2b9a213374f7cda135cc3fea939a4dfa4459b2bd95cfadede6837c1a207 | 000df7cc77ac90c94cee99e2243ee99662c3845b
 lint: route runs / biomeHook skips | 430 | d77eb9c4ec8b0c5412df7334279126ec75335840e7ec7be5f60e8a0752fdc853 | 011e87dea60a0fa959b03c0c2a7d80fcb302a5e7
-nix: route runs / profile+workflow skips | 7581 | f274cf82792ee12b4f59813c4908a031aa372137981d345a41a4e9ea015b631f | 00015677179f80b071500ab5ebc4be3c76374619
 sast: route runs / profile skips | 1569 | 9167df743fc718c8ab6f26898e497da1e0b614c79eb00c578eaed9caa30ae898 | 00c2398a68b000742175c0846c589c68a115c446
 security: route runs / profile skips | 2005 | bf1cf876c9cfd8b853d51f98e6035e8e67e864f89eddddf46f2620c26fd50b14 | 00292192e288560d8d68ef0f2792faafe28fddc9
 test-integration/int-rest: route runs / testPlan skips | 1193 | b2dad04e882247a073e24f336871a6fd6297754fc208318b924004e862288425 | 00cf70a2290b771e68714f16da5501cc253899d6
@@ -76,29 +75,29 @@ test-integration/lps-int-8: route runs / testPlan skips | 7276 | b2156097058af41
 test-integration/lps-int-9: route runs / testPlan skips | 7276 | b2156097058af414c6c448ce96b0f7c847532b94c059d24384287d6a6398789a | 00015677179f80b071500ab5ebc4be3c76374619
 test-integration: route runs / testPlan skips | 1193 | b2dad04e882247a073e24f336871a6fd6297754fc208318b924004e862288425 | 00cf70a2290b771e68714f16da5501cc253899d6
 test-integration: testPlan runs / route skips | 5 | 759397cac0bb251491b169265234a50ffb508c4692658b4faeb3a0d1c066431e | 0bd9d700d2d93a03c91ba56c6cbd9f9425693f53
-test-unit/law-practice-1: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-2: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-3: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-4: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-5: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-6: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-7: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/law-practice-8: route runs / testPlan skips | 3170 | 5e2d9a1eda2e906e18e514c034735e104dc38d73ce138e9041c170815e9b1067 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/repo-cli-1: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-2: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-3: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-4: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-5: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-6: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-7: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-8: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/repo-cli-9: route runs / testPlan skips | 1468 | 991d62c765794ba10a2e3d407f355a16d8dc495bf6c78ffa0e58551893e17177 | 000df7cc77ac90c94cee99e2243ee99662c3845b
-test-unit/unit-a: route runs / testPlan skips | 2863 | c1d77307653979119492a6c6a94a0f622e26ad5322084ccafaf528f08e4a9cf6 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-b: route runs / testPlan skips | 2734 | d4ebad1144979711745c2768717016c2f46efb3ce3fc3998435b5f2ccb961803 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-c: route runs / testPlan skips | 3122 | 6dc050287f2913f64efb11b3ad6a60734337ac3d3aed7f0ae983cfd9f24e3124 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-d: route runs / testPlan skips | 2695 | 81a22235104777336ef452fcdb726994004b0e2a246a03680f8a93808e170afc | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-e: route runs / testPlan skips | 2886 | 846e5d5cd9157f777a99c3f80b9775e9d1b5945c9751d3b1019e75ad65eac653 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-f: route runs / testPlan skips | 3307 | d3c48bcf80cb6a7ab34a2b122992fb159c2037726f61c1ef1f5be4fc39d5121f | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit/unit-g: route runs / testPlan skips | 3075 | bdfdb5e28174a7573fb58aa5089d41d8edde1a430a06ac5b7c8cd329057a267a | 0006572506f9fccb544c6b4552b9a106d06f9b2e
-test-unit: route runs / testPlan skips | 1243 | 34ece896fa435b51e05485679dd2a98aa99e7ae5dd3475023be7b9915c3d05c4 | 00cf70a2290b771e68714f16da5501cc253899d6
+test-unit/law-practice-1: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-2: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-3: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-4: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-5: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-6: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-7: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/law-practice-8: route runs / testPlan skips | 2969 | 843400d9c52ca4afc201f3776bcc1e2556a1a416d058044c37bb7b2983d2d4ba | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/repo-cli-1: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-2: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-3: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-4: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-5: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-6: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-7: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-8: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/repo-cli-9: route runs / testPlan skips | 1457 | 5691b6ba7c996e655af9d681cee5403372fe95d8f3041a1f0d0537b0cd52f9a1 | 000df7cc77ac90c94cee99e2243ee99662c3845b
+test-unit/unit-a: route runs / testPlan skips | 2673 | 7b2b5754380cfd525fcbd34f8df60ed166dc0ff2682396ea835d84410dc8c774 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-b: route runs / testPlan skips | 2601 | bbdfd81a2ac51174e6f81c7445a5a5a8044fb4df0ee4b834c378442a1f10a9f9 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-c: route runs / testPlan skips | 2931 | b9d7ff41daa8171e5a1adf0ab7c60126c39f069b6c6e42913c2781855db46b89 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-d: route runs / testPlan skips | 2514 | 58a110a9a192b3022b217df87e13d6ef782a669bdb4537e2018e90a4b6f9a58c | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-e: route runs / testPlan skips | 2740 | 05639cb3f107649a60b2f5b2bf4cca68b98f6dfdfa0d6969d588def0b08a5133 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-f: route runs / testPlan skips | 3066 | 0479a3102c31150b703cb41eb191c9950783fc5e1b39530751f95415830c4d28 | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit/unit-g: route runs / testPlan skips | 2906 | f3676d46b9b73ebaadf6a84d1134c0ea4c65280bd4e1e583074d890e0e400f7a | 0006572506f9fccb544c6b4552b9a106d06f9b2e
+test-unit: route runs / testPlan skips | 1256 | ec44a318629d11d7d1ee2375852e95dfb76437449d3df9cf0997cd64454c673f | 00cf70a2290b771e68714f16da5501cc253899d6
 ```

@@ -101,7 +101,6 @@ const decodeConservation = S.decodeUnknownEffect(Conservation);
 
 const sorted = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(names, Order.String);
 
-// The required contexts the census is judged against: every required lane descriptor's context (15).
 const REQUIRED_CONTEXTS = pipe(
   CI_LANE_DESCRIPTORS,
   A.filter((descriptor) => descriptor.required),
@@ -378,7 +377,7 @@ describe("CI lane job map", () => {
         pickup: job.timingsComponent === "shard" ? [[job.name, job.timingsLane]] : [],
         later: HashSet.has(requiredLanes, job.timingsLane) ? [[job.name, job.timingsLane]] : [],
       }));
-      expect(HashSet.size(requiredLanes)).toBe(15);
+      expect(HashSet.size(requiredLanes)).toBe(13);
       expect(observed).toEqual(expected);
     })
   );

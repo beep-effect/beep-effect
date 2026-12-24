@@ -12,7 +12,6 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import { lintCoverageOwnersCommand } from "./CoverageOwners.ts";
 import { lintEcosystemPolarityCommand } from "./EcosystemPolarity.ts";
-import { lintEffectSchemaInventoryCommand } from "./EffectSchemaInventory.ts";
 import { lintEffectVitestCommand } from "./EffectVitest.ts";
 import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts";
 import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
@@ -29,7 +28,6 @@ import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts";
 import { lintPolicyFingerprintCommand } from "./PolicyFingerprint.ts";
 import { lintReflectionArtifactsCommand } from "./ReflectionArtifact.ts";
 import { lintRoadmapRefsCommand } from "./RoadmapRefs.ts";
-import { lintSchemaCatalogCommand } from "./SchemaCatalog.ts";
 import { lintSchemaFirstCommand } from "./SchemaFirst.ts";
 import { lintSchemaParityCodemodCommand } from "./SchemaParityCodemod.ts";
 import { lintSchemaTopologyCommand } from "./SchemaTopology.ts";
@@ -46,7 +44,6 @@ const lintSubcommands = [
   lintJsdocCommand,
   lintLawsCommand,
   lintEcosystemPolarityCommand,
-  lintEffectSchemaInventoryCommand,
   lintEffectVitestCommand,
   lintOpaqueRoundtripsCommand,
   lintIdentityRegistryCommand,
@@ -56,7 +53,6 @@ const lintSubcommands = [
   lintPolicyCommand,
   lintReflectionArtifactsCommand,
   lintRoadmapRefsCommand,
-  lintSchemaCatalogCommand,
   lintSchemaFirstCommand,
   lintSchemaParityCodemodCommand,
   lintSchemaTopologyCommand,

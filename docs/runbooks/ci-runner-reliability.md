@@ -62,7 +62,7 @@ purchase model. Admission controls which runs enter the queue
 A PR confined to `docs/`, goal packet folders (`goals/<packet>/`),
 `explorations/` and `research/` takes the shared documentation route
 (`docs_only`). Markdown outside `packages/` and `apps/` takes it too,
-including `standards/ARCHITECTURE.md` and `.changeset/*.md`. Goal diagrams,
+including `standards/ARCHITECTURE.md`. Goal diagrams,
 attachments, prose and data files belong to that route. Root-level goal doctor
 baselines, leases, promotions and compiler configuration keep verification,
 because they are shared enforcement inputs rather than packet helpers. The
@@ -90,7 +90,7 @@ A `docs_only` pull request runs only the checks a documentation diff can fail:
 
 | Job | What it checks |
 | --- | --- |
-| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, the changeset graph, the changeset status and the skills lock (`beep skills update --check --offline`) |
+| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, model-first checks, repository scans and the skills lock (`beep skills update --check --offline`) |
 | Docs Policy | The knowledge, packet and Markdown root tasks listed in `DocsPolicy.ts`, plus `knowledge doctor ci --base` |
 | Secret Scanning, Commitlint | The commit range, as on every head |
 
@@ -110,8 +110,7 @@ succeeded and the shard matrix concluded `success` (skip on success,
 Any other state runs the aggregate, which fails closed. The heavy matrix is called with `admitted: false` and allocates no
 runner, and Security, SAST, the code lanes and the test shards skip the same
 way. Vercel Deploy is created on a pull request only when it changes an app
-root the plan deploys (`pull_request.paths`), and Storybook is not created for
-a pull request confined to `docs/`, `goals/`, `explorations/` and `research/`.
+root the plan deploys (`pull_request.paths`).
 `packages/tooling/tool/cli/test/ci-docs-job-admission.test.ts` simulates the
 job graph from the checked-in `if` expressions and fails if a documentation
 diff requests any other runner. `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` derives Docs
@@ -141,7 +140,7 @@ patch series, lock, Codex configuration, the `skills` command, the
 `@beep/ai-sync` schemas it decodes the lock with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
 
 On code pull requests, Change Profile also reports per-lane relevance
-(`codegen_relevant`, `ecosystem_relevant`, `nix_relevant`,
+(`codegen_relevant`, `ecosystem_relevant`,
 `desktop_ipc_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
 rows of the same pattern data. Each job's guard reads `!= 'false'`, so a pinned
 binary that predates an output leaves the lane running. The jobs' own path gates
@@ -230,9 +229,8 @@ failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `src/internal/github/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
 The explicit pull-request workflow list is Check, Heavy Admit, Catalog
-Regeneration, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe
-security, and Skills Update Train. Push recovery is limited to Check,
-Storybook, and Hub pipe security. Manual, scheduled, production deployment,
+Regeneration, Vercel Deploy, Job Context Contract PR, Hub pipe
+security, and Skills Update Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
 for those runs. This is a documented coverage gap from its former unfiltered
 branch collector; see the packet's phase 3a workflow decision before cutover.

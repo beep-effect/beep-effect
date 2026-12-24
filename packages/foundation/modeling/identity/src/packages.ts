@@ -147,7 +147,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "api-transport",
   "mcp-kit",
   "uspto-mcp",
-  "pacer",
   "fc-runs",
   "cosmos",
   "epistemic-server",
@@ -165,7 +164,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "ontology-use-cases",
   "oxigraph",
   "shacl",
-  "storybook",
   "tsgo-shim",
   "doc-text",
   "documents-tables",
@@ -184,9 +182,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "effect-drizzle",
   "skill-contract",
   "codegen-kit",
-  "brand",
-  "openai",
-  "todox",
   "box-provisioning",
   "freshbooks",
   "test-runner",
@@ -275,14 +270,7 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
 );
 
 // GENERATED LAB COMPOSERS START — synced from apps/labs/* workspace manifests by beep; do not edit by hand. On merge conflict, rerun `bun run beep lint identity-registry --fix`.
-const generatedLabComposers = /*#__PURE__*/ $I.compose(
-  "api-docs",
-  "ciops",
-  "lane-cockpit",
-  "lejeune-bolt-workbench",
-  "semantica",
-  "trustgraph-workbench"
-);
+const generatedLabComposers = {};
 // GENERATED LAB COMPOSERS END
 
 /**
@@ -319,111 +307,6 @@ const registeredComposers = (): RegisteredComposers => ({
 });
 
 // GENERATED LAB EXPORTS START — synced from apps/labs/* workspace manifests by beep; do not edit by hand. On merge conflict, rerun `bun run beep lint identity-registry --fix`.
-
-/**
- * Identity composer for `@beep/api-docs`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $ApiDocsId } from "@beep/identity/packages"
- *
- * const id = $ApiDocsId.make("ApiDocs")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ApiDocsId: Identity.IdentityComposer<"@beep/api-docs"> = /*#__PURE__*/ $I.create("api-docs");
-
-/**
- * Identity composer for `@beep/ciops`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $CiopsId } from "@beep/identity/packages"
- *
- * const id = $CiopsId.make("Ciops")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $CiopsId: Identity.IdentityComposer<"@beep/ciops"> = /*#__PURE__*/ $I.create("ciops");
-
-/**
- * Identity composer for `@beep/lane-cockpit`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $LaneCockpitId } from "@beep/identity/packages"
- *
- * const id = $LaneCockpitId.make("LaneCockpit")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $LaneCockpitId: Identity.IdentityComposer<"@beep/lane-cockpit"> = /*#__PURE__*/ $I.create("lane-cockpit");
-
-/**
- * Identity composer for `@beep/lejeune-bolt-workbench`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $LejeuneBoltWorkbenchId } from "@beep/identity/packages"
- *
- * const id = $LejeuneBoltWorkbenchId.make("LejeuneBoltWorkbench")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $LejeuneBoltWorkbenchId: Identity.IdentityComposer<"@beep/lejeune-bolt-workbench"> =
-  /*#__PURE__*/ $I.create("lejeune-bolt-workbench");
-
-/**
- * Identity composer for `@beep/semantica`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $SemanticaId } from "@beep/identity/packages"
- *
- * const id = $SemanticaId.make("Semantica")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $SemanticaId: Identity.IdentityComposer<"@beep/semantica"> = /*#__PURE__*/ $I.create("semantica");
-
-/**
- * Identity composer for `@beep/trustgraph-workbench`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TrustgraphWorkbenchId } from "@beep/identity/packages"
- *
- * const id = $TrustgraphWorkbenchId.make("TrustgraphWorkbench")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TrustgraphWorkbenchId: Identity.IdentityComposer<"@beep/trustgraph-workbench"> = /*#__PURE__*/ $I.create(
-  "trustgraph-workbench"
-);
 // GENERATED LAB EXPORTS END
 
 // --- foundation ---
@@ -1984,23 +1867,6 @@ export const $McpKitId: Identity.IdentityComposer<"@beep/mcp-kit"> = /*#__PURE__
 export const $UsptoMcpId: Identity.IdentityComposer<"@beep/uspto-mcp"> = /*#__PURE__*/ $I.create("uspto-mcp");
 
 /**
- * Identity composer for `@beep/pacer`.
- *
- * **Example** (Make PACER package ID)
- *
- * ```ts import.meta.vitest name="Make PACER package ID"
- * import { $PacerId } from "@beep/identity/packages"
- *
- * const id = $PacerId.make("Pacer")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PacerId: Identity.IdentityComposer<"@beep/pacer"> = /*#__PURE__*/ $I.create("pacer");
-
-/**
  * Identity composer for `@beep/fc-runs`.
  *
  * **Example** (Make FC runs package ID)
@@ -2338,23 +2204,6 @@ export const $OxigraphId: Identity.IdentityComposer<"@beep/oxigraph"> = /*#__PUR
 export const $ShaclId: Identity.IdentityComposer<"@beep/shacl"> = /*#__PURE__*/ $I.create("shacl");
 
 /**
- * Identity composer for `@beep/storybook`.
- *
- * **Example** (Make Storybook package ID)
- *
- * ```ts import.meta.vitest name="Make Storybook package ID"
- * import { $StorybookId } from "@beep/identity/packages"
- *
- * const id = $StorybookId.make("Storybook")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $StorybookId: Identity.IdentityComposer<"@beep/storybook"> = /*#__PURE__*/ $I.create("storybook");
-
-/**
  * Identity composer for `@beep/tsgo-shim`.
  *
  * **Example** (Make TSGO shim package ID)
@@ -2655,57 +2504,6 @@ export const $SkillContractId: Identity.IdentityComposer<"@beep/skill-contract">
  * @since 0.0.0
  */
 export const $CodegenKitId: Identity.IdentityComposer<"@beep/codegen-kit"> = /*#__PURE__*/ $I.create("codegen-kit");
-
-/**
- * Identity composer for `@beep/brand`.
- *
- * **Example** (Make package ID)
- *
- * ```ts
- * import { $BrandId } from "@beep/identity/packages"
- *
- * const id = $BrandId.make("Brand")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $BrandId: Identity.IdentityComposer<"@beep/brand"> = /*#__PURE__*/ $I.create("brand");
-
-/**
- * Identity composer for `@beep/openai`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $OpenaiId } from "@beep/identity/packages"
- *
- * const id = $OpenaiId.make("Openai")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $OpenaiId: Identity.IdentityComposer<"@beep/openai"> = /*#__PURE__*/ $I.create("openai");
-
-/**
- * Identity composer for `@beep/todox`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TodoxId } from "@beep/identity/packages"
- *
- * const id = $TodoxId.make("Todox")
- * id // => "@beep/todox/Todox"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TodoxId: Identity.IdentityComposer<"@beep/todox"> = /*#__PURE__*/ $I.create("todox");
 
 /**
  * Identity composer for `@beep/box-provisioning`.

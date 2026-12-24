@@ -1,6 +1,6 @@
-import { Git, GitCommandError } from "@beep/git/Git";
+import { Git } from "@beep/git/Git";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
-import { appendTurboSummary, CiRunnerOutputsLive, ciLaneCommand, runCiLocal } from "@beep/repo-cli/commands/Ci";
+import { appendTurboSummary, CiRunnerOutputsLive, ciLaneCommand } from "@beep/repo-cli/commands/Ci";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { provideScopedLayer } from "@beep/test-utils";
 import { A } from "@beep/utils";
@@ -122,58 +122,6 @@ describe("CI commands", () => {
         expect(exit._tag).toBe("Failure");
         expect(errors).toContain("--force requires --partition");
       })
-    );
-  });
-
-  ciTest("folds an unspawnable branch read and plans a detached HEAD as off-main", (it) => {
-    it.effect("runs", () =>
-      withTempRepo(() =>
-        Effect.gen(function* () {
-          const spawnFailure = GitCommandError.make({
-            kind: "failed",
-            args: ["branch", "--show-current"],
-            cwd: "/repo",
-            stderr: "",
-            detail: "spawn ENOENT",
-          });
-          const unspawnable = yield* runCiLocal({
-            affected: false,
-            base: "origin/main",
-            fast: false,
-            lanes: O.some("lint"),
-          }).pipe(
-            Effect.provideService(Git, Git.makeTest({ currentBranch: () => Effect.fail(spawnFailure) })),
-            Effect.flip
-          );
-          expect(unspawnable._tag).toBe("CiCommandError");
-          expect(unspawnable.message).toBe("Failed to resolve the current git branch.");
-
-          // A detached HEAD has no branch: the battery plans as off-main and, with no lane selected, runs nothing.
-          yield* runCiLocal({ affected: false, base: "origin/main", fast: false, lanes: O.some(",") }).pipe(
-            Effect.provideService(Git, Git.makeTest({ currentBranch: () => Effect.succeedNone }))
-          );
-          const logLines5 = yield* TestConsole.logLines;
-          expect(A.filter(logLines5, isString)).toContain("[ci] local battery: ");
-        })
-      )
-    );
-  });
-
-  ciTest("fails local planning when Git cannot resolve the current branch", (it) => {
-    it.effect("runs", () =>
-      withTempRepo(() =>
-        Effect.gen(function* () {
-          const error = yield* runCiLocal({
-            affected: false,
-            base: "origin/main",
-            fast: false,
-            lanes: O.some("lint"),
-          }).pipe(Effect.flip);
-
-          expect(error._tag).toBe("CiCommandError");
-          expect(error.message).toBe("git branch --show-current failed with exit code 128.");
-        })
-      )
     );
   });
 

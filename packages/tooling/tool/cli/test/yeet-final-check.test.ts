@@ -558,7 +558,7 @@ describe("planFinalCheckSteps", () => {
       "--affected",
     ]);
     expect(doctest.step.env?.TURBO_SCM_BASE).toBe(BASE);
-    expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity", "--changeset-status"]);
+    expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity"]);
     expect(argv("final-check:lint-policy:laws")).toEqual(["run", "beep", "lint", "policy", "--base", BASE]);
     expect(argv("final-check:lint-policy:docs")).toEqual([
       "oxlint",
@@ -602,21 +602,17 @@ describe("routeFinalCheckStepsForProfile", () => {
   const runsCommand = (steps: ReadonlyArray<FinalCheckPlannedStep>, fragment: string) =>
     A.some(steps, (entry) => Str.includes(fragment)(A.join(entry.step.args, " ")));
 
-  it("runs only the changeset status check for repo-sanity on worker", () => {
+  it("leaves repo-sanity to hosted CI on worker", () => {
     const routed = routeFinalCheckStepsForProfile({ planned, profile: "worker", forceLocal: false });
 
-    expect(repoSanityArgs(routed)).toEqual([["run", "beep", "quality", "changeset-status", "--since", "origin/main"]]);
+    expect(repoSanityArgs(routed)).toEqual([]);
     expect(runsCommand(routed, "ci lane repo-sanity")).toBe(false);
-    expect(runsCommand(routed, "schema-catalog")).toBe(false);
   });
 
   it("leaves every other gate and the step identity unchanged on worker", () => {
     const routed = routeFinalCheckStepsForProfile({ planned, profile: "worker", forceLocal: false });
 
-    expect(A.map(routed, (entry) => entry.step.label)).toEqual(A.map(planned, (entry) => entry.step.label));
-    expect(A.filter(routed, (entry) => entry.gate !== "repo-sanity")).toEqual(
-      A.filter(planned, (entry) => entry.gate !== "repo-sanity")
-    );
+    expect(routed).toEqual(A.filter(planned, (entry) => entry.gate !== "repo-sanity"));
   });
 
   it("keeps the whole plan on workstation, test files included", () => {
@@ -633,10 +629,7 @@ describe("routeFinalCheckStepsForProfile", () => {
     ).toEqual(withTests);
   });
 
-  // goals/compute-profile-gate-routing: forced coverage holds one task at a time, Fallow is refused
-  // (GateRoute.schemas.ts) so its argv is untouched, and the full repo-sanity lane's catalog scan
-  // (5.2 GB on dankserver) stays refused.
-  it("runs forced coverage one task at a time on worker and keeps repo-sanity narrowed", () => {
+  it("runs forced coverage one task at a time on worker and leaves repo-sanity hosted", () => {
     const routed = routeFinalCheckStepsForProfile({ planned, profile: "worker", forceLocal: true });
     const argsOf = (gate: string) =>
       A.map(
@@ -648,7 +641,7 @@ describe("routeFinalCheckStepsForProfile", () => {
     const sanityArgs = repoSanityArgs(routed);
     const untouched = A.filter(routed, (entry) => !A.contains(["coverage", "repo-sanity"], entry.gate));
     expect(coverageArgs).toEqual([["run", "coverage", "--affected", "--concurrency=1"]]);
-    expect(sanityArgs).toEqual([["run", "beep", "quality", "changeset-status", "--since", "origin/main"]]);
+    expect(sanityArgs).toEqual([]);
     expect(untouched).toEqual(A.filter(planned, (entry) => !A.contains(["coverage", "repo-sanity"], entry.gate)));
   });
 
@@ -724,6 +717,7 @@ describe("forced final-check on a worker", () => {
     expect(A.map(forced, (skip) => skip.gate)).toEqual([
       "cheap-gates",
       "lint-policy",
+      "repo-sanity",
       "check",
       "docgen",
       "doctest",
@@ -741,7 +735,7 @@ describe("forced final-check on a worker", () => {
     ]);
     expect(A.every(refusals, Str.startsWith("[yeet] final-check --force-local refused "))).toBe(true);
     expect(A.every(refusals, Str.endsWith(`; ${PUSH_ROUTE}`))).toBe(true);
-    expect(lines[0]).toContain("5.2 GB");
+    expect(lines[0]).toContain("no measured worker budget");
     expect(lines[3]).toContain("2.59 GB");
     expect(lines[4]).toContain("no measured worker budget");
     expect(lines[5]).toContain("refused doctest");
@@ -801,6 +795,7 @@ describe("forced final-check on a worker", () => {
     expect(A.map(skips, (skip) => skip.gate)).toEqual([
       "cheap-gates",
       "lint-policy",
+      "repo-sanity",
       "check",
       "docgen",
       "doctest",
@@ -1659,7 +1654,7 @@ describe("final-check compute-profile skips", () => {
       expect(computeProfile).toBe("worker");
       expect(skipLines(profileSkips)).toStrictEqual(
         A.map(
-          ["cheap-gates", "lint-policy", "check", "docgen", "doctest", "fallow", "coverage"],
+          ["cheap-gates", "lint-policy", "repo-sanity", "check", "docgen", "doctest", "fallow", "coverage"],
           (gate) => `${gate}=${COMPUTE_PROFILE_WORKER_SKIP_REASON}`
         )
       );
@@ -1671,7 +1666,7 @@ describe("final-check compute-profile skips", () => {
       const { profileSkips } = yield* resolveFinalCheckProfileSkips(FinalCheckGate.literals, [], true);
       expect(skipLines(profileSkips)).toStrictEqual(
         A.map(
-          ["cheap-gates", "lint-policy", "check", "docgen", "doctest", "fallow"],
+          ["cheap-gates", "lint-policy", "repo-sanity", "check", "docgen", "doctest", "fallow"],
           (gate) => `${gate}=${COMPUTE_PROFILE_WORKER_SKIP_REASON}`
         )
       );

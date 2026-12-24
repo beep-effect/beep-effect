@@ -28,7 +28,7 @@ const afterShardsRelevanceGuard = (lane: string) =>
 // when Heavy Admission's `lane_skips` names it or, on a pull request, the route skips it. Lint
 // Policy (ruling D11) runs after the required lanes and still reports when one fails or skips.
 const heavyLaneGuard = (lane: string, afterRequiredLanes = false) =>
-  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !inputs.producer_inspection && !inputs.producer_preparation && !inputs.producer_execution && !inputs.local_pilot_observation && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
+  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
 const heavyLaneContracts = [
   {
     job: "verify",
@@ -1064,40 +1064,13 @@ it.effect(
       A.map((app) => `${String(yamlAt(app, ["root"]))}/**`),
       A.dedupe
     );
-    assert.strictEqual(roots.length, 2);
+    assert.strictEqual(roots.length, 1);
     assert.deepEqual(yamlAt(workflow, ["on", "pull_request", "paths"]), [
       ...roots,
       ".github/workflows/vercel-deploy.yml",
     ]);
     // Main pushes diff against the last production deployment, not the push: never filtered.
     assert.deepEqual(yamlAt(workflow, ["on", "push"]), { branches: ["main"] });
-  })
-);
-
-it.effect(
-  "ignores for Storybook only pull-request roots that hold no workspace package and no global Turbo input",
-  Effect.fnUntraced(function* () {
-    const source = yield* readRepositoryFile(".github/workflows/storybook.yml");
-    const workflow = parseWorkflowYaml(source);
-    const ignoredRoots = ["docs", "goals", "explorations", "research"];
-    assert.deepEqual(
-      yamlAt(workflow, ["on", "pull_request", "paths-ignore"]),
-      A.map(ignoredRoots, (root) => `${root}/**`)
-    );
-    assert.deepEqual(yamlAt(workflow, ["on", "push"]), { branches: ["main"] });
-    const manifestSource = yield* readRepositoryFile("package.json");
-    const manifest = parseWorkflowYaml(manifestSource);
-    const workspaces = yamlAt(manifest, ["workspaces"]);
-    assertTrue(isWorkflowTextList(workspaces));
-    const turboSource = yield* readRepositoryFile("turbo.json");
-    const turbo = parseWorkflowYaml(turboSource);
-    const globalInputs = yamlAt(turbo, ["globalDependencies"]) ?? [];
-    assertTrue(isWorkflowTextList(globalInputs));
-    for (const root of ignoredRoots) {
-      for (const glob of [...workspaces, ...globalInputs]) {
-        assert.isFalse(Str.startsWith(`${root}/`)(glob) || glob === root, `${glob} lives under ${root}/`);
-      }
-    }
   })
 );
 
@@ -1528,7 +1501,7 @@ it.effect(
 );
 
 it.effect(
-  "preserves each Heavy lane's effective toolchain, cache writer, and producer isolation parameters",
+  "preserves each Heavy lane's effective toolchain and cache writer parameters",
   Effect.fnUntraced(function* () {
     const source = yield* Effect.tryPromise({
       try: () => Bun.file(new URL("../../../../../.github/workflows/heavy.yml", import.meta.url)).text(),

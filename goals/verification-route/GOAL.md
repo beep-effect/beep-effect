@@ -32,7 +32,7 @@ Scope:
   `turbo.json` (layer 1), the prepare-phase projection writer and its tracked
   generated files, `.github/workflows/heavy.yml` (slice 3), this packet.
 - Out: `goals/time-to-certainty/**`, `ProofFact.ts`, `ProofDigest.ts`,
-  `WaveOrder` ordering, the ontology tree, `apps/labs/ciops`, rulesets,
+  `WaveOrder` ordering, the ontology tree, apps/labs/ciops, rulesets,
   scheduler and locks, any measurement window or sample-size gate.
 
 Workflow:

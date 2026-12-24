@@ -212,7 +212,6 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "goals:doctor",
   "lint:typos",
   "fallow:audit:check",
-  "changeset:status",
   "repo-sanity:bun-audit",
 ];
 
@@ -223,7 +222,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "knowledge:semantic-delta": "docs/c3-probe.md",
   "knowledge:refs-check": "docs/c3-probe.md",
   "lint:schema-first": "standards/schema-first.inventory.jsonc",
-  "lint:schema-catalog": "standards/schema-catalog/@fixture/member.generated.jsonc",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
   "lint:circular": "packages/foundation/fixture/src/c3-probe.ts",
   "lint:effect-imports": "apps/fixture/c3-probe.mts",
@@ -265,9 +263,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-vitest": "standards/effect-vitest.inventory.jsonc",
   "lint:opaque-roundtrips": "packages/fixture/test/opaque.test.ts",
   "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
-  "changeset:status": ".changeset/c3-probe.md",
   "config-sync:check": "packages/fixture/docgen.json",
-  "repo-sanity:changeset-graph": ".changeset/c3-probe.md",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
@@ -545,7 +541,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "32c23f12f42b832e2dbad08d4d831897d4d0c08d7dc612d3ad2e8af702003479"
+            "fd44bfec4c209211a78c12995eb7c336c4659df466c5f461a2f52ba69a68e07b"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
@@ -704,7 +700,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("18e3e752e8d795444d0ce2215bd0161317329330bdebed910307f498295ec742");
+        expect(Hex.encode(bytes)).toBe("e90ffb4f20c897be2a8f1b91b2b2f875d67f784ccfacfb0dac0f8c3ed35b0103");
       })
     );
   });
@@ -772,14 +768,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores generated job artifacts in qualified root input boundaries",
       Effect.fnUntraced(function* () {
         const { root, tasks, binary } = yield* fixture();
-        // `lint:schema-catalog` shares the schema-first scanner's globs (same owner
-        // resolver, same source walk), so it carries the same artifact exposure.
-        const scannerOwnedInputs = [
-          "//#lint:allowlist",
-          "//#lint:schema-first",
-          "//#lint:schema-catalog",
-          "//#lint:tsgo-rules",
-        ];
+        const scannerOwnedInputs = ["//#lint:allowlist", "//#lint:schema-first", "//#lint:tsgo-rules"];
         const ids = A.map(
           A.filter(R.toEntries(tasks), ([id, task]) => task.cache && !A.contains(scannerOwnedInputs, id)),
           ([id]) => id
@@ -878,7 +867,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
           "//#lint:jsdoc:root",
-          "//#lint:schema-catalog",
           "//#lint:schema-first",
           "//#lint:schema-tag-idioms",
           "//#lint:tsgo-rules",

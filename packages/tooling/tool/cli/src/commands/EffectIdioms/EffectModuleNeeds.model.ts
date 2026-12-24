@@ -654,7 +654,6 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  */
 export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "@effect/ai-anthropic": "@beep/anthropic",
-  "@effect/ai-openai": "@beep/openai",
   "@effect/openapi-generator": "@beep/codegen-kit",
   "@effect/opentelemetry": "@beep/observability",
   "@effect/sql-pg": "@beep/postgres",

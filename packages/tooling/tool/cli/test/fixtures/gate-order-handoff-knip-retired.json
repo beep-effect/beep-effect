@@ -4,7 +4,7 @@
   "orderRule": "gate-order-lexicographic/v1",
   "source": {
     "reference": {
-      "path": "goals/time-to-certainty/research/economics.json",
+      "path": "packages/tooling/tool/cli/test/fixtures/economics.json",
       "sha256": "70a7f12944660b83f8a4bda1c8ccf51419378399656ccdb6171fd09b224601dd"
     },
     "schemaVersion": "verification-economics/v1",
@@ -14,36 +14,10 @@
   },
   "seed": {
     "schemaVersion": "gate-order/v1",
-    "sourcePath": "goals/time-to-certainty/research/economics.json",
+    "sourcePath": "packages/tooling/tool/cli/test/fixtures/economics.json",
     "measurementAsOf": "2026-09-03T06:29:38.367Z",
     "firstFailurePopulation": 832,
     "lanes": [
-      {
-        "laneId": "quality:changeset-status",
-        "laneClass": "policy-preflight",
-        "laneClassBasis": "SPEC B3 policy/preflight partition; this lane is a preflight policy gate.",
-        "costP50Seconds": 96.764,
-        "redProbability": 0.042067307692307696,
-        "precision": "precise",
-        "durationBasis": "A1 full cheap-gates wrapper P50 proxy; inner-lane durations were not yet recorded.",
-        "durationPointer": "/localWrapperLanes/2/p50DurationMs",
-        "firstRedBasis": "Exact A1 actionable-lane count divided by the 832 reconstructable first failures.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix/10",
-        "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
-      },
-      {
-        "laneId": "repo-sanity:changeset-graph",
-        "laneClass": "policy-preflight",
-        "laneClassBasis": "SPEC B3 policy/preflight partition; this lane is a preflight policy gate.",
-        "costP50Seconds": 183,
-        "redProbability": 0.002403846153846154,
-        "precision": "precise",
-        "durationBasis": "A1 hosted Repo Sanity aggregate P50 proxy; inner-lane durations were not yet recorded.",
-        "durationPointer": "/hosted/laneRows/7/p50DurationMs",
-        "firstRedBasis": "Exact A1 actionable-lane count divided by the 832 reconstructable first failures.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix/39",
-        "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
-      },
       {
         "laneId": "repo-sanity:tsconfig-sync",
         "laneClass": "policy-preflight",
@@ -318,19 +292,6 @@
         "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
       },
       {
-        "laneId": "quality:storybook",
-        "laneClass": "heavy",
-        "laneClassBasis": "SPEC B3 heavy partition; this lane performs build, test, or documentation work.",
-        "costP50Seconds": 584,
-        "redProbability": 0,
-        "precision": "precise",
-        "durationBasis": "Storybook build-and-test wall time on main run 34323229096 (quality-lane audit 2026-09-09); A1 recorded no row for this non-required context.",
-        "durationPointer": "/hosted/laneRows",
-        "firstRedBasis": "The lane postdates the A1 window; the share is 0 by absence, not by observation.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix",
-        "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
-      },
-      {
         "laneId": "fallow:audit",
         "laneClass": "policy-preflight",
         "laneClassBasis": "SPEC B3 policy/preflight partition; this lane is a preflight policy gate.",
@@ -407,19 +368,6 @@
         "firstRedBasis": "No exact lane row appears in A1 actionableLaneMix; zero of 832 was observed.",
         "firstRedPointer": "/firstFailure/actionableLaneMix",
         "precisionBasis": "A4 environment-only attribution: Docker daemon and image-pull failures share this lane's exit."
-      },
-      {
-        "laneId": "quality:nix",
-        "laneClass": "policy-preflight",
-        "laneClassBasis": "SPEC B3 policy/preflight partition; this lane is a preflight policy gate.",
-        "costP50Seconds": 102,
-        "redProbability": 0,
-        "precision": "imprecise",
-        "durationBasis": "A1 hosted required-context P50 for this lane family.",
-        "durationPointer": "/hosted/laneRows/14/p50DurationMs",
-        "firstRedBasis": "No exact lane row appears in A1 actionableLaneMix; zero of 832 was observed.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix",
-        "precisionBasis": "A4 environment-only attribution: the Nix gate depends on the host execution environment."
       }
     ]
   },
@@ -427,7 +375,7 @@
     {
       "rank": 0,
       "laneId": "fallow:audit",
-      "declarationIndex": 24,
+      "declarationIndex": 21,
       "decidedBy": null,
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -439,7 +387,7 @@
     {
       "rank": 1,
       "laneId": "fallow:dead-code",
-      "declarationIndex": 25,
+      "declarationIndex": 22,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -451,7 +399,7 @@
     {
       "rank": 2,
       "laneId": "fallow:health",
-      "declarationIndex": 26,
+      "declarationIndex": 23,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -463,7 +411,7 @@
     {
       "rank": 3,
       "laneId": "quality:security",
-      "declarationIndex": 28,
+      "declarationIndex": 25,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -475,7 +423,7 @@
     {
       "rank": 4,
       "laneId": "quality:secrets",
-      "declarationIndex": 27,
+      "declarationIndex": 24,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -487,7 +435,7 @@
     {
       "rank": 5,
       "laneId": "quality:commitlint",
-      "declarationIndex": 19,
+      "declarationIndex": 17,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -499,7 +447,7 @@
     {
       "rank": 6,
       "laneId": "quality:sast",
-      "declarationIndex": 29,
+      "declarationIndex": 26,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -510,32 +458,8 @@
     },
     {
       "rank": 7,
-      "laneId": "quality:changeset-status",
-      "declarationIndex": 0,
-      "decidedBy": "cost-p50",
-      "redScheduling": "stop-after-red",
-      "costBasis": "a1-proxy-row",
-      "durationSourceKey": "full:00-cheap-gates",
-      "durationP50Ms": 96764,
-      "durationP95Ms": 321783,
-      "firstRedSourceLane": "quality:changeset-status"
-    },
-    {
-      "rank": 8,
-      "laneId": "quality:nix",
-      "declarationIndex": 30,
-      "decidedBy": "cost-p50",
-      "redScheduling": "continue-after-imprecise-red",
-      "costBasis": "a1-lane-row",
-      "durationSourceKey": "Nix Shell",
-      "durationP50Ms": 102000,
-      "durationP95Ms": 141000,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 9,
       "laneId": "quality:codegen",
-      "declarationIndex": 18,
+      "declarationIndex": 16,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -545,9 +469,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 10,
+      "rank": 8,
       "laneId": "repo-sanity:fallow-boundaries-config",
-      "declarationIndex": 3,
+      "declarationIndex": 1,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -557,9 +481,9 @@
       "firstRedSourceLane": "repo-sanity:fallow-boundaries-config"
     },
     {
-      "rank": 11,
+      "rank": 9,
       "laneId": "repo-sanity:bun-audit",
-      "declarationIndex": 9,
+      "declarationIndex": 7,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -569,9 +493,9 @@
       "firstRedSourceLane": "repo-sanity:bun-audit"
     },
     {
-      "rank": 12,
+      "rank": 10,
       "laneId": "repo-sanity:tsconfig-sync",
-      "declarationIndex": 2,
+      "declarationIndex": 0,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -581,21 +505,9 @@
       "firstRedSourceLane": "repo-sanity:tsconfig-sync"
     },
     {
-      "rank": 13,
-      "laneId": "repo-sanity:changeset-graph",
-      "declarationIndex": 1,
-      "decidedBy": "first-red-share",
-      "redScheduling": "stop-after-red",
-      "costBasis": "a1-proxy-row",
-      "durationSourceKey": "Repo Sanity",
-      "durationP50Ms": 183000,
-      "durationP95Ms": 307000,
-      "firstRedSourceLane": "repo-sanity:changeset-graph"
-    },
-    {
-      "rank": 14,
+      "rank": 11,
       "laneId": "repo-sanity:versions",
-      "declarationIndex": 4,
+      "declarationIndex": 2,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -605,8 +517,32 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 15,
+      "rank": 12,
       "laneId": "repo-sanity:syncpack",
+      "declarationIndex": 3,
+      "decidedBy": "declaration-index",
+      "redScheduling": "stop-after-red",
+      "costBasis": "a1-proxy-row",
+      "durationSourceKey": "Repo Sanity",
+      "durationP50Ms": 183000,
+      "durationP95Ms": 307000,
+      "firstRedSourceLane": null
+    },
+    {
+      "rank": 13,
+      "laneId": "repo-sanity:sherif",
+      "declarationIndex": 4,
+      "decidedBy": "declaration-index",
+      "redScheduling": "stop-after-red",
+      "costBasis": "a1-proxy-row",
+      "durationSourceKey": "Repo Sanity",
+      "durationP50Ms": 183000,
+      "durationP95Ms": 307000,
+      "firstRedSourceLane": null
+    },
+    {
+      "rank": 14,
+      "laneId": "repo-sanity:config-typecheck",
       "declarationIndex": 5,
       "decidedBy": "declaration-index",
       "redScheduling": "stop-after-red",
@@ -617,8 +553,8 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 16,
-      "laneId": "repo-sanity:sherif",
+      "rank": 15,
+      "laneId": "repo-sanity:goals-ops-typecheck",
       "declarationIndex": 6,
       "decidedBy": "declaration-index",
       "redScheduling": "stop-after-red",
@@ -629,33 +565,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 17,
-      "laneId": "repo-sanity:config-typecheck",
-      "declarationIndex": 7,
-      "decidedBy": "declaration-index",
-      "redScheduling": "stop-after-red",
-      "costBasis": "a1-proxy-row",
-      "durationSourceKey": "Repo Sanity",
-      "durationP50Ms": 183000,
-      "durationP95Ms": 307000,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 18,
-      "laneId": "repo-sanity:goals-ops-typecheck",
-      "declarationIndex": 8,
-      "decidedBy": "declaration-index",
-      "redScheduling": "stop-after-red",
-      "costBasis": "a1-proxy-row",
-      "durationSourceKey": "Repo Sanity",
-      "durationP50Ms": 183000,
-      "durationP95Ms": 307000,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 19,
+      "rank": 16,
       "laneId": "quality:build",
-      "declarationIndex": 10,
+      "declarationIndex": 8,
       "decidedBy": "lane-class",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -665,9 +577,9 @@
       "firstRedSourceLane": "quality:build"
     },
     {
-      "rank": 20,
+      "rank": 17,
       "laneId": "quality:desktop-ipc",
-      "declarationIndex": 20,
+      "declarationIndex": 18,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -677,9 +589,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 21,
+      "rank": 18,
       "laneId": "quality:jsdoc-ratchet",
-      "declarationIndex": 14,
+      "declarationIndex": 12,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -689,9 +601,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 22,
+      "rank": 19,
       "laneId": "quality:doctest",
-      "declarationIndex": 16,
+      "declarationIndex": 14,
       "decidedBy": "declaration-index",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -701,9 +613,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 23,
+      "rank": 20,
       "laneId": "quality:docgen",
-      "declarationIndex": 15,
+      "declarationIndex": 13,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -713,9 +625,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 24,
+      "rank": 21,
       "laneId": "quality:test-integration",
-      "declarationIndex": 22,
+      "declarationIndex": 20,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -725,9 +637,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 25,
+      "rank": 22,
       "laneId": "quality:lint",
-      "declarationIndex": 11,
+      "declarationIndex": 9,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -737,9 +649,9 @@
       "firstRedSourceLane": "quality:lint"
     },
     {
-      "rank": 26,
+      "rank": 23,
       "laneId": "quality:lint-policy",
-      "declarationIndex": 12,
+      "declarationIndex": 10,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -749,9 +661,9 @@
       "firstRedSourceLane": "quality:lint-policy"
     },
     {
-      "rank": 27,
+      "rank": 24,
       "laneId": "quality:check",
-      "declarationIndex": 13,
+      "declarationIndex": 11,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -761,9 +673,9 @@
       "firstRedSourceLane": "quality:check"
     },
     {
-      "rank": 28,
+      "rank": 25,
       "laneId": "quality:test-unit",
-      "declarationIndex": 21,
+      "declarationIndex": 19,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -773,21 +685,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 29,
-      "laneId": "quality:storybook",
-      "declarationIndex": 23,
-      "decidedBy": "cost-p50",
-      "redScheduling": "stop-after-red",
-      "costBasis": "external-run",
-      "durationSourceKey": null,
-      "durationP50Ms": null,
-      "durationP95Ms": null,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 30,
+      "rank": 26,
       "laneId": "quality:coverage",
-      "declarationIndex": 17,
+      "declarationIndex": 15,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",

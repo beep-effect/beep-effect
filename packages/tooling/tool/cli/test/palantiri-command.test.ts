@@ -19,6 +19,7 @@ import {
   AccountRanking,
   AccountRef,
   AccountsError,
+  AccountsPoll,
   AccountsStatusReport,
   AccountsStatusReportJson,
   AccountsUsage,
@@ -66,6 +67,7 @@ import * as Str from "effect/String";
 import * as Tracer from "effect/Tracer";
 
 const decodeParcelEnvelopeJson = S.decodeEffect(S.fromJsonString(ParcelEnvelope));
+const decodeJson = S.decodeEffect(S.fromJsonString(S.Unknown));
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const TRACEPARENT = `00-${TRACE_ID}-00f067aa0ca902c7-01`;
 
@@ -310,7 +312,7 @@ describe("beep palantiri parcel account-headroom", () => {
         expect(reduceAccountHeadroom(fresh, now, 20).freshness._tag).toBe("Fresh");
         const aged = AccountsStatusReport.make({
           ...report,
-          generatedAt: DateTime.subtract(report.generatedAt, { minutes: 6 }),
+          generatedAt: DateTime.subtract(report.generatedAt, { minutes: 8 }),
         });
         const agedText = yield* AccountsStatusReportJson.encode(aged);
         yield* fs.writeFileString(file, agedText);
@@ -352,7 +354,7 @@ describe("beep palantiri parcel account-headroom", () => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "palantiri-stage-test-" });
         const file = `${root}/account-headroom.json`;
         const now = yield* DateTime.now;
-        const oldAt = DateTime.subtract(now, { minutes: 6 });
+        const oldAt = DateTime.subtract(now, { minutes: 8 });
         const ref = account("claude", "fixture");
         const before = AccountsStatusReport.make({
           generatedAt: oldAt,
@@ -410,6 +412,51 @@ describe("beep palantiri parcel account-headroom", () => {
       })
     );
 
+    it.effect("keeps the stored report over one that read its logins earlier, unless the clock was set back", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "palantiri-overlap-test-" });
+        const file = `${root}/account-headroom.json`;
+        const now = yield* DateTime.now;
+        const ref = account("codex", "fixture");
+        const rejected = AccountUsage.make({
+          account: ref,
+          outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "revoked" }),
+        });
+        const storedAfter = Effect.fnUntraced(function* (
+          usage: AccountUsage,
+          times: Pick<AccountsStatusReport, "generatedAt" | "readAt">
+        ) {
+          const poll = AccountsPoll.make({ usages: [usage], signedIn: [] });
+          const groups = groupAccounts(rankAccounts([usage], times.generatedAt), []);
+          yield* stageAccountHeadroomReport(AccountsStatusReport.make({ ...times, groups, poll })).pipe(
+            withEnv({ BEEP_PALANTIRI_STATE_ROOT: root })
+          );
+          const stored = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
+          return A.flatMap(stored.groups, (group) => A.map(group.rows, (row) => row.usage.outcome._tag));
+        });
+        const minutesAgo = (minutes: number) => DateTime.subtract(now, { minutes });
+        const revoked = yield* storedAfter(rejected, { readAt: minutesAgo(3), generatedAt: minutesAgo(2) });
+        expect(revoked).toEqual(["NeedsLogin"]);
+        const afterASlowerPoll = yield* storedAfter(okUsage(ref, 25), {
+          readAt: minutesAgo(4),
+          generatedAt: minutesAgo(1),
+        });
+        expect(afterASlowerPoll).toEqual(["NeedsLogin"]);
+        const afterANewerPoll = yield* storedAfter(okUsage(ref, 25), { readAt: minutesAgo(1), generatedAt: now });
+        expect(afterANewerPoll).toEqual(["Ok"]);
+        const ahead = DateTime.add(now, { hours: 2 });
+        const byAFastClock = yield* storedAfter(rejected, { readAt: ahead, generatedAt: ahead });
+        expect(byAFastClock).toEqual(["NeedsLogin"]);
+        const onceSetBack = yield* storedAfter(okUsage(ref, 25), { readAt: now, generatedAt: now });
+        expect(onceSetBack).toEqual(["Ok"]);
+        const byAFastClockAgain = yield* storedAfter(rejected, { readAt: ahead, generatedAt: ahead });
+        expect(byAFastClockAgain).toEqual(["NeedsLogin"]);
+        const withoutAReadTime = yield* storedAfter(okUsage(ref, 25), { generatedAt: now });
+        expect(withoutAReadTime).toEqual(["Ok"]);
+      })
+    );
+
     it.effect("writes a snapshot, serves it while fresh, and polls again once it is stale", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -439,19 +486,18 @@ describe("beep palantiri parcel account-headroom", () => {
         expect(got3).toBe(2);
         expect(cached.report.generatedAt).toEqual(first.report.generatedAt);
         assertSome(first.expectedProviders, ["claude", "codex"]);
-        // Age the snapshot past the five-minute bound.
         const written = yield* AccountsStatusReportJson.decode(current);
-        const sixMinutesEarlier = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 6 });
+        const pastTheBound = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 8 });
         const aged = AccountsStatusReport.make({
           ...written,
-          generatedAt: sixMinutesEarlier(written.generatedAt),
+          generatedAt: pastTheBound(written.generatedAt),
           groups: A.map(written.groups, (group) =>
             AccountGroup.make({
               ...group,
               rows: A.map(group.rows, (row) =>
                 AccountRanking.make({
                   ...row,
-                  usage: AccountUsage.make({ ...row.usage, polledAt: O.map(row.usage.polledAt, sixMinutesEarlier) }),
+                  usage: AccountUsage.make({ ...row.usage, polledAt: O.map(row.usage.polledAt, pastTheBound) }),
                 })
               ),
             })
@@ -486,10 +532,16 @@ describe("beep palantiri parcel account-headroom", () => {
 
 describe("accounts report to parcel input", () => {
   it.effect.prop(
-    "every accounts-status/v3 report decodes as the parcel input with the same rows",
-    [Arbitrary.schema(AccountsStatusReport)],
-    Effect.fnUntraced(function* ([report]) {
+    "every accounts-status/v3 report decodes as the parcel input with the same rows, and leaves its raw poll out",
+    [Arbitrary.schema(AccountsStatusReport), Arbitrary.schema(AccountsPoll)],
+    Effect.fnUntraced(function* ([generated, poll]) {
+      const report = AccountsStatusReport.make({ ...generated, poll });
       const text = yield* AccountsStatusReportJson.encode(report);
+      const document = yield* decodeJson(text);
+      expect(document).toHaveProperty("groups");
+      expect(document).not.toHaveProperty("poll");
+      const stored = yield* AccountsStatusReportJson.decode(text);
+      expect(stored).not.toHaveProperty("poll");
       const input = yield* S.decodeEffect(AccountsReportInputJson)(text);
       expect(A.flatMap(input.groups, (group) => group.rows).length).toBe(
         A.flatMap(report.groups, (group) => group.rows).length

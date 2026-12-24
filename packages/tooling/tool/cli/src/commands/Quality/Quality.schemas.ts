@@ -1118,7 +1118,7 @@ export const decodeGithubChecksFallowFeatureMatrix: {
  * @category models
  * @since 0.0.0
  */
-export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security", "environment"]).pipe(
+export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security"]).pipe(
   $I.annoteSchema("GithubCheckLaneStage", {
     description: "Stage label for a GitHub check collector lane.",
   })
@@ -1420,7 +1420,7 @@ export class GateOrderSeedRow extends S.Opaque<GateOrderSeedRow, { readonly bran
  *   lanes: [],
  *   measurementAsOf: "2026-09-03T06:29:38.367Z",
  *   schemaVersion: "gate-order/v1",
- *   sourcePath: "goals/time-to-certainty/research/economics.json"
+ *   sourcePath: "packages/tooling/tool/cli/test/fixtures/economics.json"
  * })
  * console.log(seed.schemaVersion) // "gate-order/v1"
  * ```
@@ -1512,11 +1512,6 @@ export const GateOrderSortKey = LiteralKit([
 export type GateOrderSortKey = typeof GateOrderSortKey.Type;
 
 /**
- * **Gotchas**
- *
- * The only scope is the full pre-push tier on a non-main branch; on `main`
- * the plan drops `quality:changeset-status`.
- *
  * **Example** (Recognize the non-main pre-push scope)
  *
  * ```ts
@@ -1824,7 +1819,7 @@ export class GateOrderCostSource extends S.Opaque<GateOrderCostSource, { readonl
  *
  * const finding = GateOrderSeedFinding.make({
  *   kind: "unseeded-lane",
- *   laneId: O.some("quality:cache-policy"),
+ *   laneId: O.some("quality:security"),
  *   pointer: O.none(),
  *   expected: O.none(),
  *   actual: O.none(),
@@ -1868,7 +1863,7 @@ export class GateOrderSeedFinding extends S.Opaque<GateOrderSeedFinding, { reado
  *
  * const source = GateOrderHandoffSource.make({
  *   reference: CacheEvidenceReference.make({
- *     path: "goals/time-to-certainty/research/economics.json",
+ *     path: "packages/tooling/tool/cli/test/fixtures/economics.json",
  *     sha256: Sha256Hex.make("37e854ef859c00e4930cb1b23cfba5989a2947c121a9f0bc88c30e2fc2785230")
  *   }),
  *   schemaVersion: "verification-economics/v1",

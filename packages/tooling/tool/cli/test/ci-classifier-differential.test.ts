@@ -54,7 +54,7 @@ const CorpusPaths = S.Struct({
 const decodePaths = S.decodeUnknownEffect(S.fromJsonString(CorpusPaths));
 const decodeOperationalPatterns = S.decodeUnknownEffect(S.fromJsonString(CiOperationalPatterns));
 const decodeLaneShellPatterns = S.decodeUnknownEffect(
-  S.Struct({ codegen: S.String, ecosystem: S.String, nix: S.String, desktop_ipc: S.String })
+  S.Struct({ codegen: S.String, ecosystem: S.String, desktop_ipc: S.String })
 );
 const ProfilePathSet = S.Array(
   S.Tuple([
@@ -199,9 +199,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
         expect(verifyGate).toContain("codegen|ecosystem)");
         expect(verifyGate).toContain(".lanes[$lane] // empty");
         const desktopGate = yield* readLaneGate("professional-desktop-ipc-stdio");
-        const nixGate = yield* readLaneGate("nix");
         expect(desktopGate).toContain(".lanes.desktop_ipc // empty");
-        expect(nixGate).toContain(".lanes.nix // empty");
         const labsPattern = yield* decodeString(/grep -Eq '([^']+)'/.exec(labsGate)?.[1]);
 
         const workflowLabs = yield* grepMatches(labsPattern, files);
@@ -211,7 +209,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
         const laneShellPatterns = yield* decodeLaneShellPatterns(shellPatterns.lanes);
         const workflowCodegen = yield* grepMatches(laneShellPatterns.codegen, files);
         const workflowEcosystem = yield* grepMatches(laneShellPatterns.ecosystem, files);
-        const workflowNix = yield* grepMatches(laneShellPatterns.nix, files);
         const workflowDesktop = yield* grepMatches(laneShellPatterns.desktop_ipc, files);
         const docsPolicyIf = yield* decodeString(yamlAt(workflow, ["jobs", "docs-policy", "if"]));
         expect(docsPolicyIf).toContain("needs.change-profile.outputs.docs_only == 'true'");
@@ -331,7 +328,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           const workflowLanes = [
             ["codegen", profile.lanes.codegen, workflowCodegen],
             ["ecosystem", profile.lanes.ecosystem, workflowEcosystem],
-            ["nix", profile.lanes.nix, workflowNix],
             ["desktop-ipc", profile.lanes.desktop_ipc, workflowDesktop],
           ] as const;
           const profileLanes = [
@@ -400,17 +396,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             }),
           { concurrency: 1 }
         );
-        const packet = path.join(root, "goals/route-soundness-repair");
-        const [report, decision] = yield* Effect.all(
-          [
-            fs.readFileString(path.join(packet, "research/rout-07-classifier-differential.md")),
-            fs.readFileString(path.join(packet, "decisions/2026-11-29-rout-07-corpus-admissions.md")),
-          ],
-          { concurrency: 2 }
-        );
-        const baseline = yield* decodeString(
-          /## Admitted disagreement groups\n\n```text\n([\s\S]+?)\n```/u.exec(report)?.[1]
-        );
+        const directory = path.dirname(fixture);
+        const report = yield* fs.readFileString(path.join(directory, "disagreements.txt"));
+        const decision = yield* fs.readFileString(path.join(directory, "admission.md"));
+        const baseline = Str.replace(/\n$/u, "")(report);
         const baselineDigest = yield* sha256Hex(baseline);
         expect(decision).toContain(`Corpus admission SHA-256: \`${baselineDigest}\``);
         expect(rows).toEqual(Str.split(baseline, "\n"));

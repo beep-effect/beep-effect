@@ -122,7 +122,7 @@ export const prePushLaneId = (lane: CiLaneId): string => `${PRE_PUSH_LANE_PREFIX
  * import * as O from "effect/Option"
  *
  * O.getOrNull(ciLaneOfPrePushLaneId("quality:check")) // => "check"
- * O.isNone(ciLaneOfPrePushLaneId("quality:cache-policy")) // => true
+ * O.isNone(ciLaneOfPrePushLaneId("goals:index-check")) // => true
  * ```
  *
  * @param id - A pre-push lane id.
@@ -171,7 +171,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Determine lane execution",
   "Fetch beep CI binary",
   "Fetch pull request base",
-  "Install Nix",
   "Install Tauri Linux system dependencies",
   "Install dependencies for SAST dispatch",
   "Install dependencies for coverage comparison",
@@ -185,7 +184,6 @@ export const ROUTE_SETUP_STEP_NAMES: ReadonlyArray<string> = [
   "Setup Bun for SAST dispatch",
   "Setup Bun for coverage comparison",
   "Setup Bun for hosted settings policy",
-  "Setup Cachix (read-only)",
   "Setup Node.js",
   "Setup Node.js for coverage comparison",
   "Setup Rust toolchain",
@@ -568,7 +566,7 @@ export const routeJobMinutes = (runs: ReadonlyArray<HostedRun>): RouteJobMinutes
  * const ordered = orderSelectedLanes(
  *   HashSet.fromIterable(selected),
  *   (lanes) => lanes,
- *   githubCheckPrePushLanes("/repo", [])
+ *   githubCheckPrePushLanes("/repo")
  * )
  * console.log(ordered) // ["lint", "labs"]
  * ```
@@ -706,7 +704,7 @@ export const makeVerificationRoute = Effect.fn("VerificationRoute.make")(functio
 ): Effect.fn.Return<VerificationRouteShape, RouteError, WaveOrder | Digest.Digest | SecureRandom.SecureRandom> {
   const waveOrder = yield* WaveOrder;
   const footprintDigest = yield* routeFootprintDigest;
-  const specs = githubCheckPrePushLanes(PRE_PUSH_SPEC_ROOT, A.empty<GithubCheckLaneSpec>());
+  const specs = githubCheckPrePushLanes(PRE_PUSH_SPEC_ROOT);
 
   const plan = Effect.fn("VerificationRoute.plan")(function* (changeSet: ChangeSet) {
     const required = requiredLanes(changeSet.atoms);

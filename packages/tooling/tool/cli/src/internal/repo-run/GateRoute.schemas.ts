@@ -1,9 +1,9 @@
 /**
  * Gate routing by compute profile (goal compute-profile-gate-routing, D6).
  *
- * One typed table says, for each gate family and pre-commit hook, whether it
- * may run locally or is hosted-only on each compute profile. The scheduler,
- * `yeet final-check`/`ready` and the lefthook skip test all read this table.
+ * One typed table says, for each gate family, whether it
+ * may run locally or is hosted-only on each compute profile. The scheduler and
+ * `yeet final-check`/`ready` read this table.
  *
  * @since 0.0.0
  */
@@ -20,21 +20,20 @@ import type { ComputeProfile } from "./ComputeProfile.schemas.ts";
 const $I = $RepoCliId.create("internal/repo-run/GateRoute.schemas");
 
 /**
- * Gate families and pre-commit hooks that the routing table covers.
+ * Gate families that the routing table covers.
  *
  * **Details**
  *
  * The first nine ids are the `yeet final-check` gate families;
  * `effect-vitest-files` is the scoped `lint effect-vitest --files` replay a
- * worker runs over the diff's test files while Lint Policy is deferred; the
- * `hook:` ids are the two catalog pre-commit hooks.
+ * worker runs over the diff's test files while Lint Policy is deferred.
  *
- * **Example** (Recognize a hook route id)
+ * **Example** (Recognize a gate route id)
  *
  * ```ts
  * import { GateRouteId } from "@beep/repo-cli/test/RepoRun"
  *
- * console.log(GateRouteId.is["hook:schema-catalog"]("hook:schema-catalog")) // true
+ * console.log(GateRouteId.is.check("check")) // true
  * ```
  *
  * @category models
@@ -52,11 +51,9 @@ export const GateRouteId = LiteralKit([
   "fallow",
   "coverage",
   "effect-vitest-files",
-  "hook:schema-catalog",
-  "hook:instrumentation-catalog",
 ]).pipe(
   $I.annoteSchema("GateRouteId", {
-    description: "A gate family or catalog pre-commit hook routed by compute profile.",
+    description: "A gate family routed by compute profile.",
   })
 );
 
@@ -122,10 +119,7 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   "cheap-gates": hostedOnlyOnWorker,
   "lint-policy": hostedOnlyOnWorker,
   lint: everywhereLocal,
-  // Local on worker only as its changeset status check; the rest of the lane,
-  // the schema catalog scan included, is left to hosted Repo Sanity by
-  // routeFinalCheckStepsForProfile.
-  "repo-sanity": everywhereLocal,
+  "repo-sanity": hostedOnlyOnWorker,
   check: hostedOnlyOnWorker,
   docgen: hostedOnlyOnWorker,
   doctest: hostedOnlyOnWorker,
@@ -134,8 +128,6 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   // One syntax-only parse per test file of the diff (0.5 s, 166 MB on dankserver, 2026-11-13):
   // the cheap part of Lint Policy a worker can see before hosted CI.
   "effect-vitest-files": everywhereLocal,
-  "hook:schema-catalog": hostedOnlyOnWorker,
-  "hook:instrumentation-catalog": hostedOnlyOnWorker,
 };
 
 /**
@@ -143,9 +135,9 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
  *
  * **Details**
  *
- * On `worker`, `expectation-rewrite`, package-scoped `lint`, `repo-sanity`
+ * On `worker`, `expectation-rewrite`, package-scoped `lint`
  * and `effect-vitest-files` stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
- * `coverage` and both catalog hooks are hosted-only. On `workstation` every
+ * `repo-sanity` and `coverage` are hosted-only. On `workstation` every
  * gate is local. The table is built from a total record, so a new
  * {@link GateRouteId} without a row fails to compile.
  *
@@ -179,7 +171,7 @@ export const gateRouteTable: HashMap.HashMap<GateRouteId, GateRouteModes> = Hash
  * console.log(gateRouteFor("check", "workstation")) // "local"
  * ```
  *
- * @param gate - The gate family or hook to route.
+ * @param gate - The gate family to route.
  * @param profile - The resolved compute profile.
  * @returns The gate's route on that profile.
  * @category utilities
@@ -242,16 +234,13 @@ const forcedRefused = (reason: string): WorkerForcedRoute => WorkerForcedRoute.c
 // refuses, and a gate without a measurement refuses as having no measured worker budget.
 const FIRST_NOTE = "2026-11-13-worker-host-acceptance.md";
 const REPEAT_NOTE = "2026-11-13-worker-host-acceptance-repeat.md";
-const SCHEMA_SCAN_DECISION = "decision 2026-11-08 worker-final-check-runs-only-changeset-status-for-repo-sanity";
 const NO_MEASURED_BUDGET = "no measured worker budget on dankserver";
-const schemaScanReason = `its whole-repo schema catalog scan held 5.2 GB of the 7 GiB worker slice for 25 minutes (${SCHEMA_SCAN_DECISION})`;
 const testTypeCheckReason = `the @beep/repo-cli test type-check's tsc held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap (${FIRST_NOTE})`;
 
 const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForcedRoute]> = [
-  ["cheap-gates", forcedRefused(schemaScanReason)],
+  ["cheap-gates", forcedRefused(NO_MEASURED_BUDGET)],
   ["lint-policy", forcedRefused(`it owns the test-file type check: ${testTypeCheckReason}`)],
-  // Local on worker as its changeset status check; --force-local does not restore the full lane.
-  ["repo-sanity", forcedRefused(`only its changeset status check runs here; ${schemaScanReason}`)],
+  ["repo-sanity", forcedRefused(NO_MEASURED_BUDGET)],
   ["check", forcedRefused(testTypeCheckReason)],
   ["docgen", forcedRefused(NO_MEASURED_BUDGET)],
   ["doctest", forcedRefused(NO_MEASURED_BUDGET)],
@@ -271,10 +260,6 @@ const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForce
  *
  * Only `coverage` runs, one task at a time, and `yeet final-check` still
  * refuses it when its affected plan is not a selected set of packages.
- * `cheap-gates`, `lint-policy`, `check` and `fallow` are refused with the
- * figure measured on dankserver; `docgen` has no measured worker budget.
- * `repo-sanity` keeps its changeset status narrowing: the full lane's
- * catalog scan is refused. Other gates have no row.
  *
  * **Example** (Read the fallow route)
  *
@@ -342,12 +327,6 @@ export const COMPUTE_PROFILE_WORKER_SKIP_REASON = "compute-profile=worker" as co
 /**
  * The pull request label `yeet open` adds on a `worker` host.
  *
- * **Details**
- *
- * The hosted catalog regeneration job keys on it: a worker host skips both
- * catalog pre-commit writers, so hosted CI regenerates the shards instead.
- * Adding a label through the REST issues endpoint creates it when missing.
- *
  * **Example** (Read the label name)
  *
  * ```ts
@@ -363,18 +342,15 @@ export const COMPUTE_PROFILE_WORKER_LABEL = "compute-profile-worker" as const;
 
 // Check-run names exactly as hosted CI reports them (verified 2026-11-08
 // against the check runs of origin/main 0c1b780e564 and merged PR heads).
-// Only gates that are hosted-only on some profile need a row; both catalog
-// hooks are proven by the catalog checks inside Repo Sanity.
 const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = [
   ["cheap-gates", "Repo Sanity"],
+  ["repo-sanity", "Repo Sanity"],
   ["lint-policy", "Heavy / Lint Policy"],
   ["check", "Heavy / Check"],
   ["docgen", "Heavy / Docgen"],
   ["doctest", "Heavy / Doctest"],
   ["fallow", "Fallow Advisory Envelopes"],
   ["coverage", "Heavy / Coverage Regression"],
-  ["hook:schema-catalog", "Repo Sanity"],
-  ["hook:instrumentation-catalog", "Repo Sanity"],
 ];
 
 /**
@@ -415,7 +391,7 @@ export const gateHostedContextTable: HashMap.HashMap<GateRouteId, string> =
  * console.log(O.isNone(gateHostedContextFor("lint"))) // true
  * ```
  *
- * @param gate - The gate family or hook.
+ * @param gate - The gate family.
  * @returns The hosted check-run name, or none for a gate that always runs locally.
  * @category utilities
  * @since 0.0.0

@@ -28,7 +28,7 @@ Scope:
   PR B: the final-check coverage planner (`SPEC.md` Target Surfaces).
 - Out: archived tombstones, completed packet launchers, the Codex packet
   generators, a hosted online doctor job or new workflow, `@beep/github`,
-  `apps/labs/lane-cockpit`, and the declared `yeet-verdict` refs
+  apps/labs/lane-cockpit, and the declared `yeet-verdict` refs
   (`SPEC.md` Non-Goals).
 
 Workflow:

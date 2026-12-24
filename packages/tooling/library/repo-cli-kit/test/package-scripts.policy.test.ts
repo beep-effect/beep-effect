@@ -468,9 +468,9 @@ describe("package scripts policy", () => {
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
           "package.json": { name: "root", workspaces: ["apps/*", "packages/drivers/*"] },
-          "apps/storybook/package.json": { name: "@beep/storybook", scripts: {} },
-          "apps/storybook/src/index.ts": "import.meta.vitest",
-          "apps/storybook/vitest.config.ts": "export default {}",
+          "apps/preview/package.json": { name: "@beep/preview", scripts: {} },
+          "apps/preview/src/index.ts": "import.meta.vitest",
+          "apps/preview/vitest.config.ts": "export default {}",
           "packages/orphan/src/index.ts": "import.meta.vitest",
           "packages/drivers/box/package.json": { name: "@beep/box", scripts: base },
         });
@@ -489,9 +489,9 @@ describe("package scripts policy", () => {
           reason: "Marked sources use a vitest config that bypasses vitest.shared.ts",
         });
         const fs = yield* FileSystem.FileSystem;
-        const storybook = yield* fs.readFileString(`${root}/apps/storybook/package.json`);
-        expect(storybook).not.toContain('"doctest":');
-        expect(storybook).not.toContain('"beep:doctest":');
+        const preview = yield* fs.readFileString(`${root}/apps/preview/package.json`);
+        expect(preview).not.toContain('"doctest":');
+        expect(preview).not.toContain('"beep:doctest":');
       })
     );
   });

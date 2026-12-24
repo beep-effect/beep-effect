@@ -686,7 +686,7 @@ export class HostedRun extends S.Opaque<HostedRun, { readonly brand: unique symb
  *   workflows: ["Check", "Heavy"],
  *   runs: 0,
  *   heads: 0,
- *   path: "goals/verification-route/research/corpus/hosted-runs.ndjson.gz",
+ *   path: ".beep/route-corpus/hosted-runs.ndjson.gz",
  *   sha256: "00",
  * })
  * receipt.runs // => 0

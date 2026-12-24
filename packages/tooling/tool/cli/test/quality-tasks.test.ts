@@ -104,7 +104,6 @@ import {
   GithubCheckMode,
   GithubCheckRunReport,
   GithubChecksFallowFeatureMatrix,
-  githubCheckChangesetStatusLane,
   githubCheckCheapGateLanes,
   githubCheckLanePlan,
   githubCheckLanesForModeForTesting,
@@ -1599,7 +1598,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it.effect("escapes and anchors literal changed paths in Semgrep include patterns", () =>
       Effect.gen(function* () {
-        const changed = ["apps/todox/src/app/[id]/page.tsx", "!route.ts", "#route.ts", "src/a*b?c\\d.ts"];
+        const changed = ["apps/oip-web/src/app/[id]/page.tsx", "!route.ts", "#route.ts", "src/a*b?c\\d.ts"];
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = sastSpawner(`${A.join(changed, "\0")}\0`);
@@ -1619,7 +1618,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         if (O.isSome(scan)) {
           expect(A.takeRight(scan.value, 9)).toEqual([
             "--include",
-            "/apps/todox/src/app/\\[id\\]/page.tsx",
+            "/apps/oip-web/src/app/\\[id\\]/page.tsx",
             "--include",
             "/\\!route.ts",
             "--include",
@@ -1826,18 +1825,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           A.map(steps, (step) => step.label),
           (label) =>
             A.some(
-              [
-                "build",
-                "integration",
-                "docgen",
-                "repo-sanity",
-                "audit",
-                "nix",
-                "sast",
-                "coverage",
-                "storybook",
-                "fallow",
-              ],
+              ["build", "integration", "docgen", "repo-sanity", "audit", "sast", "coverage", "fallow"],
               (fragment) => Str.includes(fragment)(label)
             )
         )
@@ -1892,7 +1880,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "quality:desktop-ipc",
         "quality:test-unit",
         "quality:test-integration",
-        "quality:storybook",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-quality")).toBe(true);
       expect(A.every(lanes, (lane) => lane.blockedBy.length === 0)).toBe(true);
@@ -1924,16 +1911,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
     });
 
-    it("plans parallel cheap preflight followed by an isolated schema catalog wave", () => {
+    it("plans parallel cheap preflight", () => {
       const lanes = githubCheckCheapGateLanes("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
         "lint:model-first",
         "version-sync:check-runtime",
-        "quality:cache-policy",
         "goals:index-check",
         "explore:atlas-check",
-        "observability:catalog-check",
         "quality:catalog-usage",
         "repo-sanity:tsconfig-sync",
         "lint:effect-imports",
@@ -1951,7 +1936,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:effect-vitest",
         "lint:allowlist",
         "goals:doctor",
-        "lint:schema-catalog",
         "lint:oxlint",
         "lint:comment-law",
         "quality:jsdoc-ratchet:regenerated",
@@ -1965,13 +1949,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "version-sync",
         "--check-runtime",
       ]);
-      expect(A.every(lanes, (lane) => lane.wave === (lane.id === "lint:schema-catalog" ? "heavy" : "preflight"))).toBe(
-        true
-      );
-      expect(A.map(githubCheckLanePlan.githubCheckLaneWaves(lanes), (wave) => wave.wave)).toEqual([
-        "preflight",
-        "heavy",
-      ]);
+      expect(A.every(lanes, (lane) => lane.wave === "preflight")).toBe(true);
+      expect(A.map(githubCheckLanePlan.githubCheckLaneWaves(lanes), (wave) => wave.wave)).toEqual(["preflight"]);
       expect(qualityLaneArgs(lanes, "repo-sanity:tsconfig-sync")).toEqual(
         expectedTurboArgs("config-sync:check", ["--summarize"])
       );
@@ -2010,9 +1989,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expectedTurboArgs("lint:effect-vitest", ["--summarize"])
       );
       expect(qualityLaneArgs(lanes, "quality:catalog-usage")).toEqual(["run", "beep", "quality", "catalog-usage"]);
-      expect(qualityLaneArgs(lanes, "lint:schema-catalog")).toEqual(
-        expectedTurboArgs("lint:schema-catalog", ["--summarize"])
-      );
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"]);
       expect(qualityLaneArgs(lanes, "lint:comment-law")).toEqual(
         expectedTurboArgs("lint:comment-law", ["--summarize"])
@@ -2027,6 +2003,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(A.map(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), (lane) => lane.id)).toEqual(
         A.map(lanes, (lane) => lane.id)
+      );
+    });
+
+    it("gives each focused mode its own share of the pre-push lanes and review-fix none", () => {
+      const idsOf = (mode: GithubCheckMode) =>
+        A.map(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id);
+      const sanity = idsOf("repo-sanity");
+      expect(sanity).not.toEqual([]);
+      expect(A.takeRight(idsOf("quality"), sanity.length)).toEqual(sanity);
+      expect(idsOf("quality").length).toBeGreaterThan(sanity.length);
+      expect(idsOf("secrets")).toEqual(["quality:secrets"]);
+      expect(idsOf("security")).toEqual(["quality:security"]);
+      expect(idsOf("sast")).toEqual(["quality:sast"]);
+      expect(idsOf("review-fix")).toEqual([]);
+      expect(idsOf("pre-push")).toEqual(
+        expect.arrayContaining([...idsOf("quality"), "quality:secrets", "quality:security", "quality:sast"])
       );
     });
 
@@ -2052,7 +2044,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           mode: "affected",
           to: "HEAD",
           last: false,
-          changesetStatus: false,
           validateEnvelopes: false,
         })
       );
@@ -2076,7 +2067,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("names every registered lane after its command with the label as its log prefix", () => {
       const cheapGateLanes = githubCheckLanesForModeForTesting("/repo", "cheap-gates");
       const prePushLanes = githubCheckLanesForModeForTesting("/repo", "pre-push");
-      const registered = [githubCheckChangesetStatusLane("/repo"), ...cheapGateLanes, ...prePushLanes];
+      const registered = [...cheapGateLanes, ...prePushLanes];
       const commandOf = (lane: GithubCheckLaneSpec): string => A.join([lane.step.command, ...lane.step.args], " ");
       const idsByCommand = A.reduce(registered, HM.empty<string, ReadonlyArray<string>>(), (acc, lane) =>
         HM.modifyAt(acc, commandOf(lane), (ids) =>
@@ -2179,7 +2170,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       // Every declared exclusive pre-push lane owns shared state no neighbour may touch.
       expect(
         pipe(
-          githubCheckPrePushLanes("/repo", [githubCheckChangesetStatusLane("/repo")]),
+          githubCheckPrePushLanes("/repo"),
           A.filter((entry) => entry.isolation === "exclusive"),
           A.map((entry) => entry.id)
         )
@@ -2226,7 +2217,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     // running cousin root commands that only approximate them.
     it("dispatches every replayable required lane through the hosted beep ci lane argv", () => {
       const lanes = githubCheckQualityLanesForTesting("/repo");
-      const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false });
+      const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
       const hostedArgs = (laneId: CiLaneId): ReadonlyArray<string> =>
         O.getOrThrow(A.head(ciLocalStepsForTesting("/repo", [laneId], prPlan))).args;
 
@@ -2241,7 +2232,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "quality:commitlint")).toEqual(hostedArgs("commitlint"));
       expect(qualityLaneArgs(lanes, "quality:desktop-ipc")).toEqual(hostedArgs("desktop-ipc"));
       expect(qualityLaneArgs(lanes, "quality:docgen")).toEqual(hostedArgs("docgen"));
-      expect(qualityLaneArgs(lanes, "quality:storybook")).toEqual(hostedArgs("storybook"));
 
       expect(qualityLaneArgs(lanes, "quality:check")).toEqual([
         "run",
@@ -2270,7 +2260,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               mode: "affected",
               to: "HEAD",
               last: false,
-              changesetStatus: false,
               validateEnvelopes: false,
               filter: "@beep/schema",
             })
@@ -2300,7 +2289,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             mode: "affected",
             to: "HEAD",
             last: false,
-            changesetStatus: false,
             validateEnvelopes: false,
           });
 
@@ -2327,7 +2315,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const lanes = githubCheckRepoSanityLanesForTesting("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
-        "repo-sanity:changeset-graph",
         "repo-sanity:tsconfig-sync",
         "repo-sanity:fallow-boundaries-config",
         "repo-sanity:versions",
@@ -2338,41 +2325,20 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "repo-sanity:bun-audit",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-sanity")).toBe(true);
-      expect(lanes[0]?.step.args).toEqual(["run", "beep", "quality", "changeset-graph"]);
-      expect(lanes[2]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
-      expect(lanes[6]?.step.args).toEqual(["run", "check:configs"]);
-      expect(lanes[7]?.step).toMatchObject({
+      expect(lanes[1]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
+      expect(lanes[5]?.step.args).toEqual(["run", "check:configs"]);
+      expect(lanes[6]?.step).toMatchObject({
         command: "bunx",
         args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
       });
-      expect(lanes[8]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
-      // `quality:cache-policy` is owned by the cheap-gates tier alone; the pre-push
-      // copy made a full verify pay the dry plan twice.
-      expect(
-        qualityLaneArgs(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), "quality:cache-policy")
-      ).toEqual(["run", "beep", "quality", "cache-policy"]);
-      for (const mode of ["repo-sanity", "quality", "pre-push"] as const) {
-        expect(
-          A.some(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id === "quality:cache-policy")
-        ).toBe(false);
-      }
+      expect(lanes[7]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
     });
 
     it("maps pre-push external gates after repo diagnostics", () => {
       const lanes = githubCheckPrePushExternalLanesForTesting("/repo");
 
-      expect(A.map(lanes, (lane) => lane.id)).toEqual([
-        "quality:secrets",
-        "quality:security",
-        "quality:sast",
-        "quality:nix",
-      ]);
-      expect(A.map(lanes, (lane) => lane.stage)).toEqual([
-        "diff-security",
-        "diff-security",
-        "diff-security",
-        "environment",
-      ]);
+      expect(A.map(lanes, (lane) => lane.id)).toEqual(["quality:secrets", "quality:security", "quality:sast"]);
+      expect(A.map(lanes, (lane) => lane.stage)).toEqual(["diff-security", "diff-security", "diff-security"]);
       expect(A.every(lanes, (lane) => lane.blockedBy.length === 0)).toBe(true);
     });
 
@@ -2436,7 +2402,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "ci:local",
         [
           ["check", bunScriptStep("ci:check", "process.exit(0)"), O.some("turbo-task-hash")],
-          ["nix", bunScriptStep("ci:nix", "process.exit(7)"), O.none()],
+          ["sast", bunScriptStep("ci:sast", "process.exit(7)"), O.none()],
         ],
         2
       ).pipe(
@@ -3185,7 +3151,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(root, ["commit", "-m", "report fixture"]);
             const lanes = [
               reportLane(root, "lint:effect-imports"),
-              reportLane(root, "quality:cache-policy", "exit 23"),
+              reportLane(root, "goals:index-check", "exit 23"),
               reportLane(root, "lint:effect-imports-markdown", "exit 24"),
               reportLane(root, "lint:effect-vitest", "exit 25"),
               reportLane(root, "lint:schema-first", "exit 26"),
@@ -3212,7 +3178,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "failed",
               "failed",
             ]);
-            assertSome(result.report.firstRed, accepted ? "quality:cache-policy" : "lint:effect-imports");
+            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "lint:effect-imports");
             expect(result.report.skippedAfterRed).toBe(0);
             const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
             expect(invoked).toBe(!accepted);
@@ -4925,7 +4891,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               githubCheckTestLane("quality:secrets", "preflight", "process.exit(1)"),
               githubCheckTestLane("quality:security", "preflight", "await Bun.sleep(1500)"),
               githubCheckTestLane("quality:sast", "preflight", "process.exit(0)"),
-              githubCheckTestLane("quality:nix", "preflight", "process.exit(0)"),
+              githubCheckTestLane("quality:lint", "preflight", "process.exit(0)"),
               githubCheckTestLane("quality:commitlint", "preflight", "process.exit(0)"),
             ],
           }),
@@ -4960,11 +4926,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const testConsole = yield* TestConsole.make;
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
-            const changesetStatusLane = githubCheckChangesetStatusLane(process.cwd());
-            const changesetStatusCommand = A.join(
-              [changesetStatusLane.step.command, ...changesetStatusLane.step.args],
-              " "
-            );
 
             yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
@@ -4978,7 +4939,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                     expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
                     expect(logText).toContain('"failurePolicy":"collect-all"');
                     expect(logText).toContain('"status":"passed"');
-                    expect(spawnedPolicyCommands(spawner)).toContain(policyCommandKey(changesetStatusCommand));
                     expect(
                       A.filter(
                         cheapGateLanes,
@@ -5006,17 +4966,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
 
       it.effect(
-        "skips changeset status on a main push while running every cheap gate",
+        "runs every cheap gate on a main push",
         flow(
           Effect.fnUntraced(function* () {
             const testConsole = yield* TestConsole.make;
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
-            const changesetStatusLane = githubCheckChangesetStatusLane(process.cwd());
-            const changesetStatusCommand = A.join(
-              [changesetStatusLane.step.command, ...changesetStatusLane.step.args],
-              " "
-            );
 
             yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
@@ -5025,10 +4980,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 TestClock.withLive,
                 Effect.tap(
                   Effect.fnUntraced(function* () {
-                    const logLines41 = yield* testConsole.logLines;
-                    const logText = A.join(A.filter(logLines41, isString), "\n");
-                    expect(logText).toContain("[github-checks] quality: skipped changeset status on main push");
-                    expect(spawnedPolicyCommands(spawner)).not.toContain(policyCommandKey(changesetStatusCommand));
                     expect(
                       A.filter(
                         cheapGateLanes,
@@ -5281,7 +5232,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             mode: "affected",
             to: "HEAD",
             last: false,
-            changesetStatus: false,
             validateEnvelopes: true,
           })
         );
@@ -7493,20 +7443,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       it("routes generated governance metadata to tooling consumers and fails closed on unknown inputs", () => {
         const owners = [owner("repo-cli"), owner("repo-cli-kit"), owner("unrelated")];
         const inventory = "standards/effect-vitest.inventory.jsonc";
-        const catalog = "standards/schema-catalog/@beep/schema.generated.jsonc";
         expect(planCoverageAffectedScope(owners, [inventory])).toEqual({
           _tag: "selected",
           packageNames: ["@beep/repo-cli"],
           dependentPackageNames: [],
         });
-        expect(planCoverageAffectedScope(owners, [catalog])).toEqual({
-          _tag: "selected",
-          packageNames: ["@beep/repo-cli", "@beep/repo-cli-kit"],
-          dependentPackageNames: [],
-        });
         expect(planCoverageAffectedScope(owners, [inventory, "standards/unknown.jsonc"])._tag).toBe("full");
         expect(planCoverageAffectedScope([], [inventory])._tag).toBe("full");
-        expect(planCoverageAffectedScope([owner("repo-cli")], [catalog])._tag).toBe("full");
         expect(
           planCoverageAffectedScope(owners, [
             "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageScope.ts",
@@ -7638,21 +7581,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "standards/fallow.feature-matrix.jsonc: configured repository fixture coverage owner is unavailable",
           ],
         });
-      });
-
-      it("treats the ciops extraction tree as coverage-inert", () => {
-        const owners = [
-          CoverageScopeOwner.make({
-            packageName: "@beep/ciops",
-            packagePath: "apps/labs/ciops",
-            hasCoverage: false,
-          }),
-        ];
-        expect(
-          planCoverageAffectedScope(owners, [
-            "explorations/beep-ci-operational-ontology/ontology/extraction/s6/output.json",
-          ])._tag
-        ).toBe("noop");
       });
 
       it("selects a registered fixture consumer in labs with a coverage script", () => {
@@ -9395,10 +9323,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
 
       expect(
-        planCoverageAffectedScope(owners, [
-          "standards/fallow.feature-matrix.jsonc",
-          "goals/speed-loop/ops/runner-burst/main.tf",
-        ])
+        planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc", "goals/demo/ops/verify.ts"])
       ).toEqual({ _tag: "selected", packageNames: ["@beep/repo-cli"], dependentPackageNames: [] });
     });
 
@@ -9677,16 +9602,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }));
 
     it("filters the full-coverage prebuild to the coverage owners", () => {
-      // Quality audit A2 (2026-11-02): an unfiltered `turbo run build` prebuild also
-      // built @beep/storybook, which owns no coverage task and is in no owner's
-      // build closure. The prebuild now carries one positive filter per owner, as
-      // the selected-coverage path already did; turbo adds each owner's `^build`.
       const packageNames = ["@beep/schema", "@beep/repo-cli", "@beep/utils"];
       const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", packageNames, ["--summarize"]);
       const prebuildFilters = A.filter(prebuild.args, Str.startsWith("--filter="));
       expect(prebuildFilters).toEqual(A.map(packageNames, (name) => `--filter=${name}`));
       expect(prebuild.args).not.toContain("--only");
-      expect(prebuild.args).not.toContain("--filter=@beep/storybook");
       const selected = coverageSelectedStepsForTesting("/repo", packageNames, ["--summarize"], {
         hosted: true,
         writeBaseline: false,
@@ -11517,7 +11437,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
-      assertNone(parseQualityTaskInvocation(["lint", "instrumentation-catalog"]));
+      assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
       const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/toml"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",

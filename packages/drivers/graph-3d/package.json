@@ -24,12 +24,11 @@
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:stories",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
     "beep:test": "bunx --bun vitest run --passWithNoTests",
-    "beep:check:stories": "tsrs -p tsconfig.stories.json --noEmit",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
     "test:browser": "vitest run --config vitest.browser.config.ts"
   },
@@ -69,14 +68,12 @@
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
     "@effect/vitest": "catalog:",
-    "@storybook/react-vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/three": "catalog:",
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "bun-types": "catalog:",
-    "storybook": "catalog:",
     "vitest": "catalog:"
   },
   "beep": {

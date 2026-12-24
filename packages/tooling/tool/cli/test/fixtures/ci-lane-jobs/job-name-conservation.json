@@ -81,7 +81,7 @@
       "lane": "desktop-ipc",
       "contextName": "Professional Desktop IPC Stdio",
       "workflow": "check",
-      "required": true,
+      "required": false,
       "reportingNames": ["Professional Desktop IPC Stdio"],
       "shardFamilies": ["Professional Desktop IPC Stdio"],
       "heavyRoute": false
@@ -168,15 +168,6 @@
       "heavyRoute": true
     },
     {
-      "lane": "nix",
-      "contextName": "Nix Shell",
-      "workflow": "check",
-      "required": true,
-      "reportingNames": ["Nix Shell"],
-      "shardFamilies": ["Nix Shell"],
-      "heavyRoute": false
-    },
-    {
       "lane": "property",
       "contextName": "Property Laws",
       "workflow": "check",
@@ -219,15 +210,6 @@
       "required": true,
       "reportingNames": ["Security"],
       "shardFamilies": ["Security"],
-      "heavyRoute": false
-    },
-    {
-      "lane": "storybook",
-      "contextName": "Storybook",
-      "workflow": "storybook",
-      "required": false,
-      "reportingNames": ["Storybook"],
-      "shardFamilies": ["Storybook"],
       "heavyRoute": false
     },
     {
@@ -2137,13 +2119,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Catalog Regeneration",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Catalog Regeneration",
-      "timingsComponent": null
-    },
-    {
       "name": "Certainty Nightly Report",
       "routeLane": null,
       "routeClass": "unknown",
@@ -2914,27 +2889,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Nix Shell",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell",
-      "timingsComponent": null
-    },
-    {
-      "name": "Nix Shell (probe)",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Nix Shell / Probe",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell / Probe",
-      "timingsComponent": null
-    },
-    {
       "name": "Observe local cache pilot",
       "routeLane": null,
       "routeClass": "unknown",
@@ -3254,27 +3208,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Skipped Static Context",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook (probe)",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook / Probe",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook / Probe",
       "timingsComponent": null
     },
     {

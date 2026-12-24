@@ -297,7 +297,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     // One probe per root, per claimed family, per unclaimed family and per family that does not exist yet.
     const probes = [
       "apps/oip-web/src/index.ts",
-      "apps/labs/ciops/src/index.ts",
+      "apps/labs/example-lab/src/index.ts",
       "packages/foundation/capability/walker/src/index.ts",
       "packages/tooling/tool/cli/src/bin.ts",
       "packages/drivers/acp/src/AcpAgent.service.ts",
@@ -445,12 +445,12 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
   describe("unknown lint subcommand", () => {
     it.effect("fails, names the word and lists the subcommands", () =>
       Effect.gen(function* () {
-        yield* Effect.flip(runLintCommand(["instrumentation-catalog"]));
+        yield* Effect.flip(runLintCommand(["unknown-policy"]));
         const logged = yield* TestConsole.logLines;
         const errors = yield* TestConsole.errorLines;
         const text = A.join(A.map([...logged, ...errors], String), "\n");
-        expect(text).toContain('Unknown subcommand "instrumentation-catalog"');
-        expect(text).toContain("schema-catalog");
+        expect(text).toContain('Unknown subcommand "unknown-policy"');
+        expect(text).toContain("schema-first");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
   });

@@ -1,3 +1,9 @@
 [tools]
 bun = "{{ read_file(path=config_root ~ '/.bun-version') | trim }}"
 node = "{{ read_file(path=config_root ~ '/.nvmrc') | trim }}"
+python = "3.15.3"
+uv = "0.14.0"
+typos = "1.53.0"
+gitleaks = "8.30.1"
+lefthook = "2.3.3"
+docker-compose = "5.8.1"

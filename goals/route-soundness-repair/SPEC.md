@@ -106,16 +106,16 @@ Higher sources outrank lower sources when they conflict.
     created under the same directory.
 - Per-package `turbo.json` test inputs for the goal-data consumers: `packages/tooling/tool/cli/turbo.json` (already
   declares two time-to-certainty research JSON files and two `.py` research inputs), `packages/drivers/eyecite/turbo.json`,
-  `apps/labs/semantica/turbo.json` and `apps/labs/ciops/turbo.json` (both declare only a build task today; add a
+  apps/labs/semantica/turbo.json and apps/labs/ciops/turbo.json (both declare only a build task today; add a
   test task), and a new turbo.json in the `packages/law-practice/server` directory, which has none. The same slice
   registers the cross-package fixture read the ROUT-09 audit found (`packages/law-practice/use-cases/test/fixtures`).
-- Root `turbo.json` (`test`, `test:property`, `doctest` `dependsOn`) `standards/cache-baseline/`
+- Root `turbo.json` (`test`, `test:property`, `doctest` `dependsOn`) standards/cache-baseline/
   and `standards/policy-tools.fingerprint.json` (TEST-10).
 - `.github/workflows/check.yml`: the docs-policy job (ROUT-02), the fixed name of the `coverage-regression` job
   (COVE-08), every `beep ci change-profile` call site (PERIH-10): in check.yml the
   change-profile job step (line 53), the Test Plan classification step (line 769) and the lane-gate evals (lines 267,
   1197, 1333, 1747), plus `.github/workflows/heavy.yml`, `.github/workflows/heavy-admit.yml` and
-  `.github/workflows/storybook.yml`; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
+  .github/workflows/storybook.yml; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
   excluded. Re-inventory with grep when the slice starts, and the coverage Node pins (COVE-03 drift test).
 - `scripts/cloud/bootstrap.sh`: provision the pinned coverage runtime (COVE-03).
 - `AGENTS.md` (Quality Operator "Final" paragraph) and `.claude/skills/yeet/SKILL.md`: exact final-check gate names
@@ -245,7 +245,7 @@ Status checked against `origin/main` at c90929b1ff1 on 2026-11-10 (decision "Eve
 | CLI tests (Node) | `bunx vitest run packages/tooling/tool/cli/test/ci-heavy-admission.test.ts packages/tooling/tool/cli/test/quality-tasks.test.ts packages/tooling/tool/cli/test/yeet-final-check.test.ts packages/tooling/tool/cli/test/yeet-ready-gate.test.ts` plus the new census and differential files | Passes |
 | CLI tests (Bun) | `cd packages/tooling/tool/cli && bunx --bun vitest run test/ci-heavy-admission.test.ts test/quality-tasks.test.ts test/yeet-final-check.test.ts test/yeet-ready-gate.test.ts` | Passes |
 | Turbo inputs | `bunx vitest run packages/tooling/tool/cli/test/root-tasks-turbo-inputs.test.ts` | Passes |
-| Cache audit | `bun run beep cache audit` | Passes after the TEST-10 re-record |
+| Cache audit | bun run beep cache audit | Passes after the TEST-10 re-record |
 | Workflow lint | `bun run beep ci workflow-lint` | Passes after each check.yml change |
 | Decision log | `bun run beep goals decisions check` | No drift |
 | Reflection | `bun run beep lint reflection-artifacts` | Passes |
@@ -368,7 +368,7 @@ The turbo-input helpers move to `test/support/TurboTestInputs.ts`, which both ce
 - A malformed baseline migration turns `packages/epistemic/server/test/RetentionAuthority.pglite.test.ts` red with `syntax error at or near "THIS"`.
 - Two review findings on #3616 widened the census. It now strips only module specifiers from a line instead of skipping every `import`/`export` line, and it keeps a reference that resolves to another package's root. On main the first surfaced 0 new reads. The second surfaced 1: `ci-partitions.test.ts` named law-practice-server's root as a join base for the test files it globs. The literal is narrowed to `test/`, and repo-cli declares `packages/law-practice/server/test/**` on `test`, `test:property` and `coverage`, with a CoverageScope row for the same prefix.
 
-The cache subjects are re-recorded through `docs/reports/cross-package-reads-cache-baseline-request-2026-11-27.json` and, for the review fix, `docs/reports/cross-package-reads-root-reference-cache-baseline-request-2026-11-27.json`. No changed file is in the CI binary closure.
+The cache subjects are re-recorded through docs/reports/cross-package-reads-cache-baseline-request-2026-11-27.json and, for the review fix, docs/reports/cross-package-reads-root-reference-cache-baseline-request-2026-11-27.json. No changed file is in the CI binary closure.
 
 Lane fix/route-soundness-cross-package-reads
 
@@ -376,11 +376,11 @@ Reverse: Revert this PR's squash commit: the cross-package census, the nine turb
 
 ### ROUT-07 admits observed path-level classifier disagreements, 2026-11-29
 
-Corpus admission SHA-256: `12440a838947fc19fbeb6bb83efd89ace75a287f98d1a04883ead6a7fe4d3f6d`
+Corpus admission SHA-256: `bc4ad45af532e24611377ba0f79c8a5950f44cb6132cf369c950813c8bce673f`
 
-Admit the 65 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
+Admit the 64 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
 
-- **Codegen, Ecosystem, Nix, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
+- **Codegen, Ecosystem, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
 - **Docs Policy.** The footprint treats Docs Policy as a generic obligation. The hosted job owns the docs-only route, with policy tasks on the code route supplied separately by Heavy / Lint Policy and Repo Sanity.
 - **Coverage.** The route declares the lane, while affected coverage returns no-op when a diff reaches no measurable owner or coverage-global input. The existing goal and cross-package reader registry remains the authority for those inputs.
 - **Docgen.** The footprint retains the lane where the shell and local mode can both decline it. The heavy goals-only skip also takes precedence over the local docgen Markdown mode, which can conservatively select packet prose. This is the existing hosted Docs Policy split.

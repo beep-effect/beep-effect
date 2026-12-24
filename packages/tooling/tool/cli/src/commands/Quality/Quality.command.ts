@@ -74,17 +74,13 @@ import {
   renderAgentRunsSliceListing,
 } from "../../internal/repo-run/index.ts";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
-import { cachePolicyCommand } from "../Cache/CachePolicy.command.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
 import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
-import { runChangesetGraphCheck } from "./ChangesetGraph.ts";
-import { changesetStatusCommand } from "./ChangesetStatus.ts";
 import { checkCensusCommand } from "./CheckCensus.ts";
 import { checkPackageReferencesBuilt } from "./CheckProbe.ts";
 import { qualityFallowCommand } from "./FallowQuality.command.ts";
 import {
-  githubCheckChangesetStatusLane,
   githubCheckCheapGateLanes,
   githubCheckFallowLanes,
   githubCheckLanePlan,
@@ -1013,32 +1009,6 @@ const collectSuccessfulOutput = Effect.fn("QualityScriptCommands.collectSuccessf
   return result.output;
 });
 
-const isTruthyMainPush = Effect.fn("QualityScriptCommands.isTruthyMainPush")(function* () {
-  const eventName = yield* configStringOption("GITHUB_EVENT_NAME");
-  const refName = yield* configStringOption("GITHUB_REF_NAME");
-
-  return O.contains(eventName, "push") && O.contains(refName, "main");
-});
-
-const currentBranch = Effect.fn("QualityScriptCommands.currentBranch")(function* (
-  repoRoot: string
-): Effect.fn.Return<
-  string,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  return yield* collectSuccessfulOutput(
-    // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
-    QualityTaskStep.make({
-      label: "git:branch",
-      command: "git",
-      args: ["branch", "--show-current"],
-      cwd: repoRoot,
-    })
-  );
-});
-
 const threeAttemptsFiveThenFifteenSecondsApart = Schedule.max([
   Schedule.exponential("5 seconds", 3),
   Schedule.recurs(2),
@@ -1221,27 +1191,6 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  */
 export const ensureOriginMainForTesting = ensureOriginMain;
 
-const githubCheckChangesetStatusLanes = Effect.fn("QualityScriptCommands.githubCheckChangesetStatusLanes")(function* (
-  repoRoot: string
-): Effect.fn.Return<
-  ReadonlyArray<GithubCheckLaneSpec>,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  if (yield* isTruthyMainPush()) {
-    yield* Console.log("[github-checks] quality: skipped changeset status on main push");
-    return A.empty<GithubCheckLaneSpec>();
-  }
-
-  const branch = yield* currentBranch(repoRoot);
-  if (branch === "main") {
-    yield* Console.log("[github-checks] quality: skipped changeset status on main");
-    return A.empty<GithubCheckLaneSpec>();
-  }
-
-  return [githubCheckChangesetStatusLane(repoRoot)];
-});
-
 /**
  * Run Bun's high-severity package audit with OSV ignores mirrored from config.
  *
@@ -1315,10 +1264,9 @@ const runQuality = Effect.fn("QualityScriptCommands.runQuality")(function* (
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  const changesetStatusLanes = yield* githubCheckChangesetStatusLanes(repoRoot);
   yield* runGithubCheckLaneGroup(
     "github-checks:quality",
-    [...changesetStatusLanes, ...githubCheckRepoSanityLanes(repoRoot), ...githubCheckQualityLanes(repoRoot)],
+    [...githubCheckRepoSanityLanes(repoRoot), ...githubCheckQualityLanes(repoRoot)],
     failurePolicy
   );
 });
@@ -1331,11 +1279,9 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  const changesetStatusLanes = yield* githubCheckChangesetStatusLanes(repoRoot);
   yield* runEvidenceOrderedGithubCheckLaneGroup(
     "github-checks:pre-push",
     [
-      ...changesetStatusLanes,
       ...githubCheckRepoSanityLanes(repoRoot),
       ...githubCheckQualityLanes(repoRoot),
       ...githubCheckFallowLanes(repoRoot),
@@ -1352,12 +1298,7 @@ const runCheapGates = Effect.fn("QualityScriptCommands.runCheapGates")(function*
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  const githubCheckChangesetStatusLanes2 = yield* githubCheckChangesetStatusLanes(repoRoot);
-  const changesetStatusLanes = A.map(
-    githubCheckChangesetStatusLanes2,
-    githubCheckLanePlan.githubCheckLaneInTier("cheap-gates")
-  );
-  const argument = [...changesetStatusLanes, ...githubCheckCheapGateLanes(repoRoot)];
+  const argument = githubCheckCheapGateLanes(repoRoot);
   const qualityConcurrencyPlan2 = yield* qualityConcurrencyPlan;
   yield* runGithubCheckLaneGroup(
     "github-checks:cheap-gates",
@@ -1709,35 +1650,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   );
 });
 
-const runNixChecks = Effect.fn("QualityScriptCommands.runNixChecks")(function* (
-  repoRoot: string
-): Effect.fn.Return<
-  void,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  yield* Console.log("[github-checks] nix: flake check");
-  yield* runFixedStep(repoRoot, "nix:flake-check", "nix", [
-    "--option",
-    "warn-dirty",
-    "false",
-    "flake",
-    "check",
-    "--all-systems",
-  ]);
-
-  yield* Console.log("[github-checks] nix: dev shell");
-  yield* runFixedStep(repoRoot, "nix:dev-shell", "nix", [
-    "--option",
-    "warn-dirty",
-    "false",
-    "develop",
-    "--command",
-    "echo",
-    "Dev shell OK",
-  ]);
-});
-
 /**
  * Run a GitHub checks mode from the repository root.
  *
@@ -1777,7 +1689,6 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
       secrets: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSecretScan(repoRoot))),
       security: () => runSecurityScan(repoRoot),
       sast: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSastScan(repoRoot))),
-      nix: () => runNixChecks(repoRoot),
       "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy))),
     })
   );
@@ -3917,24 +3828,6 @@ const packageVerifyCommand = Command.make(
     runQualityProgram(runPackageVerifyCli({ packageArgs: variadicStrings(packageArgs), quick }))
 ).pipe(Command.withDescription("Build upstream dependencies and verify each requested package"));
 
-const changesetGraphCommand = Command.make("changeset-graph", {}, () =>
-  runQualityProgram(
-    findRepoRoot().pipe(
-      QualityScriptCommandError.mapError("Failed to locate repository root."),
-      Effect.flatMap((repoRoot) =>
-        runChangesetGraphCheck(repoRoot).pipe(
-          Effect.mapError((error) =>
-            QualityScriptCommandError.new(error, error.message, {
-              command: "bun run beep quality changeset-graph",
-              exitCode: 1,
-            })
-          )
-        )
-      )
-    )
-  )
-).pipe(Command.withDescription("Validate changesets against the current workspace package graph"));
-
 const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
   runQualityProgram(
     findRepoRoot().pipe(
@@ -4513,7 +4406,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality tmpfs-reap [--apply] [--json]",
     "- bun run beep quality residue-reap [--apply] [--json] [--fleet] [--classes <class>]",
     "- bun run beep quality package-verify @beep/repo-cli",
-    "- bun run beep quality changeset-graph",
     "- bun run beep quality catalog-usage",
     "- bun run beep quality fallow audit --advisory",
   ])
@@ -4534,15 +4426,12 @@ export const qualityCommand = Command.make("quality", {}, () =>
     jsdocQualityCommand,
     jsdocRatchetCommand,
     turboConfigProofCommand,
-    cachePolicyCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,
     tmpfsReapCommand,
     residueReapCommand,
     packageVerifyCommand,
-    changesetGraphCommand,
     catalogUsageCommand,
-    changesetStatusCommand,
     qualityFallowCommand,
   ])
 );

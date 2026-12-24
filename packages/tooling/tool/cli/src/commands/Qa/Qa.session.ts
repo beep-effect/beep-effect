@@ -131,7 +131,7 @@ export type AppNamespace = typeof AppNamespace.Type;
  * ```ts
  * import { AppHostTarget } from "@beep/repo-cli/commands/Qa/Qa.session"
  *
- * const target = AppHostTarget.make({ name: "storybook", namespace: "apps" })
+ * const target = AppHostTarget.make({ name: "oip-web", namespace: "apps" })
  * console.log(target.namespace) // "apps"
  * ```
  *
@@ -170,8 +170,8 @@ export class AppHostTarget extends S.Opaque<AppHostTarget, { readonly brand: uni
  * ```ts
  * import { AppHostTarget, portlessUrlForApp } from "@beep/repo-cli/commands/Qa/Qa.session"
  *
- * console.log(portlessUrlForApp(AppHostTarget.make({ name: "storybook", namespace: "apps" })))
- * // "http://storybook.beep.localhost:1355"
+ * console.log(portlessUrlForApp(AppHostTarget.make({ name: "oip-web", namespace: "apps" })))
+ * // "http://oip-web.beep.localhost:1355"
  * console.log(portlessUrlForApp(AppHostTarget.make({ name: "kg-scratch", namespace: "labs" })))
  * // "http://kg-scratch.labs.beep.localhost:1355"
  * ```
@@ -202,7 +202,7 @@ export const portlessUrlForApp = (target: AppHostTarget): string =>
  * ```ts
  * import { resolveAppHostTarget } from "@beep/repo-cli/commands/Qa/Qa.session"
  * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(resolveAppHostTarget("/repo", "storybook"))) // true
+ * console.log(Effect.isEffect(resolveAppHostTarget("/repo", "oip-web"))) // true
  * ```
  *
  * @param cwd - Checkout root the `apps/` tree is probed under.
@@ -234,8 +234,8 @@ export const resolveAppHostTarget = Effect.fn("QaSession.resolveAppHostTarget")(
  * import { CaptureTarget } from "@beep/repo-cli/commands/Qa/Qa.session"
  *
  * const target = CaptureTarget.make({
- *   allowedOrigins: ["http://storybook.beep.localhost:1355"],
- *   url: "http://storybook.beep.localhost:1355/iframe.html"
+ *   allowedOrigins: ["http://oip-web.beep.localhost:1355"],
+ *   url: "http://oip-web.beep.localhost:1355/"
  * })
  * console.log(target.url)
  * ```
@@ -279,7 +279,7 @@ const originsOf = (url: URL): ReadonlyArray<string> => {
  * import { CaptureTargetRequest } from "@beep/repo-cli/commands/Qa/Qa.session"
  * import * as O from "effect/Option"
  *
- * const request = CaptureTargetRequest.make({ app: O.some("storybook"), url: O.none() })
+ * const request = CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.none() })
  * console.log(O.isSome(request.app)) // true
  * ```
  *
@@ -323,7 +323,7 @@ export class CaptureTargetRequest extends S.Opaque<CaptureTargetRequest, { reado
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option"
  *
- * const program = resolveCaptureTarget("/repo", CaptureTargetRequest.make({ app: O.some("storybook"), url: O.none() }))
+ * const program = resolveCaptureTarget("/repo", CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.none() }))
  * console.log(Effect.isEffect(program)) // true
  * ```
  *

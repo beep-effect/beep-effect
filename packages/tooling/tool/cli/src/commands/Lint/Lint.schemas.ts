@@ -57,7 +57,7 @@ const INCLUDED_GLOBS = ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"] as const
 const SOURCE_FILE_GLOBS = [...INCLUDED_GLOBS, "!**/docs/**"] as const;
 
 /**
- * Source glob scope used by schema-first lint and schema catalog scans.
+ * Source glob scope used by schema-first lint.
  *
  * **Example** (Check schema-first source globs)
  *

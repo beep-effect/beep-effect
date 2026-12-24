@@ -309,7 +309,7 @@ export class PublishabilityDetector extends Context.Service<PublishabilityDetect
    * **Details**
    *
    * For dry runs, and for a release tool whose configuration disables
-   * publishing wholesale — silk's changeset `mode: "none"` is exactly this.
+   * publishing wholesale.
    *
    * **Example** (Provide disabled publishing policy)
    *

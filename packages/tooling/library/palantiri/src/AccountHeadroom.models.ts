@@ -153,8 +153,8 @@ export const AccountsReportOutcome = S.TaggedUnion({
 export type AccountsReportOutcome = typeof AccountsReportOutcome.Type;
 
 /**
- * The account a report row describes. The label is read only to order a
- * provider's accounts; it never leaves the reducer.
+ * The account a report row describes. The label and account id are read only to
+ * order a provider's accounts; they never leave the reducer.
  *
  * **Example** (Make a report account)
  *
@@ -168,8 +168,14 @@ export type AccountsReportOutcome = typeof AccountsReportOutcome.Type;
  * @since 0.0.0
  */
 export class AccountsReportAccount extends S.Opaque<AccountsReportAccount, { readonly brand: unique symbol }>()(
-  S.Struct({ provider: AccountProviderName, label: S.NonEmptyString }).pipe(
-    $I.annoteSchema("AccountsReportAccount", { description: "Provider and label of one accounts report row." })
+  S.Struct({
+    provider: AccountProviderName,
+    label: S.NonEmptyString,
+    accountId: S.String.pipe(S.optionalKey),
+  }).pipe(
+    $I.annoteSchema("AccountsReportAccount", {
+      description: "Provider, label and account id of one accounts report row.",
+    })
   )
 ) {}
 

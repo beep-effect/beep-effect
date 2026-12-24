@@ -46,12 +46,6 @@
       "path": "apps/professional-desktop"
     },
     {
-      "path": "apps/storybook"
-    },
-    {
-      "path": "apps/todox"
-    },
-    {
       "path": "packages/_internal/db-admin"
     },
     {
@@ -199,9 +193,6 @@
       "path": "packages/drivers/onepassword-cli"
     },
     {
-      "path": "packages/drivers/openai"
-    },
-    {
       "path": "packages/drivers/openai-compat"
     },
     {
@@ -209,9 +200,6 @@
     },
     {
       "path": "packages/drivers/oxigraph"
-    },
-    {
-      "path": "packages/drivers/pacer"
     },
     {
       "path": "packages/drivers/pdf-tools"
@@ -464,9 +452,6 @@
     },
     {
       "path": "packages/foundation/primitive/types"
-    },
-    {
-      "path": "packages/foundation/ui-system/brand"
     },
     {
       "path": "packages/foundation/ui-system/dock"

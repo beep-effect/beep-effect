@@ -4,7 +4,6 @@ import {
   FallowReportOk,
   FallowReportPayload,
   FindingAttributionSummary,
-  githubCheckChangesetStatusLane,
   githubCheckPrePushLanes,
   QualityTaskLaneRun,
   QualityTaskLaneRunReport,
@@ -857,13 +856,10 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "quality:secrets",
         "quality:commitlint",
         "quality:sast",
-        "quality:changeset-status",
-        "quality:nix",
         "quality:codegen",
         "repo-sanity:fallow-boundaries-config",
         "repo-sanity:bun-audit",
         "repo-sanity:tsconfig-sync",
-        "repo-sanity:changeset-graph",
         "repo-sanity:versions",
         "repo-sanity:syncpack",
         "repo-sanity:sherif",
@@ -879,19 +875,12 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "quality:lint-policy",
         "quality:check",
         "quality:test-unit",
-        "quality:storybook",
         "quality:coverage",
       ]);
       // Plan half of the gate-order handoff fixture 5 (TTC ruling 78): the rendered plan and
       // the committed handoff both come from the same pure orderWaveLanes over the same lanes.
       expect(prePushLaneIds).toEqual(
-        A.map(
-          orderWaveLanes(
-            DEFAULT_GATE_ORDER_SEED,
-            githubCheckPrePushLanes(context.repoRoot, [githubCheckChangesetStatusLane(context.repoRoot)])
-          ),
-          (lane) => lane.id
-        )
+        A.map(orderWaveLanes(DEFAULT_GATE_ORDER_SEED, githubCheckPrePushLanes(context.repoRoot)), (lane) => lane.id)
       );
       expect(findStep(plan.steps, "full:cheap-gates").waves).toEqual([
         expect.objectContaining({
@@ -903,7 +892,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
             "quality:jsdoc-ratchet:regenerated",
           ]),
         }),
-        expect.objectContaining({ id: "heavy", laneIds: ["lint:schema-catalog"] }),
       ]);
     });
 
@@ -1308,11 +1296,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       });
     });
 
-    it("covers warning and main-branch plan variants", () => {
+    it("covers warning plan variants", () => {
       expect(emptyTurboPlanSnapshot(["cycle detected"]).graphHealthStatus).toBe("warning");
-      const mainContext = RepoRunContext.make({ ...context, branch: "main" });
-      const plan = buildYeetRunPlanForTesting({ context: mainContext, message: O.none(), mode: "verify" });
-      expect(findStep(plan.steps, "full:pre-push").waves?.[0]?.laneIds).not.toContain("quality:changeset-status");
     });
 
     it.effect("requires a publish message unless the run is an amend that keeps the existing subject", () =>
@@ -2780,7 +2765,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         context,
         "test-utils test/integration/SqlTest.pglite.test.ts timed out after 60000ms\n" +
           "full:pre-push failed with exit code 1.\n" +
-          "security:nix completed successfully"
+          "security:sast completed successfully"
       );
 
       expect(issues).toHaveLength(1);
@@ -2788,7 +2773,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         category: "command-failure",
         message: "full:pre-push failed with exit code 1.",
       });
-      expect(issues[0]?.subCategory).not.toBe("nix");
+      expect(issues[0]?.subCategory).not.toBe("sast");
       expect(issues[0]?.remediation).toBeUndefined();
     });
 
@@ -2799,26 +2784,11 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
             A.makeBy(16, (index) => `context line ${index}`),
             A.join("\n")
           ) +
-          "\nfull:pre-push failed with exit code 1.\nsecurity:nix completed successfully"
+          "\nfull:pre-push failed with exit code 1.\nsecurity:sast completed successfully"
       );
 
       remediation.pipe(O.isSome, assertTrue);
       expect(O.getOrUndefined(remediation)).toContain("typos");
-    });
-
-    it("extracts the changeset sub-lane hint with the package patch remedy", () => {
-      const issues = prePushFailureIssues(
-        context,
-        "[beep-cli] quality:changeset-status: bun run changeset:status:since-main\nSome packages have been changed but no changesets were found."
-      );
-
-      expect(issues).toHaveLength(1);
-      expect(issues[0]).toMatchObject({
-        category: "changeset-policy",
-        subCategory: "changeset-status",
-      });
-      expect(issues[0]?.remediation).toContain("each changed publish-enabled, versioned product package with `patch`");
-      expect(issues[0]?.remediation).toContain("private workspaces");
     });
 
     it("extracts the typos sub-lane hint from hook-style failures", () => {

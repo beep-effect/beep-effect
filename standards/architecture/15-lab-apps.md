@@ -21,7 +21,7 @@ Lab apps obey the full code law:
 - secret scanning, SAST, and dependency security
 - portless dev-server naming
 
-Labs are exempt from publishing docgen surfaces, the JSDoc ratchet, changesets,
+Labs are exempt from publishing docgen surfaces, the JSDoc ratchet,
 and Storybook registration. They participate in root `lint`, `check`, `test`,
 and `coverage`, including coverage disposition, minimums, and per-file ratchets.
 Generated lab manifests require a coverage script. This posture was amended by
@@ -39,7 +39,7 @@ claims in a working app that can be discarded after the experiment.
 
 The repository carries one workspace glob and one set of path-scoped gate
 rules for the labs root. Creating or deleting a lab MUST NOT add or remove a
-manually authored lab-specific row in root workspace, changeset, docgen,
+manually authored lab-specific row in root workspace, docgen,
 Storybook, or CI configuration. Coverage rows are measured artifacts generated
 by the coverage writer; creation enrolls the lab and deletion prunes its rows.
 
@@ -55,9 +55,6 @@ Derived configuration is rebuilt by its owning writer. A lab is not added to
 the root TypeScript solution reference list; its package-local check and the
 labs lane own typechecking. Identity composers remain real package composers
 and live in a mechanically generated labs segment of the identity registry.
-Changeset status exempts private workspaces by manifest and lab-owned diffs by
-resolved workspace path. Promotion to a private destination needs no note;
-publish-enabled destinations follow the release gate.
 
 No lab publishes a public `@beep/*` API. Framework-local imports use the app's
 local alias. A component that earns reusable consumers must promote into its

@@ -131,7 +131,7 @@ const renderContextPackageJson = (operation: WritePackageJsonOperation) =>
       provenance: true,
       exports: exactExportMapFor(operation.exports, "dist", "js"),
     },
-    scripts: CreatePackageScripts.package("library", false),
+    scripts: CreatePackageScripts.package("library"),
     dependencies: operation.dependencies,
     devDependencies: operation.devDependencies,
   }).pipe(

@@ -27,18 +27,25 @@ and watch the result.
 ## 1. Pick the account
 
 ```sh
-bun run beep accounts                                           # weekly headroom per Claude and Codex account
+bun run beep accounts                                           # which Claude and Codex account to use next
 bun .claude/skills/auth-environments/scripts/auth_env.ts status
 bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 ```
 
-`status` lists the account each host is signed in to now. A host that cannot
-be reached within the 10 s ssh connect timeout prints `[host] unreachable:
+`status` lists the account each host is signed in to now. A host that cannot be
+reached within the 10 s ssh connect timeout prints `[host] unreachable:
 <reason>`, shows `unreachable` in the summary, and makes the run exit 1; the
-other hosts are still checked. Choose the account
-with the most weekly headroom; if it is not obvious, ask the operator with
-`AskUserQuestion`. Leave the local DankStation login alone unless the operator
-asks: a local switch is plain `claude auth login`.
+other hosts are still checked. Choose the account the board recommends for that
+provider (`use`, `switch to` or `stay on`), and name it by its label, not by a
+Palantiri number such as `codex #4`. When two accounts share an email the board
+adds the plan, and when the plan may be the same too, the first six characters of
+the account id, as `status --provider codex` prints them. For Codex, section 4 says
+what to do when the recommended account is not the workstation's. Do not pick by
+the highest percentage: the board weighs each
+plan's size, so 30% of a large plan can rank ahead of 91% of a small one. If
+the board recommends none, ask the operator with `AskUserQuestion`. Leave the
+local DankStation login alone unless the operator asks: a local switch is plain
+`claude auth login`.
 
 **The browser decides the account.** The OAuth page admits whichever claude.ai
 account the default browser is signed in to; `--email` is only a hint. Before
@@ -128,6 +135,33 @@ unless `--force`, even if it is on another account, and its summary says
 `account not compared`. After a login, the account check is then best-effort:
 the run fails only when the login itself failed or the host is still signed
 out.
+
+**When the board recommends an account other than the workstation's.** The
+script knows nothing about the board: it skips and checks hosts against the
+workstation CLI's own account only. Say the board recommends B while the
+workstation and a host are on A. A plain `login` leaves that host on A and
+prints `unchanged`. So move the hosts like this:
+
+1. Get B's prefix: the first six characters of `usage.account.accountId` in B's
+   row of `bun run beep accounts status --json`. If the row has no `accountId`,
+   ask the operator which prefix is B's.
+2. Run `status --provider codex`. Every host that does not show B's prefix has to
+   move: a host on A, on a third account, or signed out. A line without a prefix
+   cannot be compared, so move that host too.
+3. Tell the operator that the browser must hold B, then run `login --provider
+   codex --force <host> ...` with those hosts.
+4. Expect `<-- expected account <A's prefix>…` for each of them, and exit
+   code 1. The flag only says that the host is not on the workstation's account.
+   It looks the same for B and for a wrong account, and nothing is undone.
+   `<-- login failed` is a real failure.
+5. Check that every moved host now shows B's prefix. Another prefix means the
+   browser held another account: switch it and rerun with `--force <host>`.
+6. Until the workstation is on B too, leave the hosts on B out of every later
+   `login`. Even without `--force` it signs them in again, with whatever
+   account the browser then holds.
+
+Moving the workstation to B first makes the skip and the check correct, but
+change that login only when the operator asks for it.
 
 **One login per machine.** Each host signs in through its own device login and
 holds its own tokens. Never copy `auth.json` between hosts or from the

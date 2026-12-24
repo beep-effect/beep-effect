@@ -259,7 +259,7 @@ describe("argv-first dispatch target", () => {
   });
 
   it("hands a lint word that names no subcommand to the lint group instead of the repo-wide sweep", () => {
-    expect(resolveDispatchTarget(["lint", "instrumentation-catalog"])).toStrictEqual(group("lint"));
+    expect(resolveDispatchTarget(["lint", "unknown-policy"])).toStrictEqual(group("lint"));
     expect(resolveDispatchTarget(["lint", "--filter=@beep/toml"])).toStrictEqual(qualityTask);
     expect(resolveDispatchTarget(["lint"])).toStrictEqual(qualityTask);
   });

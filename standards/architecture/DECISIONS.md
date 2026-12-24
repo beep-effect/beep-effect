@@ -2128,12 +2128,11 @@ as publish-enabled and requires the existing published-deletion override; all
 
 The external-contract census precedes retirement in
 [goals/repository-simplification-confidence/history/receipts/stage-2-policy.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/repository-simplification-confidence/history/receipts/stage-2-policy.md).
-`standards/changesets.reset-baseline.json` records the parent and original tree
-for recovery. Versions and package changelogs remain historical records.
+The reset recorded its parent and original tree in standards/changesets.reset-baseline.json for recovery.
 The live `@beep/ontology` workspace is removed from the retired-name registry;
 other entries guard name reuse, independently of pending release notes.
 
-Publication stays dormant with its config, dependencies and changelog adapter
+At the time of the reset, publication stayed dormant with its config, dependencies and changelog adapter
 retained. Activation establishes release/versioning policy, audits external
 contracts, flips `private: false`, reconciles ignore exemptions and restores
 appropriate note requirements and publication workflow/hosted allowlist wiring.
