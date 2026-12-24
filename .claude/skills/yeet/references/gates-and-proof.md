@@ -15,7 +15,7 @@ and the JSDoc
 ratchets against both the committed inventory and an inventory of current source.
 Use `githubCheckCheapGateLanes` and `githubCheckLanePlan` in
 `commands/Quality/internal/GithubChecks.ts` for the current lane set and waves;
-  this guide does not pin their count. The tier also runs root
+this guide does not pin their count. The tier also runs root
 `lint:oxlint`, matching the
 hosted inline-schema-compilation policy checks. The current
 `quality:jsdoc-ratchet:regenerated` lane runs the root `jsdoc:ratchet:check`
