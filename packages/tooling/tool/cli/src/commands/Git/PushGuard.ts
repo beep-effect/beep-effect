@@ -21,6 +21,14 @@
  * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
  * or ANSI-C or locale quoting (`$'…'`); such a construct is refused even
  * without `push` when the command spells text with escape codes (`\x70`).
+ * Two texts that push nothing are let past that rule, both of which the shell
+ * hands over unexpanded. A `.push(` method call is no mention of `push` in a
+ * script for `node` or `bun` that never mentions `git` and is either the
+ * single-quoted text after `-e` or `-p`, ending the command, or a
+ * here-document. The body of one here-document with a quoted delimiter is data
+ * when it never mentions `git`, ends the command, and feeds a lone `cat`,
+ * `tee` or `git commit`. A backreference such as `\1` reads as an escape
+ * code, because a substitution can run the word it builds.
  * A command that mentions `push` or `git` is then read: a simple command whose
  * program is an expansion (`$GIT push`), or whose words hold `push` behind a
  * program other than `git` that also names `git` (`nice git push`,
@@ -265,6 +273,20 @@ const mentionsPush = mentions("push");
 
 const mentionsGit = mentions("git");
 
+const matches =
+  (pattern: RegExp) =>
+  (text: string): boolean =>
+    O.isSome(Str.match(pattern)(text));
+
+const withoutMethodCalls = Str.replace(/\.push\(/g, ".(");
+
+const onlyCallsPush = (text: string): boolean => !mentionsGit(text) && !mentionsPush(withoutMethodCalls(text));
+
+const inlineScript = /^[ \t]*(?:node|bun)(?:[ \t]+--?[\w=-]+)*[ \t]+(?:-e|-p|--eval|--print)[ \t]+'[^']*'\s*$/;
+
+// decision: push-guard-inert-text
+const isInlineScript = (command: string): boolean => matches(inlineScript)(command) && onlyCallsPush(command);
+
 const escapeCode = /\\(?:[xuU][0-9A-Fa-f]|[0-7])/;
 
 interface Construct {
@@ -291,7 +313,7 @@ const unreadable: ReadonlyArray<Construct> = [
 
 const unreadableIn = (command: string): O.Option<string> =>
   O.map(
-    A.findFirst(unreadable, ({ pattern }) => O.isSome(Str.match(pattern)(command))),
+    A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)),
     ({ name }) => name
   );
 
@@ -473,6 +495,44 @@ const readingOf = (command: string, cwd: O.Option<string>, home: O.Option<string
     }
   );
 
+const quotedHereDocument = /^([^\n]*[^<\n])<<[ \t]*(['"])([A-Za-z_]\w*)\2(?=[\s>])([^\n]*)\n([\s\S]*)$/;
+
+const readsBodyAsData = (words: Words): boolean =>
+  O.exists(A.head(words), (first) => first === "cat" || first === "tee" || (first === "git" && words[1] === "commit"));
+
+const scriptReaders = ["node", "node -", "bun -", "bun run -"];
+
+const readsBodyAsScript = (words: Words): boolean => A.contains(scriptReaders, A.join(words, " "));
+
+const isInertBody = (reader: Words, body: string): boolean =>
+  (readsBodyAsData(reader) && !mentionsGit(body)) || (readsBodyAsScript(reader) && onlyCallsPush(body));
+
+const endsUnquoted = (text: string): boolean => {
+  const { comment, escaped, quote } = A.reduce(A.fromIterable(text), started, step);
+  return !comment && !escaped && O.isNone(quote);
+};
+
+const loneReader = (head: string): O.Option<Words> => {
+  const commands = simpleCommands(head);
+  const readable = O.isNone(unreadableIn(head)) && !matches(/\$[{[]/)(head) && endsUnquoted(head);
+  return readable && A.length(commands) === 1 ? O.map(A.head(commands), withoutRedirections) : O.none();
+};
+
+const bodyEndingCommand = (text: string, delimiter: string): O.Option<string> => {
+  const lines = Str.split("\n")(text);
+  return A.findFirstIndex(lines, (line) => line === delimiter).pipe(
+    O.filter((end) => A.every(A.drop(lines, end + 1), (line) => Str.isEmpty(Str.trim(line)))),
+    O.map((end) => A.join(A.take(lines, end), "\n"))
+  );
+};
+
+const aroundInertBody = (command: string): O.Option<string> =>
+  O.flatMap(Str.match(quotedHereDocument)(command), ([, before = "", , delimiter = "", after = "", rest = ""]) => {
+    const head = `${before} ${after}`;
+    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody);
+    return endsUnquoted(before) && O.contains(inert, true) ? O.some(head) : O.none();
+  });
+
 const abbreviates =
   (word: string) =>
   (full: string): boolean => {
@@ -628,8 +688,11 @@ const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> 
 const plainly =
   "Run the push as its own plain command (`git push -u origin <branch>`), with no here-document, substitution, `eval`, `sh -c`, line continuation, alias or wrapper program around it.";
 
+const fromFile =
+  "If the command pushes nothing, write its text or script to a file with the file tools and pass it that file (`git commit -F <file>`, `node <file>`, `sed -f <file>`).";
+
 const unreadableRefusal = (construct: string): string =>
-  `Refused: ${construct} in a command that mentions \`push\` or spells text with escape codes. The push guard cannot see what it runs, so it fails closed. ${plainly}`;
+  `Refused: ${construct} in a command that mentions \`push\` or spells text with escape codes. The push guard cannot see what it runs, so it fails closed. ${plainly}\n${fromFile}`;
 
 const expandedVerbRefusal = (verb: string): string =>
   `Refused: the git subcommand \`${verb}\` is built by an expansion, which the push guard cannot read, so it fails closed. Name the subcommand plainly. ${plainly}`;
@@ -645,7 +708,8 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
  * **Details**
  *
  * A command that mentions `push` and holds a construct the guard cannot read
- * is refused before it is parsed. Each push of a readable command is read in
+ * is refused before it is parsed, unless the mention sits in a quoted script or
+ * here-document body that pushes nothing. Each push of a readable command is read in
  * its folder; the `Git` driver is asked for the checked-out branch only when
  * a push names no destination. A payload that does not decode, or a Bash
  * call with no push, gives none.
@@ -673,13 +737,19 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
   const input = decodeInput(stdin);
   if (O.isNone(input)) return O.none<string>();
   const { command } = input.value.tool_input;
+  const aroundBody = aroundInertBody(command);
+  const isInert = O.isSome(aroundBody) || isInlineScript(command);
   const construct = O.filter(
     unreadableIn(command),
-    () => mentionsPush(command) || O.isSome(Str.match(escapeCode)(command))
+    () => (!isInert && mentionsPush(command)) || matches(escapeCode)(command)
   );
   if (O.isSome(construct)) return O.some(unreadableRefusal(construct.value));
   if (!mentionsPush(command) && !mentionsGit(command)) return O.none<string>();
-  const reading = readingOf(command, input.value.cwd, home);
+  const reading = readingOf(
+    O.getOrElse(aroundBody, () => command),
+    input.value.cwd,
+    home
+  );
   if (O.isSome(reading.hidden)) return reading.hidden;
   const git = yield* Git;
   const refusals = yield* Effect.forEach(

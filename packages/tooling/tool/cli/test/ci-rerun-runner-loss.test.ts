@@ -24,13 +24,20 @@ import {
   runCiRerunRunnerLoss,
   runnerLossCopiedFrom,
   runnerLossFailedJob,
+  runnerLossJobHistory,
   runnerLossJobReruns,
 } from "@beep/repo-cli/commands/Ci";
 import {
+  classifyNormalizedLog,
+  detectYeetMonitorFlakeClass,
+  FailedJobLogStep,
   GithubJobRecord,
   GithubJobStepRecord,
   GithubTransportFetch,
   githubJobHasFailedStep,
+  isolateFailedJobLogSteps,
+  MonitorRerunWorkflow,
+  monitorRerunWorkflowSupported,
 } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { provideScopedLayer } from "@beep/test-utils";
@@ -127,6 +134,101 @@ const attemptJob = (
     completed_at: startedAt,
   });
 
+describe("monitor workflow policy and hard bounds", () => {
+  it("admits exactly the PR workflows and safe push subset while refusing unsafe event types", () => {
+    expect(MonitorRerunWorkflow.literals).toHaveLength(8);
+    for (const name of MonitorRerunWorkflow.literals) {
+      expect(monitorRerunWorkflowSupported(name, "pull_request")).toBe(true);
+      for (const event of ["workflow_dispatch", "workflow_run", "schedule", "pull_request_target"]) {
+        expect(monitorRerunWorkflowSupported(name, event)).toBe(false);
+      }
+    }
+    expect(monitorRerunWorkflowSupported("Vercel Deploy", "push")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Deploy CI runners", "push")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Heavy", "pull_request")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Check", "push")).toBe(true);
+  });
+
+  it("cannot enlarge either hard cap or evaluate a future attempt", () => {
+    expect(decideRunnerLossRerun(input({ maxJobReruns: 99, failedJobs: [lost(11, "Check", 1)] })).reason).toBe(
+      "job-reruns-exhausted"
+    );
+    expect(decideRunnerLossRerun(input({ maxAttempt: 99, attempt: 8, run: run({ run_attempt: 8 }) })).reason).toBe(
+      "attempt-cap"
+    );
+    expect(decideRunnerLossRerun(input({ attempt: 2 })).reason).toBe("attempt-already-rerun");
+  });
+});
+
+describe("proven retry history", () => {
+  it("rejects invalid attempts and a current job whose execution differs from the retained row", () => {
+    const job = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
+    for (const invalidRunAttempt of [0, 1.5]) {
+      const invalid = CiWorkflowJob.make({ ...job, run_attempt: invalidRunAttempt });
+      assertNone(runnerLossJobHistory(invalid, [invalid]));
+    }
+    const changed = CiWorkflowJob.make({ ...job, completed_at: "2026-09-30T20:01:00Z" });
+    assertNone(runnerLossJobHistory(changed, [job]));
+  });
+
+  it("distinguishes copies, actual executions and first work after a skipped attempt", () => {
+    const first = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
+    const copy = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2 });
+    const retry = CiWorkflowJob.make({
+      ...first,
+      id: 22,
+      run_attempt: 2,
+      started_at: "2026-09-30T21:00:00Z",
+      completed_at: "2026-09-30T21:01:00Z",
+    });
+    assertSome(
+      O.map(runnerLossJobHistory(copy, [first, copy]), (history) => history.reruns),
+      0
+    );
+    assertSome(
+      O.flatMap(runnerLossJobHistory(copy, [first, copy]), (history) => history.origin),
+      first
+    );
+    assertSome(
+      O.map(runnerLossJobHistory(retry, [first, retry]), (history) => history.reruns),
+      1
+    );
+    const skipped = CiWorkflowJob.make({ ...first, conclusion: "skipped", started_at: null, completed_at: null });
+    assertSome(
+      O.map(runnerLossJobHistory(retry, [skipped, retry]), (history) => history.reruns),
+      0
+    );
+  });
+
+  it("refuses missing, duplicate, reversed, changed or foreign execution evidence", () => {
+    const first = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
+    const current = CiWorkflowJob.make({
+      ...first,
+      id: 21,
+      run_attempt: 2,
+      started_at: "2026-09-30T21:00:00Z",
+      completed_at: "2026-09-30T21:01:00Z",
+    });
+    for (const history of [
+      [current],
+      [first, first, current],
+      [CiWorkflowJob.make({ ...first, started_at: null }), current],
+      [first, CiWorkflowJob.make({ ...current, completed_at: "2026-09-30T20:00:00Z" })],
+      [CiWorkflowJob.make({ ...first, run_id: 99 }), current],
+      [
+        first,
+        CiWorkflowJob.make({
+          ...current,
+          started_at: first.started_at,
+          completed_at: first.completed_at,
+          conclusion: "success",
+        }),
+      ],
+    ])
+      assertNone(runnerLossJobHistory(current, history));
+  });
+});
+
 describe("runner-loss job detection", () => {
   it("counts a failed job as lost only with the annotation and no failed step", () => {
     expect(runnerLossFailedJob(restJob(1, "failure", lostSteps), evidence([LOST_MESSAGE])).runnerLoss).toBe(true);
@@ -139,7 +241,14 @@ describe("runner-loss job detection", () => {
     const hosted = "The hosted runner: GitHub Actions 12 lost communication with the server.";
     deepStrictEqual(
       runnerLossFailedJob(evidence([hosted], 2))(restJob(5, "FAILURE", lostSteps)),
-      RunnerLossFailedJob.make({ id: 5, name: "Heavy / Job 5", runnerName: "beep-ci-i-5", runnerLoss: true, reruns: 2 })
+      RunnerLossFailedJob.make({
+        id: 5,
+        name: "Heavy / Job 5",
+        runnerName: "beep-ci-i-5",
+        runnerLoss: true,
+        flakeClass: O.some("runner-loss"),
+        reruns: 2,
+      })
     );
   });
 
@@ -249,7 +358,7 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 4 }),
         attempt: 4,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 1)],
+        failedJobs: [lost(11, "Heavy / Lint Policy", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 0)],
       })
     );
     assertSome(
@@ -257,7 +366,7 @@ describe("runner-loss rerun decision", () => {
       14
     );
     const summary = report(decision);
-    expect(summary).toContain("- Left red, re-run 3 times already: Heavy / Lint Policy");
+    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Lint Policy");
     expect(summary).toContain(
       "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 3 | left red: re-run 3 times already |"
     );
@@ -265,7 +374,7 @@ describe("runner-loss rerun decision", () => {
       input({ run: run({ run_attempt: 4 }), attempt: 4, failedJobs: [lost(11, "Heavy / Lint Policy", 3)] })
     );
     expect(exhausted.reason).toBe("job-reruns-exhausted");
-    expect(report(exhausted)).toContain("every lost job was already re-run 3 times");
+    expect(report(exhausted)).toContain("every lost job was already re-run 1 times");
   });
 
   it("skips an attempt that was already re-run and stops every job at the run ceiling", () => {
@@ -277,13 +386,13 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 8 }),
         attempt: 8,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 1), lost(13, "Heavy / Docgen", 3)],
+        failedJobs: [lost(11, "Heavy / Lint Policy", 0), lost(13, "Heavy / Docgen", 3)],
       })
     );
     expect(ceiling.reason).toBe("attempt-cap");
     const summary = report(ceiling);
     expect(summary).toContain("- Left red, run ceiling reached: Heavy / Lint Policy");
-    expect(summary).toContain("- Left red, re-run 3 times already: Heavy / Docgen");
+    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Docgen");
     expect(summary).toContain("the run reached attempt 8, the run ceiling");
   });
 
@@ -328,7 +437,7 @@ describe("runner-loss rerun decision", () => {
   it("renders a skip without a job table", () => {
     const summary = report(decideRunnerLossRerun(input({ run: run({ conclusion: "success" }), failedJobs: [] })));
     expect(summary).toBe(
-      "## Runner-loss rerun\n\n- Run: `36763005302`, attempt 1 (run ceiling 8, 3 reruns per job)\n- Verdict: skipped (`run-not-failed`): the run did not fail\n"
+      "## Runner-loss rerun\n\n- Run: `36763005302`, attempt 1 (run ceiling 8, 1 reruns per job)\n- Verdict: skipped (`run-not-failed`): the run did not fail\n"
     );
   });
 });
@@ -375,10 +484,24 @@ const ghAuthToken = ScriptedSpawner.make((command, args) =>
     : { exit: 1, stderr: "rerun-runner-loss spawns only gh auth token" }
 );
 const withGh =
-  (replies: ReadonlyArray<GhReply>, commands: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>) =>
+  (
+    replies: ReadonlyArray<GhReply>,
+    commands: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>,
+    responseOverride?: (call: GithubFetchCall) => unknown
+  ) =>
   <A, E, R>(program: Effect.Effect<A, E, R>) =>
     Effect.gen(function* () {
-      const api = githubFetch(answer(replies));
+      const api = githubFetch(
+        responseOverride ??
+          answer([
+            ...replies,
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] }),
+            ],
+          ])
+      );
       const github = yield* Layer.build(
         Layer.mergeAll(
           GitHubClient.layerFromToken({ token: Redacted.make("ghs_fixture"), retry: "off", fetch: api.fetch }),
@@ -440,6 +563,11 @@ const failedAttemptReplies: ReadonlyArray<GhReply> = [
   [jobsEndpoint(2), 0, jobsJson(3, [restJob(13, "success", [step("Set up job", "success")])])],
   [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
   [annotationsEndpoint(12), 0, annotationsJson(["Process completed with exit code 1."])],
+  [
+    "repos/{owner}/{repo}/actions/jobs/12/logs",
+    0,
+    encodeJson("##[group]Run check\nerror TS2322: code failure\n##[error]Process completed with exit code 1."),
+  ],
 ];
 
 // The suite's runner outputs: only the step-summary test publishes through it.
@@ -478,8 +606,15 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         RUN_ENDPOINT,
         jobsEndpoint(1),
         jobsEndpoint(2),
+        `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
         annotationsEndpoint(11),
         annotationsEndpoint(12),
+        "repos/{owner}/{repo}/actions/jobs/12/logs",
+        "repos/{owner}/{repo}/pulls/1338",
+        RUN_ENDPOINT,
+        "repos/{owner}/{repo}/pulls/1338",
+        `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+        RUN_ENDPOINT,
         "repos/{owner}/{repo}/pulls/1338",
         "run rerun --job 11",
       ]);
@@ -773,6 +908,1142 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   const DOCGEN = "Heavy / Docgen";
   const T1 = "2026-09-30T20:00:00Z";
 
+  layerIt.effect("review: preserves tabbed compiler diagnostics through the CI endpoint path", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", failedSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nerror TS2322: bad\tx\ty\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("no-runner-loss");
+      expect(decision.rerun).toBe(false);
+    })
+  );
+
+  layerIt.effect("review: an earlier failed code step cannot be hidden by a later cleanup timeout", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [step("Run check", "failure"), step("Run cleanup", "failure")]);
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nerror TS2322: real code failure\n##[error]Process completed with exit code 1.\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("no-runner-loss");
+      expect(decision.rerun).toBe(false);
+    })
+  );
+
+  layerIt.effect("review: missing step boundaries require explicit manual attention with no log body", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", failedSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            ["repos/{owner}/{repo}/actions/jobs/11/logs", 0, encodeJson("Test timed out in 5000ms")],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).toContain("step boundaries");
+      expect(error.message).not.toContain("Test timed out");
+    })
+  );
+
+  const headPage = (page: number, total: number, ids: ReadonlyArray<number>): GhReply => [
+    `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=${page}`,
+    0,
+    encodeJson({ total_count: total, workflow_runs: A.map(ids, (id) => ({ id })) }),
+  ];
+  const otherRunEndpoint = "repos/{owner}/{repo}/actions/runs/99";
+  const otherPage = (page: number, total: number, jobs: ReadonlyArray<CiWorkflowJob>): GhReply => [
+    `${otherRunEndpoint}/jobs?filter=all&per_page=30&page=${page}`,
+    0,
+    jobsJson(total, jobs),
+  ];
+  const matchingJob = CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), run_id: 99, name: "Heavy / Job 11" });
+  const expectHistoryRefusal = Effect.fnUntraced(function* (
+    message: string,
+    inventory: ReadonlyArray<GhReply>,
+    changedAttempt?: number
+  ) {
+    const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+    const replies: ReadonlyArray<GhReply> = [
+      [RUN_ENDPOINT, 0, runJson()],
+      [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+      ...inventory,
+    ];
+    const respond = answer(replies);
+    let reads = 0;
+    const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+      withGh(replies, commands, (call) => {
+        if (keyOf(argvOf(call)) === otherRunEndpoint) {
+          reads += 1;
+          if (reads === 2 && changedAttempt !== undefined)
+            return answer([[otherRunEndpoint, 0, runJson({ id: 99, run_attempt: changedAttempt })]])(call);
+        }
+        return respond(call);
+      }),
+      Effect.flip
+    );
+    expect(error.message).toContain(message);
+    const recorded = yield* Ref.get(commands);
+    expect(reruns(recorded)).toEqual([]);
+  });
+
+  layerIt.effect("refuses changing, duplicate, truncated or missing head runs before spending a retry", () =>
+    Effect.gen(function* () {
+      const first = headPage(1, 2, [36763005302]);
+      yield* expectHistoryRefusal("head run history changed", [first, headPage(2, 3, [99])]);
+      yield* expectHistoryRefusal("duplicate or inconsistent", [first, headPage(2, 2, [36763005302])]);
+      yield* expectHistoryRefusal("Head run inventory incomplete", [first, headPage(2, 2, [])]);
+      yield* expectHistoryRefusal("current run absent", [headPage(1, 1, [99])]);
+    })
+  );
+
+  layerIt.effect("refuses another run that changes head, job count or attempt during inspection", () =>
+    Effect.gen(function* () {
+      const runs = headPage(1, 2, [36763005302, 99]);
+      const other: GhReply = [otherRunEndpoint, 0, runJson({ id: 99 })];
+      yield* expectHistoryRefusal("other head run history changed", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99, head_sha: NEWER_SHA })],
+      ]);
+      yield* expectHistoryRefusal("other head history changed during pagination", [
+        runs,
+        other,
+        otherPage(1, 2, [matchingJob]),
+        otherPage(2, 1, []),
+      ]);
+      yield* expectHistoryRefusal("equivalent head history changed", [runs, other, otherPage(1, 1, [matchingJob])], 2);
+    })
+  );
+
+  layerIt.effect("refuses ambiguous names and missing earlier attempts in another matching run", () =>
+    Effect.gen(function* () {
+      const runs = headPage(1, 2, [36763005302, 99]);
+      const second = CiWorkflowJob.make({ ...matchingJob, id: 22 });
+      yield* expectHistoryRefusal("equivalent head history is ambiguous", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99 })],
+        otherPage(1, 2, [matchingJob, second]),
+      ]);
+      yield* expectHistoryRefusal("cannot establish a retry allowance", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99, run_attempt: 2 })],
+        otherPage(1, 1, [CiWorkflowJob.make({ ...second, run_attempt: 2 })]),
+      ]);
+    })
+  );
+
+  layerIt.effect("withholds a retry even with runner loss evidence when the last allowed annotation page is full", () =>
+    Effect.gen(function* () {
+      const full = annotationsJson(A.makeBy(100, () => LOST_MESSAGE));
+      yield* expectHistoryRefusal("Annotation inventory incomplete", [
+        headPage(1, 1, [36763005302]),
+        ...A.map(A.range(1, 10), (page): GhReply => [annotationsEndpoint(11, page), 0, full]),
+      ]);
+    })
+  );
+
+  layerIt.effect("review2: matching unbounded or incomplete unrelated histories require explicit attention", () =>
+    Effect.forEach(
+      ["matching", "incomplete", "inconsistent"],
+      Effect.fnUntraced(function* (mode) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const otherJobs = A.map(A.range(1, 9), (attempt) =>
+          CiWorkflowJob.make({
+            ...restJob(20 + attempt, "success", []),
+            name: mode === "matching" ? "Heavy / Job 11" : "Docs",
+            run_id: mode === "inconsistent" ? 100 : 99,
+            run_attempt: attempt,
+          })
+        );
+        const error = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+              [
+                `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+                0,
+                encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+              ],
+              ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, name: "Docs", run_attempt: 9 })],
+              [
+                "repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1",
+                0,
+                jobsJson(mode === "incomplete" ? 10 : 9, otherJobs),
+              ],
+              ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=2", 0, jobsJson(10, [])],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("Manual attention required");
+        expect(error.message).toContain(
+          mode === "matching"
+            ? "matching head history exceeds"
+            : mode === "incomplete"
+              ? "incomplete head job history"
+              : "inconsistent other head job history"
+        );
+        const recorded = yield* Ref.get(commands);
+        expect(reruns(recorded)).toEqual([]);
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.asVoid)
+  );
+
+  layerIt.effect("review2: unrelated attempt nine does not block an eligible first recovery", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const otherJobs = A.map(A.range(1, 9), (attempt) =>
+        CiWorkflowJob.make({ ...restJob(20 + attempt, "success", []), name: "Docs", run_id: 99, run_attempt: attempt })
+      );
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+            ],
+            ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, name: "Docs", run_attempt: 9 })],
+            ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1", 0, jobsJson(9, otherJobs)],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("runner-loss");
+      expect(decision.rerun).toBe(true);
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review3: incomplete null outcomes cannot disappear behind cleanup timeout authority", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [
+        step("Set up job", "success"),
+        step("Run check", null),
+        step("Run cleanup", "failure"),
+      ]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: false, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nchecking stopped\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ["run rerun --job 11", 0, "Requested"],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("checking stopped");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review3: partially timestamped contradictory regions cannot authorize a retry", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = CiWorkflowJob.make({
+        ...restJob(11, "failure", []),
+        steps: [
+          {
+            name: "Run check",
+            conclusion: "failure",
+            started_at: "2026-12-21T12:00:00Z",
+            completed_at: "2026-12-21T12:01:00Z",
+          },
+        ],
+      });
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: false, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "2026-12-21T13:00:01.000Z ##[group]Run check\nTest timed out in 5000ms\n2026-12-21T13:00:03.000Z ##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ["run rerun --job 11", 0, "Requested"],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("Test timed out");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review2: cancelled steps without error markers cannot disappear behind cleanup timeouts", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [
+        step("Set up job", "success"),
+        step("Run check", "cancelled"),
+        step("Run cleanup", "failure"),
+      ]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nchecking stopped\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("checking stopped");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review: another run's first skipped or successful job is not a spent retry", () =>
+    Effect.gen(function* () {
+      for (const conclusion of ["skipped", "success"]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const other = CiWorkflowJob.make({ ...restJob(21, conclusion, []), name: "Heavy / Job 11", run_id: 99 });
+        const decision = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+              [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+              [
+                `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+                0,
+                encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+              ],
+              ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99 })],
+              ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1", 0, jobsJson(1, [other])],
+              ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ],
+            commands
+          )
+        );
+        expect(decision.reason).toBe("runner-loss");
+        expect(A.map(decision.lostJobs, (job) => job.reruns)).toEqual([0]);
+      }
+    })
+  );
+
+  layerIt.effect("review: equivalent first failures are competing recovery owners, not proof of a spent retry", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const other = CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), name: "Heavy / Job 11", run_id: 99 });
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+            ],
+            ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99 })],
+            ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1", 0, jobsJson(1, [other])],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).toContain("competing");
+      expect(error.message).not.toContain("already re-run");
+    })
+  );
+
+  layerIt.effect("review: missing execution timestamps cannot establish retry history", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const first = restJob(11, "failure", lostSteps);
+      const second = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2, started_at: null, completed_at: null });
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson({ run_attempt: 2 })],
+            [jobsEndpoint(1), 0, jobsJson(1, [first])],
+            [
+              "repos/{owner}/{repo}/actions/runs/36763005302/attempts/2/jobs?per_page=30&page=1",
+              0,
+              jobsJson(1, [second]),
+            ],
+            [annotationsEndpoint(21), 0, annotationsJson([LOST_MESSAGE])],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).toContain("history");
+    })
+  );
+
+  layerIt.effect("review: every failed step needs an admitted signature before a job can rerun", () =>
+    Effect.gen(function* () {
+      for (const [firstFailure, expected] of [
+        ["Test timed out in 5000ms", "runner-loss"],
+        ["error TS2322: real code failure", "no-runner-loss"],
+        ["plain code failure", "no-runner-loss"],
+      ]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const job = restJob(11, "failure", [step("Run check", "failure"), step("Run cleanup", "failure")]);
+        const decision = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [job])],
+              [annotationsEndpoint(11), 0, annotationsJson([])],
+              [
+                "repos/{owner}/{repo}/actions/jobs/11/logs",
+                0,
+                encodeJson(
+                  `##[group]Run check\n${firstFailure}\n##[error]Process completed with exit code 1.\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.`
+                ),
+              ],
+              ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ],
+            commands
+          )
+        );
+        expect(decision.reason).toBe(expected);
+      }
+    })
+  );
+
+  layerIt.effect("review: only API-proven passed steps may discard continue-on-error diagnostics", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [step("Run tolerated", "success"), step("Run check", "failure")]);
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run tolerated\nTypeError: tolerated step\n##[error]Process completed with exit code 1.\n##[group]Run check\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("runner-loss");
+      assertSome(
+        O.flatMap(decision.rerunJob, (job) => job.flakeClass),
+        "ci-timeout"
+      );
+    })
+  );
+
+  layerIt.effect("review: incomplete, reversed or unmappable failed steps require manual attention", () =>
+    Effect.gen(function* () {
+      for (const log of [
+        "##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.",
+        "##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.\n##[group]Run check\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.",
+        "error TS2322: unbounded earlier evidence\n##[group]Run check\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.",
+        "##[group]Run unknown\nTypeError: cannot attribute\n##[error]Process completed with exit code 1.\n##[group]Run check\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.",
+      ]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const job = restJob(11, "failure", [step("Run check", "failure"), step("Run cleanup", "failure")]);
+        const error = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [job])],
+              [annotationsEndpoint(11), 0, annotationsJson([])],
+              ["repos/{owner}/{repo}/actions/jobs/11/logs", 0, encodeJson(log)],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("Manual attention required");
+        expect(error.message).toContain("step boundaries");
+        expect(error.message).not.toContain("TypeError");
+      }
+    })
+  );
+
+  layerIt.effect("review: unique API time intervals can attribute custom step labels", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = CiWorkflowJob.make({
+        ...restJob(11, "failure", []),
+        created_at: "2026-09-30T11:59:00Z",
+        started_at: "2026-09-30T12:00:00Z",
+        completed_at: "2026-09-30T12:00:06Z",
+        steps: [
+          {
+            ...step("Custom tolerated name", "success"),
+            started_at: "2026-09-30T12:00:00Z",
+            completed_at: "2026-09-30T12:00:01Z",
+          },
+          {
+            ...step("Custom checked name", "failure"),
+            started_at: "2026-09-30T12:00:03Z",
+            completed_at: "2026-09-30T12:00:05Z",
+          },
+        ],
+      });
+      const log =
+        "2026-09-30T12:00:00.100Z ##[group]Run command-one\n2026-09-30T12:00:00.200Z TypeError: tolerated\n2026-09-30T12:00:00.300Z ##[error]Process completed with exit code 1.\n2026-09-30T12:00:03.100Z ##[group]Run command-two\n2026-09-30T12:00:04.100Z Test timed out in 5000ms\n2026-09-30T12:00:04.200Z ##[error]Process completed with exit code 1.";
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            ["repos/{owner}/{repo}/actions/jobs/11/logs", 0, encodeJson(log)],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("runner-loss");
+    })
+  );
+
+  layerIt.effect("review: copied jobs retain the original execution's failed-step evidence", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const first = restJob(11, "failure", failedSteps);
+      const copied = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2, steps: [step("Set up job", null)] });
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson({ run_attempt: 2 })],
+            [jobsEndpoint(1), 0, jobsJson(1, [first])],
+            [
+              "repos/{owner}/{repo}/actions/runs/36763005302/attempts/2/jobs?per_page=30&page=1",
+              0,
+              jobsJson(1, [copied]),
+            ],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nerror TS2322: original code failure\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("no-runner-loss");
+      const rawCalls = yield* Ref.get(commands);
+      const calls = endpoints(rawCalls);
+      expect(A.contains(calls, annotationsEndpoint(11))).toBe(true);
+      expect(A.contains(calls, annotationsEndpoint(21))).toBe(false);
+    })
+  );
+
+  layerIt.effect("review: another run consuming the allowance before POST prevents the write", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const inventory = `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`;
+      let inventories = 0;
+      const other = CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), run_id: 99, name: "Heavy / Job 11" });
+      const retry = CiWorkflowJob.make({
+        ...other,
+        id: 22,
+        run_attempt: 2,
+        started_at: "2026-09-30T21:00:00Z",
+        completed_at: "2026-09-30T21:01:00Z",
+      });
+      const replies: ReadonlyArray<GhReply> = [
+        [RUN_ENDPOINT, 0, runJson()],
+        [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+        [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+        ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+        ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, run_attempt: 2 })],
+        ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1", 0, jobsJson(2, [other, retry])],
+      ];
+      const base = answer(replies);
+      const response = (call: GithubFetchCall) => {
+        if (keyOf(argvOf(call)) !== inventory) return base(call);
+        inventories += 1;
+        return {
+          total_count: inventories > 1 ? 2 : 1,
+          workflow_runs: inventories > 1 ? [{ id: 36763005302 }, { id: 99 }] : [{ id: 36763005302 }],
+        };
+      };
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(replies, commands, response),
+        Effect.flip
+      );
+      expect(error.message).toContain("consumed this retry before the write");
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("review: duplicate pages or changing totals cannot prove complete retry history", () =>
+    Effect.gen(function* () {
+      const job = restJob(11, "failure", lostSteps);
+      const noise = restJob(12, "success", []);
+      for (const pages of [
+        [[jobsEndpoint(1), 0, jobsJson(3, [job, noise, noise])]],
+        [
+          [jobsEndpoint(1), 0, jobsJson(2, [job])],
+          [jobsEndpoint(2), 0, jobsJson(3, [noise, restJob(13, "success", [])])],
+        ],
+      ] satisfies ReadonlyArray<ReadonlyArray<GhReply>>) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const error = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              ...pages,
+              [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+              ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("Manual attention required");
+        expect(error.message).toContain("history");
+      }
+    })
+  );
+
+  layerIt.effect(
+    "review: later negative copied-step evidence cannot be overridden by an earlier runner-loss shape",
+    () =>
+      Effect.gen(function* () {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const first = restJob(11, "failure", [step("Set up job", null)]);
+        const copied = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2, steps: failedSteps });
+        const error = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson({ run_attempt: 2 })],
+              [jobsEndpoint(1), 0, jobsJson(1, [first])],
+              [
+                "repos/{owner}/{repo}/actions/runs/36763005302/attempts/2/jobs?per_page=30&page=1",
+                0,
+                jobsJson(1, [copied]),
+              ],
+              [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+              ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("Manual attention required");
+        expect(error.message).toContain("negative step evidence");
+      })
+  );
+
+  layerIt.effect("review: a later repository step named Set up job is not implicit setup loss", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [step("Set up job", "success"), step("Set up job", "failure")]);
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nerror TS2322: repository command failed\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("no-runner-loss");
+    })
+  );
+
+  layerIt.effect("review: a runner annotation cannot hide a timed-out step's code failure", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [step("Run check", "timed_out")]);
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nerror TS2322: code failure before timeout\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("no-runner-loss");
+    })
+  );
+
+  layerIt.effect("review: unknown cancelled step outcomes cannot be relabeled runner loss", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [step("Run check", "cancelled")]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson("##[group]Run check\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+    })
+  );
+
+  layerIt.effect("classifies all five monitor fingerprints and reads logs only for unclassified failed jobs", () =>
+    Effect.gen(function* () {
+      const cases = [
+        { expected: "setup-5xx", steps: [step("Set up job", "failure")], log: O.none<string>() },
+        { expected: "runner-loss", steps: [step("Set up job", null)], log: O.none<string>() },
+        {
+          expected: "install-failure",
+          steps: [step("Install dependencies", "failure"), step("Run verification lane", "skipped")],
+          log: O.none<string>(),
+        },
+        { expected: "ci-timeout", steps: failedSteps, log: O.some("Test timed out in 5000ms") },
+        {
+          expected: "ts2589-no-location",
+          steps: failedSteps,
+          log: O.some(
+            "@beep/box:check: error TS2589: Type instantiation is excessively deep and possibly infinite.\nFailed: @beep/box#check"
+          ),
+        },
+      ];
+      for (const entry of cases) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const job = restJob(11, "failure", entry.steps);
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          [jobsEndpoint(1), 0, jobsJson(2, [job, restJob(12, "success", failedSteps)])],
+          [annotationsEndpoint(11), 0, annotationsJson([])],
+          ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ...O.toArray(
+            O.map(
+              entry.log,
+              (log): GhReply => [
+                "repos/{owner}/{repo}/actions/jobs/11/logs",
+                0,
+                encodeJson(`##[group]Run check\n${log}\n##[error]Process completed with exit code 1.`),
+              ]
+            )
+          ),
+        ];
+        const decision = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(withGh(replies, commands));
+        assertSome(
+          O.flatMap(decision.rerunJob, (job) => job.flakeClass),
+          entry.expected
+        );
+        const calls = yield* Ref.get(commands);
+        const called = endpoints(calls);
+        expect(A.filter(called, Str.endsWith("/logs"))).toEqual(
+          O.toArray(O.map(entry.log, () => "repos/{owner}/{repo}/actions/jobs/11/logs"))
+        );
+        expect(A.some(called, Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("refuses located diagnostics, mixed compiler failures and successful-step timeout chatter", () =>
+    Effect.gen(function* () {
+      for (const log of [
+        "##[group]Run check\nsrc/a.ts(1,2): error TS2589: depth\n##[error]Process completed with exit code 1.",
+        "##[group]Run check\n@beep/box:check: error TS2589: depth\nerror TS2322: real red\nFailed: @beep/box#check\n##[error]Process completed with exit code 1.",
+        "##[group]Run install\nrequest timed out after 5 seconds\n##[group]Run check\nerror TS2322: real red\n##[error]Process completed with exit code 1.",
+      ]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const decision = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [
+                jobsEndpoint(1),
+                0,
+                jobsJson(1, [
+                  restJob(
+                    11,
+                    "failure",
+                    Str.includes("##[group]Run install")(log)
+                      ? [step("Run install", "success"), step("Run check", "failure")]
+                      : failedSteps
+                  ),
+                ]),
+              ],
+              [annotationsEndpoint(11), 0, annotationsJson([])],
+              ["repos/{owner}/{repo}/actions/jobs/11/logs", 0, encodeJson(log)],
+            ],
+            commands
+          )
+        );
+        expect(decision.reason).toBe("no-runner-loss");
+        expect(decision.rerun).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("fails visibly with log bodies withheld on unreadable or oversized logs", () =>
+    Effect.gen(function* () {
+      for (const [status, log] of [
+        [1, "sensitive-log-marker"],
+        [0, encodeJson(Str.repeat(4_000_001)("x"))],
+      ] satisfies ReadonlyArray<readonly [number, string]>) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", failedSteps)])],
+              [annotationsEndpoint(11), 0, annotationsJson([])],
+              ["repos/{owner}/{repo}/actions/jobs/11/logs", status, log],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("body withheld");
+        expect(error.message).not.toContain("sensitive-log-marker");
+        const calls = yield* Ref.get(commands);
+        expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("requires actual execution history before reporting another run's retry as spent", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const decision = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+            ],
+            ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, run_attempt: 2 })],
+            [
+              "repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1",
+              0,
+              jobsJson(2, [
+                CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), run_id: 99, name: "Heavy / Job 11" }),
+                CiWorkflowJob.make({
+                  ...restJob(22, "failure", lostSteps),
+                  run_id: 99,
+                  run_attempt: 2,
+                  name: "Heavy / Job 11",
+                  started_at: "2026-09-30T21:00:00Z",
+                  completed_at: "2026-09-30T21:01:00Z",
+                }),
+              ]),
+            ],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("job-reruns-exhausted");
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("still classifies an exhausted log fingerprint while refusing another rerun", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const first = restJob(11, "failure", failedSteps);
+      const second = CiWorkflowJob.make({
+        ...first,
+        id: 21,
+        run_attempt: 2,
+        started_at: "2026-09-30T21:00:00Z",
+        completed_at: "2026-09-30T21:01:00Z",
+      });
+      const decision = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson({ run_attempt: 2 })],
+            [jobsEndpoint(1), 0, jobsJson(1, [first])],
+            [
+              "repos/{owner}/{repo}/actions/runs/36763005302/attempts/2/jobs?per_page=30&page=1",
+              0,
+              jobsJson(1, [second]),
+            ],
+            [annotationsEndpoint(21), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/21/logs",
+              0,
+              encodeJson("##[group]Run tests\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."),
+            ],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("job-reruns-exhausted");
+      expect(decision.lostJobs).toHaveLength(1);
+      assertSome(
+        O.flatMap(A.head(decision.lostJobs), (job) => job.flakeClass),
+        "ci-timeout"
+      );
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("fails visibly when a job inventory cannot prove the allowance", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(2, [])],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toBe("Attempt job inventory incomplete; no rerun issued.");
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("refuses a changed attempt or head immediately before the rerun write", () =>
+    Effect.gen(function* () {
+      for (const change of [{ run_attempt: 2 }, { head_sha: NEWER_SHA }]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        let runReads = 0;
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          ...failedAttemptReplies,
+          [
+            `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+            0,
+            encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] }),
+          ],
+          ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+        ];
+        const base = answer(replies);
+        const response = (call: GithubFetchCall) => {
+          if (keyOf(argvOf(call)) !== RUN_ENDPOINT) return base(call);
+          runReads += 1;
+          return Result.getOrThrow(decodeOutput(runJson(runReads > 1 ? change : {})));
+        };
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(replies, commands, response),
+          Effect.flip
+        );
+        expect(error.message).toBe("Run attempt or head changed before rerun; no write issued.");
+        const calls = yield* Ref.get(commands);
+        expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("refuses a push or run change during the final retry history scan", () =>
+    Effect.forEach(
+      [
+        { run: {}, liveSha: NEWER_SHA },
+        { run: { run_attempt: 2 }, liveSha: SHA },
+        { run: { head_sha: NEWER_SHA }, liveSha: SHA },
+        { run: { status: "in_progress" }, liveSha: SHA },
+        { run: { conclusion: "success" }, liveSha: SHA },
+      ],
+      Effect.fnUntraced(function* ({ run, liveSha }) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const inventory = `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`;
+        const pull = "repos/{owner}/{repo}/pulls/1338";
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          ...failedAttemptReplies,
+          [inventory, 0, encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] })],
+          [pull, 0, pullJson("open", SHA)],
+          ["run rerun --job 11", 0, "Requested"],
+        ];
+        const base = answer(replies);
+        let scans = 0;
+        const response = (call: GithubFetchCall) => {
+          const endpoint = keyOf(argvOf(call));
+          if (endpoint === inventory) scans += 1;
+          if (scans < 2) return base(call);
+          if (endpoint === RUN_ENDPOINT) return Result.getOrThrow(decodeOutput(runJson(run)));
+          if (endpoint === pull) return Result.getOrThrow(decodeOutput(pullJson("open", liveSha)));
+          return base(call);
+        };
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(replies, commands, response),
+          Effect.flip
+        );
+        expect(error.message).toBe("Run attempt or head changed before rerun; no write issued.");
+        expect(scans).toBe(2);
+        const calls = yield* Ref.get(commands);
+        expect(reruns(calls)).toEqual([]);
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.asVoid)
+  );
+
+  layerIt.effect("neutralizes untrusted job names before writing console output", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = CiWorkflowJob.make({
+        ...restJob(11, "failure", [step("Set up job", "failure")]),
+        name: "job\n::error::untrusted\n##[warning]untrusted",
+      });
+      yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      const output = yield* logs;
+      expect(output).not.toContain("\n::error::untrusted");
+      expect(output).not.toContain("\n##[warning]untrusted");
+      expect(output).toContain("\u200b::error::untrusted");
+    })
+  );
+
   layerIt.effect("retries three jobs lost in one attempt one at a time across attempts 2 to 4", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -817,7 +2088,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     })
   );
 
-  layerIt.effect("stops a job lost three times after its three reruns", () =>
+  layerIt.effect("stops the same job after one rerun even when attempts and job ids change", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
       const attempts = [
@@ -826,13 +2097,15 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         [attemptJob(31, LINT, 3, "2026-09-30T22:00:00Z")],
         [attemptJob(41, LINT, 4, "2026-09-30T23:00:00Z")],
       ];
-      const third = yield* evaluate(A.take(attempts, 3), [11, 21, 31, 41], commands);
-      expect(third.reason).toBe("runner-loss");
-      expect(A.map(third.lostJobs, (job) => job.reruns)).toEqual([2]);
+      const first = yield* evaluate(A.take(attempts, 1), [11, 21, 31, 41], commands);
+      expect(first.reason).toBe("runner-loss");
+      const second = yield* evaluate(A.take(attempts, 2), [11, 21, 31, 41], commands);
+      expect(second.reason).toBe("job-reruns-exhausted");
+      expect(A.map(second.lostJobs, (job) => job.reruns)).toEqual([1]);
       const fourth = yield* evaluate(attempts, [11, 21, 31, 41], commands);
       expect(fourth.reason).toBe("job-reruns-exhausted");
       const got13 = yield* Ref.get(commands);
-      deepStrictEqual(reruns(got13), ["run rerun --job 31"]);
+      deepStrictEqual(reruns(got13), ["run rerun --job 11"]);
     })
   );
 
@@ -868,7 +2141,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         withEnv
       );
       const logs15 = yield* logs;
-      expect(logs15).toContain("attempt 1 (run ceiling 2, 3 reruns per job)");
+      expect(logs15).toContain("attempt 1 (run ceiling 2, 1 reruns per job)");
       const got16 = yield* Ref.get(commands);
       expect(A.some(got16, (args) => args[0] === "run")).toBe(false);
 
@@ -896,7 +2169,16 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       const heavyAdmit = yield* readYaml(".github/workflows/heavy-admit.yml");
       expect(yamlAt(workflow.value, ["on"])).toEqual({
         workflow_run: {
-          workflows: [yamlAt(check.value, ["name"]), yamlAt(heavyAdmit.value, ["name"])],
+          workflows: [
+            yamlAt(check.value, ["name"]),
+            yamlAt(heavyAdmit.value, ["name"]),
+            "Catalog Regeneration",
+            "Storybook",
+            "Vercel Deploy",
+            "Job Context Contract PR",
+            "Hub pipe security",
+            "Skills Update Train",
+          ],
           types: ["completed"],
         },
       });
@@ -930,7 +2212,10 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         A.join("\n")
       );
       expect(code).not.toContain("secrets.");
-      expect(code).not.toContain("workflow_run.head_");
+      expect(job(["steps", 0, "with", "ref"])).not.toContain("workflow_run.head_");
+      expect(yamlAt(workflow.value, ["concurrency", "group"])).toBe(
+        "rerun-runner-loss-${{ github.event.workflow_run.id }}"
+      );
       expect(code).not.toContain("beep-fleet-heavy");
       expect(code).not.toContain("beep-ec2-heavy");
     })
@@ -1005,4 +2290,133 @@ it.layer(Layer.provideMerge(Layer.provideMerge(DependencyReviewLive, GithubPolic
       ]);
     })
   );
+});
+
+it("does not retry mixed code failures merely because a timeout or TS2589 also appeared", () => {
+  assertNone(detectYeetMonitorFlakeClass("Test timed out in 5000ms\nerror TS2322: real red"));
+  assertNone(detectYeetMonitorFlakeClass("Test timed out in 5000ms\nAssertionError: expected true to be false"));
+  assertNone(
+    detectYeetMonitorFlakeClass("@beep/box:check: error TS2589: depth\nFailed: @beep/box#check\nTypeError: real red")
+  );
+});
+
+it("normalizes a decorated log only once so tabbed code diagnostics remain visible", () => {
+  const normalized = "error TS2322: bad\tx\ty\nTest timed out in 5000ms";
+  assertNone(classifyNormalizedLog(normalized));
+  assertNone(detectYeetMonitorFlakeClass(`Check\tRun check\t2026-10-01T12:00:00.1Z ${normalized}`));
+});
+
+describe("complete failed-step log evidence boundaries", () => {
+  const apiStep = (
+    name: string,
+    conclusion: string | null,
+    started_at: string | null = null,
+    completed_at: string | null = null
+  ) => FailedJobLogStep.make({ name, conclusion, started_at, completed_at });
+  const timeout = "Test timed out in 5000ms\n##[error]Process completed with exit code 1.";
+
+  it("withholds classification for unknown outcomes even without marked error regions", () => {
+    for (const conclusion of ["cancelled", "action_required", "neutral", "unknown"]) {
+      assertNone(
+        isolateFailedJobLogSteps(`##[group]Run check\nchecking stopped\n##[group]Run cleanup\n${timeout}`, [
+          apiStep("Run check", conclusion),
+          apiStep("Run cleanup", "failure"),
+        ])
+      );
+      expect(
+        runnerLossFailedJob(
+          restJob(11, "failure", [step("Set up job", "failure"), step("Run check", conclusion)]),
+          evidence([LOST_MESSAGE])
+        ).runnerLoss
+      ).toBe(false);
+    }
+  });
+
+  it("rejects runtime errors before groups, empty error coverage and skipped-step failure regions", () => {
+    const failed = apiStep("Run check", "failure");
+    assertNone(isolateFailedJobLogSteps(`TypeError: startup failed\n##[group]Run check\n${timeout}`, [failed]));
+    assertNone(isolateFailedJobLogSteps("##[group]Run check\nchecking stopped", [failed]));
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run skipped\n${timeout}\n##[group]Run check\n${timeout}`, [
+        apiStep("Run skipped", "skipped"),
+        failed,
+      ])
+    );
+    assertNone(isolateFailedJobLogSteps("", []));
+  });
+
+  it("requires step names and timestamps to agree when both provide evidence", () => {
+    const start = "2026-12-21T12:00:00Z";
+    const end = "2026-12-21T12:01:00Z";
+    const lines =
+      "2026-12-21T12:00:01.000Z ##[group]Run check\n2026-12-21T12:00:02.000Z Test timed out in 5000ms\n2026-12-21T12:00:03.000Z ##[error]Process completed with exit code 1.";
+    const result = isolateFailedJobLogSteps(lines, [apiStep("Run check", "timed_out", start, end)]);
+    assertSome(result, ["Run check\nTest timed out in 5000ms\nProcess completed with exit code 1."]);
+    assertNone(
+      isolateFailedJobLogSteps(lines, [apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T13:01:00Z")])
+    );
+  });
+  it("refuses incomplete log outcomes while preserving separate runner-loss shape and annotation evidence", () => {
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run check\nchecking stopped\n##[group]Run cleanup\n${timeout}`, [
+        apiStep("Run check", null),
+        apiStep("Run cleanup", "failure"),
+      ])
+    );
+    expect(runnerLossFailedJob(restJob(11, "failure", [step("Set up job", null)]), evidence([])).runnerLoss).toBe(true);
+    expect(runnerLossFailedJob(restJob(11, "failure", lostSteps), evidence([LOST_MESSAGE])).runnerLoss).toBe(true);
+  });
+
+  it("refuses contradictory partial times for both name and structural mappings", () => {
+    const failed = apiStep("Run check", "failure", "2026-12-21T12:00:00Z", "2026-12-21T12:01:00Z");
+    for (const title of ["Run check", "Run unknown"]) {
+      for (const time of ["11:59:59.000Z", "12:01:01.000Z", "13:00:01.000Z"]) {
+        assertNone(
+          isolateFailedJobLogSteps(
+            `2026-12-21T${time} ##[group]${title}\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.`,
+            [failed]
+          )
+        );
+      }
+    }
+  });
+
+  it("keeps safe partial, absent-log-time and absent-API-time evidence paths", () => {
+    const failed = apiStep("Run check", "failure", "2026-12-21T12:00:00Z", "2026-12-21T12:01:00Z");
+    const expected = ["Run check\nTest timed out in 5000ms\nProcess completed with exit code 1."];
+    assertSome(isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [failed]), expected);
+    assertSome(isolateFailedJobLogSteps(`##[group]Run check\n${timeout}`, [failed]), expected);
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T12:00:00Z", null),
+      ]),
+      expected
+    );
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", null, "2026-12-21T12:01:00Z"),
+      ]),
+      expected
+    );
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T13:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure"),
+      ]),
+      expected
+    );
+  });
+  it("honors independently available API bounds and refuses reversed intervals", () => {
+    const outside = `2026-12-21T13:00:01.000Z ##[group]Run check\n${timeout}`;
+    assertNone(isolateFailedJobLogSteps(outside, [apiStep("Run check", "failure", null, "2026-12-21T12:01:00Z")]));
+    assertNone(
+      isolateFailedJobLogSteps(`2026-12-21T11:59:59.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T12:00:00Z", null),
+      ])
+    );
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T12:01:00Z"),
+      ])
+    );
+  });
 });

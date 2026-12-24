@@ -929,9 +929,11 @@ it.layer(platform, { timeout: "30 seconds" })("B7 readiness loop", (test) => {
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 
 interface TriageScript {
+  readonly event?: string;
   readonly job: string;
   readonly log: ScriptResult.Encoded;
   readonly run?: { readonly status: string; readonly conclusion: string };
+  readonly workflow?: string;
 }
 
 // The REST job rerun, as the `gh api -X POST` argv the kit's call reaches the spawner as (W6).
@@ -939,12 +941,18 @@ const isRerun = (args: ReadonlyArray<string>) => A.some(args, Str.endsWith("/rer
 // The red triage's gh reads: `run list` lists run 7 on the head, `--log-failed`
 // serves the job log and any other read the one failed job (the REST job list
 // the kit reads); a rerun succeeds silently and is counted from `spawns`.
-const triageSpawner = ({ job, log, run = { status: "completed", conclusion: "failure" } }: TriageScript) =>
+const triageSpawner = ({
+  job,
+  log,
+  workflow = "Check",
+  event = "pull_request",
+  run = { status: "completed", conclusion: "failure" },
+}: TriageScript) =>
   ScriptedSpawner.make((_command, args) => {
     if (args[0] === "run" && args[1] === "list") {
-      return { stdout: encodeJson([{ databaseId: 7, headSha: head, ...run, name: "CI" }]) };
+      return { stdout: encodeJson([{ databaseId: 7, headSha: head, ...run, name: workflow, event }]) };
     }
-    if (isRerun(args)) return {};
+    if (isRerun(args)) return { exit: 1, stderr: "unexpected monitor write" };
     if (A.contains(args, "--log-failed")) return log;
     return {
       stdout: encodeJson({
@@ -1001,9 +1009,12 @@ describe("required red decisions", () => {
               expect(terminal).toBe("closed");
               const got32 = yield* Ref.get(polls);
               expect(got32).toBe(3);
-              expect(rerunsOf(runner)).toBe(flake ? 1 : 0);
+              expect(rerunsOf(runner)).toBe(0);
               const lines33 = yield* lines;
               expect(lines33).not.toContain("merge-ready: yes");
+              expect(lines33).toContain(
+                flake ? "owned by Rerun Runner Loss; recovery is not verified" : "needs code fix"
+              );
               const rows34 = yield* rows(root);
               expect(A.map(rows34, (row) => [row.kind, row.capsule])).toMatchObject([
                 ["check-failed", { lane: name, headSha: head, prNumber: 7 }],
@@ -1473,11 +1484,44 @@ for (const waiting of ["awaiting-log", "awaiting-run"])
           // An active parent run is never rerun.
           expect(rerunsOf(runner)).toBe(0);
           const lines53 = yield* lines;
-          expect(lines53).toContain(waiting === "awaiting-log" ? "reclassifying next poll" : "deferring rerun");
+          expect(lines53).toContain(waiting === "awaiting-log" ? "reclassifying next poll" : "awaiting CI recovery");
         })
       )
     );
   });
+
+for (const status of ["in_progress", "completed"]) {
+  it.layer(platform, { timeout: "30 seconds" })((layerIt) => {
+    layerIt.effect(`unsupported recovery stays manual without monitor writes while parent is ${status}`, () =>
+      fixture((root) =>
+        Effect.gen(function* () {
+          const polls = yield* Ref.make(0);
+          const runner = triageSpawner({
+            job: "Lint",
+            workflow: "Vercel Deploy",
+            event: "push",
+            log: { stdout: "Test timed out in 5000ms" },
+            run: { status, conclusion: status === "completed" ? "failure" : "" },
+          });
+          const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
+            ...options,
+            collectStatus: () =>
+              Ref.getAndUpdate(polls, (n) => n + 1).pipe(
+                Effect.map((n) => snapshot(root, [check("Lint", "fail")], true, head, n === 2 ? "CLOSED" : "OPEN"))
+              ),
+          }).pipe(atGithub, provideSpawner(runner));
+          expect(terminal).toBe("closed");
+          const count = yield* Ref.get(polls);
+          expect(count).toBe(3);
+          expect(rerunsOf(runner)).toBe(0);
+          const output = yield* lines;
+          expect(output).toContain("manual attention required");
+          expect(output).not.toContain("owned by Rerun Runner Loss");
+        })
+      )
+    );
+  });
+}
 
 // R7 (reviewer follow-ups): a `--until-merged` session that starts after a gap
 // has to print what was said in that gap before it starts reporting merge

@@ -17,6 +17,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { writeContainedFileString } from "@beep/repo-cli-kit/cli/FsGuards";
 import { LiteralKit } from "@beep/schema";
 import { thunkTrue } from "@beep/utils";
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
@@ -26,7 +27,6 @@ import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -53,7 +53,7 @@ import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
-import type { PrNumber, PrProvenanceRole } from "./Provenance.ts";
+import type { PrNumber, PrProvenanceRole, PrPublishMonitor } from "./Provenance.ts";
 import type { PrSessionRegistryShape } from "./PrSessionRegistry.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/ProvenanceFooter");
@@ -719,6 +719,7 @@ export const detectCheckoutRepository = Effect.fn("ProvenanceFooter.detectChecko
  * @param prNumber - Pull-request number when GitHub has already assigned one.
  * @param prUrl - Pull-request URL when creation returned one.
  * @param role - Lifecycle action performed by the current session.
+ * @param monitor - What a publish did about a readiness monitor, when it was one.
  * @returns A detected local registry row without writing workstation state.
  * @category constructors
  * @since 0.0.0
@@ -728,7 +729,8 @@ export const makeCurrentPrSessionRecord = Effect.fn("ProvenanceFooter.makeRecord
   repository: PrRepository,
   prNumber: O.Option<PrNumber>,
   prUrl: O.Option<string>,
-  role: PrProvenanceRole
+  role: PrProvenanceRole,
+  monitor: O.Option<PrPublishMonitor> = O.none()
 ) {
   const detector = yield* makePrProvenanceServiceLive();
   const provenance = yield* detector.detect(context.repoRoot, context.branch);
@@ -749,6 +751,7 @@ export const makeCurrentPrSessionRecord = Effect.fn("ProvenanceFooter.makeRecord
     runId: yield* runIdForContext(context),
     role,
     recordedAt,
+    ...O.getSomesStruct({ monitor }),
   });
 });
 
@@ -786,6 +789,7 @@ export const makeCurrentPrSessionRecord = Effect.fn("ProvenanceFooter.makeRecord
  * @param prUrl - Pull-request URL when the caller has one available.
  * @param role - Lifecycle action appended to the registry history.
  * @param registryOverride - Optional in-memory registry used by fixture-safe tests.
+ * @param monitor - What a publish did about a readiness monitor, when it was one.
  * @returns Repository and independent persistence outcomes; detection failures become `None`.
  * @category workflows
  * @since 0.0.0
@@ -795,11 +799,12 @@ export const recordCurrentPrSession = Effect.fn("ProvenanceFooter.recordCurrentS
   prNumber: PrNumber,
   prUrl: O.Option<string>,
   role: PrProvenanceRole,
-  registryOverride?: PrSessionRegistryShape
+  registryOverride?: PrSessionRegistryShape,
+  monitor: O.Option<PrPublishMonitor> = O.none()
 ) {
   return yield* Effect.gen(function* () {
     const repository = yield* detectPrRepository(context.repoRoot);
-    const record = yield* makeCurrentPrSessionRecord(context, repository, O.some(prNumber), prUrl, role);
+    const record = yield* makeCurrentPrSessionRecord(context, repository, O.some(prNumber), prUrl, role, monitor);
     const registry = registryOverride ?? (yield* makePrSessionRegistryLive());
     return yield* persistPrSessionRecord(
       repository,

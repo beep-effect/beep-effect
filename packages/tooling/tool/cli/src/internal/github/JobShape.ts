@@ -268,7 +268,7 @@ export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<Github
   if (!O.exists(githubConclusion(job.conclusion), (value) => value === "failure")) {
     return O.none();
   }
-  if (A.some(job.steps, stepIsFailedSetup)) {
+  if (O.exists(A.head(job.steps), stepIsFailedSetup)) {
     return O.some(GithubJobShapeClass.Enum["setup-5xx"]);
   }
   if (A.isReadonlyArrayEmpty(job.steps)) {

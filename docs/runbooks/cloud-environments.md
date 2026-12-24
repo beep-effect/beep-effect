@@ -25,10 +25,16 @@ tools are best-effort additions. `BEEP_CLOUD_SKIP_OP=1` skips the `op` download,
 as the Claude setup below requires. Installing a CLI does not supply its
 credentials or authorize an account operation. Missing publication tools can
 leave core preparation successful while the final summary says
-`publication tools: NOT ready`.
+`publication tools: NOT ready`. The `portless` install and the commit-message
+notes sync run after the required work, each with a 60-second deadline. A
+failure or an expired deadline prints a warning that says which it was, and the
+bootstrap still succeeds.
 
 A matching lockfile stamp and an existing `node_modules` directory skip the
 dependency install. A separate matching prepare-input stamp skips `prepare`.
+Each stamp is removed before the work it describes starts, so a run that fails
+or is interrupted on one commit is repeated after a checkout back to an earlier
+commit.
 These are reuse conditions, not a full content-integrity audit of the dependency
 tree. Tool probes and optional fetches can still run on cached images; cold or
 cached duration is not guaranteed by the stamps. A bootstrap result is
@@ -165,7 +171,10 @@ Known gotchas:
   consulted, so a direct failure to a host it exempts conservatively exits `1`. The host named is the one curl was fetching when it stopped, so a
   refused redirect hop (for example a release-asset host) is named instead of
   `github.com`. An unreachable proxy, an origin `403`, a timeout, `404`, `5xx`
-  or checksum mismatch stays a plain exit `1`. The optional 1Password CLI host only warns. The optional typos and gitleaks downloads (also from `github.com` release assets) only warn too, naming the denied host, and the bootstrap's last line then reports `publication tools: NOT ready`. Install
+  or checksum mismatch stays a plain exit `1`. A fatal Node error ends with
+  `Cause:` and the specific reason: the URL that failed with curl's exit code, a
+  checksum failure, an unlisted version, an expired deadline, an nvm failure, or
+  the version the `node` on `PATH` reported. The optional 1Password CLI host only warns. The optional typos and gitleaks downloads (also from `github.com` release assets) only warn too, naming the denied host, and the bootstrap's last line then reports `publication tools: NOT ready`. Install
   registries (`registry.npmjs.org`, `buf.build`) are not classified yet: their
   denial still surfaces as the `bun install` failure above.
 - The `enabledPlugins` and `extraKnownMarketplaces` blocks in
@@ -220,6 +229,7 @@ Hermetic or simulated runs are not counted.
 | `beep-m365-outbox` | stdio (`op`) | — | failed: `op` not found, every start | expected failure: Claude cloud lanes skip `op` (`BEEP_CLOUD_SKIP_OP=1`) and carry no secrets |
 | `stately` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
 | `phoenix-docs` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
+| `ui-skills` | http | enabled | not recorded; added 2026-12-21 | expected failure under the current network allowlist (not expanded) |
 | `serena` | stdio | disabled | not attempted | not connected wherever the committed settings are read |
 | `chrome-devtools` | stdio | disabled | not attempted | not connected |
 | `webstorm` | http (loopback IDE) | disabled | not attempted | not connected; workstation IDE only |
@@ -227,6 +237,10 @@ Hermetic or simulated runs are not counted.
 
 Names outside the table:
 
+- **User scope only:** `paper` (paper.design). Its CLI is a relay to a running Paper Desktop, which the
+  workers and cloud VMs do not have, so a shared entry fails to start there. On a machine with Paper
+  Desktop, add it to each harness's user config; for Claude Code run
+  `claude mcp add --scope user paper -- "$HOME/.paper/bin/paper" mcp`.
 - **Vendor-provided, not `.mcp.json`:** the GitHub MCP tools and any claude.ai
   connectors in a cloud session come from the vendor session and the account,
   not from the repo. They are not repo doctrine and are not qualified here.
