@@ -2029,6 +2029,29 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
     });
 
+    it("gives each focused mode its own share of the pre-push lanes and review-fix none", () => {
+      const idsOf = (mode: GithubCheckMode) =>
+        A.map(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id);
+      const sanity = idsOf("repo-sanity");
+      expect(sanity).not.toEqual([]);
+      expect(A.takeRight(idsOf("quality"), sanity.length)).toEqual(sanity);
+      expect(idsOf("quality").length).toBeGreaterThan(sanity.length);
+      expect(idsOf("secrets")).toEqual(["quality:secrets"]);
+      expect(idsOf("security")).toEqual(["quality:security"]);
+      expect(idsOf("sast")).toEqual(["quality:sast"]);
+      expect(idsOf("nix")).toEqual(["quality:nix"]);
+      expect(idsOf("review-fix")).toEqual([]);
+      expect(idsOf("pre-push")).toEqual(
+        expect.arrayContaining([
+          ...idsOf("quality"),
+          "quality:secrets",
+          "quality:security",
+          "quality:sast",
+          "quality:nix",
+        ])
+      );
+    });
+
     it("hands the cheap tier's JSDoc inventory to the pre-push ratchet through the Turbo content hash", () => {
       const cheap = githubCheckLanesForModeForTesting("/repo", "cheap-gates");
       const prePush = githubCheckLanesForModeForTesting("/repo", "pre-push");
