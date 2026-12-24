@@ -34,7 +34,7 @@ import * as Str from "effect/String";
 import * as Terminal from "effect/Terminal";
 import { readAccountHeadroomSnapshot, stageAccountHeadroomReport } from "../Palantiri/Palantiri.service.ts";
 import { AccountsBoardLayout, renderAccountsBoard } from "./Accounts.view.ts";
-import { loadAccountsReport } from "./AccountsUsage.service.ts";
+import { loadAccountsReport, rerankAccountsReport } from "./AccountsUsage.service.ts";
 import type { AccountsStatusReport } from "./Accounts.schemas.ts";
 
 const ENTER_SCREEN = "\u001b[?1049h\u001b[?25l\u001b[?7l";
@@ -215,7 +215,11 @@ export const watchAccounts = Effect.fn("Accounts.watch")(function* (interval: Du
     const status = statusLine(current, now);
     const body = O.match(current.report, {
       onNone: () => ` Accounts  ${status}\n\n polling every account…`,
-      onSome: (report) => renderAccountsBoard(report, AccountsBoardLayout.make({ width, color: true, status })),
+      onSome: (report) =>
+        renderAccountsBoard(
+          rerankAccountsReport(report, now),
+          AccountsBoardLayout.make({ width, color: true, status })
+        ),
     });
     const [lines, maxScroll] = accountsViewport(body, rows, current.scroll);
     yield* Ref.set(scrollRange, maxScroll);

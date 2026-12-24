@@ -6,10 +6,12 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
+import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as O from "effect/Option";
@@ -116,6 +118,30 @@ export const AccountLabel = S.String.check(
 export type AccountLabel = typeof AccountLabel.Type;
 
 /**
+ * Where an account row comes from, when that decides how it is kept.
+ *
+ * **Example** (Narrow an origin)
+ *
+ * ```ts
+ * import { AccountOrigin } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(AccountOrigin.is.t3("t3")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const AccountOrigin = LiteralKit(["t3"]).pipe(
+  $I.annoteSchema("AccountOrigin", { description: "T3 Code's per-instance usage file." })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type AccountOrigin = typeof AccountOrigin.Type;
+
+/**
  * One account: its provider, label, and the file its usage comes from. For a
  * polled provider that is the local proxy's stored login, which the proxy keeps
  * refreshed and the poller only reads; for a snapshot it is the snapshot file.
@@ -135,9 +161,12 @@ export type AccountLabel = typeof AccountLabel.Type;
  * @since 0.0.0
  */
 export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique symbol }>()(
-  S.Struct({ provider: AccountProviderName, label: S.NonEmptyString, source: S.String }).pipe(
-    $I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." })
-  )
+  S.Struct({
+    provider: AccountProviderName,
+    label: S.NonEmptyString,
+    source: S.String,
+    origin: AccountOrigin.pipe(S.optionalKey),
+  }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
 
 /**
@@ -252,6 +281,95 @@ export class CreditBalance extends S.Opaque<CreditBalance, { readonly brand: uni
 ) {}
 
 /**
+ * **Details**
+ *
+ * `unsupported` is a sign-in the provider reports no usage for, such as a
+ * Claude setup token, and `needs-usage-access` one that lacks the permission:
+ * both can still take work, and neither changes until the sign-in does.
+ * `read-failed` is a network, decode or provider failure that the next poll
+ * may clear. `needs-login` cannot take work until the operator signs in.
+ *
+ * **Example** (Narrow a reason)
+ *
+ * ```ts
+ * import { UnreadableReason } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(UnreadableReason.is.unsupported("unsupported")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const UnreadableReason = LiteralKit(["unsupported", "needs-usage-access", "read-failed", "needs-login"]).pipe(
+  $I.annoteSchema("UnreadableReason", { description: "Why an account's usage could not be read." })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type UnreadableReason = typeof UnreadableReason.Type;
+
+/**
+ * Why a reading no longer describes the account.
+ *
+ * **Example** (Narrow a reason)
+ *
+ * ```ts
+ * import { StaleReason } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(StaleReason.is["window-reset"]("window-reset")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const StaleReason = LiteralKit(["too-old", "window-reset"]).pipe(
+  $I.annoteSchema("StaleReason", {
+    description: "The reading is past the freshness limit, or one of its windows has reset since it was taken.",
+  })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type StaleReason = typeof StaleReason.Type;
+
+/**
+ * How far an account's usage figures can be trusted.
+ *
+ * **Details**
+ *
+ * Only `Read` figures decide whether an account is ready or used up. A `Stale`
+ * or `Unreadable` account is neither: its quota is unknown.
+ *
+ * **Example** (Match a stale reading)
+ *
+ * ```ts
+ * import { UsageReading } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const reading = UsageReading.cases.Stale.make({ reason: "too-old", asOf: DateTime.makeUnsafe(0) })
+ * console.log(reading._tag) // "Stale"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const UsageReading = S.TaggedUnion({
+  Read: {},
+  Stale: { reason: StaleReason, asOf: S.DateTimeUtcFromString },
+  Unreadable: { reason: UnreadableReason },
+}).pipe($I.annoteSchema("UsageReading", { description: "Whether usage was read, is stale, or could not be read." }));
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type UsageReading = typeof UsageReading.Type;
+
+/**
  * What one poll of one account produced.
  *
  * **Details**
@@ -260,7 +378,9 @@ export class CreditBalance extends S.Opaque<CreditBalance, { readonly brand: uni
  * limit-reset grants when the provider reports one; `asOf` is set when the
  * numbers come from a snapshot file and absent for a live poll. `NeedsLogin` means the stored login is missing or
  * no longer refreshes, so the operator must sign that account in again.
- * `Failed` is any other read, network, or decode failure.
+ * `Failed` is any other read, network, or decode failure; its `reason` is absent
+ * when that is `read-failed`. `limitResetsUnknownSince` marks a grant count that was
+ * withheld because it was read then, before the current window started.
  *
  * **Example** (Match an outcome)
  *
@@ -299,10 +419,11 @@ export const AccountUsageOutcome = S.TaggedUnion({
       })
     ),
     limitResets: S.OptionFromNullOr(S.Finite),
+    limitResetsUnknownSince: S.optionalKey(S.DateTimeUtcFromString),
     asOf: S.OptionFromNullOr(S.DateTimeUtcFromString),
   },
   NeedsLogin: { detail: S.String },
-  Failed: { detail: S.String },
+  Failed: { detail: S.String, reason: UnreadableReason.pipe(S.optionalKey) },
 }).pipe($I.annoteSchema("AccountUsageOutcome", { description: "Result of polling one account's plan limits." }));
 
 /**
@@ -438,6 +559,11 @@ export class SignedInLogin extends S.Opaque<SignedInLogin, { readonly brand: uni
 /**
  * Whether an account can take work right now.
  *
+ * **Details**
+ *
+ * `unknown` means the usage was not read or is stale, not that the quota is
+ * spent. `unavailable` accounts need a new login or have no credits left.
+ *
  * **Example** (Narrow an availability)
  *
  * ```ts
@@ -449,9 +575,16 @@ export class SignedInLogin extends S.Opaque<SignedInLogin, { readonly brand: uni
  * @category models
  * @since 0.0.0
  */
-export const AccountAvailability = LiteralKit(["ready", "session-capped", "weekly-exhausted", "unavailable"]).pipe(
+export const AccountAvailability = LiteralKit([
+  "ready",
+  "unknown",
+  "session-capped",
+  "weekly-exhausted",
+  "unavailable",
+]).pipe(
   $I.annoteSchema("AccountAvailability", {
-    description: "Ready for work, waiting on the session window, out of weekly quota, or not readable.",
+    description:
+      "Ready for work, of unknown quota, waiting on the session window, out of weekly quota, or unable to work.",
   })
 );
 
@@ -467,11 +600,12 @@ export type AccountAvailability = typeof AccountAvailability.Type;
  * **Details**
  *
  * The `weekly*` fields describe the account-wide window, which is the billing
- * cycle for a provider that meters by cycle. `dataAgeHours` is set when the
+ * cycle for a provider that meters by cycle; they and `burnRate` are null unless
+ * the reading is current. `reading` says whether it is, and why not; it is none
+ * in reports staged before the field existed. `dataAgeHours` is set when the
  * reading is not from this poll: a snapshot file, or the last good reading of
- * an account whose poll just failed. `estimated` is set when a window of such
- * a reading has reset since it was taken, so its figures assume an unused
- * window. `signedIn` marks the account the provider's own CLI is signed in to.
+ * an account whose poll just failed. `estimated` is set when the reading is
+ * stale; the row's `usage` keeps the figures as they were read. `signedIn` marks the account the provider's own CLI is signed in to.
  * `burnRate` is the percent that must be spent per hour to finish the
  * week at 100%: `weeklyRemainingPercent / hoursUntilReset`. Among ready
  * accounts, one whose week is already running down ranks before an untouched
@@ -499,6 +633,9 @@ export class AccountRanking extends S.Opaque<AccountRanking, { readonly brand: u
     burnRate: S.OptionFromNullOr(S.Finite),
     dataAgeHours: S.OptionFromNullOr(S.Finite),
     estimated: S.Boolean,
+    reading: S.OptionFromOptionalKey(UsageReading)
+      .pipe(S.withConstructorDefault(Effect.succeedNone))
+      .annotateKey({ description: "Whether the figures are current, stale, or could not be read." }),
     signedIn: S.Boolean,
   }).pipe(
     $I.annoteSchema("AccountRanking", {
@@ -643,58 +780,101 @@ const firstOfKind = (windows: ReadonlyArray<UsageWindow>, kind: UsageWindowKind)
 
 const isFull = (window: UsageWindow): boolean => window.usedPercent >= 100;
 
-const unavailable = (usage: AccountUsage): AccountRanking =>
+const unranked = (usage: AccountUsage, availability: AccountAvailability, reading: UsageReading): AccountRanking =>
   AccountRanking.make({
     usage,
-    availability: "unavailable",
+    availability,
     weeklyRemainingPercent: O.none(),
     hoursUntilWeeklyReset: O.none(),
     burnRate: O.none(),
     dataAgeHours: O.none(),
     estimated: false,
+    reading: O.some(reading),
     signedIn: false,
   });
 
-const hasResetBy =
-  (now: DateTime.Utc) =>
-  (window: UsageWindow): boolean =>
-    O.exists(window.resetsAt, (at) => DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(now));
-
-const restarted = (window: UsageWindow): UsageWindow =>
-  UsageWindow.make({ ...window, usedPercent: 0, resetsAt: O.none() });
+/**
+ * Whether a window has reset since its figures were read, so they describe the
+ * window before the current one.
+ *
+ * **Example** (A window that reset after the reading)
+ *
+ * ```ts
+ * import { UsageWindow, windowResetSince } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ * import * as O from "effect/Option"
+ *
+ * const at = DateTime.makeUnsafe
+ * const window = UsageWindow.make({ kind: "weekly", scope: O.none(), usedPercent: 100, resetsAt: O.some(at(10)) })
+ * console.log(windowResetSince(window, at(5), at(20))) // true
+ * console.log(windowResetSince(window, at(5), at(9))) // false
+ * ```
+ *
+ * @param window - The window as it was read.
+ * @param readAt - When it was read; a borrowed window uses its own time instead.
+ * @param now - The instant to judge from.
+ * @returns `true` when the reset falls after the reading and not after `now`.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const windowResetSince: {
+  (readAt: DateTime.Utc, now: DateTime.Utc): (window: UsageWindow) => boolean;
+  (window: UsageWindow, readAt: DateTime.Utc, now: DateTime.Utc): boolean;
+} = dual(3, (window: UsageWindow, readAt: DateTime.Utc, now: DateTime.Utc): boolean =>
+  O.exists(
+    window.resetsAt,
+    (at) => DateTime.isLessThanOrEqualTo(at, now) && DateTime.isLessThan(window.borrowedAt ?? readAt, at)
+  )
+);
 
 type OkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
 
-const rankOk = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome): AccountRanking => {
-  if (usage.account.provider === "junie" && A.some(ok.credits, (credit) => credit.remaining <= 0)) {
-    return unavailable(usage);
-  }
-  const lapsed = hasResetBy(now);
-  const estimated = O.isSome(ok.asOf) && A.some(ok.windows, lapsed);
-  if (!estimated)
-    return rankWindows(
-      now,
-      usage,
-      ok.windows,
-      ok.asOf,
-      usage.account.provider === "claude" &&
-        O.exists(ok.asOf, (at) => DateTime.toEpochMillis(now) - DateTime.toEpochMillis(at) >= 300000)
-    );
-  const windows = A.map(ok.windows, (window) => (lapsed(window) ? restarted(window) : window));
-  const current = AccountUsage.make({
+const staleReadingOf = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome) =>
+  O.flatMap(
+    O.orElse(ok.asOf, () => usage.polledAt),
+    (asOf) =>
+      A.some(ok.windows, windowResetSince(asOf, now))
+        ? UsageReading.cases.Stale.makeOption({ reason: "window-reset", asOf })
+        : Duration.isGreaterThan(DateTime.distance(asOf, now), AccountHeadroomSpec.freshnessBound)
+          ? UsageReading.cases.Stale.makeOption({ reason: "too-old", asOf })
+          : O.none()
+  );
+
+const withholdLimitResets = (usage: AccountUsage, ok: OkOutcome, asOf: DateTime.Utc): AccountUsage => {
+  if (O.isNone(ok.limitResets)) return usage;
+  const { resetDetails: _superseded, ...kept } = ok;
+  return AccountUsage.make({
     ...usage,
-    outcome: AccountUsageOutcome.cases.Ok.make({ ...ok, windows }),
+    outcome: AccountUsageOutcome.cases.Ok.make({
+      ...kept,
+      limitResets: O.none(),
+      limitResetsUnknownSince: ok.borrowedAt?.limitResets ?? asOf,
+    }),
   });
-  return rankWindows(now, current, windows, ok.asOf, true);
 };
 
-const rankWindows = (
-  now: DateTime.Utc,
-  usage: AccountUsage,
-  windows: ReadonlyArray<UsageWindow>,
-  asOf: O.Option<DateTime.Utc>,
-  estimated: boolean
-): AccountRanking => {
+const hoursSince = (now: DateTime.Utc, at: DateTime.Utc): number =>
+  Math.max((DateTime.toEpochMillis(now) - DateTime.toEpochMillis(at)) / MILLIS_PER_HOUR, 0);
+
+const rankOk = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome): AccountRanking =>
+  O.match(staleReadingOf(now, usage, ok), {
+    onNone: () =>
+      usage.account.provider === "junie" && A.some(ok.credits, (credit) => credit.remaining <= 0)
+        ? unranked(usage, "unavailable", UsageReading.cases.Read.make({}))
+        : rankWindows(now, usage, ok),
+    onSome: (reading) =>
+      AccountRanking.make({
+        ...unranked(
+          reading.reason === "window-reset" ? withholdLimitResets(usage, ok, reading.asOf) : usage,
+          "unknown",
+          reading
+        ),
+        dataAgeHours: O.some(hoursSince(now, reading.asOf)),
+        estimated: true,
+      }),
+  });
+
+const rankWindows = (now: DateTime.Utc, usage: AccountUsage, { windows, asOf }: OkOutcome): AccountRanking => {
   const weekly = O.orElse(firstOfKind(windows, "weekly"), () => firstOfKind(windows, "cycle"));
   const remaining = O.map(weekly, (window) => Math.max(100 - window.usedPercent, 0));
   const hours = O.map(weekly, (window) =>
@@ -707,16 +887,11 @@ const rankWindows = (
       ? "session-capped"
       : "ready";
   return AccountRanking.make({
-    usage,
-    availability,
+    ...unranked(usage, availability, UsageReading.cases.Read.make({})),
     weeklyRemainingPercent: remaining,
     hoursUntilWeeklyReset: hours,
     burnRate: O.zipWith(remaining, hours, (left, time) => left / time),
-    dataAgeHours: O.map(asOf, (at) =>
-      Math.max((DateTime.toEpochMillis(now) - DateTime.toEpochMillis(at)) / MILLIS_PER_HOUR, 0)
-    ),
-    estimated,
-    signedIn: false,
+    dataAgeHours: O.map(asOf, (at) => hoursSince(now, at)),
   });
 };
 
@@ -727,9 +902,10 @@ const rankWindows = (
  *
  * Urgency comes from the weekly window, or from the billing-cycle window for a provider that
  * meters by cycle. A weekly window with no reset time has not started: the provider starts a
- * seven-day clock on first use, so it counts 168 hours left. A window that reset after the
- * reading was taken (`asOf`) starts over at 0% used with no reset time until the account is read
- * again; the row's `usage` carries those restarted windows and the row is marked `estimated`.
+ * seven-day clock on first use, so it counts 168 hours left. A reading over five minutes old, or
+ * one with a window that reset after it was taken, ranks `unknown` whatever its figures say: the
+ * row keeps them as read, with their age and no urgency. Its limit-reset count is withheld once a
+ * window has reset, because a grant may have been spent on that reset.
  *
  * **Example** (Rank an unreadable account)
  *
@@ -758,16 +934,18 @@ export const rankAccount: {
   (usage: AccountUsage, now: DateTime.Utc): AccountRanking =>
     AccountUsageOutcome.match(usage.outcome, {
       Ok: (ok) => rankOk(now, usage, ok),
-      NeedsLogin: () => unavailable(usage),
-      Failed: () => unavailable(usage),
+      NeedsLogin: () => unranked(usage, "unavailable", UsageReading.cases.Unreadable.make({ reason: "needs-login" })),
+      Failed: ({ reason = "read-failed" }) =>
+        unranked(usage, "unknown", UsageReading.cases.Unreadable.make({ reason })),
     })
 );
 
 const availabilityRank: Record<AccountAvailability, number> = {
   ready: 0,
-  "session-capped": 1,
-  "weekly-exhausted": 2,
-  unavailable: 3,
+  unknown: 1,
+  "session-capped": 2,
+  "weekly-exhausted": 3,
+  unavailable: 4,
 };
 
 const isUntouched = (row: AccountRanking): boolean => O.exists(row.weeklyRemainingPercent, (left) => left >= 100);
@@ -784,7 +962,7 @@ const mostUrgentFirst = Order.combineAll<AccountRanking>([
  *
  * **Details**
  *
- * Rows sort by availability (ready, session-capped, weekly-exhausted, unavailable). Within each,
+ * Rows sort by availability (ready, unknown, session-capped, weekly-exhausted, unavailable). Within each,
  * a window already running down ranks before an untouched one (100% left), whose clock has not
  * started or restarts on first use, so none of its quota can expire while it waits. Then the
  * highest burn rate comes first: the quota most at risk of expiring unused. Provider and label

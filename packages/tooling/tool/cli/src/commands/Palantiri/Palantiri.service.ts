@@ -219,7 +219,8 @@ export const stageAccountHeadroomReport = Effect.fn("Palantiri.stageAccountHeadr
               retainLastGood(
                 A.map(rows, (row) => row.usage),
                 A.flatMap(before.groups, (group) => A.map(group.rows, (row) => row.usage)),
-                before.generatedAt
+                before.generatedAt,
+                report.generatedAt
               ),
               report.generatedAt
             ),

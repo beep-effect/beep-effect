@@ -10,7 +10,8 @@ signatures. Goal B (`beep agent-pool pick`) automates the picker; until then, ch
 
 [R16](../../goals/agent-pool-doctrine/history/2026-12-16-neon-astra.md) governs every orchestrator, with the Opus pins
 from [R17](../../goals/agent-pool-doctrine/history/2026-12-21-opus-5-6.md).
-Check `bun run beep accounts status --json` before selection. Retest stale readings before declaring exhaustion.
+Check `bun run beep accounts status --json` before selection. `availability: "unknown"` means the usage is stale or
+could not be read (`reading` says which, and why), never that the plan is used up: retest it before declaring exhaustion.
 
 | Order | Orchestrator | Launch |
 | --- | --- | --- |
@@ -88,11 +89,15 @@ Code account the local proxy holds a login for: one panel per provider, each ran
 60 seconds (`--every <seconds>`, at least 15; `r` polls now, `q` quits). Inside the Claude and Codex
 panels the account to use next carries `▶`, and the panel title says whether to stay on the account
 the CLI is signed in to (`●`, read from the Claude and Codex CLIs' own config files) or switch.
-Ranking: ready accounts first; a week already running down before an untouched one, whose quota
+Ranking: ready accounts first, then those of unknown quota, then the used-up ones; a week already running down before an untouched one, whose quota
 cannot expire while it waits; then weekly percent left per hour until reset. Every percentage means
 quota left. A detail line shows the session window, model-scoped windows, credit balances (Claude
 cloud session credits with their expiry, metered under Cloud below; ChatGPT credits), unused ChatGPT limit resets, and the plan.
-A poll that fails keeps the account's last good reading, marked with its age. `bun run beep accounts
+A poll that fails keeps the account's last good reading, marked with its age. A reading over five
+minutes old, or from before one of its windows reset, ranks as `unknown`, and its unused limit
+resets are unknown once a window has reset since they were counted. A plan T3 Code runs on a
+sign-in that reports no usage, such as a Claude setup token, shows as `unreadable`, as does the
+Antigravity login; both can still take work. `bun run beep accounts
 status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
 provider). Muse reports no windows while its five-hour window is idle. Kimi Code shows its
 five-hour window as the session, the monthly total as the cycle, the monthly coding limit as a
@@ -104,7 +109,7 @@ fifteen-minute access token ahead of expiry, and nothing reads the Kimi CLI's ow
 whose refresh token rotates on every refresh. Cursor is not polled (D17):
 the SuperGrok Heavy panel shows `accounts-snapshot/v1` files that a local collector leaves in
 `$HOME/.local/state/beep/accounts/` (`BEEP_ACCOUNTS_SNAPSHOT_DIR` overrides), each with its age; a
-snapshot window that has reset since capture shows as `ready (est.)`. It only reads the proxy's
+snapshot over five minutes old shows as `unknown` with its last figures. It only reads the proxy's
 stored logins under `$HOME/.cli-proxy-api`; an account appears once it is signed in to the proxy,
 and one whose login the provider rejects shows as
 `needs login`. The usage endpoints are undocumented and can change without notice, so inside a

@@ -20,7 +20,7 @@ import { dual, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { AccountAvailability, AccountUsageOutcome } from "./Accounts.schemas.ts";
+import { AccountAvailability, AccountUsageOutcome, StaleReason, UsageReading } from "./Accounts.schemas.ts";
 import type {
   AccountGroup,
   AccountRanking,
@@ -89,7 +89,6 @@ const RESET_WIDTH = 7;
 const MAX_LABEL_WIDTH = 30;
 const MIN_BAR_WIDTH = 4;
 const LONG_LEGEND_WIDTH = 80;
-const STALE_HOURS = 6;
 const MILLIS_PER_HOUR = 3_600_000;
 
 const sectionTitle: Readonly<Record<AccountSection, string>> = {
@@ -168,6 +167,7 @@ const hoursUntilAvailable = (row: AccountRanking, now: DateTime.Utc): O.Option<n
       O.flatMap(sessionWindow(row), (window) => O.map(window.resetsAt, (at) => hoursUntil(now, at))),
     "weekly-exhausted": () => row.hoursUntilWeeklyReset,
     ready: O.none<number>,
+    unknown: O.none<number>,
     unavailable: O.none<number>,
   });
 
@@ -187,23 +187,17 @@ const labelOf = (section: AccountSection, row: AccountRanking): string =>
 
 type Status = readonly [label: string, tone: (text: string) => string];
 
-const isLoginOnly = (row: AccountRanking): boolean => row.usage.account.provider === "antigravity";
-
 const statusOf = (row: AccountRanking, palette: Palette): Status =>
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: (): Status => ["needs login", palette.bad],
-    Failed: (): Status => ["unreadable", palette.bad],
+    Failed: (): Status => ["unreadable", palette.warn],
     Ok: (): Status =>
       AccountAvailability.match(row.availability, {
         "weekly-exhausted": (): Status => ["week used up", palette.bad],
         "session-capped": (): Status => ["session full", palette.warn],
-        ready: (): Status =>
-          isLoginOnly(row)
-            ? ["signed in", palette.good]
-            : row.estimated
-              ? ["ready (est.)", palette.dim]
-              : ["ready", palette.good],
-        unavailable: (): Status => ["unreadable", palette.bad],
+        ready: (): Status => ["ready", palette.good],
+        unknown: (): Status => ["unknown", palette.warn],
+        unavailable: (): Status => ["no credits", palette.bad],
       }),
   });
 
@@ -213,7 +207,7 @@ const barOf = (row: AccountRanking, width: number, palette: Palette): string => 
     onNone: () => pipe(" ", Str.repeat(width)),
     onSome: (left) => {
       const filled = Math.min(Math.round((left / 100) * width), width);
-      const tone = row.estimated ? palette.dim : left >= 50 ? palette.good : left >= 20 ? palette.warn : palette.bad;
+      const tone = left >= 50 ? palette.good : left >= 20 ? palette.warn : palette.bad;
       return `${tone(pipe(full, Str.repeat(filled)))}${palette.faint(pipe(empty, Str.repeat(width - filled)))}`;
     },
   });
@@ -261,16 +255,21 @@ const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[numb
 ];
 const LOW_SESSION_PERCENT = 20;
 
+const windowLeft = (row: AccountRanking, name: string, window: UsageWindow): string =>
+  row.availability === "unknown"
+    ? `${name} was ${percent(leftOf(window))} left`
+    : `${name} ${percent(leftOf(window))} left`;
+
 const sessionDetail = (row: AccountRanking, now: DateTime.Utc, palette: Palette): O.Option<string> =>
   O.map(sessionWindow(row), (window) =>
-    window.usedPercent >= 100
+    row.availability !== "unknown" && window.usedPercent >= 100
       ? palette.warn(
           O.match(window.resetsAt, {
             onNone: () => "session full",
             onSome: (at) => `session back in ${renderHours(hoursUntil(now, at))}`,
           })
         )
-      : (leftOf(window) < LOW_SESSION_PERCENT ? palette.warn : palette.dim)(`session ${percent(leftOf(window))} left`)
+      : (leftOf(window) < LOW_SESSION_PERCENT ? palette.warn : palette.dim)(windowLeft(row, "session", window))
   );
 
 const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
@@ -278,57 +277,81 @@ const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
   const headline = A.findFirst(windows, isAccountWide);
   return A.map(
     A.filter(windows, (window) => isScoped(window) || (isAccountWide(window) && !O.contains(headline, window))),
-    (window) => `${O.getOrElse(window.scope, () => window.kind)} ${percent(leftOf(window))} left`
+    (window) =>
+      windowLeft(
+        row,
+        O.getOrElse(window.scope, () => window.kind),
+        window
+      )
   );
 };
+
+const staleDetail = (row: AccountRanking): O.Option<string> =>
+  O.flatMap(
+    row.reading,
+    UsageReading.match({
+      Read: O.none<string>,
+      Unreadable: O.none<string>,
+      Stale: ({ reason }) =>
+        O.some(
+          StaleReason.match(reason, {
+            "too-old": () => "too old to rank",
+            "window-reset": () => "a limit reset since then",
+          })
+        ),
+    })
+  );
 
 const ageDetail = (row: AccountRanking, palette: Palette): ReadonlyArray<string> =>
   O.match(row.dataAgeHours, {
     onNone: A.empty<string>,
-    onSome: (hours) => [
-      (hours >= STALE_HOURS ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
-      ...(row.estimated
-        ? [
-            palette.dim(
-              row.usage.account.provider === "claude"
-                ? "estimated · stale or reset since reading"
-                : "a limit reset since then"
-            ),
-          ]
-        : A.empty<string>()),
-    ],
+    onSome: (hours) => {
+      const stale = staleDetail(row);
+      return [
+        (O.isSome(stale) ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
+        ...A.map(O.toArray(stale), (text) => palette.dim(text)),
+      ];
+    },
+  });
+
+const lastReadHeadline = (row: AccountRanking): ReadonlyArray<string> =>
+  row.availability === "unknown"
+    ? A.map(O.toArray(A.findFirst(windowsOf(row), isAccountWide)), (window) =>
+        windowLeft(row, window.kind === "cycle" ? "cycle" : "week", window)
+      )
+    : A.empty<string>();
+
+const limitResetDetail = (count: O.Option<number>, unknownSince: DateTime.Utc | undefined): ReadonlyArray<string> =>
+  O.match(count, {
+    onNone: () => (unknownSince === undefined ? A.empty<string>() : ["unused limit resets unknown"]),
+    onSome: (value) => (value > 0 ? [`${value} limit reset${value === 1 ? "" : "s"} unused`] : A.empty<string>()),
   });
 
 const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): ReadonlyArray<string> =>
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: ({ detail }) => [palette.dim(detail)],
     Failed: ({ detail }) => [palette.dim(detail)],
-    Ok: ({ plan, windows, credits, limitResets, resetDetails }) => [
+    Ok: ({ plan, windows, credits, limitResets, limitResetsUnknownSince, resetDetails }) => [
+      ...(row.availability === "unknown" ? ageDetail(row, palette) : A.empty<string>()),
+      ...A.map(lastReadHeadline(row), (text) => palette.dim(text)),
       ...O.toArray(sessionDetail(row, now, palette)),
       ...A.map(
         [
-          ...(A.isReadonlyArrayEmpty(windows)
-            ? [
-                isLoginOnly(row)
-                  ? "quota not readable: Google serves it only to its own clients"
-                  : "no usage reported (idle)",
-              ]
-            : A.empty<string>()),
+          ...(A.isReadonlyArrayEmpty(windows) ? ["no usage reported (idle)"] : A.empty<string>()),
           ...A.map(
             A.filter(
               windows,
-              (w) => row.usage.account.provider === "claude" && w.kind === "weekly" && A.some(windows, isScoped)
+              (w) =>
+                row.availability !== "unknown" &&
+                row.usage.account.provider === "claude" &&
+                w.kind === "weekly" &&
+                A.some(windows, isScoped)
             ),
             (w) => `week (all models) ${percent(leftOf(w))} left`
           ),
           ...otherWindowDetails(row),
           ...A.map(credits, creditOf),
-          ...O.toArray(
-            O.map(
-              O.filter(limitResets, (count) => count > 0),
-              (count) => `${count} limit reset${count === 1 ? "" : "s"} unused`
-            )
-          ),
+          ...limitResetDetail(limitResets, limitResetsUnknownSince),
           ...A.map(
             A.filter(resetDetails?.options ?? [], (o) => o.availableCount > 0),
             (o) => `${o.availableCount} ${Str.replace(/ reset$/i, "")(o.label)}`
@@ -340,7 +363,7 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
         ],
         (text) => palette.dim(text)
       ),
-      ...ageDetail(row, palette),
+      ...(row.availability === "unknown" ? A.empty<string>() : ageDetail(row, palette)),
     ],
   });
 
@@ -376,12 +399,12 @@ const columnsFor = (width: number, labels: ReadonlyArray<string>): Columns => {
 const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
-const expandedClaude = (row: AccountRanking) =>
-  row.usage.account.provider === "claude" &&
-  row.usage.outcome._tag === "Ok" &&
-  (row.usage.outcome.resetDetails !== undefined ||
-    A.some(row.usage.outcome.windows, isScoped) ||
-    A.isReadonlyArrayNonEmpty(row.usage.outcome.credits));
+const wrapsDetails = (row: AccountRanking) =>
+  row.usage.outcome._tag !== "Ok" ||
+  (row.usage.account.provider === "claude" &&
+    (row.usage.outcome.resetDetails !== undefined ||
+      A.some(row.usage.outcome.windows, isScoped) ||
+      A.isReadonlyArrayNonEmpty(row.usage.outcome.credits)));
 const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
   let line = Fmt.width(part) > width ? Fmt.stripControls(part) : part;
   while (Fmt.width(line) > width) {
@@ -451,7 +474,7 @@ const rowLines = (
   );
   const details = detailsOf(row, now, palette);
   const indent = "   ";
-  if (expandedClaude(row)) {
+  if (wrapsDetails(row)) {
     return wrapDetails(head, details, columns, palette, indent);
   }
   const detailLine = joinWholePartsThatFit(details, columns.inner - indent.length);
@@ -460,17 +483,24 @@ const rowLines = (
     : [framed(head, columns, palette), framed(`${indent}${detailLine}`, columns, palette)];
 };
 
-const panelHint = (group: AccountGroup, now: DateTime.Utc, firstReady: O.Option<AccountRanking>, palette: Palette) => {
-  if (group.section === "supergrok") return O.map(A.head(group.rows), (row) => palette.dim(row.usage.account.label));
+const panelHint = (
+  group: AccountGroup,
+  room: number,
+  now: DateTime.Utc,
+  firstReady: O.Option<AccountRanking>,
+  palette: Palette
+) => {
+  if (group.section === "supergrok")
+    return O.map(A.head(group.rows), (row) => palette.dim(Fmt.truncate(row.usage.account.label, room)));
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
       const label = row.usage.account.label;
-      if (row.signedIn) return O.some(palette.good(`stay on ${label}`));
+      if (row.signedIn) return O.some(palette.good(Fmt.truncate(`stay on ${label}`, room)));
       return O.some(
         A.some(group.rows, (other) => other.signedIn)
-          ? palette.accent(`switch to ${label}`)
-          : palette.accent(`use ${label}`)
+          ? palette.accent(Fmt.truncate(`switch to ${label}`, room))
+          : palette.accent(Fmt.truncate(`use ${label}`, room))
       );
     }),
     () => {
@@ -479,12 +509,17 @@ const panelHint = (group: AccountGroup, now: DateTime.Utc, firstReady: O.Option<
         O.none<number>(),
         (best, hours) => O.some(O.match(best, { onNone: () => hours, onSome: (value) => Math.min(value, hours) }))
       );
+      const unknown = A.length(A.filter(group.rows, (row) => row.availability === "unknown"));
       return O.some(
-        palette.bad(
-          O.match(soonest, {
-            onNone: () => "none ready",
-            onSome: (hours) => `none ready · first back in ${renderHours(hours)}`,
-          })
+        (unknown > 0 ? palette.warn : palette.bad)(
+          joinWholePartsThatFit(
+            [
+              "none ready",
+              ...(unknown > 0 ? [`${unknown} unknown`] : A.empty<string>()),
+              ...O.toArray(O.map(soonest, (hours) => `first back in ${renderHours(hours)}`)),
+            ],
+            room
+          )
         )
       );
     }
@@ -498,7 +533,7 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
   );
   const firstReady = A.findFirst(group.rows, (row) => row.availability === "ready");
   const title = ` ${sectionTitle[group.section]} `;
-  const hint = O.map(panelHint(group, now, firstReady, palette), (text) => ` ${text} `);
+  const hint = O.map(panelHint(group, width - 6 - Str.length(title), now, firstReady, palette), (text) => ` ${text} `);
   const fill = Math.max(width - 4 - Str.length(title) - O.match(hint, { onNone: () => 0, onSome: Fmt.width }), 0);
   const top = `${palette.border("╭─")}${palette.title(title)}${palette.border(Str.repeat(fill)("─"))}${O.getOrElse(hint, () => "")}${palette.border("─╮")}`;
   const bottom = palette.border(`╰${Str.repeat(width - 2)("─")}╯`);
@@ -525,8 +560,9 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
  * Muse, JetBrains AI and Kimi Code have one login each. A Kimi Code row shows the email the
  * poll read from the profile when it has one, since the proxy stores that login without an
  * identity. An account with no limit data gets a blank bar track, and the reset column stays
- * blank while the account-wide window has no known reset time (an unstarted week, or one that
- * reset since an older reading).
+ * blank while the account-wide window has no known reset time (an unstarted week). A stale
+ * account shows `unknown` with its age first and its last figures in the past tense, never a bar;
+ * one whose usage could not be read shows `unreadable` and the reason.
  *
  * **Example** (Render an empty report)
  *

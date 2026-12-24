@@ -15,14 +15,24 @@ command -v jq >/dev/null 2>&1 || exit 0
 mode="${1:-claude}"
 # The hot parcels file `beep session open` stages (owner-only) under the
 # Palantiri state directory: account headroom, lane reds and host pressure,
-# one line each with its freshness, as of the time it was written.
+# one line each with its freshness, as of the time it was written. A line that
+# was fresh then is printed as stale once its reading is over five minutes old
+# (`AccountHeadroomSpec.freshnessBound`).
 print_hot_parcels() {
   hot="${BEEP_PALANTIRI_STATE_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/beep/palantiri}/hot.json"
   [ -s "$hot" ] || return 0
   jq -r '
     select(.schemaVersion == "palantiri-hot/v2")
     | "[palantiri] hot parcels as of \(.writtenAt) (bun run beep session open to refresh):",
-      (.lines[] | "- \(.parcel): \(.text)")
+      (.lines[]
+        | (try (.asOf | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) catch null) as $read
+        | (if $read == null then null else (now - $read) end) as $age
+        | "- \(.parcel): " + (
+            if (.text | test("\\(fresh as of [^()]*\\)$") | not) or ($age != null and $age <= 300) then .text
+            else (.text | sub("\\(fresh as of [^()]*\\)$"; "")) + (
+              if $age == null then "(stale: reading time unknown)"
+              else "(stale since \(.asOf), read \($age / 60 | floor)m ago)" end)
+            end))
   ' "$hot" 2>/dev/null || true
 }
 [ "$mode" = "codex" ] || trap print_hot_parcels EXIT

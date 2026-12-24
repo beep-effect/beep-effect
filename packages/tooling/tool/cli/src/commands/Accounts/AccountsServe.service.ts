@@ -22,7 +22,7 @@ import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { readAccountHeadroomSnapshot } from "../Palantiri/Palantiri.service.ts";
-import { AccountUsageOutcome } from "./Accounts.schemas.ts";
+import { AccountUsageOutcome, windowResetSince } from "./Accounts.schemas.ts";
 import { HttpQuotaResponse, QuotaAccount, QuotaWindow } from "./AccountsServe.schemas.ts";
 import type { HeadroomWindow } from "@beep/palantiri";
 import type { AccountRanking } from "./Accounts.schemas.ts";
@@ -133,7 +133,9 @@ const makeQuotas = Effect.fn("Accounts.makeQuotas")(function* (
       const eligible = polled.pipe(age, fresh) && observed.pipe(age, fresh);
       const windows = A.filter(
         outcome.windows,
-        (window) => P.isUndefined(window.borrowedAt) || window.borrowedAt.pipe(age, fresh)
+        (window) =>
+          (P.isUndefined(window.borrowedAt) || window.borrowedAt.pipe(age, fresh)) &&
+          !windowResetSince(window, observed, now)
       );
       const oldest = eligible
         ? A.reduce(windows, DateTime.min(polled, observed), (at, window) =>

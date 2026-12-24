@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
@@ -17,7 +18,6 @@ import { AccountHeadroom, AccountsReportOutcome, HeadroomWindow } from "./Accoun
 import { checkFreshness, Freshness, isFreshItem, unknownSplit } from "./Freshness.ts";
 import { ParcelSpec } from "./Parcel.models.ts";
 import { makeParcelEnvelope, ParcelDraft } from "./ParcelEnvelope.models.ts";
-import type * as DateTime from "effect/DateTime";
 import type {
   AccountHeadroomInput,
   AccountsReportInput,
@@ -63,6 +63,19 @@ const toWindow = (window: AccountsReportWindow): HeadroomWindow =>
 const unreachable = (detail: string): FreshnessType =>
   Freshness.cases.Unknown.make({ reason: "unreachable", asOf: O.none(), detail: O.some(detail) });
 
+const hasResetSince = (window: AccountsReportWindow, asOf: DateTime.Utc, now: DateTime.Utc): boolean =>
+  O.exists(window.resetsAt, (at) => DateTime.isLessThan(asOf, at) && DateTime.isLessThanOrEqualTo(at, now));
+
+const readingFreshness = (
+  now: DateTime.Utc,
+  asOf: DateTime.Utc,
+  estimated: boolean,
+  windows: ReadonlyArray<AccountsReportWindow>
+): FreshnessType =>
+  estimated || A.some(windows, (window) => hasResetSince(window, asOf, now))
+    ? Freshness.cases.Unknown.make({ reason: "stale", asOf: O.some(asOf), detail: O.none() })
+    : checkFreshness(now, AccountHeadroomSpec.freshnessBound, [asOf]);
+
 const toItem =
   (now: DateTime.Utc, generatedAt: DateTime.Utc, provider: string) =>
   (row: AccountsReportRow, index: number): AccountHeadroom =>
@@ -75,7 +88,7 @@ const toItem =
           state: "ok",
           windows: A.map(ok.windows, toWindow),
           asOf: O.some(asOf),
-          freshness: checkFreshness(now, AccountHeadroomSpec.freshnessBound, [asOf]),
+          freshness: readingFreshness(now, asOf, row.estimated, ok.windows),
           sources: [O.isSome(ok.asOf) ? "accounts-retained" : "accounts-poll"],
         });
       },
@@ -111,7 +124,8 @@ const toItem =
  * read only for that ordering. A live reading's `asOf` is the report's
  * `generatedAt`; a retained reading keeps its own. An item is `Fresh` when
  * its reading is within the 5-minute bound of `now`, `Unknown{stale}` when
- * older, and `Unknown{unreachable}` when its poll failed or needs a login.
+ * older, when the report marks it `estimated`, or when one of its windows has
+ * reset since, and `Unknown{unreachable}` when its poll failed or needs a login.
  *
  * **Example** (No accounts, no items)
  *

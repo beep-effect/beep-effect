@@ -178,6 +178,27 @@ describe("reduceAccountHeadroom", () => {
     })
   );
 
+  it.effect("is stale when the report marks the reading estimated or a window has reset since it was taken", () =>
+    Effect.gen(function* () {
+      const resetting = (resetsAt: string) => ok([{ ...window("weekly", 10), resetsAt }], "2026-10-14T11:58:00.000Z");
+      const report = yield* decodeReport(
+        accountsStatusJson(NOON, [
+          { ...row("claude", "a", ok([window("weekly", 10)])), estimated: true },
+          row("claude", "b", resetting("2026-10-14T11:59:00.000Z")),
+          row("claude", "c", resetting("2026-10-14T11:57:00.000Z")),
+          row("claude", "d", resetting("2026-10-14T12:01:00.000Z")),
+        ])
+      );
+      const parcel = reduceAccountHeadroom(inputOf(["claude"])(report), NOON_TIME, 20);
+      expect(A.map(accountItems(parcel), (item) => reasonOf(item.freshness))).toEqual([
+        "stale",
+        "stale",
+        "fresh",
+        "fresh",
+      ]);
+    })
+  );
+
   it.effect("is Unknown{attribution-incomplete} when the provider listing failed", () =>
     Effect.gen(function* () {
       const report = yield* sampleReport;

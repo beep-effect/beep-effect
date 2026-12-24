@@ -167,18 +167,20 @@ describe("accounts screen scrolling", () => {
 });
 
 describe("Antigravity rows", () => {
-  it("call a ready login signed in and say its quota cannot be read", () => {
-    const board = plainBoard([signedIn("antigravity", "g@example.com", [])]);
+  it("call a login unreadable, never ready, and say its quota cannot be read", () => {
+    const board = plainBoard([
+      AccountUsage.make({
+        account: AccountRef.make({ provider: "antigravity", label: "g@example.com", source: "/auth/antigravity.json" }),
+        outcome: AccountUsageOutcome.cases.Failed.make({
+          reason: "unsupported",
+          detail: "signed in; Google serves quota only to its own clients",
+        }),
+      }),
+    ]);
     assertInclude(board, "Antigravity");
-    assertInclude(board, "signed in");
-    assertInclude(board, "quota not readable: Google serves it only to its own clients");
+    assertInclude(board, "unreadable");
+    assertInclude(board, "signed in; Google serves quota only to its own clients");
     assertFalse(Str.includes("no usage reported (idle)")(board));
-    assertFalse(Str.includes("ready")(board));
-  });
-
-  it("call a ready login with a reading signed in, without the unreadable-quota note", () => {
-    const board = plainBoard([signedIn("antigravity", "g@example.com", [weekly(30)])]);
-    assertInclude(board, "signed in");
-    assertFalse(Str.includes("quota not readable")(board));
+    assertFalse(/\bready\b/u.test(board));
   });
 });
