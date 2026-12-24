@@ -85,6 +85,9 @@ draft back is the existing `getMessage`, which returns `bccRecipients` too.
   after a transport failure or a 503 it fails as `"ambiguous write"`. Read the
   draft back with `getMessage` before deciding anything: a draft that has left
   the Drafts folder was sent.
+- `updateDraftMessage` follows the same rule. A replayed patch could overwrite
+  an edit made in Outlook in between, or report 412 for an update that was
+  stored, so read the draft back before patching again.
 - A throttled chunk is retried with the same byte range. A failed attachment
   leaves the draft in place; delete it with `deleteDraftMessage` if it should
   not stay.

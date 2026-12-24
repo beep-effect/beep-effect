@@ -1941,6 +1941,13 @@ export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly 
  * Graph changes these fields only on a draft and answers `400` for a sent
  * message. A stale `changeKey` fails with status `412`.
  *
+ * **Gotchas**
+ *
+ * The update is replayed only after an explicit 429. After a transport failure
+ * or a 503 it fails as `"ambiguous write"`, because a replay could overwrite an
+ * edit made in Outlook in between, or report `412` for an update that was
+ * stored. Read the draft back with `getMessage` before patching again.
+ *
  * **Example** (Update draft request)
  *
  * ```ts
@@ -2564,9 +2571,12 @@ const decodeJsonResponse = Effect.fnUntraced(function* <Schema extends S.Top>(
 const isAmbiguousCreateFailure = (error: M365Error): boolean =>
   error.reason === "transport" || (isThrottled(error) && !isRejectedBeforeProcessing(error));
 
+const replaysToTheSameFinalState = (call: M365WriteCall): boolean => !M365WriteMethod.is.POST(call.method);
+
 const executeWrite = Effect.fnUntraced(function* (
   runtime: M365Runtime,
-  call: M365WriteCall
+  call: M365WriteCall,
+  replayable: boolean = replaysToTheSameFinalState(call)
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, M365Error> {
   yield* Effect.annotateCurrentSpan({
     m365_method: call.method,
@@ -2582,10 +2592,9 @@ const executeWrite = Effect.fnUntraced(function* (
       isRetryable
     );
 
-  const replayableFinalStateFailure = isThrottled;
-
-  return yield* M365WriteMethod.is.POST(call.method)
-    ? execute(isRejectedBeforeProcessing).pipe(
+  return yield* replayable
+    ? execute(isThrottled)
+    : execute(isRejectedBeforeProcessing).pipe(
         Effect.mapError((error) =>
           isAmbiguousCreateFailure(error)
             ? M365Error.fromReason("ambiguous write", {
@@ -2596,8 +2605,7 @@ const executeWrite = Effect.fnUntraced(function* (
               })
             : error
         )
-      )
-    : execute(replayableFinalStateFailure);
+      );
 });
 
 const executeBodilessWrite = (
@@ -2611,9 +2619,10 @@ const executeBodilessWrite = (
 const executeJsonWrite = Effect.fnUntraced(function* <Schema extends S.Top>(
   runtime: M365Runtime,
   call: M365WriteCall,
-  schema: Schema
+  schema: Schema,
+  replayable: boolean = replaysToTheSameFinalState(call)
 ): Effect.fn.Return<Schema["Type"], M365Error, Schema["DecodingServices"]> {
-  const response = yield* executeWrite(runtime, call);
+  const response = yield* executeWrite(runtime, call, replayable);
   return yield* decodeJsonResponse(response, schema, call.resource, call.url);
 });
 
@@ -3515,7 +3524,8 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         resource: "messages",
         url,
       }),
-      GraphMessage
+      GraphMessage,
+      false
     );
   }),
   updateEvent: Effect.fn("M365.updateEvent")(function* (rawRequest) {

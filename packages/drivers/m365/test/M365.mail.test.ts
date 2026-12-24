@@ -775,6 +775,66 @@ describe("@beep/m365 mail outbound verbs", () => {
     );
   });
 
+  const updateRequest = M365UpdateDraftMessageRequest.make({
+    changeKey: O.some("ck-1"),
+    messageId: "message-id",
+    patch: subjectPatch,
+    userId: O.some(MAILBOX),
+  });
+
+  it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "never replays a draft update after a 503",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith(() => Effect.succeed(jsonResponse({}, 503, { "retry-after": "0" })));
+
+        const reason = yield* reasonOf(m365.updateDraftMessage(updateRequest));
+
+        assertSome(reason, "ambiguous write");
+        const updateCaptures = yield* testHttp.captures;
+        expect(updateCaptures).toHaveLength(1);
+      })
+    );
+  });
+
+  it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "never replays a draft update after a transport failure",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith(transportFailure);
+
+        const reason = yield* reasonOf(m365.updateDraftMessage(updateRequest));
+
+        assertSome(reason, "ambiguous write");
+        const failedCaptures = yield* testHttp.captures;
+        expect(failedCaptures).toHaveLength(1);
+      })
+    );
+  });
+
+  it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "replays a draft update after an explicit 429 refusal",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith((_request, index) =>
+          Effect.succeed(index === 0 ? jsonResponse({}, 429, { "retry-after": "0" }) : jsonResponse(draftResponse))
+        );
+
+        const refusedThenStored = yield* m365.updateDraftMessage(updateRequest);
+
+        assertSome(refusedThenStored.isDraft, true);
+        const replayCaptures = yield* testHttp.captures;
+        expect(replayCaptures).toHaveLength(2);
+      })
+    );
+  });
+
   it.layer(appOnlyLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "patches only the named draft fields under If-Match and reports a stale change key",
