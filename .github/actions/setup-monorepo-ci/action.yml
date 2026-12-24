@@ -282,10 +282,12 @@ runs:
     - name: Install dependencies
       shell: bash
       env:
-        # Bun copies every file of a patched package with copy_file_range, and
-        # @alchemy.run/aws has about 35,700 of them. On the fleet's XFS root that
-        # call clones the file, which first writes the source to disk, one file at
-        # a time: about a minute per job. Off, Bun copies through memory instead.
+        # Bun copies every file of a patched package, and @alchemy.run/aws has
+        # about 35,700 of them. It tries the FICLONE ioctl first, then
+        # copy_file_range. On the fleet's XFS root either one clones the file,
+        # which first writes the source to disk, one file at a time: about a
+        # minute per job. With both off, Bun copies through memory instead.
+        BUN_CONFIG_DISABLE_ioctl_ficlonerange: "1"
         BUN_CONFIG_DISABLE_COPY_FILE_RANGE: "1"
       run: |
         install_started_at="$(date +%s)"

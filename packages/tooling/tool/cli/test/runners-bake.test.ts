@@ -1049,7 +1049,7 @@ describe("runner bake planning and argv", () => {
     );
 
     it.effect(
-      "installs without copy_file_range, which waits on the disk for every file of a patched package on XFS",
+      "installs without either file clone, which waits on the disk for every file of a patched package on XFS",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -1058,6 +1058,7 @@ describe("runner bake planning and argv", () => {
         const [, install = ""] = Str.split(action, "- name: Install dependencies");
         const [step] = Str.split(install, "- name: ");
 
+        expect(step).toContain('BUN_CONFIG_DISABLE_ioctl_ficlonerange: "1"');
         expect(step).toContain('BUN_CONFIG_DISABLE_COPY_FILE_RANGE: "1"');
         expect(step).toContain("bun install --frozen-lockfile");
       })
