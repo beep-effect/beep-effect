@@ -349,7 +349,7 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
   yield* fs.makeDirectory(path.join(root, "scripts/cloud"), { recursive: true });
   yield* fs.makeDirectory(bin);
   yield* fs.makeDirectory(home);
-  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256"]) {
+  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256", "mise.toml"]) {
     yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file));
   }
   // Stand-ins for the files the install and prepare stamps hash.
@@ -871,6 +871,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
       expect(result.stdout).toContain("typos missing");
       expect(result.stderr).toContain(`publication tools: NOT ready (missing typos ${TYPOS_VERSION})`);
       expect(result.stdout).not.toContain("publication tools: ready");
+    })
+  );
+
+  it.effect("refuses to fetch a hook scanner that mise.toml does not pin", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* prepareFixture({ fixturePins: true });
+      yield* fs.writeFileString(path.join(fixture.root, "mise.toml"), `[tools]\ngitleaks = "${GITLEAKS_VERSION}"\n`);
+      const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned" });
+      const events = yield* fs.readFileString(path.join(fixture.root, "events"));
+      expect(events).not.toContain("crate-ci/typos");
+      expect(result.stderr).toContain("publication tools: NOT ready (missing typos unpinned)");
     })
   );
 

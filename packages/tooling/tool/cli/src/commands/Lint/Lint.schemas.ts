@@ -460,6 +460,7 @@ export class SchemaFirstInventoryDocument extends S.Opaque<
  * removes resolved occurrences and still fails on new ones.
  * `admitParityBacklog` (with `write`) also admits new parity occurrences into
  * the backlog; it exists for the initial capture, not for routine repair.
+ * `files` limits the check to the named files; empty means the whole repository.
  *
  * **Example** (Validate lint options)
  *
@@ -488,6 +489,7 @@ export class SchemaFirstLintOptions extends S.Opaque<SchemaFirstLintOptions, { r
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultKey(Effect.succeed(false))
     ),
+    files: ArrayKeyDefaultEmpty(S.String),
   }).pipe(
     $I.annoteSchema("SchemaFirstLintOptions", {
       description: "CLI options for schema-first inventory verification.",
