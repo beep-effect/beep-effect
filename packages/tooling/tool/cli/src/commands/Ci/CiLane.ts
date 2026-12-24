@@ -11,11 +11,13 @@
  * @since 0.0.0
  */
 
+import * as NodeOS from "node:os";
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import { $RepoCliId } from "@beep/identity/packages";
 import {
+  configStringEqualsSync,
   configStringOption,
   isCiSync,
   readTurboCacheEnvironment,
@@ -111,7 +113,7 @@ import type { FsUtils } from "@beep/repo-utils";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GithubCheckFailurePolicy } from "../Quality/Quality.schemas.ts";
+import type { GithubCheckFailurePolicy, QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts";
 import type {
   CiCoverageArtifactPlan,
   QualityTaskConfigurationError,
@@ -501,7 +503,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Always runs the full Turbo doctest fleet; the shared --base, --head, and --mode flags parse but have no doctest effect.",
+      "Always runs the full Turbo doctest fleet, as two Turbo runs side by side: @beep/repo-cli, the longest task, and every other package. The shared --base, --head, and --mode flags parse but have no doctest effect.",
   }),
   CiLaneDescriptor.make({
     id: "ecosystem",
@@ -795,12 +797,55 @@ const HOSTED_16GB_TURBO_CONCURRENCY_ARG = "--concurrency=2";
 const DOCS_POLICY_TURBO_CONCURRENCY_ARG = "--concurrency=4";
 const decodeUnknownQualityCheckConcurrencyOption = S.decodeUnknownOption(QualityCheckConcurrency);
 
+const BYTES_PER_GIB = 1024 ** 3;
+const GITHUB_HOSTED_CHECK_CONCURRENCY = 2;
+const LOCAL_CHECK_CONCURRENCY = 3;
+
+/**
+ * Turbo width of the `check` lane on a self-hosted runner, sized from the host.
+ *
+ * **Details**
+ *
+ * One task for every two cores, or one for every 4 GiB above the first 8 GiB
+ * when memory allows fewer. The result is never below the GitHub-hosted width
+ * of 2 and never above 8.
+ *
+ * **Example** (Size an 8-core runner with 64 GiB)
+ *
+ * ```ts
+ * import { selfHostedCheckConcurrency } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(selfHostedCheckConcurrency({ cpuCount: 8, totalMemoryBytes: 64 * 1024 ** 3 })) // 4
+ * ```
+ *
+ * @param host - Effective CPU count and installed memory of the runner.
+ * @returns The number of Turbo tasks the lane runs at once.
+ * @category configuration
+ * @since 0.0.0
+ */
+// decision: check-lane-width-from-the-runner
+export const selfHostedCheckConcurrency = (
+  host: Pick<QualityProfileDetectionInput, "cpuCount" | "totalMemoryBytes">
+): number => {
+  const byCores = Math.floor(host.cpuCount / 2);
+  const byMemory = Math.floor((host.totalMemoryBytes / BYTES_PER_GIB - 8) / 4);
+  return Num.clamp(Num.min(byCores, byMemory), { minimum: GITHUB_HOSTED_CHECK_CONCURRENCY, maximum: 8 });
+};
+
+const githubActionsCheckConcurrency = (): number =>
+  configStringEqualsSync("RUNNER_ENVIRONMENT", "self-hosted")
+    ? selfHostedCheckConcurrency({
+        cpuCount: NodeOS.availableParallelism(),
+        totalMemoryBytes: NodeOS.totalmem(),
+      })
+    : GITHUB_HOSTED_CHECK_CONCURRENCY;
+
 const qualityCheckConcurrencyArg = (): string =>
   `--concurrency=${pipe(
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: Declared in turbo.json global.passThroughEnv, which Biome cannot read. Owner: @beep/repo-cli. Exit: Biome reads turbo global.* declarations, or the name joins allowedEnvVars (#1855).
     decodeUnknownQualityCheckConcurrencyOption(Bun.env.BEEP_QUALITY_CHECK_CONCURRENCY),
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: Declared in turbo.json global.passThroughEnv, which Biome cannot read. Owner: @beep/repo-cli. Exit: Biome reads turbo global.* declarations, or the name joins allowedEnvVars (#1855).
-    O.getOrElse(() => (Bun.env.GITHUB_ACTIONS === "true" ? "2" : "3"))
+    O.getOrElse(() => (Bun.env.GITHUB_ACTIONS === "true" ? githubActionsCheckConcurrency() : LOCAL_CHECK_CONCURRENCY))
   )}`;
 
 const directTurboArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): ReadonlyArray<string> => [
@@ -1612,13 +1657,20 @@ const docgenLaneSteps = (repoRoot: string, options: CiLaneRunOptions): ReadonlyA
     full: () => [rootScriptStep(repoRoot, "ci:docgen", "docgen", A.empty<string>())],
   });
 
-const doctestLaneSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
+const LONGEST_DOCTEST_PACKAGE_NAME = "@beep/repo-cli";
+
+const doctestLaneStep = (repoRoot: string, label: string, packageFilter: string): QualityTaskStep =>
   QualityTaskStep.make({
-    label: "ci:doctest",
+    label,
     command: "bunx",
-    args: directTurboArgs(["doctest"], [CI_LANE_TURBO_CONCURRENCY_ARG, "--summarize"]),
+    args: directTurboArgs(["doctest"], [CI_LANE_TURBO_CONCURRENCY_ARG, `--filter=${packageFilter}`, "--summarize"]),
     cwd: repoRoot,
-  }),
+  });
+
+// decision: doctest-lane-starts-repo-cli-at-once
+const doctestLaneSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
+  doctestLaneStep(repoRoot, "ci:doctest:repo-cli", LONGEST_DOCTEST_PACKAGE_NAME),
+  doctestLaneStep(repoRoot, "ci:doctest:other-packages", `!${LONGEST_DOCTEST_PACKAGE_NAME}`),
 ];
 
 const CODEGEN_DRIVER_PACKAGE_DIRS = LiteralKit([
@@ -1707,7 +1759,8 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  * **Details**
  *
  * A local `check` proof takes its Turbo concurrency from `BEEP_QUALITY_CHECK_CONCURRENCY`, which
- * the admission profile sets: 3 for a solo proof, 2 while a sibling lease is active.
+ * the admission profile sets: 3 for a solo proof, 2 while a sibling lease is active. Without the
+ * variable, a GitHub-hosted runner takes 2 and a self-hosted one {@link selfHostedCheckConcurrency}.
  *
  * **Example** (Configure a CI lane)
  *
@@ -2355,9 +2408,10 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  *
  * `beep ci lane <id>` plans the body and hands it to this runner, so a test
  * that substitutes the body steps exercises the same runner hosted CI uses.
- * The one exception is `docs-policy`: its steps run abreast as one buffered
- * collecting group, which still collects every red. The `check` lane runs its
- * body here and, only once the body is green, its check-census gate step.
+ * The two exceptions are `docs-policy` and `doctest`: their steps run abreast
+ * as one collecting group, which still collects every red. `docs-policy`
+ * buffers its output and `doctest` streams it. The `check` lane runs its body
+ * here and, only once the body is green, its check-census gate step.
  *
  * **Example** (Run a lane body)
  *
@@ -2518,7 +2572,8 @@ const runFullPropertyLane = Effect.fn("CiLane.runFullPropertyLane")(function* (
 });
 
 const runCiDoctestLane = Effect.fn("CiLane.runCiDoctestLane")(function* (repoRoot: string) {
-  yield* runQualityTaskStreamingStepGroup("ci:doctest", doctestLaneSteps(repoRoot));
+  const steps = doctestLaneSteps(repoRoot);
+  yield* runQualityTaskStreamingStepGroup("ci:doctest", steps, A.length(steps));
 });
 
 type PartitionedLaneRequest = {

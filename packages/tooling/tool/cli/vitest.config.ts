@@ -186,6 +186,9 @@ const config = mergeConfig(
   })
 );
 
+// decision: doctest-files-run-four-at-a-time
+const doctestFileWorkers = boundVitestMaxWorkers(Math.max(1, Math.min(4, NodeOS.availableParallelism() - 1)));
+
 // Projects that extend the root concatenate `include`, so the root include is cleared and each
 // project names its own files.
 export default splitProjects
@@ -220,6 +223,5 @@ export default splitProjects
       // Preserve the property sweep's exact include list and fresh worker per file. These
       // suites already run concurrently in the unit lane; serializing the deep sweep used
       // only one hosted core for nearly twenty minutes. Keep a three-worker ceiling above.
-      // Doctests retain their serial execution and are never collected twice.
-      test: { isolate: true, fileParallelism: fcDeepSweepActive && !vitestDoctestActive },
+      test: { isolate: true, ...(vitestDoctestActive ? { maxWorkers: doctestFileWorkers } : {}) },
     });
