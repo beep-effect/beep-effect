@@ -2575,8 +2575,7 @@ Rationale:
 Operator ruling 2026-11-03 and the grilled decisions that followed it. The kit
 bakes SQL column metadata,
 inheritance and audit stamping into every model and is a weaker DDD substrate
-than alchemy's block set. The P0 spikes
-(`packages/drivers/alchemy-postgres/test/spikes`) showed field
+than alchemy's block set. The P0 spikes, since deleted, showed field
 annotations and `LiteralKit` survive alchemy constructors, that the kernel hands
 a driver the encoded request context with every command, and that the kernel
 envelope has no version or provenance slot, which fixes where each lives.
