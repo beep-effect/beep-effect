@@ -29,6 +29,11 @@ const afterShardsRelevanceGuard = (lane: string) =>
 // Policy (ruling D11) runs after the required lanes and still reports when one fails or skips.
 const heavyLaneGuard = (lane: string, afterRequiredLanes = false) =>
   `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
+const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
+const docgenAggregateGuard = `${Str.slice(0, -" }}".length)(heavyLaneGuard("docgen", true))} && !(${A.join(
+  A.map(DOCGEN_SHARD_JOBS, (job) => `needs.${job}.result == 'success'`),
+  " && "
+)}) }}`;
 const heavyLaneContracts = [
   {
     job: "verify",
@@ -48,15 +53,16 @@ const heavyLaneContracts = [
     typos: "false",
     guard: heavyLaneGuard("check"),
   },
-  {
-    job: "docgen",
+  ...A.map(DOCGEN_SHARD_JOBS, (job, position) => ({
+    job,
     id: "docgen",
-    name: "Docgen",
+    name: `Docgen (${position + 1})`,
     timeout: 60,
     docgen: "6",
+    shard: `${position + 1}/${A.length(DOCGEN_SHARD_JOBS)}`,
     typos: "false",
     guard: heavyLaneGuard("docgen"),
-  },
+  })),
   {
     job: "doctest",
     id: "doctest",
@@ -1503,8 +1509,14 @@ it.effect(
       assert.strictEqual(uploads.length, 1);
       const artifact = yamlAt(A.head(uploads).pipe(O.getOrThrow), ["with", "name"]);
       assertTrue(isWorkflowText(artifact));
-      assert.strictEqual(artifact, "turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}");
+      const suffix =
+        file === "heavy.yml"
+          ? "${{ env.BEEP_DOCGEN_SHARD != '' && github.job || env.BEEP_CI_LANE_ID }}"
+          : "${{ env.BEEP_CI_LANE_ID }}";
+      assert.strictEqual(artifact, `turbo-summary-verify-${suffix}`);
       const contracts = file === "heavy.yml" ? heavyLaneContracts : verificationLaneContracts;
+      const summaryNames = A.map(contracts, (contract) => ("shard" in contract ? contract.job : contract.id));
+      assert.deepEqual(A.dedupe(summaryNames), summaryNames);
       for (const contract of contracts) {
         assert.isUndefined(yamlAt(workflow, ["jobs", contract.job, "strategy"]));
         assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "name"]), contract.name);
@@ -1518,10 +1530,6 @@ it.effect(
         assert.deepEqual(yamlAt(workflow, ["jobs", contract.job, "steps"]), steps);
         assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "env", "BEEP_CI_LANE_ID"]), contract.id);
         assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "env", "BEEP_CI_LANE_NAME"]), contract.name);
-        assert.strictEqual(
-          pipe(artifact, Str.replaceAll("${{ env.BEEP_CI_LANE_ID }}", contract.id)),
-          `turbo-summary-verify-${contract.id}`
-        );
       }
     }
   })
@@ -1542,12 +1550,48 @@ it.effect(
         BEEP_CI_LANE_USES_TURBO: "true",
         BEEP_CI_LANE_INSTALL_TYPOS: contract.typos,
         BEEP_DOCGEN_CONCURRENCY: contract.docgen,
+        ...("shard" in contract ? { BEEP_DOCGEN_SHARD: contract.shard } : {}),
       });
       assert.strictEqual(
         yamlAt(workflow, ["jobs", contract.job, "environment"]),
         "${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}"
       );
     }
+  })
+);
+
+it.effect(
+  "reports Heavy / Docgen from an aggregate that is skipped only when every shard succeeded or the lane is skipped",
+  Effect.fnUntraced(function* () {
+    const source = yield* Effect.tryPromise({
+      try: () => Bun.file(new URL("../../../../../.github/workflows/heavy.yml", import.meta.url)).text(),
+      catch: CiCommandError.new("Unable to read the Docgen aggregate contract."),
+    });
+    const workflow = parseWorkflowYaml(source);
+    assert.strictEqual(yamlAt(workflow, ["jobs", "docgen", "name"]), "Docgen");
+    assert.strictEqual(yamlAt(workflow, ["jobs", "docgen", "runs-on"]), "ubuntu-24.04");
+    assert.deepEqual(yamlAt(workflow, ["jobs", "docgen", "needs"]), DOCGEN_SHARD_JOBS);
+    assert.strictEqual(yamlAt(workflow, ["jobs", "docgen", "if"]), docgenAggregateGuard);
+    const script = aggregateScript(workflow, "docgen");
+    const states = A.flatMap(jobResults, (first) =>
+      A.flatMap(jobResults, (second) => A.map(jobResults, (third) => [first, second, third]))
+    );
+    const passes = bashBatch(
+      A.map(
+        states,
+        (results) =>
+          `( ${A.reduce(A.zip(DOCGEN_SHARD_JOBS, results), script, (text, [job, result]) =>
+            Str.replaceAll(`\${{ needs.${job}.result }}`, result)(text)
+          )}\n) > /dev/null 2>&1; echo $?`
+      )
+    );
+    A.forEach(A.zip(states, passes), ([results, passed]) =>
+      assert.strictEqual(
+        passed,
+        A.every(results, (result) => result === "success"),
+        A.join(results, "/")
+      )
+    );
   })
 );
 

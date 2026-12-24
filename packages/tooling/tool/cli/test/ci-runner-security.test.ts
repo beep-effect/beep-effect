@@ -166,6 +166,8 @@ const heavyLaneParameters = (document: unknown) =>
     )
   );
 
+const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
+
 const jobSteps = (jobs: WorkflowJobs, jobId: string): ReadonlyArray<WorkflowStep> =>
   O.getOrThrowWith(
     O.flatMap(R.get(jobs, jobId), (job) => O.fromUndefinedOr(job.steps)),
@@ -2072,7 +2074,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(cacheSaveSteps(checkJobs), []);
       assert.deepStrictEqual(
         cacheSaveSteps(heavyJobs),
-        A.flatMap(["verify", "check", "docgen", "doctest", "build"], (job) => [
+        A.flatMap(["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"], (job) => [
           `${job}/Save main Docgen Turbo cache`,
           `${job}/Save main Turbo build cache`,
         ])
@@ -2159,7 +2161,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
       );
-      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS));
+      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS) + A.length(DOCGEN_SHARD_JOBS) - 1);
       for (const job of laneJobs) {
         const lane = String(yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]));
         const name = jobText(heavyJobs, job, "name");
@@ -2178,7 +2180,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "docgen", "doctest"]);
       assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
       assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));
-      for (const job of ["check", "docgen", "doctest"]) {
+      assert.deepStrictEqual(yamlAt(heavyJobs, ["docgen", "needs"]), DOCGEN_SHARD_JOBS);
+      for (const job of ["check", ...DOCGEN_SHARD_JOBS, "doctest"]) {
         assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job);
       }
       // The input is additive (empty default) so callers that predate it keep today's behaviour.
@@ -2189,13 +2192,13 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.notInclude(heavyWorkflowText, "beep ci change-profile");
       assert.notInclude(heavyWorkflowText, "should_run");
       // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
-      // either a heavy.yml lane job called through check.yml's `Heavy` caller or a check.yml job
+      // either a heavy.yml job called through check.yml's `Heavy` caller or a check.yml job
       // that reports the full context itself.
       const heavyContexts = A.filter(contexts.requiredStatusChecks, Str.startsWith("Heavy / "));
       assert.isAbove(A.length(heavyContexts), 0);
       for (const context of heavyContexts) {
         const lane = Str.slice(Str.length("Heavy / "))(context);
-        const heavyOwners = A.filter(laneJobs, (job) => jobText(heavyJobs, job, "name") === lane);
+        const heavyOwners = A.filter(R.keys(heavyJobs), (job) => jobText(heavyJobs, job, "name") === lane);
         const checkOwners = A.filter(R.keys(checkJobs), (job) => jobText(checkJobs, job, "name") === context);
         assert.lengthOf([...heavyOwners, ...checkOwners], 1, context);
       }
@@ -2520,9 +2523,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.notInclude(workflowText, "goals_only");
       assert.notInclude(workflowText, "- name: Skip lane");
       const heavyLaneParameters20 = yield* heavyLaneParameters(workflow);
-      assert.strictEqual(
-        O.getOrThrow(A.findFirst(heavyLaneParameters20, (lane) => lane.id === "docgen")).docgen_concurrency,
-        "6"
+      const docgenLanes = A.filter(heavyLaneParameters20, (lane) => lane.id === "docgen");
+      assert.deepStrictEqual(
+        A.map(docgenLanes, (lane) => lane.docgen_concurrency),
+        ["6", "6", "6"]
       );
       const steps = jobSteps(jobs, "verify");
       const restore = stepByName(steps, "Restore main Docgen Turbo cache");
@@ -2533,11 +2537,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(restore.with?.path, ".turbo/cache");
       assert.strictEqual(
         restore.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ github.sha }}"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
       );
       assert.strictEqual(
         Str.trim(String(restore.with?.["restore-keys"])),
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-\nturbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-"
       );
 
       assert.include(save.if, "github.event_name == 'push'");
@@ -2545,7 +2549,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(save.with?.path, ".turbo/cache");
       assert.strictEqual(
         save.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ github.sha }}"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
       );
     })
   );
@@ -2816,6 +2820,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
+        ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",
         // Native Windows verification consumes only the sparse script artifact;
@@ -4197,7 +4202,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // The job-level guards are the only deciders (goals/heavy-pool-diet slice 6): no heavy lane job
       // runs an in-VM lane gate or gates a step on its output.
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
-      for (const jobId of ["verify", "check", "docgen", "doctest", "build"]) {
+      for (const jobId of ["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"]) {
         const steps = jobSteps(jobs, jobId);
         expect(A.some(steps, (step) => step.name === "Determine lane execution")).toBe(false);
         expect(A.some(steps, (step) => Str.includes("steps.lane-gate")(step.if ?? ""))).toBe(false);

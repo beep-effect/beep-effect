@@ -102,7 +102,24 @@ const copyDocsTree: (
   }
 );
 
-const assertUniqueDocsOutputPaths = (
+/**
+ * Fail when two packages would write their docs to the same aggregate path.
+ *
+ * **Example** (Check an empty workspace)
+ *
+ * ```ts
+ * import { assertUniqueDocsOutputPaths } from "@beep/repo-cli/test/Docgen"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(assertUniqueDocsOutputPaths([]))) // true
+ * ```
+ *
+ * @param packages - Packages whose aggregate paths must differ.
+ * @returns An effect that fails with every duplicated path.
+ * @category validation
+ * @since 0.0.0
+ */
+export const assertUniqueDocsOutputPaths = (
   packages: ReadonlyArray<DocgenWorkspacePackage>
 ): Effect.Effect<void, DomainError> => {
   const seen = MutableHashSet.empty<string>();

@@ -55,6 +55,7 @@ import {
   generateQualityReport,
   resolveDocgenQualityTargets,
 } from "./internal/Quality.ts";
+import { docgenShardConfig } from "./internal/Shard.ts";
 import {
   includePatternsFromFlag,
   qualityReportHasBlockingFindings,
@@ -448,6 +449,7 @@ const docgenLocalCommand = Command.make(
   Effect.fn(
     function* ({ package: packageSelector, allowFull, base, head, parallel, plan, full, json }) {
       const configuredParallel = yield* docgenConcurrencyConfig;
+      const shard = yield* docgenShardConfig;
       yield* runDocgenLocal({
         allowFull,
         base,
@@ -457,6 +459,7 @@ const docgenLocalCommand = Command.make(
         packageSelector,
         parallel: O.getOrElse(parallel, () => configuredParallel),
         plan,
+        ...O.getSomesStruct({ shard }),
       });
     },
     Effect.catchTags({

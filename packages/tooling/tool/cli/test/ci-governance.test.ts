@@ -516,7 +516,7 @@ const gateWorkflowJobs = {
     "nix",
     "sast",
   ],
-  "heavy.yml": ["verify", "check", "docgen", "doctest", "build"],
+  "heavy.yml": ["verify", "check", "docgen-1", "docgen-2", "docgen-3", "doctest", "build"],
   "shard-overflow.yml": ["test-unit-shard"],
   "storybook.yml": ["storybook"],
   "property-laws-nightly.yml": ["property-sweep"],
