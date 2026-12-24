@@ -439,7 +439,7 @@ live source before it was asked. Two rounds; every answer took the recommendatio
   BRIEF rabbit hole 1).** `@beep/doc-text` returns one already-normalized string (PDF.js NFKC
   of ligatures/NBSP/µ, then `unpdf` whitespace collapse) with no items, offsets or per-page text,
   so no raw→canonical loss map can be derived from it — and repo doctrine says none should be:
-  `goals/citation-verified-span-substrate` constraint 4 makes the extracted raw text canonical
+  goals/citation-verified-span-substrate constraint 4 makes the extracted raw text canonical
   and normalization locator-only; `SourceTextIdentity` (textDigest + extractor{name,version}),
   `TextAnchor` (UTF-16 half-open, width-checked) and `verifyTextAnchor` already own span
   meaning, and the product pipeline digests doc-text's exact string. **Answer:** compose, do not

@@ -8,7 +8,7 @@ explicitly marked NET-NEW.
 -->
 
 Paths under `Citation/` mean
-`packages/law-practice/server/src/internal/Citation/`; `test/` means
+packages/law-practice/server/src/internal/Citation/; `test/` means
 `packages/law-practice/server/test/`. Contracts are in
 [`research/design-2026-11-12.md`](./research/design-2026-11-12.md).
 

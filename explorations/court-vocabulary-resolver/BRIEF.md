@@ -5,7 +5,7 @@
 Court and reporter identity are the vocabulary substrate beneath citations,
 docketing, and the IP-law knowledge graph, but that substrate is absent today.
 Consumers are already ahead of it: the citation union in
-`packages/law-practice/domain/src/values/Citation/Citation.models.ts` carries
+packages/law-practice/domain/src/values/Citation/Citation.models.ts carries
 reporter normalization and an `inferredCourt`, while the repo has neither a
 versioned court/reporter vocabulary nor an offline court-string resolver with
 stable public IDs.

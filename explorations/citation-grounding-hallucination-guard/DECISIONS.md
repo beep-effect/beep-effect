@@ -374,7 +374,7 @@ imports.
 one vocabulary, and does `NO_CITATION` create a durable entity?
 
 **Answer:** Keep two vocabularies. Use canonical resolution data from
-`packages/law-practice/domain/src/values/Citation/Citation.resolution.ts` for
+packages/law-practice/domain/src/values/Citation/Citation.resolution.ts for
 durable law-practice bookkeeping, with warnings kept in separate run diagnostics.
 The former ResolutionResult and CitationWarning models were retired by the citation engine. Define a separate driver codec for transient 200/300/400/404/429
 wire statuses and an explicit adapter at the boundary. Do not change

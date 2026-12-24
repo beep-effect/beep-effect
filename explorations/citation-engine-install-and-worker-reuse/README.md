@@ -19,9 +19,9 @@ a child process for every regex evaluation.
 ## Next Open Question
 
 None. Graduated into
-[`goals/citation-engine-install-once`](../../goals/citation-engine-install-once/README.md)
+goals/citation-engine-install-once
 and
-[`goals/citation-regex-worker-v3`](../../goals/citation-regex-worker-v3/README.md).
+goals/citation-regex-worker-v3.
 The packet reopens at `decompose` if a gate in [`MAP.md`](./MAP.md) fires: the
 one spawn per request exceeding ten percent of a request, or a sibling worker
 entering the top three costs.

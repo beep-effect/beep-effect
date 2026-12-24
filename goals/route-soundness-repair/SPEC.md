@@ -105,7 +105,7 @@ Higher sources outrank lower sources when they conflict.
     and the `check.yml:Coverage Artifact Migration` job-name entry at line 1964, COVE-08). New test files (the goal-data consumer census, the classifier differential) are
     created under the same directory.
 - Per-package `turbo.json` test inputs for the goal-data consumers: `packages/tooling/tool/cli/turbo.json` (already
-  declares two time-to-certainty research JSON files and two `.py` research inputs), `packages/drivers/eyecite/turbo.json`,
+  declares two time-to-certainty research JSON files and two `.py` research inputs), packages/drivers/eyecite/turbo.json,
   `apps/labs/semantica/turbo.json` and `apps/labs/ciops/turbo.json` (both declare only a build task today; add a
   test task), and a new turbo.json in the `packages/law-practice/server` directory, which has none. The same slice
   registers the cross-package fixture read the ROUT-09 audit found (`packages/law-practice/use-cases/test/fixtures`).
@@ -202,7 +202,7 @@ Status checked against `origin/main` at c90929b1ff1 on 2026-11-10 (decision "Eve
       per-package Turbo test input. The `packages/law-practice/use-cases/test/fixtures` prefix is mapped to
       `@beep/law-practice-server` in CoverageScope's fixture-owner prefixes and declared as its Turbo test input: a
       coverage scope fixture whose change set is only
-      `packages/law-practice/use-cases/test/fixtures/eyecite/authority-identity-cases.json` includes
+      packages/law-practice/use-cases/test/fixtures/eyecite/authority-identity-cases.json includes
       `@beep/law-practice-server` (fails before, passes after). Mutating a citation ops `.py` probe, a `.ts` ops script, the frozen profile JSON
       fixture and a ciops research JSON each selects the consumer through change-profile and `--affected` and turns
       it red. Slice 1 merged by 2026-11-16, or the regex rolled back.
