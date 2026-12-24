@@ -423,27 +423,37 @@ describe("beep palantiri parcel account-headroom", () => {
           account: ref,
           outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "revoked" }),
         });
-        const storedAfter = Effect.fnUntraced(function* (usage: AccountUsage, readAt: DateTime.Utc, at: DateTime.Utc) {
+        const storedAfter = Effect.fnUntraced(function* (
+          usage: AccountUsage,
+          times: Pick<AccountsStatusReport, "generatedAt" | "readAt">
+        ) {
           const poll = AccountsPoll.make({ usages: [usage], signedIn: [] });
-          const groups = groupAccounts(rankAccounts([usage], at), []);
-          yield* stageAccountHeadroomReport(AccountsStatusReport.make({ generatedAt: at, readAt, groups, poll })).pipe(
+          const groups = groupAccounts(rankAccounts([usage], times.generatedAt), []);
+          yield* stageAccountHeadroomReport(AccountsStatusReport.make({ ...times, groups, poll })).pipe(
             withEnv({ BEEP_PALANTIRI_STATE_ROOT: root })
           );
           const stored = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
           return A.flatMap(stored.groups, (group) => A.map(group.rows, (row) => row.usage.outcome._tag));
         });
         const minutesAgo = (minutes: number) => DateTime.subtract(now, { minutes });
-        const revoked = yield* storedAfter(rejected, minutesAgo(3), minutesAgo(2));
+        const revoked = yield* storedAfter(rejected, { readAt: minutesAgo(3), generatedAt: minutesAgo(2) });
         expect(revoked).toEqual(["NeedsLogin"]);
-        const afterASlowerPoll = yield* storedAfter(okUsage(ref, 25), minutesAgo(4), minutesAgo(1));
+        const afterASlowerPoll = yield* storedAfter(okUsage(ref, 25), {
+          readAt: minutesAgo(4),
+          generatedAt: minutesAgo(1),
+        });
         expect(afterASlowerPoll).toEqual(["NeedsLogin"]);
-        const afterANewerPoll = yield* storedAfter(okUsage(ref, 25), minutesAgo(1), now);
+        const afterANewerPoll = yield* storedAfter(okUsage(ref, 25), { readAt: minutesAgo(1), generatedAt: now });
         expect(afterANewerPoll).toEqual(["Ok"]);
         const ahead = DateTime.add(now, { hours: 2 });
-        const byAFastClock = yield* storedAfter(rejected, ahead, ahead);
+        const byAFastClock = yield* storedAfter(rejected, { readAt: ahead, generatedAt: ahead });
         expect(byAFastClock).toEqual(["NeedsLogin"]);
-        const onceSetBack = yield* storedAfter(okUsage(ref, 25), now, now);
+        const onceSetBack = yield* storedAfter(okUsage(ref, 25), { readAt: now, generatedAt: now });
         expect(onceSetBack).toEqual(["Ok"]);
+        const byAFastClockAgain = yield* storedAfter(rejected, { readAt: ahead, generatedAt: ahead });
+        expect(byAFastClockAgain).toEqual(["NeedsLogin"]);
+        const withoutAReadTime = yield* storedAfter(okUsage(ref, 25), { generatedAt: now });
+        expect(withoutAReadTime).toEqual(["Ok"]);
       })
     );
 
