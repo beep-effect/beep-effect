@@ -24,9 +24,9 @@ versioned source belongs to Beep; each target checkout supplies its own rules.
 Route full checks, long test suites and pre-push gates to `beep-worker` or
 `tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
 checks its worker profile allows. Run only the gates the host’s compute
-profile allows. On `worker`, these include `expectation-rewrite`,
-package-scoped lint and `repo-sanity`. Use `bun run beep yeet open` for
-hosted CI to prove the hosted-only gates. Each worker keeps one
+profile allows. On `worker`, these include `expectation-rewrite` and
+package-scoped lint. Use `bun run beep yeet open` for hosted CI to prove the
+hosted-only gates. Each worker keeps one
 subscription Codex instance enabled in each delegate project. In step 2 verify
 that instance for the target environment, then use `delegate_task` with
 `gpt-6.3-astra`, never `credits_*` or `openai_credits_*`. Host admission still applies.
@@ -83,8 +83,8 @@ that instance for the target environment, then use `delegate_task` with
 
 `bun run beep compute profile` detects the `worker` profile from the memory
 ceiling; dankserver's slice resolves to it. On `worker`, only
-`expectation-rewrite`, package-scoped `lint` (with `lint effect-vitest --files`
-over the diff's test files) and `repo-sanity` run locally.
+`expectation-rewrite` and package-scoped `lint` (with `lint effect-vitest --files`
+over the diff's test files) run locally.
 Every other gate is hosted-only: the scheduler refuses it and
 `yeet final-check` skips it as `compute-profile=worker`. Publish with
 `bun run beep yeet open --body-file <md>`; `yeet publish` redirects to the

@@ -60,7 +60,7 @@ Higher sources outrank lower sources when they conflict.
   `research/OPPORTUNITIES.md` for friction receipts.
 
 Untouched: `goals/time-to-certainty/**`, `ProofFact.ts`, `ProofDigest.ts`,
-`WaveOrder.ts` ordering logic, the ontology tree, `apps/labs/ciops`.
+`WaveOrder.ts` ordering logic, the ontology tree, apps/labs/ciops.
 
 ## Constraints
 

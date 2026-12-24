@@ -9,7 +9,7 @@
  * **Details**
  *
  * The atoms work without a `RegistryProvider` (the default global registry), so
- * the composer still renders in Storybook where no provider is mounted.
+ * the composer still renders when no provider is mounted.
  *
  * @packageDocumentation \@beep/editor/chat/atoms
  * @since 0.0.0
@@ -344,7 +344,7 @@ export const maxAttachmentBytesAtom = Atom.family((_editor: LexicalEditor) =>
  * Per-editor upload-port callback. The composer seeds the consumer's `onAttach`
  * here (once per mount); {@link captureAttachmentsFn} reads it after capture
  * validation and notifies the app with accepted files only. Defaults to a no-op
- * so an unseeded read is valid (e.g. in Storybook with no provider).
+ * so an unseeded read is valid.
  *
  * **Example** (Invoking upload port)
  *

@@ -267,7 +267,6 @@ describe("Markdown fence typecheck law", () => {
           "goals/demo/SPEC.md",
           "explorations/demo/README.md",
           "research/2026/notes.md",
-          "scratchpad/AGENTS.md",
           "docs/_internal/private.md",
           "docs/generated/api.md",
           ".claude/skills/shadcn/SKILL.md",

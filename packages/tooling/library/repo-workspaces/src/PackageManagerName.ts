@@ -387,8 +387,7 @@ export type PackageManagerDetectionFailure = PackageManagerDetectionError | Work
  * **Details**
  *
  * Exported so a consumer can type a bespoke double against the contract without
- * reaching into the class — the `WorkspaceDiscoveryShape` /
- * `PublishabilityDetectorShape` convention.
+ * reaching into the class — the `WorkspaceDiscoveryShape` convention.
  *
  * @public
  * @category type-level

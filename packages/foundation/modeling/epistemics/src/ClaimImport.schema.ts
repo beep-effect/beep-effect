@@ -139,9 +139,9 @@ export class ClaimImportLink extends S.Opaque<ClaimImportLink, { readonly brand:
  *
  * ```ts
  * import { makeClaimImport } from "@beep/epistemics/ClaimImport.schema"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
- * const imported = makeClaimImport({ $I: $ScratchpadId.create("Imported"),
+ * const imported = makeClaimImport({ $I: $EpistemicsId.create("Imported"),
  *   ledger: "kb", proposition: S.NonEmptyString, review: S.NonEmptyString, signals: S.NonEmptyString })
  * console.log(imported.fields.oldId)
  * ```

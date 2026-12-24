@@ -125,7 +125,7 @@ const documentProofProfile = Result.getOrThrow(
 );
 
 /**
- * Shared minimal and document-proof fixtures for Storybook and app integration.
+ * Shared minimal and document-proof fixtures for app integration.
  *
  * **Gotchas**
  *

@@ -24,3 +24,4 @@ export * from "./GithubRest.ts";
 export * from "./GraphqlBudget.ts";
 export * from "./JobLog.ts";
 export * from "./JobShape.ts";
+export * from "./TestRunLog.ts";

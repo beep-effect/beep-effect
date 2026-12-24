@@ -28,7 +28,6 @@ label.
 The target layout fixes that by making drivers flat and repo-level:
 
 ```txt
-packages/drivers/drizzle   -> @beep/drizzle
 packages/drivers/postgres  -> @beep/postgres
 packages/drivers/<driver> -> @beep/<driver>
 ```
@@ -149,5 +148,5 @@ slice-config flag selecting between technical-knob bundles owned by the driver.
 same thing as generic driver capability.
 
 `tables` is the slice-local persistence adapter surface for product schema and
-mappings. `@beep/drizzle` can offer safe Drizzle helpers. `tables` declares the
-`Membership` table. `server` uses both to implement the product repository.
+mappings. `tables` declares the `Membership` table. `server` combines that
+metadata with the database driver to implement the product repository.

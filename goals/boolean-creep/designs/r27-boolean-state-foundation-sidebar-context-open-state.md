@@ -87,7 +87,7 @@ No new React hooks, context provider, or global state are introduced.
 Exhaustive source/subpath searches found no `useSidebar` caller outside
 this file, no external `SidebarContextValue` reference, and no direct
 context construction. Existing
-`packages/foundation/ui-system/ui/stories/components/sidebar.stories.tsx`
+packages/foundation/ui-system/ui/stories/components/sidebar.stories.tsx
 imports the public components at 1–25 and contains current provider
 stories, including `IconCollapsible` at 276. They need no prop migration.
 This finding does not claim absence of consumers outside the repository;

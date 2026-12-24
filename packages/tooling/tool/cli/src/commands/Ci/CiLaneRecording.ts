@@ -134,7 +134,7 @@ const CLI_ENTRY_SUFFIX = "/tool/cli/src/bin.ts";
  * ```ts
  * import { CiLaneSelfCommand } from "@beep/repo-cli/commands/Ci"
  *
- * const self = CiLaneSelfCommand.make({ command: "bun", args: ["packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "nix"] })
+ * const self = CiLaneSelfCommand.make({ command: "bun", args: ["packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "sast"] })
  * console.log(self.args.length) // 4
  * ```
  *
@@ -166,7 +166,7 @@ export class CiLaneSelfCommand extends S.Opaque<CiLaneSelfCommand, { readonly br
  *   githubActions: O.some("true"),
  *   recorded: O.none(),
  *   execPath: "/usr/bin/bun",
- *   argv: ["/usr/bin/bun", "/home/alice/beep-effect/packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "nix"],
+ *   argv: ["/usr/bin/bun", "/home/alice/beep-effect/packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "sast"],
  * })
  * console.log(process.argv.length) // 5
  * ```
@@ -208,7 +208,7 @@ export class CiLaneProcess extends S.Opaque<CiLaneProcess, { readonly brand: uni
  *     githubActions: O.some("true"),
  *     recorded: O.none(),
  *     execPath: "/usr/bin/bun",
- *     argv: ["/usr/bin/bun", "/home/alice/beep-effect/packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "nix"],
+ *     argv: ["/usr/bin/bun", "/home/alice/beep-effect/packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "sast"],
  *   })
  * )
  * console.log(O.isSome(self)) // true
@@ -257,7 +257,7 @@ export const currentCiLaneProcess: Effect.Effect<CiLaneProcess, CiCommandError> 
  * import * as DateTime from "effect/DateTime"
  *
  * const run = CiLaneRun.make({
- *   lane: "nix",
+ *   lane: "sast",
  *   runId: "20261122T100000000Z-0001",
  *   startedAt: DateTime.makeUnsafe(0),
  *   durationMs: 1200,
@@ -324,7 +324,7 @@ export const ciLaneRecordTarget = (runId: RunId): RecordTarget =>
  *
  * const events = laneRunEvents(
  *   CiLaneRun.make({
- *     lane: "nix",
+ *     lane: "sast",
  *     runId: "20261122T100000000Z-0001",
  *     startedAt: DateTime.makeUnsafe(0),
  *     durationMs: 1200,
@@ -449,10 +449,10 @@ export const stepWroteGateRecords: {
  *
  * const request = CiLaneRecordingRequest.make({
  *   repoRoot: "/home/alice/beep-effect",
- *   lane: "nix",
- *   self: CiLaneSelfCommand.make({ command: "bun", args: ["packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "nix"] }),
+ *   lane: "sast",
+ *   self: CiLaneSelfCommand.make({ command: "bun", args: ["packages/tooling/tool/cli/src/bin.ts", "ci", "lane", "sast"] }),
  * })
- * console.log(request.lane) // "nix"
+ * console.log(request.lane) // "sast"
  * ```
  *
  * @category models

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Builds the illustrated "The Agentic Yoyo" page from the canonical article
-// (THE_AGENTIC_YOYO.md at the repo root) plus the shell and data in this dir.
-// Node stdlib only; output is byte-deterministic for a given input set.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -9,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
-const mdPath = resolve(here, args.md ?? "../../../../THE_AGENTIC_YOYO.md");
+if (!args.md) fail("--md <path> is required");
+const mdPath = resolve(here, args.md);
 const shellPath = resolve(here, args.shell ?? "shell.html");
 if (!args.out) fail("--out <path> is required (the page is published, never served from the repo)");
 
@@ -76,17 +74,30 @@ function readLines(lines, start, accepts, transform) {
 }
 
 function readQuote(lines, start) {
-  const { values, next } = readLines(lines, start, (line) => /^> ?/.test(line), (line) => line.replace(/^> ?/, ""));
+  const { values, next } = readLines(
+    lines,
+    start,
+    (line) => /^> ?/.test(line),
+    (line) => line.replace(/^> ?/, "")
+  );
   const isCitation = (line) => /^— |^-- /.test(line);
   const body = values.filter((line) => !isCitation(line));
   const cite = values.find(isCitation);
   const citation = cite ? `<cite>${inline(cite.replace(/^— |^-- /, ""))}</cite>` : "";
-  return { next, blocks: [`<blockquote>${body.map((line) => `<p>${inline(line)}</p>`).join("")}${citation}</blockquote>`] };
+  return {
+    next,
+    blocks: [`<blockquote>${body.map((line) => `<p>${inline(line)}</p>`).join("")}${citation}</blockquote>`],
+  };
 }
 
 function listReader(tag, pattern, strip) {
   return (lines, start) => {
-    const { values, next } = readLines(lines, start, (line) => pattern.test(line), (line) => line.replace(strip, ""));
+    const { values, next } = readLines(
+      lines,
+      start,
+      (line) => pattern.test(line),
+      (line) => line.replace(strip, "")
+    );
     return { next, blocks: [`<${tag}>${values.map((item) => `<li>${inline(item)}</li>`).join("")}</${tag}>`] };
   };
 }
@@ -211,7 +222,7 @@ const receipts = `
 </details>`;
 
 /* ---------------- assemble ---------------- */
-const revised = (md.match(/revised\s+(\d{4}-\d{2}-\d{2})/) || [, "undated"])[1];
+const revised = (md.match(/revised\s+(\d{4}-\d{2}-\d{2})/) || [undefined, "undated"])[1];
 const DATA = JSON.stringify({
   nodes: subdag.nodes,
   edges: subdag.edges,

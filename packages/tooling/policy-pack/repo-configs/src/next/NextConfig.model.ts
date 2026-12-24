@@ -454,6 +454,7 @@ export class NextConfig extends S.Opaque<NextConfig, { readonly brand: unique sy
       "Enable cache components support.",
       "https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents"
     ),
+    mcpServer: optional(S.Boolean, "Expose the development MCP server at `/_next/mcp`."),
     cacheLife: optional(CacheLifeConfig, "Named cache life profiles."),
     expireTime: optional(S.Finite, "Seconds where the server may serve stale cache."),
     agentRules: optional(S.Boolean, "Enable generated AI coding agent rules for Next.js development."),

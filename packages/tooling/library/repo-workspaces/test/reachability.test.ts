@@ -9,7 +9,6 @@ const DRIVER_FREE = [
   "DuplicateCheck.ts",
   "PackageManagerName.ts",
   "ReleaseTag.ts",
-  "VersioningStrategy.ts",
   "WorkspacePackage.ts",
   "WorkspaceDiscovery.ts",
   "WorkspaceRoot.ts",

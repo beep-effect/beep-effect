@@ -116,13 +116,16 @@ export class YeetMonitorIssueComment extends S.Opaque<YeetMonitorIssueComment, {
  */
 export type YeetMonitorThreadComment = YeetMonitorReviewComment | YeetMonitorIssueComment;
 
+const toOneSpace = Str.replace(/\s+/gu, " ");
+
 /**
  * Collapse whitespace in a comment body and bound its length for one line.
  *
  * **Details**
  *
- * Terminal control sequences are stripped before the whitespace collapse, so a
- * hostile comment body cannot smuggle escape codes into operator terminals.
+ * Line breaks become spaces first, so the words around one stay apart. Terminal
+ * control sequences are then stripped, so a hostile comment body cannot smuggle
+ * escape codes into operator terminals.
  * Shared with `yeet status` thread triage, which strips bot badge markup first
  * and then bounds the surviving first line here — so both operator surfaces
  * sanitize and truncate identically instead of drifting apart.
@@ -147,6 +150,6 @@ export const yeetCommentExcerpt: {
 } = dual(2, (body: string, maxLength: number): string => {
   // GitHub comment text is attacker-controlled terminal input: no escape sequence or line break may reach a
   // [yeet] line, so a comment cannot spoof output, write the clipboard or make a link.
-  const normalized = pipe(body, Fmt.stripControls, Str.replace(/\s+/gu, " "), Str.trim);
+  const normalized = pipe(body, toOneSpace, Fmt.stripControls, toOneSpace, Str.trim);
   return Str.length(normalized) <= maxLength ? normalized : `${pipe(normalized, Str.takeLeft(maxLength))}…`;
 });

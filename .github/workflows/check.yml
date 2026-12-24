@@ -43,7 +43,6 @@ jobs:
       goals_only: ${{ steps.profile.outputs.goals_only }}
       codegen_relevant: ${{ steps.profile.outputs.codegen_relevant }}
       ecosystem_relevant: ${{ steps.profile.outputs.ecosystem_relevant }}
-      nix_relevant: ${{ steps.profile.outputs.nix_relevant }}
       desktop_ipc_relevant: ${{ steps.profile.outputs.desktop_ipc_relevant }}
       sast_relevant: ${{ steps.profile.outputs.sast_relevant }}
       security_relevant: ${{ steps.profile.outputs.security_relevant }}
@@ -220,10 +219,10 @@ jobs:
       # Docgen on a pull request with no Docgen-relevant path, skip at job level before a runner boots.
       lane_skips: ${{ needs.admission.outputs.lane_skips }}
   # Repo Sanity starts for every diff and is the required gate for documentation
-  # too. A docs_only diff (prose, packet files, changesets) skips the lane body
+  # too. A docs_only diff (prose, packet files) skips the lane body
   # and runs only what such a diff can fail: the private home path law (the
-  # public repository must not record an absolute home path) and the changeset
-  # checks. Docs Policy runs the knowledge and packet policy on the same diffs.
+  # public repository must not record an absolute home path).
+  # Docs Policy runs the knowledge and packet policy on the same diffs.
   verify:
     name: Repo Sanity
     # Admitted after the test shards (decision of 2026-11-10 in goals/ci-lane-economics). GitHub
@@ -401,9 +400,7 @@ jobs:
               ;;
             repo-sanity)
               if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then
-                run_lane ci lane repo-sanity --event-base --changeset-status --skip-skills-lock
-              elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-                run_lane ci lane repo-sanity --event-base --changeset-status
+                run_lane ci lane repo-sanity --event-base --skip-skills-lock
               else
                 run_lane ci lane repo-sanity --event-base
               fi
@@ -460,8 +457,7 @@ jobs:
   # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
   # test derives the obligation from turbo.json inputs. The job waits only on
   # Change Profile: a docs_only run allocates no test shards to queue behind.
-  # Not a required context; Repo Sanity keeps the home path law and the
-  # changeset checks merge-blocking on the same diffs.
+  # Not a required context; Repo Sanity keeps the home path law merge-blocking on the same diffs.
   docs-policy:
     name: Docs Policy
     needs: [change-profile]
@@ -905,7 +901,7 @@ jobs:
       ALL_TEST_INTEGRATION_PARTITIONS: '["lps-int-1", "lps-int-2", "lps-int-3", "lps-int-4", "lps-int-5", "lps-int-6", "lps-int-7", "lps-int-8", "lps-int-9", "lps-int-10", "lps-int-11", "lps-int-12", "lps-int-13", "lps-int-14", "lps-int-15", "lps-int-16", "lps-int-17", "lps-int-18", "lps-int-19", "int-rest"]'
       # The push throughput layout (CiPushLegs.ts, goals/main-verdict-every-commit
       # slice 3): every partition above, grouped into the legs a push runs.
-      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-6"], ["repo-cli-2", "repo-cli-7"], ["repo-cli-3", "repo-cli-8"], ["repo-cli-4", "repo-cli-9"], ["repo-cli-5"], ["law-practice-1", "law-practice-5"], ["law-practice-2", "law-practice-6"], ["law-practice-3", "law-practice-7"], ["law-practice-4", "law-practice-8"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
+      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-6"], ["repo-cli-2", "repo-cli-7"], ["repo-cli-3", "repo-cli-9"], ["repo-cli-4", "repo-cli-8"], ["repo-cli-5"], ["law-practice-1", "law-practice-5"], ["law-practice-2", "law-practice-6"], ["law-practice-3", "law-practice-7"], ["law-practice-4", "law-practice-8"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
       PUSH_TEST_INTEGRATION_LEGS: '[["lps-int-1"], ["lps-int-2", "lps-int-13"], ["lps-int-3", "lps-int-10"], ["lps-int-4", "lps-int-14"], ["lps-int-5", "lps-int-8"], ["lps-int-6", "lps-int-7"], ["lps-int-9", "lps-int-17"], ["lps-int-11", "lps-int-18"], ["lps-int-12", "lps-int-19"], ["lps-int-15", "lps-int-16"], ["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
@@ -1229,7 +1225,7 @@ jobs:
           keep_partition_reports() {
             local destination=".beep/ci-unit-reports/$LEG_ID/$1"
             local root report
-            for root in packages apps infra scratchpad tools; do
+            for root in packages apps infra tools; do
               [[ -d "$root" ]] || continue
               while IFS= read -r report; do
                 mkdir -p "$destination/$(dirname "$report")"
@@ -1264,7 +1260,6 @@ jobs:
             packages/**/coverage/**/unit-results.json
             apps/**/coverage/**/unit-results.json
             infra/coverage/**/unit-results.json
-            scratchpad/coverage/**/unit-results.json
             tools/**/coverage/**/unit-results.json
             .beep/ci-unit-reports/${{ matrix.leg.id }}/
             !**/node_modules/**
@@ -2715,89 +2710,6 @@ jobs:
           bun run beep ci ruleset --check
           bun run beep ci settings --check
           bun run beep ci held-group
-
-  nix:
-    name: Nix Shell
-    needs: [change-profile, test-plan, admission]
-    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.nix_relevant != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-
-      # `nix flake check` and `nix develop` evaluate the flake alone (flake.nix
-      # reads no repository file), so a pull request proves them only when the
-      # flake, this workflow or the lane body changes. Every main push runs.
-      - name: Determine lane execution
-        id: lane-gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          should_run=true
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            # `lanes.nix` in the change-profile pattern data; an absent row runs the lane.
-            pattern="$(jq -r '.lanes.nix // empty' packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json)"
-            changed_files="$(git diff --name-only --no-renames "origin/${GITHUB_BASE_REF:-main}...HEAD")"
-            if [[ -n "$pattern" ]] && ! grep -Eq "$pattern" <<< "$changed_files"; then
-              should_run=false
-            fi
-          fi
-          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
-
-      - name: Setup monorepo CI
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: ./.github/actions/setup-monorepo-ci
-
-      - name: Install Nix
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          nix_path: nixpkgs=channel:nixos-unstable
-
-      - name: Setup Cachix (read-only)
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: beep-effect
-        continue-on-error: true
-
-      - name: Run Nix checks
-        if: steps.lane-gate.outputs.should_run == 'true'
-        run: bun run beep ci lane nix
-
-      # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
-      - name: Report gate records
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: ./.github/actions/gate-reports
-        with:
-          job-name: Nix Shell
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-
-      - name: Upload gate reports and task outcomes
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-          path: ${{ runner.temp }}/gate-reports/
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: warn
-
-      - name: Skip lane
-        if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Nix Shell for this change set."
 
   sast:
     name: SAST

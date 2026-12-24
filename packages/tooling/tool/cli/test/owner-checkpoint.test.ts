@@ -358,7 +358,7 @@ describe("offline owner checkpoint", () => {
     Effect.gen(function* () {
       const native = {
         id: 9,
-        context: "Vercel – todox",
+        context: "Vercel – oip-web",
         state: "failure",
         creator: { login: "vercel[bot]" },
         description: "Deployment rate limited — retry in 24 hours.",

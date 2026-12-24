@@ -11,7 +11,7 @@ import * as NodeFS from "node:fs";
 import { chromium } from "playwright";
 
 const ROUND = process.env.QA_ROUND ?? "1";
-const URL = process.env.QA_URL ?? "http://storybook.beep.localhost:1355/";
+const URL = process.env.QA_URL ?? "http://oip-web.beep.localhost:1355/";
 const COLLECTOR = process.env.QA_COLLECTOR_URL; // e.g. http://127.0.0.1:43117
 const SESSION_ID = process.env.QA_SESSION_ID;
 const VIDEO_DIR = process.env.QA_VIDEO_DIR; // .beep/qa/round-N/video

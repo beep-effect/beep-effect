@@ -5,6 +5,7 @@ import * as DuckDbRunnerStorage from "@beep/duckdb/DuckDbRunnerStorage";
 import { it } from "@beep/test-runner";
 import { assert } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
+import * as Runner from "effect/cluster/Runner";
 import * as RunnerAddress from "effect/cluster/RunnerAddress";
 import * as RunnerStorage from "effect/cluster/RunnerStorage";
 import * as ShardId from "effect/cluster/ShardId";
@@ -32,6 +33,71 @@ it.layer(
       const storage = yield* RunnerStorage.RunnerStorage;
       const refresh1 = yield* storage.refresh(RunnerAddress.make("localhost", 1234), []);
       assert.deepStrictEqual(refresh1, []);
+    })
+  );
+});
+
+const heartbeatOptions = { prefix: "heartbeat" };
+it.layer(
+  DuckDbRunnerStorage.layerStorage(heartbeatOptions).pipe(
+    Layer.provide(DuckDbRunnerStorage.layerMigrations(heartbeatOptions)),
+    Layer.provideMerge(DuckDbTestLayer),
+    Layer.provide(ShardingConfig.layer())
+  ),
+  { timeout: "30 seconds" }
+)("DuckDB runner heartbeat option", (it) => {
+  it.effect("refreshes only the locks with heartbeat: false, and the heartbeat again without it", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const storage = yield* RunnerStorage.RunnerStorage;
+      const address = RunnerAddress.make("localhost", 6001);
+      const runner = Runner.make({ address, groups: ["default"], weight: 1 });
+      const shard = ShardId.make("default", 1);
+      const longAgo = sql.literal("TIMESTAMPTZ '2000-01-01 00:00:00+00'");
+      const heartbeats = sql`SELECT last_heartbeat = ${longAgo} AS stale FROM heartbeat_runners`;
+      const locks = sql`SELECT acquired_at = ${longAgo} AS stale FROM heartbeat_locks`;
+
+      yield* storage.register(runner, true);
+      const acquired = yield* storage.acquire(address, [shard]);
+      assert.deepStrictEqual(acquired, [shard]);
+      yield* sql`UPDATE heartbeat_runners SET last_heartbeat = ${longAgo}`;
+      yield* sql`UPDATE heartbeat_locks SET acquired_at = ${longAgo}`;
+
+      const lockCheck = yield* storage.refresh(address, [shard], { heartbeat: false });
+      assert.deepStrictEqual(lockCheck, [shard]);
+      const locksAfterCheck = yield* locks;
+      assert.deepStrictEqual(locksAfterCheck, [{ stale: false }]);
+      const heartbeatsAfterCheck = yield* heartbeats;
+      assert.deepStrictEqual(heartbeatsAfterCheck, [{ stale: true }]);
+
+      const refreshed = yield* storage.refresh(address, [shard]);
+      assert.deepStrictEqual(refreshed, [shard]);
+      const heartbeatsAfterRefresh = yield* heartbeats;
+      assert.deepStrictEqual(heartbeatsAfterRefresh, [{ stale: false }]);
+    })
+  );
+});
+
+const outageOptions = { prefix: "outage" };
+it.layer(
+  DuckDbRunnerStorage.layerStorage(outageOptions).pipe(
+    Layer.provide(DuckDbRunnerStorage.layerMigrations(outageOptions)),
+    Layer.provideMerge(DuckDbTestLayer),
+    Layer.provide(ShardingConfig.layer())
+  ),
+  { timeout: "30 seconds" }
+)("DuckDB runner lock storage outage", (it) => {
+  it.effect("fails an empty refresh while the lock table is unavailable", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const storage = yield* RunnerStorage.RunnerStorage;
+      const address = RunnerAddress.make("localhost", 6002);
+      yield* sql`ALTER TABLE outage_locks RENAME TO outage_locks_moved`;
+      const exit = yield* Effect.exit(storage.refresh(address, []));
+      assertTrue(Exit.isFailure(exit), "Sharding reads a successful empty refresh as recovered lock storage");
+      yield* sql`ALTER TABLE outage_locks_moved RENAME TO outage_locks`;
+      const recovered = yield* storage.refresh(address, []);
+      assert.deepStrictEqual(recovered, []);
     })
   );
 });

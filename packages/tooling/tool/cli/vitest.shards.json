@@ -2,7 +2,7 @@
   "sourceRun": 42677073526,
   "sourceCommit": "0ae245d5da8ac396d15a4a5171461125b8fdd98b",
   "estimatedMilliseconds": [
-    365795, 365714, 365799, 365931, 365753, 365780, 365820, 365856, 365852
+    365795, 365714, 365677, 365931, 365753, 365780, 365820, 365219, 365834
   ],
   "shards": [
     [
@@ -104,7 +104,6 @@
       "test/agent-effectiveness-command.test.ts",
       "test/bin-ci-entry.test.ts",
       "test/cache-linker.test.ts",
-      "test/changeset-status.test.ts",
       "test/ci-dependency-review.test.ts",
       "test/ci-route-git.test.ts",
       "test/codex-findings-refresh.test.ts",
@@ -353,7 +352,6 @@
       "test/accounts-secrets-layout.test.ts",
       "test/bun-spawn-env-parity.test.ts",
       "test/cache-evidence.test.ts",
-      "test/changeset-graph.test.ts",
       "test/ci-route-refinements.test.ts",
       "test/codex-security-bundle.test.ts",
       "test/commitlint-config.test.ts",
@@ -402,7 +400,6 @@
       "test/agent-runs-slice.test.ts",
       "test/allowlist-check.test.ts",
       "test/cache-command.test.ts",
-      "test/changeset-changelog.test.ts",
       "test/ci-binary-commands.test.ts",
       "test/ci-heavy-admission.test.ts",
       "test/ci-partitions.test.ts",
@@ -482,9 +479,6 @@
     "test/cache-remote-reads.test.ts": 8157,
     "test/cache-runtime.test.ts": 650,
     "test/catalog-usage.test.ts": 1938,
-    "test/changeset-changelog.test.ts": 18,
-    "test/changeset-graph.test.ts": 637,
-    "test/changeset-status.test.ts": 122,
     "test/check-census-command.test.ts": 424,
     "test/check-census-gate.test.ts": 30,
     "test/check-census.test.ts": 5046,

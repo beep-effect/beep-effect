@@ -16,6 +16,7 @@ import {
   waitingForText,
 } from "@beep/repo-cli/test/Accounts";
 import { describe, expect, it } from "@effect/vitest";
+import { assertNone } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as O from "effect/Option";
@@ -138,7 +139,8 @@ describe("accounts table", () => {
           outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: written("sign in again") }),
         }),
       ];
-      const refused = T3Refresh.make({ askedAt: now, failure: written("it said no") });
+      const leftOld = ["/auth/claude-ada lovelace.json"];
+      const refused = T3Refresh.make({ askedAt: now, failure: written("it said no"), leftOld });
       return linesOf(
         AccountsStatusReport.make({
           ...reportOf(usages, refused),
@@ -206,6 +208,32 @@ describe("accounts table", () => {
     expect(Fmt.stripControls(row)).not.toContain("▶");
   });
 
+  it("draws an old reading's bar differently where there is no color to dim it", () => {
+    const barIn = (minutesAgo: number) =>
+      A.findFirst(linesOf(reportOf([reading("claude", "grace", [week(50)], minutesAgo)])), (line) =>
+        /│.*grace/.test(line)
+      ).pipe(
+        O.map(Str.replace(/[^█▒░]/gu, "")),
+        O.getOrElse(() => "")
+      );
+    expect(barIn(1)).toMatch(/^█+░+$/);
+    expect(barIn(30)).toBe(Str.replaceAll("█", "▒")(barIn(1)));
+    expect(inColor(reportOf([reading("claude", "grace", [week(50)], 30)]))).not.toContain("▒");
+  });
+
+  it("shows no reading time for a reading that has none, instead of calling it new", () => {
+    const { outcome, ...rest } = reading("claude", "grace", [week(50)]);
+    const undated = AccountUsage.make({
+      ...rest,
+      outcome: AccountUsageOutcome.match(outcome, {
+        Ok: (ok) => AccountUsageOutcome.cases.Ok.make({ ...ok, asOf: O.none() }),
+        NeedsLogin: (needsLogin) => needsLogin,
+        Failed: (failed) => failed,
+      }),
+    });
+    expect(A.join(linesOf(reportOf([undated])), "\n")).toMatch(/grace.* - +│/);
+  });
+
   it("names an old account's missing live source and how to add one, but only once the reading is old", () => {
     const noteOf = (provider: string, minutesAgo: number) =>
       A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, { collectorOnly: true })])), "\n");
@@ -222,21 +250,71 @@ describe("accounts table", () => {
     expect(noteOf(2)).not.toContain("last read failed");
   });
 
-  it("says why T3 Code did not refresh while a reading it could renew is old and has no reason of its own", () => {
-    const refused = T3Refresh.make({ askedAt: now, failure: "it is not running" });
-    const board = (minutesAgo: number, notes: Notes, provider = "cursor") =>
-      A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
-    const otherSources = ["/t3/ada.json"];
-    const said = " T3 Code did not refresh its readings: it is not running";
-    expect(board(9, { origin: "t3" })).toContain(said);
-    expect(board(9, { origin: "t3", lastFailure: "HTTP 503" })).toContain(said);
-    expect(board(9, { otherSources })).toContain(said);
-    expect(board(2, { origin: "t3" })).not.toContain("did not refresh");
-    expect(board(2, { otherSources })).not.toContain("did not refresh");
-    expect(board(9, {})).not.toContain("did not refresh");
-    expect(board(9, { otherSources, collectorOnly: true })).not.toContain("did not refresh");
-    expect(board(9, { otherSources, lastFailure: "HTTP 503" })).not.toContain("did not refresh");
-    expect(board(9, { otherSources }, "kimi")).not.toContain("did not refresh");
+  it("says why T3 Code did not refresh, for an old row with one of the files it left old", () => {
+    const file = "/t3/ada.json";
+    const board = (minutesAgo: number, notes: Notes, asked: Partial<T3Refresh> = { leftOld: [file] }) => {
+      const refused = T3Refresh.make({ askedAt: now, failure: "it is not running", ...asked });
+      return A.join(linesOf(reportOf([reading("cursor", "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
+    };
+    const said = " Asked T3 Code about SuperGrok Heavy Cursor: it is not running";
+    const twin = { otherSources: [file] };
+    expect(board(9, twin)).toContain(said);
+    expect(board(9, { origin: "t3" }, { leftOld: ["/auth/cursor-ada.json"] })).toContain(said);
+    expect(board(9, { ...twin, lastFailure: "HTTP 503" })).toContain(said);
+    expect(board(9, twin, { leftOld: [file], askedAt: DateTime.subtract(now, { seconds: 59 }) })).toContain(said);
+    expect(board(9, twin, { leftOld: [file], askedAt: at(-3) })).toContain(
+      " Asked T3 Code 3m ago about SuperGrok Heavy Cursor: it is not running"
+    );
+    expect(board(2, twin)).not.toContain("Asked T3 Code");
+    expect(board(9, {})).not.toContain("Asked T3 Code");
+    expect(board(9, { otherSources: ["/auth/twin.json"] })).not.toContain("Asked T3 Code");
+    expect(board(9, twin, {})).not.toContain("Asked T3 Code");
+  });
+
+  it("names only the rows that are old when it is drawn, three at most", () => {
+    const names = ["ada", "grace", "linus", "alan"];
+    const refused = T3Refresh.make({
+      askedAt: now,
+      failure: "it answered without a newer reading",
+      leftOld: A.map(names, (name) => `/auth/claude-${name}.json`),
+    });
+    const saidFor = (oldRows: number) =>
+      A.findFirst(
+        linesOf(
+          reportOf(
+            A.map(names, (name, index) =>
+              reading("claude", name, [week(20)], index < oldRows ? 9 : 1, { origin: "t3" })
+            ),
+            refused
+          ),
+          120
+        ),
+        Str.includes("Asked T3 Code")
+      );
+    assertNone(saidFor(0));
+    expect(O.getOrThrow(saidFor(1))).toBe(" Asked T3 Code about Claude ada: it answered without a newer reading");
+    expect(O.getOrThrow(saidFor(3))).toMatch(/about Claude \w+, Claude \w+, Claude \w+: it/);
+    expect(O.getOrThrow(saidFor(3))).not.toContain("alan");
+    expect(O.getOrThrow(saidFor(4))).toMatch(/about Claude \w+, Claude \w+, Claude \w+ and 1 more: it/);
+  });
+
+  it("does not blame T3 Code for a reading it took since it was asked", () => {
+    const boardAsked = (minutesAgo: number, row: AccountUsage) => {
+      const failure = "it answered without a newer reading";
+      const asked = T3Refresh.make({ askedAt: at(-minutesAgo), failure, leftOld: [row.account.source] });
+      return A.join(linesOf(reportOf([row], asked)), "\n");
+    };
+    const resetSince = reading("claude", "grace", [window("session", 90, -1), week(20)], 2, { origin: "t3" });
+    expect(boardAsked(3, resetSince)).toContain("a limit has reset since this reading");
+    expect(boardAsked(3, resetSince)).not.toContain("Asked T3 Code");
+    expect(boardAsked(2, resetSince)).not.toContain("Asked T3 Code");
+    expect(boardAsked(1, resetSince)).toContain("Asked T3 Code 1m ago about Claude grace: ");
+    const { account } = resetSince;
+    const unread = AccountUsage.make({
+      account,
+      outcome: AccountUsageOutcome.cases.Failed.make({ detail: "offline" }),
+    });
+    expect(boardAsked(3, unread)).toContain("Asked T3 Code 3m ago about Claude grace: ");
   });
 
   it("shows a model limit that has no room for a column on a line of its own", () => {
@@ -264,6 +342,13 @@ describe("accounts table", () => {
       /^ Accounts {2}updated 14:02:11 · next poll in 48s · Claude again in 3m +r refresh · q quit$/
     );
     expect(titleAt(64)).toMatch(/^ Accounts {2}updated 14:02:11 +r refresh · q quit$/);
+  });
+
+  it("keeps a status with line breaks and control codes on the title line", () => {
+    const layout = AccountsBoardLayout.make({ width: 100, color: false, status: "poll failed: disk\r\ngone\u001b[2J" });
+    const [title, legend] = Str.split(renderAccountsBoard(reportOf(everyPanel), layout), "\n");
+    expect(title).toBe(" Accounts  poll failed: disk gone");
+    expect(legend).toContain("use next");
   });
 });
 

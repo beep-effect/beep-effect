@@ -29,7 +29,6 @@ import {
 import { repoProofStepDefinition } from "../../../internal/repo-run/RepoRun.proofs.ts";
 import { HEAVY_ADMISSION_LABEL } from "../../Ci/HeavyAdmission.ts";
 import {
-  githubCheckChangesetStatusLane,
   githubCheckCheapGateLanes,
   githubCheckLanePlan,
   githubCheckPrePushLanes,
@@ -386,13 +385,10 @@ const proofArgsForTier = (
     "review-fix": () => [...args, "--base", context.base, "--head", context.head],
   });
 
-const changesetStatusLanesForProof = (context: RepoRunContext): ReadonlyArray<GithubCheckLaneSpec> =>
-  context.branch === "main" ? [] : [githubCheckChangesetStatusLane(context.repoRoot)];
-
 const proofLanesForTier = (context: RepoRunContext, tier: YeetProofTier): ReadonlyArray<GithubCheckLaneSpec> =>
   YeetProofTier.match(tier, {
-    full: () => githubCheckPrePushLanes(context.repoRoot, changesetStatusLanesForProof(context)),
-    "cheap-gates": () => [...changesetStatusLanesForProof(context), ...githubCheckCheapGateLanes(context.repoRoot)],
+    full: () => githubCheckPrePushLanes(context.repoRoot),
+    "cheap-gates": () => githubCheckCheapGateLanes(context.repoRoot),
     "review-fix": A.empty<GithubCheckLaneSpec>,
   });
 

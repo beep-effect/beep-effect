@@ -428,7 +428,7 @@ const langExtractRequestOptionsDefault = LangExtractOptions.make({});
  *
  * const requestFor = (source: SourceTextIdentity, text: string) => LangExtractRequest.make({
  *   source, text, targets: [ExtractionTarget.make({ kind: "entity", name: "person",
- *     annotates: TargetAnnotation.cases.Mention.make({ class: TermIri.make(iri("semantica:person")) }) })]
+ *     annotates: TargetAnnotation.cases.Mention.make({ class: TermIri.make(iri("schema:Person")) }) })]
  * })
  * console.log(typeof requestFor)
  * ```

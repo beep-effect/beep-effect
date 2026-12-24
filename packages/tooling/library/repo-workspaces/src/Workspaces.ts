@@ -388,15 +388,6 @@ export class Workspaces {
    * edge (`@effect/platform-node`, `@effect/platform-bun`, or a test's
    * `@beep/memfs` volume).
    *
-   * **`PublishabilityDetector` is neither provided nor required here.** The
-   * composite supplies no default policy, and — because nothing inside it asks
-   * a publishability question — it does not require one in `R` either. The
-   * requirement surfaces in the `R` of each operation that
-   * asks (`VersioningStrategy.detect`, e.g.), so a program that asks and never
-   * wires a detector fails to compile at that operation, and a program that
-   * never asks never supplies a publish policy. Wire one explicitly where
-   * needed: `Layer.mergeAll(Workspaces.layer(), PublishabilityDetector.layerNpm)`.
-   *
    * **Bind the result to a `const`.** This is a parameterized factory and
    * layers memoize by reference, so calling it twice builds everything twice.
    *
