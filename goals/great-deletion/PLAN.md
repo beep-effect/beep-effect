@@ -8,11 +8,11 @@ Status: `in-progress`
 
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
-| P1 Prepare | in-progress | Make deletion safe. | Fork sync paused with its packages marked owned; recovery tag exists; the desktop check is out of the ruleset; the Storybook deployment is gone; both research timers are off. |
-| P2 Bulk files | in-progress | Delete finished packets and generated ledgers. | Live inputs moved; only surviving packets and templates remain; the dead ledgers and their writers are gone. |
-| P3 Easy code | pending | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
+| P1 Prepare | complete | Make deletion safe. | Fork sync paused with its packages marked owned; recovery tag exists; the desktop check is out of the ruleset; the Storybook deployment is gone; both research timers are off. |
+| P2 Bulk files | complete | Delete finished packets and generated ledgers. | Live inputs moved; only surviving packets and templates remain; the dead ledgers and their writers are gone. |
+| P3 Easy code | in-progress | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
 | P4 Database packages | pending | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
-| P5 Legal engines | pending | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
+| P5 Legal engines | in-progress | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
 | P6 CLI first cut | pending | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
 | P7 CLI core | pending | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; every ledger left under standards is deleted or moved to a ledgers folder. |
 | P8 Parsers | pending | Replace in-house parsers with libraries. | Golden fingerprint digests still match. |
@@ -33,27 +33,8 @@ Status: `in-progress`
 - The research timers stop before their command is deleted.
 - Generated ledgers go before packages. Every package deletion rewrites them
   otherwise.
-- Docket intake is running, or the operator has decided it stays off, before
-  P5 touches law-practice.
+- Docket intake stays off by ruling, so P5 does not wait for it.
 - The CLI shrinks before the parsers. It is their main user.
-
-## Live Inputs To Move In P2
-
-These packet files are read by code, tests or baselines. Move or inline each
-before its packet goes. `packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts`
-holds the central list.
-
-| Packet | What reads it |
-| --- | --- |
-| route-soundness-repair, authority-context | cache baseline review records; they go with the baseline |
-| turborepo-task-qualification | standards/cache-qualification.json |
-| citation-extraction-engine | eyecite and law-practice server tests; stays until P5 |
-| legal-ontology-landscape | the foundation ontology manifest test |
-| turborepo-quality-cache, turborepo-quality-cache-adoption | cache conformance and pilot inputs |
-| time-to-certainty, speed-loop, verification-route | repo CLI gate order, runner-security and route-classifier tests |
-| schema-opaque-default | fallow configuration and the schema-first inventory |
-| skillopt-training-pilot, jsdoc-worker-eval | default paths of the agent-effectiveness command |
-| packet-archive-and-alpha-harvest | the harvest ledger command |
 
 ## Known Traps
 
@@ -61,8 +42,6 @@ holds the central list.
   Clear hard-coded package paths in CLI tables and fixtures first.
 - `delete-package` removes the tree before its writers run. Start from a green
   `main` and commit per group.
-- Root `package.json`, `turbo.json`, `Quality/Tasks.ts` and
-  `TurboConfigProof.ts` name the scratchpad. Change them in the same PR.
 - Five files in shared domain extend effect-drizzle base classes. After P5, delete
   what has no user left and rewrite the rest before P4.
 - `runtime-env` has six surviving users. Trim it instead of deleting it.
@@ -95,6 +74,28 @@ git diff --check -- goals/great-deletion
 
 <!-- beep:decisions:begin -->
 _Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug great-deletion`; add a `kind: checkpoint` file there, never edit this block._
+
+### The bulk files are gone and two code phases have started, 2026-12-24
+
+P1 is complete. The desktop check left the ruleset, the Storybook deployment is
+destroyed and both research timers are off (pull request 3839).
+
+P2 ends with the pull request that carries this note. Before it, 3841 deleted the
+cache qualification ledger, 3842 moved the files that code read out of packets
+and 3847 deleted the generated catalogs. This one deletes the packets. The tree
+went from 43,464 tracked files at the recovery tag to about 17,400.
+
+P3 is half done. Pull request 3857 deleted the scratchpad, the six labs, todox,
+Storybook, the Nix shell and Changesets. The desktop app and the packages that
+nothing reaches come next.
+
+P5 is half done. The citation engine, the claim checker and the claims batch are
+gone. Mail tagging, the contacts app, the gateway, setup and the merged practice
+service follow.
+
+The dead command groups of P6 are prepared on a branch and land after P3.
+
+Reverse: None needed, this records state
 
 ### P1 is nearly done and P2 has started, 2026-12-24
 

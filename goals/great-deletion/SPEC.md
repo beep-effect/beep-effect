@@ -31,7 +31,8 @@ office-action claims batch.
 **Scratchpad.** The whole workspace, after its upstream patches are saved.
 
 **CLI, first cut.** Kb, AIMetrics, AgentEffectiveness, HarnessLedger, History,
-SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa.
+SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa. The corpus
+restore tool moves out first and stays.
 
 **Packets.** Every finished goal and exploration, every stub, and every open
 goal except the five named in the ruling on open goals.
@@ -85,7 +86,9 @@ folder.
 
 - [ ] Nothing listed under What Goes exists on `main`.
 - [ ] Every item under What Stays still builds and passes its tests.
-- [ ] Exactly five law goals, this goal and the templates remain under `goals/`.
+- [ ] Only the law goals, this goal, `agent-pool-doctrine` and the templates
+      remain under `goals/`. The law goals are five once the two docketing goals
+      are one.
 - [ ] The CLI core is replaced by a smaller one, and the repository's own
       publish, check and merge route runs on it.
 - [ ] In-house parsers are replaced by libraries, and stored fingerprints still
@@ -178,6 +181,18 @@ approves. Nothing is written to the attorney's calendar before that.
 
 Reverse: Stop the service again
 
+### Docket intake stays off, 2026-12-24
+
+Question: the dry run is done. Does docket intake come back on?
+
+Answer: no, it stays off. Nothing is written to the attorney's calendar. This
+replaces the same day's ruling that it restarts after an approved dry run.
+
+The deletion of the citation engine and the claim tools waited for this answer
+and may go ahead.
+
+Reverse: Restart the service after a new ruling
+
 ### Easy cleanup comes before the CLI and the packets, 2026-12-24
 
 Question: when do the repo CLI and the goal and exploration packets get cut?
@@ -218,6 +233,24 @@ Every other active or paused goal closes, CI goals included. The parked
 explorations go. `beep-mode` and `grok-bot-automation` stay.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Four named exceptions stay for now, 2026-12-24
+
+Question: four things fall under a deletion rule but still have a possible use.
+What happens to each?
+
+Answers:
+
+- The corpus restore tool stays. It moves out of the Corpus command group before
+  that group goes, and is made runnable again. The proof uses made-up data only.
+- The USPTO driver stays without a user until the merged deadlines goal is
+  written. That goal decides about it.
+- `ClaimLifecycle` stays in shared domain with one user. Its fate is decided with
+  the epistemic packages.
+- The two docketing goals stay as they are. No lane closes or merges them before
+  the operator has named the deadlines goal and its scope.
+
+Reverse: Delete the item with the phase that would have taken it
 
 ### Survivors move to the inventory-import layout, 2026-12-24
 
@@ -379,6 +412,19 @@ todox Vercel project is the operator's to retire.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; redeploy Storybook from the restored stack file
 
+### Todox stays disconnected and the Storybook access goes, 2026-12-24
+
+Question: what happens to the hosting that todox and Storybook leave behind?
+
+Answer for todox: its Vercel project stays disconnected from this repository.
+The site keeps serving its last build until the operator retires the project.
+
+Answer for Storybook: remove both leftovers. The Storybook subject leaves the AWS
+trust policy first, then its GitHub environment is deleted. The Cloudflare token
+is not revoked, because other stacks use it.
+
+Reverse: Link the Vercel project again; add the trust subject and the environment back
+
 ### Research, Files, Image, Corpus and Qa commands go, 2026-12-24
 
 Question: which of the research, files, image, corpus and QA commands are still
@@ -399,4 +445,8 @@ Reverse: Restore the paths from the recovery tag or from the parent of the delet
 
 | Exception | Scope | Owner | Rationale | Removal condition |
 | --- | --- | --- | --- | --- |
-| None | N/A | N/A | N/A | N/A |
+| Corpus restore tool | one command | Benjamin | The paused corpus goal needs it to bring files back. | The corpus goal closes |
+| `packages/drivers/uspto` | one package without a user | Benjamin | The merged deadlines goal may use it. | That goal is written and decides |
+| `ClaimLifecycle` in shared domain | one schema with one user | Benjamin | It goes or moves with the epistemic packages. | P4 |
+| Two docketing goals | two packets | Benjamin | He names the merged goal and its scope first. | The deadlines goal exists |
+| `goals/agent-pool-doctrine` | one closed packet | orchestrator | `beep models` copies a block from it into the agent guides. | P7 replaces that command |

@@ -30,17 +30,20 @@ are faster and agents work in a smaller tree.
 
 ## Current Phase
 
-P2 Bulk files. The last piece of P1 is in review.
+P3 Easy code and P5 Legal engines, side by side. P1 and P2 are complete.
 
 ## Latest Evidence
 
-The packet merged as pull request 3837. The first deletions are in review. Sizes
-below come from static analysis; nobody has built, typechecked or tested the
-package cuts yet.
+The recovery tag holds 43,464 tracked files. After P2 about 17,400 remain. The
+merged pull requests are listed in the latest checkpoint in
+[`PLAN.md`](./PLAN.md#checkpoints).
+
+The table is the plan from the first survey, made by static analysis before any
+deletion. It is not a measurement.
 
 | Step | Workspaces removed | TypeScript lines removed | Workspaces left | Lines left |
 | --- | ---: | ---: | ---: | ---: |
-| Today | | | 235 | 3,468,548 |
+| At the start | | | 235 | 3,468,548 |
 | Named by the operator | 45 | 473,312 | 190 | 2,995,236 |
 | Nothing reaches it | 62 | 346,582 | 128 | 2,648,654 |
 | Removable after a refactor | 25 | 290,220 | 103 | 2,358,434 |
