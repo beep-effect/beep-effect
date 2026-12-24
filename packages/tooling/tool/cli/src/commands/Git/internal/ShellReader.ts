@@ -36,7 +36,7 @@ export interface ShellWord {
 
 /**
  * One simple command: its words, the files it writes, the text of its
- * here-document, and whether anything else feeds it.
+ * here-document, and whether anything else feeds it or may take its input away.
  *
  * @internal
  * @category models
@@ -82,6 +82,9 @@ const QUOTED_DELIMITER = /[ \t]*(['"])([A-Za-z_]\w*)\1(?=[\s;&|)]|$)/y;
 const BLANKS = /[ \t]*/y;
 const SEPARATOR = /\|\||&&|\|&|[|;&]/y;
 const DESCRIPTOR = /^(?:\d+-?|-)$/;
+const MOVED_DESCRIPTOR = /[^-]-$/;
+const OUTPUT_DESCRIPTOR = /^[12]?$/;
+const READING = ["<", "<&", "<<<"];
 const WORD_END = " \t\n;&|<>)";
 
 const matchAt = (pattern: RegExp, source: string, at: number): O.Option<RegExpExecArray> => {
@@ -215,7 +218,7 @@ function readCommands(source: string, from: number, nested: boolean, depth: numb
           return Result.void;
         },
       });
-    const takeFile = (operator: string): Reading<void> => {
+    const takeFile = (operator: string, descriptor: string): Reading<void> => {
       at += lengthAt(BLANKS, source, at);
       if (operator === "<" && Str.startsWith("<(", at)(source)) {
         otherInput = true;
@@ -225,15 +228,24 @@ function readCommands(source: string, from: number, nested: boolean, depth: numb
       const start = at;
       return Result.flatMap(take(readWord(source, at, depth)), ({ word }) => {
         if (at === start) return Result.fail(`a \`${operator}\` that names no plain file`);
-        if (operator === "<" || operator === "<&" || operator === "<<<") otherInput = true;
-        else if (!DESCRIPTOR.test(word.text)) writes.push(word);
+        const reads = A.contains(READING, operator);
+        otherInput =
+          otherInput ||
+          reads ||
+          operator === "<>" ||
+          !OUTPUT_DESCRIPTOR.test(descriptor) ||
+          (operator === ">&" && MOVED_DESCRIPTOR.test(word.text));
+        if (!reads && !DESCRIPTOR.test(word.text)) writes.push(word);
         return Result.void;
       });
     };
-    const takeRedirection = (operator: string): Reading<void> => {
+    const takeRedirection = (redirection: string): Reading<void> => {
+      const operator = Str.replace(/^\d+/, "")(redirection);
+      const descriptor = Str.slice(0, Str.length(redirection) - Str.length(operator))(redirection);
+      if (operator === "<<" && descriptor !== "") return Result.fail("a here-document on a numbered descriptor");
       if (operator === "<<") return takeHereDocument();
       if (operator === "<<-") return Result.fail("a `<<-` here-document; use `<<'EOF'`");
-      if (operator !== "<(" && operator !== ">(") return takeFile(operator);
+      if (operator !== "<(" && operator !== ">(") return takeFile(operator, descriptor);
       words.push({ text: `/${EXPANSION}`, loose: false, glob: false });
       return Result.map(take(readCommands(source, at, true, depth + 1)), () => undefined);
     };
@@ -250,7 +262,7 @@ function readCommands(source: string, from: number, nested: boolean, depth: numb
         at = lineEnd(at)(source);
       } else if (O.isSome(redirection)) {
         at += redirection.value[0].length;
-        yield* takeRedirection(Str.replace(/^\d+/, "")(redirection.value[0]));
+        yield* takeRedirection(redirection.value[0]);
       } else if (character === "\n") {
         finish(false);
         at += 1;

@@ -505,12 +505,7 @@ const quotedHereDocument = /^([^\n]*[^<\n])<<[ \t]*(['"])([A-Za-z_]\w*)\2(?=[\s>
 const readsBodyAsData = (words: Words): boolean =>
   O.exists(A.head(words), (first) => first === "cat" || first === "tee" || (first === "git" && words[1] === "commit"));
 
-const scriptReaders = ["node", "node -", "bun -", "bun run -"];
-
-const readsBodyAsScript = (words: Words): boolean => A.contains(scriptReaders, A.join(words, " "));
-
-const isInertBody = (reader: Words, body: string): boolean =>
-  (readsBodyAsData(reader) && !mentionsGit(body)) || (readsBodyAsScript(reader) && onlyCallsPush(body));
+const isInertBody = (reader: Words, body: string): boolean => readsBodyAsData(reader) && !mentionsGit(body);
 
 const endsUnquoted = (text: string): boolean => {
   const { comment, escaped, quote } = A.reduce(A.fromIterable(text), started, step);

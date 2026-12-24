@@ -156,8 +156,6 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     );
 
     it.effect.each([
-      "python3 - <<'EOF' < push.py\nx = 1\nEOF",
-      "cat push.py | python3 - <<'EOF'\nx = 1\nEOF",
       "python3 push.py $(date)",
       heredoc("python3 -", "open('a.sh', 'w').write('push')", "\nbash a.sh"),
       heredoc("python3 -c 'x'", "push"),
@@ -165,6 +163,76 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
         expect(O.getOrThrow(refusal)).toContain("which could run another program");
+      })
+    );
+  });
+
+  describe("a script whose here-document is not its only input", () => {
+    const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF\ntrue`;
+
+    it.effect.each([
+      node("", ""),
+      node("", " 2>&1 | tee a.log"),
+      node("", " > a.log 2>/dev/null"),
+      node("1>&2 ", " 2>&-"),
+      node("", " &> a.log"),
+    ])("lets %s past, which redirects only what the script prints", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+
+    const redirections = [
+      "<> run.md",
+      "0<> run.md",
+      "< run.md",
+      "0< run.md",
+      "00< run.md",
+      "10< run.md",
+      "<&3",
+      "0<&3",
+      "<&-",
+      "0<&-",
+      "3<&0-",
+      "2>&0-",
+      "<<< 'x'",
+      "0<<< 'x'",
+      "0> run.md",
+      "0>> run.md",
+      "0>| run.md",
+      "0>&3",
+      "0>&-",
+      "< <(cat run.md)",
+      "0< <(cat run.md)",
+    ];
+
+    it.effect.each([
+      ...redirections.map((redirection) => node(`${redirection} `, "")),
+      ...redirections.map((redirection) => node("", ` ${redirection}`)),
+      node("", " < a.md < b.md"),
+      "python3 - <<'EOF' < push.py\nx = 1\nEOF",
+      "python3 - <<'EOF' <> push.md\nx = 1\nEOF",
+      "cat push.py | python3 - <<'EOF'\nx = 1\nEOF",
+      `cat run.md | ${node("", "")}`,
+    ])("refuses %s, which can feed the script something else", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain("whose input is not only the here-document");
+      })
+    );
+
+    it.effect.each([
+      [node("", " <<'EOF2'"), "a second here-document"],
+      [node("3", ""), "a here-document on a numbered descriptor"],
+      [node("10", ""), "a here-document on a numbered descriptor"],
+      [`exec < run.md; ${node("", "")}`, "`exec`"],
+      [`exec 0<> run.md\n${node("", "")}`, "`exec`"],
+      [`exec 0<&3\n${node("", "")}`, "`exec`"],
+    ] as const)("refuses %s and names the part", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
       })
     );
   });

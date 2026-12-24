@@ -223,16 +223,14 @@ const scriptDoubt = (command: SimpleCommand, mentions: CommandMentions): O.Optio
   const named = A.join(A.map(command.words, shown), " ");
   const isPython = A.contains(pythonReaders, named);
   if (!isPython && !A.contains(nodeReaders, named)) return O.none();
-  return O.map(
-    O.filter(command.body, () => !command.otherInput),
-    (body) => {
-      if (mentions.git) return O.some(`a script for \`${named}\` in a command that mentions \`git\``);
-      if (isPython) return pythonDoubt(body);
-      return mentions.callsPushOnly
-        ? noDoubt
-        : O.some(`a script for \`${named}\` in a command that mentions \`push\` as more than a \`.push(\` call`);
-    }
-  );
+  return O.map(command.body, (body) => {
+    if (command.otherInput) return O.some(`a script for \`${named}\` whose input is not only the here-document`);
+    if (mentions.git) return O.some(`a script for \`${named}\` in a command that mentions \`git\``);
+    if (isPython) return pythonDoubt(body);
+    return mentions.callsPushOnly
+      ? noDoubt
+      : O.some(`a script for \`${named}\` in a command that mentions \`push\` as more than a \`.push(\` call`);
+  });
 };
 
 const leading = ["!", "{", "if", "then", "elif", "else", "do", "while", "until"];
