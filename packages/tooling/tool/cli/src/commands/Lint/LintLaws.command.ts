@@ -88,16 +88,22 @@ const strictFailureLines = ([packageDir, { findings }]: SweptPackage): ReadonlyA
   );
 
 const brokenScanLines = (packageDir: string, cause: Cause.Cause<unknown>): ReadonlyArray<string> =>
-  Str.split(`  - ${packageDir}: ${Str.replaceAll("\n", "\n    ")(Cause.pretty(cause))}`, "\n");
+  A.map(Str.split(Cause.pretty(cause), "\n"), (line, index) =>
+    index === 0 ? `  - ${packageDir}: ${line}` : `    ${line}`
+  );
+
+const reportFindingLines =
+  (packageDir: string) =>
+  ({ advisory, diagnostics, findingCount, law, strictFailure }: LawsPackageFinding): ReadonlyArray<string> => [
+    `lint laws: ${packageDir} ${law}; findings=${findingCount}; advisory=${advisory}`,
+    ...(strictFailure ? [] : A.map(diagnostics, (diagnostic) => `lint laws: ${packageDir} ${law}: ${diagnostic}`)),
+  ];
 
 const reportLines = ([packageDir, { findings, projectSourceFileCount }]: SweptPackage): ReadonlyArray<string> => [
   `lint laws: ${packageDir}; project_source_files=${projectSourceFileCount}`,
   ...A.flatMap(
     A.filter(findings, (finding) => finding.findingCount > 0),
-    ({ advisory, diagnostics, findingCount, law, strictFailure }) => [
-      `lint laws: ${packageDir} ${law}; findings=${findingCount}; advisory=${advisory}`,
-      ...(strictFailure ? [] : A.map(diagnostics, (diagnostic) => `lint laws: ${packageDir} ${law}: ${diagnostic}`)),
-    ]
+    reportFindingLines(packageDir)
   ),
 ];
 

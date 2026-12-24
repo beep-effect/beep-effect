@@ -115,7 +115,7 @@ const makeLawsFixture = Effect.fnUntraced(function* (files: Readonly<Record<stri
 const textBetween = (line: string, before: string, after: string): string =>
   A.headNonEmpty(Str.split(Str.slice(before.length)(line), after));
 const runLaws = Effect.fnUntraced(
-  function* (...args: ReadonlyArray<string>) {
+  function* (args: ReadonlyArray<string>) {
     const passed = yield* run(["laws", ...args]).pipe(Effect.isSuccess);
     const logged = yield* TestConsole.logLines;
     const lines = A.filter(logged, P.isString);
@@ -946,19 +946,19 @@ describe("thin lint workers", { concurrent: false }, () => {
         const [beta, gamma] = [`${root}/packages/beta`, `${root}/packages/gamma`];
         selection.root = root;
         try {
-          const all = yield* runLaws("--all-packages");
+          const all = yield* runLaws(["--all-packages"]);
           expect(all.passed).toBe(false);
           expect(all.swept).toEqual(["packages/alpha", "packages/beta", "packages/gamma"]);
           expect(all.failing).toEqual(["packages/alpha", "packages/gamma"]);
           expect(all.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
           expect(all.lines).toContain("lint laws: swept 3 package(s); failed=2");
 
-          const first = yield* runLaws("--all-packages", "--shard", "1/2");
-          const second = yield* runLaws("--all-packages", "--shard", "2/2");
+          const first = yield* runLaws(["--all-packages", "--shard", "1/2"]);
+          const second = yield* runLaws(["--all-packages", "--shard", "2/2"]);
           expect(A.sort([...first.swept, ...second.swept], Order.String)).toEqual(all.swept);
           expect([first.passed, second.passed]).toEqual([false, true]);
 
-          const chosen = yield* runLaws("--target", gamma, "--target", beta, "--target", gamma);
+          const chosen = yield* runLaws(["--target", gamma, "--target", beta, "--target", gamma]);
           expect(chosen.passed).toBe(false);
           expect(chosen.swept).toEqual(["packages/beta", "packages/gamma"]);
           expect(chosen.failing).toEqual(["packages/gamma"]);
@@ -981,7 +981,7 @@ describe("thin lint workers", { concurrent: false }, () => {
         });
         selection.root = root;
         try {
-          const outcome = yield* runLaws("--all-packages");
+          const outcome = yield* runLaws(["--all-packages"]);
           expect(outcome.passed).toBe(false);
           expect(outcome.swept).toEqual(["packages/alpha", "packages/gamma"]);
           expect(outcome.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
@@ -1004,7 +1004,7 @@ describe("thin lint workers", { concurrent: false }, () => {
         selection.root = root;
         try {
           for (const accepted of [["--all-packages"], one, target]) {
-            const outcome = yield* runLaws(...accepted);
+            const outcome = yield* runLaws(accepted);
             expect([accepted, outcome.passed]).toEqual([accepted, true]);
           }
           for (const refused of [
@@ -1012,7 +1012,7 @@ describe("thin lint workers", { concurrent: false }, () => {
             [...one, ...target],
             ["--shard", "1/2", ...target],
           ]) {
-            const outcome = yield* runLaws(...refused);
+            const outcome = yield* runLaws(refused);
             expect([refused, outcome.passed, outcome.swept]).toEqual([refused, false, []]);
           }
         } finally {
@@ -1028,7 +1028,7 @@ describe("thin lint workers", { concurrent: false }, () => {
         const root = yield* makeLawsFixture(lawsFixturePackage("undeclared", lawAbidingSource, "{}"));
         selection.root = root;
         try {
-          const outcome = yield* runLaws("--all-packages");
+          const outcome = yield* runLaws(["--all-packages"]);
           expect([outcome.passed, outcome.swept]).toEqual([false, []]);
         } finally {
           selection.root = "";
