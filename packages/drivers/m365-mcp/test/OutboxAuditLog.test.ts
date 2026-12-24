@@ -18,6 +18,7 @@ import {
 } from "@beep/m365-mcp";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe } from "@effect/vitest";
@@ -197,6 +198,23 @@ describe("@beep/m365-mcp outbox audit log", () => {
       ]
     );
   });
+
+  it.layer(OutboxAuditIds.layer.pipe(Layer.provide(NodeCrypto.layer)), { timeout: "10 seconds" })(
+    "with the live id source",
+    (it) => {
+      it.effect(
+        "draws a fresh 128-bit hex id for each record",
+        Effect.fnUntraced(function* () {
+          const ids = yield* OutboxAuditIds;
+
+          const drawn = yield* Effect.all([ids.next, ids.next], { concurrency: 1 });
+
+          assert.isTrue(A.every(drawn, (id) => /^[0-9a-f]{32}$/.test(id)));
+          assert.notStrictEqual(drawn[0], drawn[1]);
+        })
+      );
+    }
+  );
 
   it.layer(PlatformLayer, { timeout: "10 seconds" })("on disk", (it) => {
     it.effect(

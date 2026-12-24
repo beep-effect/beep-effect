@@ -389,9 +389,7 @@ const makeSource = Effect.fnUntraced(function* (policy: OutboxAttachmentPolicy) 
     if (content.byteLength === 0 || content.byteLength > policy.maxAttachmentBytes) {
       return yield* refuse("too-large", `Attachment changed size while it was read: ${located.candidate}`);
     }
-    const digest = yield* crypto
-      .digest(Digest.sha256, content)
-      .pipe(Effect.mapError(() => refusal("unreadable", `Attachment cannot be hashed: ${located.candidate}`)));
+    const digest = yield* crypto.digest(Digest.sha256, content);
     const name = path.basename(located.real);
     return OutboxAttachment.make({
       content,
