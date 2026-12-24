@@ -62,7 +62,7 @@ import {
   sameEnvelopeStatus,
   sameFeatureFamily,
 } from "./internal/FallowEnvelope.schema.ts";
-import { cloneGroupTouchesSource, fallowFindingLocations } from "./internal/FallowLocations.ts";
+import { fallowFindingLocations, filesTouchSource } from "./internal/FallowLocations.ts";
 import { LANE_PROOF_BASE_ENV } from "./internal/LaneProofReuse.ts";
 import { QualityScriptCommandError } from "./Quality.errors.ts";
 import type { GitInvocation } from "@beep/git/GitCommand";
@@ -104,7 +104,6 @@ const fallbackSourceRef = "standards/fallow.pilot.inventory.jsonc";
 const maxFindingsPerCount = 10_000;
 
 const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
-const decodeJsonTextOption = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 const encodeFallowEnvelopeJson = S.encodeUnknownEffect(S.fromJsonString(FallowReportEnvelope));
 const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
@@ -628,14 +627,15 @@ const AuditDuplicationCloneGroups = S.Struct({
 });
 const decodeAuditDuplicationOption = S.decodeUnknownOption(AuditDuplicationCloneGroups);
 
+const cloneTouchesSource = ({ instances }: (typeof AuditDuplicationCloneGroups.Type.clone_groups)[number]): boolean =>
+  filesTouchSource(A.map(instances, ({ file }) => file));
+
 const introducedTestOnlyDuplicationCount = (document: unknown): number =>
   pipe(
     unknownRecordProperty(document, "duplication"),
     O.flatMap(decodeAuditDuplicationOption),
     O.map((duplication) =>
-      A.length(
-        A.filter(duplication.clone_groups, (group) => (group.introduced ?? false) && !cloneGroupTouchesSource(group))
-      )
+      A.length(A.filter(duplication.clone_groups, (group) => (group.introduced ?? false) && !cloneTouchesSource(group)))
     ),
     O.getOrElse(() => 0)
   );
@@ -752,23 +752,24 @@ const hunkIsRegisteredRenames = (hunk: CodemodDiffHunk, sites: typeof SchemaPari
   });
 
 /**
- * Counts source clone groups whose overlapping changes are registered identifier
- * renames, retaining unknown or mixed changes as introduced findings.
+ * Positions of the source clone groups whose overlapping changes are registered
+ * identifier renames, retaining unknown or mixed changes as introduced findings.
  *
  * **Example** (Missing evidence never demotes a clone)
  *
- * ```ts
- * import { inheritedCodemodDuplicationCountForTesting } from "@beep/repo-cli/test/Quality"
- * console.log(inheritedCodemodDuplicationCountForTesting({}, "", [])) // 0
+ * ```ts import.meta.vitest name="Missing evidence never demotes a clone"
+ * import { inheritedCodemodClonesForTesting } from "@beep/repo-cli/test/Quality"
+ *
+ * inheritedCodemodClonesForTesting({}, "", []) // => []
  * ```
  *
  * @category testing
  * @since 0.0.0
  */
-export const inheritedCodemodDuplicationCountForTesting: {
-  (document: unknown, diff: string, reports: ReadonlyArray<unknown>): number;
-  (diff: string, reports: ReadonlyArray<unknown>): (document: unknown) => number;
-} = dual(3, (document: unknown, diff: string, reports: ReadonlyArray<unknown>): number => {
+export const inheritedCodemodClonesForTesting: {
+  (document: unknown, diff: string, reports: ReadonlyArray<unknown>): ReadonlyArray<number>;
+  (diff: string, reports: ReadonlyArray<unknown>): (document: unknown) => ReadonlyArray<number>;
+} = dual(3, (document: unknown, diff: string, reports: ReadonlyArray<unknown>): ReadonlyArray<number> => {
   const groups = pipe(
     unknownRecordProperty(document, "duplication"),
     O.flatMap(S.decodeUnknownOption(CodemodCloneGroups))
@@ -790,9 +791,9 @@ export const inheritedCodemodDuplicationCountForTesting: {
   return pipe(
     groups,
     O.map((groups) =>
-      A.length(
-        A.filter(groups.clone_groups, (group) => {
-          if (!group.introduced || !cloneGroupTouchesSource(group)) return false;
+      A.getSomes(
+        A.map(groups.clone_groups, (group, position) => {
+          if (!group.introduced || !cloneTouchesSource(group)) return O.none<number>();
           const overlapping = A.filter(hunks, (hunk) =>
             A.some(
               group.instances,
@@ -802,14 +803,14 @@ export const inheritedCodemodDuplicationCountForTesting: {
                 hunk.newStart + Math.max(hunk.newCount, 1) - 1 >= instance.start_line
             )
           );
-          return (
-            A.isReadonlyArrayNonEmpty(overlapping) &&
+          return A.isReadonlyArrayNonEmpty(overlapping) &&
             A.every(overlapping, (hunk) => hunkIsRegisteredRenames(hunk, sites))
-          );
+            ? O.some(position)
+            : O.none<number>();
         })
       )
     ),
-    O.getOrElse(() => 0)
+    O.getOrElse(A.empty<number>)
   );
 });
 
@@ -1762,11 +1763,9 @@ const collectCodemodInheritance = Effect.fn("FallowQuality.collectCodemodInherit
     O.flatMap(S.decodeUnknownOption(CodemodCloneGroups))
   );
   if (
-    !O.exists(groups, (groups) =>
-      A.some(groups.clone_groups, (group) => group.introduced && cloneGroupTouchesSource(group))
-    )
+    !O.exists(groups, (groups) => A.some(groups.clone_groups, (group) => group.introduced && cloneTouchesSource(group)))
   )
-    return 0;
+    return A.empty<number>();
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const git = yield* Git;
@@ -1774,7 +1773,7 @@ const collectCodemodInheritance = Effect.fn("FallowQuality.collectCodemodInherit
     .lsFiles(repoRoot, { pathspec: CODEMOD_WRITE_REPORTS })
     .pipe(kitOutcome(GitCommand.lsFiles(CODEMOD_WRITE_REPORTS)));
   const diff = yield* collectAuditDiffInputForTesting(repoRoot, base, 0, true);
-  if (Result.isFailure(files) || diff.exitCode !== 0) return 0;
+  if (Result.isFailure(files) || diff.exitCode !== 0) return A.empty<number>();
   const reports = yield* Effect.forEach(
     A.map(files.success, (entry) => entry.path),
     (file) =>
@@ -1784,7 +1783,7 @@ const collectCodemodInheritance = Effect.fn("FallowQuality.collectCodemodInherit
       ),
     { concurrency: 1 }
   );
-  return inheritedCodemodDuplicationCountForTesting(document, diff.stdout, reports);
+  return inheritedCodemodClonesForTesting(document, diff.stdout, reports);
 });
 
 const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessResult")(function* (
@@ -1800,11 +1799,17 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
   const jsonText = pipe(extractJsonDocumentText(result.stdout), O.getOrUndefined);
   const decoded = P.isUndefined(jsonText) ? O.none() : yield* decodeJsonText(jsonText).pipe(Effect.option);
 
-  const codemodInherited =
+  const inheritedClones =
     feature === "audit" && O.isSome(decoded)
-      ? yield* collectCodemodInheritance(repoRoot, options.base, decoded.value).pipe(Effect.orElseSucceed(() => 0))
-      : 0;
-  return pipe(
+      ? yield* collectCodemodInheritance(repoRoot, options.base, decoded.value).pipe(
+          Effect.orElseSucceed(A.empty<number>)
+        )
+      : A.empty<number>();
+  const locations = O.match(decoded, {
+    onNone: A.empty<string>,
+    onSome: fallowFindingLocations(feature, inheritedClones),
+  });
+  const envelope = pipe(
     decoded,
     O.match({
       onNone: () =>
@@ -1832,7 +1837,7 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
               dirty,
               result.exitCode,
               document,
-              codemodInherited
+              A.length(inheritedClones)
             )
           : makeFailureEnvelope(
               feature,
@@ -1849,6 +1854,7 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
             ),
     })
   );
+  return { envelope, locations };
 });
 
 const discardOwnBaseCache = Effect.fn("FallowQuality.discardOwnBaseCache")(function* (
@@ -1917,7 +1923,7 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
     feature === "audit"
       ? yield* collectAuditDiffFallbackOutput(repoRoot, options, initialResult, fallowEnv)
       : initialResult;
-  const envelope = yield* envelopeFromProcessResult(
+  const { envelope, locations } = yield* envelopeFromProcessResult(
     feature,
     options,
     paths,
@@ -1935,7 +1941,7 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
 
   if (shouldFailInvocation(envelope, options)) {
     return yield* QualityScriptCommandError.make({
-      message: failedFallowInvocationMessage(envelope, result.stdout),
+      message: failedFallowInvocationMessage(envelope, locations),
       command: commandText("bun", args),
       exitCode: positiveExitStatus(envelope.exitStatus),
     });
@@ -1954,13 +1960,6 @@ const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk
   return `Fallow ${subcommand} exited ${exitStatus} with ${A.length(blocking)} blocking finding(s) in an ok envelope: ${named}${more > 0 ? ` and ${more} more` : ""}.`;
 };
 
-const rawReportLocations = (feature: FallowFeature, stdout: string): ReadonlyArray<string> =>
-  pipe(
-    extractJsonDocumentText(stdout),
-    O.flatMap(decodeJsonTextOption),
-    O.match({ onNone: A.empty<string>, onSome: fallowFindingLocations(feature) })
-  );
-
 /**
  * What a red Fallow lane prints: its blocking findings and where they are, or
  * why the tool gave no report.
@@ -1972,7 +1971,7 @@ const rawReportLocations = (feature: FallowFeature, stdout: string): ReadonlyArr
  *
  * **Example** (A tool that did not start)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A tool that did not start"
  * import { FallowReportToolFailed, failedFallowInvocationMessage, PositiveExitStatus } from "@beep/repo-cli/test/Quality"
  *
  * const envelope = FallowReportToolFailed.make({
@@ -1990,22 +1989,21 @@ const rawReportLocations = (feature: FallowFeature, stdout: string): ReadonlyArr
  *   exitStatus: PositiveExitStatus.make(2),
  *   stderrExcerpt: "no config",
  * })
- * console.log(failedFallowInvocationMessage(envelope, ""))
- * // Fallow health failed with status tool-failed (exit 2): no config
+ * failedFallowInvocationMessage(envelope, []) // => "Fallow health failed with status tool-failed (exit 2): no config"
  * ```
  *
  * @param envelope - The envelope the lane wrote.
- * @param stdout - The tool's standard output, holding its raw report.
- * @returns The failure message, with one more line for each located finding.
+ * @param locations - The located findings of the tool's raw report.
+ * @returns The failure message, with one more line for each location.
  * @category formatting
  * @since 0.0.0
  */
 export const failedFallowInvocationMessage: {
-  (stdout: string): (envelope: FallowReportEnvelope) => string;
-  (envelope: FallowReportEnvelope, stdout: string): string;
-} = dual(2, (envelope: FallowReportEnvelope, stdout: string): string =>
+  (locations: ReadonlyArray<string>): (envelope: FallowReportEnvelope) => string;
+  (envelope: FallowReportEnvelope, locations: ReadonlyArray<string>): string;
+} = dual(2, (envelope: FallowReportEnvelope, locations: ReadonlyArray<string>): string =>
   envelope.status === "ok"
-    ? A.join([blockingFindingsLine(envelope), ...rawReportLocations(envelope.subcommand, stdout)], "\n")
+    ? A.join([blockingFindingsLine(envelope), ...locations], "\n")
     : `Fallow ${envelope.subcommand} failed with status ${envelope.status} (exit ${envelope.exitStatus}): ${envelope.stderrExcerpt}`
 );
 
@@ -2487,7 +2485,7 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
   );
   const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
   const isDirty = yield* dirtyWorktree(repoRoot);
-  const envelope = yield* envelopeFromProcessResult(
+  const { envelope } = yield* envelopeFromProcessResult(
     feature,
     options,
     paths,

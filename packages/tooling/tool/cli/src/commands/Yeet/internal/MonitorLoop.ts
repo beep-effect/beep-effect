@@ -762,6 +762,7 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
 });
 
 const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
+const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code";
 
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
@@ -773,8 +774,9 @@ const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
  * `LogFailed` is `gh run view --job <id> --log-failed`'s answer: `output` is
  * its text with the GitHub decoration stripped and `raw` the text as served.
  * `EndpointRegion` is the per-job logs endpoint's whole-job log (`raw`) with
- * its failing step cut out (`region`); `truncated` says the region overruns
- * the repo-run capture bound. `EndpointUnbounded` is an endpoint log whose
+ * its last failing step cut out (`region`); `truncated` says the region
+ * overruns the repo-run capture bound, and `severalStepsFailed` that another
+ * step of the job exited with an error too, so the region alone proves no flake. `EndpointUnbounded` is an endpoint log whose
  * failing step could not be bounded. `Unreadable` is a refused `gh` read whose
  * endpoint read failed or overran 64 MiB.
  *
@@ -792,7 +794,7 @@ const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
  */
 export const YeetJobLogRead = S.TaggedUnion({
   LogFailed: { exitCode: S.Int, output: S.String, truncated: S.Boolean, raw: S.String },
-  EndpointRegion: { region: S.String, truncated: S.Boolean, raw: S.String },
+  EndpointRegion: { region: S.String, truncated: S.Boolean, severalStepsFailed: S.Boolean, raw: S.String },
   EndpointUnbounded: { raw: S.String },
   Unreadable: {},
 }).pipe(
@@ -884,6 +886,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
       YeetJobLogRead.cases.EndpointRegion.make({
         region,
         truncated: region.length > repoRunOutputBound.maxChars,
+        severalStepsFailed: Str.split(raw, GITHUB_STEP_EXIT_MARKER).length > 2,
         raw,
       }),
   });
@@ -895,7 +898,11 @@ const monitorJobLogOf: (read: YeetJobLogRead) => {
   readonly truncated: boolean;
 } = YeetJobLogRead.match({
   LogFailed: ({ exitCode, output, truncated }) => ({ exitCode, output, truncated }),
-  EndpointRegion: ({ region, truncated }) => ({ exitCode: 0, output: region, truncated }),
+  EndpointRegion: ({ region, truncated, severalStepsFailed }) => ({
+    exitCode: 0,
+    output: region,
+    truncated: truncated || severalStepsFailed,
+  }),
   EndpointUnbounded: () => unreadableJobLog,
   Unreadable: () => unreadableJobLog,
 });

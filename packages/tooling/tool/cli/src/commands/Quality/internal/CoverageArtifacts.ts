@@ -902,9 +902,11 @@ const uncoveredLinesOf = (file: FileCoverage): CoverageUncoveredLines =>
     functions: distinctLines(A.map(uncoveredUnits(file.f, file.fnMap), (fn) => fn.decl.start.line)),
     branches: distinctLines(
       A.flatMap(R.values(R.intersection(file.b, file.branchMap, Tuple.make)), ([hits, branch]) =>
-        A.map(
-          A.filter(A.zip(hits, branch.locations), ([count]) => count <= 0),
-          ([, location]) => location.start.line ?? branch.loc.start.line
+        A.getSomes(
+          A.map(
+            A.filter(A.zip(hits, branch.locations), ([count]) => count <= 0),
+            ([, location]) => O.fromUndefinedOr(location.start.line)
+          )
         )
       )
     ),

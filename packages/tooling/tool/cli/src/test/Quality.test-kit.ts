@@ -85,7 +85,7 @@ export {
   failedFallowInvocationMessage,
   fallowFeatureArgsForTesting,
   fallowReportPathsForTesting,
-  inheritedCodemodDuplicationCountForTesting,
+  inheritedCodemodClonesForTesting,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
   workflowYamlValueForTesting,

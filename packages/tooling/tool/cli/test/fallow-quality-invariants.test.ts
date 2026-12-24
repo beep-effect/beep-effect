@@ -1,9 +1,11 @@
 import {
+  FALLOW_LOCATIONS_MAX,
   FallowReportOk,
   FallowReportToolFailed,
   failedFallowInvocationMessage,
   fallowFeatureArgsForTesting,
-  inheritedCodemodDuplicationCountForTesting,
+  fallowFindingLocations,
+  inheritedCodemodClonesForTesting,
   PositiveExitStatus,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
@@ -71,13 +73,11 @@ it("names where a red Fallow lane's findings are, under the ids its envelope cou
       exitStatus: 1,
       report: { findingCount: count, findings: A.makeBy(count, (index) => blocking(index + 1)) },
     });
-  const stdout = `$ fallow health
-{"kind":"health","findings":[{"path":"src/HostRuns.ts","line":367,"name":"waitForHostSlot","cognitive":14,"cyclomatic":9}]}`;
   const location = "  - src/HostRuns.ts:367 complexity waitForHostSlot (cognitive 14, cyclomatic 9)";
-  expect(failedFallowInvocationMessage(envelope(1), stdout)).toBe(
+  expect(failedFallowInvocationMessage(envelope(1), [location])).toBe(
     `Fallow health exited 1 with 1 blocking finding(s) in an ok envelope: health-not-applicable-complexity-findings-1.\n${location}`
   );
-  const several = failedFallowInvocationMessage("no report")(envelope(5));
+  const several = failedFallowInvocationMessage([])(envelope(5));
   expect(several).toContain("with 4 blocking finding(s)");
   expect(several).toContain("findings-3 and 1 more.");
   expect(several).not.toContain("\n");
@@ -89,7 +89,7 @@ it("prints what Fallow wrote to stderr when it gave no report", () => {
     exitStatus: PositiveExitStatus.make(2),
     stderrExcerpt: "no config",
   });
-  expect(failedFallowInvocationMessage(envelope, "")).toBe(
+  expect(failedFallowInvocationMessage(envelope, [])).toBe(
     "Fallow health failed with status tool-failed (exit 2): no config"
   );
 });
@@ -169,37 +169,37 @@ const renameDiff = A.join(
 );
 
 it("attributes only identifier renames at sites recorded by registered write reports", () => {
-  expect(inheritedCodemodDuplicationCountForTesting(cloneDocument, renameDiff, [writeReport])).toBe(1);
-  expect(inheritedCodemodDuplicationCountForTesting(cloneDocument, renameDiff, [])).toBe(0);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [writeReport])).toEqual([0]);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [])).toEqual([]);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [{ ...writeReport, mode: "dry-run" }])).toEqual(
+    []
+  );
+  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [{ ...writeReport, rules: ["unknown"] }])).toEqual(
+    []
+  );
   expect(
-    inheritedCodemodDuplicationCountForTesting(cloneDocument, renameDiff, [{ ...writeReport, mode: "dry-run" }])
-  ).toBe(0);
-  expect(
-    inheritedCodemodDuplicationCountForTesting(cloneDocument, renameDiff, [{ ...writeReport, rules: ["unknown"] }])
-  ).toBe(0);
-  expect(
-    inheritedCodemodDuplicationCountForTesting(cloneDocument, renameDiff, [
+    inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [
       { ...writeReport, sites: [{ ...renameSite, column: 4 }] },
     ])
-  ).toBe(0);
+  ).toEqual([]);
 });
 
 it("keeps mixed edits, additions, string changes and incomplete evidence introduced", () => {
   const mixed = Str.replace("+S.optionalKey(S.String)", "+S.optionalKey(S.Number)")(renameDiff);
-  expect(inheritedCodemodDuplicationCountForTesting(cloneDocument, mixed, [writeReport])).toBe(0);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, mixed, [writeReport])).toEqual([]);
   const addition = Str.replace("@@ -10 +10 @@\n-S.optional(S.String)", "@@ -9,0 +10 @@")(renameDiff);
-  expect(inheritedCodemodDuplicationCountForTesting(cloneDocument, addition, [writeReport])).toBe(0);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, addition, [writeReport])).toEqual([]);
   const strings = Str.replace(
     "+S.optionalKey(S.String)",
     '+"optionalKey"'
   )(Str.replace("-S.optional(S.String)", '-"optional"')(renameDiff));
   expect(
-    inheritedCodemodDuplicationCountForTesting(cloneDocument, strings, [
+    inheritedCodemodClonesForTesting(cloneDocument, strings, [
       { ...writeReport, sites: [{ ...renameSite, column: 2 }] },
     ])
-  ).toBe(0);
-  expect(inheritedCodemodDuplicationCountForTesting({}, renameDiff, [writeReport])).toBe(0);
-  expect(inheritedCodemodDuplicationCountForTesting(cloneDocument, "", [writeReport])).toBe(0);
+  ).toEqual([]);
+  expect(inheritedCodemodClonesForTesting({}, renameDiff, [writeReport])).toEqual([]);
+  expect(inheritedCodemodClonesForTesting(cloneDocument, "", [writeReport])).toEqual([]);
 });
 
 it("does not let a rename in one instance hide an unregistered edit in another", () => {
@@ -218,7 +218,24 @@ it("does not let a rename in one instance hide an unregistered edit in another",
     },
   };
   const siblingDiff = Str.replaceAll(cloneFile, sibling)(renameDiff);
-  expect(inheritedCodemodDuplicationCountForTesting(document, `${renameDiff}\n${siblingDiff}`, [writeReport])).toBe(0);
+  expect(inheritedCodemodClonesForTesting(document, `${renameDiff}\n${siblingDiff}`, [writeReport])).toEqual([]);
+});
+
+it("locates the introduced clones beside an accepted rename, and spends no line of the cap on it", () => {
+  const [renamed] = cloneDocument.duplication.clone_groups;
+  const copied = (line: number) => ({
+    introduced: true,
+    instances: [{ file: "packages/example/src/Copied.ts", start_line: line, end_line: line + 7 }],
+  });
+  const document = {
+    duplication: { clone_groups: [renamed, ...A.makeBy(FALLOW_LOCATIONS_MAX, (index) => copied(index + 1))] },
+  };
+  const accepted = inheritedCodemodClonesForTesting(document, renameDiff, [writeReport]);
+  expect(accepted).toEqual([0]);
+  const lines = fallowFindingLocations(document, "audit", accepted);
+  expect(lines).toHaveLength(FALLOW_LOCATIONS_MAX);
+  expect(lines[0]).toBe("  - packages/example/src/Copied.ts:1 duplication");
+  expect(fallowFindingLocations(document, "audit", [])[0]).toBe(`  - ${cloneFile}:8 duplication`);
 });
 
 it.effect("reads workflow YAML into a plain value", () =>

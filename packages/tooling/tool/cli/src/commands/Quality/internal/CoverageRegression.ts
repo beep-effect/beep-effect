@@ -526,11 +526,11 @@ type VitestCoverageSummary = typeof VitestCoverageSummary.Type;
  *
  * **Example** (One uncovered branch)
  *
- * ```ts
+ * ```ts import.meta.vitest name="One uncovered branch"
  * import { CoverageUncoveredLines } from "@beep/repo-cli/test/Quality"
  *
  * const uncovered = CoverageUncoveredLines.make({ lines: [], statements: [], branches: [41], functions: [] })
- * console.log(uncovered.branches) // [41]
+ * uncovered.branches // => [41]
  * ```
  *
  * @category models
@@ -4001,7 +4001,7 @@ const uncoveredAt = (failure: CoverageComparisonFailure, ranges: ReadonlyArray<s
  *
  * **Example** (Name an uncovered branch)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Name an uncovered branch"
  * import {
  *   CoverageComparisonFailure,
  *   CoverageUncoveredLines,
@@ -4019,9 +4019,9 @@ const uncoveredAt = (failure: CoverageComparisonFailure, ranges: ReadonlyArray<s
  *   packagePath: "packages/example",
  * })
  * const lines = CoverageUncoveredLines.make({ lines: [], statements: [], functions: [], branches: [41, 42, 60] })
+ * const printed = renderLocatedCoverageFailures([failure], { "packages/example/src/index.ts": lines })
  *
- * console.log(renderLocatedCoverageFailures([failure], { "packages/example/src/index.ts": lines })[1])
- * // "    uncovered branches at packages/example/src/index.ts:41-42,60"
+ * printed[1] // => "    uncovered branches at packages/example/src/index.ts:41-42,60"
  * ```
  *
  * @param failures - Typed coverage comparison failures.

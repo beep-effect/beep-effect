@@ -65,7 +65,8 @@ its own budget. Use `bun run beep yeet gh <command>` instead of those `gh pr` co
 ## Read a failed job without waiting for the run (moved from `AGENTS.md`)
 
 Read a completed red job at once with `bun run beep ci failures --run <id>` or
-`--pr <n>` (the PR head's newest runs); never wait for the run to finish, and
+`--pr <n>` (each workflow's newest failed or unfinished run on the PR head,
+even past a newer green one); never wait for the run to finish, and
 never pipe a raw job log through `tail`, `head` or `grep`. For each failed job
 it prints the job's verdict and failures:
 
@@ -81,13 +82,17 @@ it prints the job's verdict and failures:
   under `UNKNOWN STEP`.
 
 A region prints as `cause <source>:` blocks when the log names what failed: a
-Turbo task on a `Failed:` line, a `[beep-cli] <step>: failed in` step, or a
-`[tag] heading:` with its `  - ` findings (coverage prints the file, the metric
-and the uncovered lines). The failed steps follow, or the region's last lines.
+Turbo task on a `Failed:` line, a `[beep-cli] <step>: failed in` step, a step
+its group's summary lists with a failing exit, or a `[tag] heading:` with its
+`  - ` findings (coverage prints the file, the metric and the uncovered lines).
+A failing task that printed nothing is named as silent. When only finding lists
+or silent tasks are named, the region's first error lines outside them follow.
+The failed steps follow, or the region's last lines.
 Any other region that does not fit keeps its first error lines, in at most half
 the room, then its last lines; without an error line outside that tail, only
 the last lines. A log whose failing step cannot be bounded, such as a container
-action's, prints the last step before the job's cleanup.
+action's, prints the last step before the job's cleanup as the likely one, with
+the step GitHub lists as failed.
 
 Reports that were read or could not be are named above the region. A run keeps
 at most 64 Mi characters of logs: a job past that total still prints, with

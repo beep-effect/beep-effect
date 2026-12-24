@@ -19,7 +19,9 @@
  * {@link CiRunLogCharsMax} are not saved; their jobs still print. A log whose failing step
  * cannot be bounded prints one line with the saved path. Every GitHub request
  * is REST through `GitHubClient`, so the budget ledger records it; none is
- * GraphQL.
+ * GraphQL. For a pull request, each workflow's newest failed or unfinished run
+ * on the head is read, even past a newer green one: a later label's run passes
+ * by skipping the lanes an earlier run reported red.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -157,17 +159,18 @@ type Github = GitHubClient | Repo;
 
 const FAILED_RUN_CONCLUSIONS = ["failure", "timed_out"];
 
-const newestFirst = Order.flip(Order.mapInput(Order.String, (run: CiWorkflowRun) => run.created_at));
+const newestFirst = Order.flip(Order.mapInput(Order.Number, (run: CiWorkflowRun) => run.id));
 
 const headRunsWorthReading = (runs: ReadonlyArray<CiWorkflowRun>): ReadonlyArray<CiWorkflowRun> =>
   pipe(
-    A.sort(runs, newestFirst),
-    A.dedupeWith((left, right) => left.workflow_id === right.workflow_id),
     A.filter(
+      runs,
       (run) =>
         O.exists(run.conclusion, (conclusion) => A.contains(FAILED_RUN_CONCLUSIONS, conclusion)) ||
         run.status !== "completed"
-    )
+    ),
+    A.sort(newestFirst),
+    A.dedupeWith((left, right) => left.workflow_id === right.workflow_id)
   );
 
 const targetRuns = Effect.fn("CiFailures.targetRuns")(function* (target: CiFailuresTarget) {
@@ -468,6 +471,10 @@ const CAUSE_INDENT = "  ";
 
 const MORE_CAUSES_CHARS_MAX = 40;
 
+const UNATTRIBUTED_ERRORS_CHARS_MAX = agentBudget.maxChars / 4;
+
+const UNATTRIBUTED_ERRORS_LINE = "... first error lines outside those causes:";
+
 const causeLines = (causes: ReadonlyArray<CiFailureCause>, room: number): ReadonlyArray<string> => {
   const start = { lines: A.empty<string>(), room: room - MORE_CAUSES_CHARS_MAX, left: causes.length, skipped: 0 };
   const { lines, skipped } = A.reduce(causes, start, (state, cause) => {
@@ -501,14 +508,30 @@ const failedStep = (line: string) =>
   O.flatMap(Str.match(FAILED_STEP_PATTERN)(line), (match) => O.fromNullishOr(match[1]));
 
 const causesAndTail = (causes: ReadonlyArray<CiFailureCause>, region: string, room: number): ReadonlyArray<string> => {
-  const named = causeLines(causes, room - CAUSE_TAIL_CHARS_MAX);
   const lines = A.map(Str.split(stripGithubLogEscapes(region), "\n"), cutLine);
+  const outside = errorsOutside(causes, lines);
+  const named = causeLines(causes, room - CAUSE_TAIL_CHARS_MAX - linesChars(outside));
   const steps = A.dedupe(A.getSomes(A.map(lines, failedStep)));
   if (A.isReadonlyArrayNonEmpty(steps)) {
-    return [...named, cutLine(`failed steps: ${A.join(steps, ", ")}`)];
+    return [...named, ...outside, cutLine(`failed steps: ${A.join(steps, ", ")}`)];
   }
   const tail = tailWithin(lines, CAUSE_TAIL_CHARS_MAX - lastLinesLine(lines.length).length - 1);
-  return [...named, lastLinesLine(tail.length), ...tail];
+  return [...named, ...outside, lastLinesLine(tail.length), ...tail];
+};
+
+const errorsOutside = (causes: ReadonlyArray<CiFailureCause>, lines: ReadonlyArray<string>): ReadonlyArray<string> => {
+  if (A.some(causes, (cause) => cause.attributed)) return A.empty<string>();
+  const shown = HashSet.fromIterable(
+    A.map(
+      A.flatMap(causes, (cause) => cause.lines),
+      cutLine
+    )
+  );
+  const errors = headWithin(
+    A.filter(errorLines(lines), (line) => !HashSet.has(shown, line) && O.isNone(failedStep(line))),
+    UNATTRIBUTED_ERRORS_CHARS_MAX
+  );
+  return A.isReadonlyArrayNonEmpty(errors) ? [UNATTRIBUTED_ERRORS_LINE, ...errors] : errors;
 };
 
 const countedTail = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<string> => {
@@ -608,6 +631,7 @@ const partialLines = (partial: O.Option<FeedArtifact>): ReadonlyArray<string> =>
               `reports: artifact ${feed.name}: ${A.join(erroredSubjects(feed), ", ")} errored without naming a failure; log read`
             ),
             ...readableVerdicts(feed),
+            ...namedFailures(feed),
           ]
         : A.isReadonlyArrayEmpty(feed.unreadable)
           ? [
@@ -634,6 +658,28 @@ const readableVerdicts = (feed: FeedArtifact): ReadonlyArray<string> => {
 
 const PARTIAL_VERDICT_CHARS_MAX = agentBudget.maxChars / 4;
 
+const namesFailures = (found: FeedReport): boolean => isRed(found) && !onlyErrored(found);
+
+const namedFailures = (feed: FeedArtifact): ReadonlyArray<string> => {
+  const lines = A.map(
+    A.flatMap(A.filter(feed.reports, namesFailures), (found: FeedReport) =>
+      consoleLines(ConsoleRequest.make({ report: found.record.report }))
+    ),
+    cutLine
+  );
+  const shown = headWithin(lines, PARTIAL_VERDICT_CHARS_MAX);
+  return shown.length === lines.length
+    ? shown
+    : A.append(shown, `... ${lines.length - shown.length} more lines of the red reports in the artifact`);
+};
+
+const listedFailedStep = (job: CiRunJob): string =>
+  pipe(
+    job.steps,
+    O.flatMap(A.findFirst((step) => O.contains(step.conclusion, "failure"))),
+    O.match({ onNone: () => "", onSome: (step) => ` (GitHub lists "${step.name}" as failed)` })
+  );
+
 const jobSection =
   (run: CiRunView, saved: Saved) =>
   (reading: JobReading): ReadonlyArray<string> => {
@@ -656,16 +702,22 @@ const jobSection =
           onNone: () => [...head, `${reading.job.name}: the failing step could not be bounded; ${logLine}`],
           onSome: (output) =>
             framedRegion(
-              [...head, `${reading.job.name}: the failing step could not be bounded; last step before cleanup:`],
+              [
+                ...head,
+                `${reading.job.name}: the failing step could not be bounded${listedFailedStep(reading.job)}; the last step before cleanup is likely it:`,
+              ],
               reading,
               output,
               logLine
             ),
         }),
       LogFailed: ({ output }) => framedRegion(head, reading, output, logLine),
-      EndpointRegion: ({ region }) => framedRegion(head, reading, region, logLine),
+      EndpointRegion: ({ region, severalStepsFailed }) =>
+        framedRegion(severalStepsFailed ? [...head, EARLIER_STEP_FAILED] : head, reading, region, logLine),
     });
   };
+
+const EARLIER_STEP_FAILED = "an earlier step of this job exited with an error too; only the last one is read here";
 
 const linesChars = (lines: ReadonlyArray<string>): number => A.reduce(lines, 0, (sum, line) => sum + line.length + 1);
 
@@ -730,6 +782,7 @@ const causeExcerpt = (cause: CiFailureCause): O.Option<CiFailureCause> => {
       lines,
       findings,
       omitted: cause.lines.length - lines.length,
+      attributed: cause.attributed,
     })
   );
 };

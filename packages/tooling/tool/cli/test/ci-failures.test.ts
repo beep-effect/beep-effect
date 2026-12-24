@@ -248,7 +248,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(integration[2]!, "Run bun run beep ci lane test-integration");
         assertInclude(text, "ECONNREFUSED");
         assertTrue(!Str.includes("installed")(text));
-        assertInclude(text, "Docs Policy: the failing step could not be bounded; last step before cleanup:");
+        assertInclude(
+          text,
+          "Docs Policy: the failing step could not be bounded; the last step before cleanup is likely it:"
+        );
         assertInclude(text, "Run checks\nno marker here\nsaved log (whole job log): .beep/gates/run/");
         const store = yield* GateRecordStore.make(root);
         const record = yield* store.readRecord(RecordTarget.cases.RootTarget.make({ gate: "run", runId: `${RUN}-2` }));
@@ -273,7 +276,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
     });
 
     it.effect(
-      "reads a pull request's newest failed runs, stops downloading once every job is joined, and says when a log is unreadable",
+      "reads a pull request's newest failed runs past a green one of the same second, stops downloading once every job is joined, and says when a log is unreadable",
       () => {
         const jobs = {
           total_count: 1,
@@ -298,6 +301,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
               json: {
                 workflow_runs: [
                   runWire(500, { created_at: "2026-11-22T09:00:00Z" }),
+                  runWire(502, { created_at: "2026-11-22T10:00:00Z", conclusion: "success" }),
                   runWire(501, { created_at: "2026-11-22T10:00:00Z" }),
                   runWire(600, { workflow_id: 2, conclusion: "success" }),
                   runWire(700, {
@@ -339,6 +343,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
           const text = A.join(lines, "\n");
           assertInclude(text, "run 501 attempt 2 (Check)");
           assertTrue(!Str.includes("run 500 ")(text));
+          assertTrue(!Str.includes("run 502 ")(text));
           assertTrue(!Str.includes("run 600 ")(text));
           assertInclude(text, "run 700 attempt 1 (workflow 3) at");
           assertInclude(text, ": no failed job");
@@ -549,6 +554,86 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(whole, "saved log (failing steps only (gh run view --log-failed))");
         assertInclude(whole, "cause coverage-ratchet:");
       }).pipe(provideSpawner(ghSpawner(gh)));
+    });
+
+    it.effect("prints the errors outside a finding list, which may not be what failed", () => {
+      const refused = "Error: connect ECONNREFUSED 127.0.0.1:5432";
+      const talk = A.makeBy(40, (index) => `ordinary line ${index}`);
+      const transport = erroredLaneRoutes(() => ({
+        text: laneEndpointLog(["[roadmap] stale goals:", "  - goals/x Error: stale", refused, ...talk]),
+      }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-outside-");
+        const text = A.join(lines, "\n");
+        assertInclude(text, "cause roadmap:");
+        assertInclude(text, `... first error lines outside those causes:\n${refused}\n... last `);
+        deepStrictEqual(A.length(A.filter(lines, Str.includes("goals/x Error: stale"))), 1);
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })), provideBuilt(transport.layer));
+    });
+
+    it.effect("prints another report's named failures beside a lane that only errored", () => {
+      const mixed = (messages: ReadonlyArray<string>) =>
+        feedZip({
+          recordJson: v2Json({ job: "Heavy / Coverage", reports: [testEntry, erroredLaneEntry] }),
+          files: {
+            [testEntry.record]: gateRecordJson(gateReport({ gate: "test", subject: "@beep/repo-cli", messages })),
+            [erroredLaneEntry.record]: gateRecordJson(erroredLaneReport({ lane: "coverage", message: "[ci] base" })),
+          },
+        });
+      const routes = (zip: Uint8Array) =>
+        restRoutes((url) =>
+          isPath("/actions/jobs/109/logs")(url)
+            ? { text: laneEndpointLog(["nothing about the assertion"]) }
+            : runRoutes({
+                jobs: { total_count: 1, jobs: [erroredLaneJob] },
+                artifacts: [artifact(1, `task-outcomes-${RUN}-2-heavy-coverage-single`)],
+                zips: { "1": zip },
+              })(url)
+        );
+      const long = A.makeBy(60, (index) => `assertion ${index} ${Str.repeat(200)("y")}`);
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-mixed-").pipe(
+          provideBuilt(routes(mixed(["expected 2 to be 3"])).layer)
+        );
+        const text = A.join(lines, "\n");
+        assertInclude(text, "lane coverage errored without naming a failure; log read");
+        assertInclude(text, "expected 2 to be 3");
+        assertInclude(text, "nothing about the assertion");
+        const many = yield* printedFor("beep-ci-failures-mixed-long-").pipe(provideBuilt(routes(mixed(long)).layer));
+        const section = A.drop(many, lineOf(many, "== job"));
+        assertInclude(A.join(section, "\n"), "more lines of the red reports in the artifact");
+        assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })));
+    });
+
+    it.effect("says when an earlier step of the job failed too, and which step GitHub lists as failed", () => {
+      const twice = `${laneEndpointLog(["error TS2322: bad"])}\n${laneEndpointLog(["Error: second"])}`;
+      const served = (text: string, steps: ReadonlyArray<unknown>) =>
+        restRoutes((url) =>
+          isPath("/actions/jobs/109/logs")(url)
+            ? { text }
+            : runRoutes({
+                jobs: { total_count: 1, jobs: [{ ...erroredLaneJob, steps }] },
+                artifacts: [],
+                zips: {},
+              })(url)
+        );
+      return Effect.gen(function* () {
+        const several = yield* printedFor("beep-ci-failures-twice-").pipe(provideBuilt(served(twice, []).layer));
+        assertInclude(A.join(several, "\n"), "an earlier step of this job exited with an error too");
+        const unbounded = yield* printedFor("beep-ci-failures-listed-").pipe(
+          provideBuilt(
+            served(unboundedEndpointLog, [
+              { name: "Set up", status: "completed", conclusion: "success", number: 1 },
+              { name: "Scan", status: "completed", conclusion: "failure", number: 2 },
+            ]).layer
+          )
+        );
+        assertInclude(
+          A.join(unbounded, "\n"),
+          'could not be bounded (GitHub lists "Scan" as failed); the last step before cleanup is likely it:'
+        );
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })));
     });
 
     it.effect("bounds many long causes, and keeps their findings when the log is not saved", () => {

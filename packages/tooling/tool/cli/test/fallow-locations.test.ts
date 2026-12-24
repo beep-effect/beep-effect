@@ -1,9 +1,9 @@
 import {
   CoverageBaselineDropFailure,
   CoverageUncoveredLines,
-  cloneGroupTouchesSource,
   FALLOW_LOCATIONS_MAX,
   fallowFindingLocations,
+  filesTouchSource,
   renderLocatedCoverageFailures,
 } from "@beep/repo-cli/test/Quality";
 import { Percentage } from "@beep/schema/Percentage";
@@ -15,7 +15,10 @@ import type { CoverageMetricName } from "@beep/repo-cli/test/Quality";
 describe("Fallow finding locations", () => {
   it("locates the complexity findings of a health report", () => {
     expect(
-      fallowFindingLocations("health")({
+      fallowFindingLocations(
+        "health",
+        []
+      )({
         kind: "health",
         findings: [
           { path: "src/HostRuns.ts", line: 367, name: "waitForHostSlot", cognitive: 14, cyclomatic: 9 },
@@ -36,7 +39,10 @@ describe("Fallow finding locations", () => {
       instances: A.map(files, (file) => ({ file, start_line: 10 })),
     });
     expect(
-      fallowFindingLocations("audit")({
+      fallowFindingLocations(
+        "audit",
+        []
+      )({
         complexity: {
           findings: [
             { path: "src/a.ts", line: 3, name: "run", introduced: true },
@@ -53,6 +59,7 @@ describe("Fallow finding locations", () => {
             clone(true, "packages/a/test/c.test.ts", "packages/a/test/d.test.ts"),
             clone(false, "packages/a/src/e.ts", "packages/a/src/f.ts"),
             { introduced: true },
+            { introduced: true, instances: [{ start_line: 3 }] },
           ],
         },
       })
@@ -65,7 +72,10 @@ describe("Fallow finding locations", () => {
 
   it("locates every dead-code rule by its own position and subject fields", () => {
     expect(
-      fallowFindingLocations("dead-code")({
+      fallowFindingLocations(
+        "dead-code",
+        []
+      )({
         entry_points: { total: 3 },
         unused_enum_members: [{ path: "src/a.ts", line: 1, member_name: "Old" }],
         unlisted_dependencies: [{ package_name: "zod", imported_from: [{ path: "src/b.ts", line: 2 }] }],
@@ -84,25 +94,31 @@ describe("Fallow finding locations", () => {
     ]);
   });
 
+  it("prints no control character of a reported path", () => {
+    expect(
+      fallowFindingLocations({ findings: [{ path: "src/a\n::error::b\u001b[31m.ts", line: 1 }] }, "health", [])
+    ).toEqual(["  - src/a[control]::error::b[control][31m.ts:1 complexity"]);
+  });
+
   it("counts the findings past the cap", () => {
     const findings = A.makeBy(FALLOW_LOCATIONS_MAX + 2, (index) => ({ path: `src/${index}.ts`, line: 1 }));
-    const lines = fallowFindingLocations("health")({ findings });
+    const lines = fallowFindingLocations("health", [])({ findings });
     expect(lines).toHaveLength(FALLOW_LOCATIONS_MAX + 1);
     expect(A.last(lines)).toMatchObject({ value: "  - and 2 more" });
   });
 
   it.each(["boundaries", "flags", "security", "fix-preview"] as const)("has no line for advisory %s", (feature) => {
-    expect(fallowFindingLocations({ findings: [{ path: "src/a.ts", line: 1 }] }, feature)).toEqual([]);
+    expect(fallowFindingLocations({ findings: [{ path: "src/a.ts", line: 1 }] }, feature, [])).toEqual([]);
   });
 
   it("has no line for a report of another shape", () => {
-    expect(fallowFindingLocations("not a report", "audit")).toEqual([]);
-    expect(fallowFindingLocations([1], "dead-code")).toEqual([]);
+    expect(fallowFindingLocations("not a report", "audit", [])).toEqual([]);
+    expect(fallowFindingLocations([1], "dead-code", [])).toEqual([]);
   });
 
   it("tells a clone in source from a clone between tests, with either path separator", () => {
-    expect(cloneGroupTouchesSource({ instances: [{ file: "packages\\a\\src\\a.ts" }] })).toBe(true);
-    expect(cloneGroupTouchesSource({ instances: [{ file: "packages/a/test/a.test.ts" }, {}] })).toBe(false);
+    expect(filesTouchSource(["packages\\a\\src\\a.ts"])).toBe(true);
+    expect(filesTouchSource(["packages/a/test/a.test.ts", ""])).toBe(false);
   });
 });
 
