@@ -174,7 +174,6 @@ import {
   GithubCheckLaneRunStatus,
   GithubCheckMode,
   GithubCheckRunReport,
-  LintPolicySubcommand,
   LintPolicySweeps,
   PackageTaskProfile,
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
@@ -334,12 +333,13 @@ const profileByTask: Readonly<Record<QualityTaskName, PackageTaskProfile>> = {
 };
 
 const isQualityTaskName = S.is(QualityTaskName);
-const isLintPolicySubcommandName = S.is(LintPolicySubcommand);
 const isExactQualityTaskBypassArgName = S.is(QualityTaskBypassArgName);
 const isRootAuditMode = S.is(RootAuditMode);
 
-const isLintPolicySubcommand = (value: string | undefined): boolean =>
-  value !== undefined && isLintPolicySubcommandName(value);
+const namesLintSubcommand: (rawArgs: ReadonlyArray<string>) => boolean = flow(
+  A.get(0),
+  O.exists(P.not(Str.startsWith("-")))
+);
 
 const isQualityTaskBypassArg = (arg: string): boolean =>
   isExactQualityTaskBypassArgName(arg) ||
@@ -5510,6 +5510,12 @@ type QualityTaskError =
  * Parse a raw argv vector into a quality task invocation when the first token is
  * one of the canonical quality task names.
  *
+ * **Details**
+ *
+ * `lint` followed by a bare word is `None`, whether or not the word names a
+ * policy subcommand: the lint command group runs it or refuses it, so a
+ * misspelled subcommand never starts the repo-wide sweep.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -5530,7 +5536,7 @@ export const parseQualityTaskInvocation = (argv: ReadonlyArray<string>): O.Optio
       return O.none();
     }
 
-    if (QualityTaskName.is.lint(command) && isLintPolicySubcommand(pipe(A.get(rawArgs, 0), O.getOrUndefined))) {
+    if (QualityTaskName.is.lint(command) && namesLintSubcommand(rawArgs)) {
       return O.none();
     }
 

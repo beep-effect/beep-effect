@@ -11521,6 +11521,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       parseQualityTaskInvocation(["lint", "schema-first"]).pipe(assertNone);
     });
 
+    it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
+      assertNone(parseQualityTaskInvocation(["lint", "instrumentation-catalog"]));
+      assertTrue(O.isSome(parseQualityTaskInvocation(["lint"])));
+      assertTrue(O.isSome(parseQualityTaskInvocation(["lint", "--fix"])));
+      assertTrue(O.isSome(parseQualityTaskInvocation(["lint", "--filter", "@beep/toml"])));
+    });
+
     it("leaves root CLI help and metadata flags on the existing command tree", () => {
       parseQualityTaskInvocation(["lint", "--help"]).pipe(assertNone);
       parseQualityTaskInvocation(["check", "-h"]).pipe(assertNone);

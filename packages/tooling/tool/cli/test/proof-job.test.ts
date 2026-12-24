@@ -1613,7 +1613,8 @@ it.layer(commandCheckoutLayer, { timeout: "30 seconds" })("proof job command han
       }
       const yeetInboxExpectedRowId56 = yield* Job.yeetInboxExpectedRowId(row);
       expect(yeetInboxExpectedRowId56).toBe(yeetProofJobRowId(record));
-      expect(Job.describeYeetInboxRow(row)).toContain(record.jobId);
+      expect(Job.describeYeetInboxRow(row)).not.toContain(`proof job ${record.jobId}`);
+      expect(Job.describeYeetInboxRow(row)).toContain(`${record.jobId}.log`);
       yield* runJobCommand(["inbox", "ack", row.id, "--observed"]);
       expect(Job.renderYeetAckResolution(Job.YeetAckObservedResolution.make({ via: "inbox-ack" }))).toBe(
         "observed via inbox-ack"

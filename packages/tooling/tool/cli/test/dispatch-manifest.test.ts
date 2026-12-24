@@ -258,6 +258,12 @@ describe("argv-first dispatch target", () => {
     expect(resolveDispatchTarget(["ci", "run"])).toStrictEqual(group("ci"));
   });
 
+  it("hands a lint word that names no subcommand to the lint group instead of the repo-wide sweep", () => {
+    expect(resolveDispatchTarget(["lint", "instrumentation-catalog"])).toStrictEqual(group("lint"));
+    expect(resolveDispatchTarget(["lint", "--filter=@beep/toml"])).toStrictEqual(qualityTask);
+    expect(resolveDispatchTarget(["lint"])).toStrictEqual(qualityTask);
+  });
+
   it("builds only the runtime services the dispatched group declares", () => {
     expect(HashSet.size(dispatchRuntimeServices(root))).toBe(0);
     expect(HashSet.size(dispatchRuntimeServices(qualityTask))).toBe(0);

@@ -674,7 +674,7 @@ it.layer(NodeServices.layer, { timeout: "15 seconds" })((it) => {
             severity: "P2",
             checkout: root,
             ts: "2026-09-15T00:00:00Z",
-            capsule: { jobId: "green" },
+            capsule: { jobId: "green", phase: "finished" },
           },
           {
             schemaVersion: "yeet-inbox/v1",
@@ -695,7 +695,8 @@ it.layer(NodeServices.layer, { timeout: "15 seconds" })((it) => {
         });
         expect(start.exitCode).toBe(0);
         expect(start.stderr).toBe("");
-        expect(start.stdout).toContain("P2 green [proof-job-green]");
+        expect(start.stdout).toContain("P2 proof job finished [proof-job-green]");
+        expect(start.stdout).toContain("<id> is the whole value in square brackets");
         expect(start.stdout).toContain("--observed");
         const tool = yield* runHook(root, "claude", {
           cwd: root,
@@ -706,7 +707,7 @@ it.layer(NodeServices.layer, { timeout: "15 seconds" })((it) => {
         });
         expect(tool.exitCode).toBe(0);
         expect(tool.stderr).toBe("");
-        expect(tool.stdout).toContain("P1 red [proof-job-red]");
+        expect(tool.stdout).toContain("P1 proof job finished [proof-job-red]");
         expect(tool.stdout).not.toContain("proof-job-green");
         expect(tool.stdout).not.toContain('"deny"');
       })

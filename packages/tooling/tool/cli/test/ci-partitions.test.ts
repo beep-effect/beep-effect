@@ -9,6 +9,7 @@ import {
   CiPartitionPackageTiming,
   CiPartitionRunTimings,
   CiPartitionTimingSource,
+  CiPartitionTimingSourceLive,
   checkCiPartitions,
   lptAssign,
   parseHostedTestUnitLog,
@@ -36,8 +37,48 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CurrentCheckout, CurrentCheckoutLive, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts";
+import { provideBuilt, restRoutes, routeTable } from "./support/RestRoutes.ts";
 
 const esc = "\u001b";
+
+describe("live timing source", () => {
+  const shardRoutes = (logs: "served" | "missing") =>
+    restRoutes(
+      routeTable([
+        [(url) => Str.endsWith("/actions/runs/9")(url.pathname), () => ({ json: { head_sha: "abc" } })],
+        [
+          (url) => Str.endsWith("/actions/runs/9/jobs")(url.pathname),
+          () => ({
+            json: { total_count: 1, jobs: [{ id: 41, name: "Test Unit (unit-a)", conclusion: "success" }] },
+          }),
+        ],
+        [
+          (url) => logs === "served" && Str.endsWith("/actions/jobs/41/logs")(url.pathname),
+          () => ({ text: `2026-11-09T04:10:05.0000000Z  ${esc}[32m✓${esc}[39m test/plain.test.ts (3 tests) 120ms` }),
+        ],
+      ])
+    );
+
+  it.effect("reads a log with terminal escapes over REST, whatever the installed gh accepts", () => {
+    const transport = shardRoutes("served");
+    return Effect.gen(function* () {
+      const source = yield* CiPartitionTimingSource;
+      const timings = yield* source.collect(9);
+      expect(timings.files).toEqual([
+        CiPartitionFileTiming.make({ partitionId: "unit-a", file: "test/plain.test.ts", milliseconds: 120 }),
+      ]);
+    }).pipe(provideBuilt(CiPartitionTimingSourceLive.pipe(Layer.provide(transport.layer))));
+  });
+
+  it.effect("names the job whose log cannot be read", () => {
+    const transport = shardRoutes("missing");
+    return Effect.gen(function* () {
+      const source = yield* CiPartitionTimingSource;
+      const error = yield* Effect.flip(source.collect(9));
+      strictEqual(error.message, "Cannot read the log of job 41 (unit-a).");
+    }).pipe(provideBuilt(CiPartitionTimingSourceLive.pipe(Layer.provide(transport.layer))));
+  });
+});
 
 describe("hosted Test Unit log parsing", () => {
   it("reads file and package timings from the raw REST log with ANSI colours", () => {

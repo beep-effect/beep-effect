@@ -820,8 +820,9 @@ export type YeetJobLogRead = typeof YeetJobLogRead.Type;
  * reading (KEEP: gh slices the failing steps out of the run's log archive, a
  * reading no kit member has). It refuses (non-zero exit) while the parent run
  * is still in progress ("run … is still in progress; logs will be available
- * when it is complete") — a `gh` restriction, not a GitHub one — so any
- * failure falls back to the per-job endpoint
+ * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
+ * versions exit 0 without printing a line, so a failure or a blank answer
+ * falls back to the per-job endpoint
  * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
  * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
  * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
@@ -861,7 +862,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
   ).pipe(Effect.orElseSucceed(() => unreadableJobLog));
   // Only the exit code says `gh` refused: a successful body may itself contain
   // "is still in progress" on some log line.
-  if (primary.exitCode === 0 || primary.truncated) {
+  if (primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)))) {
     return YeetJobLogRead.cases.LogFailed.make({
       exitCode: primary.exitCode,
       output: stripYeetMonitorLogDecoration(primary.output),
