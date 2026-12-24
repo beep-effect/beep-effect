@@ -21,7 +21,7 @@
  * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
  * ANSI-C or locale quoting (`$'…'`), an expansion the shell evaluates again
  * (`${(e)x}`, `${~x}`, `${x@P}`), or a zsh glob qualifier, which can run code
- * (`*(e:'…':)`); such a construct is refused even
+ * (`*(e:'…':)`), or a `{` joined to a word; such a construct is refused even
  * without `push` when the command spells text with escape codes (`\x70`).
  * A command so held is let past when `internal/InertCommand.ts` proves it
  * harmless: a strict reader reads all of it, and every program it runs, the
@@ -329,17 +329,24 @@ const outsideQuotes = (command: string): string =>
     return { state: next, text: `${text}${isPlain ? character : "_"}` };
   }).text;
 
-const globQualifier = /[^\s;&|()<>$={!]\((?!\))|[^\s\w+]\+?=\((?!\))|=\([^\s()]*e\W[_$]/;
+const unreadableOutsideQuotes: ReadonlyArray<Construct> = [
+  {
+    name: "a `(` inside a word (a zsh glob qualifier such as `*(e:…:)` runs code)",
+    pattern: /[^\s;&|()<>$={!]\((?!\))|[^\s\w+]\+?=\((?!\))|=\([^\s()]*e\W[_$]/,
+  },
+  { name: "a `{` joined to a word, which zsh reads as a group", pattern: /(?:^|[\s;&|(){}])\{[^\s{},]+\s/ },
+];
+
+const firstIn =
+  (constructs: ReadonlyArray<Construct>) =>
+  (text: string): O.Option<string> =>
+    O.map(
+      A.findFirst(constructs, ({ pattern }) => matches(pattern)(text)),
+      ({ name }) => name
+    );
 
 const unreadableIn = (command: string): O.Option<string> =>
-  A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)).pipe(
-    O.map(({ name }) => name),
-    O.orElse(() =>
-      matches(globQualifier)(outsideQuotes(command))
-        ? O.some("a `(` inside a word (a zsh glob qualifier such as `*(e:…:)` runs code)")
-        : O.none()
-    )
-  );
+  O.orElse(firstIn(unreadable)(command), () => firstIn(unreadableOutsideQuotes)(outsideQuotes(command)));
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
 

@@ -48,6 +48,7 @@ const STRING_PREFIX = /^(?:[bfrtu]|[bft]r|r[bft])$/i;
 const STRING_SPECIAL = /["'\\\n]/g;
 const IMPORT = /^import (?:json|pathlib|re)(?: as \w+)?(?:, ?(?:json|pathlib|re)(?: as \w+)?)*$/;
 const FROM_IMPORT = /^from (?:json|pathlib|re) import (\w+(?:, ?\w+)*)$/;
+const FIELD = /\{([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\([\w., ]*\))?=?)(?:![ars])?(?::[\w<>^+., %-]*)?\}/;
 const NAMES = /(\.\s*)?([A-Za-z_]\w*)/g;
 
 const stringEnd = (source: string, from: number, quote: string): O.Option<number> => {
@@ -63,10 +64,54 @@ const stringEnd = (source: string, from: number, quote: string): O.Option<number
 };
 
 const interpolated = (text: string): Reading<string> => {
-  const parts = A.map(A.fromIterable(Str.matchAll(/\{([^{}\\]*)\}/g)(text)), ([, part = ""]) => part);
-  return /[{}]/.test(Str.replace(/\{[^{}\\]*\}/g, "")(text))
-    ? Result.fail("an f-string with nested or doubled braces")
-    : Result.map(codeOf(A.join(parts, "\n")), (code) => `(${code})`);
+  const fields = Str.split(FIELD)(text);
+  const parts = A.filter(fields, (_, index) => index % 2 === 1);
+  const isReadable = A.every(fields, (field, index) => index % 2 === 1 || !/[{}]/.test(field));
+  return isReadable
+    ? Result.map(codeOf(A.join(parts, "\n")), (code) => `(${code})`)
+    : Result.fail("an f-string that interpolates more than a name, an attribute or a simple call");
+};
+
+interface Token {
+  readonly code: string;
+  readonly next: number;
+}
+
+const stringToken = (source: string, at: number, quoteAt: number): Reading<Token> => {
+  const mark = characterAt(quoteAt)(source);
+  const triple = Str.repeat(3)(mark);
+  const quote = Str.startsWith(triple, quoteAt)(source) ? triple : mark;
+  const start = quoteAt + quote.length;
+  return Result.flatMap(
+    Result.fromOption(stringEnd(source, start, quote), () => "a string that never closes"),
+    (end) => {
+      const text = /[ft]/i.test(Str.slice(at, quoteAt)(source))
+        ? interpolated(Str.slice(start, end)(source))
+        : Result.succeed('""');
+      return Result.map(text, (code) => ({ code, next: end + quote.length }));
+    }
+  );
+};
+
+const markToken = (source: string, at: number): Reading<Token> => {
+  const character = characterAt(at)(source);
+  if (Str.startsWith("\\\n", at)(source)) return Result.succeed({ code: " ", next: at + 2 });
+  if (character === "#") return Result.succeed({ code: "", next: lineEnd(at)(source) });
+  return /[^\n\t -~]/.test(character)
+    ? Result.fail("a character outside plain ASCII in the code")
+    : Result.succeed({ code: character, next: at + 1 });
+};
+
+const nameAt = (source: string, at: number): string => {
+  NAME.lastIndex = at;
+  return O.match(O.fromNullishOr(NAME.exec(source)), { onNone: () => "", onSome: ([name]) => name });
+};
+
+const tokenAt = (source: string, at: number): Reading<Token> => {
+  const name = nameAt(source, at);
+  const quoteAt = STRING_PREFIX.test(name) ? at + name.length : at;
+  if (/["']/.test(characterAt(quoteAt)(source))) return stringToken(source, at, quoteAt);
+  return name === "" ? markToken(source, at) : Result.succeed({ code: name, next: at + name.length });
 };
 
 function codeOf(source: string): Reading<string> {
@@ -74,33 +119,9 @@ function codeOf(source: string): Reading<string> {
     let at = 0;
     let code = "";
     while (at < source.length) {
-      const character = characterAt(at)(source);
-      NAME.lastIndex = at;
-      const name = NAME.exec(source)?.[0] ?? "";
-      const quoteAt = STRING_PREFIX.test(name) ? at + name.length : at;
-      const mark = characterAt(quoteAt)(source);
-      if (mark === '"' || mark === "'") {
-        const quote = Str.startsWith(Str.repeat(3)(mark), quoteAt)(source) ? Str.repeat(3)(mark) : mark;
-        const start = quoteAt + quote.length;
-        const end = yield* Result.fromOption(stringEnd(source, start, quote), () => "a string that never closes");
-        code += /[ft]/i.test(Str.slice(at, quoteAt)(source))
-          ? yield* interpolated(Str.slice(start, end)(source))
-          : '""';
-        at = end + quote.length;
-      } else if (name.length > 0) {
-        code += name;
-        at += name.length;
-      } else if (Str.startsWith("\\\n", at)(source)) {
-        code += " ";
-        at += 2;
-      } else if (character === "#") {
-        at = lineEnd(at)(source);
-      } else if (/[^\n\t -~]/.test(character)) {
-        return yield* Result.fail("a character outside plain ASCII in the code");
-      } else {
-        code += character;
-        at += 1;
-      }
+      const token = yield* tokenAt(source, at);
+      code += token.code;
+      at = token.next;
     }
     return code;
   });

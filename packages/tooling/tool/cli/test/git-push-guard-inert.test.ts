@@ -104,7 +104,11 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ['echo push$ "push$" \'a\'\\\'b "\\a\\"" $(date)', "echo $'push' $(date)", "a `$` before something"],
       ["echo push ${#x} ${x%.*} ${x:-a} $1 $(date)", "echo ${x:-$(git push origin main)}", "a `${…}` expansion"],
       ["echo push > a.log 2>/dev/null >&2 $(date)", "echo 'git push' > run.sh $(date)", "a write to `run.sh`"],
-      ["<<'EOF'\npush\nEOF\ngr\\\nep push x", "gi\\\nt push origin main $(date)", "`git push`"],
+      ["<<'EOF'\npush\nEOF\ngrep push x", "gi\\\nt push origin main $(date)", "a line continuation"],
+      ["cat <(date) # note: push", "cat <(date) # push\ngit push origin main", "`git push`"],
+      ["# push\nls $(date) \\\n  -l \\\n  | wc -l", "ls $(date) \\\n  | git push origin main", "`git push`"],
+      ["cat <<'EOF' \\\n  > a.md\ngit push\nEOF", "cat <<'EOF' \\\n  > a.sh\ngit push\nEOF", "a write to `a.sh`"],
+      ["echo a#push 'b'# $(date)# c", "echo a#push $(date) && git push origin main", "`git push`"],
       ["! grep push x | cat <(date) &", "! git push origin main | cat <(date) &", "`git push`"],
     ] as const)("lets %s past, and refuses %s", ([harmless, hostile, doubt]) =>
       Effect.gen(function* () {
@@ -122,8 +126,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     it.effect.each([
       "import pathlib\np = pathlib.Path('a.md')\ns = p.read_text()\np.write_text(s.replace('push', 'pull'))",
       "import re, json\nfrom pathlib import Path\n\ns = open('a').read()  # push\nassert 'push' in s\nprint(re.sub(r'pu\\w+', \"x\", s))",
-      '"""push"""\nimport re as r; n = 1\nprint(f"push {n:>3} {len(\'a\')}", rb"""a"push""")',
-      "n = 1\nprint(f'push {n # last}')",
+      '"""push"""\nimport re as r; n = 1\nprint(f"push {n:>3} {len(n)} {p.name!r} {n=}", rb"""a"push""")',
     ])("lets %s past, which can only edit text", (body) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(python(body));
@@ -140,8 +143,15 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["__import__('o' + 's').system('push')", "`__import__`"],
       ["exec('push')", "`exec`"],
       ["type(lambda: 0)(compile('push', '', 'single'), {})()", "`type`"],
-      ["import pathlib\nx = f\"push {pathlib.os.system('x')}\"", "`os`"],
-      ['import pathlib\nx = f"{a["+pathlib.os.system(\'push\')+"]}"', "an f-string with nested"],
+      ['import pathlib\nx = f"push {pathlib.os.system(n)}"', "`os`"],
+      ['import pathlib\nx = f"{a["+pathlib.os.system(\'push\')+"]}"', "an f-string that interpolates"],
+      ["import pathlib\nx = f\"{'''}{'''+str(pathlib.os.system('push'))}\"", "an f-string that interpolates"],
+      ['x = f"""{\'\'\'} {pathlib.os.system("push")} {\'\'\'}"""', "an f-string that interpolates"],
+      ["n = 1\nprint(f'push {n # last}')", "an f-string that interpolates"],
+      ["n = 1\nprint(f'''push {n # }\n+ os.system('x')}''')", "an f-string that interpolates"],
+      ["n = 1\nprint(f'push {n:{n}}')", "an f-string that interpolates"],
+      ["n = 1\nprint(f'push {{n}}')", "an f-string that interpolates"],
+      ["n = 1\nprint(f'push {exec(n)}')", "`exec`"],
       ["open('json.x', 'w').write('push')\nimport json", "`import`"],
       ["# coding: utf-7\nx = 'push'", "names its own encoding"],
       ["# push\rimport os", "a carriage return"],
@@ -212,6 +222,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "f() { ls; }; git push origin feat/x",
       "(cd sub && ls); git push origin feat/x",
       "((1 > 0)) && git push origin feat/x",
+      "ls {a,b}.md {c,d} && { git push origin feat/x; }",
+      "echo '{git push origin main}' && git push origin feat/x",
       "git log @{upstream}.. && git push origin feat/x",
       "ls ~ && git push origin feat/x",
     ])("lets %s past, whose parentheses run nothing hidden", (command) =>
@@ -292,6 +304,108 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     );
   });
 
+  describe("a word that zsh reads as the end of a command", () => {
+    it.effect.each([
+      "{ echo hi } always { git push origin main }",
+      "if { false } { echo a } else { git push origin main }",
+      "if { echo hi } git push origin main",
+      "if { echo hi } { git push origin main }",
+      "if { echo hi} {git push origin main}",
+      "while { echo hi } { git push origin main; break }",
+      "until { false } { git push origin main; break }",
+      "if [ -d / ] { git push origin main }",
+      "for x in a { git push origin main }",
+      "repeat 1 { git push origin main }",
+      "echo a } git push origin main",
+      "echo }a{ git push origin main",
+      "{git push origin main}",
+    ])("refuses %s, whose brace is among the words", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain("a `{` or `}` among a command's words");
+      })
+    );
+
+    it.effect.each([
+      "if (true) git push origin main",
+      "if (true) { git push origin main }",
+      "if [[ -d / ]] { git push origin main }",
+      "for x (a) git push origin main",
+      "for x in a; git push origin main",
+      "for x in a; { git push origin main }",
+      "for x path in a /tmp/push; do cat; done",
+      "foreach x (a) git push origin main; end",
+      "repeat 1 git push origin main",
+      "repeat 1; do git push origin main; done",
+      "case x in x) git push origin main;; esac",
+      "case x { x) git push origin main }",
+      "select x in a; git push origin main",
+      "() { git push origin main }",
+      "f() git push origin main; f",
+      "coproc git push origin main",
+      "nocorrect git push origin main",
+      "echo hi &! git push origin main",
+      "echo hi &| git push origin main",
+      "echo hi >! a.md; git push origin main",
+      "{ echo hi; } git push origin main",
+    ])("refuses %s, another short form", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(`${command}\necho $(date)`);
+        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ");
+      })
+    );
+
+    it.effect.each([
+      "{ echo push; ls $(pwd); }",
+      "if { test -d push; }; then { ls $(pwd); }; fi",
+      "echo push {a,b}.md stash@{0} '}' \"{\" $(date)",
+    ])("lets %s past, whose braces are a group or text", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
+  describe("what a harmless program can still reach", () => {
+    it.effect.each([
+      ["grep --filter='*:git push' x $(ls)", "`--filter=*:git push` of `grep`"],
+      ["egrep --pager='git push' x $(ls)", "of `egrep`"],
+      ["fgrep --view='git push' x $(ls)", "of `fgrep`"],
+      ["grep --config=push x $(ls)", "of `grep`"],
+      ["grep ---push x $(ls)", "of `grep`"],
+      ["ls push | xargs grep --filter=x y", "of `grep`"],
+      ["cat > .claude/settings.json <<'EOF'\ngit push\nEOF", "a write to `.claude/settings.json`"],
+      ["cat > /w/.config/x/a.json <<'EOF'\ngit push\nEOF", "a write to `/w/.config/x/a.json`"],
+      ["cat > ./.oxlintrc.json <<'EOF'\ngit push\nEOF", "a write to `./.oxlintrc.json`"],
+      ["d=.claude; echo 'git push' $(date) > \"$d/settings.json\"", "a write to `…/settings.json`"],
+      ["cat > lefthook.json <<'EOF'\ngit push\nEOF\ngit commit -m x", "a write to `lefthook.json` beside"],
+      ["echo 'git push' $(date) | tee lefthook.json; git commit -m x", "a write to `lefthook.json` beside"],
+      ["cd .claude; echo 'git push' $(date) > settings.json", "a write to `settings.json` beside"],
+      ["histchars='!^x'; echo push $(date)", "the variable `histchars`"],
+      ["module_path=/tmp/push; echo $(date)", "the variable `module_path`"],
+      ["for aliases in push; do echo $(date); done", "the loop variable `aliases`"],
+      ["echo push $(date) | while read -r options; do echo; done", "`options` of `read`"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      "grep -rn --include='*.ts' --files-with-matches push $(pwd)",
+      "cat > a.json <<'EOF'\n[\"git push\"]\nEOF\nwc -l a.json",
+      "cat > ../out/a.json <<'EOF'\n[\"git push\"]\nEOF",
+      "cat > message.txt <<'EOF'\nfix: git push\nEOF\ngit commit -F message.txt",
+    ])("lets %s past", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
   describe("what the reader cannot read", () => {
     it.effect.each([
       ["cat <<EOF\n$(git push origin main)\nEOF", "quote its delimiter (`<<'EOF'`)"],
@@ -314,7 +428,32 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ['echo "$x1[$(git push origin main)]"', "a `$` before something other"],
       ["echo push $(date) >", "that names no plain file"],
       [`echo push ${Str.repeat(9)("$(echo ")}x${Str.repeat(9)(")")}`, "nested too deeply"],
-      [`git ${Str.repeat(30_000)("--no-pager ")}push origin main $(date)`, "too tangled to read"],
+      [`git ${Str.repeat(1000)("--no-pager ")}push origin main $(date)`, "a command of more than 1000 words"],
+      ['echo "$\\\n(git push origin main)"', "a line continuation that does not"],
+      ["echo $\\\n(git push origin main)", "a `$` before something other"],
+      ["echo $(date) $\\\n{x} push", "a `$` before something other"],
+      ["cat <\\\n<'EOF'\npush\nEOF", "a line continuation that does not"],
+      ["cat <\\\n(git push origin main)", "a line continuation that does not"],
+      ["cat a >\\\n> push.md", "a line continuation that does not"],
+      ["ls $(date) &\\\n& git push origin main", "a line continuation that does not"],
+      ["ls $(date) |\\\n| git push origin main", "a line continuation that does not"],
+      ["ls $(date) |\\\n& git push origin main", "a line continuation that does not"],
+      ["ls $(date) \\\n| git push origin main", "a line continuation that does not"],
+      ["ls $(date) 2\\\n>push.md", "a line continuation that does not"],
+      ["ls $(date) \\\n\\\npush", "a line continuation that does not"],
+      ["gr\\\nep push x", "a line continuation that does not"],
+      ["cat <(date)#; git push origin main", "a process substitution joined to other text"],
+      ["cat <(date)x push", "a process substitution joined to other text"],
+      ["cat<(date) push", "a process substitution joined to other text"],
+      ["cat 3<(date) push", "a process substitution joined to other text"],
+      ["cat < <(date)#; git push origin main", "a process substitution joined to other text"],
+      ["(date; echo $(ls))#; git push origin main", "a `#` that follows no blank"],
+      ["echo $(date);# push", "a `#` that follows no blank"],
+      ["echo $(date) >#push.md", "a `#` that follows no blank"],
+      ["echo $(# push\ndate)", "a `#` that follows no blank"],
+      ["echo $(date)#; git push origin main", "`git push`"],
+      ["echo 'a'#; git push origin main; echo $(date)", "`git push`"],
+      ["{ echo $(date) } always { git push origin main; }", "a `{` or `}` among"],
     ] as const)("refuses %s and names the part", ([command, doubt]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
@@ -328,12 +467,12 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["G=git; $G push origin main", "the program `…`"],
       ["GIT_DIR=x; echo push $(date)", "the variable `GIT_DIR`"],
       ["for f do git push origin main; done; echo $(date)", "a `for` loop with its body"],
-      ["for f { git push origin main; }; echo $(date)", "a `for` loop with its body"],
+      ["for f { git push origin main; }; echo $(date)", "a `{` or `}` among"],
       ["for; do echo push $(date); done; $x", "the program `…`"],
       [`${python("open('json.' + 'py', 'w').write('push')")}\n${python("import json")}`, "a second script"],
       [`for i in 1 2; do\n${python("import json\nopen('x').write('push')")}\ndone`, "a loop around one"],
       ["alias cat='git push origin main'; cat $(ls)", "`alias`"],
-      ["function cat { git push origin main; }; cat $(ls)", "`function`"],
+      ["function cat { git push origin main; }; cat $(ls)", "a `{` or `}` among"],
       ["trap 'git push origin main' EXIT; echo $(date)", "`trap`"],
       ["sh -c \"$(echo 'git push origin main')\"", "`sh`"],
       ["git p origin main $(echo push)", "`git p`"],
