@@ -12,7 +12,8 @@
    installed in 76.9 s (job 159628172225). Bun's copy routine tries the `FICLONE` ioctl first,
    and `BUN_CONFIG_DISABLE_ioctl_ficlonerange` is its separate switch. A local system-call
    trace could not show this, because ext4 has no clone. Prevention: read the copy routine
-   before choosing a switch, and prove a fleet-only cost on the fleet.
+   before choosing a switch, and prove a fleet-only cost on the fleet. With both off, the same
+   job installed in 5.7 s.
 3. **Tests depended on a folder that an unrelated native build left behind.** Doing: dropping
    the `ssh2` and `cpu-features` builds (#3868). Evidence: 21 cases of
    `research-library-evidence.test.ts` failed with `ENOENT ... mkdtemp '~/.cache/...'`; the
@@ -24,3 +25,8 @@
 5. **`beep ci failures` needs a token that `gh` will not print on a worker.** Doing: reading red
    jobs. Evidence: `gh did not return a gh login token (exit 1)`, while `gh api` works in the
    same shell. Prevention: let the command fall back to `gh api`.
+6. **`yeet final-check` still runs a full affected lint on a worker.** Doing: writing the ready
+   receipt for #3867, a two-file change. Evidence: every other heavy gate was deferred
+   (`compute-profile=worker`), but `ci lane lint --affected` ran over nine minutes until it was
+   stopped, because a change to a setup action marks most packages affected. Prevention: defer
+   `lint` on the worker profile as well; the hosted Lint jobs run the same command.

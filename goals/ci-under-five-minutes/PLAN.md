@@ -21,10 +21,10 @@ run confirms them.
 
 | Step | Status | Change | p95 today |
 | --- | --- | --- | --- |
-| 1 | in-progress | Open this packet and close ci-lane-economics. | |
-| 2 | pending | Move the `@alchemy.run/aws` patch into our own code. It costs every heavy-pool job about 60 to 70 s of setup. | five jobs |
-| 3 | pending | Cut hosted setup: an install-script allowlist, a pinned poppler package, the CI binary for jobs that run one small command. | every job |
-| 4 | pending | Repo Sanity: speed up the classifier differential test, then run the other steps side by side. | 8:06 |
+| 1 | complete | Open this packet and close ci-lane-economics. | |
+| 2 | in-progress | Turn off Bun's file cloning on the install step (#3867). The fleet install drops from 77 s to 6 s, so the `@alchemy.run/aws` patch stays. | five jobs |
+| 3 | in-progress | Cut hosted setup: an install-script allowlist, a pinned poppler package, the CI binary for jobs that run one small command. | every job |
+| 4 | in-progress | Repo Sanity: speed up the classifier differential test, then run the other steps side by side. | 8:06 |
 | 5 | pending | Lint Policy: one process for the package laws, no scans that Repo Sanity already runs. Split only if it is still slow. | 9:55 |
 | 6 | pending | Docgen in 4 to 5 pieces, Coverage Regression in 3, wider Check, parallel Doctest. Build and Doctest move to hosted runners. | 12:52, 7:44, 5:42, 5:27 |
 | 7 | pending | Repo CLI tests: rework the slow files, then split. | 9:46, 16:57 paired |
