@@ -58,6 +58,8 @@ const label = (name: string, color: string, description: O.Option<string>) =>
 
 const stateRoleVariable = VariableSpec.make({ name: "ALCHEMY_STATE_ROLE_ARN", value: sharedAlchemyStateRoleArn });
 
+const minutesBetweenFleetRunnerReads = 5;
+
 const mainOnly = (name: string, variables: ReadonlyArray<VariableSpec>) =>
   EnvironmentSpec.make({ name, branches: ["main"], variables });
 
@@ -167,6 +169,12 @@ export const productionConfig: StackConfig = StackConfig.make({
     mainOnly("turbo-cache-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-write", []),
     mainOnly("fleet-watch", [VariableSpec.make({ name: "FLEET_WATCH_APP_CLIENT_ID", value: "Iv23libfygPGvZKKcDb4" })]),
+    EnvironmentSpec.make({
+      name: "fleet-watch-gap",
+      branches: ["main"],
+      variables: [],
+      waitTimerMinutes: O.some(minutesBetweenFleetRunnerReads),
+    }),
   ],
   variables: [
     VariableSpec.make({ name: "KNOWLEDGE_MINT_APP_CLIENT_ID", value: "Iv23liz4xPSwPCH0qfJR" }),
@@ -356,6 +364,7 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
     "Environment-turbo-cache-write",
     "Environment-fleet-watch",
     "EnvironmentVariable-fleet-watch-FLEET_WATCH_APP_CLIENT_ID",
+    "Environment-fleet-watch-gap",
     "Variable-KNOWLEDGE_MINT_APP_CLIENT_ID",
     "Variable-KNOWLEDGE_MINT_APP_SLUG",
     "Label-aardvark",

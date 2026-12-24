@@ -9,6 +9,7 @@
 import { $InfraGithubId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -310,8 +311,14 @@ export class VariableSpec extends S.Opaque<VariableSpec, { readonly brand: uniqu
 ) {}
 
 /**
- * One deployment environment: the branches allowed to deploy to it and the
- * variables the stack owns on it.
+ * One deployment environment: the branches allowed to deploy to it, the
+ * variables the stack owns on it, and how long GitHub holds a job that names
+ * it.
+ *
+ * **Details**
+ *
+ * `waitTimerMinutes` is none by default, and an environment without one is
+ * sent without a wait timer. A held job has no runner yet.
  *
  * **Example** (Make a main-only environment)
  *
@@ -330,9 +337,13 @@ export class EnvironmentSpec extends S.Opaque<EnvironmentSpec, { readonly brand:
     name: Name,
     branches: S.Array(Name),
     variables: S.Array(VariableSpec),
+    waitTimerMinutes: S.Int.check(S.isBetween({ minimum: 0, maximum: 43_200 })).pipe(
+      S.OptionFromOptionalKey,
+      S.withConstructorDefault(Effect.succeedNone)
+    ),
   }).pipe(
     $I.annoteSchema("EnvironmentSpec", {
-      description: "A deployment environment with its branch policy and variables.",
+      description: "A deployment environment with its branch policy, variables and wait timer.",
     })
   )
 ) {}

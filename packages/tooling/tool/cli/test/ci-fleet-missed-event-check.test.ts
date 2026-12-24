@@ -8,11 +8,14 @@ import {
   deliveryWindow,
   earlierFleetRuns,
   FLEET_CHECK_JOB_NAME,
+  FLEET_FIRST_READ_JOB_NAME,
   FleetCheckingRun,
   FleetCheckJob,
   FleetCheckReport,
   FleetDeliveryDetail,
   FleetDeliveryEvidence,
+  FleetFirstRead,
+  FleetFirstReadDecision,
   FleetGithubFixture,
   FleetGithubReads,
   FleetGuardDecision,
@@ -38,6 +41,7 @@ import {
   FleetWatchToken,
   FleetWorkflowRun,
   failOnFleetAlerts,
+  fleetFirstReadDecision,
   fleetGuardDecision,
   fleetHookSources,
   fleetPoolCaps,
@@ -57,6 +61,7 @@ import {
   quoteJsonIds,
   renderFleetCheckSummary,
   renderFleetGuardDecision,
+  runFleetFirstRead,
   runFleetMissedEventCheck,
   runFleetMissedEventGuard,
 } from "@beep/repo-cli/commands/Ci";
@@ -238,6 +243,7 @@ const inputOf = (options: {
   readonly pools?: ReadonlyArray<FleetPoolCap>;
   readonly sources?: readonly [FleetHookSourceEntry, ...Array<FleetHookSourceEntry>];
   readonly currentRunId?: number;
+  readonly savedFirstRead?: string;
   readonly stepSummary?: boolean;
 }) =>
   FleetMissedEventInput.make({
@@ -247,6 +253,7 @@ const inputOf = (options: {
     stepSummary: options.stepSummary ?? false,
     pools: options.pools ?? [HEAVY],
     hookSources: options.sources ?? hookSources,
+    savedFirstRead: O.fromUndefinedOr(options.savedFirstRead),
   });
 
 const runCheck = Effect.fnUntraced(function* (
@@ -1658,6 +1665,156 @@ describe("fleet missed-event check helpers", () => {
   });
 });
 
+const encodeFirstRead = S.encodeEffect(S.fromJsonString(FleetFirstRead));
+
+const readEndedAgo = (
+  millis: number,
+  read: { readonly runners?: ReadonlyArray<FleetRunner>; readonly listingNotes?: ReadonlyArray<string> } = {}
+) =>
+  FleetFirstRead.make({
+    startedAt: FIRST_READ_AT - millis - 1_000,
+    endedAt: FIRST_READ_AT - millis,
+    runners: read.runners ?? [],
+    listingNotes: read.listingNotes ?? [],
+    githubRequests: 3,
+  });
+
+const runFirstRead = Effect.fnUntraced(function* (options: {
+  readonly githubOutput: boolean;
+  readonly runners?: ReadonlyArray<FleetRunner>;
+  readonly overrides?: Partial<FleetGithubReadsShape>;
+}) {
+  yield* TestClock.setTime(FIRST_READ_AT);
+  const slept = yield* Ref.make<ReadonlyArray<number>>([]);
+  const calls = yield* Ref.make<Calls>({ deliveriesPage: 0, deliveryDetail: 0, jobsPage: 0 });
+  const outputs = ActionOutputs.recording();
+  const fixture = fixtureOf({ reads: [options.runners ?? []], jobs: [] });
+  const read = yield* runFleetFirstRead({ pools: [HEAVY], githubOutput: options.githubOutput }).pipe(
+    provideScopedLayer(
+      Layer.mergeAll(countingReads(fixture, calls, options.overrides), advancingSleep(slept), outputs.layer)
+    )
+  );
+  return { read, slept: yield* Ref.get(slept), entries: outputs.entries() };
+});
+
+describe("fleet missed-event check saved first read", () => {
+  const idleAndBusy = [runner(1, "idle"), runner(2, "busy")];
+
+  it.effect("reuses the saved read and sleeps only what is left of the 300 seconds", () =>
+    Effect.gen(function* () {
+      const saved = readEndedAgo(60_000, { runners: idleAndBusy });
+      const { report, slept } = yield* runCheck(fixtureOf({ reads: [idleAndBusy], jobs: [queued(701, ago(12))] }), {
+        sources: gateSources,
+        savedFirstRead: yield* encodeFirstRead(saved),
+      });
+      expect(slept).toEqual([240_000]);
+      expect(report.pools[0]?.firstReadAt).toBe(saved.startedAt);
+      expect(findingOf(report, 701).verdict).toEqual(FleetVerdict.cases.Stuck.make({ idleRunnerIds: [1] }));
+      const logs = yield* TestConsole.logLines;
+      expect(A.join(A.map(logs, String), "\n")).toContain(
+        "fleet first read: reusing the read that ended at 2026-11-22T21:14:00.000Z; 4m00s of the gap left"
+      );
+    })
+  );
+
+  it.effect("a job created after the saved read started is not Stuck", () =>
+    Effect.gen(function* () {
+      const saved = readEndedAgo(60_000, { runners: idleAndBusy });
+      const { report } = yield* runCheck(
+        fixtureOf({ reads: [idleAndBusy], jobs: [queued(702, FIRST_READ_AT - 30_000)] }),
+        { sources: gateSources, savedFirstRead: yield* encodeFirstRead(saved) }
+      );
+      expect(tagOf(report, 702)).toBe("WaitingAtCap");
+    })
+  );
+
+  it.effect.each([{ endedAgo: 300_000 }, { endedAgo: 390_000 }, { endedAgo: 900_000 }])(
+    "sleeps no longer for a read that ended $endedAgo ms ago",
+    ({ endedAgo }) =>
+      Effect.gen(function* () {
+        const { slept } = yield* runCheck(fixtureOf({ reads: [[]], jobs: [] }), {
+          savedFirstRead: yield* encodeFirstRead(readEndedAgo(endedAgo)),
+        });
+        expect(slept).toEqual([0]);
+      })
+  );
+
+  const checksAsWithoutSavedRead = Effect.fnUntraced(function* (savedFirstRead: string, reason: string) {
+    const fixture = fixtureOf({ reads: [idleAndBusy, idleAndBusy], jobs: [queued(703, ago(12))] });
+    const plain = yield* runCheck(fixture, { sources: gateSources });
+    const discarded = yield* runCheck(fixture, { sources: gateSources, savedFirstRead });
+    expect(plain.slept).toEqual([300_000]);
+    expect(discarded.slept).toEqual([300_000]);
+    expect(discarded.report).toEqual(plain.report);
+    const logs = yield* TestConsole.logLines;
+    expect(A.join(A.map(logs, String), "\n")).toContain(`fleet first read: ${reason}; taking both reads`);
+  });
+
+  it.effect.each([{ saved: "{" }, { saved: '{"runners":[]}' }, { saved: "null" }])(
+    "takes both reads itself when the saved read is $saved",
+    ({ saved }) => checksAsWithoutSavedRead(saved, "the saved read does not decode")
+  );
+
+  it.effect.each([
+    { endedAgo: 901_000, reason: "the saved read is 15m01s old" },
+    { endedAgo: -1, reason: "the saved read ends in the future" },
+  ])("takes both reads itself when $reason", ({ endedAgo, reason }) =>
+    Effect.gen(function* () {
+      yield* checksAsWithoutSavedRead(yield* encodeFirstRead(readEndedAgo(endedAgo)), reason);
+    })
+  );
+
+  it.effect("carries the saved read's listing notes and GitHub requests into the report", () =>
+    Effect.gen(function* () {
+      const fixture = fixtureOf({ reads: [[]], jobs: [] });
+      const note = "org runners: listing unstable (3 walks)";
+      const saved = readEndedAgo(60_000, { listingNotes: [note] });
+      const plain = yield* runCheck(fixture);
+      const reused = yield* runCheck(fixture, { savedFirstRead: yield* encodeFirstRead(saved) });
+      expect(reused.report.listingNotes).toEqual([note]);
+      const ownFirstReadRequests = 1;
+      expect(reused.report.githubRequests).toBe(
+        plain.report.githubRequests - ownFirstReadRequests + saved.githubRequests
+      );
+    })
+  );
+
+  it.effect("writes a first read of the watched pools that the check accepts", () =>
+    Effect.gen(function* () {
+      const { read, slept, entries } = yield* runFirstRead({
+        githubOutput: true,
+        runners: [runner(1, "idle"), runner(9, "idle", "another-host")],
+      });
+      expect(read.runners).toEqual([runner(1, "idle")]);
+      expect(slept).toEqual([]);
+      expect(A.map(entries, (entry) => [entry.member, entry.name])).toEqual([["setJson", "first_read"]]);
+      const written = O.getOrThrow(A.head(entries)).value;
+      expect(fleetFirstReadDecision({ now: FIRST_READ_AT + 60_000, saved: written })).toEqual(
+        FleetFirstReadDecision.cases.Reuse.make({ read, gapLeft: 240_000 })
+      );
+    })
+  );
+
+  it.effect("writes no output when a first read is not asked for one", () =>
+    Effect.gen(function* () {
+      const { entries } = yield* runFirstRead({ githubOutput: false });
+      expect(entries).toEqual([]);
+    })
+  );
+
+  it.effect("fails a first read whose runners cannot be read", () =>
+    Effect.gen(function* () {
+      const error = yield* runFirstRead({
+        githubOutput: true,
+        overrides: {
+          runnersPage: () => Effect.fail(FleetReadError.make({ endpoint: "actions/runners", message: "HTTP 502" })),
+        },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe("GitHub read actions/runners failed: HTTP 502");
+    })
+  );
+});
+
 const runGuard = Effect.fnUntraced(function* (
   fixture: FleetGithubFixture,
   options: { readonly event: string; readonly currentRunId?: number; readonly githubOutput?: boolean }
@@ -1955,6 +2112,50 @@ describe("fleet missed-event check live reads", () => {
     })
   );
 
+  it.effect("starts a run's check at its first-read job, unless the check job discarded that read", () =>
+    Effect.gen(function* () {
+      const jobJson = (name: string, conclusion: string, startedAt: string) =>
+        `{"name":"${name}","status":"completed","conclusion":"${conclusion}","started_at":"2026-11-22T${startedAt}Z"}`;
+      const jobsRoute = (runId: number, firstRead: string, check: string): Route => [
+        `actions/runs/${runId}/jobs`,
+        200,
+        `{"total_count":2,"jobs":[${firstRead},${check}]}`,
+      ];
+      const { reads } = yield* liveReads([
+        jobsRoute(
+          21,
+          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
+          jobJson(FLEET_CHECK_JOB_NAME, "success", "21:06:10")
+        ),
+        jobsRoute(
+          22,
+          jobJson(FLEET_FIRST_READ_JOB_NAME, "failure", "21:00:00"),
+          jobJson(FLEET_CHECK_JOB_NAME, "failure", "21:01:10")
+        ),
+        jobsRoute(
+          23,
+          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
+          jobJson(FLEET_CHECK_JOB_NAME, "success", "21:15:01")
+        ),
+        jobsRoute(
+          24,
+          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
+          jobJson(FLEET_CHECK_JOB_NAME, "cancelled", "21:03:00")
+        ),
+      ]);
+      const ranFrom = (startedAt: string) =>
+        FleetCheckJob.cases.Ran.make({
+          startedAt: DateTime.toEpochMillis(DateTime.makeUnsafe(`2026-11-22T${startedAt}Z`)),
+        });
+      expect(yield* Effect.forEach([21, 22, 23, 24], reads.checkJob, { concurrency: 1 })).toEqual([
+        ranFrom("21:00:00"),
+        ranFrom("21:01:10"),
+        ranFrom("21:15:01"),
+        FleetCheckJob.cases.NotRan.make({}),
+      ]);
+    })
+  );
+
   it.effect("keeps delivery ids exact and follows the Link cursor", () =>
     Effect.gen(function* () {
       const { reads, recorded } = yield* liveReads([
@@ -2141,6 +2342,66 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
       })
     );
 
+    layerIt.effect("--first-read reads only the runners and exits green", () =>
+      Effect.gen(function* () {
+        const { exit, recorded } = yield* runCommandFor(
+          ["--first-read"],
+          { GH_REPO: REPOSITORY, GH_TOKEN: "ghs_x", GITHUB_RUN_ID: "12" },
+          emptyFleet
+        );
+        expect(exit._tag).toBe("Success");
+        expect(A.map(recorded, (request) => request.url)).toEqual([
+          "https://api.github.com/orgs/beep-effect/actions/runners?per_page=100&page=1",
+        ]);
+        const logs = yield* TestConsole.logLines;
+        expect(A.join(A.map(logs, String), "\n")).toContain(
+          "fleet first read: 0 fleet runners at 2026-11-22T21:20:00.000Z"
+        );
+      })
+    );
+
+    layerIt.effect("reads the runners once more when FLEET_FIRST_READ holds an earlier job's read", () =>
+      Effect.gen(function* () {
+        const saved = FleetFirstRead.make({
+          startedAt: ago(6),
+          endedAt: ago(6),
+          runners: [],
+          listingNotes: [],
+          githubRequests: 1,
+        });
+        const { exit, recorded } = yield* runCommandFor(
+          [],
+          {
+            GH_REPO: REPOSITORY,
+            GH_TOKEN: "ghs_x",
+            GITHUB_RUN_ID: "12",
+            FLEET_FIRST_READ: yield* encodeFirstRead(saved),
+          },
+          emptyFleet
+        );
+        expect(exit._tag).toBe("Success");
+        const runnerReads = A.filter(recorded, (request) => Str.includes("actions/runners")(request.url));
+        expect(A.length(runnerReads)).toBe(1);
+        const logs = yield* TestConsole.logLines;
+        expect(A.join(A.map(logs, String), "\n")).toContain(
+          "fleet first read: reusing the read that ended at 2026-11-22T21:14:00.000Z; 0s of the gap left"
+        );
+      })
+    );
+
+    layerIt.effect("takes both runner reads when FLEET_FIRST_READ is empty", () =>
+      Effect.gen(function* () {
+        const { exit, recorded } = yield* runCommandFor(
+          [],
+          { GH_REPO: REPOSITORY, GH_TOKEN: "ghs_x", GITHUB_RUN_ID: "12", FLEET_FIRST_READ: "" },
+          emptyFleet
+        );
+        expect(exit._tag).toBe("Success");
+        const runnerReads = A.filter(recorded, (request) => Str.includes("actions/runners")(request.url));
+        expect(A.length(runnerReads)).toBe(2);
+      })
+    );
+
     layerIt.effect("--guard skips behind a recent check run and exits green", () =>
       Effect.gen(function* () {
         const startedAt = DateTime.formatIso(DateTime.makeUnsafe(ago(2)));
@@ -2268,6 +2529,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         const workflow = parseWorkflowYaml(text);
         const job = (segments: ReadonlyArray<string | number>) => yamlAt(workflow, ["jobs", "check", ...segments]);
         const guard = (segments: ReadonlyArray<string | number>) => yamlAt(workflow, ["jobs", "guard", ...segments]);
+        const firstRead = (segments: ReadonlyArray<string | number>) =>
+          yamlAt(workflow, ["jobs", "first-read", ...segments]);
+        const gap = (segments: ReadonlyArray<string | number>) => yamlAt(workflow, ["jobs", "gap", ...segments]);
         expect(yamlAt(workflow, ["on", "schedule"])).toEqual([{ cron: "3-59/10 * * * *" }]);
         expect(yamlAt(workflow, ["on"])).toHaveProperty("workflow_dispatch");
         expect(yamlAt(workflow, ["on", "workflow_run"])).toEqual({
@@ -2280,7 +2544,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         });
         expect(yamlAt(workflow, ["permissions"])).toEqual({});
         expect(job(["name"])).toBe(FLEET_CHECK_JOB_NAME);
-        expect(job(["needs"])).toBe("guard");
+        expect(job(["needs"])).toEqual(["guard", "first-read", "gap"]);
         expect(job(["if"])).toBe("${{ !cancelled() && needs.guard.outputs.run != 'false' }}");
         expect(job(["runs-on"])).toBe("ubuntu-latest");
         expect(job(["environment"])).toBe("fleet-watch");
@@ -2298,7 +2562,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         expect(
           A.some(guardSteps, (step) => Str.includes("create-github-app-token")(String(yamlAt(step, ["uses"]))))
         ).toBe(false);
-        for (const steps of [guardSteps, stepsOf(job(["steps"]))]) {
+        const firstReadSteps = stepsOf(firstRead(["steps"]));
+        for (const steps of [guardSteps, firstReadSteps, stepsOf(job(["steps"]))]) {
           const checkout = A.findFirst(steps, (step) =>
             Str.startsWith("actions/checkout@")(String(yamlAt(step, ["uses"])))
           );
@@ -2335,6 +2600,34 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
           "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
         );
         expect(text).toContain("run: bun run beep ci fleet-missed-event-check");
+        expect(firstRead(["name"])).toBe(FLEET_FIRST_READ_JOB_NAME);
+        expect([firstRead(["needs"]), firstRead(["if"])]).toEqual(["guard", job(["if"])]);
+        expect([firstRead(["environment"]), firstRead(["permissions"])]).toEqual(["fleet-watch", { contents: "read" }]);
+        const take = A.findFirst(firstReadSteps, (step) => yamlAt(step, ["id"]) === "first-read");
+        assertSome(
+          O.map(take, (step) => [yamlAt(step, ["run"]), yamlAt(step, ["env", "GH_TOKEN"])]),
+          ["bun run beep ci fleet-missed-event-check --first-read", "${{ steps.app-token.outputs.token }}"]
+        );
+        expect(firstRead(["outputs", "first_read"])).toBe("${{ steps.first-read.outputs.first_read }}");
+        const firstReadMint = A.findFirst(firstReadSteps, (step) => yamlAt(step, ["id"]) === "app-token");
+        assertSome(
+          O.map(firstReadMint, (step) => {
+            const inputs = yamlAt(step, ["with"]);
+            return A.filter(P.isObject(inputs) ? R.keys(inputs) : [], Str.startsWith("permission-"));
+          }),
+          ["permission-organization-self-hosted-runners"]
+        );
+        const check = A.findFirst(stepList, (step) => yamlAt(step, ["name"]) === "Check for missed fleet events");
+        assertSome(
+          O.map(check, (step) => yamlAt(step, ["env", "FLEET_FIRST_READ"])),
+          "${{ needs.first-read.outputs.first_read }}"
+        );
+        expect([gap(["needs"]), gap(["if"])]).toEqual([
+          "first-read",
+          "${{ !cancelled() && needs.first-read.result == 'success' }}",
+        ]);
+        expect([gap(["environment"]), gap(["permissions"])]).toEqual(["fleet-watch-gap", {}]);
+        expect(A.some(stepsOf(gap(["steps"])), (step) => yamlAt(step, ["uses"]) !== undefined)).toBe(false);
         expect(text).not.toContain("beep-fleet");
         expect(text).not.toMatch(/maximumCount|--cap|\b48\b/u);
         expect(text).not.toMatch(/gh run|gh api|redeliver|attempts/u);

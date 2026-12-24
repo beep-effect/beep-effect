@@ -2815,6 +2815,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
+        "fleet-missed-event-check.yml:Fleet Missed-Event First Read",
+        "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",

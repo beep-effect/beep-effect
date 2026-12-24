@@ -30,6 +30,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import {
   FLEET_CHECK_JOB_NAME,
+  FLEET_FIRST_READ_JOB_NAME,
+  FLEET_THRESHOLDS,
   FleetCheckJob,
   FleetDeliveryDetail,
   FleetDeliveryId,
@@ -127,6 +129,32 @@ const DeliveryDetailWire = S.Struct({
 
 const millis = DateTime.toEpochMillis;
 const nullable = <A>(value: A | null | undefined): O.Option<A> => O.fromNullishOr(value);
+
+type CheckRunJobs = (typeof CheckJobsWire.Type)["jobs"];
+
+const ranCheckStart = (jobs: CheckRunJobs): O.Option<number> =>
+  pipe(
+    A.findFirst(
+      jobs,
+      (job) =>
+        job.name === FLEET_CHECK_JOB_NAME &&
+        HashSet.has(RAN_STATUSES, job.status) &&
+        !O.exists(nullable(job.conclusion), (conclusion) => HashSet.has(NOT_RAN_CONCLUSIONS, conclusion))
+    ),
+    O.flatMap((job) => nullable(job.started_at)),
+    O.map(millis)
+  );
+
+const usableFirstReadStart = (jobs: CheckRunJobs, checkStartedAt: number): O.Option<number> =>
+  pipe(
+    A.findFirst(
+      jobs,
+      (job) => job.name === FLEET_FIRST_READ_JOB_NAME && O.contains(nullable(job.conclusion), "success")
+    ),
+    O.flatMap((job) => nullable(job.started_at)),
+    O.map(millis),
+    O.filter((startedAt) => checkStartedAt - startedAt <= FLEET_THRESHOLDS.firstReadMaxAge)
+  );
 
 /**
  * Quote every `"id"` integer of a JSON text, so a parse keeps ids above
@@ -319,21 +347,14 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
     ),
     checkJob: Effect.fn("FleetGithubReads.checkJob")((runId: number) =>
       read(`repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=${PER_PAGE}`, CheckJobsWire).pipe(
-        Effect.map((wire) =>
-          pipe(
-            A.findFirst(
-              wire.jobs,
-              (job) =>
-                job.name === FLEET_CHECK_JOB_NAME &&
-                HashSet.has(RAN_STATUSES, job.status) &&
-                !O.exists(nullable(job.conclusion), (conclusion) => HashSet.has(NOT_RAN_CONCLUSIONS, conclusion))
-            ),
-            O.flatMap((job) => nullable(job.started_at)),
-            O.match({
-              onNone: () => FleetCheckJob.cases.NotRan.make({}),
-              onSome: (startedAt) => FleetCheckJob.cases.Ran.make({ startedAt: millis(startedAt) }),
-            })
-          )
+        Effect.map(({ jobs }) =>
+          O.match(ranCheckStart(jobs), {
+            onNone: () => FleetCheckJob.cases.NotRan.make({}),
+            onSome: (checkStartedAt) =>
+              FleetCheckJob.cases.Ran.make({
+                startedAt: O.getOrElse(usableFirstReadStart(jobs, checkStartedAt), () => checkStartedAt),
+              }),
+          })
         )
       )
     ),

@@ -53,9 +53,10 @@ export const FLEET_RUNNER_READ_GAP = Duration.seconds(300);
  * - `deliveryLead` and `deliveryLag`: a job's delivery lands between its
  *   creation minus the lead and its creation plus the lag.
  * - `guardWindow`: a run requested this soon after an earlier run's check
- *   job started skips its own check job.
+ *   started skips its own check.
  * - `cadenceGap`: a gap longer than this between two checking runs, with a
  *   fleet job created inside it, is a finding for the gate.
+ * - `firstReadMaxAge`: a saved first runner read older than this is discarded.
  *
  * **Example** (Read the NoLaunch threshold)
  *
@@ -78,6 +79,7 @@ export const FLEET_THRESHOLDS = {
   deliveryLag: Duration.toMillis(Duration.minutes(5)),
   guardWindow: Duration.toMillis(Duration.minutes(8)),
   cadenceGap: Duration.toMillis(Duration.minutes(30)),
+  firstReadMaxAge: Duration.toMillis(Duration.minutes(15)),
 } as const;
 
 /**
@@ -252,6 +254,77 @@ export class FleetRunnersPage extends S.Opaque<FleetRunnersPage, { readonly bran
     $I.annoteSchema("FleetRunnersPage", { description: "One page of org runners and the listing's total." })
   )
 ) {}
+
+/**
+ * **Details**
+ *
+ * One job of the check's workflow saves this read as its `first_read` output
+ * and the check job loads it, so the gap between the two reads needs no
+ * runner. `startedAt` and `endedAt` bound the read: a queued job counts
+ * against an idle runner only when it was created by `startedAt`, and the gap
+ * to the second read runs from `endedAt`. A saved read keeps only the
+ * runners of the checked pools. `listingNotes` and `githubRequests` are what
+ * the read adds to the summary.
+ *
+ * **Example** (A read of an empty fleet)
+ *
+ * ```ts
+ * import { FleetFirstRead } from "@beep/repo-cli/commands/Ci"
+ *
+ * const read = FleetFirstRead.make({ startedAt: 0, endedAt: 900, runners: [], listingNotes: [], githubRequests: 1 })
+ * console.log(read.endedAt - read.startedAt) // 900
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FleetFirstRead extends S.Opaque<FleetFirstRead, { readonly brand: unique symbol }>()(
+  S.Struct({
+    startedAt: EpochMillis,
+    endedAt: EpochMillis,
+    runners: S.Array(FleetRunner),
+    listingNotes: S.Array(S.String),
+    githubRequests: S.Finite,
+  }).pipe(
+    $I.annoteSchema("FleetFirstRead", { description: "The first org-runner read of a check, saved for a later job." })
+  )
+) {}
+
+/**
+ * What the check does with a saved first read.
+ *
+ * **Details**
+ *
+ * `Reuse` keeps the saved read and carries the milliseconds of the gap that
+ * have not passed yet. `ReadBoth` discards it and says why: the check then
+ * takes both reads itself, a full gap apart.
+ *
+ * **Example** (Discard an old read)
+ *
+ * ```ts
+ * import { FleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
+ *
+ * const decision = FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read is 16m00s old" })
+ * console.log(decision._tag) // "ReadBoth"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const FleetFirstReadDecision = S.TaggedUnion({
+  Reuse: { read: FleetFirstRead, gapLeft: S.Finite },
+  ReadBoth: { reason: S.String },
+}).pipe(
+  $I.annoteSchema("FleetFirstReadDecision", { description: "Reuse a saved first runner read, or take both reads." })
+);
+
+/**
+ * `Reuse` carries the saved read and the gap left; `ReadBoth` carries its reason.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type FleetFirstReadDecision = typeof FleetFirstReadDecision.Type;
 
 /**
  * **Example** (Read the listed statuses)
@@ -488,14 +561,33 @@ export class FleetWorkflowRun extends S.Opaque<FleetWorkflowRun, { readonly bran
 export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check";
 
 /**
+ * The name of the job that takes the first runner read, ahead of the check
+ * job.
+ *
+ * **Example** (Read the job name)
+ *
+ * ```ts
+ * import { FLEET_FIRST_READ_JOB_NAME } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(FLEET_FIRST_READ_JOB_NAME) // "Fleet Missed-Event First Read"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
+
+/**
  * Whether one run of the check's workflow ran its check job.
  *
  * **Details**
  *
  * `Ran` is a check job that started and was neither skipped nor cancelled,
- * with its start time. `NotRan` covers a check job the guard skipped, one
- * cancelled while pending behind the concurrency group, one still queued, and
- * a run with no check job at all.
+ * with the start of its check: the first-read job's start when the run took
+ * its first read there, the check job's own start otherwise. `NotRan` covers a
+ * check job the guard skipped, one cancelled while pending behind the
+ * concurrency group or while the gap was running, one still queued, and a run
+ * with no check job at all.
  *
  * **Example** (A run the guard skipped)
  *
@@ -514,7 +606,7 @@ export const FleetCheckJob = S.TaggedUnion({
 }).pipe($I.annoteSchema("FleetCheckJob", { description: "A run's check job that ran, or none that ran." }));
 
 /**
- * `Ran` carries the check job's start; `NotRan` carries nothing.
+ * `Ran` carries the start of the check; `NotRan` carries nothing.
  *
  * @category models
  * @since 0.0.0
@@ -535,7 +627,7 @@ export type FleetCheckJob = typeof FleetCheckJob.Type;
  */
 export class FleetCheckingRun extends S.Opaque<FleetCheckingRun, { readonly brand: unique symbol }>()(
   S.Struct({ runId: S.Finite, startedAt: EpochMillis }).pipe(
-    $I.annoteSchema("FleetCheckingRun", { description: "A run that ran its check job, and the job's start." })
+    $I.annoteSchema("FleetCheckingRun", { description: "A run that ran its check job, and the check's start." })
   )
 ) {}
 
@@ -545,7 +637,7 @@ export class FleetCheckingRun extends S.Opaque<FleetCheckingRun, { readonly bran
  * **Details**
  *
  * `Run` lets the check job run and says why. `Skip` names the earlier
- * checking run whose check job started inside the guard window.
+ * checking run whose check started inside the guard window.
  *
  * **Example** (A dispatch always runs)
  *
@@ -999,8 +1091,8 @@ export class FleetJobFinding extends S.Opaque<FleetJobFinding, { readonly brand:
  *
  * **Details**
  *
- * `Found.startedAt` is that run's check-job start. `Found.currentStartedAt`
- * is this run's own check-job start when it runs in Actions, so the cadence
+ * `Found.startedAt` is the start of that run's check. `Found.currentStartedAt`
+ * is the start of this run's own check when it runs in Actions, so the cadence
  * gap runs from check start to check start. `Found.fleetJobsInGap` counts the
  * fleet jobs this run read that were created inside the gap; the jobs come
  * from the two-hour lookback, so for a longer gap it is a lower bound.
@@ -1078,6 +1170,11 @@ export class FleetCheckReport extends S.Opaque<FleetCheckReport, { readonly bran
 /**
  * The resolved inputs of one `ci fleet-missed-event-check` run.
  *
+ * **Details**
+ *
+ * `savedFirstRead` is the JSON text of an earlier job's {@link FleetFirstRead},
+ * none by default. Without one the check takes both runner reads itself.
+ *
  * **Example** (A local run)
  *
  * ```ts
@@ -1106,9 +1203,10 @@ export class FleetMissedEventInput extends S.Opaque<FleetMissedEventInput, { rea
     stepSummary: S.Boolean,
     pools: S.Array(FleetPoolCap),
     hookSources: S.NonEmptyArray(FleetHookSourceEntry),
+    savedFirstRead: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("FleetMissedEventInput", {
-      description: "Repository, workflow, pools and hook sources of one missed-event check run.",
+      description: "Repository, workflow, pools, hook sources and saved first read of one missed-event check run.",
     })
   )
 ) {}
