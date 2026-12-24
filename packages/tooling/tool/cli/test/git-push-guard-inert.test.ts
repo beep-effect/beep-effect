@@ -99,7 +99,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["git diff --stat -- push | xargs", "git log --format='git push' --output=.git/x $(date)", "`--output=.git/x`"],
       [`gh pr comment 12 --body ${message("git push done")}`, "gh push $(date)", "`gh push …`"],
       ["git; gh pr view 1 | grep $(echo push)", "gh api -X PATCH git/refs/heads/push $(date)", "`gh api -X`"],
-      ["cd sub && node - <<'EOF'\nxs.push(1)\nEOF", "cd sub && node - <<'EOF'\nxs.push('push')\nEOF", "`node -`"],
+      ["node - <<'EOF'\nxs.push(1)\nEOF", "node - <<'EOF'\nxs.push('push')\nEOF", "`node -`"],
       ["echo push $(date) # git push", "echo $(date) # push\ngit push origin main", "`git push`"],
       ['echo push$ "push$" \'a\'\\\'b "\\a\\"" $(date)', "echo $'push' $(date)", "a `$` before something"],
       ["echo push ${#x} ${x%.*} ${x:-a} $1 $(date)", "echo ${x:-$(git push origin main)}", "a `${…}` expansion"],
@@ -181,6 +181,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
   describe("text the shell itself evaluates", () => {
     it.effect.each([
       "echo ${(e)x} push",
+      "echo 'a'${(e)x}'b' push",
+      'echo "it\'s ${x@P}" push',
       "x='$ '; y='(git push origin main)'; echo ${(e):-${x% }$y}",
       "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${(Qe)z}\"",
       "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${z@P}\"",
@@ -206,6 +208,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "f='git push origin main'; echo *(e:$f:)",
       "f='git push origin main'; echo b=(e:$f:)",
       "echo push *(+deploy)",
+      "ls push*(N)",
+      "git push origin x(N)",
     ])("refuses %s, a glob qualifier that runs code", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
@@ -223,6 +227,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "(cd sub && ls); git push origin feat/x",
       "((1 > 0)) && git push origin feat/x",
       "ls {a,b}.md {c,d} && { git push origin feat/x; }",
+      "git commit -m 'docs: explain ${x@P}, ${(e)x} and ${~x}' && git push origin feat/x",
       "echo '{git push origin main}' && git push origin feat/x",
       "git log @{upstream}.. && git push origin feat/x",
       "ls ~ && git push origin feat/x",
@@ -235,11 +240,11 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
   });
 
   describe("a script whose here-document is not its only input", () => {
-    const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF\ntrue`;
+    const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF`;
 
     it.effect.each([
       node("", ""),
-      node("", " 2>&1 | tee a.log"),
+      node("", " 2>&1"),
       node("", " > a.log 2>/dev/null"),
       node("1>&2 ", " 2>&-"),
       node("", " &> a.log"),
@@ -402,6 +407,121 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
         assertNone(refusal);
+      })
+    );
+  });
+
+  describe("an argument that may become several, or open an editor", () => {
+    it.effect.each([
+      ["mkdir -p pu0 push; echo $(git -C pu*)", "`git -C`"],
+      ["echo $(git -C {pu0,push})", "`git -C`"],
+      ["echo push $(git -C $x)", "`git -C`"],
+      ['echo push $(git -C "$x" log)', "`git -C`"],
+      ["git pu* origin main", "the git subcommand `pu*`"],
+      ["git pus? origin main; echo $(date)", "`git pus?`"],
+      ["git commit -m push $(cat opts)", "of `git commit`"],
+      ["git commit -m push*; echo $(date)", "of `git commit`"],
+      ["git commit -m push --author $x; echo $(date)", "of `git commit`"],
+      ["gh pr comment 1 --body push $x $(date)", "of `gh pr comment`"],
+      ["gh pr comment 1 --body *; echo push $(date)", "of `gh pr comment`"],
+      ["gh pr {comment,push} 1 --body $(date)", "`gh pr {comment,push}`"],
+      ["echo push | xargs -n $x cat $(date)", "`xargs -n`"],
+      ["tee push*.md < <(date)", "of `tee`"],
+      ['git commit --allow-empty -e -m "push $(date)"', "`-e` of `git commit`"],
+      ['git commit --edit -m "push $(date)"', "`--edit` of `git commit`"],
+      ['git commit -aem "push $(date)"', "`-aem` of `git commit`"],
+      ["git commit -c HEAD; echo push $(date)", "`-c` of `git commit`"],
+      ["git commit --reedit-message=HEAD; echo push $(date)", "of `git commit`"],
+      ["git commit -a; echo push $(date)", "`git commit` with no text"],
+      ["git commit; echo push $(date)", "`git commit` with no text"],
+      ["git commit --author -m; echo push $(date)", "`git commit` with no text"],
+      ["git commit -m; echo push $(date)", "`-m` of `git commit`"],
+      ["git tag -a push; echo $(date)", "`git tag`"],
+      ["git add -e; echo push $(date)", "`-e` of `git add`"],
+      ["echo e | git add -p; echo push $(date)", "`-p` of `git add`"],
+      ["git branch --edit-description; echo push $(date)", "of `git branch`"],
+      ["gh pr comment 1 --editor; echo push $(date)", "`--editor` of `gh pr comment`"],
+      ["gh issue comment 1 -e; echo push $(date)", "`-e` of `gh issue comment`"],
+      ["gh pr view 1 --web; echo push $(date)", "`--web` of `gh pr view`"],
+      ["gh pr view 1 -w; echo push $(date)", "`-w` of `gh pr view`"],
+      ["gh issue create --title push; echo $(date)", "`gh issue create` with no text"],
+      ["gh pr edit 1; echo push $(date)", "`gh pr edit` with no text"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      'git -C sub --no-pager log -1; echo "push $(date)"',
+      'git add -A src/*.ts && git commit -qam "push $(date)"',
+      'git add -- src && git commit --amend --no-edit; echo "push $(date)"',
+      "git commit --author='A <a@b.c>' --message=\"push $(date)\"",
+      "git branch --list 'push*'; echo $(date)",
+      "gh pr list; echo push $(date)",
+      "gh pr view 1 --json title -q .title; echo push $(date)",
+      'gh pr edit 1 --add-label push --title "$(date)"',
+      'gh issue create --title push --body="$(date)"',
+    ])("lets %s past", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
+  describe("a pipe that a line break or a comment follows", () => {
+    it.effect.each([
+      ["cat task.py |\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["cat task.py |\n\n \npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["cat task.py | # push\n# x\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["cat task.py |&\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["cat task.py |& # x\n\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["cat <<'A' |\nx\nA\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["(cat task.py) |\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
+      ["echo $(cat task.py |\npython3 - <<'EOF'\n# push\nEOF\n)", "whose input is not only the here-document"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      "cat a.md |\n  wc -l\npython3 - <<'EOF'\n# push\nEOF",
+      "cat a.md; # x |\npython3 - <<'EOF'\n# push\nEOF",
+    ])("lets %s past", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
+  describe("a script that is not read", () => {
+    it.effect.each([
+      [
+        "node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\ntrue",
+        "beside other commands",
+      ],
+      [
+        "true\nnode - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
+        "beside other commands",
+      ],
+      [
+        "cd sub && node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
+        "beside other commands",
+      ],
+      [
+        "(node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\n)",
+        "beside other commands",
+      ],
+      ["bun - <<'EOF' | tee a.log\nxs.push(1)\nEOF", "beside other commands"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
       })
     );
   });

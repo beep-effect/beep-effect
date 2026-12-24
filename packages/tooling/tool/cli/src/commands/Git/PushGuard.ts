@@ -316,18 +316,28 @@ const unreadable: ReadonlyArray<Construct> = [
   { name: "an alias (`alias` or `alias.<name>`)", pattern: /\balias\b/ },
   { name: "`xargs`", pattern: /\bxargs\b/ },
   { name: "ANSI-C or locale quoting (`$'…'` or `$\"…\"`)", pattern: /\$['"]/ },
+];
+
+const unreadableOutsideSingleQuotes: ReadonlyArray<Construct> = [
   {
     name: "an expansion the shell evaluates again (`${(e)x}`, `${~x}` or `${x@P}`)",
     pattern: /\$\{\(|\$\{?[\^=]*~|@P\}/,
   },
 ];
 
-const outsideQuotes = (command: string): string =>
-  A.reduce(A.fromIterable(command), { state: started, text: "" }, ({ state, text }, character) => {
-    const next = step(state, character);
-    const isPlain = !next.comment && !state.escaped && !next.escaped && O.isNone(state.quote) && O.isNone(next.quote);
-    return { state: next, text: `${text}${isPlain ? character : "_"}` };
-  }).text;
+const outsideQuotes =
+  (quotes: string) =>
+  (command: string): string =>
+    A.reduce(A.fromIterable(command), { state: started, text: "" }, ({ state, text }, character) => {
+      const next = step(state, character);
+      const isQuoted = A.some([state, next], ({ escaped, quote }) => escaped || O.exists(quote, isIn(quotes)));
+      return { state: next, text: `${text}${next.comment || isQuoted ? "_" : character}` };
+    }).text;
+
+const isIn =
+  (quotes: string) =>
+  (quote: string): boolean =>
+    Str.includes(quote)(quotes);
 
 const unreadableOutsideQuotes: ReadonlyArray<Construct> = [
   {
@@ -346,7 +356,10 @@ const firstIn =
     );
 
 const unreadableIn = (command: string): O.Option<string> =>
-  O.orElse(firstIn(unreadable)(command), () => firstIn(unreadableOutsideQuotes)(outsideQuotes(command)));
+  firstIn(unreadable)(command).pipe(
+    O.orElse(() => firstIn(unreadableOutsideSingleQuotes)(outsideQuotes("'")(command))),
+    O.orElse(() => firstIn(unreadableOutsideQuotes)(outsideQuotes("'\"")(command)))
+  );
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
 
@@ -488,7 +501,7 @@ const ranOther = (state: Reading, first: string, words: Words): Reading =>
   hides(first, words) ? hidden(state, hiddenRefusal(first)) : state;
 
 const readRun = (state: Reading, run: GitRun): Reading => {
-  if (Str.includes("$")(run.subcommand)) return hidden(state, expandedVerbRefusal(run.subcommand));
+  if (matches(/[$*?[]/)(run.subcommand)) return hidden(state, expandedVerbRefusal(run.subcommand));
   if (A.contains(switches, run.subcommand)) return { ...state, switched: true };
   if (run.subcommand !== "push") return state;
   const directory = state.switched ? O.none<string>() : run.directory;

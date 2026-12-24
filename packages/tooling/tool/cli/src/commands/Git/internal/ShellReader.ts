@@ -277,12 +277,11 @@ type CommandStep = (cursor: Cursor) => Reading<void>;
 
 const finish = (cursor: Cursor, pipes: boolean): void => {
   const { otherInput, own, pending, words, writes } = cursor;
-  if (words.length + writes.length > 0 || O.exists(pending, ({ reader }) => reader === own.length)) {
-    own.push({ words, writes, otherInput, body: O.none() });
-  }
+  const isCommand = words.length + writes.length > 0 || O.exists(pending, ({ reader }) => reader === own.length);
+  if (isCommand) own.push({ words, writes, otherInput, body: O.none() });
   cursor.words = [];
   cursor.writes = [];
-  cursor.otherInput = pipes;
+  cursor.otherInput = pipes || (otherInput && !isCommand);
 };
 
 const take = <Read extends CommandList>(cursor: Cursor, reading: Reading<Read>): Reading<Read> =>
