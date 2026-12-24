@@ -610,12 +610,12 @@ const settleFirstRead = Effect.fnUntraced(function* (context: FleetReadContext, 
  *
  * **Example** (Build a first read)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build a first read"
  * import { productionFleetPools, runFleetFirstRead } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
  * const read = runFleetFirstRead({ pools: productionFleetPools, githubOutput: false })
- * console.log(Effect.isEffect(read)) // true
+ * Effect.isEffect(read) // => true
  * ```
  *
  * @param input - The pools to keep, and whether to write the read to `$GITHUB_OUTPUT`.

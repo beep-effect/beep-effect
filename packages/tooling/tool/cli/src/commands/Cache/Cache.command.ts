@@ -133,11 +133,9 @@ const turboCacheFlagPrefix = "--cache=";
  * import { runCacheProbeLaneForTesting } from "@beep/repo-cli/test/Cache"
  * import * as Effect from "effect/Effect"
  *
- * const exit = Effect.runSync(
- *   Effect.exit(runCacheProbeLaneForTesting(".")(["bun", "-e", "process.exit(7)"]))
- * )
+ * const probe = runCacheProbeLaneForTesting(".")(["bun", "-e", "process.exit(7)"])
  *
- * console.log(exit._tag) // "Failure"
+ * Effect.runPromise(Effect.exit(probe)).then((exit) => console.log(exit._tag)) // "Failure"
  * ```
  *
  * @internal

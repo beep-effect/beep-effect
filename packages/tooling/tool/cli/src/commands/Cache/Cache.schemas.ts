@@ -247,11 +247,11 @@ export class CacheDashboardReport extends S.Opaque<CacheDashboardReport, { reado
 /**
  * **Example** (Validate a probe-lane receipt)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a probe-lane receipt"
  * import { CacheProbeLane } from "@beep/repo-cli/commands/Cache"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CacheProbeLane)({ command: ["bun", "x", "turbo"], durationMs: 42, exitCode: 0 })) // true
+ * S.is(CacheProbeLane)({ command: ["bun", "x", "turbo"], durationMs: 42, exitCode: 0 }) // => true
  * ```
  *
  * @category models

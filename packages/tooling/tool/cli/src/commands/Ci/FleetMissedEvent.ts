@@ -1155,13 +1155,13 @@ export const earlierFleetRuns: {
  *
  * **Example** (A discarded first read)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A discarded first read"
  * import { FleetCheckJob, fleetCheckStart } from "@beep/repo-cli/commands/Ci"
  * import * as O from "effect/Option"
  *
  * const job = FleetCheckJob.cases.Ran.make({ startedAt: 840000, firstReadStartedAt: O.some(0) })
- * console.log(fleetCheckStart(job)) // 840000
- * console.log(fleetCheckStart({ ...job, reusedFirstRead: true })) // 0
+ * fleetCheckStart(job) // => 840000
+ * fleetCheckStart({ ...job, reusedFirstRead: true }) // => 0
  * ```
  *
  * @param job - The check job that ran.
@@ -1288,11 +1288,11 @@ export const renderFleetGuardDecision: {
  *
  * **Example** (A read of an empty fleet)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A read of an empty fleet"
  * import { FleetFirstRead, renderFleetFirstRead } from "@beep/repo-cli/commands/Ci"
  *
  * const read = FleetFirstRead.make({ startedAt: 0, endedAt: 900, runners: [], listingNotes: [], githubRequests: 1 })
- * console.log(renderFleetFirstRead(read)) // fleet first read: 0 fleet runners at 1970-01-01T00:00:00.900Z
+ * renderFleetFirstRead(read) // => "fleet first read: 0 fleet runners at 1970-01-01T00:00:00.900Z"
  * ```
  *
  * @param read - The read to describe.
@@ -1318,12 +1318,12 @@ const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead));
  *
  * **Example** (A read four minutes old)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A read four minutes old"
  * import { fleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
  *
  * const saved = '{"startedAt":0,"endedAt":0,"runners":[],"listingNotes":[],"githubRequests":1}'
  * const decision = fleetFirstReadDecision({ now: 240000, saved })
- * console.log(decision._tag === "Reuse" ? decision.gapLeft : -1) // 60000
+ * decision._tag === "Reuse" ? decision.gapLeft : -1 // => 60000
  * ```
  *
  * @param input - The time and the saved read's JSON text.
@@ -1355,12 +1355,12 @@ export const fleetFirstReadDecision = (input: {
  *
  * **Example** (A discarded read)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A discarded read"
  * import { FleetFirstReadDecision, renderFleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
  *
  * const decision = FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read does not decode" })
- * console.log(renderFleetFirstReadDecision(decision))
- * // fleet first read: the saved read does not decode; taking both reads
+ * const line = renderFleetFirstReadDecision(decision)
+ * line // => "fleet first read: the saved read does not decode; taking both reads"
  * ```
  *
  * @param decision - Reuse with the saved read, or both reads with the reason.

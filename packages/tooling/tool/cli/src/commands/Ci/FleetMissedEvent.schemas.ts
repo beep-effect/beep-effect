@@ -268,11 +268,11 @@ export class FleetRunnersPage extends S.Opaque<FleetRunnersPage, { readonly bran
  *
  * **Example** (A read of an empty fleet)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A read of an empty fleet"
  * import { FleetFirstRead } from "@beep/repo-cli/commands/Ci"
  *
  * const read = FleetFirstRead.make({ startedAt: 0, endedAt: 900, runners: [], listingNotes: [], githubRequests: 1 })
- * console.log(read.endedAt - read.startedAt) // 900
+ * read.endedAt - read.startedAt // => 900
  * ```
  *
  * @category models
@@ -301,11 +301,11 @@ export class FleetFirstRead extends S.Opaque<FleetFirstRead, { readonly brand: u
  *
  * **Example** (Discard an old read)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Discard an old read"
  * import { FleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
  *
  * const decision = FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read is 16m00s old" })
- * console.log(decision._tag) // "ReadBoth"
+ * decision._tag // => "ReadBoth"
  * ```
  *
  * @category models
@@ -566,10 +566,10 @@ export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check";
  *
  * **Example** (Read the job name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the job name"
  * import { FLEET_FIRST_READ_JOB_NAME } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(FLEET_FIRST_READ_JOB_NAME) // "Fleet Missed-Event First Read"
+ * FLEET_FIRST_READ_JOB_NAME // => "Fleet Missed-Event First Read"
  * ```
  *
  * @category configuration
@@ -584,10 +584,10 @@ export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
  *
  * **Example** (Read the step name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the step name"
  * import { FLEET_FIRST_READ_REUSED_STEP_NAME } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(FLEET_FIRST_READ_REUSED_STEP_NAME) // "Record that the first read was reused"
+ * FLEET_FIRST_READ_REUSED_STEP_NAME // => "Record that the first read was reused"
  * ```
  *
  * @category configuration
