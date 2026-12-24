@@ -12125,6 +12125,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       { args: ["--unit", "--", "test/internal"], focused: true },
       { args: ["--unit", "test/quality-tasks.test.ts"], focused: true },
       { args: ["-t", "host slots"], focused: true },
+      { args: ["--unit", "--", "--run", "test/quality-host-budget.test.ts"], focused: true },
+      { args: ["--unit", "--", "--no-isolate", "quality-host-budget"], focused: true },
+      { args: ["--unit", "--", "--reporter", "dot"], focused: false },
       { args: ["--", "--testNamePattern=host"], focused: true },
       { args: ["--unit", "--", "--config=vitest.config.ts"], focused: false },
       { args: ["--unit", "--", "--config", "vitest.config.ts"], focused: false },
@@ -12324,7 +12327,8 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
               provideRuntimeRootForTesting(
                 RuntimeRootChoice.make({ kind: "test-override", root: path.join(home, "runtime") })
               ),
-              Effect.map((plan) => O.isSome(plan.admission))
+              Effect.map((plan) => O.isSome(plan.admission)),
+              TestClock.withLive
             )
           ).pipe(withoutCiEffect);
         const holding = yield* admissionUnder(undefined);

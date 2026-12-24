@@ -57,6 +57,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, identity, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
+import * as HashSet from "effect/HashSet";
 import * as Inspectable from "effect/Inspectable";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -398,7 +399,26 @@ const parseTestLaneSelection = (args: ReadonlyArray<string>): TestLaneSelectionS
  */
 export const parseTestLaneSelectionForTesting = parseTestLaneSelection;
 
-const isTestLaneFlag = (arg: string): boolean => arg === "--unit" || arg === "--integration";
+const VALUELESS_TEST_OPTIONS = HashSet.make(
+  "--unit",
+  "--integration",
+  "--affected",
+  "--allowOnly",
+  "--coverage",
+  "--dom",
+  "--force",
+  "--globals",
+  "--hideSkippedTests",
+  "--isolate",
+  "--logHeapUsage",
+  "--passWithNoTests",
+  "--run",
+  "--ui",
+  "--watch",
+  "-w"
+);
+const isValuelessTestOption = (arg: string): boolean =>
+  HashSet.has(VALUELESS_TEST_OPTIONS, arg) || Str.startsWith("--no-")(arg) || Str.includes("=")(arg);
 const isTestNameOption = (arg: string): boolean => arg === "-t" || Str.startsWith("--testNamePattern")(arg);
 const isTestFilePath = (arg: string): boolean => /\.[cm]?[jt]sx?$/u.test(arg);
 
@@ -409,8 +429,8 @@ const isTestFilePath = (arg: string): boolean => /\.[cm]?[jt]sx?$/u.test(arg);
  *
  * A name pattern selects tests anywhere. A bare word selects them after the
  * `--` delimiter, and before it only as a source file path. The word after an
- * option written without `=` is read as that option's value, so an unclear
- * command counts as the whole suite.
+ * option written without `=` is read as that option's value unless the option
+ * is known to take none, so an unclear command counts as the whole suite.
  *
  * **Example** (An option value is not a selector)
  *
@@ -433,7 +453,7 @@ export const isFocusedTestSelectionForTesting = (args: ReadonlyArray<string>): b
       return {
         ...state,
         focused: state.focused || isTestNameOption(arg),
-        optionValue: !isTestLaneFlag(arg) && !Str.includes("=")(arg),
+        optionValue: !isValuelessTestOption(arg),
       };
     const selects = !state.optionValue && (state.forwarded || isTestFilePath(arg));
     return { ...state, focused: state.focused || selects, optionValue: false };
