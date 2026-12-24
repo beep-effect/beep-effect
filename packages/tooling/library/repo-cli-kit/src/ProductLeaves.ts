@@ -65,9 +65,7 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
       ["@beep/docket-intake", "apps/docket-intake"],
       ["@beep/oip-web", "apps/oip-web"],
       ["@beep/practice-claude-mod", "apps/practice-claude-mod"],
-      ["@beep/practice-gateway", "apps/practice-gateway"],
       ["@beep/practice-kg-mcp", "apps/practice-kg-mcp"],
-      ["@beep/practice-mail-tagging", "apps/practice-mail-tagging"],
       ["@beep/practice-review-hub", "apps/practice-review-hub"],
     ] as const,
     workspace

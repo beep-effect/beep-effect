@@ -4,11 +4,9 @@ import {
   McpbManifestFields,
   McpbPackageFailure,
   McpbPackageSpec,
-  McpbPrompt,
   McpbTool,
   McpbUserConfigField,
   makeMcpbPackageCommand,
-  mcpbCompiledLaunch,
   mcpbManifest,
   mcpbTargetSpec,
   mcpbWindowsRuntime,
@@ -75,17 +73,6 @@ describe("mcpbTargetSpec", () => {
   });
 });
 
-describe("mcpbCompiledLaunch", () => {
-  it("adds .exe to a Windows executable", () => {
-    expect(mcpbCompiledLaunch("windows-x64", "example-setup")).toEqual({
-      kind: "compiled",
-      bunTarget: "bun-windows-x64",
-      executable: "example-setup.exe",
-    });
-    expect(mcpbCompiledLaunch("example-setup")("linux-x64").executable).toBe("example-setup");
-  });
-});
-
 describe("mcpbWindowsRuntime", () => {
   it("pins the official Windows release archive by sha256", () => {
     expect(mcpbWindowsRuntime.asset).toBe("bun-windows-x64");
@@ -126,7 +113,6 @@ describe("mcpbManifest", () => {
       required: true,
     });
     expect(manifest.tools).toEqual([{ name: "find", description: "Find things." }]);
-    expect("prompts" in manifest).toBe(false);
   });
 
   it("launches the compiled executable without arguments on Linux", () => {
@@ -136,15 +122,6 @@ describe("mcpbManifest", () => {
     expect(manifest.server.mcp_config.command).toBe("${__dirname}/example-mcp");
     expect("args" in manifest.server.mcp_config).toBe(false);
     expect(manifest.server.mcp_config.env.NODE_PATH).toBe("${__dirname}/node_modules");
-  });
-
-  it("writes declared prompts after the tools", () => {
-    const withPrompt = McpbManifestFields.make({
-      ...fields,
-      prompts: [McpbPrompt.make({ name: "onboard", description: "Set up.", text: "Follow the steps." })],
-    });
-    const manifest = mcpbManifest(withPrompt, mcpbTargetSpec("linux-x64", spec.appName));
-    expect(manifest.prompts).toEqual([{ name: "onboard", description: "Set up.", text: "Follow the steps." }]);
   });
 
   it.effect("encodes as two-space JSON in manifest field order", () =>
