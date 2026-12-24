@@ -199,9 +199,12 @@ const planOf = (row: AccountRanking): O.Option<AccountPlan> =>
 const shortAccountId = ({ accountId }: AccountRef): ReadonlyArray<string> =>
   accountId === undefined ? [] : [`${Str.slice(0, 6)(accountId)}…`];
 
+const isInPlanTable = (plan: AccountPlan): boolean => O.isSome(plan.weeklySize);
+
 const isClearlyAnotherPlan = (left: O.Option<AccountPlan>, right: O.Option<AccountPlan>): boolean =>
-  O.exists(left, (one) =>
-    O.exists(right, (other) => one.name !== other.name && (O.isSome(one.weeklySize) || O.isSome(other.weeklySize)))
+  O.exists(
+    O.all([O.filter(left, isInPlanTable), O.filter(right, isInPlanTable)]),
+    ([one, other]) => one.name !== other.name
   );
 
 const detailsIfLabelIsShared = (group: AccountGroup, row: AccountRanking): ReadonlyArray<string> => {
@@ -524,6 +527,9 @@ const DETAIL_INDENT = "   ";
 
 const besideStatus = (details: ReadonlyArray<string>, width: number): O.Option<string> =>
   O.liftPredicate(A.join(details, SEPARATOR), (line) => Fmt.width(line) <= width);
+const ifCut = (label: string, room: number, palette: Palette): ReadonlyArray<string> =>
+  Fmt.width(label) > room ? [palette.dim(label)] : [];
+
 const rowLines = (
   group: AccountGroup,
   row: AccountRanking,
@@ -539,7 +545,8 @@ const rowLines = (
       ? palette.accent("▶ ")
       : palette.dim(fit(`${index + 1}`, 2))
     : palette.dim("· ");
-  const name = fit(labelOf(group, row), columns.label - 2);
+  const label = labelOf(group, row);
+  const name = fit(label, columns.label - 2);
   const signed = row.signedIn ? palette.accent(" ●") : "  ";
   const [status, tone] = statusOf(row, palette);
   const left = O.match(row.weeklyRemainingPercent, {
@@ -551,19 +558,23 @@ const rowLines = (
   const beside = O.isSome(row.weeklyRemainingPercent)
     ? O.none<string>()
     : besideStatus(details, columns.inner - Fmt.width(start) - 2);
-  if (O.isSome(beside)) return [framed(`${start}  ${beside.value}`, columns, palette)];
-  const head = A.join(
-    [
-      start,
-      ` ${barOf(row, columns.bar, palette)}`,
-      fitRight(left, PERCENT_WIDTH),
-      palette.dim(fitRight(resetOf(row), RESET_WIDTH)),
-    ],
-    " "
-  );
+  const head = O.match(beside, {
+    onNone: () =>
+      A.join(
+        [
+          start,
+          ` ${barOf(row, columns.bar, palette)}`,
+          fitRight(left, PERCENT_WIDTH),
+          palette.dim(fitRight(resetOf(row), RESET_WIDTH)),
+        ],
+        " "
+      ),
+    onSome: (text) => `${start}  ${text}`,
+  });
+  const below = [...ifCut(label, columns.label - 2, palette), ...(O.isSome(beside) ? [] : details)];
   return [
     framed(head, columns, palette),
-    ...A.map(wrapParts(details, columns.inner - DETAIL_INDENT.length), (line) =>
+    ...A.map(wrapParts(below, columns.inner - DETAIL_INDENT.length), (line) =>
       framed(`${DETAIL_INDENT}${line}`, columns, palette)
     ),
   ];
