@@ -1,5 +1,6 @@
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { it } from "@beep/test-runner";
+import { currentHostPlatform } from "@beep/utils/HostProcess";
 import { NodeServices } from "@effect/platform-node";
 import { assert } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -127,7 +128,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
     };
   });
 
-  it.effect(
+  it.effect.skipIf(currentHostPlatform !== "linux")(
     "unpacks both packages from the regional mirror, without apt, when their digests match",
     Effect.fnUntraced(function* () {
       const result = yield* runPinnedStep(HEALTHY);
@@ -146,7 +147,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
     })
   );
 
-  it.effect(
+  it.effect.skipIf(currentHostPlatform !== "linux")(
     "takes the dated snapshot when the regional mirror fails or serves other bytes",
     Effect.fnUntraced(function* () {
       for (const regionalBody of ["", "tampered"]) {
@@ -158,7 +159,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
     })
   );
 
-  it.effect(
+  it.effect.skipIf(currentHostPlatform !== "linux")(
     "hands over to the ordinary apt install, without failing, whenever the pin cannot be used",
     Effect.fnUntraced(function* () {
       const unavailable = yield* runPinnedStep({ ...HEALTHY, regionalBody: "", snapshotBody: "tampered" });
