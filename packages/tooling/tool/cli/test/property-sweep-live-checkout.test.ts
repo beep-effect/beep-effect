@@ -31,10 +31,6 @@ const CAPPED_SITES_WITH_MS_PER_RUN = [
     "packages/law-practice/server/test/CitationRendering.test.ts 20",
     "about 310 ms a run: spawns native worker processes",
   ],
-  [
-    "packages/tooling/tool/cli/test/cache-private-producer-object.test.ts 20",
-    "an I/O-heavy cache producer property, capped before this list",
-  ],
 ] as const;
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
 const SEED_LITERAL = /\bseed: (\d+)/gu;

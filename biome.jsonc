@@ -1289,8 +1289,6 @@
         "packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1.json",
         "goals/ciops-ontology-pipeline/research/kpi-reading.json",
         "goals/ciops-ontology-pipeline/research/kpi-adoption-table.json",
-        "standards/cache-qualification.json",
-        "standards/cache-baseline/**",
         // Sealed knowledge-doctor mint: `verify-mint` compares the exact
         // JSON.stringify(..., 2) bytes, which Biome collapses.
         "goals/knowledge-doctor.baseline.jsonc"

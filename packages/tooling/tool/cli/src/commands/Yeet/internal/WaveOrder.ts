@@ -203,7 +203,7 @@ const cheapWrapperRow = (
  * related wrapper used as the P50 proxy. First-red shares use the 832
  * attempts whose first actionable failure was reconstructable. Every pointer is
  * fixture-verified, including which A1 row it resolves to (see
- * {@link DEFAULT_GATE_ORDER_COST_SOURCES}); `quality:cache-policy` (cheap-gates only) and `quality:shadcn-lint`
+ * {@link DEFAULT_GATE_ORDER_COST_SOURCES}); `quality:shadcn-lint`
  * left the pre-push plan on 2026-11-02; `lint:shadcn` now runs in the Repo
  * Sanity lane body.
  *

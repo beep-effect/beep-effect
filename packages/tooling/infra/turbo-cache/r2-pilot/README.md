@@ -362,11 +362,7 @@ all20 wire, one startup-boundary and12 native controls on the current workstatio
 receipts retain their original source inputs. The portable build uses installed
 Rust1.96.0 plus cargo-zigbuild0.20.1/Zig0.14.1, pinned in
 `policy-build-tools.txt` (the Zig release tarball and the `cargo-zigbuild`
-wheel, each with its URL, sha256 and version). `cargo-build-musl` reproduces
-that build inside admission. Candidate CI reads every pin from that file,
-verifies each download's sha256 before extracting it, checks the installed
-versions, and records the compiler and linker executable digests next to their
-versions. Each candidate's build.json digests the pins file as a source input.
+wheel, each with its URL, sha256 and version).
 Remote fleet execution, R2 grant negatives, producer attribution, rotation/rollback,
 deployment and representative observation remain required before activation.
 
@@ -381,27 +377,6 @@ wire/startup/native controls pass with this envelope and zero adapter output;
 the source-bound results are `research/adapter-runtime-checkpoint.json` and
 `research/adapter-runtime-lab.json` under the trust packet. The actual deployed
 credential-launcher chain still requires its own resource and grant proof.
-
-The CLI's in-process owned-adapter host
-(`packages/tooling/tool/cli/src/commands/Cache/Cache.adapter.host.ts`, formerly
-the `policy_runtime.py` subprocess) owns user-unit startup and observation for
-producer uploads. Startup configuration travels through the unit's anonymous
-pipe to a launcher started under `/usr/bin/env -i`, which `execve`s the adapter
-with exactly the approved environment; it is absent from command arguments,
-unit properties and environment files. The caller's scope installs the
-exhaustive cleanup finalizer before launch. Readiness and
-after-load checks bind the same actual PID and executable to the adapter's
-loopback listener and measured cgroup limits. Invalid executable pins, broader
-listeners, artifact keys and agent credentials are refused before a unit is
-allocated. Negative observations cover changed PIDs, wrong listeners, wrong
-executables and unexpected environment names. This component does not activate
-the signed producer or provide R2 grant/deployment qualification.
-
-Cleanup attempts every owned unit and child before reporting an aggregate
-failure, and a success receipt is produced only after teardown finishes.
-`cache-producer-adapter.test.ts` replays recorded process snapshots for the
-positive and negative observations, refuses invalid startup input before a unit
-exists, and runs the real launcher to prove the exact piped environment.
 
 Run `policy.sh cargo-security` inside admission or hosted CI for the pinned
 Cargo lock scan. It mounts only public lock/config inputs into the exact OSV

@@ -152,9 +152,7 @@ A cache-policy failure inherited from #2777 exposed a coordination miss: this
 effort opened #2784 while an existing repair, #2778, was already in progress.
 After #2778 merged, the duplicate was closed and its remaining runs cancelled.
 Before claiming a main-unblocking repair, inspect both open and recently merged
-PRs by failing gate, changed files and unblocker label. Actual configuration
-drift requires a reviewed update; it is distinct from the age-only baseline
-warnings described above.
+PRs by failing gate, changed files and unblocker label.
 
 For future audits, begin with compact timing and failure summaries, identify
 the exact revision and workload, and then inspect the relevant source. A

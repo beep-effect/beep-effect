@@ -285,13 +285,13 @@ describe("admission unit schema (SCHE-08)", () => {
 
   it.effect("reads a newer writer's kind and unit shapes without failing the record", () =>
     Effect.gen(function* () {
-      const newer = Str.replace('"kind":"full-proof"', '"kind":"cache-qualification"')(preUnitText.lease);
+      const newer = Str.replace('"kind":"full-proof"', '"kind":"future-work"')(preUnitText.lease);
       const withUnknownShapes = Str.replace(
         '"hotPaths":[]',
         '"hotPaths":[],"unit":{"_tag":"partition","shard":3},"weightSource":{"_tag":"p99-envelope"},"owner":{"proofNonce":7}'
       )(newer);
       const lease = yield* decodeLease(withUnknownShapes);
-      strictEqual(lease.kind, "cache-qualification");
+      strictEqual(lease.kind, "future-work");
       strictEqual(lease.weightTokens, 3);
       assertTrue(S.is(UnrecognizedAdmissionWorkKind)(lease.kind));
       assertNone(lease.unit);
@@ -503,14 +503,14 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })("admi
       const newerLease = Str.replace(
         '"hotPaths":[]',
         '"hotPaths":[],"unit":{"_tag":"partition","shard":3}'
-      )(Str.replace('"kind":"full-proof"', '"kind":"cache-qualification"')(preUnitText.lease));
+      )(Str.replace('"kind":"full-proof"', '"kind":"future-work"')(preUnitText.lease));
       const live = Str.replace('"pid":4242', `"pid":${process.pid}`)(newerLease);
       yield* fs.makeDirectory(path.join(root, "leases"), { recursive: true, mode: 0o700 });
       yield* fs.writeFileString(path.join(root, "leases", `${nonce}-${process.pid}.lease.json`), `${live}\n`);
       const snapshot = yield* admissionStatus().pipe(provideRuntimeRootForTesting(choice));
       deepStrictEqual(
         A.map(snapshot.leases, (lease) => lease.kind),
-        ["cache-qualification"]
+        ["future-work"]
       );
       strictEqual(snapshot.activeTokens, 3);
       deepStrictEqual(snapshot.quarantined, []);
@@ -522,7 +522,7 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })("admi
 // captured verbatim from its encoder. @PID@ and @NONCE@ stand for this process's pid and the run's nonce.
 const preCacheKindText = {
   lease:
-    '{"schemaVersion":"yeet-admission-lease/v1","computeProfile":"workstation","pid":@PID@,"procStart":"424242","kind":"review-fix","weightTokens":1,"priority":"verify","originKey":"","checkoutRoot":"/repo/cache-kind","branch":"","coordinationProtocol":"scheduler-origin-concurrency/v1","forceLocal":false,"command":"bun run beep cache pilot","startedAt":"1970-01-01T00:00:00.000Z","admittedAtMillis":0,"heartbeatAtMillis":0,"enqueuedAtMillis":0,"nonce":"@NONCE@","hotPaths":[],"runScope":{"unitName":"agent-run-@NONCE@.scope","support":"disabled","attachedPid":@PID@,"attachedAt":"1970-01-01T00:00:00.000Z"}}',
+    '{"schemaVersion":"yeet-admission-lease/v1","computeProfile":"workstation","pid":@PID@,"procStart":"424242","kind":"review-fix","weightTokens":1,"priority":"verify","originKey":"","checkoutRoot":"/repo/cache-kind","branch":"","coordinationProtocol":"scheduler-origin-concurrency/v1","forceLocal":false,"command":"bun run beep cache warm","startedAt":"1970-01-01T00:00:00.000Z","admittedAtMillis":0,"heartbeatAtMillis":0,"enqueuedAtMillis":0,"nonce":"@NONCE@","hotPaths":[],"runScope":{"unitName":"agent-run-@NONCE@.scope","support":"disabled","attachedPid":@PID@,"attachedAt":"1970-01-01T00:00:00.000Z"}}',
   ticket:
     '{"schemaVersion":"yeet-admission-ticket/v1","computeProfile":"workstation","pid":@PID@,"procStart":"424242","kind":"review-fix","weightTokens":1,"priority":"verify","originKey":"","checkoutRoot":"/repo/cache-kind","branch":"","coordinationProtocol":"scheduler-origin-concurrency/v1","forceLocal":false,"enqueuedAtMillis":0,"heartbeatAtMillis":0,"blockedOnOriginAtMillis":0,"nonce":"@NONCE@"}',
   enqueued:
@@ -538,7 +538,6 @@ const preCacheKindText = {
 const fillIdentity = (runNonce: string) =>
   flow(Str.replaceAll("@NONCE@", runNonce), Str.replaceAll("@PID@", `${process.pid}`));
 
-// The request every Cache command makes, as `beep cache pilot` does.
 const cacheRequest = AdmissionRequest.make({
   kind: "cache",
   weightTokens: admissionTokenWeight("cache"),
@@ -546,7 +545,7 @@ const cacheRequest = AdmissionRequest.make({
   originKey: "",
   checkoutRoot: "/repo/cache-kind",
   branch: "",
-  command: "bun run beep cache pilot",
+  command: "bun run beep cache warm",
 });
 
 // Admit one Cache request through the QualityScheduler service and read the lease it held and the journal.

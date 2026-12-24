@@ -5,10 +5,10 @@ The repository's Turborepo remote cache: a Cloudflare Worker serving the
 `TurboCache` (`alchemy.run.ts`). It replaces the AWS Lambda cache (the
 retired Pulumi `CiTurboCache`) and the R2 pilot as the repo's only cache
 (goals/infra-alchemy-rebuild, D7). The pilot's scripts moved here from
-`infra/r2-cache` and live in `r2-pilot/` until its paused goals
-(turborepo-cache-trust-observability, turborepo-quality-cache-adoption)
-decide its future; the dispatch-only producer jobs and `beep cache r2` read them. Deploying, issuing and
-rotating tokens, and enrolling a client: `docs/runbooks/alchemy-infra.md`,
+`infra/r2-cache` and live in `r2-pilot/`. Hosted workflows call only
+`adapter.sh start-ci` and `adapter.sh stop-ci`; the signed policy build
+(`policy.sh`, `policy-build-tools.txt`, `patches/`) is manual. Deploying,
+issuing and rotating tokens, and enrolling a client: `docs/runbooks/alchemy-infra.md`,
 section "Turbo cache".
 
 ## Layout
@@ -59,31 +59,6 @@ The signed-policy semantics of the AWS cache and the pilot (a writer
 authorized per request by an authorizer and an HMAC between authorizer and
 writer) collapse into this: the Worker is the only thing with bucket access,
 so the token class it checks is the whole write boundary.
-
-## Cache-input baseline review
-
-Carried from `r2-pilot/cache-input-review.md` (D7), unchanged in
-substance. Reviewed subject: `//#lint:effect-imports`.
-
-The Effect import source scanner already excludes `**/dist` and everything below
-it through `CODE_EXCLUSION_GLOBS` in `commands/Laws/EffectImports.ts`. Turbo's
-input list included those generated JavaScript and declaration files. A built
-workstation therefore hashed files that the source check never examines, while
-a clean CI checkout omitted them.
-
-Add `!**/dist/**` to this task's inputs so its cache key follows the existing
-scanner boundary. No task becomes cacheable, no source files leave the scan,
-and the cache qualification scope, profile and epoch stay unchanged.
-
-The regression check used the actual Turbo dry-run hasher: adding a generated
-file under a foundation package's `dist` directory preserved the task hash;
-adding a source file under that package's `src` directory changed it. Both probe
-files were removed afterward. Generated Next.js inputs remain
-unchanged because the scanner currently examines those paths; this correction
-does not widen its exclusion policy.
-
-Only the named subject's configuration changed. The baseline source digest changes
-because `turbo.json` changed; it grants no new qualification.
 
 The standing rule for every later input change is `docs/runbooks/turbo-cache-inputs.md`.
 
