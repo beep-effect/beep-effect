@@ -65,6 +65,8 @@ const limit = Duration.toMillis(Duration.hours(1));
 const registryDeadline = Duration.seconds(2);
 // decision: host-run-birth-order-settles
 const birthOrderSettles = Duration.millis(50);
+// decision: host-run-empty-file-grace
+const emptyFileGraceMillis = Duration.toMillis(Duration.seconds(10));
 const runLifetimeMillis = Duration.toMillis(Duration.hours(2));
 const decodeRunPid = S.decodeUnknownOption(
   S.NumberFromString.check(S.isInt(), S.isBetween({ minimum: 1, maximum: 2_147_483_647 }))
@@ -102,6 +104,18 @@ type HostRunGroup = {
 type HostRunCensus = { readonly groups: ReadonlyArray<HostRunGroup>; readonly parent: O.Option<HostRunGroup> };
 
 const isAlive = (entry: HostRunEntry): boolean => ProcessIdentityStatus.is.alive(entry.status);
+
+const isThisProcess = (entry: HostRunEntry): boolean => entry.pid === process.pid && isAlive(entry);
+
+const hasEnded = (input: {
+  readonly status: ProcessIdentityStatus;
+  readonly age: number;
+  readonly text: O.Option<string>;
+}): boolean => {
+  if (input.age >= runLifetimeMillis) return true;
+  const mayBeUnwritten = O.exists(input.text, Str.isEmpty) && input.age < emptyFileGraceMillis;
+  return ProcessIdentityStatus.is.dead(input.status) && !mayBeUnwritten;
+};
 
 const statusOfRecordedRun = (
   pid: number,
@@ -151,8 +165,7 @@ const readHostRun = Effect.fnUntraced(function* (
   const record = O.flatMap(text, recordFromText);
   const status = yield* statusOfRecordedRun(pid, record, run.record.namespace);
   const now = yield* Clock.currentTimeMillis;
-  const ended = now - mtime >= runLifetimeMillis || ProcessIdentityStatus.is.dead(status);
-  if (ended && name !== run.name) {
+  if (name !== run.name && hasEnded({ status, age: now - mtime, text })) {
     yield* Effect.ignore(fs.remove(file, { force: true }));
     return O.none();
   }
@@ -317,7 +330,7 @@ const registerNestedRun = Effect.fnUntraced(function* (
   parent: HostRunGroup
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem> {
   const { holder, born, light, members } = parent;
-  if (A.some(members, (entry) => entry.pid === process.pid && isAlive(entry))) return true;
+  if (A.some(members, isThisProcess)) return true;
   const record = QualityHostRunRecord.make({
     ...run.record,
     light,
@@ -347,7 +360,9 @@ const joinParentRun = Effect.fnUntraced(function* (
   const groups = O.getOrElse(listed, A.empty<HostRunGroup>);
   const outlivedByOther = (group: HostRunGroup) =>
     group.holder === holder && A.some(group.members, (entry) => entry.name !== run.name && isAlive(entry));
-  if (!A.some(groups, outlivedByOther)) {
+  const isRegistered = (group: HostRunGroup) =>
+    A.some(group.members, (entry) => entry.name === run.name || isThisProcess(entry));
+  if (!A.some(groups, (group) => outlivedByOther(group) && isRegistered(group))) {
     yield* Ref.set(run.kept, O.none());
     yield* removeHostRun(run);
     return O.none();
@@ -474,6 +489,7 @@ const waitForHostSlot = Effect.fnUntraced(function* (
  * parent and every nested run have exited. A run whose file disappears writes
  * it again, and goes on waiting if it was waiting. A nested run that cannot
  * register gets no slot, and one whose parent exits meanwhile queues for its own.
+ * One whose file is deleted as it registers tries again at its next reading.
  *
  * A registered PID is probed only in the namespace that recorded it. A run
  * from another namespace, or one whose file cannot be read, counts as live. A

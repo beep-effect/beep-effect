@@ -32,6 +32,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -386,7 +387,9 @@ describe("quality host budget", () => {
         Effect.gen(function* () {
           const fs = yield* seedPeer;
           yield* fs.utimes(peer, -7201, -7201);
-          yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
+          const gone = `${registry}/${missingPid}-gone`;
+          yield* fs.writeFileString(gone, "");
+          yield* fs.utimes(gone, -10, -10);
           const admission = yield* joinSettled(6);
           const entries = yield* fs.readDirectory(registry);
           expect(admission).toEqual(holdsSlot);
@@ -883,6 +886,57 @@ describe("quality host budget", () => {
     });
 
     it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("keeps an empty file for ten seconds, since its run may not have written it yet", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.remove(peer);
+          const unwritten = `${registry}/${missingPid}-unwritten`;
+          yield* fs.writeFileString(unwritten, "");
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("9 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          const during = yield* fs.exists(unwritten);
+          expect(during).toBe(true);
+          yield* TestClock.adjust("2 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+          const after = yield* fs.exists(unwritten);
+          expect(after).toBe(false);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("registers a nested run again when its file is deleted as it is written", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* swapHolderEnv(peer);
+          const deleted = yield* Ref.make(false);
+          const deletesFirst = FileSystem.make({
+            ...fs,
+            writeFile: Effect.fnUntraced(function* (path, data, options) {
+              yield* fs.writeFile(path, data, options);
+              const again = yield* Ref.getAndSet(deleted, true);
+              if (!again) yield* fs.remove(path);
+            }),
+          });
+          const nested = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, deletesFirst),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          expect(nested.pollUnsafe()).toBeUndefined();
+          yield* TestClock.adjust("5 seconds");
+          const admission = yield* Fiber.join(nested);
+          expect(admission).toEqual(holdsSlot);
+          const own = yield* ownFile(fs);
+          const record = yield* readRecord(fs, own);
+          expect(O.map(record.slot, (slot) => slot.holder)).toEqual(O.some("1-peer"));
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
       it.effect("queues a nested run for its own slot when its parent exits before it registers", () =>
         Effect.gen(function* () {
           const fs = yield* seedPeer;
@@ -963,7 +1017,9 @@ describe("quality host budget", () => {
           const expired = `${registry}/${process.pid}-expired`;
           yield* fs.makeDirectory(registry, { recursive: true });
           yield* fs.writeFileString(`${registry}/${peer}`, "");
-          yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
+          const gone = `${registry}/${missingPid}-gone`;
+          yield* fs.writeFileString(gone, "");
+          yield* fs.utimes(gone, -10, -10);
           yield* fs.writeFileString(`${registry}/1-refused`, "");
           yield* fs.writeFileString(`${registry}/not-a-run`, "");
           yield* fs.writeFileString(`${registry}/ ${process.pid}-padded`, "");

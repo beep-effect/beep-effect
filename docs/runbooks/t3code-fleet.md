@@ -234,8 +234,8 @@ When the budget supplies both CPU counts, the oldest runs start first, up to
 exited. After an hour, after twelve failed registry reads in a row, or without
 both counts, runs share the Turbo and Vitest widths with their live peers. Each
 file is named `<pid>-<random>` and holds a `beep-host-run/v1` record
-(`QualityHostRunRecord`); an empty file still counts as a waiting run. CI skips
-the registry. Set
+(`QualityHostRunRecord`); an empty file still counts as a waiting run, and
+for its first ten seconds even when its PID looks dead. CI skips the registry. Set
 `BEEP_QUALITY_HOST_RUNS_DISABLED=true` to keep a run out of the registry.
 
 ## Harness MCP registration and renewal
