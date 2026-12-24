@@ -12,18 +12,6 @@
  */
 export * from "./EcosystemPolarity.ts";
 /**
- * @category models
- * @since 0.0.0
- */
-export * from "./EffectSchemaInventory.schemas.ts";
-/**
- * Pinned Effect schema inventory command and fixture utilities.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./EffectSchemaInventory.ts";
-/**
  * Effect Vitest canon detector utilities.
  *
  * @category cli-commands
@@ -233,28 +221,6 @@ export * from "./PolicyFingerprint.schemas.ts";
  * @since 0.0.0
  */
 export * from "./PolicyFingerprint.ts";
-/**
- * Schema catalog generation utilities.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  generateSchemaCatalogDocument,
-  generateSchemaCatalogShards,
-  lintSchemaCatalogCommand,
-  renderSchemaCatalogShard,
-  runSchemaCatalog,
-  SchemaCatalogDocument,
-  SchemaCatalogEntry,
-  SchemaCatalogEntryKind,
-  SchemaCatalogOptions,
-  SchemaCatalogOwner,
-  SchemaCatalogShard,
-  SchemaCatalogSummary,
-  schemaCatalogShardPath,
-  shardSchemaCatalogDocument,
-} from "./SchemaCatalog.ts";
 /**
  * @category cli-commands
  * @since 0.0.0

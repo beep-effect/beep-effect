@@ -411,7 +411,6 @@
     "knowledge:semantic-delta": "bun run beep knowledge semantic-delta",
     "knowledge:refs-check": "bun run beep knowledge refs --check",
     "lint:schema-first": "bun run beep lint schema-first",
-    "lint:schema-catalog": "bun run beep lint schema-catalog",
     "lint:identity-registry": "bun run beep lint identity-registry",
     "lint:effect-imports": "bun run beep laws effect-imports --check",
     "lint:tsgo-rules": "bun run beep quality tsgo-rules",

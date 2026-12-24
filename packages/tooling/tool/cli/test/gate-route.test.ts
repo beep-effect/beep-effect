@@ -18,17 +18,7 @@ import * as S from "effect/Schema";
 const isGateRouteId = S.is(GateRouteId);
 
 const workerLocal = ["expectation-rewrite", "lint", "repo-sanity", "effect-vitest-files"] as const;
-const workerHostedOnly = [
-  "cheap-gates",
-  "lint-policy",
-  "check",
-  "docgen",
-  "doctest",
-  "fallow",
-  "coverage",
-  "hook:schema-catalog",
-  "hook:instrumentation-catalog",
-] as const;
+const workerHostedOnly = ["cheap-gates", "lint-policy", "check", "docgen", "doctest", "fallow", "coverage"] as const;
 
 describe("gate route table (D6)", () => {
   it("has one row per gate route id", () => {
@@ -39,7 +29,7 @@ describe("gate route table (D6)", () => {
     expect(A.map(workerLocal, gateRouteFor("worker"))).toStrictEqual(A.map(workerLocal, () => "local"));
   });
 
-  it("defers the compute-heavy gates and both catalog hooks to hosted CI on worker", () => {
+  it("defers the compute-heavy gates to hosted CI on worker", () => {
     expect(A.map(workerHostedOnly, gateRouteFor("worker"))).toStrictEqual(A.map(workerHostedOnly, () => "hosted-only"));
   });
 
@@ -83,8 +73,6 @@ describe("worker --force-local routes", () => {
       ["fallow", "Refused"],
       ["coverage", "Serial"],
       ["effect-vitest-files", undefined],
-      ["hook:schema-catalog", undefined],
-      ["hook:instrumentation-catalog", undefined],
     ]);
     assertNone(workerForcedRefusal("coverage"));
     assertNone(workerForcedRefusal("lint"));
@@ -93,12 +81,11 @@ describe("worker --force-local routes", () => {
   it("names the measured figure and where it is recorded in each refusal", () => {
     const cheapGates = reason("cheap-gates");
     const fallow = reason("fallow");
-    expect(cheapGates).toContain("5.2 GB");
-    expect(cheapGates).toContain("worker-final-check-runs-only-changeset-status-for-repo-sanity");
+    expect(cheapGates).toContain("no measured worker budget");
     expect(reason("lint-policy")).toContain("2.59 GB");
     expect(reason("check")).toContain("2.59 GB for one process");
     expect(reason("check")).toContain("(2026-11-13-worker-host-acceptance.md)");
-    expect(reason("repo-sanity")).toMatch(/^only its changeset status check runs here; .*5\.2 GB/);
+    expect(reason("repo-sanity")).toMatch(/^only its changeset status check runs here; no measured worker budget/);
     expect(reason("docgen")).toBe("no measured worker budget on dankserver");
     expect(reason("doctest")).toBe("no measured worker budget on dankserver");
     expect(fallow).toContain("2.15 GB aggregate");

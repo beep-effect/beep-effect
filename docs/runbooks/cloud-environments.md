@@ -131,7 +131,7 @@ nothing here can be shared or exported.
    Add the read-only Turbo remote-cache quad (`TURBO_API`, `TURBO_TEAM`,
    `TURBO_TOKEN`, `TURBO_CACHE`) from the `BEEP_SECRETS` item when the lane
    should reuse hosted cache artifacts; see
-   [`standards/turbo-remote-cache.md`](../../standards/turbo-remote-cache.md).
+   [remote cache access](turbo-cache-inputs.md#remote-cache-access).
    Never paste a 1Password service-account token here: environment variables
    are readable by the session.
 5. **API credentials** (Pro/Max only): add the Anthropic key with host

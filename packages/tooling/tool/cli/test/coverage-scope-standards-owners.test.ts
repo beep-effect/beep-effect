@@ -43,9 +43,7 @@ const unrelated = CoverageScopeOwner.make({
 });
 const owners = [repoCli, repoCliKit, unrelated];
 
-// One concrete changed file per row; the catalog row is a directory glob.
 const SAMPLE_CHANGED_FILES = [
-  "standards/instrumentation-catalog/@beep/schema.generated.jsonc",
   "standards/schema-first.inventory.jsonc",
   "standards/policy-tools.fingerprint.json",
   "standards/fallow.boundaries.generated.jsonc",
@@ -94,7 +92,7 @@ describe("coverage owners for generated standards inventories", () => {
     });
 
     it("does not map a sibling that only shares a name prefix", () => {
-      expect(planCoverageAffectedScope(owners, ["standards/instrumentation-catalog.jsonc"])._tag).toBe("full");
+      expect(planCoverageAffectedScope(owners, ["standards/example-dir.jsonc"])._tag).toBe("full");
       expect(planCoverageAffectedScope(owners, ["standards/policy-tools.fingerprint.json.bak"])._tag).toBe("full");
     });
   });
@@ -133,7 +131,7 @@ describe("coverage owners for generated standards inventories", () => {
     });
 
     it("takes the last non-empty segment and falls back on degenerate paths", () => {
-      expect(coverageReaderBasename("standards/instrumentation-catalog/")).toBe("instrumentation-catalog");
+      expect(coverageReaderBasename("standards/example-dir/")).toBe("example-dir");
       expect(coverageReaderBasename("")).toBe("");
       expect(coverageSourceReadsPath(source("a.ts", 'const p = "x/...";'), "standards/...")).toBe(true);
     });
@@ -147,8 +145,8 @@ describe("coverage owners for generated standards inventories", () => {
     it("reads a directory row from a path segment", () => {
       expect(
         coverageSourceReadsPath(
-          source("a.ts", 'const dir = path.join(root, "standards", "instrumentation-catalog");'),
-          "standards/instrumentation-catalog"
+          source("a.ts", 'const dir = path.join(root, "standards", "example-dir");'),
+          "standards/example-dir"
         )
       ).toBe(true);
     });

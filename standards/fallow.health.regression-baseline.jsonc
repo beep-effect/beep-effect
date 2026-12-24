@@ -407,11 +407,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Lint/SchemaTopology.ts": {
       "complexity_moderate": {
         "count": 2
