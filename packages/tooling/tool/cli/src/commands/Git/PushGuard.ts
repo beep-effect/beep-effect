@@ -19,14 +19,21 @@
  * outright when it holds anything the guard cannot read: a here-document or
  * here-string, a command or process substitution, backticks, a backslash line
  * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
- * or ANSI-C or locale quoting (`$'…'`); such a construct is refused even
+ * ANSI-C or locale quoting (`$'…'`), an expansion the shell evaluates again
+ * (`${(e)x}`, `${~x}`, `${x@P}`), or a zsh glob qualifier, which can run code
+ * (`*(e:'…':)`), or a `{` joined to a word; such a construct is refused even
  * without `push` when the command spells text with escape codes (`\x70`).
- * Two texts that push nothing are let past that rule, both of which the shell
- * hands over unexpanded. A `.push(` method call is no mention of `push` in a
+ * A command so held is let past when `internal/InertCommand.ts` proves it
+ * harmless: a strict reader reads all of it, and every program it runs, the
+ * nested ones included, is a literal name on a short list, with arguments that
+ * make it run nothing else. The refusal names the first part it cannot prove.
+ * Two texts that push nothing are let past that rule as well, both of which
+ * the shell hands over unexpanded. A `.push(` method call is no mention of `push` in a
  * script for `node` or `bun` that never mentions `git` and is either the
  * single-quoted text after `-e` or `-p`, ending the command, or a
- * here-document. The body of one here-document with a quoted delimiter is data
- * when it never mentions `git`, ends the command, and feeds a lone `cat`,
+ * here-document that ends the command and is its only input. The body of one
+ * here-document with a quoted delimiter is data when it never mentions `git`,
+ * ends the command, and feeds a lone `cat`,
  * `tee` or `git commit`. A backreference such as `\1` reads as an escape
  * code, because a substitution can run the word it builds.
  * A command that mentions `push` or `git` is then read: a simple command whose
@@ -77,6 +84,7 @@ import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import { commandDoubtOf, readsOnlyItsBody } from "./internal/InertCommand.ts";
 import { PushGuardInput } from "./PushGuard.schemas.ts";
 
 type Words = ReadonlyArray<string>;
@@ -311,10 +319,47 @@ const unreadable: ReadonlyArray<Construct> = [
   { name: "ANSI-C or locale quoting (`$'…'` or `$\"…\"`)", pattern: /\$['"]/ },
 ];
 
+const unreadableOutsideSingleQuotes: ReadonlyArray<Construct> = [
+  {
+    name: "an expansion the shell evaluates again (`${(e)x}`, `${~x}` or `${x@P}`)",
+    pattern: /\$\{\(|\$\{?[\^=]*~|^[^$]*(?:\$(?!\{)[^$]*)*\$\{[\s\S]*@P\}/,
+  },
+];
+
+const outsideQuotes =
+  (quotes: string) =>
+  (command: string): string =>
+    A.reduce(A.fromIterable(command), { state: started, text: "" }, ({ state, text }, character) => {
+      const next = step(state, character);
+      const isQuoted = A.some([state, next], ({ escaped, quote }) => escaped || O.exists(quote, isIn(quotes)));
+      return { state: next, text: `${text}${next.comment || isQuoted ? "_" : character}` };
+    }).text;
+
+const isIn =
+  (quotes: string) =>
+  (quote: string): boolean =>
+    Str.includes(quote)(quotes);
+
+const unreadableOutsideQuotes: ReadonlyArray<Construct> = [
+  {
+    name: "a `(` inside a word (a zsh glob qualifier such as `*(e:…:)` runs code)",
+    pattern: /[^\s;&|()<>$={!]\((?!\))|[^\s\w+]\+?=\((?!\))|=\([^\s()]*e\W[_$]/,
+  },
+  { name: "a `{` joined to a word, which zsh reads as a group", pattern: /(?:^|[\s;&|(){}])\{[^\s{},]+\s/ },
+];
+
+const firstIn =
+  (constructs: ReadonlyArray<Construct>) =>
+  (text: string): O.Option<string> =>
+    O.map(
+      A.findFirst(constructs, ({ pattern }) => matches(pattern)(text)),
+      ({ name }) => name
+    );
+
 const unreadableIn = (command: string): O.Option<string> =>
-  O.map(
-    A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)),
-    ({ name }) => name
+  firstIn(unreadable)(command).pipe(
+    O.orElse(() => firstIn(unreadableOutsideSingleQuotes)(outsideQuotes("'")(command))),
+    O.orElse(() => firstIn(unreadableOutsideQuotes)(outsideQuotes("'\"")(command)))
   );
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
@@ -457,7 +502,7 @@ const ranOther = (state: Reading, first: string, words: Words): Reading =>
   hides(first, words) ? hidden(state, hiddenRefusal(first)) : state;
 
 const readRun = (state: Reading, run: GitRun): Reading => {
-  if (Str.includes("$")(run.subcommand)) return hidden(state, expandedVerbRefusal(run.subcommand));
+  if (matches(/[$*?[]/)(run.subcommand)) return hidden(state, expandedVerbRefusal(run.subcommand));
   if (A.contains(switches, run.subcommand)) return { ...state, switched: true };
   if (run.subcommand !== "push") return state;
   const directory = state.switched ? O.none<string>() : run.directory;
@@ -504,8 +549,11 @@ const scriptReaders = ["node", "node -", "bun -", "bun run -"];
 
 const readsBodyAsScript = (words: Words): boolean => A.contains(scriptReaders, A.join(words, " "));
 
-const isInertBody = (reader: Words, body: string): boolean =>
-  (readsBodyAsData(reader) && !mentionsGit(body)) || (readsBodyAsScript(reader) && onlyCallsPush(body));
+const isInertBody =
+  (command: string) =>
+  (reader: Words, body: string): boolean =>
+    (readsBodyAsData(reader) && !mentionsGit(body)) ||
+    (readsBodyAsScript(reader) && onlyCallsPush(body) && readsOnlyItsBody(command));
 
 const endsUnquoted = (text: string): boolean => {
   const { comment, escaped, quote } = A.reduce(A.fromIterable(text), started, step);
@@ -529,7 +577,7 @@ const bodyEndingCommand = (text: string, delimiter: string): O.Option<string> =>
 const aroundInertBody = (command: string): O.Option<string> =>
   O.flatMap(Str.match(quotedHereDocument)(command), ([, before = "", , delimiter = "", after = "", rest = ""]) => {
     const head = `${before} ${after}`;
-    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody);
+    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody(command));
     return endsUnquoted(before) && O.contains(inert, true) ? O.some(head) : O.none();
   });
 
@@ -691,14 +739,22 @@ const plainly =
 const fromFile =
   "If the command pushes nothing, write its text or script to a file with the file tools and pass it that file (`git commit -F <file>`, `node <file>`, `sed -f <file>`).";
 
-const unreadableRefusal = (construct: string): string =>
-  `Refused: ${construct} in a command that mentions \`push\` or spells text with escape codes. The push guard cannot see what it runs, so it fails closed. ${plainly}\n${fromFile}`;
+const unproven = (doubt: string): string => `What it could not prove harmless: ${doubt}.`;
+
+const unreadableRefusal = (construct: string, doubt: string): string =>
+  `Refused: ${construct} in a command that mentions \`push\` or spells text with escape codes. The push guard cannot see what it runs, so it fails closed. ${unproven(doubt)} ${plainly}\n${fromFile}`;
 
 const expandedVerbRefusal = (verb: string): string =>
   `Refused: the git subcommand \`${verb}\` is built by an expansion, which the push guard cannot read, so it fails closed. Name the subcommand plainly. ${plainly}`;
 
 const hiddenRefusal = (program: string): string =>
   `Refused: a git command run through \`${program}\`, which the push guard cannot read, so it fails closed. ${plainly}`;
+
+// decision: push-guard-proven-inert
+const doubtOf = (command: string): O.Option<string> =>
+  matches(escapeCode)(command)
+    ? O.some("an escape code (`\\x70`, `\\160`, `\\1`), which can spell a word the guard does not see")
+    : commandDoubtOf({ callsPushOnly: onlyCallsPush(command), git: mentionsGit(command) })(command);
 
 const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
 
@@ -708,9 +764,9 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
  * **Details**
  *
  * A command that mentions `push` and holds a construct the guard cannot read
- * is refused before it is parsed, unless the mention sits in a quoted script or
- * here-document body that pushes nothing. Each push of a readable command is read in
- * its folder; the `Git` driver is asked for the checked-out branch only when
+ * is refused before it is parsed, unless every program in it is proven harmless
+ * or the mention sits in a quoted script or here-document body that pushes
+ * nothing. Each push of a readable command is read in its folder; the `Git` driver is asked for the checked-out branch only when
  * a push names no destination. A payload that does not decode, or a Bash
  * call with no push, gives none.
  *
@@ -743,14 +799,17 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
     unreadableIn(command),
     () => (!isInert && mentionsPush(command)) || matches(escapeCode)(command)
   );
-  if (O.isSome(construct)) return O.some(unreadableRefusal(construct.value));
+  if (O.isSome(construct)) {
+    return O.map(doubtOf(command), (doubt) => unreadableRefusal(construct.value, doubt));
+  }
   if (!mentionsPush(command) && !mentionsGit(command)) return O.none<string>();
   const reading = readingOf(
     O.getOrElse(aroundBody, () => command),
     input.value.cwd,
     home
   );
-  if (O.isSome(reading.hidden)) return reading.hidden;
+  const { hidden: unread } = reading;
+  if (O.isSome(unread)) return O.map(doubtOf(command), (doubt) => `${unread.value} ${unproven(doubt)}`);
   const git = yield* Git;
   const refusals = yield* Effect.forEach(
     reading.pushes,
