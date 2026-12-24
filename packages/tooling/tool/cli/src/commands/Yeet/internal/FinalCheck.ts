@@ -7,8 +7,8 @@
  * Push-first publish proves only the cheap tier locally and leaves the rest to
  * hosted CI. On 2026-10-23/24 that let lanes call PRs final that then redded
  * `main` on gates only hosted CI ran: a GritQL law (#2187), a deprecated
- * TypeScript API (#2189), root docs oxlint (#2186), schema-first and the
- * schema catalog (#2207), Fallow health (#2215), a dropped `Crypto`
+ * TypeScript API (#2189), root docs oxlint (#2186), schema-first
+ * (#2207), Fallow health (#2215), a dropped `Crypto`
  * requirement (#2208), Effect diagnostics (#2197, #2221), and a test rewritten
  * to match broken output (#2215). Each gate below replays the hosted body
  * through the same command hosted CI runs (`beep ci lane <id>` via
@@ -488,7 +488,7 @@ export const planFinalCheckSteps: {
     return [
       command(
         "cheap-gates",
-        "Repo Sanity, JSDoc Ratchet, Lint Policy (cheap tier: catalogs, schema-first, oxlint)",
+        "Repo Sanity, JSDoc Ratchet, Lint Policy (cheap tier: schema-first, oxlint)",
         "cheap-gates",
         ["bun", "run", "beep", "quality", "github-checks", "cheap-gates"]
       ),
@@ -918,9 +918,8 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  *
  * **Details**
  *
- * The `repo-sanity` lane runs the whole-repo schema catalog scan, which
- * holds about 5 GB on a host whose worker slice is capped at 7 GiB. On `worker`
- * the gate therefore runs only its changeset status check (D6), with or
+ * On `worker`
+ * the `repo-sanity` gate runs only its changeset status check (D6), with or
  * without `--force-local`, and hosted Repo Sanity proves the rest. The
  * decision lives here rather than in `beep ci lane` because hosted runners
  * execute that same lane and must keep the full scan. With `--force-local` on

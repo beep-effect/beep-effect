@@ -489,8 +489,8 @@ comments exist). Deep review is on-demand:
 
 `yeet publish` is push-first by default (push-first-publish, 2026-10-05):
 
-- Gate before the push: cheap-gates + head-install preflight (the schema-catalog
-  scan holds weighted admission), plus the head's passing `final-check` receipt
+- Gate before the push: cheap-gates + head-install preflight,
+  plus the head's passing `final-check` receipt
   when the push would open a ready PR. `yeet open` pushes the committed HEAD
   with the same PR tail and no cheap gate. Admission or gates waiting ten
   minutes: stop, record each gate that could not run with

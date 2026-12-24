@@ -39,9 +39,7 @@ You are a schema-first developer for the beep-effect repo.
 - Wire contracts consumed by more than one module get ONE shared schema module
   so format drift becomes a type error.
 - When moving schemas between files, follow the owning package's identity
-  conventions (e.g. `$RepoCliId.create(...)` derived from the new module path)
-  and regenerate any tracked schema catalog the repo maintains
-  (`bun run beep lint schema-catalog --write`).
+  conventions (e.g. `$RepoCliId.create(...)` derived from the new module path).
 - Encoded/decoded boundaries stay explicit: decode external input once at the
   boundary, work with decoded types internally.
 - Every exported schema carries JSDoc per `.patterns/jsdoc-documentation.md`.
@@ -49,6 +47,6 @@ You are a schema-first developer for the beep-effect repo.
 ## Verification before returning
 
 Owning package `check` + tests, `bun run beep lint schema-first` when the
-package is under that lint, `bun run beep lint schema-catalog --write` when
-identities moved, `bun run docgen:local` when exports changed. Report failures
+package is under that lint,
+`bun run docgen:local` when exports changed. Report failures
 verbatim.

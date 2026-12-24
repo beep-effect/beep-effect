@@ -94,11 +94,6 @@
     // the stories glob in apps/storybook/.storybook/main.ts.
     "packages/foundation/ui-system/*/stories/**/*.stories.tsx",
     "packages/drivers/graph-3d/stories/**/*.stories.tsx",
-    // Instrument declaration files are tool-loaded roots: `beep observability catalog`
-    // discovers every `src/**/*.instruments.ts` by path and imports it dynamically,
-    // so their declaration exports have no static importer.
-    "packages/**/src/**/*.instruments.ts",
-    "apps/**/src/**/*.instruments.ts",
     // Ecosystem-member tool-loaded roots: tstyche discovers the typetests file,
     // drizzle-kit receives the sqlite schema module via --schema, the perf
     // consumer compiles out of band, and the bundle consumer is a Bun.build

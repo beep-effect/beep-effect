@@ -48,3 +48,46 @@ Some scanners consume generated-looking files. For example, package law checks
 read TypeScript under `docs` and `.beep`; those files must invalidate that task.
 Changing scanner scope is a separate behavior change. Cache exclusions must not
 conceal files the scanner still checks.
+
+## Remote cache access
+
+A workstation or agent checkout reads the remote cache and never writes to it.
+Remote reads need all four names in that checkout's `.env`:
+
+```dotenv
+TURBO_API=https://beep-turbo-cache.beep-effect.workers.dev
+TURBO_TOKEN=op://<vault>/<item>/<field>
+TURBO_TEAM=beep
+TURBO_CACHE=local:rw,remote:r
+```
+
+`TURBO_TOKEN` is a 1Password reference to the checkout's read token, never the
+token itself. If any of the four is missing or blank, or `TURBO_CACHE` holds
+another value, the CLI runs Turbo with `--cache=local:rw`. A cache credential
+that does not resolve has the same effect and never stops a check. Tokens are
+issued and rotated in the [infra runbook](alchemy-infra.md#turbo-cache).
+
+Enable a checkout from its root:
+
+```sh
+TURBO_API=<endpoint> TURBO_TEAM=<team-slug> TURBO_TOKEN_REF=op://<vault>/<item>/<field> \
+  bun run beep cache remote-reads
+```
+
+`--checkout <path>` enables another checkout. The command accepts only an
+`https` endpoint and an `op://` reference, so it cannot write a resolved secret
+to disk. It leaves a name that already has a value unchanged, fills a blank
+one, and refuses a `.env` that assigns one of the four names twice. When it
+changes `.env`, it first saves a copy as `.env.backup-*` in the same directory.
+
+Add `TURBO_TOKEN_REPLACE=1` to point `TURBO_TOKEN` at a different reference.
+Only that name is rewritten.
+
+Check the result without running a task:
+
+```sh
+bun run check --filter=@beep/types --dry=json
+```
+
+The CLI prints the Turbo command it runs. A working setup shows
+`--cache=local:rw,remote:r`.

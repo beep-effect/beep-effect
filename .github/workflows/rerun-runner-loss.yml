@@ -21,7 +21,7 @@ name: Rerun Runner Loss
 
 on:
   workflow_run:
-    workflows: [Check, Heavy Admit, Catalog Regeneration, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe security, Skills Update Train]
+    workflows: [Check, Heavy Admit, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe security, Skills Update Train]
     types: [completed]
 
 # One evaluation per triggering run at a time. A rerun's own completion
