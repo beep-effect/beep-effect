@@ -3,6 +3,7 @@
 `bun run beep ci workflow-lint` checks parsed workflows for writer-environment isolation, trusted caller guards, explicit artifact retention and non-cancelling main-push concurrency. `bun run beep ci held-group` reports an old waiting main Check run with a pending successor, includes its pending-deployment count and exits nonzero. API errors and truncated results report unknown, never clean. Neither command changes GitHub settings or cancels runs.
 
 `bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` and regenerates the dated context snapshot. `--check` performs the read-only comparison. Knip's context, job and descriptor must be removed in the orchestrator's coordinated merge window; recapture immediately afterward.
+On pull requests, `--check` also accepts live contexts matching the snapshot at `BEEP_CI_PR_BASE_SHA` and reports the proposed additions and removals so the required-check change can merge before InfraGithub applies it.
 
 `bun run beep ci settings --check` fails when the desktop environment is missing or lacks a nonempty required-reviewer rule. The enabled desktop release path also requires its signing key; a successful environment check alone does not establish release readiness.
 
