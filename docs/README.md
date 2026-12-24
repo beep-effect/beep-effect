@@ -30,10 +30,9 @@ new UI workspace joins it: [design-system lint](runbooks/design-system-lint.md).
 reusable audit base snapshots live, who reclaims them, and how to inspect or purge them: [Fallow audit cache](runbooks/fallow-audit-cache.md). The operator-attended Entra
 registration for the docket intake service, scoped to one mailbox: [docket intake registration](runbooks/docket-intake-entra-registration.md). The
 operator-attended first live run of the docket intake service, with its undo: [docket intake first run](runbooks/docket-intake-first-run.md). The operator-attended Entra
-registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). First run, counts, undo, and failure modes of the
-mail-tagging job: [practice mail tagging](runbooks/practice-mail-tagging.md). Admitting, probing, renewing and retiring
+registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). Admitting, probing, renewing and retiring
 dependency holds, and what `deps:update` does with them: [hold ledger](runbooks/hold-ledger.md).
-Running the docket intake and mail-tagging jobs as always-on user services from
+Running the docket intake job as an always-on user service from
 a pinned deploy checkout, with upgrades and removal:
 [practice services](runbooks/practice-services.md).
 The attorney's review hub on the tailnet, the questions docket intake stores for it, and its daily
