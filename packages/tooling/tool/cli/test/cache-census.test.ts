@@ -3,6 +3,7 @@ import {
   CacheCensusWorkspace,
   CacheDependencyTree,
   CacheExecutablePin,
+  CacheFileCreationMask,
   CacheLinkedFile,
   CacheLinkerResolution,
   CacheRuntimeLinkerSnapshot,
@@ -173,21 +174,24 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("runtime toolchain fingerp
     })
   );
 
-  it.effect("accepts only complete POSIX creation masks at the persisted boundary", () =>
-    Effect.gen(function* () {
-      const encoded = yield* S.encodeEffect(CacheToolchainSnapshot)(toolchain);
-      for (const mask of [0, 0o022, 0o077, 0o777]) {
-        const observed = yield* S.decodeEffect(CacheToolchainSnapshot)({ ...encoded, fileCreationMask: mask });
-        assertSome(observed.fileCreationMask, mask);
-      }
-      for (const mask of [-1, 1.5, 0o1000, "077", null]) {
-        const failed = yield* S.decodeUnknownEffect(CacheToolchainSnapshot)({
-          ...encoded,
-          fileCreationMask: mask,
-        }).pipe(Effect.isFailure);
-        expect(failed).toBe(true);
-      }
-    })
+  it.effect.prop(
+    "accepts only complete POSIX creation masks at the persisted boundary",
+    [CacheFileCreationMask],
+    ([maskValue]) =>
+      Effect.gen(function* () {
+        const encoded = yield* S.encodeEffect(CacheToolchainSnapshot)(toolchain);
+        for (const mask of [maskValue, 0, 0o022, 0o077, 0o777]) {
+          const observed = yield* S.decodeEffect(CacheToolchainSnapshot)({ ...encoded, fileCreationMask: mask });
+          assertSome(observed.fileCreationMask, mask);
+        }
+        for (const mask of [-1, 1.5, 0o1000, "077", null]) {
+          const failed = yield* S.decodeUnknownEffect(CacheToolchainSnapshot)({
+            ...encoded,
+            fileCreationMask: mask,
+          }).pipe(Effect.isFailure);
+          expect(failed).toBe(true);
+        }
+      })
   );
 
   it.effect("distinguishes Bun profiles and executable bytes", () =>
