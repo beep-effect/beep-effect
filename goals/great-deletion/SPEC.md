@@ -1,0 +1,358 @@
+# Great Deletion Spec
+
+## Objective
+
+`main` holds only code, docs and goals that the law practice's back office runs
+or that the two public sites and the remaining tooling need. Hosted CI and
+local checks get faster because there is less to check, not because a gate was
+weakened.
+
+"The back office" means Outlook, Box and Claude as the surfaces, one always-on
+practice service, and one Claude Desktop extension. There is no workbench app.
+
+## What Goes
+
+Paths below are written as plain text because they stop existing.
+
+**Apps.** architecture-lab-proof, all six labs (api-docs, ciops, lane-cockpit,
+lejeune-bolt-workbench, semantica, trustgraph-workbench), professional-desktop,
+todox, storybook, practice-identify, practice-m365-contacts,
+practice-mail-tagging, practice-gateway, practice-setup.
+
+**Products.** architecture-lab, party, ontology, ecosystem, agents, documents,
+workspace, execution-authority, epistemic, db-admin and every tables package.
+
+**Everything nothing reaches.** A package with no surviving importer goes,
+unless it is proven to run somewhere today.
+
+**Legal engines.** The citation engine and extractor, the claim checker and the
+office-action claims batch.
+
+**Scratchpad.** The whole workspace, after its upstream patches are saved.
+
+**CLI, first cut.** Kb, AIMetrics, AgentEffectiveness, HarnessLedger, History,
+SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa.
+
+**Packets.** Every finished goal and exploration, every stub, and every open
+goal except the five named in the ruling on open goals.
+
+**Ledgers.** The generated cache baseline, schema catalog, instrumentation
+catalog, cache conformance and qualification records, and agent output census.
+
+**Standards folder.** All of it by the end. Rules worth keeping become short
+files under docs, and a ledger that a live gate still reads moves to a ledgers
+folder.
+
+## What Stays
+
+- Apps: beep-effect-web, oip-web, docket-intake and practice-review-hub (merged
+  into one practice service), practice-kg-mcp, and the five skill files of
+  practice-claude-mod.
+- Law practice: docketing, matter knowledge graph, archive search, mail outbox.
+- `beep drawings` with the one Qa module it uses, `beep-mode`,
+  `grok-bot-automation`.
+- Infra that inventory-import also uses: the CI runner fleet and the Turbo
+  cache worker. Never delete these without a hand-over.
+
+## Non-Goals
+
+- Weakening a gate to make a deletion pass.
+- Deleting data. Metrics volumes, local metrics files, the corpus and its
+  backups are outside this goal.
+- Retiring the todox Vercel project. That is the operator's.
+- Shrinking the Git object store.
+
+## Source Hierarchy
+
+1. The operator's rulings in [`decisions/`](./decisions/).
+2. `AGENTS.md`, `CLAUDE.md`, and required skills.
+3. Governing architecture and package standards, until step 9 replaces them.
+4. This `SPEC.md`, then `PLAN.md`, then `GOAL.md`.
+
+## Constraints
+
+- At most three open PRs for this packet at a time.
+- Every PR leaves `main` buildable. A package goes in the same PR as its last
+  importer's change.
+- Move a file that a test, a baseline or CI reads before deleting the packet
+  that holds it.
+- No stubs, tombstones or archive copies for deleted packets.
+- Never write to the attorney's calendar or mailbox as part of this goal.
+- This repository is public. Record counts, paths and names, never client
+  content.
+
+## Acceptance Criteria
+
+- [ ] Nothing listed under What Goes exists on `main`.
+- [ ] Every item under What Stays still builds and passes its tests.
+- [ ] Exactly five law goals, this goal and the templates remain under `goals/`.
+- [ ] The CLI core is replaced by a smaller one, and the repository's own
+      publish, check and merge route runs on it.
+- [ ] In-house parsers are replaced by libraries, and stored fingerprints still
+      verify against golden digests.
+- [ ] No top-level standards folder remains.
+- [ ] Surviving law code sits in `kernel`, `matters`, `intake` and `patents`.
+- [ ] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
+      describe the repository that is left.
+- [ ] Before and after figures for workspaces, lines, tracked files and hosted
+      runner-minutes are recorded from real runs.
+
+## Verification Matrix
+
+| Check | Command or evidence | Required result |
+| --- | --- | --- |
+| Launcher size | `test "$(wc -m < goals/great-deletion/GOAL.md)" -le 4000` | Passes |
+| Manifest JSON | `jq . goals/great-deletion/ops/manifest.json` | Passes |
+| Whitespace | `git diff --check -- goals/great-deletion` | Passes |
+| Each PR | hosted required checks | Green, or each red attributed |
+
+## Stop Conditions
+
+- Any spend: purchases, paid services, quota top-ups or plan changes.
+- Deleting a resource that holds data.
+- A keep-list item turns out to depend on something listed for deletion in a
+  way no small refactor resolves.
+- The same blocker repeats after reasonable investigation.
+
+## Decision log
+
+<!-- beep:decisions:begin -->
+_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug great-deletion`; add a `kind: decision` file there, never edit this block._
+
+### The citation engine and extractor are deleted, 2026-12-24
+
+Question: does the citation engine go?
+
+Answer: delete the engine and the extractor, eyecite included. No caller has
+used either since November. They cost about 100 hosted runner-minutes per full
+run, the largest single CI saving found outside the CLI.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The claim checker and the claims batch are deleted, 2026-12-24
+
+Question: do the patent-claim tools go?
+
+Answer: delete the claim checker and the office-action claims batch, after
+moving `ScopeRef` and `LawPrincipalId` to a surviving module. Langextract,
+nlp-processing and what only they need follow. Archive search stays.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The CLI is cut twice: dead commands now, the core later, 2026-12-24
+
+Question: when is the repo CLI cut, and how far?
+
+Answer: dead parts now, core after. Kb, AIMetrics, AgentEffectiveness,
+HarnessLedger, History, SyncDataToTs, Architecture and Labs go alongside the
+packages they serve. A later phase replaces Yeet, Ci, Quality, Cache and the
+rest of the core with a smaller version modelled on inventory-import.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Docket intake restarts only after its dry run is approved, 2026-12-24
+
+Question: does docket intake come back on?
+
+Answer: yes, in this order. Dry run over the mail received since it stopped on
+2026-11-19. Show the operator the deadlines it found. Restart only after he
+approves. Nothing is written to the attorney's calendar before that.
+
+Reverse: Stop the service again
+
+### Easy cleanup comes before the CLI and the packets, 2026-12-24
+
+Question: when do the repo CLI and the goal and exploration packets get cut?
+
+Answer: they are also a place to visit, after some easier cleanup. Later rulings
+the same day refine this: finished packets go early because nothing depends on
+them, and the CLI goes in two cuts.
+
+Reverse: Reorder the phases in PLAN.md
+
+### Finished goal and exploration packets are hard-deleted, 2026-12-24
+
+Question: what happens to finished goal and exploration packets?
+
+Answer: tag `main`, then delete every finished packet and stub, up to about
+19,000 files. No new stubs and no archive round. Files that tests and CI read
+move first.
+
+This replaces the tombstone rule in `goals/README.md` and the closeout skill.
+Those change in the same PR, or agents recreate the stubs.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Five law goals survive, 2026-12-24
+
+Question: which unfinished goals survive?
+
+Answer: five law goals.
+
+- One deadlines goal, merged from law-docketing-patent-spine and
+  law-docketing-reliability.
+- m365-agent-outbox.
+- practice-mail-backfill.
+- oppold-corpus-salvage-restoration.
+- design-figure-review-loop.
+
+Every other active or paused goal closes, CI goals included. The parked
+explorations go. `beep-mode` and `grok-bot-automation` stay.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Survivors move to the inventory-import layout, 2026-12-24
+
+Question: which architecture do the surviving law packages move to?
+
+Answer: the inventory-import shape, in place, after the deletions. The contexts
+are `matters`, `intake` and `patents`, each with `contract`, `domain` and
+`host`, plus one `kernel`. `@alchemy.run/domain` is optional.
+
+This supersedes the 2026-11-18 model-first standard. The goals that serve that
+standard close: model-first-standard, effect-cluster-host, authority-context.
+
+`standards/architecture/DECISIONS.md` records the change in P9, when the layout
+lands. Until then the current standard describes the code that exists.
+
+Reverse: Restore the model-first standard and its decision-log entry
+
+### AI metrics and the agent memory store go, 2026-12-24
+
+Question: do the AI metrics pipeline and the agent memory store go?
+
+Answer: delete both, close the memory-store goal and shut down the Phoenix
+dashboard. Its data volume and the local metrics files stay until the operator
+says otherwise.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; redeploy Phoenix over the kept volume
+
+### The repository is one practice's back office, 2026-12-24
+
+Question: what is the repository for after the cleanup?
+
+Answer: one practice's back office. Outlook, Box and Claude are the surfaces.
+There is no workbench. Code stays only while something the practice runs uses
+it. The ontology skill pack and the Prose-to-Proof docs go. README, ROADMAP and
+the product docs are rewritten.
+
+Reverse: Rewrite the README and ROADMAP around a new focus
+
+### The practice apps become one service and one extension, 2026-12-24
+
+Question: what do the practice apps shrink to?
+
+Answer: one always-on practice service that holds docket intake and the review
+hub, and one Claude Desktop extension, practice-kg-mcp. The Claude mod keeps
+only its five skill files. Identify, M365 contacts, mail tagging, the gateway
+and setup go.
+
+The software serves one practice. The box, windows-secrets and doc-text
+packages and the read half of m365-mcp lose their users.
+
+Rejected: keeping mail labels; keeping the gateway for other firms.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Delete the named apps, labs, products and scratchpad prototypes, 2026-12-24
+
+The operator named these for deletion with their docs and goal packets: the
+architecture-lab proof app, all six labs, the professional desktop, the
+architecture-lab, party, ontology and ecosystem packages, and the beep,
+model-first-slices and effect-ontology prototypes in scratchpad. The practice
+apps were to be consolidated or deleted. The inventory-import layout comes
+later.
+
+The aim is headspace: a smaller tree, faster CI and local checks, agents that
+work better in it, and a project focused on the law practice.
+
+The CI ontology exploration goes with the ciops lab it was written for. The
+rest of scratchpad goes too, once its upstream patches are saved.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### Packages nothing reaches are deleted by default, 2026-12-24
+
+Question: what happens to packages that nothing reaches once the named list is
+gone?
+
+Answer: delete them. One stays only if it is proven to run somewhere today.
+
+Rejected: sparing the unused legal drivers; deleting only the named list.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### In-house parsers are replaced by libraries, 2026-12-24
+
+Question: replace the in-house YAML, Markdown, TOML, JSONC, glob, semver and
+npm-spec parsers?
+
+Answer: yes, after the CLI shrinks. Save the JSONC fingerprint code (`Mint`,
+`ActivityStart`, `ActivityRecord`, `JsoncFingerprint`) byte for byte first, with
+golden digests, because stored fingerprints depend on its exact output.
+
+This reverses two rulings of 2026-11-29: that owned formats keep one in-house
+parser, and that unused engine surface is out of scope for removal.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The standards folder goes, in three steps, 2026-12-24
+
+The operator, during step 1: clean up the standards directory too, and align
+most things with inventory-import. That repository has no top-level standards
+folder. It keeps short prose rules under its docs, and a handful of small
+machine baselines in one ledgers folder.
+
+The folder holds 737 files here, most of them generated. It goes in the phases
+that already touch its readers:
+
+- P2 deletes the ledgers whose gate goes with them: the cache baseline, cache
+  conformance and cache qualification records, the schema catalog, the
+  instrumentation catalog, the agent output census and the reports built from
+  them.
+- P7 deletes or shrinks the ledgers a live gate still reads: coverage, vitest
+  and schema-first inventories, the fallow files, the policy-tools fingerprint,
+  the comment law and the effect-law allowlist. A survivor moves to a ledgers
+  folder.
+- P9 replaces the prose with short rule files under docs and one architecture
+  document, written for the new layout. The memory-architecture packet goes
+  with the memory store, and its one-line ruling stays in `AGENTS.md`.
+
+The split into phases is the agent's design. The operator asked for the
+cleanup, not for this order.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The todox and storybook apps go too, 2026-12-24
+
+Question: which apps outside the opening list also go?
+
+Answer: todox and storybook. The beep-effect and oip sites stay.
+
+Todox is not law practice work. Storybook loses most of its content with the
+desktop app. The Storybook deployment is destroyed before its code goes. The
+todox Vercel project is the operator's to retire.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; redeploy Storybook from the restored stack file
+
+### Research, Files, Image, Corpus and Qa commands go, 2026-12-24
+
+Question: which of the research, files, image, corpus and QA commands are still
+used?
+
+Answer: none. All go. Drawings stays, with the one QA module it needs moved to
+it.
+
+The daily research and repo-card timers stop before the deletion reaches the
+main checkout. One script outside this repository calls the files matcher and
+is repointed. The three browser-QA skills and the research folder follow.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; re-enable the two research timers
+
+<!-- beep:decisions:end -->
+
+## Exception Ledger
+
+| Exception | Scope | Owner | Rationale | Removal condition |
+| --- | --- | --- | --- | --- |
+| None | N/A | N/A | N/A | N/A |
