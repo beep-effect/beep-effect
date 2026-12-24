@@ -615,7 +615,9 @@ export class QualityHostRunSlot extends S.Opaque<QualityHostRunSlot, { readonly 
  * inventory-import. A `light` run never waits, so it holds no slot. `namespace`
  * and `start` say which process the file name's PID means: a PID read from
  * another namespace, or reused since, is a different process. `slot` is present
- * on a nested run, and on a holder that had to write its file again. An empty
+ * on a nested run, on a run that has taken its slot, and on one that had to
+ * write its file again. `since` is when the run took its slot, in epoch
+ * milliseconds. An empty
  * file is a run that recorded nothing and is known by its PID alone.
  *
  * **Example** (Describe a run that never waits)
@@ -637,6 +639,7 @@ export class QualityHostRunRecord extends S.Opaque<QualityHostRunRecord, { reado
     namespace: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
     start: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
     slot: QualityHostRunSlot.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+    since: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
   }).pipe(
     $I.annoteSchema("QualityHostRunRecord", {
       description: "What a local quality or check run records about itself in the host run registry.",

@@ -1,5 +1,4 @@
 import { SCHEMA_INDEX_DIRECTORY, schemaIdiomsCommand } from "@beep/repo-cli/commands/SchemaIdioms";
-import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -11,6 +10,7 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { expectReportedExit, NodeTestLayer, temporaryWorkingDirectory } from "./support/CommandTest.ts";
+import { writeStubEffect } from "./support/StubEffectPackage.ts";
 
 const TestLayer = TestConsole.layer.pipe(Layer.provideMerge(NodeTestLayer));
 
@@ -43,11 +43,9 @@ const runFailing = Effect.fn(function* (args: ReadonlyArray<string>) {
 const fixtureRepository = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot();
   const root = yield* temporaryWorkingDirectory;
   yield* fs.writeFileString(path.join(root, "bun.lock"), "{}\n");
-  yield* fs.makeDirectory(path.join(root, "node_modules"), { recursive: true });
-  yield* fs.symlink(path.join(repoRoot, "node_modules", "effect"), path.join(root, "node_modules", "effect"));
+  yield* writeStubEffect(root, true);
   return root;
 });
 

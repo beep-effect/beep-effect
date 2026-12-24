@@ -746,13 +746,15 @@ const unregisteredHostRun = QualityHostRunAdmission.make({ divisor: 1, admitted:
  *
  * @param homeDirectory - Home directory for the local budget and run registry.
  * @param heavy - Whether this command may wait for a host slot.
+ * @param waitsFor - What needs the slot, named in the line a waiting command prints.
  * @returns The plan, with every note already printed.
  * @category configuration
  * @since 0.0.0
  */
 export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(function* (
   homeDirectory = NodeOS.homedir(),
-  heavy?: boolean
+  heavy?: boolean,
+  waitsFor?: string
 ): Effect.fn.Return<
   QualityConcurrencyPlan,
   never,
@@ -768,7 +770,7 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
   const register =
     !QualityHardwareProfile.is.ci(detected.profile) && Bun.env[QUALITY_HOST_RUNS_DISABLED_ENV] !== "true";
   const budget = heavy !== false ? O.getOrUndefined(hostBudgetFile)?.budget : undefined;
-  const hostRun = register ? yield* joinQualityHostRuns(homeDirectory, budget) : unregisteredHostRun;
+  const hostRun = register ? yield* joinQualityHostRuns(homeDirectory, budget, waitsFor) : unregisteredHostRun;
   const detection = QualityProfileDetection.make({ ...detected, hostRuns: hostRun.divisor });
   const stats = yield* Effect.serviceOption(MemoryStats);
   const scheduler = yield* Effect.serviceOption(QualityScheduler);
@@ -800,6 +802,36 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
   const plan = resolveQualityConcurrencyPlan(detection, Bun.env, admission);
   yield* Effect.forEach(plan.notes, Console.warn, { concurrency: 1, discard: true });
   return plan;
+});
+
+/**
+ * The plan a run gets once it holds a host slot, without joining the host run registry.
+ *
+ * **Details**
+ *
+ * For planning steps before the slot is taken. A run that starts without a
+ * slot shares its widths, so take the plan it runs with from
+ * {@link resolveLiveQualityConcurrencyPlan}.
+ *
+ * **Example** (Build the resolver effect)
+ *
+ * ```ts
+ * import { slotHolderQualityConcurrencyPlan } from "@beep/repo-cli/test/Quality"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(slotHolderQualityConcurrencyPlan())) // true
+ * ```
+ *
+ * @param homeDirectory - Home directory for the local budget.
+ * @returns The unshared, unscaled plan.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const slotHolderQualityConcurrencyPlan = Effect.fn("QualityPlan.slotHolderQualityConcurrencyPlan")(function* (
+  homeDirectory = NodeOS.homedir()
+): Effect.fn.Return<QualityConcurrencyPlan, never, FileSystem.FileSystem | Path.Path> {
+  const hostBudgetFile = isCiSync() ? O.none<QualityHostBudgetFile>() : yield* readQualityHostBudgetFile(homeDirectory);
+  return resolveQualityConcurrencyPlan(detectQualityProfile(hostBudgetFile), Bun.env, O.none());
 });
 
 /**

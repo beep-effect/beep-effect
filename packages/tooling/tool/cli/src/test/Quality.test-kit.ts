@@ -28,6 +28,7 @@ export {
   resolveLiveQualityConcurrencyPlan,
   resolveQualityConcurrencyPlan,
   scaleQualityWidthByAdmission,
+  slotHolderQualityConcurrencyPlan,
   TURBO_CONCURRENCY_ENV,
   VITEST_MAX_WORKERS_ENV,
 } from "@beep/repo-cli/commands/Quality/Quality.plan";

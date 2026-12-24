@@ -2,6 +2,9 @@ import * as NodeURL from "node:url";
 import {
   CI_LANE_DESCRIPTORS,
   CiOperationalPatterns,
+  ciBinaryCommand,
+  ciBootstrapCommands,
+  ciCommand,
   ciOperationalPatterns,
   HEAVY_DOCGEN_RELEVANT_SOURCE,
   HEAVY_LANE_IDS,
@@ -19,6 +22,9 @@ import { assert, expect } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Config from "effect/Config";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Command from "effect/cli/Command";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constant, pipe } from "effect/Function";
@@ -29,9 +35,12 @@ import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
+import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
+import * as TestConsole from "effect/testing/TestConsole";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -315,27 +324,64 @@ const gitIn =
 const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
 const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci";
 
-const changeProfile = (
-  cliEntry: string,
+const runCi = Command.runWith(ciBinaryCommand, { version: "0.0.0" });
+const consoleText = Effect.map(
+  Effect.all([TestConsole.logLines, TestConsole.errorLines], { concurrency: 1 }),
+  ([logged, errors]) => ({ stdout: A.map(logged, String), stderr: A.map(errors, String) })
+);
+
+const runCiInProcess = Effect.fnUntraced(function* (
+  args: ReadonlyArray<string>,
+  environment: Readonly<Record<string, string>>
+) {
+  const before = yield* consoleText;
+  const exitCode = yield* runCi(["ci", ...args]).pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)),
+    Effect.match({ onFailure: Runtime.getErrorExitCode, onSuccess: () => 0 })
+  );
+  const after = yield* consoleText;
+  return {
+    exitCode,
+    stdout: A.join(A.drop(after.stdout, A.length(before.stdout)), "\n"),
+    stderr: A.join(A.drop(after.stderr, A.length(before.stderr)), "\n"),
+  };
+});
+
+const spawningIn =
+  (cwd: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(Effect.service(ChildProcessSpawner.ChildProcessSpawner), (spawner) =>
+      Effect.provideService(
+        effect,
+        ChildProcessSpawner.ChildProcessSpawner,
+        // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: runs the real git in the fixture repository, which a scripted completion cannot do
+        ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setCwd(command, cwd)))
+      )
+    );
+
+const profileIn = Effect.fnUntraced(function* (
   cwd: string,
-  eventName: string,
-  outputPath = ""
-): Readonly<Record<string, string>> => {
-  const result = Bun.spawnSync(["bun", cliEntry, "ci", "change-profile", "origin/main", "HEAD"], {
-    cwd,
-    env: {
-      ...process.env,
-      GITHUB_EVENT_NAME: eventName,
-      GITHUB_OUTPUT: outputPath,
-      BEEP_CI_PR_BASE_SHA: "",
-      BEEP_CI_PR_HEAD_SHA: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  });
-  assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-  return parseProfileOutput(result.stdout.toString());
-};
+  refs: ReadonlyArray<string>,
+  environment: Readonly<Record<string, string>>
+) {
+  const result = yield* runCiInProcess(["change-profile", ...refs], environment).pipe(spawningIn(cwd));
+  assert.strictEqual(result.exitCode, 0, result.stderr);
+  return parseProfileOutput(result.stdout);
+});
+
+const syntheticProc = Effect.fnUntraced(function* (tempRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const proc = path.join(tempRoot, "proc");
+  yield* fs.makeDirectory(proc);
+  yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
+  yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
+  yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
+  return proc;
+});
+
+const changeProfile = (cwd: string, eventName: string, outputPath = "") =>
+  profileIn(cwd, ["origin/main", "HEAD"], { GITHUB_EVENT_NAME: eventName, GITHUB_OUTPUT: outputPath });
 
 // The workflow and action sources the credential-policy cases judge together,
 // read and parsed once per case so each one sees the same documents.
@@ -766,29 +812,26 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "discards resource evidence when sample or summary files become unwritable",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       for (const filename of ["check.tsv", "check.md"]) {
         const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const result = Bun.spawnSync(
+        const proc = yield* syntheticProc(tempRoot);
+        const result = yield* runCiInProcess(
           [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
             "runner-resources",
             "check",
             "--",
             "bash",
             "-c",
-            'target="$RUNNER_TEMP/beep-runner-resources/$1"; rm "$target"; mkdir "$target"; exit 7',
+            'target="$1/beep-runner-resources/$2"; rm "$target"; mkdir "$target"; exit 7',
             "fixture",
+            tempRoot,
             filename,
           ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
+          { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
         );
         assert.strictEqual(result.exitCode, 7);
-        assert.include(result.stderr.toString(), "resource measurement unavailable");
-        assert.notInclude(result.stdout.toString(), "### Runner resources:");
+        assert.include(result.stderr, "resource measurement unavailable");
+        assert.notInclude(result.stdout, "### Runner resources:");
       }
     })
   );
@@ -815,38 +858,47 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "samples a synthetic proc tree and preserves signal termination codes",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const proc = path.join(tempRoot, "proc");
-      yield* fs.makeDirectory(proc);
-      yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
-      yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
-      yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
+      const proc = yield* syntheticProc(tempRoot);
       for (const [signal, code] of [
         ["TERM", 143],
         ["INT", 130],
         ["KILL", 137],
       ] as const) {
-        const result = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
-            "runner-resources",
-            "fixture",
-            "--",
-            "bash",
-            "-c",
-            `kill -${signal} $$`,
-          ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }, stdout: "pipe", stderr: "pipe" }
+        const result = yield* runCiInProcess(
+          ["runner-resources", "fixture", "--", "bash", "-c", `kill -${signal} $$`],
+          { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
         );
         assert.strictEqual(result.exitCode, code);
-        assert.include(result.stdout.toString(), `| Lane exit status | ${code} |`);
-        assert.include(result.stdout.toString(), "| Host memory GiB | 2.00 |");
-        assert.include(result.stdout.toString(), "| Sampled used-memory peak GiB | 1.00 |");
+        assert.include(result.stdout, `| Lane exit status | ${code} |`);
+        assert.include(result.stdout, "| Host memory GiB | 2.00 |");
+        assert.include(result.stdout, "| Sampled used-memory peak GiB | 1.00 |");
       }
+    })
+  );
+
+  it.effect(
+    "exits the real binary with the signal code of a terminated lane",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const repoRoot = yield* findRepoRoot();
+      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const result = Bun.spawnSync(
+        [
+          "bun",
+          path.join(repoRoot, CI_ENTRY),
+          "ci",
+          "runner-resources",
+          "fixture",
+          "--",
+          "bash",
+          "-c",
+          "kill -TERM $$",
+        ],
+        { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
+      );
+      assert.strictEqual(result.exitCode, 143);
     })
   );
 
@@ -854,8 +906,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "renders the exact runner-resources table with and without the CPU row",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const table = (stdout: string): string =>
         pipe(
           Str.split(stdout, "\n"),
@@ -881,30 +931,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         ],
       ] as const) {
         const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const proc = path.join(tempRoot, "proc");
-        yield* fs.makeDirectory(proc);
-        yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
-        yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
-        yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
-        const result = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
-            "runner-resources",
-            lane,
-            "--",
-            "bash",
-            "-c",
-            script,
-            "fixture",
-            proc,
-          ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }, stdout: "pipe", stderr: "pipe" }
-        );
+        const proc = yield* syntheticProc(tempRoot);
+        const result = yield* runCiInProcess(["runner-resources", lane, "--", "bash", "-c", script, "fixture", proc], {
+          RUNNER_TEMP: tempRoot,
+          BEEP_CI_PROC_ROOT: proc,
+        });
         assert.strictEqual(result.exitCode, 3);
         assert.strictEqual(
-          table(result.stdout.toString()),
+          table(result.stdout),
           A.join(
             [...head, "| Lane exit status | 3 |", ...memory, ...cpuRows, `| Swap-in / swap-out pages | ${swap} |`],
             "\n"
@@ -935,32 +969,63 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  it.effect(
-    "refuses recovered final-sample evidence after a periodic sampling failure",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const result = Bun.spawnSync(
-        [
-          "bun",
-          path.join(repoRoot, CI_ENTRY),
-          "ci",
-          "runner-resources",
-          "fixture",
-          "--",
-          "bash",
-          "-c",
-          'target="$RUNNER_TEMP/beep-runner-resources/fixture.tsv"; mv "$target" "$target.saved"; mkdir "$target"; sleep 6; rmdir "$target"; mv "$target.saved" "$target"; exit 9',
-        ],
-        { env: { ...process.env, RUNNER_TEMP: tempRoot }, stdout: "pipe", stderr: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 9);
-      assert.include(result.stderr.toString(), "resource measurement unavailable");
-      assert.notInclude(result.stdout.toString(), "### Runner resources:");
-    })
-  );
+  it.layer(TestClock.layer())((it) => {
+    it.effect(
+      "refuses recovered final-sample evidence after a periodic sampling failure",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tempRoot = yield* fs.makeTempDirectoryScoped();
+        const proc = yield* syntheticProc(tempRoot);
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const samples = path.join(tempRoot, "beep-runner-resources", "fixture.tsv");
+        const sampleFailed = yield* Deferred.make<void>();
+        const observedFileSystem = FileSystem.FileSystem.of({
+          ...fs,
+          writeFileString: Effect.fnUntraced(function* (target, data, options) {
+            yield* fs
+              .writeFileString(target, data, options)
+              .pipe(
+                Effect.tapError(() => (target === samples ? Deferred.succeed(sampleFailed, undefined) : Effect.void))
+              );
+          }),
+        });
+        const failOnePeriodicSample = Effect.gen(function* () {
+          yield* fs.rename(samples, `${samples}.saved`);
+          yield* fs.makeDirectory(samples);
+          yield* TestClock.adjust("5 seconds");
+          yield* Deferred.await(sampleFailed).pipe(
+            Effect.timeoutOrElse({
+              duration: "10 seconds",
+              orElse: () =>
+                Effect.sync(() =>
+                  assert.fail("no periodic sample reached FileSystem.writeFileString for the lane's sample file")
+                ),
+            }),
+            TestClock.withLive
+          );
+          yield* fs.remove(samples, { recursive: true });
+          yield* fs.rename(`${samples}.saved`, samples);
+        });
+        const result = yield* runCiInProcess(["runner-resources", "fixture", "--", "bash", "-c", "exit 9"], {
+          RUNNER_TEMP: tempRoot,
+          BEEP_CI_PROC_ROOT: proc,
+        }).pipe(
+          Effect.provideService(FileSystem.FileSystem, observedFileSystem),
+          Effect.provideService(
+            ChildProcessSpawner.ChildProcessSpawner,
+            // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: holds the real lane open until a periodic sample has failed, which a scripted completion cannot do
+            ChildProcessSpawner.make((command) =>
+              failOnePeriodicSample.pipe(Effect.orDie, Effect.andThen(spawner.spawn(command)))
+            )
+          )
+        );
+        assert.strictEqual(result.exitCode, 9);
+        assert.include(result.stderr, "resource measurement unavailable");
+        assert.notInclude(result.stdout, "### Runner resources:");
+      })
+    );
+  });
 
   it.effect(
     "classifies pinned PR changes independently of newer main code in the merge checkout",
@@ -969,29 +1034,18 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
       const git = gitIn(tempRoot);
       const commit = (message: string) => {
         git(["add", "."]);
         git(["commit", "-m", message]);
         return git(["rev-parse", "HEAD"]);
       };
-      const profile = (base: string, head: string, eventName = "pull_request") => {
-        const result = Bun.spawnSync(["bun", cliEntry, "ci", "change-profile"], {
-          cwd: tempRoot,
-          env: {
-            ...process.env,
-            GITHUB_EVENT_NAME: eventName,
-            GITHUB_OUTPUT: "",
-            BEEP_CI_PR_BASE_SHA: base,
-            BEEP_CI_PR_HEAD_SHA: head,
-          },
-          stderr: "pipe",
-          stdout: "pipe",
+      const profile = (base: string, head: string, eventName = "pull_request") =>
+        profileIn(tempRoot, [], {
+          GITHUB_EVENT_NAME: eventName,
+          BEEP_CI_PR_BASE_SHA: base,
+          BEEP_CI_PR_HEAD_SHA: head,
         });
-        assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        return parseProfileOutput(result.stdout.toString());
-      };
       const fullProfile = {
         goals_only: "false",
         docs_only: "false",
@@ -1020,10 +1074,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       git(["merge", "--no-ff", "fixture-docs", "-m", "synthetic merge"]);
       const mergeHead = git(["rev-parse", "HEAD"]);
       assert.include(git(["diff", "--name-only", `${base}...HEAD`]), "packages/example/main.ts");
-      assert.strictEqual(profile(base, docsHead).docs_only, "true");
-      assert.strictEqual(profile(base, docsHead).desktop_rust_relevant, "false");
+      const docsProfile = yield* profile(base, docsHead);
+      assert.strictEqual(docsProfile.docs_only, "true");
+      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
       assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead);
-      assert.deepStrictEqual(profile(base, docsHead, "push"), fullProfile);
+      const pushProfile = yield* profile(base, docsHead, "push");
+      assert.deepStrictEqual(pushProfile, fullProfile);
       const unknownRefs: ReadonlyArray<readonly [string, string]> = [
         ["", docsHead],
         [base, ""],
@@ -1031,23 +1087,27 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         [base, "missing-head"],
       ];
       for (const [unknownBase, unknownHead] of unknownRefs) {
-        assert.deepStrictEqual(profile(unknownBase, unknownHead), fullProfile);
+        const unknownProfile = yield* profile(unknownBase, unknownHead);
+        assert.deepStrictEqual(unknownProfile, fullProfile);
       }
       // Deletions and code renamed into docs keep verification active.
       git(["checkout", "-b", "fixture-code", base]);
       yield* fs.writeFileString(path.join(tempRoot, "packages/example/pr.ts"), "export {};\n");
       const codeHead = commit("PR changes code");
       git(["checkout", "--detach", mergeHead]);
-      assert.strictEqual(profile(base, codeHead).docs_only, "false");
+      const codeProfile = yield* profile(base, codeHead);
+      assert.strictEqual(codeProfile.docs_only, "false");
       git(["checkout", "-b", "fixture-deletion", base]);
       git(["rm", "packages/example/index.ts"]);
       const deletionHead = commit("PR deletes code");
-      assert.strictEqual(profile(base, deletionHead).docs_only, "false");
+      const deletionProfile = yield* profile(base, deletionHead);
+      assert.strictEqual(deletionProfile.docs_only, "false");
       git(["checkout", "-b", "fixture-rename", base]);
       yield* fs.makeDirectory(path.join(tempRoot, "docs"), { recursive: true });
       git(["mv", "packages/example/index.ts", "docs/moved.md"]);
       const renameHead = commit("PR moves code into docs");
-      assert.strictEqual(profile(base, renameHead).docs_only, "false");
+      const renameProfile = yield* profile(base, renameHead);
+      assert.strictEqual(renameProfile.docs_only, "false");
       const typedRename = Bun.spawnSync(
         [
           "bun",
@@ -1072,7 +1132,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         }
       );
       assert.strictEqual(typedRename.exitCode, 0, typedRename.stderr.toString());
-      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), profile(base, renameHead));
+      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), renameProfile);
 
       // Reusable Heavy retains the calling event's GitHub context.
       for (const name of ["check", "heavy"]) {
@@ -1092,6 +1152,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
+  it("registers the bootstrap commands of the CI binary in the full CLI", () => {
+    const registered = A.flatMap(ciCommand.subcommands, (group) => group.commands);
+    assert.deepStrictEqual(
+      A.filter(ciBootstrapCommands, (command) => !A.some(registered, (candidate) => candidate === command)),
+      []
+    );
+  });
+
   it.effect.each([
     { scenario: "packet prose" },
     { scenario: "nested fixture paths" },
@@ -1101,40 +1169,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
 
       const git = gitIn(tempRoot);
-      const profile = (eventName: string, outputPath = ""): Readonly<Record<string, string>> => {
-        const bootstrap = changeProfile(cliEntry, tempRoot, eventName, outputPath);
-        const typed = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, "packages/tooling/tool/cli/src/bin.ts"),
-            "--",
-            "ci",
-            "change-profile",
-            "origin/main",
-            "HEAD",
-          ],
-          {
-            cwd: tempRoot,
-            env: {
-              ...process.env,
-              GITHUB_EVENT_NAME: eventName,
-              GITHUB_OUTPUT: "",
-              BEEP_CI_PR_BASE_SHA: "",
-              BEEP_CI_PR_HEAD_SHA: "",
-            },
-            stdout: "pipe",
-            stderr: "pipe",
-          }
-        );
-        assert.strictEqual(typed.exitCode, 0, typed.stderr.toString());
-        assert.deepEqual(parseProfileOutput(typed.stdout.toString()), bootstrap);
-        return bootstrap;
-      };
+      const profile = (eventName: string, outputPath = "") => changeProfile(tempRoot, eventName, outputPath);
 
       git(["init"]);
       git(["config", "user.email", "ci-profile@example.test"]);
@@ -1164,7 +1202,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       return yield* Match.value(scenario).pipe(
         Match.when("packet prose", () =>
           Effect.gen(function* () {
-            const baselineProfile = profile("pull_request");
+            const baselineProfile = yield* profile("pull_request");
             assert.strictEqual(baselineProfile.goals_only, "false");
             assert.strictEqual(baselineProfile.docs_only, "false");
             assert.strictEqual(baselineProfile.desktop_rust_relevant, "false");
@@ -1172,23 +1210,26 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             git(["add", "."]);
             git(["commit", "-m", "goals-only"]);
             const outputPath = path.join(tempRoot, "profile-output.txt");
-            assert.strictEqual(profile("pull_request", outputPath).goals_only, "true");
-            assert.strictEqual(profile("pull_request").docs_only, "true");
-            const readFileString7 = yield* fs.readFileString(outputPath);
-            assert.strictEqual(parseProfileOutput(readFileString7).goals_only, "true");
+            const writtenProfile = yield* profile("pull_request", outputPath);
+            assert.strictEqual(writtenProfile.goals_only, "true");
+            const proseProfile = yield* profile("pull_request");
+            assert.strictEqual(proseProfile.docs_only, "true");
+            const writtenOutput = yield* fs.readFileString(outputPath);
+            assert.strictEqual(parseProfileOutput(writtenOutput).goals_only, "true");
             yield* fs.remove(outputPath);
             yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"));
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n");
             git(["add", "."]);
             git(["commit", "-m", "goal metadata"]);
-            assert.strictEqual(profile("pull_request").goals_only, "true");
+            const metadataProfile = yield* profile("pull_request");
+            assert.strictEqual(metadataProfile.goals_only, "true");
             for (const directory of ["history", "history/reflections", "research"]) {
               yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true });
               yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "");
             }
             git(["add", "."]);
             git(["commit", "-m", "generated packet scaffolding"]);
-            const scaffoldingProfile = profile("pull_request");
+            const scaffoldingProfile = yield* profile("pull_request");
             assert.strictEqual(scaffoldingProfile.goals_only, "true");
             assert.strictEqual(scaffoldingProfile.docs_only, "true");
           })
@@ -1207,7 +1248,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               );
               git(["add", "."]);
               git(["commit", "-m", `nested ${directory} markdown fixture`]);
-              const fixtureProfile = profile("pull_request");
+              const fixtureProfile = yield* profile("pull_request");
               assert.strictEqual(fixtureProfile.goals_only, "false");
               // Heavy admission's path rule counts markdown outside the code roots
               // as documentation, wherever it sits.
@@ -1230,15 +1271,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             }
             git(["add", "."]);
             git(["commit", "-m", "documentation only"]);
-            const docsProfile = profile("pull_request");
+            const docsProfile = yield* profile("pull_request");
             assert.strictEqual(docsProfile.goals_only, "false");
             assert.strictEqual(docsProfile.docs_only, "true");
-            assert.strictEqual(profile("push").docs_only, "false");
+            const docsPushProfile = yield* profile("push");
+            assert.strictEqual(docsPushProfile.docs_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "packages", "demo"), { recursive: true });
             yield* fs.writeFileString(path.join(tempRoot, "packages", "demo", "README.md"), "# package readme\n");
             git(["add", "."]);
             git(["commit", "-m", "package readme"]);
-            assert.strictEqual(profile("pull_request").docs_only, "false");
+            const packageReadmeProfile = yield* profile("pull_request");
+            assert.strictEqual(packageReadmeProfile.docs_only, "false");
           })
         ),
         Match.when("goal helpers and mixed", () =>
@@ -1252,22 +1295,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             );
             git(["add", "."]);
             git(["commit", "-m", "goal markdown fixture"]);
-            assert.strictEqual(profile("pull_request").goals_only, "false");
+            const goalFixtureProfile = yield* profile("pull_request");
+            assert.strictEqual(goalFixtureProfile.goals_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "scripts"));
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "scripts", "verify.sh"), "exit 0\n");
             git(["add", "."]);
             git(["commit", "-m", "goal executable"]);
-            const executableProfile = profile("pull_request");
+            const executableProfile = yield* profile("pull_request");
             assert.strictEqual(executableProfile.goals_only, "false");
             assert.strictEqual(executableProfile.docs_only, "true");
             yield* fs.makeDirectory(path.join(tempRoot, "src"));
             yield* fs.writeFileString(path.join(tempRoot, "src", "index.ts"), "export {}\n");
             git(["add", "."]);
             git(["commit", "-m", "mixed"]);
-            const mixedProfile = profile("pull_request");
+            const mixedProfile = yield* profile("pull_request");
             assert.strictEqual(mixedProfile.goals_only, "false");
             assert.strictEqual(mixedProfile.docs_only, "false");
-            assert.strictEqual(profile("push").goals_only, "false");
+            const mixedPushProfile = yield* profile("push");
+            assert.strictEqual(mixedPushProfile.goals_only, "false");
           })
         ),
         Match.exhaustive
@@ -1289,7 +1334,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
       const workflow = parseWorkflowYaml(workflowText);
       const git = gitIn(tempRoot);
-      const profile = (eventName: string) => changeProfile(cliEntry, tempRoot, eventName);
+      const profile = (eventName: string) => changeProfile(tempRoot, eventName);
       const writeAndCommit = Effect.fnUntraced(function* (relativePath: string, content: string, message: string) {
         yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
         yield* fs.writeFileString(path.join(tempRoot, relativePath), content);
@@ -1315,20 +1360,25 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
       yield* writeAndCommit("docs/notes.md", "# docs only\n", "docs only");
       const docsHead = git(["rev-parse", "HEAD"]);
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "false");
-      assert.strictEqual(profile("push").desktop_rust_relevant, "true");
+      const docsProfile = yield* profile("pull_request");
+      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
+      const docsPushProfile = yield* profile("push");
+      assert.strictEqual(docsPushProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src-tauri/src/lib.rs", "pub fn main() {}\n", "crate change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "true");
+      const crateProfile = yield* profile("pull_request");
+      assert.strictEqual(crateProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit(".github/workflows/check.yml", "name: Check\n", "workflow change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "true");
+      const workflowProfile = yield* profile("pull_request");
+      assert.strictEqual(workflowProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src/index.ts", "export {}\n", "desktop frontend change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "false");
+      const frontendProfile = yield* profile("pull_request");
+      assert.strictEqual(frontendProfile.desktop_rust_relevant, "false");
 
       const workflowJobs8 = yield* workflowJobs(workflow);
       const steps = jobSteps(workflowJobs8, "professional-desktop-ipc-stdio");
@@ -2058,7 +2108,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const secretEnvironment = (values: Readonly<Record<string, string>>) =>
         R.mapKeys(values, (name) => `BEEP_CI_SECRET_${name}`);
       let scenario = 0;
-      const jobEnvText = Effect.fnUntraced(function* (input: {
+      type JobEnvInput = {
         readonly eventName: string;
         readonly headRepository: string;
         readonly turboRemoteCache: boolean;
@@ -2066,33 +2116,51 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         readonly turboApi?: string;
         readonly ref?: string;
         readonly secrets?: Readonly<Record<string, string>>;
-      }) {
+      };
+      const jobEnvironment = (input: JobEnvInput, outputPath: string): Readonly<Record<string, string>> => ({
+        ...secretEnvironment(input.secrets ?? secrets),
+        GITHUB_EVENT_NAME: input.eventName,
+        GITHUB_REF: input.ref ?? "",
+        GITHUB_REPOSITORY: "beep-effect/beep-effect",
+        GITHUB_ENV: outputPath,
+        BEEP_CI_HEAD_REPOSITORY: input.headRepository,
+        BEEP_CI_TURBO_REMOTE_CACHE: input.turboRemoteCache ? "true" : "false",
+        BEEP_CI_APP_SECRETS: input.appSecrets ? "true" : "false",
+        BEEP_CI_TURBO_API: input.turboApi ?? "https://cache.example.test",
+        BEEP_CI_TURBO_TEAM: "team_beep",
+      });
+      const assertNoSecretIn = (logged: string) => {
+        assert.notInclude(logged, "write-token");
+        assert.notInclude(logged, "read-token");
+        assert.notInclude(logged, "postgres://");
+      };
+      const emptyOutput = Effect.fnUntraced(function* () {
         scenario += 1;
         const outputPath = path.join(tempRoot, `job-env-${scenario}.txt`);
         yield* fs.writeFileString(outputPath, "");
+        return outputPath;
+      });
+      const jobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
+        const outputPath = yield* emptyOutput();
+        const { exitCode, stdout, stderr } = yield* runCiInProcess(["job-env"], jobEnvironment(input, outputPath));
+        assert.strictEqual(exitCode, 0, stderr);
+        assertNoSecretIn(stdout);
+        assertNoSecretIn(stderr);
+        return yield* fs.readFileString(outputPath);
+      });
+      const spawnedJobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
+        const outputPath = yield* emptyOutput();
         const result = Bun.spawnSync(["bun", "run", "beep", "ci", "job-env"], {
           cwd: repoRoot,
           env: {
             ...R.map(process.env, (value, name) => (Str.startsWith("BEEP_CI_SECRET_")(name) ? "" : value)),
-            ...secretEnvironment(input.secrets ?? secrets),
-            GITHUB_EVENT_NAME: input.eventName,
-            GITHUB_REF: input.ref ?? "",
-            GITHUB_REPOSITORY: "beep-effect/beep-effect",
-            GITHUB_ENV: outputPath,
-            BEEP_CI_HEAD_REPOSITORY: input.headRepository,
-            BEEP_CI_TURBO_REMOTE_CACHE: input.turboRemoteCache ? "true" : "false",
-            BEEP_CI_APP_SECRETS: input.appSecrets ? "true" : "false",
-            BEEP_CI_TURBO_API: input.turboApi ?? "https://cache.example.test",
-            BEEP_CI_TURBO_TEAM: "team_beep",
+            ...jobEnvironment(input, outputPath),
           },
           stderr: "pipe",
           stdout: "pipe",
         });
         assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        const stdout = result.stdout.toString();
-        assert.notInclude(stdout, "write-token");
-        assert.notInclude(stdout, "read-token");
-        assert.notInclude(stdout, "postgres://");
+        assertNoSecretIn(result.stdout.toString());
         return yield* fs.readFileString(outputPath);
       });
       const jobEnv = (input: Parameters<typeof jobEnvText>[0]) => jobEnvText(input).pipe(Effect.map(parseGithubEnv));
@@ -2121,7 +2189,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         TURBO_READ_TOKEN: "read-token",
         DATABASE_URL: "postgres://push-only",
       };
-      const pinnedPush = yield* jobEnvText({
+      const pinnedPush = yield* spawnedJobEnvText({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
@@ -2917,251 +2985,250 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   // no-op, so a main push alone never restarts that PR's heavy Check; a current branch whose PR was
   // never opened or labelled runs the PR step again; a PR for the release closed unmerged parks it
   // until a newer release (#3299 review).
-  it.effect("runs the pin step from release state: done, parked, repaired and re-run cases", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
-      const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release");
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const oldTag = "beep-ci-a56516d6d309";
-      const oldSha = A.join(A.replicate("1", 64), "");
-      const newTag = "beep-ci-0123456789ab";
-      const newSha = A.join(A.replicate("2", 64), "");
-      const pinText = (tag: string, sha: string) =>
+  const oldTag = "beep-ci-a56516d6d309";
+  const oldSha = A.join(A.replicate("1", 64), "");
+  const newTag = "beep-ci-0123456789ab";
+  const newSha = A.join(A.replicate("2", 64), "");
+  const pinText = (tag: string, sha: string) =>
+    A.join(
+      ["runs:", "  steps:", "    - env:", `        BEEP_CI_RELEASE_TAG: ${tag}`, `        BEEP_CI_SHA256: ${sha}`, ""],
+      "\n"
+    );
+  const pull = (state: string, tag: string, labels: ReadonlyArray<string>, fork = false) =>
+    `{"number":7,"state":"${state}","isCrossRepository":${fork},"baseRefName":"main","title":"ci: bump the beep CI binary pin to ${tag}","labels":[${A.join(
+      A.map(labels, (name) => `{"name":"${name}"}`),
+      ","
+    )}]}`;
+  const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`;
+  const mainOld = pinText(oldTag, oldSha);
+  const branchNew = O.some(pinText(newTag, newSha));
+  const bumps = {
+    changed: "true",
+    bump: "true",
+    parked: "false",
+    push: "false",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const idle = {
+    changed: "true",
+    bump: "false",
+    parked: "false",
+    push: "false",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const pushes = {
+    changed: "true",
+    bump: "false",
+    parked: "false",
+    push: "true",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha));
+  const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]));
+  const pinStepRunner = Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* findRepoRoot();
+    const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
+    const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
+    const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release");
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const runBash = Effect.fnUntraced(function* (cwd: string, text: string, env: Readonly<Record<string, string>>) {
+      const child = yield* spawner.spawn(
+        ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", text], {
+          cwd,
+          env,
+          extendEnv: true,
+          stdout: "pipe",
+          stderr: "pipe",
+        })
+      );
+      const [status, stderr] = yield* Effect.all(
+        [child.exitCode, child.stderr.pipe(Stream.decodeText(), Stream.mkString)],
+        { concurrency: "unbounded" }
+      );
+      return { status: Number(status), stderr };
+    });
+    return Effect.fnUntraced(function* (
+      mainPin: string,
+      branchPin: O.Option<string>,
+      pulls: string,
+      options: {
+        readonly newest?: { readonly tag: string; readonly sha: string };
+        readonly failing?: "none" | "pulls" | "branch" | "main" | "tie";
+        readonly liveMain?: string;
+        readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked";
+        readonly syncTag?: string;
+        readonly syncReason?: string;
+        readonly releases?: string;
+        readonly branchExists?: boolean;
+        readonly pinOnly?: "true" | "false";
+      } = {}
+    ) {
+      // One defaults object instead of a fallback per option keeps this helper's branch count flat.
+      const settings = {
+        newest: { tag: newTag, sha: newSha },
+        failing: "none",
+        liveMain: mainPin,
+        sync: "stale",
+        syncTag: newTag,
+        syncReason: "",
+        releases: "",
+        branchExists: O.isSome(branchPin),
+        pinOnly: "true",
+        ...options,
+      };
+      const { newest, failing } = settings;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const work = yield* fs.realPath(directory);
+      const repo = `${work}/repo`;
+      const stubs = `${work}/bin`;
+      yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true });
+      yield* fs.makeDirectory(stubs, { recursive: true });
+      yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin);
+      if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value);
+      // Live main pins what the checkout pins unless a case says main has moved since.
+      yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain);
+      yield* fs.writeFileString(
+        `${stubs}/gh`,
         A.join(
           [
-            "runs:",
-            "  steps:",
-            "    - env:",
-            `        BEEP_CI_RELEASE_TAG: ${tag}`,
-            `        BEEP_CI_SHA256: ${sha}`,
+            "#!/usr/bin/env bash",
+            'case "$1 $2" in',
+            `  "release list") if [ -n "$RELEASES_JSON" ]; then printf '%s\\n' "$RELEASES_JSON"; else printf '[{"tagName":"%s","createdAt":"2026-11-18T00:00:00Z"}]\\n' "$NEWEST_TAG"; fi ;;`,
+            '  "release download")',
+            '    shift 3; pattern=""; dir=""',
+            '    while [ $# -gt 0 ]; do case "$1" in --pattern) pattern="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;; *) shift ;; esac; done',
+            '    [ "$pattern" = beep-linux-x64.sha256 ] || exit 1',
+            '    mkdir -p "$dir"; printf "%s  beep-linux-x64\\n" "$NEWEST_SHA" > "$dir/$pattern" ;;',
+            '  "release view") echo "$NEWEST_TARGET" ;;',
+            '  "api repos/"*"/git/ref/heads/"*) if [ "$BRANCH_EXISTS" = 1 ]; then echo 0123456789abcdef0123456789abcdef0badbeef; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
+            '  "api repos/"*)',
+            '    case "$2" in *"ref=$DEFAULT_BRANCH") side=main; file="$MAIN_PIN_FILE" ;; *) side=branch; file="$BRANCH_PIN_FILE" ;; esac',
+            '    if [ "$FAILING" = "$side" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi',
+            '    if [ -f "$file" ]; then base64 -w0 "$file"; echo; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
+            '  "pr list") if [ "$FAILING" = pulls ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "$PULLS" ;;',
+            "  *) exit 2 ;;",
+            "esac",
             "",
           ],
           "\n"
-        );
-      const runBash = Effect.fnUntraced(function* (cwd: string, text: string, env: Readonly<Record<string, string>>) {
-        const child = yield* spawner.spawn(
-          ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", text], {
-            cwd,
-            env,
-            extendEnv: true,
-            stdout: "pipe",
-            stderr: "pipe",
-          })
-        );
-        const [status, stderr] = yield* Effect.all(
-          [child.exitCode, child.stderr.pipe(Stream.decodeText(), Stream.mkString)],
-          { concurrency: "unbounded" }
-        );
-        return { status: Number(status), stderr };
+        )
+      );
+      yield* fs.writeFileString(
+        `${stubs}/bun`,
+        A.join(
+          [
+            "#!/usr/bin/env bash",
+            'if [ "$4" = binary-pin-sync ]; then',
+            '  echo "$*" > "$RUNNER_TEMP/sync-args"',
+            '  while [ $# -gt 0 ]; do case "$1" in --output) o="$2"; shift 2 ;; *) shift ;; esac; done',
+            '  echo "outcome=$SYNC_OUTCOME" >> "$o"',
+            '  if [ -n "$SYNC_TAG" ]; then echo "tag=$SYNC_TAG" >> "$o"; fi',
+            '  if [ -n "$SYNC_REASON" ]; then echo "reason=$SYNC_REASON" >> "$o"; fi',
+            '  echo "pin_only=$SYNC_PIN_ONLY" >> "$o"',
+            "  exit 0",
+            "fi",
+            'while [ $# -gt 0 ]; do case "$1" in --tag) t="$2"; shift 2 ;; --sha256) s="$2"; shift 2 ;; *) shift ;; esac; done',
+            'sed -i -E "s/^( *BEEP_CI_RELEASE_TAG: ).*/\\1$t/; s/^( *BEEP_CI_SHA256: ).*/\\1$s/" .github/actions/fetch-beep-ci/action.yml',
+            "",
+          ],
+          "\n"
+        )
+      );
+      yield* fs.chmod(`${stubs}/gh`, 0o755);
+      // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
+      // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
+      // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
+      // argv without `-c` pairs and hands real git the original argv.
+      yield* fs.writeFileString(
+        `${stubs}/git`,
+        A.join(
+          [
+            "#!/usr/bin/env bash",
+            'original=("$@"); words=(); while [ $# -gt 0 ]; do if [ "$1" = -c ]; then shift 2; else words+=("$1"); shift; fi; done; set -- "${words[@]}"',
+            'case "$1" in fetch | worktree) echo "$*" >> "$RUNNER_TEMP/git-calls"; exit 0 ;; esac',
+            'case "$1 $2" in "rev-parse refs/remotes/"*) echo 0123456789abcdef0123456789abcdef0badbeef; exit 0 ;; esac',
+            'if [ "$1" = -C ] && [ "$3" = config ]; then exit 0; fi',
+            'PATH="${PATH#*:}" exec git "${original[@]}"',
+            "",
+          ],
+          "\n"
+        )
+      );
+      yield* fs.chmod(`${stubs}/git`, 0o755);
+      yield* fs.chmod(`${stubs}/bun`, 0o755);
+      const setup = yield* runBash(
+        repo,
+        "git -c init.defaultBranch=main init -q . && git add -A && git -c user.name=fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null commit -qm main",
+        {}
+      );
+      expect(setup).toEqual({ status: 0, stderr: "" });
+      const outputPath = `${work}/github-output`;
+      yield* fs.writeFileString(outputPath, "");
+      const searchPath = yield* Config.String("PATH");
+      const summaryPath = `${work}/summary.md`;
+      yield* fs.writeFileString(summaryPath, "");
+      const run = yield* runBash(repo, script, {
+        PATH: `${stubs}:${searchPath}`,
+        GH_REPO: "fixture/repo",
+        PIN_BRANCH: "ci/beep-ci-pin-bump",
+        GITHUB_OUTPUT: outputPath,
+        GITHUB_STEP_SUMMARY: summaryPath,
+        RUNNER_TEMP: work,
+        NEWEST_TAG: newest.tag,
+        NEWEST_SHA: newest.sha,
+        NEWEST_TARGET: "0123456789abcdef0123456789abcdef01234567",
+        BRANCH_PIN_FILE: `${work}/branch-action.yml`,
+        PULLS: pulls,
+        FAILING: failing,
+        DEFAULT_BRANCH: "main",
+        MAIN_PIN_FILE: `${work}/main-action.yml`,
+        SYNC_OUTCOME: settings.sync,
+        SYNC_TAG: settings.syncTag,
+        SYNC_REASON: settings.syncReason,
+        RELEASES_JSON: settings.releases,
+        BRANCH_EXISTS: `${Number(settings.branchExists)}`,
+        SYNC_PIN_ONLY: settings.pinOnly,
+        GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567",
       });
-      const runCase = Effect.fnUntraced(function* (
-        mainPin: string,
-        branchPin: O.Option<string>,
-        pulls: string,
-        options: {
-          readonly newest?: { readonly tag: string; readonly sha: string };
-          readonly failing?: "none" | "pulls" | "branch" | "main" | "tie";
-          readonly liveMain?: string;
-          readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked";
-          readonly syncTag?: string;
-          readonly syncReason?: string;
-          readonly releases?: string;
-          readonly branchExists?: boolean;
-          readonly pinOnly?: "true" | "false";
-        } = {}
-      ) {
-        // One defaults object instead of a fallback per option keeps this helper's branch count flat.
-        const settings = {
-          newest: { tag: newTag, sha: newSha },
-          failing: "none",
-          liveMain: mainPin,
-          sync: "stale",
-          syncTag: newTag,
-          syncReason: "",
-          releases: "",
-          branchExists: O.isSome(branchPin),
-          pinOnly: "true",
-          ...options,
-        };
-        const { newest, failing } = settings;
-        const directory = yield* fs.makeTempDirectoryScoped();
-        const work = yield* fs.realPath(directory);
-        const repo = `${work}/repo`;
-        const stubs = `${work}/bin`;
-        yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true });
-        yield* fs.makeDirectory(stubs, { recursive: true });
-        yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin);
-        if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value);
-        // Live main pins what the checkout pins unless a case says main has moved since.
-        yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain);
-        yield* fs.writeFileString(
-          `${stubs}/gh`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'case "$1 $2" in',
-              `  "release list") if [ -n "$RELEASES_JSON" ]; then printf '%s\\n' "$RELEASES_JSON"; else printf '[{"tagName":"%s","createdAt":"2026-11-18T00:00:00Z"}]\\n' "$NEWEST_TAG"; fi ;;`,
-              '  "release download")',
-              '    shift 3; pattern=""; dir=""',
-              '    while [ $# -gt 0 ]; do case "$1" in --pattern) pattern="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;; *) shift ;; esac; done',
-              '    [ "$pattern" = beep-linux-x64.sha256 ] || exit 1',
-              '    mkdir -p "$dir"; printf "%s  beep-linux-x64\\n" "$NEWEST_SHA" > "$dir/$pattern" ;;',
-              '  "release view") echo "$NEWEST_TARGET" ;;',
-              '  "api repos/"*"/git/ref/heads/"*) if [ "$BRANCH_EXISTS" = 1 ]; then echo 0123456789abcdef0123456789abcdef0badbeef; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
-              '  "api repos/"*)',
-              '    case "$2" in *"ref=$DEFAULT_BRANCH") side=main; file="$MAIN_PIN_FILE" ;; *) side=branch; file="$BRANCH_PIN_FILE" ;; esac',
-              '    if [ "$FAILING" = "$side" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi',
-              '    if [ -f "$file" ]; then base64 -w0 "$file"; echo; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
-              '  "pr list") if [ "$FAILING" = pulls ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "$PULLS" ;;',
-              "  *) exit 2 ;;",
-              "esac",
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.writeFileString(
-          `${stubs}/bun`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'if [ "$4" = binary-pin-sync ]; then',
-              '  echo "$*" > "$RUNNER_TEMP/sync-args"',
-              '  while [ $# -gt 0 ]; do case "$1" in --output) o="$2"; shift 2 ;; *) shift ;; esac; done',
-              '  echo "outcome=$SYNC_OUTCOME" >> "$o"',
-              '  if [ -n "$SYNC_TAG" ]; then echo "tag=$SYNC_TAG" >> "$o"; fi',
-              '  if [ -n "$SYNC_REASON" ]; then echo "reason=$SYNC_REASON" >> "$o"; fi',
-              '  echo "pin_only=$SYNC_PIN_ONLY" >> "$o"',
-              "  exit 0",
-              "fi",
-              'while [ $# -gt 0 ]; do case "$1" in --tag) t="$2"; shift 2 ;; --sha256) s="$2"; shift 2 ;; *) shift ;; esac; done',
-              'sed -i -E "s/^( *BEEP_CI_RELEASE_TAG: ).*/\\1$t/; s/^( *BEEP_CI_SHA256: ).*/\\1$s/" .github/actions/fetch-beep-ci/action.yml',
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.chmod(`${stubs}/gh`, 0o755);
-        // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
-        // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
-        // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
-        // argv without `-c` pairs and hands real git the original argv.
-        yield* fs.writeFileString(
-          `${stubs}/git`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'original=("$@"); words=(); while [ $# -gt 0 ]; do if [ "$1" = -c ]; then shift 2; else words+=("$1"); shift; fi; done; set -- "${words[@]}"',
-              'case "$1" in fetch | worktree) echo "$*" >> "$RUNNER_TEMP/git-calls"; exit 0 ;; esac',
-              'case "$1 $2" in "rev-parse refs/remotes/"*) echo 0123456789abcdef0123456789abcdef0badbeef; exit 0 ;; esac',
-              'if [ "$1" = -C ] && [ "$3" = config ]; then exit 0; fi',
-              'PATH="${PATH#*:}" exec git "${original[@]}"',
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.chmod(`${stubs}/git`, 0o755);
-        yield* fs.chmod(`${stubs}/bun`, 0o755);
-        const setup = yield* runBash(
-          repo,
-          "git -c init.defaultBranch=main init -q . && git add -A && git -c user.name=fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null commit -qm main",
-          {}
-        );
-        expect(setup).toEqual({ status: 0, stderr: "" });
-        const outputPath = `${work}/github-output`;
-        yield* fs.writeFileString(outputPath, "");
-        const searchPath = yield* Config.String("PATH");
-        const summaryPath = `${work}/summary.md`;
-        yield* fs.writeFileString(summaryPath, "");
-        const run = yield* runBash(repo, script, {
-          PATH: `${stubs}:${searchPath}`,
-          GH_REPO: "fixture/repo",
-          PIN_BRANCH: "ci/beep-ci-pin-bump",
-          GITHUB_OUTPUT: outputPath,
-          GITHUB_STEP_SUMMARY: summaryPath,
-          RUNNER_TEMP: work,
-          NEWEST_TAG: newest.tag,
-          NEWEST_SHA: newest.sha,
-          NEWEST_TARGET: "0123456789abcdef0123456789abcdef01234567",
-          BRANCH_PIN_FILE: `${work}/branch-action.yml`,
-          PULLS: pulls,
-          FAILING: failing,
-          DEFAULT_BRANCH: "main",
-          MAIN_PIN_FILE: `${work}/main-action.yml`,
-          SYNC_OUTCOME: settings.sync,
-          SYNC_TAG: settings.syncTag,
-          SYNC_REASON: settings.syncReason,
-          RELEASES_JSON: settings.releases,
-          BRANCH_EXISTS: `${Number(settings.branchExists)}`,
-          SYNC_PIN_ONLY: settings.pinOnly,
-          GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567",
-        });
-        if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" });
-        const summary = yield* fs.readFileString(summaryPath);
-        const outputText = yield* fs.readFileString(outputPath);
-        const outputs = R.fromEntries(
-          A.map(Str.split(Str.trim(outputText), "\n"), (line) => {
-            const [key = "", ...rest] = Str.split(line, "=");
-            return [key, A.join(rest, "=")] as const;
-          })
-        );
-        return {
-          decision: {
-            changed: outputs.changed,
-            bump: outputs.bump,
-            parked: outputs.parked,
-            push: outputs.push,
-            supersede: outputs.supersede,
-            report: outputs.report,
-            relabel: outputs.relabel,
-          },
-          outputs,
-          syncArgs: yield* fs.readFileString(`${work}/sync-args`).pipe(Effect.orElseSucceed(() => "")),
-          workDir: work,
-          status: run.status,
-          stderr: run.stderr,
-          summary,
-        };
-      });
-      const pull = (state: string, tag: string, labels: ReadonlyArray<string>, fork = false) =>
-        `{"number":7,"state":"${state}","isCrossRepository":${fork},"baseRefName":"main","title":"ci: bump the beep CI binary pin to ${tag}","labels":[${A.join(
-          A.map(labels, (name) => `{"name":"${name}"}`),
-          ","
-        )}]}`;
-      const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`;
-      const mainOld = pinText(oldTag, oldSha);
-      const branchNew = O.some(pinText(newTag, newSha));
-      const bumps = {
-        changed: "true",
-        bump: "true",
-        parked: "false",
-        push: "false",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
+      if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" });
+      const summary = yield* fs.readFileString(summaryPath);
+      const outputText = yield* fs.readFileString(outputPath);
+      const outputs = R.fromEntries(
+        A.map(Str.split(Str.trim(outputText), "\n"), (line) => {
+          const [key = "", ...rest] = Str.split(line, "=");
+          return [key, A.join(rest, "=")] as const;
+        })
+      );
+      return {
+        decision: {
+          changed: outputs.changed,
+          bump: outputs.bump,
+          parked: outputs.parked,
+          push: outputs.push,
+          supersede: outputs.supersede,
+          report: outputs.report,
+          relabel: outputs.relabel,
+        },
+        outputs,
+        syncArgs: yield* fs.readFileString(`${work}/sync-args`).pipe(Effect.orElseSucceed(() => "")),
+        workDir: work,
+        status: run.status,
+        stderr: run.stderr,
+        summary,
       };
-      const idle = {
-        changed: "true",
-        bump: "false",
-        parked: "false",
-        push: "false",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
-      };
-      const pushes = {
-        changed: "true",
-        bump: "false",
-        parked: "false",
-        push: "true",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
-      };
+    });
+  });
+
+  it.effect("runs the pin step from release state: re-run, done, behind and newer branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // Re-run after a failed pull-request step: the branch was never created, so the step bumps.
       const rerun = yield* runCase(mainOld, O.none(), pulls());
       expect(rerun.decision).toEqual(bumps);
@@ -3187,8 +3254,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(behind.summary).not.toContain("pushed without force");
       // The branch pins a release created after the one resolved: only ever merged with main, never bumped
       // back, whether or not its pull request is open and labelled.
-      const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha));
-      const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]));
       expect(
         (yield* runCase(mainOld, newerBranch, newerPull, { sync: "merged", syncTag: "beep-ci-fedcba987654" })).decision
       ).toEqual(pushes);
@@ -3198,6 +3263,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(
         (yield* runCase(mainOld, newerBranch, pulls(), { sync: "current", syncTag: "beep-ci-fedcba987654" })).decision
       ).toEqual(idle);
+    })
+  );
+
+  it.effect("runs the pin step from release state: superseded, stale and unparseable branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // Merging main would carry workflow files the pin-bump App cannot push onto the existing branch,
       // and the branch holds only the pin: supersede it. The pull-request step then runs (bump) and the
       // supersede step gets the pull request number and the checked branch head.
@@ -3260,6 +3331,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(noPinFile.decision).toEqual({ ...bumps, supersede: "true" });
       expect(noPinFile.syncArgs).toContain("ci binary-pin-sync");
       expect(noPinFile.outputs.pull).toBe("7");
+    })
+  );
+
+  it.effect("runs the pin step from release state: blocked, tied, unlabelled and moved branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A branch the sync cannot heal is reported (warning, summary, one comment) and the job stays green.
       const blocked = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "blocked",
@@ -3310,6 +3387,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(currentNoPull.summary).toContain("open the pull request by hand");
       expect(currentNoPull.summary).not.toContain("cannot be brought up to date");
       expect(currentNoPull.summary).not.toContain("Bring it up to date by hand");
+    })
+  );
+
+  it.effect("runs the pin step from release state: parked, refreshed and merged releases", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A PR for the release a person closed unmerged (no `superseded` label): parked on purpose, no push
       // and no reopen.
       const closed = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])));
@@ -3350,6 +3433,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         report: "false",
         relabel: "false",
       });
+    })
+  );
+
+  it.effect("runs the pin step from release state: failed reads and fork pull requests", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A failed pull-request lookup is unknown state, never "no PR": the step fails and reports it,
       // and writes no decision, so nothing is pushed and no PR is opened (#3299 review).
       const pullsDown = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {

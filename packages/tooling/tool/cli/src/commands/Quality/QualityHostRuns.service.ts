@@ -67,6 +67,7 @@ const registryDeadline = Duration.seconds(2);
 const birthOrderSettles = Duration.millis(50);
 // decision: host-run-empty-file-grace
 const emptyFileGraceMillis = Duration.toMillis(Duration.seconds(10));
+const holderCommandLength = 80;
 const runLifetimeMillis = Duration.toMillis(Duration.hours(2));
 const decodeRunPid = S.decodeUnknownOption(
   S.NumberFromString.check(S.isInt(), S.isBetween({ minimum: 1, maximum: 2_147_483_647 }))
@@ -92,6 +93,8 @@ type HostRunEntry = {
   readonly status: ProcessIdentityStatus;
   readonly light: boolean;
   readonly slot: QualityHostRunSlot;
+  readonly since: O.Option<number>;
+  readonly identityVerified: boolean;
 };
 
 type HostRunGroup = {
@@ -145,6 +148,8 @@ const unreadableHostRun = (
     status: ProcessIdentityStatus.Enum.unknown,
     light: false,
     slot: QualityHostRunSlot.make({ holder: name, born: bornAheadOfAll }),
+    since: O.none(),
+    identityVerified: false,
   });
 };
 
@@ -180,6 +185,10 @@ const readHostRun = Effect.fnUntraced(function* (
       O.flatMap((recorded) => recorded.slot),
       O.getOrElse(() => QualityHostRunSlot.make({ holder: name, born }))
     ),
+    since: O.flatMap(record, (recorded) => recorded.since),
+    identityVerified:
+      ProcessIdentityStatus.is.alive(status) &&
+      O.exists(record, (recorded) => O.exists(recorded.start, Str.isNonEmpty)),
   });
 });
 
@@ -395,10 +404,69 @@ const reportHostRunStart = Effect.fnUntraced(function* (reportedWait: boolean, w
   );
 });
 
-const reportHostRunWait = Effect.fnUntraced(function* (ahead: O.Option<number>, slots: number, elapsed: number) {
+const wholeSeconds = (millis: number): string =>
+  millis < 1000 ? "0s" : Duration.format(Duration.seconds(Math.floor(millis / 1000)));
+
+const isPlainWord = S.is(S.String.check(S.isPattern(/^[a-z][a-z:-]*$/)));
+
+const takesNextWord = (word: string): boolean => Str.startsWith("-")(word) && word !== "--";
+
+const publicCommandWords = (commandLine: string, basename: (word: string) => string): string => {
+  const words = Str.split(commandLine, "\0");
+  const program = O.map(A.head(Str.split(commandLine, /[\0\s]/)), basename);
+  const subcommands = A.filter(
+    A.drop(words, 1),
+    (word, index) => isPlainWord(word) && !O.exists(A.get(words, index), takesNextWord)
+  );
+  return Str.slice(0, holderCommandLength)(A.join(A.appendAll(O.toArray(program), subcommands), " "));
+};
+
+const describeProcess = Effect.fnUntraced(function* (
+  pid: number
+): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const read = yield* Effect.all(
+    { commandLine: fs.readFileString(`/proc/${pid}/cmdline`), folder: fs.readLink(`/proc/${pid}/cwd`) },
+    { concurrency: 1 }
+  ).pipe(Effect.timeout(registryDeadline), Effect.option);
+  return O.match(read, {
+    onNone: () => Str.empty,
+    onSome: ({ commandLine, folder }) =>
+      ` (${publicCommandWords(commandLine, path.basename)}, in ${path.basename(folder)})`,
+  });
+});
+
+const describeHolder = Effect.fnUntraced(function* (
+  group: HostRunGroup
+): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
+  const now = yield* Clock.currentTimeMillis;
+  const pid = O.getOrElse(runPidFromName(group.holder), () => initPid);
+  const holderIsVerified = A.some(group.members, (entry) => entry.name === group.holder && entry.identityVerified);
+  const about = holderIsVerified ? yield* describeProcess(pid) : Str.empty;
+  const held = O.match(A.head(A.getSomes(A.map(group.members, (entry) => entry.since))), {
+    onNone: () =>
+      group.born === bornAheadOfAll ? "for an unknown time" : `registered ${wholeSeconds(now - group.born)} ago`,
+    onSome: (since) => `for ${wholeSeconds(now - since)}`,
+  });
+  return `PID ${pid}${about} ${held}`;
+});
+
+const reportHostRunWait = Effect.fnUntraced(function* (
+  { ahead, groups }: HostRunWait,
+  slots: number,
+  elapsed: number,
+  waitsFor: O.Option<string>
+) {
   if (O.isNone(ahead)) return 0;
+  const holding = A.take(
+    A.filter(groups, (group) => !group.light),
+    slots
+  );
+  const holders = yield* Effect.forEach(holding, describeHolder, { concurrency: 1 });
+  const waiting = O.match(waitsFor, { onNone: () => "waiting", onSome: (name) => `${name} is waiting` });
   yield* Console.warn(
-    `[quality] waiting for host slot (${ahead.value} ahead, limit ${slots}, waited ${Math.floor(elapsed / 1000)}s).`
+    `[quality] ${waiting} for host slot (${ahead.value} ahead, limit ${slots}, waited ${wholeSeconds(elapsed)}); held by ${A.join(holders, "; ")}.`
   );
   return heartbeat;
 });
@@ -407,21 +475,26 @@ const startHostRun = Effect.fnUntraced(function* (
   run: HostRunRegistration,
   own: O.Option<HostRunGroup>,
   admission: QualityHostRunAdmission
-): Effect.fn.Return<QualityHostRunAdmission, never, Scope.Scope> {
+): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Scope.Scope> {
   const slot = O.map(own, ({ holder, born }) => QualityHostRunSlot.make({ holder, born }));
-  yield* Ref.set(run.kept, QualityHostRunRecord.makeOption({ ...run.record, slot }));
+  const now = yield* Clock.currentTimeMillis;
+  const since = O.liftPredicate(now, () => admission.admitted);
+  const started = QualityHostRunRecord.make({ ...run.record, slot, since });
+  yield* Ref.set(run.kept, O.some(started));
+  if (admission.admitted) yield* writeHostRun(run, started);
   yield* exposeHolder(run.file);
   return admission;
 });
 
 type HostRunWait = {
+  readonly groups: ReadonlyArray<HostRunGroup>;
   readonly own: O.Option<HostRunGroup>;
   readonly ahead: O.Option<number>;
   readonly peers: number;
   readonly missedScans: number;
 };
 
-const beforeFirstScan: HostRunWait = { own: O.none(), ahead: O.none(), peers: 1, missedScans: 0 };
+const beforeFirstScan: HostRunWait = { groups: [], own: O.none(), ahead: O.none(), peers: 1, missedScans: 0 };
 
 const readHostRunWait = (
   run: HostRunRegistration,
@@ -432,6 +505,7 @@ const readHostRunWait = (
   const groups = O.match(census, { onNone: A.empty<HostRunGroup>, onSome: (read) => read.groups });
   const ahead = queuePosition(groups, isOwn);
   return {
+    groups,
     own: A.findFirst(groups, isOwn),
     ahead,
     peers: O.match(census, {
@@ -453,7 +527,8 @@ const joinCensusParent = Effect.fnUntraced(function* (
 
 const waitForHostSlot = Effect.fnUntraced(function* (
   run: HostRunRegistration,
-  slots: number
+  slots: number,
+  waitsFor: O.Option<string>
 ): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
   const start = yield* Clock.currentTimeMillis;
   let nextReport = 0;
@@ -470,7 +545,7 @@ const waitForHostSlot = Effect.fnUntraced(function* (
       yield* reportHostRunStart(nextReport > 0, elapsed, settled.value.admitted);
       return yield* startHostRun(run, own, settled.value);
     }
-    if (elapsed >= nextReport) nextReport += yield* reportHostRunWait(ahead, slots, elapsed);
+    if (elapsed >= nextReport) nextReport += yield* reportHostRunWait(wait, slots, elapsed, waitsFor);
     yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
   }
 });
@@ -507,13 +582,15 @@ const waitForHostSlot = Effect.fnUntraced(function* (
  *
  * @param homeDirectory - Home directory shared by local quality and check commands.
  * @param budget - Optional fleet widths for heavy local work.
+ * @param waitsFor - What needs the slot, named in the waiting line beside the runs that hold it.
  * @returns Whether the run holds a slot, and the divisor of its widths.
  * @category services
  * @since 0.0.0
  */
 export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
   homeDirectory: string,
-  budget?: QualityHostBudgetFile["budget"]
+  budget?: QualityHostBudgetFile["budget"],
+  waitsFor?: string
 ): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -538,5 +615,5 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
     kept,
   };
   yield* holdRegistration(run);
-  return yield* waitForHostSlot(run, slots);
+  return yield* waitForHostSlot(run, slots, O.fromUndefinedOr(waitsFor));
 });

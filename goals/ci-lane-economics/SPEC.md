@@ -448,4 +448,16 @@ This change to the allowed repositories also restarts any open admission window,
 
 Reverse: Remove beep-effect/inventory-import from the prod repositoryAllowList and apply the checked plan.
 
+### Superseded by ci-under-five-minutes, 2026-12-24
+
+Operator ruling: CI has one target, five minutes of runner time per job, and it lives in
+`goals/ci-under-five-minutes`. The 20-minute charter, which counted queue wait,
+is closed without meeting its gate. Window 8 (2026-12-16T01:17:09Z to 2026-12-23T01:17:09Z) is not censused.
+
+The measurements and layout decisions here stay valid evidence and are cited by code.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Run goals set-status ci-lane-economics active and census the next window
+
 <!-- beep:decisions:end -->
