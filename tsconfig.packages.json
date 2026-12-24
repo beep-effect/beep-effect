@@ -250,9 +250,6 @@
       "path": "packages/drivers/windows-secrets"
     },
     {
-      "path": "packages/drivers/wink"
-    },
-    {
       "path": "packages/drivers/xstate"
     },
     {
@@ -310,13 +307,7 @@
       "path": "packages/foundation/capability/file-processing"
     },
     {
-      "path": "packages/foundation/capability/langextract"
-    },
-    {
       "path": "packages/foundation/capability/mcp-kit"
-    },
-    {
-      "path": "packages/foundation/capability/nlp-processing"
     },
     {
       "path": "packages/foundation/capability/observability"

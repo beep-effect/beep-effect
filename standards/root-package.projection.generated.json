@@ -264,7 +264,6 @@
     "packages/drivers/oxigraph",
     "packages/drivers/n3",
     "packages/drivers/shacl",
-    "packages/drivers/wink",
     "packages/drivers/tika",
     "packages/drivers/doc-text",
     "packages/drivers/libpff",

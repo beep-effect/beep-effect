@@ -64,11 +64,6 @@
         "count": 1
       }
     },
-    "packages/foundation/capability/nlp-processing/src/Backend/Composition.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/foundation/modeling/identity/src/Iri.ts": {
       "complexity_moderate": {
         "count": 5

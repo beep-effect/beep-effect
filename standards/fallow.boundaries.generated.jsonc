@@ -546,12 +546,6 @@
         ]
       },
       {
-        "name": "@beep/langextract",
-        "patterns": [
-          "packages/foundation/capability/langextract/src/**"
-        ]
-      },
-      {
         "name": "@beep/law-practice-domain",
         "patterns": [
           "packages/law-practice/domain/src/**"
@@ -651,12 +645,6 @@
         "name": "@beep/n3",
         "patterns": [
           "packages/drivers/n3/src/**"
-        ]
-      },
-      {
-        "name": "@beep/nlp-processing",
-        "patterns": [
-          "packages/foundation/capability/nlp-processing/src/**"
         ]
       },
       {
@@ -1167,12 +1155,6 @@
         "name": "@beep/windows-secrets",
         "patterns": [
           "packages/drivers/windows-secrets/src/**"
-        ]
-      },
-      {
-        "name": "@beep/wink",
-        "patterns": [
-          "packages/drivers/wink/src/**"
         ]
       },
       {
@@ -3152,31 +3134,6 @@
         ]
       },
       {
-        "from": "@beep/langextract",
-        "allow": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/law-practice-domain",
         "allow": [
           "@beep/identity",
@@ -3214,10 +3171,8 @@
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/memfs",
-          "@beep/party-use-cases",
           "@beep/pglite",
           "@beep/postgres",
-          "@beep/repo-utils",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/shared-use-cases",
@@ -3242,10 +3197,8 @@
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/memfs",
-          "@beep/party-use-cases",
           "@beep/pglite",
           "@beep/postgres",
-          "@beep/repo-utils",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/shared-use-cases",
@@ -3580,31 +3533,6 @@
           "@beep/rdf",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/nlp-processing",
-        "allow": [
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
         ]
       },
@@ -5681,31 +5609,6 @@
           "@beep/identity",
           "@beep/schema",
           "@beep/windows-secrets"
-        ]
-      },
-      {
-        "from": "@beep/wink",
-        "allow": [
-          "@beep/identity",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
         ]
       },
       {

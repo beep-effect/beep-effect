@@ -6,22 +6,6 @@ export const ALLOWLIST_SNAPSHOT = {
   "entries": [
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/drivers/wink/src/WinkSimilarity.service.ts",
-      "kind": "new-map-set",
-      "reason": "wink-nlp similarity.set.tversky requires native Set inputs because it reads Set size and membership directly as part of its third-party API contract.",
-      "owner": "@beep/wink",
-      "issue": "WINK-SIMILARITY-NATIVE-SET-BRIDGE"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
-      "file": "packages/drivers/wink/src/internal/WinkIntrinsicRuntime.ts",
-      "kind": "object-method",
-      "reason": "Object.freeze seals the operation-local model adapter before the fixed external Wink constructor receives it. Its overridden core factory captures the sole existing engine core without modifying the imported model or its functions. Runtime replacement of the core callback or model fields would invalidate that one-owner proof; TypeScript readonly typing and Effect collections cannot freeze the plain-object SDK protocol. Only the detached adapter shell is frozen; imported model/core objects remain unchanged.",
-      "owner": "@beep/wink",
-      "issue": "CLAIM-INSPECTION-INTRINSIC-SINGLE-CORE-ADAPTER"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/foundation/capability/chalk/src/internal/ChalkRuntime.ts",
       "kind": "weak-collection",
       "reason": "Chalk memoizes builder metadata by function identity and needs weak-key semantics to avoid retaining builders.",

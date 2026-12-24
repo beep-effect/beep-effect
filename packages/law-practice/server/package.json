@@ -14,7 +14,7 @@
   "scripts": {
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
-    "coverage": "bunx --bun vitest run --coverage --exclude=test/PartyContactSource.boundary.test.ts",
+    "coverage": "bunx --bun vitest run --coverage",
     "docgen": "bun run beep:docgen",
     "lint": "bun run beep:lint",
     "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
@@ -28,7 +28,7 @@
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/PartyContactSource.boundary.test.ts && BEEP_GATE_CONTINUES=1 bunx vitest run test/PartyContactSource.boundary.test.ts",
+    "beep:test": "bunx --bun vitest run --passWithNoTests",
     "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit"
   },
   "exports": {
@@ -44,8 +44,7 @@
     "./internal/*": null,
     "./PracticeKgHost": "./src/PracticeKgHost/index.ts",
     "./ReviewFiles": "./src/ReviewFiles/index.ts",
-    "./package.json": "./package.json",
-    "./PartyContactSource": "./src/PartyContactSource/index.ts"
+    "./package.json": "./package.json"
   },
   "files": [
     "src/**/*.ts",
@@ -68,7 +67,6 @@
     "@beep/libpff": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
-    "@beep/party-use-cases": "workspace:^",
     "@beep/pglite": "workspace:^",
     "@beep/postgres": "workspace:^",
     "@beep/schema": "workspace:^",
@@ -83,14 +81,12 @@
   },
   "devDependencies": {
     "@beep/memfs": "workspace:^",
-    "@beep/repo-utils": "workspace:^",
     "@beep/shared-domain": "workspace:^",
     "@beep/test-runner": "workspace:^",
     "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "bun-types": "catalog:"
   }
 }

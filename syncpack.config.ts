@@ -97,7 +97,6 @@ const config = {
     "packages/drivers/oxigraph/package.json",
     "packages/drivers/n3/package.json",
     "packages/drivers/shacl/package.json",
-    "packages/drivers/wink/package.json",
     "packages/drivers/tika/package.json",
     "packages/drivers/doc-text/package.json",
     "packages/drivers/libpff/package.json",

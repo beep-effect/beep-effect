@@ -374,22 +374,6 @@
       "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<JsonSchema, ...>) needs the class Self type (an Opaque cannot satisfy it without retyping ~15 renderer functions)."
     },
     {
-      "file": "packages/drivers/wink/src/Wink.service.ts",
-      "symbol": "WinkEngineRuntimeState",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/wink",
-      "reason": "Mixed in-memory state: customEntities and instanceId are already modeled by WinkEngineState, while nlp is the live wink-nlp runtime object."
-    },
-    {
-      "file": "packages/drivers/wink/src/WinkIntrinsicNoun.models.ts",
-      "symbol": "WinkIntrinsicNounShape",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/wink",
-      "reason": "This is a live scoped SDK capability: provider identity plus a query function returning Effect with typed failures. It holds a captured engine/cache lifetime and is not serializable pure data. Request, result, raw witness and activation errors are annotated schemas; runtime adapter is immutable and scoped. Modeling this executable service object as a data codec would neither validate captured ownership nor its lifetime. Owner: @beep/wink. Exit: re-review if the executable contract or captured engine ownership changes."
-    },
-    {
       "file": "packages/drivers/xstate/src/StatelyInspector.service.ts",
       "symbol": "StatelyInspectorShape",
       "kind": "exported-interface",
@@ -592,22 +576,6 @@
       "line": 48,
       "owner": "@beep/mcp-kit",
       "reason": "Golden MCP dispatch regression verifies annotated scalar/union/template fragments against exact valid and invalid tool messages. Arbitrary payloads would not establish the named-fragment compiler failure. Owner: @beep/mcp-kit. Exit: retire when template-fragment compiler property tests cover this named annotation boundary independently."
-    },
-    {
-      "file": "packages/foundation/capability/nlp-processing/src/Backend/NLPBackend.ts",
-      "symbol": "NLPBackendShape",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/nlp-processing",
-      "reason": "Mixed backend service: capabilities is already schema-backed by BackendCapabilities and name is an internal label, while all operations are Effects."
-    },
-    {
-      "file": "packages/foundation/capability/nlp-processing/src/Tools/ToolExport.ts",
-      "symbol": "ExportedTool",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/nlp-processing",
-      "reason": "Integration descriptor intentionally couples an Effectful handler with generated JSON-schema objects; the owning Effect AI Tool schemas remain the executable parameter and success truth."
     },
     {
       "file": "packages/foundation/modeling/lexical/src/Lexical.model.ts",

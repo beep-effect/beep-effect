@@ -73,12 +73,6 @@
       "@beep/semantic-web/*": [
         "./packages/foundation/capability/semantic-web/src/*"
       ],
-      "@beep/langextract": [
-        "./packages/foundation/capability/langextract/src/index.ts"
-      ],
-      "@beep/langextract/*": [
-        "./packages/foundation/capability/langextract/src/*"
-      ],
       "@beep/observability": [
         "./packages/foundation/capability/observability/src/index.ts"
       ],
@@ -762,28 +756,13 @@
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
-      "@beep/langextract/Alignment": [
-        "./packages/foundation/capability/langextract/src/Alignment/index.ts"
-      ],
-      "@beep/langextract/Extraction": [
-        "./packages/foundation/capability/langextract/src/Extraction/index.ts"
-      ],
-      "@beep/langextract/Handoff": [
-        "./packages/foundation/capability/langextract/src/Handoff/index.ts"
-      ],
-      "@beep/langextract/Service": [
-        "./packages/foundation/capability/langextract/src/Service/index.ts"
-      ],
-      "@beep/langextract/Target": [
-        "./packages/foundation/capability/langextract/src/Target/index.ts"
-      ],
       "@beep/ui/components/blocks/editor-00/nodes": [
         "./packages/foundation/ui-system/ui/src/components/blocks/editor-00/nodes.ts"
       ],
       "@beep/box": ["./packages/drivers/box/src/index.ts"],
-      "@beep/box/*": ["./packages/drivers/box/src/*"],
-      "@beep/wink": ["./packages/drivers/wink/src/index.ts"],
-      "@beep/wink/*": ["./packages/drivers/wink/src/*"],
+      "@beep/box/*": [
+        "./packages/drivers/box/src/*"
+      ],
       "@beep/file-processing": [
         "./packages/foundation/capability/file-processing/src/index.ts"
       ],
@@ -974,27 +953,8 @@
       ],
       "@beep/govinfo": ["./packages/drivers/govinfo/src/index.ts"],
       "@beep/govinfo/*": ["./packages/drivers/govinfo/src/*"],
-      "@beep/ecfr": ["./packages/drivers/ecfr/src/index.ts"],
-      "@beep/nlp-processing": [
-        "./packages/foundation/capability/nlp-processing/src/index.ts"
-      ],
-      "@beep/nlp-processing/Backend": [
-        "./packages/foundation/capability/nlp-processing/src/Backend/index.ts"
-      ],
-      "@beep/nlp-processing/Core": [
-        "./packages/foundation/capability/nlp-processing/src/Core/index.ts"
-      ],
-      "@beep/nlp-processing/Graph": [
-        "./packages/foundation/capability/nlp-processing/src/Graph/index.ts"
-      ],
-      "@beep/nlp-processing/Graph/GraphOperations": [
-        "./packages/foundation/capability/nlp-processing/src/Graph/GraphOperations/index.ts"
-      ],
-      "@beep/nlp-processing/NLPService": [
-        "./packages/foundation/capability/nlp-processing/src/NLPService.ts"
-      ],
-      "@beep/nlp-processing/Tools": [
-        "./packages/foundation/capability/nlp-processing/src/Tools/index.ts"
+      "@beep/ecfr": [
+        "./packages/drivers/ecfr/src/index.ts"
       ],
       "@beep/ontology": [
         "./packages/foundation/modeling/ontology/src/index.ts"
@@ -1255,21 +1215,6 @@
       "@beep/dock/internal/*": [
         "./packages/foundation/ui-system/dock/src/internal/*"
       ],
-      "@beep/nlp-processing/Backend/*": [
-        "./packages/foundation/capability/nlp-processing/src/Backend/*"
-      ],
-      "@beep/nlp-processing/Core/*": [
-        "./packages/foundation/capability/nlp-processing/src/Core/*"
-      ],
-      "@beep/nlp-processing/Graph/*": [
-        "./packages/foundation/capability/nlp-processing/src/Graph/*"
-      ],
-      "@beep/nlp-processing/Graph/GraphOperations/*": [
-        "./packages/foundation/capability/nlp-processing/src/Graph/GraphOperations/*"
-      ],
-      "@beep/nlp-processing/Tools/*": [
-        "./packages/foundation/capability/nlp-processing/src/Tools/*"
-      ],
       "@beep/repo-cli/commands/*": [
         "./packages/tooling/tool/cli/src/commands/*"
       ],
@@ -1432,9 +1377,6 @@
       ],
       "@beep/epistemic-tables/entities/EvidenceVerification": [
         "./packages/epistemic/tables/src/entities/EvidenceVerification/index.ts"
-      ],
-      "@beep/langextract/VerifiedSpan": [
-        "./packages/foundation/capability/langextract/src/VerifiedSpan/index.ts"
       ],
       "@beep/workspace-server/SourceText": [
         "./packages/workspace/server/src/SourceText/index.ts"
@@ -2219,9 +2161,8 @@
       "@beep/party-use-cases": ["./packages/party/use-cases/src/index.ts"],
       "@beep/party-use-cases/*": ["./packages/party/use-cases/src/*"],
       "@beep/party-server": ["./packages/party/server/src/index.ts"],
-      "@beep/party-server/*": ["./packages/party/server/src/*"],
-      "@beep/law-practice-server/PartyContactSource": [
-        "./packages/law-practice/server/src/PartyContactSource/index.ts"
+      "@beep/party-server/*": [
+        "./packages/party/server/src/*"
       ],
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
@@ -2449,15 +2390,6 @@
       ],
       "@beep/md/MdSections": [
         "./packages/foundation/modeling/md/src/MdSections.ts"
-      ],
-      "@beep/nlp-processing/Activity": [
-        "./packages/foundation/capability/nlp-processing/src/Activity.ts"
-      ],
-      "@beep/nlp-processing/Operation": [
-        "./packages/foundation/capability/nlp-processing/src/Operation.ts"
-      ],
-      "@beep/nlp-processing/NlpProcessing.instruments": [
-        "./packages/foundation/capability/nlp-processing/src/NlpProcessing.instruments.ts"
       ],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"

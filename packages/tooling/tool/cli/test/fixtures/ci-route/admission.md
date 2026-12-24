@@ -5,7 +5,7 @@ their owning packages. The citation engine and its integration shards are gone, 
 sharded law-practice groups are one `law-practice` group. Only general goal operations still
 select CI work through the goal data registry.
 
-Corpus admission SHA-256: `68ed483d70ad84355cc12dbfc0ef93697cc2d33f5fa05184a76e069ecd9494c7`
+Corpus admission SHA-256: `821d90f93e7589338f2013432c81f983e20e23a12dbe02a07fd097a40845832e`
 
 ## Turbo inputs
 
