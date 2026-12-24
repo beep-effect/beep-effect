@@ -270,6 +270,42 @@ export const sameAttachments: {
 );
 
 /**
+ * Whether a stored attachment list holds every attachment of another list,
+ * counting duplicates and ignoring order and anything else it stores.
+ *
+ * **Example** (A forward keeps the original's files beside the uploaded one)
+ *
+ * ```ts
+ * import { OutboxAttachmentDigest } from "@beep/m365-mcp/OutboxAttachmentSource"
+ * import { holdsAttachments } from "@beep/m365-mcp/OutboxSendGuard"
+ * import { Sha256Hex } from "@beep/schema/Sha256"
+ *
+ * const file = (name: string) => OutboxAttachmentDigest.make({ name, sha256: Sha256Hex.make("0".repeat(64)), size: 4 })
+ * console.log(holdsAttachments([file("original.pdf"), file("added.pdf")], [file("added.pdf")]))
+ * // true
+ * console.log(holdsAttachments([file("added.pdf")], [file("added.pdf"), file("added.pdf")]))
+ * // false
+ * ```
+ *
+ * @category guards
+ * @since 0.1.0
+ */
+export const holdsAttachments: {
+  (expected: ReadonlyArray<OutboxAttachmentDigest>): (stored: ReadonlyArray<OutboxAttachmentDigest>) => boolean;
+  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean;
+} = dual(
+  2,
+  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean => {
+    const copiesIn = (attachments: ReadonlyArray<OutboxAttachmentDigest>, key: string): number =>
+      A.length(A.filter(attachments, (attachment) => sizeNameAndDigest(attachment) === key));
+    return A.every(expected, (attachment) => {
+      const key = sizeNameAndDigest(attachment);
+      return copiesIn(stored, key) >= copiesIn(expected, key);
+    });
+  }
+);
+
+/**
  * Compare a stored draft with what the caller expects to send.
  *
  * **Details**

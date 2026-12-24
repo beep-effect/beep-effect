@@ -18,6 +18,10 @@ Outbox rules that must hold after any change:
   hashed at check time. Never key on the size Graph reports or on a record of
   what was uploaded.
 - No tool takes a mailbox or attendees.
+- `update_draft` changes only a draft the audit log records, against the
+  version it just read, and never the body of a reply or forward.
+- `get_draft` and `create_reply_draft` count stored attachments they cannot
+  hash; the send guard still refuses a draft that holds one.
 - Attachments come only from the configured roots.
 
 Do not add HTTP/SSE MCP transports, ingestion wiring, Teams, Excel, Search, or

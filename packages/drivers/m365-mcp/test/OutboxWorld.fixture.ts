@@ -131,8 +131,10 @@ type WorldState = {
   readonly nextId: number;
   readonly pagedConversation: boolean;
   readonly pagedListing: boolean;
+  readonly responseFiles: ReadonlyArray<StoredFile>;
   readonly records: ReadonlyArray<OutboxAuditRecord>;
   readonly sendFailure: O.Option<M365Error>;
+  readonly updateFailure: O.Option<M365Error>;
   readonly userIds: ReadonlyArray<O.Option<string>>;
 };
 
@@ -158,8 +160,10 @@ const initialState: WorldState = {
   nextId: 1,
   pagedConversation: false,
   pagedListing: false,
+  responseFiles: [],
   records: [],
   sendFailure: O.none(),
+  updateFailure: O.none(),
   userIds: [],
 };
 
@@ -246,7 +250,22 @@ const StubM365Layer = Layer.effect(
         return GraphEvent.make({ id: EVENT_ID, subject: O.some(request.event.subject) });
       }),
       createMasterCategory: notScripted,
-      createResponseDraft: notScripted,
+      createResponseDraft: Effect.fn("StubM365.createResponseDraft")(function* (request) {
+        yield* called("createResponseDraft", request);
+        const current = yield* Ref.get(state);
+        yield* Ref.update(state, (latest) => ({ ...latest, files: latest.responseFiles }));
+        const forwards = request.kind === "forward";
+        return GraphMessage.make({
+          bccRecipients: O.some([]),
+          ccRecipients: O.some(request.kind === "reply-all" ? recipients(["copy@example.test"]) : []),
+          id: DRAFT_ID,
+          internetMessageId: current.createdInternetMessageId,
+          isDraft: O.some(true),
+          subject: O.some(forwards ? "FW: Fixture subject" : "RE: Fixture subject"),
+          toRecipients: O.some(recipients(forwards ? request.toRecipients : ["counsel@example.test"])),
+          webLink: storedDraft.webLink,
+        });
+      }),
       deleteDraftMessage: Effect.fn("StubM365.deleteDraftMessage")(function* (request) {
         yield* called("deleteDraftMessage", request);
       }),
@@ -343,7 +362,21 @@ const StubM365Layer = Layer.effect(
           O.match({ onNone: () => Effect.void, onSome: (error) => Effect.fail(error) })
         );
       }),
-      updateDraftMessage: notScripted,
+      updateDraftMessage: Effect.fn("StubM365.updateDraftMessage")(function* (request) {
+        yield* called("updateDraftMessage", request);
+        const current = yield* Ref.get(state);
+        yield* pipe(current.updateFailure, O.match({ onNone: () => Effect.void, onSome: Effect.fail }));
+        const { patch } = request;
+        const updated = GraphMessage.make({
+          ...current.draft,
+          bccRecipients: O.orElse(O.map(patch.bccRecipients, recipients), () => current.draft.bccRecipients),
+          ccRecipients: O.orElse(O.map(patch.ccRecipients, recipients), () => current.draft.ccRecipients),
+          subject: O.orElse(patch.subject, () => current.draft.subject),
+          toRecipients: O.orElse(O.map(patch.toRecipients, recipients), () => current.draft.toRecipients),
+        });
+        yield* Ref.update(state, (latest) => ({ ...latest, draft: updated }));
+        return updated;
+      }),
       updateEvent: Effect.fn("StubM365.updateEvent")(function* (request) {
         yield* called("updateEvent", request);
         return GraphEvent.make({ id: request.eventId });

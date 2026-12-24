@@ -1,6 +1,7 @@
 import { GraphEmailAddress, GraphMessage, GraphRecipient } from "@beep/m365";
 import {
   checkSendExpectation,
+  holdsAttachments,
   OutboxAttachmentDigest,
   OutboxSendCheck,
   OutboxSendExpectation,
@@ -90,6 +91,30 @@ const only = (field: OutboxSendMismatchField) => (): ReadonlyArray<OutboxSendMis
 const options = { arbitrary: fcRuns(200) };
 
 describe("@beep/m365-mcp outbox send guard", () => {
+  it.prop(
+    "holds an uploaded set when the draft stores every copy of it, whatever else the draft stores",
+    [Arbitrary.schema(DuplicateProneGuardCase)],
+    ([input]) => {
+      const { stored } = worldOf(input);
+      const inherited = OutboxAttachmentDigest.make({ name: "inherited.pdf", sha256: digestOf(4), size: 64 });
+
+      assert.isTrue(holdsAttachments([inherited, ...stored], A.reverse(stored)));
+      assert.isTrue(pipe([inherited], holdsAttachments([])));
+      assert.isFalse(holdsAttachments(stored, [...stored, inherited]));
+      assert.strictEqual(
+        holdsAttachments(stored, [...stored, ...A.take(stored, 1)]),
+        A.isReadonlyArrayEmpty(stored),
+        "one more copy than the draft stores"
+      );
+      assert.strictEqual(
+        holdsAttachments(A.map(stored, otherDigest), stored),
+        A.isReadonlyArrayEmpty(stored),
+        "the same names and sizes with other bytes"
+      );
+    },
+    options
+  );
+
   it.prop(
     "accepts a faithful restatement regardless of attachment order, address case, order, repeats or subject padding",
     [Arbitrary.schema(DuplicateProneGuardCase)],

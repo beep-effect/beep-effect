@@ -28,7 +28,9 @@ import {
   M365AddMessageAttachmentRequest,
   M365CreateDraftMessageRequest,
   M365CreateEventRequest,
+  M365CreateResponseDraftRequest,
   M365DeleteDraftMessageRequest,
+  M365DraftResponseKind,
   M365EventPatch,
   M365GetEventRequest,
   M365GetMailFolderRequest,
@@ -37,6 +39,8 @@ import {
   M365ListMessagesRequest,
   M365MailBody,
   M365MailDraft,
+  M365MailDraftPatch,
+  M365UpdateDraftMessageRequest,
   M365UpdateEventRequest,
   M365UpdateMessageCategoriesRequest,
 } from "@beep/m365";
@@ -64,6 +68,8 @@ import {
   OutboxDraftCreatedRecord,
   OutboxDraftDeletedRecord,
   OutboxDraftIdentifiedRecord,
+  OutboxDraftResponseSource,
+  OutboxDraftUpdatedRecord,
   OutboxEventCreatedRecord,
   OutboxEventUpdatedRecord,
   OutboxSendOutcomeRecord,
@@ -71,8 +77,18 @@ import {
 import { makeBasisReport, OutboxBasisStatus } from "./OutboxBasis.ts";
 import { OutboxBasisReader } from "./OutboxBasisReader.ts";
 import { checkEventUpdate, OutboxEventUpdateCheck, storedAttendeeCount } from "./OutboxEventGuard.ts";
-import { checkSendExpectation, OutboxSendCheck, sameAttachments, storedRecipientAddresses } from "./OutboxSendGuard.ts";
-import { OutboxStoredAttachmentsRequest, readStoredAttachments } from "./OutboxStoredAttachments.ts";
+import {
+  checkSendExpectation,
+  holdsAttachments,
+  OutboxSendCheck,
+  sameAttachments,
+  storedRecipientAddresses,
+} from "./OutboxSendGuard.ts";
+import {
+  OutboxStoredAttachmentsRequest,
+  readStoredAttachments,
+  summarizeStoredAttachments,
+} from "./OutboxStoredAttachments.ts";
 import {
   OUTBOX_BASIS_STALE_CATEGORY,
   OutboxDraftCheck,
@@ -81,9 +97,11 @@ import {
   OutboxDraftRef,
   OutboxDraftsChecked,
   OutboxDraftUnreadable,
+  OutboxDraftUpdated,
   OutboxDraftView,
   OutboxEventCreated,
   OutboxEventUpdated,
+  OutboxReplyDraftCreated,
   OutboxSendResult,
   OutboxToolError,
   OutboxToolkit,
@@ -91,7 +109,7 @@ import {
 import type { GraphMessage, M365Error, M365EventDraft } from "@beep/m365";
 import type * as Tool from "effect/ai/Tool";
 import type * as Layer from "effect/Layer";
-import type { OutboxAttachmentError } from "./OutboxAttachmentSource.ts";
+import type { OutboxAttachment, OutboxAttachmentError } from "./OutboxAttachmentSource.ts";
 import type {
   OutboxAuditError,
   OutboxDraftClosedReason,
@@ -109,8 +127,10 @@ import type { OutboxSendMismatchField } from "./OutboxSendGuard.ts";
 import type { OutboxStoredAttachmentError } from "./OutboxStoredAttachments.ts";
 import type {
   OutboxCreateDraftParams,
+  OutboxCreateReplyDraftParams,
   OutboxDraftMarkOutcome,
   OutboxSendDraftParams,
+  OutboxUpdateDraftParams,
   OutboxUpdateEventParams,
 } from "./OutboxTools.ts";
 
@@ -208,6 +228,15 @@ const INTERNET_MESSAGE_ID_SELECT = "id,internetMessageId";
 const decodeSegment = S.decodeUnknownEffect(GraphPathSegment);
 
 const nonEmpty = O.filter(Str.isNonEmpty);
+
+const subjectOf = (message: GraphMessage): string =>
+  pipe(
+    message.subject,
+    O.getOrElse(() => "")
+  );
+
+const ROUND_TRIP_MISMATCH_MESSAGE =
+  "The attachments Microsoft 365 stored do not match the local files, so the draft was deleted.";
 
 type MarkPlan =
   | { readonly _tag: "Keep"; readonly outcome: OutboxDraftMarkOutcome }
@@ -348,15 +377,59 @@ export const makeOutboxToolkitHandlers = (
       const readMessage = (draftId: string) =>
         m365.getMessage(M365GetMessageRequest.make({ messageId: draftId, userId }));
 
+      const storedRequest = (draftId: string) =>
+        OutboxStoredAttachmentsRequest.make({
+          draftId,
+          mailbox: settings.mailbox,
+          maxAttachments: settings.maxAttachments,
+          maxReportedBytes: settings.maxMessageAttachmentBytes * STORED_BYTES_ALLOWANCE,
+        });
+
       const readStored = (draftId: string) =>
-        readStoredAttachments(
-          OutboxStoredAttachmentsRequest.make({
-            draftId,
-            mailbox: settings.mailbox,
-            maxAttachments: settings.maxAttachments,
-            maxReportedBytes: settings.maxMessageAttachmentBytes * STORED_BYTES_ALLOWANCE,
-          })
-        ).pipe(Effect.provideService(M365, m365), Effect.provideService(Digest.Digest, crypto));
+        readStoredAttachments(storedRequest(draftId)).pipe(
+          Effect.provideService(M365, m365),
+          Effect.provideService(Digest.Digest, crypto)
+        );
+
+      const summarizeStored = (draftId: string) =>
+        summarizeStoredAttachments(storedRequest(draftId)).pipe(
+          Effect.provideService(M365, m365),
+          Effect.provideService(Digest.Digest, crypto)
+        );
+
+      const internetMessageIdOf = (message: GraphMessage) =>
+        O.match(nonEmpty(message.internetMessageId), {
+          onNone: () =>
+            m365
+              .getMessage(
+                M365GetMessageRequest.make({
+                  messageId: message.id,
+                  select: O.some(INTERNET_MESSAGE_ID_SELECT),
+                  userId,
+                })
+              )
+              .pipe(
+                Effect.map((read) => nonEmpty(read.internetMessageId)),
+                Effect.orElseSucceed(O.none<string>)
+              ),
+          onSome: Effect.succeedSome,
+        });
+
+      const attachAll = (messageId: GraphPathSegment, attachments: ReadonlyArray<OutboxAttachment>) =>
+        Effect.forEach(
+          attachments,
+          (attachment) =>
+            m365.addMessageAttachment(
+              M365AddMessageAttachmentRequest.make({
+                content: attachment.content,
+                contentType: attachment.contentType,
+                messageId,
+                name: attachment.name,
+                userId,
+              })
+            ),
+          { concurrency: 1, discard: true }
+        );
 
       const deleteDraft = (draftId: string) =>
         m365.deleteDraftMessage(M365DeleteDraftMessageRequest.make({ messageId: draftId, userId }));
@@ -594,44 +667,13 @@ export const makeOutboxToolkitHandlers = (
                 userId,
               })
             );
-            const internetMessageId = yield* O.match(nonEmpty(message.internetMessageId), {
-              onNone: () =>
-                m365
-                  .getMessage(
-                    M365GetMessageRequest.make({
-                      messageId: message.id,
-                      select: O.some(INTERNET_MESSAGE_ID_SELECT),
-                      userId,
-                    })
-                  )
-                  .pipe(
-                    Effect.map((read) => nonEmpty(read.internetMessageId)),
-                    Effect.orElseSucceed(O.none<string>)
-                  ),
-              onSome: Effect.succeedSome,
-            });
+            const internetMessageId = yield* internetMessageIdOf(message);
             const digests = A.map(attachments, (attachment) => attachment.digest);
             yield* Effect.gen(function* () {
-              yield* Effect.forEach(
-                attachments,
-                (attachment) =>
-                  m365.addMessageAttachment(
-                    M365AddMessageAttachmentRequest.make({
-                      content: attachment.content,
-                      contentType: attachment.contentType,
-                      messageId: message.id,
-                      name: attachment.name,
-                      userId,
-                    })
-                  ),
-                { concurrency: 1, discard: true }
-              );
+              yield* attachAll(message.id, attachments);
               const stored = yield* readStored(message.id);
               if (!sameAttachments(stored, digests)) {
-                return yield* refuse(
-                  "round-trip-mismatch",
-                  "The attachments Microsoft 365 stored do not match the local files, so the draft was deleted."
-                );
+                return yield* refuse("round-trip-mismatch", ROUND_TRIP_MISMATCH_MESSAGE);
               }
               yield* audit.append(
                 OutboxDraftCreatedRecord.make({
@@ -657,6 +699,168 @@ export const makeOutboxToolkitHandlers = (
             });
           },
           finalizeOutboxTool("m365_outbox_create_draft", "createDraft", false)
+        ),
+        m365_outbox_create_reply_draft: Effect.fn("M365Outbox.m365_outbox_create_reply_draft")(
+          function* (params: OutboxCreateReplyDraftParams) {
+            const forwards = M365DraftResponseKind.is.forward(params.kind);
+            const addressed = A.isReadonlyArrayNonEmpty(params.to);
+            if (forwards && !addressed) {
+              return yield* refuse("recipients-required", "A forward needs at least one address in to.");
+            }
+            if (!forwards && addressed) {
+              return yield* refuse(
+                "recipients-not-allowed",
+                "Microsoft 365 addresses a reply itself, so to must be empty for reply and reply-all."
+              );
+            }
+            const attachments = yield* source.resolve(params.attachmentPaths);
+            const basis = yield* Effect.forEach(params.basis, reader.observe, { concurrency: 1 });
+            yield* Effect.annotateCurrentSpan({
+              m365_outbox_attachment_count: A.length(attachments),
+              m365_outbox_basis_count: A.length(basis),
+              m365_outbox_response_kind: params.kind,
+            });
+            const message = yield* m365.createResponseDraft(
+              M365CreateResponseDraftRequest.make({
+                comment: nonEmpty(O.some(params.comment)),
+                kind: params.kind,
+                messageId: params.messageId,
+                toRecipients: params.to,
+                userId,
+              })
+            );
+            const internetMessageId = yield* internetMessageIdOf(message);
+            const uploaded = A.map(attachments, (attachment) => attachment.digest);
+            const to = storedRecipientAddresses(message.toRecipients);
+            const cc = storedRecipientAddresses(message.ccRecipients);
+            const subject = subjectOf(message);
+            const stored = yield* Effect.gen(function* () {
+              yield* attachAll(message.id, attachments);
+              const summary = yield* summarizeStored(message.id);
+              if (!holdsAttachments(summary.verified, uploaded)) {
+                return yield* refuse("round-trip-mismatch", ROUND_TRIP_MISMATCH_MESSAGE);
+              }
+              yield* audit.append(
+                OutboxDraftCreatedRecord.make({
+                  at: yield* DateTime.now,
+                  attachments: summary.verified,
+                  auditId: yield* audit.nextAuditId,
+                  basis,
+                  bcc: storedRecipientAddresses(message.bccRecipients),
+                  cc,
+                  draftId: message.id,
+                  internetMessageId,
+                  responseTo: OutboxDraftResponseSource.makeOption({
+                    kind: params.kind,
+                    messageId: params.messageId,
+                  }),
+                  subject,
+                  to,
+                })
+              );
+              return summary;
+            }).pipe(Effect.onError(() => Effect.ignore(deleteDraft(message.id))));
+            yield* Effect.annotateCurrentSpan({
+              m365_outbox_stored_unverified_count: stored.unverifiedCount,
+            });
+
+            return OutboxReplyDraftCreated.make({
+              attachments: stored.verified,
+              basis,
+              cc,
+              draftId: message.id,
+              subject,
+              to,
+              unverifiedAttachmentCount: stored.unverifiedCount,
+              webLink: message.webLink,
+            });
+          },
+          finalizeOutboxTool("m365_outbox_create_reply_draft", "createReplyDraft", false)
+        ),
+        m365_outbox_update_draft: Effect.fn("M365Outbox.m365_outbox_update_draft")(
+          function* (params: OutboxUpdateDraftParams) {
+            const created = yield* audit.createdDraft(params.draftId);
+            if (O.isNone(created)) {
+              return yield* refuse(
+                "not-created-here",
+                "This server has no record of creating that draft, so it was not changed."
+              );
+            }
+            const named = A.getSomes([params.bcc, params.cc, params.to, params.subject, params.body]);
+            if (A.isReadonlyArrayEmpty(named)) {
+              return yield* refuse("nothing-to-change", "The call named no field to change.");
+            }
+            if (O.isSome(params.body) && O.isSome(created.value.responseTo)) {
+              return yield* refuse(
+                "reply-body",
+                "Replacing the body of a reply or forward draft would erase the quoted original, so it was not changed. Delete the draft and create it again with a new comment."
+              );
+            }
+            const draft = yield* readMessage(params.draftId);
+            if (!O.contains(draft.isDraft, true)) {
+              return yield* refuse("not-a-draft", "The message is not a draft, so it was not changed.");
+            }
+            const changeKey = nonEmpty(draft.changeKey);
+            if (O.isNone(changeKey)) {
+              return yield* refuse(
+                "version-unknown",
+                "Microsoft 365 returned no version for the draft, so a change could overwrite an edit and was not made."
+              );
+            }
+            yield* Effect.annotateCurrentSpan({
+              m365_outbox_body_changed: O.isSome(params.body),
+              m365_outbox_changed_field_count: A.length(named),
+            });
+            const updated = yield* m365
+              .updateDraftMessage(
+                M365UpdateDraftMessageRequest.make({
+                  changeKey,
+                  messageId: params.draftId,
+                  patch: M365MailDraftPatch.make({
+                    bccRecipients: params.bcc,
+                    body: params.body,
+                    ccRecipients: params.cc,
+                    subject: params.subject,
+                    toRecipients: params.to,
+                  }),
+                  userId,
+                })
+              )
+              .pipe(
+                Effect.catchIf(
+                  (error) => O.contains(error.status, PRECONDITION_FAILED_STATUS),
+                  () =>
+                    refuse(
+                      "changed-since-read",
+                      "The draft was edited after this call read it, so nothing was changed. Read it again with m365_outbox_get_draft."
+                    )
+                )
+              );
+            yield* audit
+              .append(
+                OutboxDraftUpdatedRecord.make({
+                  at: yield* DateTime.now,
+                  auditId: yield* audit.nextAuditId,
+                  bcc: params.bcc,
+                  bodyChanged: O.isSome(params.body),
+                  cc: params.cc,
+                  draftId: params.draftId,
+                  subject: params.subject,
+                  to: params.to,
+                })
+              )
+              .pipe(Effect.mapError(completedWithoutAudit("The draft was updated")));
+
+            return OutboxDraftUpdated.make({
+              bcc: storedRecipientAddresses(updated.bccRecipients),
+              cc: storedRecipientAddresses(updated.ccRecipients),
+              draftId: params.draftId,
+              subject: subjectOf(updated),
+              to: storedRecipientAddresses(updated.toRecipients),
+              webLink: updated.webLink,
+            });
+          },
+          finalizeOutboxTool("m365_outbox_update_draft", "updateDraft")
         ),
         m365_outbox_create_event: Effect.fn("M365Outbox.m365_outbox_create_event")(
           function* (params: M365EventDraft) {
@@ -713,19 +917,19 @@ export const makeOutboxToolkitHandlers = (
         m365_outbox_get_draft: Effect.fn("M365Outbox.m365_outbox_get_draft")(
           function* (params: OutboxDraftRef) {
             const draft = yield* readMessage(params.draftId);
-            const stored = yield* readStored(params.draftId);
+            const stored = yield* summarizeStored(params.draftId);
             const created = yield* audit.createdDraft(params.draftId);
             const pins = O.match(created, { onNone: A.empty, onSome: (record) => record.basis });
             const statuses = yield* Effect.forEach(pins, reader.recheck, { concurrency: 1 });
             const basis = makeBasisReport(pins, statuses);
             yield* Effect.annotateCurrentSpan({
-              m365_outbox_attachment_count: A.length(stored),
+              m365_outbox_attachment_count: A.length(stored.verified),
               m365_outbox_basis_count: A.length(pins),
               m365_outbox_basis_verdict: basis.verdict,
             });
 
             return OutboxDraftView.make({
-              attachments: stored,
+              attachments: stored.verified,
               basis,
               bcc: storedRecipientAddresses(draft.bccRecipients),
               bodyLength: pipe(
@@ -737,11 +941,9 @@ export const makeOutboxToolkitHandlers = (
               cc: storedRecipientAddresses(draft.ccRecipients),
               draftId: params.draftId,
               isDraft: O.contains(draft.isDraft, true),
-              subject: pipe(
-                draft.subject,
-                O.getOrElse(() => "")
-              ),
+              subject: subjectOf(draft),
               to: storedRecipientAddresses(draft.toRecipients),
+              unverifiedAttachmentCount: stored.unverifiedCount,
               webLink: draft.webLink,
             });
           },

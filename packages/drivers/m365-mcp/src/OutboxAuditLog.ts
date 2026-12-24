@@ -16,6 +16,7 @@
 
 import { $M365McpId } from "@beep/identity/packages";
 import { Line } from "@beep/jsonl/Line";
+import { M365DraftResponseKind } from "@beep/m365";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
@@ -96,6 +97,31 @@ const stamp = {
 const addresses = (description: string) => S.Array(S.String).annotateKey({ description });
 
 /**
+ * **Example** (Name the message a reply draft answers)
+ *
+ * ```ts
+ * import { OutboxDraftResponseSource } from "@beep/m365-mcp/OutboxAuditLog"
+ *
+ * const source = OutboxDraftResponseSource.make({ kind: "reply", messageId: "source-id" })
+ * console.log(source.kind)
+ * // "reply"
+ * ```
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export class OutboxDraftResponseSource extends S.Opaque<OutboxDraftResponseSource, { readonly brand: unique symbol }>()(
+  S.Struct({
+    kind: M365DraftResponseKind.annotateKey({ description: "Whether the draft replies, replies to all or forwards." }),
+    messageId: S.NonEmptyString.annotateKey({ description: "Graph id of the message the draft answers." }),
+  }).pipe(
+    $I.annoteSchema("OutboxDraftResponseSource", {
+      description: "The message a reply or forward draft was created from, and which kind of response it is.",
+    })
+  )
+) {}
+
+/**
  * **Details**
  *
  * Its existence is what lets `send_draft` send the draft and `delete_draft`
@@ -104,7 +130,9 @@ const addresses = (description: string) => S.Array(S.String).annotateKey({ descr
  * not read them, it hashes the stored bytes. `basis` holds the Graph items
  * the draft rested on, as observed when it was created; `get_draft` rechecks
  * them. A record written before pins existed has no `basis` key and decodes
- * with an empty basis.
+ * with an empty basis. `responseTo` is present only for a reply or forward
+ * draft; for one, `attachments` lists every stored file the server could
+ * hash, the forwarded message's own files included.
  *
  * **Example** (Record a created draft)
  *
@@ -142,10 +170,59 @@ export class OutboxDraftCreatedRecord extends S.Opaque<OutboxDraftCreatedRecord,
         description:
           "RFC 5322 message id of the draft, when Graph returned one; finds the draft again after it moves to another folder.",
       }),
+    responseTo: S.OptionFromOptionalKey(OutboxDraftResponseSource)
+      .pipe(S.withConstructorDefault(Effect.succeedNone))
+      .annotateKey({ description: "The message the draft replies to or forwards; absent for a new message." }),
     subject: S.String.annotateKey({ description: "Draft subject." }),
     to: addresses("Primary recipient addresses."),
   }).pipe(
     $I.annoteSchema("OutboxDraftCreatedRecord", { description: "Audit record of a draft the outbox server created." })
+  )
+) {}
+
+const replaced = <Schema extends S.Top>(schema: Schema, description: string) =>
+  S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
+
+/**
+ * **Details**
+ *
+ * Only the fields the update replaced are present. The body itself is never
+ * recorded; `bodyChanged` says whether the update replaced it.
+ *
+ * **Example** (Record a corrected subject)
+ *
+ * ```ts
+ * import { OutboxDraftUpdatedRecord } from "@beep/m365-mcp/OutboxAuditLog"
+ * import * as DateTime from "effect/DateTime"
+ * import * as O from "effect/Option"
+ *
+ * const record = OutboxDraftUpdatedRecord.make({
+ *   at: DateTime.makeUnsafe("2030-01-15T00:00:00Z"),
+ *   auditId: "audit-11",
+ *   bodyChanged: false,
+ *   draftId: "message-id",
+ *   subject: O.some("Filing receipt, corrected")
+ * })
+ * console.log(record._tag)
+ * // "draft-updated"
+ * ```
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export class OutboxDraftUpdatedRecord extends S.Opaque<OutboxDraftUpdatedRecord, { readonly brand: unique symbol }>()(
+  S.TaggedStruct("draft-updated", {
+    ...stamp,
+    bcc: replaced(S.Array(S.String), "Replacement blind-carbon-copy addresses."),
+    bodyChanged: S.Boolean.annotateKey({ description: "Whether the update replaced the body." }),
+    cc: replaced(S.Array(S.String), "Replacement carbon-copy addresses."),
+    draftId: S.NonEmptyString.annotateKey({ description: "Graph id of the draft." }),
+    subject: replaced(S.String, "Replacement subject."),
+    to: replaced(S.Array(S.String), "Replacement primary recipient addresses."),
+  }).pipe(
+    $I.annoteSchema("OutboxDraftUpdatedRecord", {
+      description: "Audit record of a change the outbox server made to a draft it created.",
+    })
   )
 ) {}
 
@@ -543,6 +620,7 @@ export const OutboxAuditRecord = S.Union([
   OutboxDraftBasisClearedRecord,
   OutboxDraftClosedRecord,
   OutboxDraftIdentifiedRecord,
+  OutboxDraftUpdatedRecord,
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("OutboxAuditRecord", { description: "One versioned line of the outbox audit log." })

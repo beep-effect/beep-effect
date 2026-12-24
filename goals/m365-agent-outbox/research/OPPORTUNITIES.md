@@ -46,3 +46,16 @@
   the read toolkit. The claim went to another session before it was corrected.
 - **Would have prevented it:** search `apps/` and `packages/` for the package
   name and for each exported symbol before saying a module has no importers.
+
+## 2026-12-24: the reply-drafts file key is not in the skill
+
+- **Doing:** answering a review thread on #3848 with `bun run beep yeet reply`.
+- **Evidence:** the first run failed to decode `.beep/yeet/reply-drafts.json`
+  because the file said `schema` where the decoder wants `schemaVersion:
+  "yeet-reply-drafts/v1"`. The yeet skill describes the drafts but does not
+  name that key. A second receipt the same day: `yeet reply` posts nothing on a
+  thread the review bot resolved by itself once the fix landed, so the answer
+  went through GraphQL by hand.
+- **Would have prevented it:** `yeet reply --init` writing an empty, valid
+  drafts file, and `yeet reply` posting to a thread that was resolved without
+  an author answer.
