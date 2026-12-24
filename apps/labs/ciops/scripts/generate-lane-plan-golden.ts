@@ -22,22 +22,6 @@ const fixtureInput = PlanEpisodeInput.make({
   handoff: GateOrderHandoffRef.make({ path: "test/fixtures/gate-order-handoff-v1.json", sha256: pinnedSha256 }),
 });
 
-// decision: live-handoff-cache-fallback
-const liveInput = PlanEpisodeInput.make({
-  episodeId: nonAdmissionEpisodeId,
-  repoRoot: "../../..",
-  handoff: GateOrderHandoffRef.make({
-    path: "goals/time-to-certainty/research/gate-order-handoff.json",
-    sha256: pinnedSha256,
-  }),
-});
-
-const checkLiveHandoff = Effect.fnUntraced(function* () {
-  const projection = yield* CiOpsProjection;
-  const live = yield* projection.planEpisode(liveInput);
-  yield* Console.log(`PASS: ${liveInput.handoff.path} still hashes to the pinned ${live.handoffSha256}`);
-});
-
 const checkGolden = Effect.fnUntraced(function* (content: string) {
   const fs = yield* FileSystem.FileSystem;
   const golden = yield* fs.readFileString(labRelativeGoldenPath);
@@ -53,7 +37,6 @@ const checkGolden = Effect.fnUntraced(function* (content: string) {
 // decision: opt-in-evidence-writes
 const generate = Effect.gen(function* () {
   const mode: EvidenceMode = yield* decodeEvidenceMode(process.argv, writeScript);
-  yield* checkLiveHandoff();
   const projection = yield* CiOpsProjection;
   const plan = yield* projection.planEpisode(fixtureInput);
   const document = yield* projection.emitLanePlan(plan);

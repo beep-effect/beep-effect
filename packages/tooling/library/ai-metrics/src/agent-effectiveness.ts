@@ -72,7 +72,7 @@ const defaultPhoenixBaseUrl = "https://dankserver.tailc7c348.ts.net:8447";
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_AGENT_EFFECTIVENESS_WORKER_EVAL_REPORT_PATH = "goals/jsdoc-worker-eval/ops/manifest.json";
+export const DEFAULT_AGENT_EFFECTIVENESS_WORKER_EVAL_REPORT_PATH = ".beep/jsdoc-worker-eval.json";
 const defaultAnnotationLimit = 50;
 
 const phoenixInventoryQuery = `
@@ -930,7 +930,7 @@ const agentEffectivenessJsdocWorkerSectionPolicyViolationCodesDefault = A.empty<
  *   failedPackets: 0,
  *   message: "JSDoc worker-eval completed without policy violations.",
  *   policyViolationCodes: [],
- *   reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *   reportPath: ".beep/jsdoc-worker-eval.json",
  *   selectedPackets: 50,
  *   status: "passed",
  *   timedOutPackets: 0
@@ -1067,7 +1067,7 @@ export class AgentEffectivenessDoctorSummary extends S.Opaque<
  *     failedPackets: 0,
  *     message: "JSDoc worker-eval completed.",
  *     policyViolationCodes: [],
- *     reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *     reportPath: ".beep/jsdoc-worker-eval.json",
  *     selectedPackets: 1,
  *     status: "passed",
  *     timedOutPackets: 0
@@ -1235,7 +1235,7 @@ export class AgentEffectivenessPlannedAnnotation extends S.Opaque<
  *     failedPackets: 0,
  *     message: "JSDoc worker-eval completed.",
  *     policyViolationCodes: [],
- *     reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *     reportPath: ".beep/jsdoc-worker-eval.json",
  *     selectedPackets: 1,
  *     status: "passed",
  *     timedOutPackets: 0

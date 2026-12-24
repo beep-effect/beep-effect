@@ -575,7 +575,7 @@ export class CyclicPlanError extends S.TaggedError<CyclicPlanError, { readonly b
  * import { HandoffReadError } from "@/projection/Schemas"
  *
  * const error = HandoffReadError.make({
- *   path: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   message: "No such file"
  * })
  * console.log(error._tag) // "HandoffReadError"
@@ -609,7 +609,7 @@ export class HandoffReadError extends S.TaggedError<HandoffReadError, { readonly
  * import { HandoffDigestMismatchError } from "@/projection/Schemas"
  *
  * const error = HandoffDigestMismatchError.make({
- *   path: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   expectedSha256: Sha256Hex.make("705f3e754a51c6750529ccec1021293c82fce0994709a18906b863609a0a2198"),
  *   actualSha256: Sha256Hex.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
  * })
@@ -639,7 +639,7 @@ export class HandoffDigestMismatchError extends S.TaggedError<
  * import { HandoffDecodeError } from "@/projection/Schemas"
  *
  * const error = HandoffDecodeError.make({
- *   path: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   message: "Lane ids must be unique"
  * })
  * console.log(error._tag) // "HandoffDecodeError"
@@ -1452,7 +1452,7 @@ const LaneId = S.NonEmptyString.check(
  * import * as S from "effect/Schema"
  * import { RepoRelativePath } from "@/projection/Schemas"
  *
- * console.log(S.is(RepoRelativePath)("goals/time-to-certainty/research/gate-order-handoff.json")) // true
+ * console.log(S.is(RepoRelativePath)("apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json")) // true
  * console.log(S.is(RepoRelativePath)("../outside.json")) // false
  * ```
  *
@@ -1494,7 +1494,7 @@ export type RepoRelativePath = typeof RepoRelativePath.Type;
  * import { GateOrderHandoffRef } from "@/projection/Schemas"
  *
  * const handoff = GateOrderHandoffRef.make({
- *   path: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   sha256: Sha256Hex.make("705f3e754a51c6750529ccec1021293c82fce0994709a18906b863609a0a2198")
  * })
  * console.log(handoff.sha256.length) // 64
@@ -1529,7 +1529,7 @@ export class GateOrderHandoffRef extends S.Opaque<GateOrderHandoffRef, { readonl
  *   episodeId: "lane-plan-episode-1",
  *   repoRoot: ".",
  *   handoff: GateOrderHandoffRef.make({
- *     path: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *     path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *     sha256: Sha256Hex.make("705f3e754a51c6750529ccec1021293c82fce0994709a18906b863609a0a2198")
  *   })
  * })
@@ -1698,7 +1698,7 @@ const hasPositionalLaneSteps = (plan: { readonly laneSteps: ReadonlyArray<LaneSt
  * const plan = LanePlanProposal.make({
  *   episodeId: "lane-plan-episode-1",
  *   planId: `lane-plan-${handoffSha256}`,
- *   handoffPath: "goals/time-to-certainty/research/gate-order-handoff.json",
+ *   handoffPath: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
  *   handoffSha256,
  *   orderRule: "gate-order-lexicographic/v1",
  *   scope: "pre-push:non-main",

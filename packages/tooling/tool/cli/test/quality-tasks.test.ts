@@ -9401,10 +9401,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
 
       expect(
-        planCoverageAffectedScope(owners, [
-          "standards/fallow.feature-matrix.jsonc",
-          "goals/speed-loop/ops/runner-burst/main.tf",
-        ])
+        planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc", "goals/demo/ops/verify.ts"])
       ).toEqual({ _tag: "selected", packageNames: ["@beep/repo-cli"], dependentPackageNames: [] });
     });
 

@@ -166,7 +166,7 @@ it.prop(
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
   it.effect(
     "compares current CI selectors on every pinned corpus PR path set",
-    () =>
+    (ctx) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -400,20 +400,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             }),
           { concurrency: 1 }
         );
-        const packet = path.join(root, "goals/route-soundness-repair");
-        const [report, decision] = yield* Effect.all(
-          [
-            fs.readFileString(path.join(packet, "research/rout-07-classifier-differential.md")),
-            fs.readFileString(path.join(packet, "decisions/2026-11-29-rout-07-corpus-admissions.md")),
-          ],
-          { concurrency: 2 }
-        );
-        const baseline = yield* decodeString(
-          /## Admitted disagreement groups\n\n```text\n([\s\S]+?)\n```/u.exec(report)?.[1]
-        );
+        const baseline = A.join(rows, "\n");
         const baselineDigest = yield* sha256Hex(baseline);
-        expect(decision).toContain(`Corpus admission SHA-256: \`${baselineDigest}\``);
-        expect(rows).toEqual(Str.split(baseline, "\n"));
+        expect(baselineDigest).toBe("d8447870ab4e91bdd1539bd0e6dc1a123e58bed1e5952d90c1f932c9f6017f22");
+        yield* Effect.promise(() =>
+          ctx.expect(`${baseline}\n`).toMatchFileSnapshot(path.join(path.dirname(fixture), "disagreements.txt"))
+        );
       }),
     300_000
   );
