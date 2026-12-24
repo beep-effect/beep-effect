@@ -34,14 +34,14 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-All phases complete. `bun run beep ai-metrics census` runs the census; the reproduction run is the first baseline file.
+All phases complete. bun run beep ai-metrics census runs the census; the reproduction run is the first baseline file.
 
 ## Latest Evidence
 
 2026-11-19 reproduction ([history/2026-11-19-reproduction.md](./history/2026-11-19-reproduction.md)):
 the census reproduces the 2026-11-18 audit on its window. 157 of 181 compared rows are within tolerance.
 Each of the other 24 is attributed to a named rule difference in `decisions/`. The run file is
-[`standards/agent-output-census/runs/2026-11-18T11-57-45Z--census-rules-2026-11-18.json`](../../standards/agent-output-census/runs/2026-11-18T11-57-45Z--census-rules-2026-11-18.json).
+[standards/agent-output-census/runs/2026-11-18T11-57-45Z--census-rules-2026-11-18.json](../../standards/agent-output-census/runs/2026-11-18T11-57-45Z--census-rules-2026-11-18.json).
 Headline rows on that run:
 
 - verification is 19.9% of Claude turns;

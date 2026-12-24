@@ -20,7 +20,7 @@ prose when they conflict.
 
 Scope:
 
-- In: `apps/oip-web` and `apps/todox` instrumentation (`instrumentation.ts`, `@vercel/otel`, Effect bridge), Turborepo summary→span conversion in the `beep` CLI, local `docker-otel-lgtm` dev sink, a WebStorm research note.
+- In: `apps/oip-web` and apps/todox instrumentation (`instrumentation.ts`, `@vercel/otel`, Effect bridge), Turborepo summary→span conversion in the `beep` CLI, local `docker-otel-lgtm` dev sink, a WebStorm research note.
 - Out: Vercel drains, any public ingress, session replay, form capture, user identifiers on oip.law, cache policy (owned by the cache-trust goal). See SPEC non-goals.
 
 Workflow:

@@ -26,7 +26,7 @@ In five weeks every stage up to the loop-closer was built and ratified:
 - **S5:** a 52-term TAXONOMY.
 - **S6:** the A-Box, 83 predicates at S6 ratification (87 at HEAD after #963/#1089) and
   SHACL shapes.
-- **S7:** `apps/labs/ciops`, a byte-deterministic admission projection whose differential
+- **S7:** apps/labs/ciops, a byte-deterministic admission projection whose differential
   replay reproduces the deployed scheduler's grant order on a frozen 79-event journal.
 - **Auditor runs 1–3:** rat-001..rat-070.
 
@@ -81,7 +81,7 @@ repo-cli or yeet consumes, and auditor runs after run 4. Each is a gated MAP can
 
 - **capture pin:** a redacted, digest-pinned snapshot of live journals or ledgers, produced
   by a committed sibling generator (run-3 Rulings 3, 18 and 22). Pins are never edited.
-- **projection:** `CiOpsProjection.project` / `emitAbox` in `apps/labs/ciops`, a pure core
+- **projection:** `CiOpsProjection.project` / `emitAbox` in apps/labs/ciops, a pure core
   whose instant is an argument and whose emitted Turtle is byte-deterministic.
 - **certainty test:** the CQ suite (`research/scripts/run_cq_suite.py`) plus the packet
   validators (`validate_packet.py` base, `--s5`, `--s6`). "100% certainty about classes" =
@@ -249,7 +249,7 @@ reads those surfaces as documents and never edits them.
   remains its own dogfooding goal, outside this one.
 - **No scheduler, lock or repo-cli integration.** The projection advises and replays; the
   deployed `QualityScheduler` stays the only admission writer (S7 §6, the time-to-certainty
-  GOAL rule). `apps/labs/ciops` stays an `active` lab owned by the goal; promotion is the
+  GOAL rule). apps/labs/ciops stays an `active` lab owned by the goal; promotion is the
   gated `ciops-yeet-projection` candidate (graduation Ruling 5).
 - **No proof-reuse enforcement** and no edit to time-to-certainty's tracked artifacts beyond
   dated receipts.

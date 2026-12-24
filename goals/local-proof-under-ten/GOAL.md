@@ -27,7 +27,7 @@ Scope:
 
 - In: `packages/tooling/tool/cli` (scheduler, Yeet final-check, monitor,
   review window, proof ledger, wave order, coverage scope) and its tests;
-  `apps/labs/ciops`; yeet and orchestrate skills; the AGENTS.md lines D12
+  apps/labs/ciops; yeet and orchestrate skills; the AGENTS.md lines D12
   and D15 amend; this packet.
 - Out: GitHub reads, the monitor identity and the REST reserve (the three
   github-* goals); SCHE-09, MEAS-* and PERIL-11 (certainty-scorecard);

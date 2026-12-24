@@ -8,7 +8,7 @@ reversal: "Delete this checkpoint and the 2026-11-30 census run file"
 
 The seven-day census after the guidance merged (#3503) is recorded, and both targets are missed.
 
-Command: `bun run beep ai-metrics census --since 2026-11-23T07:07:48Z --until 2026-11-30T07:07:48Z --write-baseline`, rules `census-rules/2026-11-23` (the rules the P4 baseline used). It wrote `standards/agent-output-census/runs/2026-11-30T07-07-48Z--census-rules-2026-11-23.json`. Corpus: 331 Claude Code files (111 sessions, 217 subagents) and 44 active Codex sessions.
+Command: bun run beep ai-metrics census --since 2026-11-23T07:07:48Z --until 2026-11-30T07:07:48Z --write-baseline, rules `census-rules/2026-11-23` (the rules the P4 baseline used). It wrote standards/agent-output-census/runs/2026-11-30T07-07-48Z--census-rules-2026-11-23.json. Corpus: 331 Claude Code files (111 sessions, 217 subagents) and 44 active Codex sessions.
 
 | Row | P4 baseline (2026-11-16 to 11-23) | This window (2026-11-23 to 11-30) | Target | Result |
 | --- | --- | --- | --- | --- |

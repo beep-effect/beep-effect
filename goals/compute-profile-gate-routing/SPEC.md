@@ -35,7 +35,7 @@ Higher sources outrank lower sources when they conflict.
 - `packages/tooling/tool/cli/src/internal/repo-run/` (ComputeProfile service, MemoryStats ceiling, GateRoute table, QualityScheduler refusal, facts carrying the profile).
 - `packages/tooling/tool/cli/src/commands/Yeet/**` (publish→open posture, final-check auto-skips, ready accepting hosted green), and a NET-NEW profile probe subcommand of the repo CLI (name fixed in P0).
 - `lefthook.yml` (`skip: - run:` on `schema-catalog` and `instrumentation-catalog`).
-- `.github/workflows/catalog-regeneration.yml` (draft-only hosted shard regeneration job keyed on the `compute-profile-worker` label, relock push pattern; its own workflow so it fires on `labeled`).
+- .github/workflows/catalog-regeneration.yml (draft-only hosted shard regeneration job keyed on the `compute-profile-worker` label, relock push pattern; its own workflow so it fires on `labeled`).
 - `AGENTS.md` Quality Operator, `docs/runbooks/agent-pools.md`, `.claude/skills/remote-development-agents/SKILL.md`, `.claude/skills/yeet/references/gates-and-proof.md`, Palantiri host-pressure parcel.
 
 ## Constraints
