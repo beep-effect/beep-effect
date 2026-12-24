@@ -241,6 +241,7 @@
         "@effect/platform-bun": "catalog:",
         "@noble/hashes": "catalog:",
         "effect": "catalog:",
+        "rdf-canonize": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "unpdf": "catalog:",
