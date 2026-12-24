@@ -47741,30 +47741,6 @@
             "functions": 0
           }
         },
-        "packages/shared/domain/src/identity/LawPractice/CitationId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/ClaimId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/shared/domain/src/identity/LawPractice/CorrectionDeltaId.ts": {
           "lines": 100,
           "statements": 100,
@@ -47777,43 +47753,7 @@
             "functions": 0
           }
         },
-        "packages/shared/domain/src/identity/LawPractice/DistinctionId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/shared/domain/src/identity/LawPractice/IdsSubmissionFactId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/LegalClientId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/LegalContactId.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -47861,30 +47801,6 @@
             "functions": 0
           }
         },
-        "packages/shared/domain/src/identity/LawPractice/OfficeActionId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/PatentAssetId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/shared/domain/src/identity/LawPractice/PatentCitationEventId.ts": {
           "lines": 100,
           "statements": 100,
@@ -47898,30 +47814,6 @@
           }
         },
         "packages/shared/domain/src/identity/LawPractice/PowerExerciseId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/PriorArtReferenceId.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/identity/LawPractice/RejectionId.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

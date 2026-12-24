@@ -158,12 +158,11 @@ const projectRows = (
   tiers: FieldTierSet<S.Struct.Fields, S.Struct.Fields, S.Struct.Fields>,
   budgetBytes: number,
   bundleVersion: string,
-  note?: string | undefined,
-  epistemicStatus: PracticeKgEpistemicStatus = spineStatus
+  note?: string | undefined
 ): PracticeKgToolResult => {
   const shared = {
     bundle_version: bundleVersion,
-    epistemic_status: epistemicStatus,
+    epistemic_status: spineStatus,
     ...O.getSomesStruct({ note: O.fromUndefinedOr(note) }),
     total: S.Natural.make(A.length(rows)),
   };

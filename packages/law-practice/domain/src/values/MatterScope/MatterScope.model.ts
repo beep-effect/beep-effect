@@ -58,8 +58,6 @@ export const ScopeRef = SourceTextIdentity.fields.scopeRef;
 export type ScopeRef = typeof ScopeRef.Type;
 
 /**
- * The shared user id of a matter principal.
- *
  * **Details**
  *
  * The decoded type is `Shared.UserId`'s, so a host's user id passes as is.
@@ -77,9 +75,7 @@ export type ScopeRef = typeof ScopeRef.Type;
  */
 export const LawPrincipalId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
-  $LawPracticeDomainId
-    .create("values/LawClaim/LawClaim.model")
-    .annoteSchema("LawPrincipalId", { description: "The shared user id a law claim names as its principal." })
+  $I.annoteSchema("LawPrincipalId", { description: "The shared user id of a matter principal." })
 );
 
 /**
@@ -89,8 +85,6 @@ export const LawPrincipalId = EntityIdValue.pipe(
 export type LawPrincipalId = typeof LawPrincipalId.Type;
 
 /**
- * The kind of access a walled path asks for.
- *
  * **Example** (Check an access kind)
  *
  * ```ts import.meta.vitest name="Check an access kind"

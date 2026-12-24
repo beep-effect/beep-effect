@@ -140,7 +140,7 @@ describe("CI commands", () => {
       Effect.gen(function* () {
         yield* runCiLaneCommand(["--list"]);
         const logLines = yield* TestConsole.logLines;
-        const inventory = yield* decodeLaneInventory(O.getOrThrow(A.last(logLines)));
+        const inventory = yield* A.last(logLines).pipe(O.getOrThrow, decodeLaneInventory);
         expect(inventory).toEqual(CI_LANE_DESCRIPTORS);
       })
     );
