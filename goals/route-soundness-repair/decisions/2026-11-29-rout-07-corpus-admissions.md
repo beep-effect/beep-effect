@@ -4,7 +4,7 @@ date: 2026-11-29
 reversal: "Revert the differential report and its test, or replace the admitted witness sets after replaying the affected classifiers."
 ---
 
-Corpus admission SHA-256: `b60cab61f5c7c68f9ca5ca02029b00ca9b55293744860c18a2ada90b11240aac`
+Corpus admission SHA-256: `0a5c171c335519fbbd58c9395ae0ad976ff269f2bf25b03a4fbba68c7dd27182`
 
 Admit the 65 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
 
@@ -16,3 +16,5 @@ Admit the 65 exact disagreement groups in [the differential report](../research/
 - **Test Plan.** The route selects lane context. The hosted partition planner allocates only needed bins and always keeps the integration catch-all on the code route, including five empty diffs. The evidence here uses direct task owners and the unit coverage scope; Turbo's affected graph remains authoritative for the actual task selection. These rows establish path-level drift detection and do not certify a new skip.
 
 The replay uncovered repeated fixture glob evaluation in CoverageScope's owner loop. Evaluating fixture names once per lookup preserves the same owner membership and keeps the corpus test practical. The CI binary closure contains none of the changed files.
+
+The 2026-12-24 replay after retiring the generated catalogs retained all 65 verdict splits. Historical catalog paths now have no workspace owner, so coverage falls back to the full workspace. The unit planner skips fewer runs in the eight law-practice partitions and seven general partitions. The other 50 witness sets are unchanged. Restore the catalog owner mappings and replay the corpus to reverse this admission.
