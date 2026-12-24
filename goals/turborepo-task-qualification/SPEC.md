@@ -107,7 +107,7 @@ goal does not justify duplicating its schema, state or evidence.
   [placement rationale](../../standards/architecture/07-non-slice-families.md).
 - [Agent laws](../../AGENTS.md), schema-first/Effect-first skills for relevant
   implementation, and Yeet for quality/publishing work.
-- [Remote-cache operator contract](../../standards/turbo-remote-cache.md).
+- [Remote cache access](../../docs/runbooks/turbo-cache-inputs.md#remote-cache-access).
 
 Detailed contracts for this goal:
 

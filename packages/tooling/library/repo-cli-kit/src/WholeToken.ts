@@ -18,12 +18,12 @@
  * scripts and the root policy files) and the doctor surfaces
  * `derived-rebuild`, `generated-inventory` for the four path-keyed
  * inventories (`fallow-health-baseline`, `fallow-dead-code-baseline`,
- * `schema-first-inventory`, `schema-catalog`), `authored-reference` and
+ * `schema-first-inventory`), `authored-reference` and
  * `historical-record`. So `--dry-run`, `--check` and the post-apply doctor
  * judge a path needle the same way. {@link mentionsToken} stays for every
  * needle that cannot be a package path: package names, the identity slug and
  * accessor, the membership keys of the name-keyed inventories
- * (`coverage-baseline`, `instrumentation-catalog`, `test-typecheck-baseline`)
+ * (`coverage-baseline`, `test-typecheck-baseline`)
  * and the quoted workspace literal.
  *
  * **Gotchas**

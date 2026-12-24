@@ -18,16 +18,6 @@ when the activated workflow uses that action. `publishConfig` alone does
 not activate publication. Private package versioning and tagging are explicitly
 disabled by `privatePackages`.
 
-The reset baseline lives in `standards/changesets.reset-baseline.json`. It records
-the parent commit and original changeset tree, counts, and recovery commands.
-Package versions and historical package changelogs are preserved.
-
 Desktop releases use their separate `professional-desktop-v*` tags. Bump
 `apps/professional-desktop/package.json` and `src-tauri/tauri.conf.json` manually
 under that release policy; internal changesets do not version the desktop app.
-
-The full-directory recovery command also restores the historical config and
-README. Use it with a revert of this reset policy PR, including the private-note
-graph guard; restoring notes alone under the current guard intentionally fails.
-For historical inspection without changing the checkout, use the baseline's
-`git ls-tree` and `git show` commands.

@@ -52,10 +52,8 @@
  * check is a completed success on the merge-base commit or on the base tip
  * (`compare/base...head`, then each commit's check runs) and nothing
  * attributes it (`--tolerate`, the body's "Inherited reds (S11)" section
- * stamped with this head, the `unblocks-main` label). On
- * 2026-11-02 #2522 (a stale schema-catalog shard, Repo Sanity) and #2526
- * (repo-cli-3 package-scripts expectations) merged over their own reds and
- * each cost an unblocker. Every check that was not green is recorded with its
+ * stamped with this head, the `unblocks-main` label).
+ * Every check that was not green is recorded with its
  * attribution in the merge line and in a PR comment, and the merged head's
  * leftover workflow runs are cancelled.
  *

@@ -1624,11 +1624,6 @@ const runHostedProofPublishPhases = Effect.fn("Yeet.runHostedProofPublishPhases"
  */
 export const runHostedProofPublishPhasesForTesting = runHostedProofPublishPhases;
 
-// Push-first publish (push-first-publish D1-D8): the cheap-gates tier and the
-// head-install preflight are the whole local gate. Cheap gates hold a weighted
-// lease because the schema-catalog scan peaks near 12.6 GiB. Hosted CI and
-// review are the proof; publish ends once the
-// readiness monitor is submitted.
 const runPushFirstPublishPhases = Effect.fn("Yeet.runPushFirstPublishPhases")(function* (
   plan: RepoRunPlan,
   options: YeetRunOptions,

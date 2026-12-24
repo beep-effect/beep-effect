@@ -83,8 +83,6 @@ export const RegistrationWriter = LiteralKit([
   "install",
   "fallow-boundaries",
   "schema-first-inventory",
-  "schema-catalog",
-  "instrumentation-catalog",
   "coverage-baseline-replacement",
   "test-typecheck-baseline",
   "docs-aggregate-clean",

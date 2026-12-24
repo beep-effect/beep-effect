@@ -67,8 +67,8 @@ from. Local tools that keep the files on-device mostly shrug when you ask.
 
 This repo exists to occupy the unoccupied intersection:
 
-- **local by default**: client data stays on the machine unless a call is
-  explicitly configured
+- **quality first**: hosted AI providers are welcome where they do the work
+  best, and the attorney chooses which ones to configure
 - **every assertion grounded**: a plausible citation is not evidence
 - **IP-specialized**: office actions, matters, inventors, claims, deadlines
 
@@ -209,8 +209,7 @@ returns. The async version *hopes*. I am done hoping.
 
 APIs get validated against the live Effect source, not against whatever an
 agent remembers from training. See
-[`standards/effect-first-development.md`](standards/effect-first-development.md),
-[`standards/schema-first-development-prompt.md`](standards/schema-first-development-prompt.md)
+[`standards/effect-first-development.md`](standards/effect-first-development.md)
 and the [reference workspace runbook](docs/runbooks/reference-workspace.md).
 
 ---
