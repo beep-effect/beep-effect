@@ -19,6 +19,7 @@ import * as DateTime from "effect/DateTime";
 import { dual, flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountAvailability, AccountUsageOutcome } from "./Accounts.schemas.ts";
@@ -811,7 +812,16 @@ const legendOf = (width: number, palette: Palette): string => {
     : ` ${next}   ${signedIn}${palette.dim(" signed in   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`;
 };
 
-const awaitsT3 = (row: AccountRanking): boolean =>
+const isUnreadSince =
+  (askedAt: DateTime.Utc) =>
+  (row: AccountRanking): boolean =>
+    AccountUsageOutcome.match(row.usage.outcome, {
+      Ok: () => O.exists(readAtOf(row), DateTime.isLessThan(askedAt)),
+      NeedsLogin: () => false,
+      Failed: ({ reason = "read-failed" }) => reason === "read-failed",
+    });
+
+const isFromT3 = (row: AccountRanking): boolean =>
   isOld(row) &&
   (row.usage.account.origin === "t3" ||
     (HashSet.has(t3Providers, row.usage.account.provider) &&
@@ -824,10 +834,12 @@ const t3RefreshLines = (
   width: number,
   palette: Palette
 ): ReadonlyArray<string> => {
+  if (t3Refresh?.failure === undefined) return [];
+  const isWaiting = P.and(isFromT3, isUnreadSince(t3Refresh.askedAt));
   const waiting = A.flatMap(groups, (group) =>
-    A.map(A.filter(group.rows, awaitsT3), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
+    A.map(A.filter(group.rows, isWaiting), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
   );
-  if (t3Refresh?.failure === undefined || A.isReadonlyArrayEmpty(waiting)) return [];
+  if (A.isReadonlyArrayEmpty(waiting)) return [];
   const hours = hoursUntil(t3Refresh.askedAt, generatedAt);
   const when = hours * 60 < 1 ? "" : ` ${hoursText(hours)} ago`;
   const more = A.length(waiting) - MOST_NAMES;

@@ -16,10 +16,12 @@ import {
   waitingForText,
 } from "@beep/repo-cli/test/Accounts";
 import { describe, expect, it } from "@effect/vitest";
+import { assertNone } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
+import type { UnreadableReason } from "@beep/repo-cli/test/Accounts";
 
 const now = DateTime.makeUnsafe("2026-01-05T00:00:00.000Z");
 const at = (minutes: number) => DateTime.add(now, { minutes });
@@ -286,11 +288,42 @@ describe("accounts table", () => {
         ),
         Str.includes("Asked T3 Code")
       );
-    expect(O.isNone(saidFor(0))).toBe(true);
+    assertNone(saidFor(0));
     expect(O.getOrThrow(saidFor(1))).toBe(" Asked T3 Code about Claude ada: it answered without a newer reading");
     expect(O.getOrThrow(saidFor(3))).toMatch(/about Claude \w+, Claude \w+, Claude \w+: it/);
     expect(O.getOrThrow(saidFor(3))).not.toContain("alan");
     expect(O.getOrThrow(saidFor(4))).toMatch(/about Claude \w+, Claude \w+, Claude \w+ and 1 more: it/);
+  });
+
+  it("does not blame T3 Code for a sign-in without usage, nor for a reading it took since it was asked", () => {
+    const boardAsked = (minutesAgo: number, ...rows: ReadonlyArray<AccountUsage>) =>
+      A.join(
+        linesOf(
+          reportOf(
+            [reading("claude", "fresh", [week(20)], 1, { origin: "t3" }), ...rows],
+            T3Refresh.make({ askedAt: at(-minutesAgo), failure: "it answered without a newer reading" })
+          )
+        ),
+        "\n"
+      );
+    const unread = (label: string, reason?: UnreadableReason) =>
+      AccountUsage.make({
+        account: AccountRef.make({ provider: "claude", label, source: `/t3/${label}.json`, origin: "t3" }),
+        outcome: AccountUsageOutcome.cases.Failed.make({
+          detail: "no usage",
+          ...(reason === undefined ? {} : { reason }),
+        }),
+      });
+    const withoutUsage = [unread("token", "unsupported"), unread("scope", "needs-usage-access")];
+    expect(boardAsked(3, ...withoutUsage)).not.toContain("Asked T3 Code");
+    expect(boardAsked(3, ...withoutUsage, unread("ada"))).toContain("Asked T3 Code 3m ago about Claude ada: ");
+    expect(boardAsked(3, unread("ada", "read-failed"))).toContain("Asked T3 Code 3m ago about Claude ada: ");
+
+    const resetSince = reading("claude", "grace", [window("session", 90, -1), week(20)], 2, { origin: "t3" });
+    expect(boardAsked(3, resetSince)).toContain("a limit has reset since this reading");
+    expect(boardAsked(3, resetSince)).not.toContain("Asked T3 Code");
+    expect(boardAsked(2, resetSince)).not.toContain("Asked T3 Code");
+    expect(boardAsked(1, resetSince)).toContain("Asked T3 Code 1m ago about Claude grace: ");
   });
 
   it("shows a model limit that has no room for a column on a line of its own", () => {

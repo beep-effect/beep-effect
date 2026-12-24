@@ -336,11 +336,7 @@ const createdAfter = (createdAt: string, since: string): boolean =>
     O.exists(([created, start]) => DateTime.isGreaterThan(created, start))
   );
 
-// The shared excerpt strips control characters before it collapses whitespace,
-// so a line break between two words would join them; a row's excerpt turns
-// every whitespace run, line breaks included, into one space first.
-const rowExcerpt = (body: string): string =>
-  yeetCommentExcerpt(Str.replace(/\s+/gu, " ")(body), YEET_MONITOR_COMMENT_EXCERPT_LENGTH);
+const rowExcerpt = yeetCommentExcerpt(YEET_MONITOR_COMMENT_EXCERPT_LENGTH);
 
 /**
  * Turn one streamed comment into a pull request comment capsule, when it qualifies.

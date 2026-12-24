@@ -537,12 +537,14 @@ const refreshOn = Effect.fnUntraced(function* (
   return { refresh: O.fromUndefinedOr(usage.refreshT3), spawner };
 });
 
-const refusalOf = Effect.fnUntraced(function* (script: SpawnScript) {
-  const { refresh } = yield* refreshOn(script);
-  const answer = yield* O.getOrThrow(refresh).pipe(Effect.flip, Effect.forkChild);
+const answerOf = Effect.fnUntraced(function* (script: SpawnScript, layerOf: typeof spawnerOf = spawnerOf) {
+  const { refresh } = yield* refreshOn(script, {}, layerOf);
+  const answer = yield* O.getOrThrow(refresh).pipe(
+    Effect.match({ onFailure: ({ message }) => message, onSuccess: () => "refreshed" }),
+    Effect.forkChild
+  );
   yield* TestClock.adjust("35 seconds");
-  const { message } = yield* Fiber.join(answer);
-  return message;
+  return yield* Fiber.join(answer);
 });
 
 const platform = Layer.mergeAll(
@@ -581,22 +583,14 @@ it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
 
   it.effect("believes the exit code when something the command started keeps its output open", () =>
     Effect.gen(function* () {
-      const answerWithin2Seconds = Effect.fnUntraced(function* (script: SpawnScript) {
-        const { refresh } = yield* refreshOn(script, {}, keepingOutputOpen);
-        const answer = yield* O.getOrThrow(refresh).pipe(
-          Effect.match({ onFailure: ({ message }) => message, onSuccess: () => "refreshed" }),
-          Effect.timeoutOption("2 seconds"),
-          Effect.forkChild
-        );
-        yield* TestClock.adjust("2 seconds");
-        return yield* Fiber.join(answer);
-      });
       const scripts: ReadonlyArray<SpawnScript> = [
         () => ({ stdout: "{}" }),
         () => ({ stderr: "This requires a running T3 Code server", exit: 1 }),
       ];
-      const answers = yield* Effect.forEach(scripts, answerWithin2Seconds, { concurrency: 1 });
-      expect(A.getSomes(answers)).toEqual(["refreshed", "it is not running"]);
+      const answers = yield* Effect.forEach(scripts, (script) => answerOf(script, keepingOutputOpen), {
+        concurrency: 1,
+      });
+      expect(answers).toEqual(["refreshed", "it is not running"]);
     })
   );
 
@@ -609,7 +603,7 @@ it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
         () => ScriptedSpawner.notFound("t3"),
         () => ({ hang: true }),
       ];
-      const messages = yield* Effect.forEach(scripts, refusalOf, { concurrency: 1 });
+      const messages = yield* Effect.forEach(scripts, (script) => answerOf(script), { concurrency: 1 });
       expect(messages).toEqual([
         "this build has no `t3 usage limits --refresh`; update it",
         "it is not running",
