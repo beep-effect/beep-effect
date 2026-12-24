@@ -97,6 +97,31 @@ it.layer(TestLayer, { timeout: "30 seconds" })("typecheck compiler identity", (i
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
+  it.effect("names the compiler repair and then the upstream build when a fresh worktree needs both", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const flags = { audience: [], human: [], agent: [true], ci: [] };
+      const stock = yield* tempRepo(O.some(STOCK));
+      const upstream = path.join(stock.repoRoot, "packages/upstream");
+      yield* fs.makeDirectory(upstream, { recursive: true });
+      yield* fs.writeFileString(path.join(upstream, "tsconfig.json"), "{}");
+      yield* fs.writeFileString(
+        path.join(stock.packageRoot, "tsconfig.json"),
+        '{"references":[{"path":"../upstream"}]}'
+      );
+      yield* Effect.flip(runCheckGate(stock.packageRoot, flags));
+      const printed = yield* TestConsole.logLines;
+      expect(printed).toContainEqual(
+        expect.stringContaining(
+          `${REPAIR}\` at the repository root, then \`bun x turbo run build --filter=@beep/demo^...\``
+        )
+      );
+      const ran = yield* stock.compilerRan;
+      expect(ran).toBe(false);
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
   it.effect("stops the root check before Turbo starts", () =>
     Effect.gen(function* () {
       const { repoRoot } = yield* tempRepo(O.some(STOCK));
