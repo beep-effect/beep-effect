@@ -99,6 +99,7 @@ const createMockM365 = () =>
     createDraftMessage: notExposedByMcp,
     createEvent: notExposedByMcp,
     createMasterCategory: notExposedByMcp,
+    createResponseDraft: notExposedByMcp,
     deleteDraftMessage: notExposedByMcp,
     deleteEvent: notExposedByMcp,
     downloadMessageAttachment: notExposedByMcp,
@@ -108,6 +109,7 @@ const createMockM365 = () =>
     listMasterCategories: notExposedByMcp,
     listMessageAttachments: notExposedByMcp,
     sendDraftMessage: notExposedByMcp,
+    updateDraftMessage: notExposedByMcp,
     updateEvent: notExposedByMcp,
     updateMessageCategories: notExposedByMcp,
     deltaDriveItems: Effect.fn("M365Test.deltaDriveItems")(function* () {

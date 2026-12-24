@@ -34,6 +34,7 @@ const MockM365Layer = Layer.succeed(
     createDraftMessage: notUsedInThisTest,
     createEvent: notUsedInThisTest,
     createMasterCategory: notUsedInThisTest,
+    createResponseDraft: notUsedInThisTest,
     deleteDraftMessage: notUsedInThisTest,
     deleteEvent: notUsedInThisTest,
     deltaDriveItems: notUsedInThisTest,
@@ -57,6 +58,7 @@ const MockM365Layer = Layer.succeed(
     listMessages: notUsedInThisTest,
     listSites: notUsedInThisTest,
     sendDraftMessage: notUsedInThisTest,
+    updateDraftMessage: notUsedInThisTest,
     updateEvent: notUsedInThisTest,
     updateMessageCategories: notUsedInThisTest,
   })

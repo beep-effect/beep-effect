@@ -37,6 +37,7 @@ const fakeM365 = (getMessageAuthoredText: M365Shape["getMessageAuthoredText"]) =
     createDraftMessage: unused,
     createEvent: unused,
     createMasterCategory: unused,
+    createResponseDraft: unused,
     deleteDraftMessage: unused,
     deleteEvent: unused,
     deltaDriveItems: unused,
@@ -58,6 +59,7 @@ const fakeM365 = (getMessageAuthoredText: M365Shape["getMessageAuthoredText"]) =
     listMessages: unused,
     listSites: unused,
     sendDraftMessage: unused,
+    updateDraftMessage: unused,
     updateEvent: unused,
     updateMessageCategories: unused,
   });
