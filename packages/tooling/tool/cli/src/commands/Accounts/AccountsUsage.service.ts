@@ -1013,7 +1013,7 @@ const decodedJunieUsageOutcome: (response: UsageTextResponse) => AccountUsageOut
     if (O.isNone(body.active)) return failed("JetBrains AI activity is unavailable");
     if (O.contains(body.active, false))
       return AccountUsageOutcome.cases.NeedsLogin.make({
-        detail: "JetBrains AI is inactive; run `junie` and sign in again",
+        detail: "no active JetBrains AI license on this account; run `junie` and sign in with the licensed one",
       });
     if (O.isNone(body.balanceLeft) || !O.contains(body.balanceUnit, "CREDITS") || O.isNone(body.licenseType)) {
       return failed("JetBrains AI balance, unit, or license is unavailable");
