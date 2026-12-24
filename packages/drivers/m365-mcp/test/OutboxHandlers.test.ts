@@ -3,6 +3,7 @@ import {
   GraphEmailAddress,
   GraphEvent,
   GraphEventAttendee,
+  GraphItemBody,
   GraphMessage,
   GraphRecipient,
   M365Error,
@@ -304,6 +305,53 @@ describe("@beep/m365-mcp outbox handlers", () => {
         assert.isTrue(output.isFailure);
         const calls12 = yield* world.calls;
         assertSome(A.last(calls12), "deleteDraftMessage");
+      })
+    );
+  });
+
+  it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft of a sparse or missing draft", (it) => {
+    it.effect(
+      "reports the body by length only, a missing subject as empty text and an unnamed attachment as unverified",
+      Effect.fnUntraced(function* () {
+        const world = yield* OutboxWorld;
+        const toolkit = yield* OutboxToolkit;
+        const body = "Synthetic body for a fixture.";
+        yield* world.script({
+          draft: GraphMessage.make({
+            ...storedDraft,
+            body: GraphItemBody.makeOption({ content: O.some(body), contentType: O.some("text") }),
+            subject: O.none(),
+          }),
+          files: [storedFile({ content: FIXTURE_CONTENT, id: "stored-unnamed", name: "" })],
+        });
+
+        const output = yield* toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
+
+        assert.isTrue(isDraftView(output.result));
+        if (isDraftView(output.result)) {
+          assert.strictEqual(output.result.bodyLength, body.length);
+          assert.strictEqual(output.result.subject, "");
+          assert.deepStrictEqual([output.result.attachments, output.result.unverifiedAttachmentCount], [[], 1]);
+        }
+        const text = yield* jsonText(output.encodedResult);
+        assert.notInclude(text, body);
+      })
+    );
+
+    it.effect(
+      "says a draft that is no longer in the mailbox was sent or deleted",
+      Effect.fnUntraced(function* () {
+        const world = yield* OutboxWorld;
+        const toolkit = yield* OutboxToolkit;
+        yield* world.script({ missingMessageIds: [DRAFT_ID] });
+
+        const output = yield* toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
+
+        assert.isTrue(output.isFailure);
+        assert.isTrue(isToolError(output.result));
+        if (isToolError(output.result)) {
+          assert.include(output.result.message, "no such item in the mailbox");
+        }
       })
     );
   });

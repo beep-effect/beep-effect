@@ -367,7 +367,8 @@ relaxed gate script in `~/.cache/beep/orchestrator/bin/`. An S11 PR still has
 to leave draft first: when `yeet ready` refuses on a required red inherited
 from `main`, the owner calls final and runs `bun run beep yeet ready
 --inherited "<check>=<attribution>"`. It records each inherited red in the PR
-body before the flip and still requires every review thread to be answered;
+body before the flip and still requires every review thread to be answered,
+except a hold only the PR's author has commented on, which is a warning;
 the orchestrator copies those attributions into the `--tolerate` text.
 
 Two more operator rulings from 2026-10-06 (verbatim, relayed by the

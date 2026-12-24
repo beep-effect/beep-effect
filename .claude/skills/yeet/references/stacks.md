@@ -108,7 +108,8 @@ cascade as normal.
 **Holding a layer until the top is gated.** To keep a ready lower layer from
 being merged alone, open one review thread on it that says so and resolve it
 when you gate the top: an unresolved thread blocks every merge that does not
-bypass the ruleset. Do not use a label for this. Any label a user or agent
+bypass the ruleset. Open it from the PR author's login: `yeet ready` warns about
+a thread only the author has commented on and refuses on any other. Do not use a label for this. Any label a user or agent
 adds after `ready-for-heavy` starts a Heavy Admit run whose jobs all skip, and
 GitHub's rules can then count the required `Heavy / *` checks as missing (seen
 on #3133, 2026-11-12). If a label was added anyway, re-apply

@@ -489,14 +489,15 @@ const runInherited = Effect.fn("Yeet.ExpectationRewrite.runInherited")(function*
   }).pipe(Effect.mapError(commandFailure(commandLine)));
 });
 
-const buildWorkspaceDependencies = Effect.fn("Yeet.ExpectationRewrite.buildWorkspaceDependencies")(function* (
+const buildWorkspaceDependencies = Effect.fn("Yeet.ExpectationRewrite.buildWorkspaceDependencies")(function* <R>(
   baseRoot: string,
   manifest: LenientManifest,
-  rootTurbo: number
+  takeBuildWidth: Effect.Effect<number, never, R>
 ) {
   if (manifest.name === undefined) {
     return O.none<string>();
   }
+  const rootTurbo = yield* takeBuildWidth;
   const subject = "building the owning package's workspace dependencies on the merge base";
   return yield* runInherited(
     "bun",
@@ -525,12 +526,12 @@ const packageDirFor = Effect.fn("Yeet.ExpectationRewrite.packageDirFor")(functio
 
 // `testFile` names the file on the head (what the verdict reports); `baseFile`
 // is where the merge base holds it, which differs after a rename.
-const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(function* (
+const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(function* <R>(
   baseRoot: string,
   testFile: string,
   baseFile: string,
   rewrites: number,
-  rootTurbo: number
+  takeBuildWidth: Effect.Effect<number, never, R>
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -549,7 +550,7 @@ const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(funct
   if (O.isNone(manifest)) {
     return verdict("unverified", "the owning package.json on the merge base could not be read or decoded");
   }
-  const buildFailure = yield* buildWorkspaceDependencies(baseRoot, manifest.value, rootTurbo);
+  const buildFailure = yield* buildWorkspaceDependencies(baseRoot, manifest.value, takeBuildWidth);
   if (O.isSome(buildFailure)) {
     return verdict("unverified", buildFailure.value);
   }
@@ -765,20 +766,20 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
  * @param repoRoot - Checkout whose diff was scanned.
  * @param mergeBase - Merge-base commit to replay on.
  * @param rewrites - Rewrites found by {@link findExpectationRewrites}.
- * @param rootTurbo - Turbo task width for the dependency builds; the host's local plan when omitted.
+ * @param takeBuildWidth - Run before each dependency build for its Turbo width, so a host slot is taken only when a build needs it.
  * @returns One verdict per rewritten test file.
  * @category workflows
  * @since 0.0.0
  */
-export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrites")(function* (
+export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrites")(function* <R = never>(
   repoRoot: string,
   mergeBase: string,
   rewrites: ReadonlyArray<ExpectationRewrite>,
-  rootTurbo: number = localQualityConcurrencyPlan().rootTurbo
+  takeBuildWidth: Effect.Effect<number, never, R> = Effect.sync(() => localQualityConcurrencyPlan().rootTurbo)
 ): Effect.fn.Return<
   ReadonlyArray<ExpectationRewriteVerdict>,
   YeetCommandError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
+  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git | R
 > {
   const files = rewrittenTestFiles(rewrites);
   if (A.isReadonlyArrayEmpty(files)) {
@@ -812,7 +813,8 @@ export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrit
       }
       return yield* Effect.forEach(
         files,
-        ([testFile, count]) => classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count, rootTurbo),
+        ([testFile, count]) =>
+          classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count, takeBuildWidth),
         { concurrency: 1 }
       );
     }),

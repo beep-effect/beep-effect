@@ -82,7 +82,10 @@ export class CompilerIdentityMismatch extends S.TaggedError<
  * @category use-cases
  * @since 0.0.0
  */
-export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler")(function* (repoRoot: string) {
+export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler")(function* (
+  repoRoot: string,
+  nextCommand: O.Option<string> = O.none()
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const manifest = yield* fs.readFileString(path.join(repoRoot, "package.json")).pipe(Effect.option);
@@ -99,9 +102,10 @@ export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler"
     Effect.orElseSucceed(() => "")
   );
   if (Str.includes(expected)(installed)) return;
+  const thenNext = O.match(nextCommand, { onNone: () => "", onSome: (command) => `, then \`${command}\`` });
   return yield* CompilerIdentityMismatch.make({
     expected,
     installed,
-    message: `Refusing to type-check: wrong compiler. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root. tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}"; this compiler can pass code that fails in CI.`,
+    message: `Refusing to type-check: wrong compiler. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root${thenNext}. tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}"; this compiler can pass code that fails in CI.`,
   });
 });

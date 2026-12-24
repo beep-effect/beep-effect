@@ -332,7 +332,7 @@ const StubM365Layer = Layer.effect(
               "@odata.type": O.some(file.odataType),
               id: file.id,
               isInline: O.some(file.isInline),
-              name: O.some(file.name),
+              name: O.liftPredicate(file.name, Str.isNonEmpty),
               size: file.reportsSize ? O.some(file.content.byteLength + GRAPH_SIZE_OVERHEAD) : O.none(),
             })
           ),

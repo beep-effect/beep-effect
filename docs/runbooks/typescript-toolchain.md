@@ -71,10 +71,16 @@ compiler (3.7× faster at half the RSS) is in `goals/tsc-rs-gates`. Rules of the
   Effect build for that tsrs version, or that `prepare` never ran, as after an
   `--ignore-scripts` install. `bun run check` and `beep quality package-verify`
   refuse on that mismatch and name the repair, and
-  `.claude/hooks/install-guard.sh` detects it. The `.bin/tsc` ↔ `.bin/tsgo` version
+  `.claude/hooks/install-guard.sh` detects it. In a worktree whose upstream
+  packages are also unbuilt, a package's `bun run check` names both repairs in
+  one refusal; `package-verify` builds the upstream packages itself. The `.bin/tsc` ↔ `.bin/tsgo` version
   equality test covers the Go binary; `EffectTsgoEffectFnPolicy.test.ts`
   verifies that the tsrs identity matches both catalog pins, that both an Effect-only
   finding and a TypeScript error fail tsrs.
+- `mise.toml` pins Bun, Node and the two pre-commit scanners, `gitleaks` and
+  `typos`. mise installs a missing pin on first use, so while one is missing and
+  the host is offline, `mise exec -- bun` and the `typos` shim fail. After a
+  pin changes, run `mise install` once in the checkout while online.
 
 ### Declaration-only library builds
 

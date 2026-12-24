@@ -367,7 +367,9 @@ Broad primitives in exported/domain/boundary schemas need a deliberate reason:
 
 When fixing schema-first issues, check:
 
-- `bun run beep lint schema-first`
+- `bun run beep lint schema-first --files <path>` (repeatable) for the files you
+  changed, in seconds; `bun run beep lint schema-first` scans the repository and
+  takes minutes on a worker
 - `standards/schema-first.inventory.jsonc`
 - `bun run beep laws schema-tag-idioms --check` (`lint:schema-tag-idioms`, no
   allowlist) for the tagged-constructor and `S.tag` rules in section 9

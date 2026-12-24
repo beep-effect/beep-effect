@@ -963,7 +963,10 @@ describe("quality host budget", () => {
           const own = yield* ownFile(fs);
           expect(Bun.env[holderEnv]).toBe(own);
           const record = yield* readRecord(fs, own);
-          assertNone(record.slot);
+          assertSome(
+            O.map(record.slot, (slot) => `${registry}/${slot.holder}`),
+            own
+          );
         })
       );
     });

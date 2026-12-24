@@ -524,6 +524,12 @@ export class YeetFinalCheckOptions extends S.Opaque<YeetFinalCheckOptions, { rea
 ) {}
 
 /**
+ * **Details**
+ *
+ * `takesHostSlot` is false for a step of seconds that starts no heavy work, so
+ * it never waits for the host's run slot. Every other step takes the slot
+ * before it starts.
+ *
  * **Example** (Plan a step)
  *
  * ```ts
@@ -546,6 +552,7 @@ export class FinalCheckPlannedStep extends S.Opaque<FinalCheckPlannedStep, { rea
     gate: FinalCheckGate,
     hostedContext: S.String,
     step: QualityTaskStep,
+    takesHostSlot: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
   }).pipe(
     $I.annoteSchema("FinalCheckPlannedStep", {
       description: "One subprocess a yeet final-check gate runs and the hosted check context it replays.",
