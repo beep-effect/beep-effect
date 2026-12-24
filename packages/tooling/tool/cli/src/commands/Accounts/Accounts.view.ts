@@ -804,12 +804,17 @@ const legendOf = (width: number, palette: Palette): string => {
     : ` ${next}   ${signedIn}${palette.dim(" signed in   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`;
 };
 
+const awaitsT3 = (row: AccountRanking): boolean =>
+  isOld(row) &&
+  (row.usage.account.origin === "t3" ||
+    (HashSet.has(t3Providers, row.usage.account.provider) &&
+      row.usage.account.otherSources !== undefined &&
+      row.usage.collectorOnly !== true &&
+      row.usage.lastFailure === undefined));
+
 const t3RefreshLines = (report: AccountsStatusReport, width: number, palette: Palette): ReadonlyArray<string> => {
   const failure = report.t3Refresh?.failure;
-  const hasOldT3Row = A.some(report.groups, (group) =>
-    A.some(group.rows, (row) => isOld(row) && row.usage.account.origin === "t3")
-  );
-  return failure === undefined || !hasOldT3Row
+  return failure === undefined || !A.some(report.groups, (group) => A.some(group.rows, awaitsT3))
     ? []
     : A.map(wrapParts([`T3 Code did not refresh its readings: ${failure}`], width - 2), (line) =>
         palette.warn(` ${line}`)

@@ -30,14 +30,14 @@ const week = (usedPercent: number) => window("weekly", usedPercent, 3000);
 const session = (usedPercent: number) => window("session", usedPercent, 90);
 const fable = (usedPercent: number) => window("weekly-scoped", usedPercent, 3000, "Fable");
 
-type Notes = Pick<AccountUsage, "collectorOnly" | "lastFailure"> & Pick<AccountRef, "origin">;
+type Notes = Pick<AccountUsage, "collectorOnly" | "lastFailure"> & Pick<AccountRef, "origin" | "otherSources">;
 
 const reading = (
   provider: string,
   label: string,
   windows: ReadonlyArray<UsageWindow>,
   minutesAgo = 0,
-  { origin, ...notes }: Notes = {}
+  { origin, otherSources, ...notes }: Notes = {}
 ) =>
   AccountUsage.make({
     account: AccountRef.make({
@@ -45,6 +45,7 @@ const reading = (
       label,
       source: `/auth/${provider}-${label}.json`,
       ...(origin === undefined ? {} : { origin }),
+      ...(otherSources === undefined ? {} : { otherSources }),
     }),
     outcome: AccountUsageOutcome.cases.Ok.make({
       identity: O.some(label),
@@ -154,18 +155,21 @@ describe("accounts table", () => {
     expect(noteOf(2)).not.toContain("last read failed");
   });
 
-  it("says why T3 Code did not refresh while a reading of its own is old", () => {
+  it("says why T3 Code did not refresh while a reading it could renew is old and has no reason of its own", () => {
     const refused = T3Refresh.make({ askedAt: now, failure: "it is not running" });
-    const board = (minutesAgo: number, origin?: "t3") =>
-      A.join(
-        linesOf(
-          reportOf([reading("claude", "ada", [week(20)], minutesAgo, origin === undefined ? {} : { origin })], refused)
-        ),
-        "\n"
-      );
-    expect(board(9, "t3")).toContain(" T3 Code did not refresh its readings: it is not running");
-    expect(board(2, "t3")).not.toContain("did not refresh");
-    expect(board(9)).not.toContain("did not refresh");
+    const board = (minutesAgo: number, notes: Notes, provider = "cursor") =>
+      A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
+    const otherSources = ["/t3/ada.json"];
+    const said = " T3 Code did not refresh its readings: it is not running";
+    expect(board(9, { origin: "t3" })).toContain(said);
+    expect(board(9, { origin: "t3", lastFailure: "HTTP 503" })).toContain(said);
+    expect(board(9, { otherSources })).toContain(said);
+    expect(board(2, { origin: "t3" })).not.toContain("did not refresh");
+    expect(board(2, { otherSources })).not.toContain("did not refresh");
+    expect(board(9, {})).not.toContain("did not refresh");
+    expect(board(9, { otherSources, collectorOnly: true })).not.toContain("did not refresh");
+    expect(board(9, { otherSources, lastFailure: "HTTP 503" })).not.toContain("did not refresh");
+    expect(board(9, { otherSources }, "kimi")).not.toContain("did not refresh");
   });
 
   it("shows a model limit that has no room for a column on a line of its own", () => {

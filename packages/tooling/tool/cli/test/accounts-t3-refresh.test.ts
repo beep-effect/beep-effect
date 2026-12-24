@@ -65,6 +65,11 @@ const t3Reading = (usedPercent: number, asOf: DateTime.Utc, provider = "claude")
 const failed = (account: AccountRef, detail: string) =>
   AccountUsage.make({ account, outcome: AccountUsageOutcome.cases.Failed.make({ detail }) });
 
+const rejected = (account: AccountRef) =>
+  Effect.succeed(
+    AccountUsage.make({ account, outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "HTTP 401" }) })
+  );
+
 const offline = Effect.fail(AccountsError.make({ reason: "usage", message: "it is not running" }));
 
 const rowsOf = (report: AccountsStatusReport) =>
@@ -266,6 +271,50 @@ describe("asking T3 Code to read its accounts again", () => {
         [["unknown", "unavailable"]],
         [["unknown", "unavailable"]],
       ]);
+    })
+  );
+
+  it.effect("keeps an old Claude reading's reason between polls of a login that was rejected", () =>
+    Effect.gen(function* () {
+      const everyMinute = Effect.fnUntraced(function* (
+        before: AccountUsage,
+        after: AccountUsage,
+        noteOf: (usage: AccountUsage) => unknown
+      ) {
+        const host = yield* makeHost({ files: [before], logins: [login("claude")], answer: rejected });
+        const seen = yield* Ref.make(O.none<AccountsStatusReport>());
+        return yield* Effect.forEach(
+          A.range(0, 6),
+          () =>
+            Effect.gen(function* () {
+              const report = yield* Ref.get(seen).pipe(Effect.flatMap((previous) => host.load(previous)));
+              yield* Ref.set(seen, O.some(report));
+              yield* Ref.set(host.written, [after]);
+              yield* TestClock.adjust("50 seconds");
+              return A.map(
+                A.flatMap(report.groups, ({ rows }) => rows),
+                ({ availability, usage }) => [availability, noteOf(usage)]
+              );
+            }),
+          { concurrency: 1 }
+        );
+      });
+
+      const own = t3Reading(10, minutesAgo(6));
+      const unread = yield* everyMinute(own, failed(own.account, "unavailable"), ({ lastFailure }) => lastFailure);
+      expect(unread).toEqual([
+        [["ready", undefined]],
+        [["ready", "unavailable"]],
+        ...A.replicate([["unknown", "unavailable"]], 5),
+      ]);
+
+      const collected = read(
+        AccountRef.make({ ...login("claude"), source: "/snapshots/claude.json" }),
+        5,
+        minutesAgo(60)
+      );
+      const alone = yield* everyMinute(collected, collected, ({ collectorOnly }) => collectorOnly);
+      expect(alone).toEqual(A.replicate([["unknown", true]], 7));
     })
   );
 

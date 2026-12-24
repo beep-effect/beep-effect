@@ -1417,10 +1417,10 @@ const failureSince = (chosen: ReadableUsage, twins: ReadonlyArray<AccountUsage>)
     O.getOrElse(() => 0)
   );
   const readAt = millisOf(observationTime(chosen));
-  const isFromCollector = chosen.account.origin !== "t3" && O.isNone(chosen.polledAt);
+  const isFromFile = chosen.account.origin !== "t3" && O.isSome(chosen.outcome.asOf);
   return pipe(
     twins,
-    A.filter((row) => millisOf(row.polledAt) > readAt || (isFromCollector && isT3Unread(row))),
+    A.filter((row) => millisOf(row.polledAt) > readAt || (isFromFile && isT3Unread(row))),
     A.sort(Order.mapInput(Order.flip(Order.Number), ({ polledAt }: AccountUsage) => millisOf(polledAt))),
     A.findFirst((row) =>
       row.outcome._tag === "Failed" && isTransientFailure(row)
@@ -2649,7 +2649,9 @@ export const retainLastGood: {
 );
 
 const canBeReadLive = (usage: AccountUsage): boolean =>
-  (usage.account.origin === "t3" || O.isSome(usage.polledAt)) && (isOk(usage) || isTransientFailure(usage));
+  usage.collectorOnly !== true &&
+  (usage.account.origin === "t3" || O.isSome(usage.polledAt)) &&
+  (isOk(usage) || isTransientFailure(usage));
 
 const markCollectorOnly = (
   rows: ReadonlyArray<AccountUsage>,
