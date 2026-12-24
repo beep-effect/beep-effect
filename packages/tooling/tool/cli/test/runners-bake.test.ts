@@ -1047,5 +1047,20 @@ describe("runner bake planning and argv", () => {
         expect(action).toContain("bun install --frozen-lockfile");
       })
     );
+
+    it.effect(
+      "installs without copy_file_range, which waits on the disk for every file of a patched package on XFS",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const repoRoot = yield* findRepoRoot();
+        const action = yield* fs.readFileString(path.join(repoRoot, ".github/actions/setup-monorepo-ci/action.yml"));
+        const [, install = ""] = Str.split(action, "- name: Install dependencies");
+        const [step] = Str.split(install, "- name: ");
+
+        expect(step).toContain('BUN_CONFIG_DISABLE_COPY_FILE_RANGE: "1"');
+        expect(step).toContain("bun install --frozen-lockfile");
+      })
+    );
   });
 });
