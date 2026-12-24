@@ -1,12 +1,12 @@
+import * as NodeURL from "node:url";
 import { Git } from "@beep/git/Git";
 import { runCheckGate } from "@beep/repo-cli/commands/Gate";
-import { parseQualityTaskInvocation, runQualityTask } from "@beep/repo-cli/commands/Quality/Tasks";
 import { requirePinnedCompiler } from "@beep/repo-cli/commands/Toolchain";
 import { runPackageVerifyAtRootForTesting } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it, vi } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -21,7 +21,7 @@ const STOCK = "Version 7.1.0-beta (tsrs 7.1.0-beta.tsrs8, microsoft/TypeScript@3
 const REPAIR = "bun install --frozen-lockfile && bun run prepare";
 const CATALOG = '"catalog":{"@effect/tsgo":"0.74.4","tsrs":"7.1.0-beta.tsrs8"}';
 
-const rootCheck = parseQualityTaskInvocation(["check", "--agent"]).pipe(O.getOrThrow);
+const cliPath = NodeURL.fileURLToPath(new URL("../src/bin.ts", import.meta.url));
 
 const TestLayer = Layer.provideMerge(
   Layer.mergeAll(Git.layer, FsUtilsLive),
@@ -95,13 +95,17 @@ it.layer(TestLayer, { timeout: "30 seconds" })("typecheck compiler identity", (i
   it.effect("stops the root check before Turbo starts", () =>
     Effect.gen(function* () {
       const { repoRoot } = yield* tempRepo(O.some(STOCK));
-      const refused = yield* Effect.acquireUseRelease(
-        Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue(repoRoot)),
-        () => Effect.flip(runQualityTask(rootCheck)),
-        (spy) => Effect.sync(() => spy.mockRestore())
-      );
-      expect(refused._tag).toBe("CompilerIdentityMismatch");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+      const refused = Bun.spawnSync(["bun", cliPath, "check", "--agent"], {
+        cwd: repoRoot,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const output = `${refused.stdout.toString()}${refused.stderr.toString()}`;
+      expect(output).toContain("Refusing to type-check");
+      expect(output).toContain(REPAIR);
+      expect(refused.exitCode).toBe(1);
+    })
   );
 
   it.effect("stops package-verify before its first step", () =>
