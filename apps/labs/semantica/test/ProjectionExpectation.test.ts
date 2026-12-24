@@ -98,7 +98,7 @@ const setup = Effect.fn("test.setup")(function* () {
   return { fs, directory, fixture, nq, expectation, source };
 });
 
-const encodeVector = S.encodeSync(S.fromJsonString(EmbeddingVector));
+const encodeVector = S.encodeEffect(S.fromJsonString(EmbeddingVector));
 
 const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebuild" | "telemetry") {
   const { fs, directory, fixture, nq, expectation } = yield* setup();
@@ -166,23 +166,24 @@ const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebui
         }),
         Layer.succeed(ActiveEmbeddingIdentity, model),
         Layer.mock(ProviderCache, {
-          lookup: (key) => {
-            const response = encodeVector(
+          lookup: (key) =>
+            encodeVector(
               EmbeddingVector.make({
                 chunk: ChunkId.make(key.inputDigest),
                 model,
                 values,
               })
-            );
-            return Effect.succeed(
-              ProviderCacheEntry.makeOption({
-                key,
-                cacheKey: Result.getOrThrow(contentDigestSync(ProviderCacheKey)(key)),
-                response,
-                responseDigest: sha256TextSync(response),
-              })
-            );
-          },
+            ).pipe(
+              Effect.orDie,
+              Effect.map((response) =>
+                ProviderCacheEntry.makeOption({
+                  key,
+                  cacheKey: Result.getOrThrow(contentDigestSync(ProviderCacheKey)(key)),
+                  response,
+                  responseDigest: sha256TextSync(response),
+                })
+              )
+            ),
         }),
         RdfProjectionLive.pipe(Layer.provide(OxigraphSparqlQueryServiceLive)),
         Layer.mock(VectorProjection, {

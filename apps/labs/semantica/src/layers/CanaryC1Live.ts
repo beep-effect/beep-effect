@@ -539,7 +539,7 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       return yield* failed("expectation-mismatch", "The committed G-projection RDF rebuild was empty.");
     }
     const gSparql = yield* rdf.query(gRdf, expectation.sparql);
-    const witnessed = measure ? yield* measureGSparql(expectation, gSparql) : expectation;
+    const witnessed = measure === true ? yield* measureGSparql(expectation, gSparql) : expectation;
     yield* verifyGSparql(witnessed)(gSparql);
     const gold = yield* verifyGDataset(witnessed, gRdf.dataset, measure).pipe(
       Effect.provideService(Digest.Digest, crypto)
