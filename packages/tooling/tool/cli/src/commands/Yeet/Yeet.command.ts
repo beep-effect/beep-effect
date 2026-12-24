@@ -64,6 +64,7 @@ import {
   rejectYeetUntilReadyPairing,
   runYeetMerge,
   runYeetMergeLoop,
+  runYeetReplyInit,
   runYeetReplyPass,
   runYeetSweep,
   runYeetWatchLoop,
@@ -1500,9 +1501,14 @@ const yeetSiblingsCommand = Command.make(
   )
 );
 
-const yeetReplyCommand = Command.make("reply", porcelainFlags, (options) => runYeetReplyPass(options)).pipe(
-  Command.withDescription("Post and resolve the drafted review-thread replies for this branch's pull request")
+const replyInitFlag = Flag.Boolean("init").pipe(
+  Flag.withDefault(false),
+  Flag.withDescription("Write an empty reply-drafts.json for this branch's pull request and post nothing")
 );
+
+const yeetReplyCommand = Command.make("reply", { ...porcelainFlags, init: replyInitFlag }, ({ init, ...options }) =>
+  init ? runYeetReplyInit(options) : runYeetReplyPass(options)
+).pipe(Command.withDescription("Post and resolve the drafted review-thread replies for this branch's pull request"));
 
 const readyInheritedFlag = Flag.String("inherited").pipe(
   Flag.atMost(16),
