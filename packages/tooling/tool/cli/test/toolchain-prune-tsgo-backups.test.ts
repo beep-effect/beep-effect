@@ -146,7 +146,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep toolchain prune-ts
         });
         const exitCode = yield* handle.exitCode;
         return { calls: yield* fs.readFileString(path.join(root, "calls")), exitCode };
-      }, Effect.scoped);
+      });
       const unpatch = "effect-tsgo unpatch --tsrs\n";
       const afterFailedPrune = yield* prepare(0);
       expect(afterFailedPrune).toEqual({
