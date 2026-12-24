@@ -1,0 +1,17 @@
+{
+  "review": {
+    "reviewer": "Independent T3 review delegate, gpt-6.3-astra",
+    "reason": "Record BEEP_HOST_RUN in the global pass-through environment and the turbo.json source digest after PR #3817. Preserve every node, scope, profile, epoch, cache flag and qualification state. Grant no qualification.",
+    "basis": {
+      "path": "docs/reports/host-run-pass-through-cache-review-2026-12-24.md",
+      "sha256": "a1d3e5f6e63f8a38bee0f344b3c513068479458331f7ff9cdbe7b5dd66c857d7"
+    }
+  },
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3",
+  "subjects": ["//"],
+  "previous": {
+    "//": "86a591706096b917b9c0246fc03a0df626eeebae8650da03d08598387eaf7070"
+  }
+}
