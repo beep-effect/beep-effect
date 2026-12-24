@@ -38,3 +38,12 @@
    `include` and `references` and sets `noEmit` reads workspace packages from source, and
    checked each lane in 7 to 17 s on one thread. Prevention: a `yeet final-check` step that does
    this for the changed files, cheap enough to run where local compute is reserved.
+8. **An inventory keyed by line number turns red when a test moves.** Doing: adding lines above an
+   accepted schema codec in a test file (#3878). Evidence: `lint schema-first` reported the
+   unchanged declaration as new, and the fix was a commit that only changed a line number.
+   Prevention: key those rows by file and declaration name.
+9. **A lane split can turn its own timing report red.** Doing: splitting Docgen in three.
+   Evidence: `CI_EFFECTIVE_LANE_SPECS` in `LaneTimings.ts` lists the sharded lanes by hand. A
+   lane missing there has its skipped aggregator counted as a failure on every green run. All
+   tests passed, and only a review found it. Prevention: a test that reads the shard jobs from the
+   workflows and requires each such lane in that list.
