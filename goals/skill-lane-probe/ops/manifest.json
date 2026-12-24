@@ -6,13 +6,13 @@
     "title": "Skill Lane Probe",
     "status": "active",
     "created": "2026-11-13",
-    "updated": "2026-11-13",
+    "updated": "2026-12-23",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/skill-lane-probe",
   "lifecycle": "active",
   "mission": "Measure whether the schema-first-development skill changes Opus 5.5 lane-fraction scores on the 12 archived SkillOpt tasks, laws prompt with the skill against without it, and return a verdict against a rule merged before any scored run.",
-  "statusNote": "P0 done 2026-11-13: preflight 12 of 12 under profile v3. P1 done 2026-11-13: PR #3240 merged the lane-fraction report route, permutation test, fixed-task interval, Holm family tests and the four-outcome verdict, with tests. Next: the 120 scored runs (P2), held until the Claude account that runs them has plan headroom; on 2026-11-13 the active account had 10% of its weekly quota left. Check accounts status before starting.",
+  "statusNote": "Verdict Effect, 2026-12-23: over 120 fresh runs the skill raised the Opus 5.5 lane fraction by 0.151 (0.511 to 0.662, permutation p 0.00001), in the fn-schema and getsomes-struct families. No runs were excluded. The skill fired in 55 of 60 runs, so the activation gate is not confirmed. The source exploration reopened at decompose for corpus sizing; no prune proposal.",
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
@@ -61,17 +61,17 @@
     {
       "id": "P2",
       "name": "Verify",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "in-progress"
     }
   ],
   "verificationCommands": [

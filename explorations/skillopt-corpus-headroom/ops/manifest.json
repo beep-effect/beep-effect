@@ -3,9 +3,11 @@
   "exploration": {
     "slug": "skillopt-corpus-headroom",
     "title": "SkillOpt Corpus Headroom",
-    "status": "graduated",
-    "stage": "graduate",
-    "openQuestions": [],
+    "status": "active",
+    "stage": "decompose",
+    "openQuestions": [
+      "How large must a corpus be, and which rule families must it cover, for the measured effect to hold beyond the 12 archived tasks? goals/skill-lane-probe returned Effect (D 0.151, run-to-run standard deviation 0.049 without the skill and 0.110 with it), with the gain in two of four families."
+    ],
     "sources": ["research/SOURCES.md"],
     "links": {
       "goals": ["goals/skill-effect-probe", "goals/skill-lane-probe"],
@@ -13,7 +15,7 @@
       "supersededBy": null
     },
     "created": "2026-10-01",
-    "updated": "2026-11-13",
-    "retentionReason": "Graduated into goals/skill-effect-probe (2026-11-10) and goals/skill-lane-probe (2026-11-13). MAP.md holds the first probe's outcome and three gated candidates as re-entry points."
+    "updated": "2026-12-23",
+    "retentionReason": "Reopened at decompose on 2026-12-23: goals/skill-lane-probe returned Effect and fired the corpus-sizing gate. MAP.md holds both probes' outcomes and the gated candidates."
   }
 }
