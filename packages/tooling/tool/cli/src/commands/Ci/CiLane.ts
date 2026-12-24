@@ -2409,9 +2409,9 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  * `beep ci lane <id>` plans the body and hands it to this runner, so a test
  * that substitutes the body steps exercises the same runner hosted CI uses.
  * The two exceptions are `docs-policy` and `doctest`: their steps run abreast
- * as one buffered collecting group, which still collects every red. The
- * `check` lane runs its body here and, only once the body is green, its
- * check-census gate step.
+ * as one collecting group, which still collects every red. `docs-policy`
+ * buffers its output and `doctest` streams it. The `check` lane runs its body
+ * here and, only once the body is green, its check-census gate step.
  *
  * **Example** (Run a lane body)
  *
@@ -2573,7 +2573,7 @@ const runFullPropertyLane = Effect.fn("CiLane.runFullPropertyLane")(function* (
 
 const runCiDoctestLane = Effect.fn("CiLane.runCiDoctestLane")(function* (repoRoot: string) {
   const steps = doctestLaneSteps(repoRoot);
-  yield* runQualityTaskStreamingStepGroup("ci:doctest", steps, A.length(steps), true);
+  yield* runQualityTaskStreamingStepGroup("ci:doctest", steps, A.length(steps));
 });
 
 type PartitionedLaneRequest = {

@@ -1,7 +1,7 @@
 ---
 title: the doctest lane runs repo-cli and every other package as two Turbo runs side by side
 date: 2026-12-24
-reversal: Return one `turbo run doctest` step without a filter from doctestLaneSteps, and run it unbuffered in runCiDoctestLane.
+reversal: Return one `turbo run doctest` step without a filter from doctestLaneSteps.
 governs:
   - src/commands/Ci/CiLane.ts#doctestLaneSteps
   - src/commands/Ci/CiLane.ts#runCiDoctestLane
@@ -15,6 +15,6 @@ On a cold run with 45 packages, `@beep/repo-cli#doctest` was the longest task by
 
 The lane therefore starts two Turbo runs together, one filtered to `@beep/repo-cli` and one to everything else. The second filter is the negation of the first, so the two always cover every package. A doctest task depends on no build, so the runs share no work. Each keeps the lane's width of 4; the first holds a single task, so at most five tasks run at once. That cold run used 49% of the host and 6.6 GiB of its 62 GiB.
 
-Output is buffered so that each run's log stays whole, and a red run does not stop the other.
+Both runs stream their output, so a cancelled or timed-out job still shows how far each got. Turbo names the package on every task's lines. A red run does not stop the other.
 
 Rejected: dependency edges that make small packages wait for `@beep/repo-cli`, which would tie their cache keys to it.
