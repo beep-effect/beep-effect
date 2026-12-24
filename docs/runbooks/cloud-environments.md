@@ -230,7 +230,6 @@ Hermetic or simulated runs are not counted.
 | `stately` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
 | `phoenix-docs` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
 | `ui-skills` | http | enabled | not recorded; added 2026-12-21 | expected failure under the current network allowlist (not expanded) |
-| `paper` | stdio (`~/.paper/bin/paper`) | enabled | not recorded; added 2026-12-21 | expected failure: Paper Desktop installs the CLI and is not in the VM |
 | `serena` | stdio | disabled | not attempted | not connected wherever the committed settings are read |
 | `chrome-devtools` | stdio | disabled | not attempted | not connected |
 | `webstorm` | http (loopback IDE) | disabled | not attempted | not connected; workstation IDE only |
@@ -238,6 +237,10 @@ Hermetic or simulated runs are not counted.
 
 Names outside the table:
 
+- **User scope only:** `paper` (paper.design). Its CLI is a relay to a running Paper Desktop, which the
+  workers and cloud VMs do not have, so a shared entry fails to start there. On a machine with Paper
+  Desktop, add it to each harness's user config; for Claude Code run
+  `claude mcp add --scope user paper -- "$HOME/.paper/bin/paper" mcp`.
 - **Vendor-provided, not `.mcp.json`:** the GitHub MCP tools and any claude.ai
   connectors in a cloud session come from the vendor session and the account,
   not from the repo. They are not repo doctrine and are not qualified here.

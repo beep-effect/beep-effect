@@ -78,7 +78,7 @@
     ],
     "defaultMode": "default"
   },
-  "enabledMcpjsonServers": ["phoenix-docs", "ui-skills", "paper"],
+  "enabledMcpjsonServers": ["phoenix-docs", "ui-skills"],
   "disabledMcpjsonServers": [
     "chrome-devtools",
     "phoenix",
