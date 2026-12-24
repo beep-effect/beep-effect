@@ -48,7 +48,7 @@ Higher sources outrank lower sources when they conflict.
 - Command ids are bound to org, operation and request fingerprint (D36). A reused command id is answered from the stored receipt before the grant is checked; a test pins that.
 - Reuse the `Principal` union and the branded ids in `packages/shared/domain`; do not recreate them. Grant terms keep the vocabulary of `ExecutionGrant` (principal, operation, resource, expiry) so the later move is a move and not a redesign (D64).
 - Stored bytes are never rewritten; schemas convert on read (D22).
-- The prototype (`scratchpad/model-first-slices/authority/`, `shared/kernel/`, `shared/contract-kit/`) is a porting source, never a dependency.
+- The prototype ([authority/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/authority), `shared/kernel/`, `shared/contract-kit/`) is a porting source, never a dependency.
 
 ## Acceptance Criteria
 

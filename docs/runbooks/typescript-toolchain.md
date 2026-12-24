@@ -77,10 +77,11 @@ compiler (3.7× faster at half the RSS) is in `goals/tsc-rs-gates`. Rules of the
   equality test covers the Go binary; `EffectTsgoEffectFnPolicy.test.ts`
   verifies that the tsrs identity matches both catalog pins, that both an Effect-only
   finding and a TypeScript error fail tsrs.
-- `mise.toml` pins Bun, Node and the two pre-commit scanners, `gitleaks` and
-  `typos`. mise installs a missing pin on first use, so while one is missing and
-  the host is offline, `mise exec -- bun` and the `typos` shim fail. After a
-  pin changes, run `mise install` once in the checkout while online.
+- `mise.toml` pins Bun, Node, Python, uv, lefthook, docker-compose and the two
+  pre-commit scanners, `gitleaks` and `typos`. mise installs a missing pin on
+  first use, so while one is missing and the host is offline, `mise exec -- bun`
+  and the `typos` shim fail. After a pin changes, run `mise install` once in the
+  checkout while online.
 
 ### Declaration-only library builds
 
@@ -162,14 +163,14 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
 
 #### Apps check the declaration program
 
-A package whose `beep:build` is not declaration-only (today the 19 bundler and
-no-emit apps and labs) leads its generated `beep:check` with
-`DECLARATION_CHECK_COMMAND` in place of `tsrs -p tsconfig.check.json`; flags on
+A package whose `beep:build` is not declaration-only (the bundler and no-emit
+apps) leads its generated `beep:check` with `DECLARATION_CHECK_COMMAND` in place
+of `tsrs -p tsconfig.check.json`; flags on
 that first segment and every later segment are kept:
 
 ```text
-before: tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit
-after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit
+before: tsrs -p tsconfig.check.json
+after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo
 ```
 
 - It checks `tsconfig.json`, the program the editor opens, with declaration
@@ -201,10 +202,9 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
 - The Turbo graph is unchanged: an app's `check` still depends on `^build`
   only.
 - Rule: an app `tsconfig.json` must `include` every file it imports from
-  outside its own directories, such as the root `vite.shared.ts` (which
-  `vitest.shared.ts` imports) and JSON fixtures. Under composite emit a missing
-  entry is TS6307 and `check` fails. The `create-package` app templates list
-  `vite.shared.ts`.
+  outside its own directories, including the root `vitest.aliases.generated.json`
+  listed by the `create-package` app templates. Under composite emit a missing
+  entry is TS6307 and `check` fails.
 - The rewrite is `declarationCheckSegments` plus `generatedCheck` in
   `PackageScripts.schemas.ts`: the policy writer, the scaffold and
   `create-package` all derive `beep:check` through `generatedCheck`, which
@@ -282,10 +282,7 @@ After updating:
    If npm's latest tsrs is ahead of the builds shipped by `@effect/tsgo`,
    `deps:update` has already pinned a supported tsrs. After editing either
    catalog entry by hand, run `bun run beep version-sync --write` again.
-2. Update the table above when either compiler version changes. Sync both
-   pins in `scratchpad/model-first-slices/package.json`, regenerate its lockfile
-   with `bun install --cwd scratchpad/model-first-slices`, and run
-   `bun run check:model-first-slices` to verify the compiler guard.
+2. Update the table above when either compiler version changes.
 3. Run `bun run check` and `bun run check:configs`, fixing new TypeScript and
    Effect findings at their source. The three `ignoreEffect*InTscExitCode`
    flags are false, so Effect errors fail these gates.
@@ -306,8 +303,7 @@ After updating:
    Repo Sanity runs the same check as its `ci:repo-sanity:check-census-stamp`
    step on every full lane run (the documentation-only path skips it), so a
    bump that leaves the baseline behind fails a required check. On the worker
-   compute profile `yeet final-check` runs only the changeset status for
-   repo-sanity, so there hosted Repo Sanity is the stamp check's proof.
+   compute profile, hosted Repo Sanity proves the stamp check.
 
 ### The check-census gate: what runs where
 
@@ -744,7 +740,7 @@ tooling source roots. It ignores type-only cycles and requires a positive checke
 file count. Madge and its classic compiler parser stack are removed.
 
 Next's build-time type checks use `experimental.useTypeScriptCli: true` in
-oip-web and todox. This avoids loading the absent classic `lib/typescript.js`;
+oip-web. This avoids loading the absent classic `lib/typescript.js`;
 Next's native-preview auto-detection does not recognize our native alias.
 
 ## Editors

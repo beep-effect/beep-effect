@@ -1,9 +1,10 @@
 # Effect module index: UI (components, views, routing, kit)
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
+| `effect/ai/McpApps` | Serves interactive views from MCP servers with the MCP Apps extension. |  |
 | `effect/ui/Command` | Commands are the side effects a component asks the runtime to run. |  |
 | `effect/ui/Component` | A component is a value: Schemas for its props, Model, messages and events, plus pure `init`, `update` and `view` functions. |  |
 | `effect/ui/Feature` | Features are components a parent refers to by service instead of by value, so the implementation can be swapped with a Layer. |  |

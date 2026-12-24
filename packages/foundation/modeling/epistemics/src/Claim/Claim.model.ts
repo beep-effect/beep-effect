@@ -93,9 +93,9 @@ export type ValidTime = typeof ValidTime.Type;
  *
  * ```ts
  * import { makeClaimReview } from "@beep/epistemics/Claim"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
- * const review = makeClaimReview({ $I: $ScratchpadId.create("Review"),
+ * const review = makeClaimReview({ $I: $EpistemicsId.create("Review"),
  *   ids: { assertion: S.NonEmptyString, activity: S.NonEmptyString, principal: S.NonEmptyString } })
  * console.log(review.ReviewState.cases.Proposed.make({})._tag)
  * ```

@@ -26,7 +26,7 @@ import {
   readRetiredPackageNames,
 } from "@beep/repo-cli-kit/cli/Labs/index";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { generatedCheck, scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
 import {
   DomainError,
@@ -46,7 +46,7 @@ import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, pipe } from "effect/Function";
+import { dual, flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Path from "effect/Path";
@@ -350,19 +350,6 @@ const PACKAGE_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = [
   }),
 ];
 
-const STORIES_TSCONFIG_TEMPLATE_SPEC = TemplateSpec.make({
-  templateName: "tsconfig.stories.json.hbs",
-  outputPath: "tsconfig.stories.json",
-});
-const STORIES_DIRECTORY_TSCONFIG_TEMPLATE_SPEC = TemplateSpec.make({
-  templateName: "stories-tsconfig.json.hbs",
-  outputPath: "stories/tsconfig.json",
-});
-const STORIES_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = [
-  STORIES_TSCONFIG_TEMPLATE_SPEC,
-  STORIES_DIRECTORY_TSCONFIG_TEMPLATE_SPEC,
-];
-
 type TemplateSpecPair = readonly [templateName: string, outputPath: string];
 
 const templateSpecsFrom = (pairs: ReadonlyArray<TemplateSpecPair>): ReadonlyArray<TemplateSpec> =>
@@ -473,18 +460,12 @@ class ScaffoldShape extends S.Opaque<ScaffoldShape, { readonly brand: unique sym
   S.Struct({
     appKind: S.OptionFromOptionalKey(AppKind),
     lab: S.Boolean,
-    withStoriesTsconfig: S.Boolean,
   }).pipe(
     $I.annoteSchema("ScaffoldShape", {
       description: "Decoded scaffold-mode selector threaded through template, file, and manifest planning.",
     })
   )
 ) {}
-
-const packageTemplateSpecsFor = (withStoriesTsconfig: boolean): ReadonlyArray<TemplateSpec> =>
-  withStoriesTsconfig
-    ? pipe(A.make(PACKAGE_TEMPLATE_SPECS, STORIES_TEMPLATE_SPECS), A.flatten)
-    : PACKAGE_TEMPLATE_SPECS;
 
 const PACKAGE_TEST_TEMPLATE_SPEC = TemplateSpec.make({
   templateName: "test-index.test.ts.hbs",
@@ -497,14 +478,14 @@ const appTemplateSpecsFor = (shape: ScaffoldShape, kind: AppKind): ReadonlyArray
     return shape.lab ? A.append(VITE_APP_TEMPLATE_SPECS, VITE_LAB_POSTCSS_TEMPLATE_SPEC) : VITE_APP_TEMPLATE_SPECS;
   if (appKindEquivalence(kind, "service")) return SERVICE_APP_TEMPLATE_SPECS;
   if (appKindEquivalence(kind, "tauri")) return TAURI_APP_TEMPLATE_SPECS;
-  return A.append(packageTemplateSpecsFor(shape.withStoriesTsconfig), NOEMIT_TURBO_TEMPLATE_SPEC);
+  return A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC);
 };
 
 const templateSpecsFor = (shape: ScaffoldShape): ReadonlyArray<TemplateSpec> =>
   pipe(
     shape.appKind,
     O.match({
-      onNone: () => A.append(packageTemplateSpecsFor(shape.withStoriesTsconfig), PACKAGE_TEST_TEMPLATE_SPEC),
+      onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
       onSome: (kind) => appTemplateSpecsFor(shape, kind),
     })
   );
@@ -532,9 +513,6 @@ const PACKAGE_FILES = [
   "vitest.config.ts",
   "docs/index.md",
 ] as const;
-const STORIES_TSCONFIG_FILE = "tsconfig.stories.json" as const;
-const STORIES_DIRECTORY_TSCONFIG_FILE = "stories/tsconfig.json" as const;
-const STORIES_TSCONFIG_FILES = [STORIES_TSCONFIG_FILE, STORIES_DIRECTORY_TSCONFIG_FILE] as const;
 
 const NEXTJS_APP_FILES = [
   "package.json",
@@ -635,33 +613,26 @@ const SERVICE_APP_FILES = [
 
 const LAB_EXTRA_FILES = [LAB_MANIFEST_FILENAME] as const;
 
-const packageFilesFor = (withStoriesTsconfig: boolean): ReadonlyArray<string> =>
-  withStoriesTsconfig ? pipe(A.make(PACKAGE_FILES, STORIES_TSCONFIG_FILES), A.flatten) : PACKAGE_FILES;
-
 const appFilesFor = (shape: ScaffoldShape, kind: AppKind): ReadonlyArray<string> => {
   if (appKindEquivalence(kind, "nextjs")) return shape.lab ? NEXTJS_LAB_APP_FILES : NEXTJS_APP_FILES;
   if (appKindEquivalence(kind, "vite"))
     return shape.lab ? A.append(VITE_APP_FILES, VITE_LAB_POSTCSS_FILE) : VITE_APP_FILES;
   if (appKindEquivalence(kind, "service")) return SERVICE_APP_FILES;
   if (appKindEquivalence(kind, "tauri")) return TAURI_APP_FILES;
-  return A.append(packageFilesFor(shape.withStoriesTsconfig), NOEMIT_TURBO_FILE);
+  return A.append(PACKAGE_FILES, NOEMIT_TURBO_FILE);
 };
 
 const filesFor = (shape: ScaffoldShape): ReadonlyArray<string> =>
   pipe(
     shape.appKind,
     O.match({
-      onNone: () =>
-        A.map(packageFilesFor(shape.withStoriesTsconfig), (file) =>
-          file === PACKAGE_TEST_PLACEHOLDER_FILE ? PACKAGE_TEST_FILE : file
-        ),
+      onNone: () => A.map(PACKAGE_FILES, (file) => (file === PACKAGE_TEST_PLACEHOLDER_FILE ? PACKAGE_TEST_FILE : file)),
       onSome: (kind) => appFilesFor(shape, kind),
     }),
     (files) => (shape.lab ? pipe(A.make(files, LAB_EXTRA_FILES), A.flatten) : files)
   );
 
 const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const;
-const STORIES_DIRECTORIES = ["stories"] as const;
 const NEXTJS_APP_DIRECTORIES = ["src", "src/app", "test"] as const;
 const TAURI_APP_DIRECTORIES = [
   "src",
@@ -675,20 +646,17 @@ const TAURI_APP_DIRECTORIES = [
 const VITE_APP_DIRECTORIES = ["src", "src/styles", "test"] as const;
 const SERVICE_APP_DIRECTORIES = ["src", "src/runtime", "test"] as const;
 
-const packageDirectoriesFor = (withStoriesTsconfig: boolean): ReadonlyArray<string> =>
-  withStoriesTsconfig ? pipe(A.make(PACKAGE_DIRECTORIES, STORIES_DIRECTORIES), A.flatten) : PACKAGE_DIRECTORIES;
-
 const directoriesFor = (shape: ScaffoldShape): ReadonlyArray<string> =>
   pipe(
     shape.appKind,
     O.match({
-      onNone: () => packageDirectoriesFor(shape.withStoriesTsconfig),
+      onNone: () => PACKAGE_DIRECTORIES,
       onSome: (kind) => {
         if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_DIRECTORIES;
         if (appKindEquivalence(kind, "vite")) return VITE_APP_DIRECTORIES;
         if (appKindEquivalence(kind, "service")) return SERVICE_APP_DIRECTORIES;
         if (appKindEquivalence(kind, "tauri")) return TAURI_APP_DIRECTORIES;
-        return packageDirectoriesFor(shape.withStoriesTsconfig);
+        return PACKAGE_DIRECTORIES;
       },
     })
   );
@@ -1223,12 +1191,6 @@ export const createPackageCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Skip the default bun.lock refresh after package creation")
     ),
-    withStoriesTsconfig: Flag.Boolean("with-stories-tsconfig").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Generate tsconfig.stories.json and wire beep:check:stories for foundation/ui-system packages"
-      )
-    ),
   },
   // fallow-ignore-next-line complexity -- legacy scaffold handler keeps flag validation and file planning in one transaction (cognitive 92). Owner: @beep/repo-cli. Exit: remove when create-package moves to the operation-plan executor.
   Effect.fn(function* (config) {
@@ -1245,7 +1207,6 @@ export const createPackageCommand = Command.make(
       description,
       dryRun,
       skipLockfile,
-      withStoriesTsconfig,
     } = config;
 
     if (!isPackageType(type)) {
@@ -1378,21 +1339,6 @@ export const createPackageCommand = Command.make(
       O.firstSomeOf
     );
 
-    if (
-      withStoriesTsconfig &&
-      !(
-        packageTypeEquivalence(packageType, "library") &&
-        O.isSome(requestedPackageFamily) &&
-        packageFamilyEquivalence(requestedPackageFamily.value, "foundation") &&
-        O.isSome(foundationKind) &&
-        Str.equivalence(foundationKind.value, "ui-system")
-      )
-    ) {
-      return yield* DomainError.make({
-        message: `--with-stories-tsconfig is only valid for --family foundation --kind ui-system package scaffolds.`,
-      });
-    }
-
     if (!S.is(PackageName)(name)) {
       return yield* DomainError.make({
         message: `Invalid package name "${name}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`,
@@ -1461,7 +1407,7 @@ export const createPackageCommand = Command.make(
       });
     }
 
-    const scaffoldShape = ScaffoldShape.make({ appKind, lab, withStoriesTsconfig });
+    const scaffoldShape = ScaffoldShape.make({ appKind, lab });
 
     const outputDir = path.join(repoRoot, packagePath);
 
@@ -1925,25 +1871,11 @@ const encodeManifestJson = (manifest: unknown): Effect.Effect<string, DomainErro
 
 type PackageScriptsKind = Exclude<ScriptsPackageKind, "lab">;
 
-const STORIES_CHECK = "tsrs -p tsconfig.check.json && bun run beep:check:tests && bun run beep:check:stories";
-const storiesCheck = (scripts: Readonly<Record<string, string>>): string =>
-  pipe(
-    R.get(scripts, "beep:build"),
-    O.flatMap((build) => generatedCheck(STORIES_CHECK, build)),
-    O.getOrElse(constant(STORIES_CHECK))
-  );
-
-const packageScripts = (kind: PackageScriptsKind, withStoriesTsconfig: boolean) => {
+const packageScripts = (kind: PackageScriptsKind) => {
   const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration", "docgen"]);
   return {
     ...scripts,
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    ...(withStoriesTsconfig
-      ? {
-          "beep:check": storiesCheck(scripts),
-          "beep:check:stories": "tsrs -p tsconfig.stories.json --noEmit",
-        }
-      : {}),
     coverage: "bunx vitest run --coverage --exclude=test/integration/**",
   };
 };
@@ -1984,7 +1916,7 @@ const generatePackageJson: (
   ecosystemEffectPeerVersion: O.Option<string>
 ) => Effect.Effect<string, DomainError | S.SchemaError> = Effect.fn(
   function* (name, type, description, packagePath, packageMetadata, shape, portlessLabel, ecosystemEffectPeerVersion) {
-    const { appKind, lab, withStoriesTsconfig } = shape;
+    const { appKind, lab } = shape;
     const baseManifest = baseManifestFor(name, description, packagePath);
 
     const appManifest = pipe(
@@ -2012,7 +1944,7 @@ const generatePackageJson: (
       Match.when("tool", (): PackageScriptsKind => "tool"),
       Match.orElse((): PackageScriptsKind => "library")
     );
-    const scripts = packageScripts(kind, withStoriesTsconfig);
+    const scripts = packageScripts(kind);
     if (O.isSome(ecosystemMetadata)) {
       return yield* generateEcosystemPackageJson(
         baseManifest,

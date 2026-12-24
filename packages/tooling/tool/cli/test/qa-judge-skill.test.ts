@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Str from "effect/String";
 
@@ -38,8 +39,10 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("commands/Qa judge-skill", (i
   it.effect("prints the exact renderer bytes to stdout without a trailing newline", () =>
     Effect.gen(function* () {
       const chunks: Array<string> = [];
-      const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk, encodingOrWritten, written) => {
         chunks.push(String(chunk));
+        const reportWritten = P.isString(encodingOrWritten) ? written : (encodingOrWritten ?? written);
+        reportWritten?.();
         return true;
       });
 

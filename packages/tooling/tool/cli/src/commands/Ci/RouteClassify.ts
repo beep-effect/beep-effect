@@ -305,7 +305,6 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
       A.contains(SOURCE_EXTENSIONS, facts.extension) &&
       O.exists(facts.ownerDirectory, (directory) => Str.startsWith(sourceRoot(directory))(facts.path)),
   ],
-  ["scratchpad", P.and(isUnder("scratchpad/"), P.not(isUnder("scratchpad/src/")))],
   ["asset", (facts) => A.contains(ASSET_EXTENSIONS, facts.extension)],
 ];
 
@@ -320,7 +319,7 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
  * `tsconfig*.json`, Biome and oxlint configs, the lint-rules package,
  * Vite/Vitest configs, generated files, stories, packet markdown, other packet
  * files, `standards/` JSON baselines, tests, other markdown, sources under the
- * owner's `src/`, scratchpad files outside `scratchpad/src/`, and media.
+ * owner's `src/`, and media.
  * Anything else is `unknown`. A file under a `test` directory inside the
  * owner's `src/` compiles into `dist`, so it is source, not test, unless its
  * name has a test suffix.

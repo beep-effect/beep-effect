@@ -83,7 +83,7 @@ own-record, broken count, lingering descendant (`test/ci-lane-recording.test.ts`
 artifact with `retention-days: 30`; `bun run beep ci workflow-lint` is clean and the 19 repo-cli
 workflow test files pass (964 tests). Hosted proof is pending the first `main` run after merge.
 
-2026-11-23: census baseline `standards/agent-output-census/runs/2026-11-23T02-00-00Z--census-rules-2026-11-23.json`
+2026-11-23: census baseline standards/agent-output-census/runs/2026-11-23T02-00-00Z--census-rules-2026-11-23.json
 (rules that count `beep ci failures` as a CI-log read): 479 of 483 CI-log fetches piped or
 redirected (99.2%), 427 of 7,224 run-verification turns fetching a CI log (5.9%). `beep ci failures` on two live red runs printed 7,950 and 7,976
 characters per job, within the 8,000-character agent budget.

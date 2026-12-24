@@ -32,16 +32,12 @@ const FallowFiles = S.Struct({ files: S.Array(S.Union([S.String, S.Struct({ path
 const decodeDryRun = S.decodeEffect(S.fromJsonString(DryRun));
 const decodeFallowFiles = S.decodeEffect(S.fromJsonString(FallowFiles));
 const filePath = (file: (typeof FallowFiles.Type)["files"][number]): string => (P.isString(file) ? file : file.path);
-// Configuration files read by the active Fallow plugins (turborepo, biome, oxlint,
-// lefthook, mise, changesets, syncpack, commitlint, the manual tools plugin). They
-// shape entry points and dependency use without being discovered source files.
 const PLUGIN_CONFIG_FILES = [
   "turbo.json",
   "biome.jsonc",
   ".oxlintrc.json",
   "lefthook.yml",
   "mise.toml",
-  ".changeset/config.json",
   "syncpack.config.ts",
   "commitlint.config.ts",
   ".gitignore",

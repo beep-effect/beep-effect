@@ -328,14 +328,6 @@ type StepFailureAttribution = {
   readonly remediation: O.Option<string>;
 };
 
-// The lane-run record names the red lane precisely, so the packet issue
-// follows it the same way the verdict's `repairCommand` does: the red lane's
-// catalog hint by id, else a marker inside its own output segment, else the
-// lane itself (its id, label, and recorded launch command). Scanning the whole
-// wrapper output for markers is only the fallback when the record names no red
-// lane, because a passing sibling's marker (`security:osv-scan`,
-// `changeset-status`) sits in the same log as the real failure and used to win
-// the hint.
 const stepFailureAttribution = (
   step: RepoPlanStep,
   result: RepoStepRunResult,

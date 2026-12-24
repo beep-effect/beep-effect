@@ -7,7 +7,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
-import { FrontmatterSource, FrontmatterSourceBlock, FrontmatterSourceSplit } from "@beep/markdown/FrontmatterSource";
 import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
@@ -24,7 +23,6 @@ import { DomainError, decodePackageJsonEffect, findRepoRoot } from "@beep/repo-u
 import { normalizePath } from "@beep/schema";
 import { PosixPath } from "@beep/schema/PosixPath";
 import { A, Str, thunkFalse } from "@beep/utils";
-import { YamlFormat } from "@beep/yaml/YamlFormat";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
@@ -40,7 +38,6 @@ import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts";
 import { LabIdentitySegment } from "../CreatePackage/internal/LabIdentitySegment.ts";
-import { ChangesetGraphError, changesetPackageReferencesFromText } from "../Quality/ChangesetGraph.ts";
 import { subtractPackageFromCoverageRegressionBaseline } from "../Quality/internal/CoverageRegression.ts";
 import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts";
 import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts";
@@ -55,9 +52,7 @@ import {
   DeletePackagePolicy,
 } from "./DeletePackage.schemas.ts";
 import { DeletePackageDataResource } from "./internal/DataResource.ts";
-import { renderCanonicalDeletionChangeset } from "./internal/DeletionChangeset.ts";
 import {
-  DeletionNotePolicy,
   LabTargetFacts,
   makeRegistrationGeometryService,
   RegistrationSurface,
@@ -362,105 +357,6 @@ export const removeShapeTestRow = Effect.fn("DeletePackage.removeShapeTestRow")(
   if (!Str.equivalence(content, next)) yield* fs.writeFileString(file, next);
 });
 
-const CRLF = "\r\n";
-
-const stripPackageFromFrontmatter = Effect.fn("DeletePackage.stripPackageFromFrontmatter")(function* (
-  file: string,
-  content: string,
-  packageName: string
-) {
-  const split = FrontmatterSource.split(content);
-  const block = split.frontmatter;
-  if (block === undefined) return content;
-  const value = yield* YamlFormat.modifyToString(block.value, [packageName], undefined).pipe(
-    Effect.mapError((cause) =>
-      ChangesetGraphError.new(cause, `Failed to remove ${packageName} from the changeset frontmatter in ${file}.`, file)
-    )
-  );
-  const restored = block.newline === CRLF ? Str.replaceAll("\n", CRLF)(value) : value;
-  return FrontmatterSource.join(
-    FrontmatterSourceSplit.make({
-      frontmatter: FrontmatterSourceBlock.make({ ...block, value: restored }),
-      body: split.body,
-    })
-  );
-});
-
-const pruneChangesetFile = Effect.fn("DeletePackage.pruneChangesetFile")(function* (
-  repoRoot: string,
-  file: string,
-  packageName: string
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const content = yield* fs.readFileString(file);
-  const references = yield* changesetPackageReferencesFromText(normalizePath(path.relative(repoRoot, file)), content);
-  if (!A.some(references, (reference) => Str.equivalence(reference.packageName, packageName))) return;
-  if (A.length(references) === 1) {
-    yield* fs.remove(file, { force: true });
-    return;
-  }
-  const stripPackageFromFrontmatter3 = yield* stripPackageFromFrontmatter(file, content, packageName);
-  yield* fs.writeFileString(file, stripPackageFromFrontmatter3);
-});
-
-/**
- * Prune pending changesets naming the package, then emit the canonical `{}`
- * deletion note — or skip the note entirely under the private-exempt or labs-exempt policy.
- *
- * **Details**
- *
- * The prune loop is policy-independent: every other pending changeset naming
- * the package is deleted (single-package) or key-stripped (multi-package)
- * even for labs targets. Only the dedicated `delete-<slug>.md` deletion note
- * is gated by {@link DeletionNotePolicy}: private and labs deletions are ceremony-exempt
- * and emit no changeset.
- *
- * **Gotchas**
- *
- * The key is removed through the YAML edit layer, so a quoted or escaped key matches by its value.
- * A removal re-serializes the whole frontmatter block with LF endings: sibling entries are
- * normalized (`key:   minor` becomes `key: minor`), blank lines inside the block are dropped,
- * and a comment line directly above the removed key goes with it. A block whose terminator was
- * CRLF gets its CRLFs back, and the body is never touched.
- *
- * **Example** (Build a labs-exempt rewrite effect)
- *
- * ```ts
- * import { rewritePendingChangesets } from "@beep/repo-cli/commands/DeletePackage"
- * import * as Effect from "effect/Effect";
- * const program = rewritePendingChangesets("/repo", "@beep/probe", "labs-exempt")
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const rewritePendingChangesets = Effect.fn("DeletePackage.rewritePendingChangesets")(function* (
-  repoRoot: string,
-  packageName: string,
-  deletionNotePolicy: DeletionNotePolicy
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const changesetDir = path.join(repoRoot, ".changeset");
-  const exists = yield* fs.exists(changesetDir).pipe(Effect.orElseSucceed(thunkFalse));
-  if (!exists) return;
-  const entries = yield* fs.readDirectory(changesetDir);
-  for (const entry of entries) {
-    if (!Str.endsWith(".md")(entry) || Str.equivalence(entry, "README.md")) continue;
-    yield* pruneChangesetFile(repoRoot, path.join(changesetDir, entry), packageName);
-  }
-
-  const slug = pipe(packageName, Str.replace("@beep/", Str.empty));
-  const deletionNote = path.join(changesetDir, `delete-${slug}.md`);
-  yield* DeletionNotePolicy.match(deletionNotePolicy, {
-    "emit-empty-note": () => fs.writeFileString(deletionNote, renderCanonicalDeletionChangeset(packageName)),
-    "labs-exempt": () => Effect.void,
-    "private-exempt": () => Effect.void,
-  });
-});
-
 const runStep = Effect.fn("DeletePackage.runStep")(function* (
   repoRoot: string,
   label: string,
@@ -650,8 +546,6 @@ type DeletePackageHandlerOptions = {
   readonly check: boolean;
   readonly skipLockfile: boolean;
   readonly skipBaselines: boolean;
-  readonly retireChangesets: boolean;
-  readonly identityMajor: boolean;
   readonly cascade: boolean;
   readonly rewritePackets: boolean;
   readonly allowStalePackets: boolean;
@@ -785,15 +679,6 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
   const executePlan = Effect.fn("DeletePackage.executePlan")(function* (plan: RegistrationPlan) {
     const workspacePathsAtRoot4 = yield* workspacePathsAtRoot(repoRoot);
     yield* enforceOwnedTreeTargetPolicy(plan.target, workspacePathsAtRoot4);
-    if (options.retireChangesets)
-      yield* Console.log(
-        "[delete-package] --retire-changesets requested; the existing retired registry is preserved without adding an ambiguous name record."
-      );
-    if (options.identityMajor)
-      yield* Console.log(
-        "[delete-package] --identity-major requested; the deletion note remains empty until an identity release policy writer is ratified."
-      );
-
     const dataSurface = A.findFirst(surfacesForTarget(plan.target), RegistrationSurface.guards["data-resource"]);
     const dataSlug = pipe(plan.target.packageName, Str.replace("@beep/", Str.empty));
     yield* O.match(dataSurface, {
@@ -812,19 +697,12 @@ const handler = Effect.fn("DeletePackage.handler")(function* (options: DeletePac
       },
     });
 
-    const deletionNotePolicy = pipe(
-      A.findFirst(surfacesForTarget(plan.target), RegistrationSurface.guards["pending-changeset"]),
-      O.map((surface) => surface.deletionNotePolicy),
-      O.getOrElse((): DeletionNotePolicy => "emit-empty-note")
-    );
-
     yield* CreatePackageIdentityRegistration.removeIdentityPackageRegistration(
       path.join(repoRoot, "packages/foundation/modeling/identity/src/packages.ts"),
       pipe(plan.target.packageName, Str.replace("@beep/", Str.empty))
     );
     yield* removeShapeTestRow(repoRoot, plan.target.packageName);
     yield* removeWorkspaceLiteral(repoRoot, plan.target.packagePath);
-    yield* rewritePendingChangesets(repoRoot, plan.target.packageName, deletionNotePolicy);
     yield* fs.remove(path.join(repoRoot, plan.target.packagePath), { recursive: true, force: true });
     if (isLabsWorkspacePath(plan.target.packagePath))
       yield* LabIdentitySegment.syncLabIdentitySegment(repoRoot).pipe(
@@ -900,8 +778,6 @@ export const deletePackageCommand = Command.make(
     check: Flag.Boolean("check").pipe(Flag.withDefault(false)),
     skipLockfile: Flag.Boolean("skip-lockfile").pipe(Flag.withDefault(false)),
     skipBaselines: Flag.Boolean("skip-baselines").pipe(Flag.withDefault(false)),
-    retireChangesets: Flag.Boolean("retire-changesets").pipe(Flag.withDefault(false)),
-    identityMajor: Flag.Boolean("identity-major").pipe(Flag.withDefault(false)),
     cascade: Flag.Boolean("cascade").pipe(Flag.withDefault(false)),
     rewritePackets: Flag.Boolean("rewrite-packets").pipe(Flag.withDefault(false)),
     allowStalePackets: Flag.Boolean("allow-stale-packets").pipe(Flag.withDefault(false)),

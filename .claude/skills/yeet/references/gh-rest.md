@@ -78,14 +78,18 @@ it prints the job's verdict and failures:
   failing region of the log, within core's agent budget of 8,000 characters,
   verdict first and last. It comes from `gh run view --log-failed`, or from the
   per-job logs endpoint, which serves a completed job mid-run, when `gh`
-  refuses, prints nothing, overruns the capture bound or prints the whole job
-  under `UNKNOWN STEP`.
+  refuses, prints nothing, overruns the capture bound, prints the whole job
+  under `UNKNOWN STEP`, or stops a step before its error line (`gh` 2.46 does so
+  at any line over 64 KiB).
 
 A region prints as `cause <source>:` blocks when the log names what failed: a
 Turbo task on a `Failed:` line, a `[beep-cli] <step>: failed in` step, a step
 its group's summary lists with a failing exit, or a `[tag] heading:` with its
 `  - ` findings (coverage prints the file, the metric and the uncovered lines).
-A failing task that printed nothing is named as silent. When only finding lists
+A failing task that printed nothing is named as silent. A Vitest run counts by
+its failed tests, suites and unhandled errors alone: whatever its tests printed,
+such as a fixture's `Failed:` line, is no cause, and a failed run outside every
+named step prints as `cause vitest:`. When only finding lists
 or silent tasks are named, the region's first error lines outside them follow.
 The failed steps follow, or the region's last lines.
 Any other region that does not fit keeps its first error lines, in at most half

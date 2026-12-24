@@ -191,7 +191,7 @@ Chromium's console throttler.
 | Operator and fleet state as text | `@beep/repo-cli` commands `Session`, `Palantiri` (`renderHotText`, `printHotParcels`), `Accounts`, `Yeet`, `Observability`, `HarnessLedger` | `packages/tooling/tool/cli/src/commands/` |
 | MCP servers | Effect-native, `effect/ai/McpServer` with `layerStdio` | `packages/drivers/uspto-mcp/src/Server.ts`, `packages/drivers/m365-mcp/`, `apps/practice-gateway/src/Server.ts`, `apps/practice-kg-mcp/` |
 | UI QA evidence | `@beep/qa-capture` and `beep qa record / extract`: Playwright video, witness event log, frame strips, vision judge | `packages/tooling/library/qa-capture/`, `packages/tooling/tool/cli/src/commands/Qa/` |
-| React apps | `@beep/todox` (Next), `@beep/beep-effect-web` (TanStack Start), `@beep/professional-desktop` (Tauri), `apps/storybook` | `apps/` |
+| React apps | `@beep/todox` (Next), `@beep/beep-effect-web` (TanStack Start), `@beep/professional-desktop` (Tauri), apps/storybook | `apps/` |
 | Frontend state | `effect/reactivity` and `@effect/atom-react` (atom-reactivity-specialist skill) | skill + app sources |
 | Cell-grid React renderer (Ink, OpenTUI, blessed, Text.js, Yoga, `react-reconciler`) | NOT FOUND in any workspace manifest | — |
 | Full-screen terminal UI of any kind | NOT FOUND. Every operator surface is line-oriented CLI output. | — |

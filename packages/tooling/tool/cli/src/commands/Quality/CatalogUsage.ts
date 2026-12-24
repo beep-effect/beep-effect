@@ -11,6 +11,7 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
+import { GlobSet } from "@beep/glob/GlobSet";
 import { ImporterDependency } from "@beep/lockfiles/ImporterDependency";
 import { Lockfile } from "@beep/lockfiles/Lockfile";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@beep/repo-cli-kit/CheckoutSubject";
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
+import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { A, Str } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Console from "effect/Console";
@@ -45,7 +47,6 @@ import {
   CatalogUsageTemplateReference,
 } from "./CatalogUsage.schemas.ts";
 import { CatalogUsageSource } from "./CatalogUsage.service.ts";
-import { collectWorkspacePackageJsonFiles } from "./ChangesetGraph.ts";
 import { CatalogUsageError } from "./Quality.errors.ts";
 import type { LockfileImporter } from "@beep/lockfiles/LockfileImporter";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -56,6 +57,34 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
  * @since 0.0.0
  */
 export { CatalogUsageError } from "./Quality.errors.ts";
+
+const gitTrackedPackageJsonPathspecs = [":(glob)**/package.json"] as const;
+const normalizePath = Str.replaceAll("\\", "/");
+const stripTrailingSlashes = Str.replace(/\/+$/g, "");
+const stripLeadingDotSegments = Str.replace(/^(?:\.\/)+/, "");
+
+const packageJsonGlob = (pattern: string): string =>
+  `${pipe(pattern, normalizePath, stripLeadingDotSegments, stripTrailingSlashes)}/package.json`;
+
+const packageJsonGlobForWorkspacePattern = (pattern: string): string =>
+  Str.startsWith("!")(pattern) ? `!${packageJsonGlob(Str.slice(1)(pattern))}` : packageJsonGlob(pattern);
+
+const collectWorkspacePackageJsonFiles = Effect.fn("CatalogUsage.collectWorkspacePackageJsonFiles")(function* (
+  repoRoot: string
+) {
+  const git = yield* Git;
+  const patterns = yield* WorkspacePatterns.read(repoRoot);
+  const workspaceManifests = yield* GlobSet.compile(A.map(patterns, packageJsonGlobForWorkspacePattern));
+  const tracked = yield* git.lsFiles(repoRoot, { pathspec: gitTrackedPackageJsonPathspecs });
+
+  return pipe(
+    tracked,
+    A.map((entry) => entry.path),
+    A.filter((file) => file !== "package.json" && workspaceManifests.matches(file)),
+    A.dedupe,
+    A.sort(Order.String)
+  );
+});
 
 /**
  * Tracked sources whose `catalog:` dependency spellings count as consumers.

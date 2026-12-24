@@ -22,7 +22,7 @@ Verify goal completion from hosted GitHub facts after the merge, close goals in 
   reference or superseded packets.
 - Changing the Codex packet launcher generators (`Codex/Findings.packet.ts`,
   `Codex/Security.packet.ts`).
-- Changes to `@beep/github`, `apps/labs/lane-cockpit` or any package other
+- Changes to `@beep/github`, apps/labs/lane-cockpit or any package other
   than `@beep/repo-cli`.
 
 ## Source Hierarchy
@@ -62,7 +62,7 @@ design: `research/design-pr-a.md`):
   `goals-final-pull-request`, `goals-closeout-check`), the fixture port
   `test/support/CompletionIo.ts` and the three
   `test/fixtures/goals-plan/bootstrap-*.json` goldens.
-- `standards/schema-catalog/@beep/repo-cli.generated.jsonc` (regenerated),
+- standards/schema-catalog/@beep/repo-cli.generated.jsonc (regenerated),
   `standards/policy-tools.fingerprint.json` and the goals-doctor and
   knowledge `lint:policy-fingerprint` inputs in `turbo.json` (resealed), and
   `packages/tooling/tool/cli/vitest.config.ts` (the suites that change the
@@ -201,7 +201,7 @@ gates reference.
 | Sweep trigger tests | `cd packages/tooling/tool/cli && bunx --bun vitest run test/yeet-sweep-retire.test.ts test/yeet-sweep-schemas.test.ts` | Passes |
 | Template goldens | `cd packages/tooling/tool/cli && bunx --bun vitest run test/goals-bootstrap-plan.test.ts` (after a reviewed `REGEN_GOLDENS=1` run) | Passes |
 | Package proof | `bun run beep quality package-verify @beep/repo-cli` | Passes |
-| Schema catalog | `bun run beep lint schema-catalog` | Passes |
+| Schema catalog | bun run beep lint schema-catalog | Passes |
 | Doctor offline | `bun run beep goals doctor` | `blocking_new=0`, no `goal-md-oversize` |
 | Doctor online | `bun run beep goals doctor --online` (after the migration) | 0 introduced blocking findings |
 | Proposal census | `jq -e 'has("proposedCloseout")' goals/*/ops/manifest.json` | No `true` |

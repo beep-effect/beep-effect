@@ -199,20 +199,6 @@ This keeps the mental model clean:
 - shared kernel owns cross-slice product language
 - `foundation/ui-system` owns product-agnostic UI primitives
 
-### Brand Identity Is A Design-System Role
-
-Repo brand identity (marks, palettes, type stacks, favicons, wordmarks) is not
-product-domain language: no slice owns it, and putting it in `shared/*` would
-make every slice depend on a logo. It is a design-system role, so it routes to
-`foundation/ui-system` as its own package, `@beep/brand`, rather than into
-`@beep/ui`. Keeping the two apart lets an app that carries a different identity
-(`apps/oip-web`) consume `@beep/ui` without inheriting beep colors, and lets a
-demo take the mark and palette without the component library's dependency
-weight. The dependency direction is `@beep/ui -> @beep/brand`, never the
-reverse. Brand tokens are schema-decoded data; the stylesheet and SVG assets
-are generated from them and proven current by a parity test. The `assets/`
-anchor holds those generated files and their rasterised icon set.
-
 `ui-system` is a side branch of foundation. It may depend on
 `foundation/primitive` and `foundation/modeling`, but it does not depend on
 `foundation/capability` by default. It may also import a driver's
@@ -379,9 +365,6 @@ must not appear in the public export catalog. While every group still lives in
 ```txt
 packages/foundation/modeling/schema
   -> reusable schema/modeling substrate
-
-packages/drivers/drizzle
-  -> repo-level Drizzle driver
 
 packages/foundation/ui-system/ui
   -> shared UI primitives and themes

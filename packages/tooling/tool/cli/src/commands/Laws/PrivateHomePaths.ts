@@ -53,10 +53,9 @@
  * a space, so a terminal capture with a stray NUL and the printable runs of a
  * binary are still scanned.
  *
- * Hosted CI runs the law in Repo Sanity for every diff. A goals_only
- * packet-prose diff (packet `SPEC`/`PLAN`/`README`/`GOAL`/`DECISIONS`,
- * `ops/manifest.json`, `goals/INDEX.md`) skips the rest of that lane, and
- * check.yml runs the law alone in its "Check private home paths" step.
+ * Hosted CI runs the law in Repo Sanity for every diff: the lane's full body
+ * and its documentation body both hold the step. Hosted Lint Policy leaves the
+ * law to that lane while the ruleset requires it.
  *
  * @packageDocumentation
  * @since 0.0.0

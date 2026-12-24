@@ -3,7 +3,7 @@ pre-commit:
   commands:
     biome:
       glob: "*.{ts,tsx,js,jsx,json,jsonc,css}"
-      exclude: ".beep/**|goals/**|outputs/**|scratchpad/**"
+      exclude: ".beep/**|goals/**|outputs/**"
       run: bunx biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
       stage_fixed: true
     # lefthook's default glob matcher needs at least one directory for `**/`; each `**/` glob
@@ -24,8 +24,8 @@ pre-commit:
       run: gitleaks protect --staged --verbose --config .gitleaks.toml
     typos:
       glob: "*.{ts,tsx,js,jsx,md,json}"
-      exclude: ".beep/**|goals/**|outputs/**|scratchpad/**"
-      run: typos --exclude '.beep/**' --exclude 'scratchpad/**'
+      exclude: ".beep/**|goals/**|outputs/**"
+      run: typos --exclude '.beep/**'
     cache-profile:
       glob: "{biome.jsonc,biome.identity.jsonc}"
       run: bun run beep cache profile
@@ -40,7 +40,7 @@ pre-commit:
     # blocks the commit: `|| true` keeps a scanner failure advisory too.
     comment-law:
       glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
-      exclude: ".beep/**|goals/**|explorations/**|research/**|docs/**|standards/**|outputs/**|scratchpad/**"
+      exclude: ".beep/**|goals/**|explorations/**|research/**|docs/**|standards/**|outputs/**"
       run: bun run beep laws comments --staged || true
     instructions-drift:
       glob: "{CLAUDE.md,AGENTS.md}"

@@ -27,10 +27,10 @@ const run = Effect.fn("NativeRuntimePrefixTest.run")(function* (args: ReadonlyAr
   const fs = yield* FileSystem.FileSystem;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "native-runtime-prefix-" });
   yield* write(root, "tsconfig.json", '{"include":["**/*.ts","**/*.tsx"]}');
-  yield* write(root, "scratchpad/probe/index.tsx", "export const value = new Set();\n");
+  yield* write(root, "apps/probe/index.tsx", "export const value = new Set();\n");
   yield* write(root, "packages/outside/clean.ts", "export const value = 1;\n");
   yield* write(root, "packages/outside/violation.ts", "export const value = new Set();\n");
-  yield* write(root, "scratchpad/probe-neighbor/index.ts", "export const value = new Set();\n");
+  yield* write(root, "apps/probe-neighbor/index.ts", "export const value = new Set();\n");
   for (const name of [
     "dist/index.ts",
     "node_modules/dependency/index.ts",
@@ -38,9 +38,9 @@ const run = Effect.fn("NativeRuntimePrefixTest.run")(function* (args: ReadonlyAr
     "types.d.ts",
     "docs/index.ts",
   ]) {
-    yield* write(root, `scratchpad/probe/${name}`, "export const ignored = new Set();\n");
+    yield* write(root, `apps/probe/${name}`, "export const ignored = new Set();\n");
   }
-  yield* fs.makeDirectory(`${root}/scratchpad/empty`, { recursive: true });
+  yield* fs.makeDirectory(`${root}/apps/empty`, { recursive: true });
   return yield* StepExec.runCaptured({
     command: "bun",
     args: ["run", `${repo}/packages/tooling/tool/cli/src/bin.ts`, "--", "laws", "native-runtime", "--check", ...args],
@@ -68,11 +68,11 @@ it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
     it.effect(
       "reports only the requested prefix, excluding artifacts, declarations and sibling roots",
       Effect.fnUntraced(function* () {
-        const result = yield* run(["--include-prefix", " scratchpad/probe/ , scratchpad/empty "]);
+        const result = yield* run(["--include-prefix", " apps/probe/ , apps/empty "]);
         expect(result.exitCode, result.output).toBe(1);
         expect(result.output).toContain("scanned_files=1");
         expect(result.output).toContain("touched_files=1");
-        expect(result.output).toContain("scratchpad/probe/index.tsx:");
+        expect(result.output).toContain("apps/probe/index.tsx:");
         expect(result.output).not.toContain("packages/outside/");
         expect(result.output).not.toContain("probe-neighbor/");
       }),
@@ -84,14 +84,14 @@ it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
       Effect.fnUntraced(function* () {
         const result = yield* run([
           "--include-prefix",
-          "scratchpad/probe",
+          "apps/probe",
           "--include",
-          "scratchpad/probe/index.tsx,packages/outside/clean.ts,packages/outside/violation.ts",
+          "apps/probe/index.tsx,packages/outside/clean.ts,packages/outside/violation.ts",
         ]);
         expect(result.exitCode, result.output).toBe(1);
         expect(result.output).toContain("scanned_files=3");
         expect(result.output).toContain("touched_files=2");
-        expect(result.output).toContain("scratchpad/probe/index.tsx:");
+        expect(result.output).toContain("apps/probe/index.tsx:");
         expect(result.output).toContain("packages/outside/violation.ts:");
         expect(result.output).not.toContain("probe-neighbor/");
       }),
@@ -101,7 +101,7 @@ it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
     it.effect(
       "rejects prefixes that escape the repository or carry glob characters",
       Effect.fnUntraced(function* () {
-        for (const prefix of ["../outside", "/scratchpad", "packages/*", "scratchpad/../packages"]) {
+        for (const prefix of ["../outside", "/apps", "packages/*", "apps/../packages"]) {
           const result = yield* run(["--include-prefix", prefix]);
           expect(result.exitCode, result.output).not.toBe(0);
           expect(result.output).toContain("--include-prefix must name repository-relative directories");
@@ -114,7 +114,7 @@ it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
     it.effect(
       "scans nothing and exits successfully for an empty directory prefix",
       Effect.fnUntraced(function* () {
-        const result = yield* run(["--include-prefix", "scratchpad/empty"]);
+        const result = yield* run(["--include-prefix", "apps/empty"]);
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain("scanned_files=0");
         expect(result.output).toContain("touched_files=0");
@@ -128,12 +128,7 @@ it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
         const files = yield* run(["--include", "packages/outside/clean.ts"]);
         expect(files.exitCode, files.output).toBe(0);
         expect(files.output).toContain("scanned_files=1");
-        const excluded = yield* run([
-          "--include-prefix",
-          "scratchpad/probe",
-          "--exclude",
-          "scratchpad/probe/index.tsx",
-        ]);
+        const excluded = yield* run(["--include-prefix", "apps/probe", "--exclude", "apps/probe/index.tsx"]);
         expect(excluded.exitCode, excluded.output).toBe(0);
         expect(excluded.output).toContain("scanned_files=0");
       }),

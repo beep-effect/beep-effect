@@ -36,7 +36,7 @@ Read `references/rubric.md` before classifying anything. Read
   no helper extraction, no fix for an excuse. Those are other commits or PRs.
 - The census covers what the comment law covers: TypeScript and JavaScript
   under `apps`, `packages`, `infra`, `tools`, `**/scripts` and the root.
-  Generated, vendored, fixture and declaration files, `scratchpad/`, and goal,
+  Generated, vendored, fixture and declaration files, and goal,
   exploration, research, docs and standards trees are outside it.
 
 ## The commands

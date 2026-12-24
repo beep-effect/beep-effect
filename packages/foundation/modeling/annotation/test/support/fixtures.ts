@@ -64,7 +64,7 @@ const K = DocumentKinds;
 
 const examiner = K.Mention.case.make({
   targets: target("examiner"),
-  body: Mention.make({ class: TermIri.make(iri("semantica:person")) }),
+  body: Mention.make({ class: TermIri.make(iri("schema:Person")) }),
 });
 
 const claim = K.Mention.case.make({
@@ -91,7 +91,7 @@ export const fixtureAnnotations: A.NonEmptyReadonlyArray<AnyAnnotation> = [
     targets: target("first"),
     body: RelationCandidate.make({
       subject: annotationIdOf(examiner),
-      predicate: TermIri.make(iri("semantica:selected")),
+      predicate: TermIri.make(iri("dcterms:relation")),
       object: annotationIdOf(claim),
     }),
   }),

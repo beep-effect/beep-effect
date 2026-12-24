@@ -22,6 +22,9 @@
       "path": "../../drivers/cosmos/tsconfig.json"
     },
     {
+      "path": "../../drivers/graph-3d/tsconfig.json"
+    },
+    {
       "path": "../../foundation/capability/observability/tsconfig.json"
     },
     {

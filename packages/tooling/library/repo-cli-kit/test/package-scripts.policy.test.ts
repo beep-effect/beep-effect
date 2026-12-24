@@ -158,7 +158,7 @@ describe("package scripts policy", () => {
       "writes idempotently, ignores non-workspaces and fixture markers, preserves exempt bytes",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
-          "package.json": { name: "root", workspaces: ["packages/*", "apps/*", "scratchpad"] },
+          "package.json": { name: "root", workspaces: ["packages/*", "apps/*", "tools/demo"] },
           "packages/a/package.json": { name: "@beep/a", scripts: base },
           "packages/a/turbo.json": checkOffOwnBuild,
           "packages/a/src/index.ts": "export const x = 1;",
@@ -171,10 +171,10 @@ describe("package scripts policy", () => {
           "packages/c/package.json": { name: "@beep/c", scripts: base },
           "packages/c/turbo.json": checkOffOwnBuild,
           "packages/c/lambda/x/package.json": { scripts: { docgen: "out of domain" } },
-          "scratchpad/package.json": { name: "scratchpad", scripts: { docgen: "exempt", "lint:laws": "owned" } },
+          "tools/demo/package.json": { name: "tools/demo", scripts: { docgen: "exempt", "lint:laws": "owned" } },
         });
         const fs = yield* FileSystem.FileSystem;
-        const before = yield* fs.readFileString(`${root}/scratchpad/package.json`);
+        const before = yield* fs.readFileString(`${root}/tools/demo/package.json`);
         const policy = yield* PackageScriptsPolicy.make(root);
         const pipe1 = yield* policy.kindOf("packages/c/lambda/x/package.json").pipe(Effect.isFailure);
         expect(pipe1).toBe(true);
@@ -193,7 +193,7 @@ describe("package scripts policy", () => {
         expect(a).not.toContain('"doctest"');
         expect(b).toContain('"doctest": "bun run beep:doctest"');
         expect(b).toContain('"beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run"');
-        const readFileString3 = yield* fs.readFileString(`${root}/scratchpad/package.json`);
+        const readFileString3 = yield* fs.readFileString(`${root}/tools/demo/package.json`);
         expect(readFileString3).toBe(before);
         const readFileString4 = yield* fs.readFileString(`${root}/packages/c/lambda/x/package.json`);
         expect(readFileString4).toContain("out of domain");
@@ -239,9 +239,9 @@ describe("package scripts policy", () => {
       "keeps impl differences advisory in check and write while ignoring matching, missing and exempt impls",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
-          "package.json": { name: "root", workspaces: ["packages/*", "scratchpad"] },
+          "package.json": { name: "root", workspaces: ["packages/*", "tools/demo"] },
           "packages/a/package.json": { name: "@beep/a", scripts: { coverage: "owned coverage" } },
-          "scratchpad/package.json": { name: "scratchpad", scripts: { "beep:check": "custom exempt" } },
+          "tools/demo/package.json": { name: "tools/demo", scripts: { "beep:check": "custom exempt" } },
         });
         const fs = yield* FileSystem.FileSystem;
         const policy = yield* PackageScriptsPolicy.make(root);
@@ -468,9 +468,9 @@ describe("package scripts policy", () => {
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
           "package.json": { name: "root", workspaces: ["apps/*", "packages/drivers/*"] },
-          "apps/storybook/package.json": { name: "@beep/storybook", scripts: {} },
-          "apps/storybook/src/index.ts": "import.meta.vitest",
-          "apps/storybook/vitest.config.ts": "export default {}",
+          "apps/preview/package.json": { name: "@beep/preview", scripts: {} },
+          "apps/preview/src/index.ts": "import.meta.vitest",
+          "apps/preview/vitest.config.ts": "export default {}",
           "packages/orphan/src/index.ts": "import.meta.vitest",
           "packages/drivers/box/package.json": { name: "@beep/box", scripts: base },
         });
@@ -489,9 +489,9 @@ describe("package scripts policy", () => {
           reason: "Marked sources use a vitest config that bypasses vitest.shared.ts",
         });
         const fs = yield* FileSystem.FileSystem;
-        const storybook = yield* fs.readFileString(`${root}/apps/storybook/package.json`);
-        expect(storybook).not.toContain('"doctest":');
-        expect(storybook).not.toContain('"beep:doctest":');
+        const preview = yield* fs.readFileString(`${root}/apps/preview/package.json`);
+        expect(preview).not.toContain('"doctest":');
+        expect(preview).not.toContain('"beep:doctest":');
       })
     );
   });

@@ -27,7 +27,7 @@ Higher sources outrank lower sources when they conflict.
 
 ## Target Surfaces
 
-- `apps/oip-web`, `apps/todox`
+- `apps/oip-web`, apps/todox
 - `@beep/observability/web` (consolidate with `packages/agents/client/src/ClientObservability.ts`)
 - `packages/tooling/tool/cli` (CI/Turbo spans)
 - `docker-compose.yml` + `docker/grafana/*`
