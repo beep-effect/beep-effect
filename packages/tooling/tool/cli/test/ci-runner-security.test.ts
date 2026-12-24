@@ -296,7 +296,7 @@ const assertAppTokenPush = (steps: ReadonlyArray<WorkflowStep>, pushStep: string
   expect(stepIndexByName(steps, "Check the push App credential")).toBe(mint - 1);
   expect(stepIndexByName(steps, pushStep)).toBe(mint + 1);
   expect(stepByName(steps, APP_TOKEN_STEP).uses).toBe(
-    "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+    "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
   );
   expect(stepInputs(stepByName(steps, APP_TOKEN_STEP))).toEqual({
     "client-id": "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
@@ -3067,7 +3067,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         APP_CLIENT_ID: "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
       });
       expect(stepByName(steps, "Create pin-bump App token").uses).toBe(
-        "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+        "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
       );
       expect(stepInputs(stepByName(steps, "Create pin-bump App token"))).toEqual({
         "client-id": "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
@@ -3077,7 +3077,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "permission-issues": "write",
       });
       const open = stepByName(steps, "Open or update the pin-bump pull request");
-      expect(open.uses).toBe("peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1");
+      expect(open.uses).toBe("peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03");
       const inputs = stepInputs(open);
       expect(inputs.branch).toBe("ci/beep-ci-pin-bump");
       expect(inputs.token).toBe("${{ steps.app-token.outputs.token }}");
