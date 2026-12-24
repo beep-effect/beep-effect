@@ -4181,6 +4181,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4250,6 +4251,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4302,7 +4304,8 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
-        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts"
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts"
       ]
     },
     "@beep/repo-cli#lint:policy-fingerprint:quality-jsdoc-inventory": {
@@ -4338,6 +4341,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4407,6 +4411,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4476,6 +4481,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4545,6 +4551,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",

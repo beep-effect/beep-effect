@@ -4499,6 +4499,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4570,6 +4571,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4636,7 +4638,8 @@
         "packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemod.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
-        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts"
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts"
       ]
     },
     {
@@ -4674,6 +4677,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4745,6 +4749,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4816,6 +4821,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",
@@ -4887,6 +4893,7 @@
         "packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowCiContract.ts",
         "packages/tooling/tool/cli/src/commands/Quality/internal/FallowEnvelope.schema.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/FallowLocations.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.errors.ts",
         "packages/tooling/tool/cli/src/commands/Session/Session.schemas.ts",
         "packages/tooling/tool/cli/src/commands/Session/SessionLedger.service.ts",

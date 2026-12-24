@@ -63,6 +63,27 @@ export const gateReport = ({
   });
 
 /**
+ * The report a `ci lane` step writes when its command fails without a record
+ * of its own: one fault named `errored`, holding the head of the output.
+ */
+export const erroredLaneReport = ({ lane, message }: { readonly lane: string; readonly message: string }): GateReport =>
+  GateReport.make({
+    ...gateReport({ gate: "lane", subject: lane, messages: ["errored"] }),
+    itemKind: "step",
+    reason: "errored",
+    items: [
+      Item.make({
+        key: ItemKey.cases.FaultKey.make({ unit: lane, kind: "unhandled", name: "errored" }),
+        unit: lane,
+        path: [],
+        name: "errored",
+        outcome: "failed",
+        detail: ItemDetail.makeOption({ message }),
+      }),
+    ],
+  });
+
+/**
  * A gate record's JSON.
  */
 export const gateRecordJson = (report: GateReport): string =>
