@@ -14,7 +14,7 @@ import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
+import { constTrue, dual, flow, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as MutableHashSet from "effect/MutableHashSet";
@@ -25,7 +25,7 @@ import * as P from "effect/Predicate";
 import * as Struct from "effect/Struct";
 import { Node, SyntaxKind } from "ts-morph";
 import { diffMembership, enforceRatchet } from "../../../internal/ratchet/index.ts";
-import { SchemaFirstFilesModeError, SchemaFirstInventoryReadError } from "../Lint.errors.ts";
+import { SchemaFirstFilesModeError, SchemaFirstFilesPathError, SchemaFirstInventoryReadError } from "../Lint.errors.ts";
 import {
   isActiveSchemaFirstRuleAdvisory,
   LiteralKitConstAssertionViolation,
@@ -539,15 +539,26 @@ const literalKitConstAssertionViolationOrder = Order.Struct({
 });
 
 type SchemaFirstSourceSelection = {
-  readonly scanned: ReadonlyArray<string>;
-  readonly unscanned: ReadonlyArray<string>;
+  readonly sourcePaths: ReadonlyArray<string>;
+  readonly isScanned: P.Predicate<string>;
 };
+
+const semanticChunkRoots = (
+  { isScanned, sourcePaths }: SchemaFirstSourceSelection,
+  isSemanticRoot: P.Predicate<string>
+): ReadonlyArray<ReadonlyArray<string>> =>
+  pipe(
+    A.filter(sourcePaths, isSemanticRoot),
+    A.chunksOf(semanticChunkRootBudget),
+    A.filter(A.some(isScanned)),
+    A.map(A.filter(P.or(isScanned, Str.endsWith(".d.ts"))))
+  );
 
 // decision: schema-first-semantic-pass-runs-in-root-chunks
 const scanSchemaFirstInventory = Effect.fn(function* (selection: SchemaFirstSourceSelection) {
   const relativePathOf = yield* repoRelativePaths;
   const ownerResolver = yield* makeSchemaFirstOwnerResolver();
-  const coverage = yield* collectArbitraryCoverageEntries(selection.scanned);
+  const coverage = yield* collectArbitraryCoverageEntries(A.filter(selection.sourcePaths, selection.isScanned));
   const state: SemanticScanState = {
     entries: A.fromIterable(coverage.entries),
     literalKitConstAssertionViolations: A.empty<LiteralKitConstAssertionViolation>(),
@@ -556,13 +567,12 @@ const scanSchemaFirstInventory = Effect.fn(function* (selection: SchemaFirstSour
     plainDataCandidates: A.empty<PlainDataSchemaClassCandidate>(),
     referencedClassNames: coverage.referencedClassNames,
   };
-  const rootPaths = A.filter(selection.scanned, (filePath) => isSemanticRootPath(relativePathOf(filePath)));
-  for (const chunk of A.chunksOf(rootPaths, semanticChunkRootBudget)) {
+  for (const chunk of semanticChunkRoots(selection, flow(relativePathOf, isSemanticRootPath))) {
     yield* releaseRetiredSemanticChunk(runtimeHeap);
     yield* scanSemanticChunk(state, chunk, ownerResolver);
   }
   yield* releaseRetiredSemanticChunk(runtimeHeap);
-  yield* collectReferencesOutsideScope(state, selection.unscanned);
+  yield* collectReferencesOutsideScope(state, A.filter(selection.sourcePaths, P.not(selection.isScanned)));
   appendPlainDataSchemaClassEntries(state.entries, state.plainDataCandidates, state.referencedClassNames);
 
   return {
@@ -862,6 +872,23 @@ const refuseWritingNamedFiles = (options: SchemaFirstLintOptions) =>
       )
     : Effect.void;
 
+const unusablePathReason = Effect.fn("SchemaFirstScan.unusablePathReason")(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.stat(file).pipe(
+    Effect.map(({ type }) => (type === "Directory" ? O.some(`${file} is a directory`) : O.none<string>())),
+    Effect.orElseSucceed(() => O.some(`${file} does not exist or cannot be read`))
+  );
+});
+
+const refuseUnusablePaths = Effect.fn("SchemaFirstScan.refuseUnusablePaths")(function* (files: ReadonlyArray<string>) {
+  const reasons = yield* Effect.forEach(files, unusablePathReason, { concurrency: 16 });
+  const problems = A.getSomes(reasons);
+  if (A.isReadonlyArrayEmpty(problems)) return;
+  return yield* SchemaFirstFilesPathError.make({
+    message: `--files takes existing files, or deleted files that still have inventory rows: ${A.join(problems, "; ")}.`,
+  });
+});
+
 const selectNamedFiles = Effect.fn("SchemaFirstScan.selectNamedFiles")(function* (
   options: SchemaFirstLintOptions,
   sourcePaths: ReadonlyArray<string>,
@@ -876,11 +903,12 @@ const selectNamedFiles = Effect.fn("SchemaFirstScan.selectNamedFiles")(function*
   const requested = A.dedupe(A.map(options.files, relativePathOf));
   const named = A.filter(requested, (file) => HashSet.has(inScope, file));
   const outside = A.filter(requested, (file) => !HashSet.has(inScope, file));
+  yield* refuseUnusablePaths(outside);
   yield* SchemaFirstRender.logNamedFiles({ named, outside });
   const files = HashSet.fromIterable(named);
   const isNamed = (filePath: string): boolean => HashSet.has(files, relativePathOf(filePath));
   return {
-    selection: { scanned: A.filter(sourcePaths, isNamed), unscanned: A.filter(sourcePaths, P.not(isNamed)) },
+    selection: { sourcePaths, isScanned: isNamed },
     baseline: O.map(committed, (document) => restrictInventoryToFiles(document, files)),
   };
 });
@@ -893,8 +921,10 @@ const selectNamedFiles = Effect.fn("SchemaFirstScan.selectNamedFiles")(function*
  * With `files`, only the named files are scanned and compared with their own
  * committed rows, so a finding the full run would call new or stale in those
  * files fails here too. The rest of the repository is read only to learn
- * whether a plain-data class in them is referenced elsewhere. A deleted file
- * that still has committed rows reports them as stale.
+ * whether a plain-data class in them is referenced elsewhere, and for the
+ * `.d.ts` files the full run would load beside them. A deleted file that still
+ * has committed rows reports them as stale; a directory, or any other path that
+ * does not exist, fails with `SchemaFirstFilesPathError`.
  *
  * Class references are collected from test files too, so a class that an
  * `instanceof` assertion uses is never a plain-data candidate. With `--write`
@@ -905,7 +935,8 @@ const selectNamedFiles = Effect.fn("SchemaFirstScan.selectNamedFiles")(function*
  *
  * Removing the last reference to a class can create a finding in the file that
  * declares it. A `files` run reports that only when the declaring file is
- * named; the full run always does.
+ * named; the full run always does. A `declare global` in an unnamed `.ts` file
+ * is not loaded, so a finding that depends on its types can differ.
  *
  * **Example** (Log schema-first lint name)
  *
@@ -920,7 +951,7 @@ export const runSchemaFirstLint = Effect.fn("runSchemaFirstLint")(function* (opt
   const committedDocument = yield* readSchemaFirstInventoryDocument();
   const sourcePaths = yield* discoverSourcePaths();
   const { selection, baseline: existingDocument } = A.isReadonlyArrayEmpty(options.files)
-    ? { selection: { scanned: sourcePaths, unscanned: A.empty<string>() }, baseline: committedDocument }
+    ? { selection: { sourcePaths, isScanned: constTrue }, baseline: committedDocument }
     : yield* selectNamedFiles(options, sourcePaths, committedDocument);
   const {
     document: liveDocument,

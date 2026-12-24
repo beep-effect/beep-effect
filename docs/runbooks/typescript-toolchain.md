@@ -77,6 +77,10 @@ compiler (3.7× faster at half the RSS) is in `goals/tsc-rs-gates`. Rules of the
   equality test covers the Go binary; `EffectTsgoEffectFnPolicy.test.ts`
   verifies that the tsrs identity matches both catalog pins, that both an Effect-only
   finding and a TypeScript error fail tsrs.
+- `mise.toml` pins Bun, Node and the two pre-commit scanners, `gitleaks` and
+  `typos`. mise installs a missing pin on first use, so while one is missing and
+  the host is offline, `mise exec -- bun` and the `typos` shim fail. After a
+  pin changes, run `mise install` once in the checkout while online.
 
 ### Declaration-only library builds
 

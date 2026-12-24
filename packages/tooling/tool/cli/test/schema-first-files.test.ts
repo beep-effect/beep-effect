@@ -111,6 +111,48 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
     })
   );
 
+  it.effect("types a named file with the ambient modules the full run loads, without reporting on them", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const declaration = "packages/example/src/vendor.d.ts";
+      const finding = `- ${named} :: Probe [exported-interface]`;
+      yield* enterRepository([
+        [named, 'import type { Timer } from "ambient-vendor";\nexport interface Probe { readonly timer: Timer }'],
+        [
+          declaration,
+          'declare module "ambient-vendor" {\n  export interface Timer { readonly stop: () => void }\n  export interface VendorPayload { readonly id: string }\n}',
+        ],
+      ]);
+      const scoped = yield* runSchemaFirst(["--files", named, "--report-scanned-files"]);
+      const full = yield* runSchemaFirst(["--report-scanned-files"]);
+      for (const run of [scoped, full]) {
+        expect(run.error).not.toContain(finding);
+        expect(run.error).not.toContain(declaration);
+        expect(run.log).toContain(`[schema-first:scanned] ["${named}"]`);
+      }
+      expect(scoped.log).toContain("[schema-first] files=1 ");
+
+      yield* fs.remove(declaration);
+      const untyped = yield* runSchemaFirst(["--files", named]);
+      expect(untyped.error).toContain(finding);
+    })
+  );
+
+  it.effect("leaves out an ambient module that the full run loads in another chunk", () =>
+    Effect.gen(function* () {
+      const finding = `- ${named} :: Probe [exported-interface]`;
+      yield* enterRepository([
+        ["packages/a-vendor/src/vendor.d.ts", 'declare module "ambient-vendor" { export type Timer = () => void }'],
+        ...A.makeBy(500, (index): readonly [string, string] => [`packages/b-filler/src/File${index}.ts`, "export {};"]),
+        [named, 'import type { Timer } from "ambient-vendor";\nexport interface Probe { readonly timer: Timer }'],
+      ]);
+      const scoped = yield* runSchemaFirst(["--files", named]);
+      const full = yield* runSchemaFirst([]);
+      expect(full.error).toContain(finding);
+      expect(scoped.error).toContain(finding);
+    })
+  );
+
   it.effect("compares the named files with their own committed rows, including a deleted file's", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -123,16 +165,25 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
         ],
         "\n"
       );
+      const parityOccurrence = A.join(
+        [
+          'import { SchemaUtils } from "@beep/schema";',
+          'const Title = S.String.pipe(SchemaUtils.withEncodeDefault(() => ""));',
+        ],
+        "\n"
+      );
       yield* enterRepository([
         [named, normalizer],
-        [other, normalizer],
+        [other, `${normalizer}\n${parityOccurrence}`],
       ]);
-      yield* runSchemaFirst(["--write"]);
+      const written = yield* runSchemaFirst(["--write", "--admit-parity-backlog"]);
+      expect(written.log).toContain("[schema-first] parity backlog admitted: occurrences=1 ");
 
       const tracked = yield* runSchemaFirst(["--files", named]);
       expect(tracked.log).toContain("[schema-first] tracked_entries=1");
       expect(tracked.log).toContain("[schema-first] missing_entries=0");
       expect(tracked.log).toContain("[schema-first] stale_entries=0");
+      expect(tracked.log).toContain("[schema-first] parity ratchet ok: current=0 baseline=0 introduced=0 resolved=0");
 
       yield* fs.remove(other);
       const untouched = yield* runSchemaFirst(["--files", named]);
@@ -140,17 +191,37 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       const deleted = yield* runSchemaFirst(["--files", other]);
       expectReportedExit(deleted.exit);
       expect(deleted.log).toContain("[schema-first] stale_entries=1");
+      expect(deleted.log).toContain("[schema-first] parity ratchet ok: current=0 baseline=1 introduced=0 resolved=1");
       expect(deleted.error).toContain(`- ${other} :: normalizeName.trim`);
     })
   );
 
   it.effect("names the files it skips and passes when none is in scope", () =>
     Effect.gen(function* () {
-      yield* enterRepository([[named, dataInterface("NamedPayload")]]);
+      yield* enterRepository([
+        [named, dataInterface("NamedPayload")],
+        ["README.md", "# Example"],
+      ]);
       const skipped = yield* runSchemaFirst(["--files", "README.md"]);
       expect(skipped.exit).toMatchObject({ _tag: "Success" });
       expect(skipped.log).toContain("[schema-first] skipped 1 file(s) outside the scan scope: README.md");
       expect(skipped.log).toContain("[schema-first] files=0 ");
+    })
+  );
+
+  it.effect("fails on a directory and on a path that neither exists nor has committed rows", () =>
+    Effect.gen(function* () {
+      yield* enterRepository([[named, dataInterface("NamedPayload")]]);
+      for (const [file, reason] of [
+        ["packages/example/src", "is a directory"],
+        ["packages/example/src/Nope.ts", "does not exist"],
+      ] as const) {
+        const refused = yield* Effect.flip(runLintCommand(["schema-first", "--files", named, "--files", file]));
+        expect(refused).toMatchObject({
+          _tag: "SchemaFirstFilesPathError",
+          message: expect.stringContaining(`${file} ${reason}`),
+        });
+      }
     })
   );
 

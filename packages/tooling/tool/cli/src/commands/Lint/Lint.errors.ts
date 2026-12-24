@@ -205,6 +205,33 @@ export class SchemaFirstFilesModeError extends S.TaggedError<
 ) {}
 
 /**
+ * **Example** (Refuse a mistyped path)
+ *
+ * ```ts
+ * import { SchemaFirstFilesPathError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+ *
+ * const error = SchemaFirstFilesPathError.make({ message: "packages/example/src is a directory." })
+ * console.log(error._tag) // SchemaFirstFilesPathError
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class SchemaFirstFilesPathError extends S.TaggedError<
+  SchemaFirstFilesPathError,
+  { readonly brand: unique symbol }
+>($I`SchemaFirstFilesPathError`)(
+  "SchemaFirstFilesPathError",
+  {
+    message: S.String,
+  },
+  $I.annoteError<SchemaFirstFilesPathError>("SchemaFirstFilesPathError", {
+    description:
+      "Raised when a path given to a schema-first run is a directory, or does not exist and has no inventory rows.",
+  })
+) {}
+
+/**
  * **Example** (Create overlay read error from cause)
  *
  * ```ts
