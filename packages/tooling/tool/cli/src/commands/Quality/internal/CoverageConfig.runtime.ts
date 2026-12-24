@@ -25,10 +25,15 @@ import { CoverageCensusEntry, CoverageCensusReceipt, CoverageCensusRequest } fro
 import type { Vitest } from "vitest/node";
 
 const encodeFiles = S.encodeEffect(S.fromJsonString(S.Array(S.String)));
-const decodeCensusRequest = S.decodeEffect(S.fromJsonString(CoverageCensusRequest));
+const decodeCensusRequests = S.decodeEffect(S.Array(S.fromJsonString(CoverageCensusRequest)));
 const encodeCensusReceipt = S.encodeEffect(S.fromJsonString(CoverageCensusReceipt));
 const boundaryError = (message: string) => (cause: unknown) =>
   QualityTaskConfigurationError.new(messageWithCause(message, cause));
+
+const currentRuntime = () => ({
+  testRuntime: process.versions.bun === undefined ? ("node" as const) : ("bun" as const),
+  runtimeVersion: process.versions.bun ?? process.versions.node,
+});
 
 const parseCanonicalArguments = (argv: ReadonlyArray<string>) =>
   Effect.try({
@@ -76,8 +81,7 @@ export const inspectCoverageRuntimeSources = Effect.fn("CoverageConfig.inspectSo
   const expectedRuntime = yield* Config.String("BEEP_COVERAGE_EXPECTED_RUNTIME");
   const expectedVersion = yield* Config.String("BEEP_COVERAGE_EXPECTED_RUNTIME_VERSION");
   const expectedProvider = yield* Config.Literals(["istanbul", "v8"], "BEEP_COVERAGE_EXPECTED_PROVIDER");
-  const actualRuntime = process.versions.bun === undefined ? "node" : "bun";
-  const actualVersion = process.versions.bun ?? process.versions.node;
+  const { testRuntime: actualRuntime, runtimeVersion: actualVersion } = currentRuntime();
   if (actualRuntime !== expectedRuntime || actualVersion !== expectedVersion) {
     return yield* QualityTaskConfigurationError.new(
       `Coverage discovery runtime differs from the canonical invocation: expected ${expectedRuntime} ${expectedVersion}; received ${actualRuntime} ${actualVersion}.`
@@ -216,11 +220,7 @@ export const inspectCoverageCensus = Effect.fn("CoverageConfig.inspectCensus")(f
       ),
     { concurrency: 1 }
   );
-  return CoverageCensusReceipt.make({
-    testRuntime: process.versions.bun === undefined ? "node" : "bun",
-    runtimeVersion: process.versions.bun ?? process.versions.node,
-    entries,
-  });
+  return CoverageCensusReceipt.make({ ...currentRuntime(), entries });
 });
 
 /**
@@ -260,7 +260,7 @@ export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): 
  */
 export const runCoverageCensusProcess = (argv: ReadonlyArray<string>): void => {
   NodeRuntime.runMain(
-    Effect.forEach(A.drop(argv, 1), (request) => decodeCensusRequest(request), { concurrency: 1 }).pipe(
+    decodeCensusRequests(A.drop(argv, 1)).pipe(
       Effect.flatMap(inspectCoverageCensus),
       Effect.flatMap(encodeCensusReceipt),
       Effect.flatMap(Console.log)

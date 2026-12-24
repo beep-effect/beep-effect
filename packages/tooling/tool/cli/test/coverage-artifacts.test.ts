@@ -669,6 +669,23 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expect(failure.message).toContain("package assignment differs for compound: @beep/example:invocation-1.");
         })
       );
+      it.effect("rejects a manifest that lists one assigned invocation twice", () =>
+        Effect.gen(function* () {
+          const f = yield* compoundFixture("node");
+          yield* f.write;
+          const manifestPath = f.path.join(f.root, ".beep/compound/one/manifest.json");
+          const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest));
+          const repeated = yield* encode(
+            CoverageProducerManifest.make({
+              ...manifest,
+              packages: A.appendAll(manifest.packages, A.take(manifest.packages, 1)),
+            })
+          );
+          yield* f.fs.writeFileString(manifestPath, repeated);
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          expect(failure.message).toContain("package assignment differs for compound: a repeated package.");
+        })
+      );
       it.effect("rejects duplicate invocation identities even when different runtimes are claimed", () =>
         Effect.gen(function* () {
           const f = yield* compoundFixture("node");
