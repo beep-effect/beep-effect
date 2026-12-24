@@ -198,6 +198,7 @@
     "repo-sanity:bun-audit": "bun run beep quality bun-audit",
     "fallow:boundaries:config-check": "bun run beep quality fallow boundaries config-check --check"
   },
+  "trustedDependencies": ["esbuild", "lefthook", "workerd"],
   "type": "module",
   "workspaces": [
     "scratchpad",

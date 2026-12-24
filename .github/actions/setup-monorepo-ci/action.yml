@@ -161,8 +161,11 @@ runs:
     # and took from 8 s to 115 s depending on the mirror. These are the two
     # packages it picked for ubuntu-24.04, pinned by sha256: the regional mirror
     # first, then the dated Ubuntu snapshot, which keeps this version after the
-    # mirror drops it. Any failure, such as an image whose libraries no longer
-    # fit, falls through to the ordinary apt install below.
+    # mirror drops it. They are unpacked without apt, which would download both
+    # again, re-read the package database and scan for services to restart: up to
+    # 14 s on a slow disk. `pdftotext -v` proves the result. Any failure, such as
+    # an image whose libraries no longer fit, falls through to the ordinary apt
+    # install below, which overwrites these files.
     - name: Install native PDF text extraction (pinned)
       id: pinned-pdf-tools
       if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'apt'
@@ -204,9 +207,12 @@ runs:
         if [[ "$EUID" -ne 0 ]]; then
           privilege=(sudo -n)
         fi
-        "${privilege[@]}" timeout --signal=TERM --kill-after=15s 60s \
-          apt-get -o DPkg::Lock::Timeout=30 install -y --no-install-recommends \
-          "$directory/$library" "$directory/$tools" || fall_back "the pinned poppler packages did not install"
+        for package in "$library" "$tools"; do
+          "${privilege[@]}" dpkg-deb --extract "$directory/$package" / \
+            || fall_back "could not unpack the pinned $package"
+        done
+        "${privilege[@]}" ldconfig || fall_back "could not refresh the library cache"
+        pdftotext -v || fall_back "the pinned pdftotext does not run on this image"
         echo "installed=true" >> "$GITHUB_OUTPUT"
 
     - name: Fetch beep CI binary

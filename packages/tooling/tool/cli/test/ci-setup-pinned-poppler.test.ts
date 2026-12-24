@@ -5,6 +5,7 @@ import { assert } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
@@ -32,13 +33,15 @@ type RunnerCase = {
   readonly imageOs: string;
   readonly regionalBody: string;
   readonly snapshotBody: string;
-  readonly aptStatus: string;
+  readonly unpackStatus: string;
+  readonly pdftotextStatus: string;
 };
 const HEALTHY: RunnerCase = {
   imageOs: "ubuntu24",
   regionalBody: PINNED_BODY,
   snapshotBody: PINNED_BODY,
-  aptStatus: "0",
+  unpackStatus: "0",
+  pdftotextStatus: "0",
 };
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinned poppler", (it) => {
@@ -67,8 +70,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
         fs.chmod(`${stubs}/${name}`, 0o755)
       );
     yield* stub("sudo", '[[ "$1" == "-n" ]] && shift\nexec "$@"');
-    yield* stub("timeout", 'shift 3\nexec "$@"');
-    yield* stub("apt-get", 'echo "apt-get $*" >> "$STUB_LOG"\nexit "$STUB_APT_STATUS"');
+    yield* stub("apt-get", 'echo "apt-get $*" >> "$STUB_LOG"');
+    yield* stub("dpkg-deb", 'echo "dpkg-deb $*" >> "$STUB_LOG"\nexit "$STUB_UNPACK_STATUS"');
+    yield* stub("ldconfig", 'echo "ldconfig" >> "$STUB_LOG"');
+    yield* stub("pdftotext", 'echo "pdftotext $*" >> "$STUB_LOG"\nexit "$STUB_PDFTOTEXT_STATUS"');
     yield* stub(
       "curl",
       A.join(
@@ -95,10 +100,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
           POPPLER_VERSION: "1.2.3",
           RUNNER_ARCH: "X64",
           RUNNER_TEMP: work,
-          STUB_APT_STATUS: runner.aptStatus,
           STUB_LOG: `${work}/log`,
+          STUB_PDFTOTEXT_STATUS: runner.pdftotextStatus,
           STUB_REGIONAL_BODY: runner.regionalBody,
           STUB_SNAPSHOT_BODY: runner.snapshotBody,
+          STUB_UNPACK_STATUS: runner.unpackStatus,
         },
         extendEnv: false,
         stdout: "pipe",
@@ -117,12 +123,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
       stdout,
       output: Str.trim(output),
       downloads: A.filter(log, Str.startsWith("curl ")),
-      installs: A.filter(log, Str.startsWith("apt-get ")),
+      installs: A.map(A.filter(log, P.not(Str.startsWith("curl "))), Str.replaceAll(`${work}/`, "")),
     };
   });
 
   it.effect(
-    "installs both packages from the regional mirror when their digests match",
+    "unpacks both packages from the regional mirror, without apt, when their digests match",
     Effect.fnUntraced(function* () {
       const result = yield* runPinnedStep(HEALTHY);
       assert.strictEqual(result.status, 0);
@@ -131,11 +137,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
         `curl ${REGIONAL_MIRROR}pool/main/p/poppler/${LIBRARY}`,
         `curl ${REGIONAL_MIRROR}pool/main/p/poppler/${TOOLS}`,
       ]);
-      assert.strictEqual(result.installs.length, 1);
-      const install = A.join(result.installs, "\n");
-      assert.include(install, "install -y --no-install-recommends");
-      assert.include(install, `/${LIBRARY} `);
-      assert.isTrue(Str.endsWith(`/${TOOLS}`)(install));
+      assert.deepStrictEqual(result.installs, [
+        `dpkg-deb --extract pinned-poppler/${LIBRARY} /`,
+        `dpkg-deb --extract pinned-poppler/${TOOLS} /`,
+        "ldconfig",
+        "pdftotext -v",
+      ]);
     })
   );
 
@@ -155,9 +162,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
     "hands over to the ordinary apt install, without failing, whenever the pin cannot be used",
     Effect.fnUntraced(function* () {
       const unavailable = yield* runPinnedStep({ ...HEALTHY, regionalBody: "", snapshotBody: "tampered" });
-      const refused = yield* runPinnedStep({ ...HEALTHY, aptStatus: "100" });
+      const refused = yield* runPinnedStep({ ...HEALTHY, unpackStatus: "2" });
+      const missingLibrary = yield* runPinnedStep({ ...HEALTHY, pdftotextStatus: "127" });
       const otherImage = yield* runPinnedStep({ ...HEALTHY, imageOs: "ubuntu26" });
-      for (const result of [unavailable, refused, otherImage]) {
+      for (const result of [unavailable, refused, missingLibrary, otherImage]) {
         assert.strictEqual(result.status, 0);
         assert.strictEqual(result.output, "installed=false");
         assert.include(result.stdout, "::warning::setup-monorepo-ci: ");

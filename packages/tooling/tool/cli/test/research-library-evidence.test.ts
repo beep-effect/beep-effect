@@ -52,6 +52,14 @@ const LibraryDispositionImportPayloadJson = S.fromJsonString(LibraryDispositionI
 
 const libraryArtifactEquivalent = S.toEquivalence(LibraryArtifact);
 
+const makeHomeCacheDirectoryScoped = Effect.fnUntraced(function* (prefix: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = path.join(yield* Config.String("HOME"), ".cache");
+  yield* fs.makeDirectory(directory, { recursive: true });
+  return yield* fs.makeTempDirectoryScoped({ directory, prefix });
+});
+
 const webSourceKinds: ReadonlyArray<LibrarySource["kind"]> = ["web", "docs", "registry", "endpoint"];
 
 const transcriptApiVariation = (scenario: string) => {
@@ -943,12 +951,7 @@ it.layer(services, { timeout: "30 seconds" })("portable research library evidenc
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const argument2 = yield* Path.Path;
-      const String2 = yield* Config.String("HOME");
-      const root = yield* fs.makeTempDirectoryScoped({
-        directory: argument2.join(String2, ".cache"),
-        prefix: "library-git-evidence-",
-      });
+      const root = yield* makeHomeCacheDirectoryScoped("library-git-evidence-");
       const clone = path.join(root, "repos/github/owner/repo");
       yield* fs.makeDirectory(clone, { recursive: true });
       const git = (args: ReadonlyArray<string>) => runLibraryCommand(root, "git", ["-C", clone, ...args]);
@@ -1286,12 +1289,7 @@ it.layer(services, { timeout: "30 seconds" })("portable research library evidenc
   ])("binds headerless paper version proof: %s", (scenario) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const argument3 = yield* Path.Path;
-      const String3 = yield* Config.String("HOME");
-      const root = yield* fs.makeTempDirectoryScoped({
-        directory: argument3.join(String3, ".cache"),
-        prefix: "library-paper-proof-",
-      });
+      const root = yield* makeHomeCacheDirectoryScoped("library-paper-proof-");
       const make = Effect.fn(function* (name: string, text: string, role: string, mediaType = "application/json") {
         return LibraryArtifact.make({
           ...(yield* saveImmutable(root, `evidence/${name}`, new TextEncoder().encode(text))),
@@ -1390,12 +1388,7 @@ it.layer(services, { timeout: "30 seconds" })("portable research library evidenc
   ])("validates authentic transcript API proof: %s", (scenario) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const argument4 = yield* Path.Path;
-      const String4 = yield* Config.String("HOME");
-      const root = yield* fs.makeTempDirectoryScoped({
-        directory: argument4.join(String4, ".cache"),
-        prefix: "library-caption-api-",
-      });
+      const root = yield* makeHomeCacheDirectoryScoped("library-caption-api-");
       const make = Effect.fn(function* (name: string, text: string, role: string, mediaType = "application/json") {
         return LibraryArtifact.make({
           ...(yield* saveImmutable(root, `evidence/${name}`, new TextEncoder().encode(text))),
