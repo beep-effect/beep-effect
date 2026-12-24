@@ -147,6 +147,10 @@ extend-exclude = [
   "bun.lock",
   "*.snap",
   ".repos/**",
+  # The host-installed graft CLI writes these caches and a root .ignore that
+  # re-admits graft/, so .gitignore alone does not keep typos out of them.
+  "graft/**",
+  ".graft/**",
   "node_modules/**",
   "build/**",
   "tmp/**",

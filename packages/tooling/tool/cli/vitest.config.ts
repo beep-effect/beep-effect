@@ -120,6 +120,7 @@ const isolatedSuites = [
   "test/reflection-lint.test.ts",
   "test/research-library-acquisition.test.ts",
   "test/research-library-views.test.ts",
+  "test/schema-first-files.test.ts",
   "test/schema-first-parity.test.ts",
   "test/schema-idioms-command.test.ts",
   "test/schema-topology.test.ts",
