@@ -964,10 +964,9 @@ run without `CI=true`, except `@beep/infra-hosts`, which refuses to run with it.
 pinned to exact versions; a bump is its own PR with `alchemy plan` no-op on
 every stack. An upstream fix merged but unreleased rides as a bun
 `patchedDependencies` patch on the pinned version and is dropped in the bump
-that ships it. Current, both in `patches/`: the `@alchemy.run/aws` patch keeps
-the permissions boundary on a role until `DeleteRole` and adds a boundary
-property for Lambda function roles; the `@alchemy.run/effect-cluster` patch
-lets an object call another object in its own cluster.
+that ships it. Current, in `patches/`: the `@alchemy.run/aws` patch keeps the
+permissions boundary on a role until `DeleteRole` and adds a boundary property
+for Lambda function roles.
 
 ## Adding an infra package
 

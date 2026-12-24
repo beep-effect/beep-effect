@@ -4,7 +4,6 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@alchemy.run/docker": "2.0.0-beta.88",
     "@alchemy.run/domain": "2.0.0-beta.88",
-    "@alchemy.run/effect-cluster": "2.0.0-beta.88",
     "@alchemy.run/github": "2.0.0-beta.88",
     "@alchemy.run/test": "2.0.0-beta.88",
     "@arizeai/phoenix-client": "8.1.0",
@@ -234,7 +233,6 @@
     "protobufjs": "^8.8.1"
   },
   "devDependencies": {
-    "@alchemy.run/effect-cluster": "catalog:",
     "@beep/fc-runs": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/jsonc": "workspace:^",
@@ -294,7 +292,6 @@
   },
   "packageManager": "bun@1.5.0",
   "patchedDependencies": {
-    "@alchemy.run/effect-cluster@2.0.0-beta.88": "patches/@alchemy.run%2Feffect-cluster@2.0.0-beta.88.patch",
     "@alchemy.run/aws@2.0.0-beta.88": "patches/@alchemy.run%2Faws@2.0.0-beta.88.patch"
   },
   "private": true,
