@@ -140,12 +140,30 @@ apps/storybook/site/
 # secrets / credential exports (never commit; public repo)
 *cookies*.txt
 openai.com_cookies.txt
+# graph-3d-navigation reverse-engineering capture corpus: third-party reference
+# artifacts only (proprietary graph.infranodus.com JS/CSS bundle, scraped vendor
+# docs, copyrighted papers, their demo dataset). Reference-only working artifact —
+# never commit (public repo). The packet's committed prose reports are the
+# deliverable; the corpus is reproducible from the URLs in
+# explorations/graph-3d-navigation/research/SEED-INVENTORY.md
+explorations/graph-3d-navigation/research/seed/
+
 # Agent-harness prompt scratch files must never be committed (public repo).
 /codex-task-*.txt
 
 # legacy codegraph local index (tool removed 2026-08-29; ignore kept so stale
 # machine-local indexes are never committed)
 .codegraph/
+
+# beep-ci-operational-ontology raw pre-packet capture: 34MB of raw session
+# transcripts, local session state, and logs (session/machine identifiers,
+# absolute home paths). Never commit (public repo). The committed deliverable
+# is the distilled, redacted prose capture beside it.
+explorations/beep-ci-operational-ontology/prose/pre-packet-transcript/
+# beep-ci-operational-ontology: fleet journal snapshot payload (machine paths/pids in
+# verdict messages; committed manifest lives beside it)
+explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/*/
+explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/gh-runs-*.json
 
 # Stale caches left by the retired graft code graph (retired 2026-10-28); kept
 # ignored so an existing checkout's graft/ and .graft/ directories cannot be staged.
