@@ -165,9 +165,17 @@ jobs:
           permission-repository-hooks: read
 
       - name: Check for missed fleet events
+        id: check
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           FLEET_FIRST_READ: ${{ needs.first-read.outputs.first_read }}
         run: bun run beep ci fleet-missed-event-check
+
+      # The jobs API shows a job's steps and none of its outputs. A later run
+      # counts this check from the first-read job only when this step succeeded.
+      - name: Record that the first read was reused
+        if: ${{ !cancelled() && steps.check.outputs.first_read_reused == 'true' }}
+        shell: bash
+        run: echo "This check counts from its first-read job."

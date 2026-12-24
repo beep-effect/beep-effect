@@ -1150,6 +1150,29 @@ export const earlierFleetRuns: {
 );
 
 /**
+ * When a check that ran started: at its first-read job when it reused that
+ * job's read, at its own job otherwise.
+ *
+ * **Example** (A discarded first read)
+ *
+ * ```ts
+ * import { FleetCheckJob, fleetCheckStart } from "@beep/repo-cli/commands/Ci"
+ * import * as O from "effect/Option"
+ *
+ * const job = FleetCheckJob.cases.Ran.make({ startedAt: 840000, firstReadStartedAt: O.some(0) })
+ * console.log(fleetCheckStart(job)) // 840000
+ * console.log(fleetCheckStart({ ...job, reusedFirstRead: true })) // 0
+ * ```
+ *
+ * @param job - The check job that ran.
+ * @returns Epoch milliseconds of the check's start.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): number =>
+  job.reusedFirstRead ? O.getOrElse(job.firstReadStartedAt, () => job.startedAt) : job.startedAt;
+
+/**
  * The checking run a workflow run and its check job make, when the check job
  * ran.
  *
@@ -1176,7 +1199,7 @@ export const checkingRun: {
   2,
   (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun> =>
     FleetCheckJob.match(job, {
-      Ran: ({ startedAt }) => FleetCheckingRun.makeOption({ runId: run.id, startedAt }),
+      Ran: (ran) => FleetCheckingRun.makeOption({ runId: run.id, startedAt: fleetCheckStart(ran) }),
       NotRan: () => O.none(),
     })
 );

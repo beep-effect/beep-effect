@@ -9,6 +9,7 @@ import {
   earlierFleetRuns,
   FLEET_CHECK_JOB_NAME,
   FLEET_FIRST_READ_JOB_NAME,
+  FLEET_FIRST_READ_REUSED_STEP_NAME,
   FleetCheckingRun,
   FleetCheckJob,
   FleetCheckReport,
@@ -245,6 +246,7 @@ const inputOf = (options: {
   readonly currentRunId?: number;
   readonly savedFirstRead?: string;
   readonly stepSummary?: boolean;
+  readonly githubOutput?: boolean;
 }) =>
   FleetMissedEventInput.make({
     repository: REPOSITORY,
@@ -254,16 +256,20 @@ const inputOf = (options: {
     pools: options.pools ?? [HEAVY],
     hookSources: options.sources ?? hookSources,
     savedFirstRead: O.fromUndefinedOr(options.savedFirstRead),
+    githubOutput: options.githubOutput ?? false,
   });
 
 const runCheck = Effect.fnUntraced(function* (
   fixture: FleetGithubFixture,
-  options: Parameters<typeof inputOf>[0] & { readonly overrides?: Partial<FleetGithubReadsShape> } = {}
+  options: Parameters<typeof inputOf>[0] & {
+    readonly overrides?: Partial<FleetGithubReadsShape>;
+    readonly outputs?: ReturnType<typeof ActionOutputs.recording>;
+  } = {}
 ) {
   yield* TestClock.setTime(FIRST_READ_AT);
   const slept = yield* Ref.make<ReadonlyArray<number>>([]);
   const calls = yield* Ref.make<Calls>({ deliveriesPage: 0, deliveryDetail: 0, jobsPage: 0 });
-  const outputs = ActionOutputs.recording();
+  const outputs = options.outputs ?? ActionOutputs.recording();
   const report = yield* runFleetMissedEventCheck(inputOf(options)).pipe(
     provideScopedLayer(
       Layer.mergeAll(countingReads(fixture, calls, options.overrides), advancingSleep(slept), outputs.layer)
@@ -276,6 +282,10 @@ const runCheck = Effect.fnUntraced(function* (
     summaries: A.map(
       A.filter(outputs.entries(), (entry) => entry.member === "summary"),
       (entry) => entry.value
+    ),
+    outputs: A.map(
+      A.filter(outputs.entries(), (entry) => entry.member === "set"),
+      (entry) => [entry.name, entry.value]
     ),
   };
 });
@@ -1903,6 +1913,60 @@ describe("fleet missed-event check saved first read", () => {
     })
   );
 
+  it.effect.each([
+    { title: "its first-read job when it reused that read", endedAgo: 60_000, startedAt: ago(8), written: true },
+    {
+      title: "its own job when it dropped a read too old to use",
+      endedAgo: 901_000,
+      startedAt: ago(5),
+      written: false,
+    },
+  ])("counts the running check from $title, and tells its job so", ({ endedAgo, startedAt, written }) =>
+    Effect.gen(function* () {
+      const fixture = fixtureOf({
+        reads: [[], []],
+        jobs: [],
+        workflowRuns: O.some([run(40, ago(9)), run(10, ago(60))]),
+        checkJobs: [
+          {
+            runId: 40,
+            job: FleetCheckJob.cases.Ran.make({ startedAt: ago(5), firstReadStartedAt: O.some(ago(8)) }),
+          },
+          ranAt(10, ago(60)),
+        ],
+      });
+      const options = { currentRunId: 40, savedFirstRead: yield* encodeFirstRead(readEndedAgo(endedAgo)) };
+      const { report, outputs } = yield* runCheck(fixture, { ...options, githubOutput: true });
+      expect(report.previousRun).toEqual(
+        FleetPreviousRun.cases.Found.make({
+          runId: 10,
+          startedAt: ago(60),
+          currentStartedAt: O.some(startedAt),
+          fleetJobsInGap: 0,
+        })
+      );
+      expect(outputs).toEqual(written ? [["first_read_reused", "true"]] : []);
+      const unasked = yield* runCheck(fixture, options);
+      expect(unasked.outputs).toEqual([]);
+    })
+  );
+
+  it.effect("tells its job that it reused the read even when the second read then fails", () =>
+    Effect.gen(function* () {
+      const outputs = ActionOutputs.recording();
+      const error = yield* runCheck(fixtureOf({ reads: [], jobs: [] }), {
+        savedFirstRead: yield* encodeFirstRead(readEndedAgo(60_000)),
+        githubOutput: true,
+        outputs,
+        overrides: {
+          runnersPage: () => Effect.fail(FleetReadError.make({ endpoint: "actions/runners", message: "HTTP 502" })),
+        },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe("GitHub read actions/runners failed: HTTP 502");
+      expect(A.map(outputs.entries(), (entry) => [entry.name, entry.value])).toEqual([["first_read_reused", "true"]]);
+    })
+  );
+
   it.effect("writes a first read of the watched pools that the check accepts", () =>
     Effect.gen(function* () {
       const { read, slept, entries } = yield* runFirstRead({
@@ -2236,48 +2300,47 @@ describe("fleet missed-event check live reads", () => {
     })
   );
 
-  it.effect("starts a run's check at its first-read job, unless the check job discarded that read", () =>
+  it.effect("starts an earlier check at its first-read job only when its check job recorded the reuse", () =>
     Effect.gen(function* () {
-      const jobJson = (name: string, conclusion: string, startedAt: string) =>
-        `{"name":"${name}","status":"completed","conclusion":"${conclusion}","started_at":"2026-11-22T${startedAt}Z"}`;
-      const jobsRoute = (runId: number, firstRead: string, check: string): Route => [
-        `actions/runs/${runId}/jobs`,
-        200,
-        `{"total_count":2,"jobs":[${firstRead},${check}]}`,
+      const jobJson = (name: string, conclusion: string, startedAt: string, reuse?: string) =>
+        `{"name":"${name}","status":"completed","conclusion":"${conclusion}","started_at":"2026-11-22T${startedAt}Z","steps":[{"name":"Check for missed fleet events","conclusion":"success"}${
+          reuse === undefined ? "" : `,{"name":"${FLEET_FIRST_READ_REUSED_STEP_NAME}","conclusion":"${reuse}"}`
+        }]}`;
+      const firstRead = (conclusion: string) => jobJson(FLEET_FIRST_READ_JOB_NAME, conclusion, "21:00:00");
+      const check = (conclusion: string, startedAt: string, reuse?: string) =>
+        jobJson(FLEET_CHECK_JOB_NAME, conclusion, startedAt, reuse);
+      const cases = [
+        { jobs: [firstRead("success"), check("success", "21:06:10", "success")], start: O.some("21:00:00") },
+        { jobs: [firstRead("success"), check("failure", "21:06:10", "success")], start: O.some("21:00:00") },
+        { jobs: [firstRead("success"), check("success", "21:14:00", "skipped")], start: O.some("21:14:00") },
+        { jobs: [firstRead("success"), check("success", "21:14:00")], start: O.some("21:14:00") },
+        { jobs: [firstRead("failure"), check("failure", "21:01:10", "skipped")], start: O.some("21:01:10") },
+        { jobs: [check("success", "21:01:10", "success")], start: O.some("21:01:10") },
+        { jobs: [firstRead("success"), check("cancelled", "21:06:10", "success")], start: O.none<string>() },
       ];
-      const { reads } = yield* liveReads([
-        jobsRoute(
-          21,
-          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
-          jobJson(FLEET_CHECK_JOB_NAME, "success", "21:06:10")
-        ),
-        jobsRoute(
-          22,
-          jobJson(FLEET_FIRST_READ_JOB_NAME, "failure", "21:00:00"),
-          jobJson(FLEET_CHECK_JOB_NAME, "failure", "21:01:10")
-        ),
-        jobsRoute(
-          23,
-          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
-          jobJson(FLEET_CHECK_JOB_NAME, "success", "21:15:01")
-        ),
-        jobsRoute(
-          24,
-          jobJson(FLEET_FIRST_READ_JOB_NAME, "success", "21:00:00"),
-          jobJson(FLEET_CHECK_JOB_NAME, "cancelled", "21:03:00")
-        ),
-      ]);
-      const ranFrom = (startedAt: string) =>
-        FleetCheckJob.cases.Ran.make({
-          startedAt: DateTime.toEpochMillis(DateTime.makeUnsafe(`2026-11-22T${startedAt}Z`)),
-        });
-      const checkJobs = yield* Effect.forEach([21, 22, 23, 24], reads.checkJob, { concurrency: 1 });
-      expect(checkJobs).toEqual([
-        ranFrom("21:00:00"),
-        ranFrom("21:01:10"),
-        ranFrom("21:15:01"),
-        FleetCheckJob.cases.NotRan.make({}),
-      ]);
+      const { reads } = yield* liveReads(
+        A.map(
+          cases,
+          ({ jobs }, index): Route => [
+            `actions/runs/${21 + index}/jobs`,
+            200,
+            `{"total_count":${jobs.length},"jobs":[${A.join(jobs, ",")}]}`,
+          ]
+        )
+      );
+      const starts = yield* Effect.forEach(
+        cases,
+        (_, index) =>
+          Effect.map(reads.checkJob(21 + index), (job) =>
+            O.map(checkingRun(run(21 + index, NOW), job), ({ startedAt }) => startedAt)
+          ),
+        { concurrency: 1 }
+      );
+      expect(starts).toEqual(
+        A.map(cases, ({ start }) =>
+          O.map(start, (time) => DateTime.toEpochMillis(DateTime.makeUnsafe(`2026-11-22T${time}Z`)))
+        )
+      );
     })
   );
 
@@ -2746,6 +2809,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         assertSome(
           O.map(check, (step) => yamlAt(step, ["env", "FLEET_FIRST_READ"])),
           "${{ needs.first-read.outputs.first_read }}"
+        );
+        assertSome(
+          O.map(check, (step) => yamlAt(step, ["id"])),
+          "check"
+        );
+        const recordReuse = A.findFirst(
+          stepList,
+          (step) => yamlAt(step, ["name"]) === FLEET_FIRST_READ_REUSED_STEP_NAME
+        );
+        assertSome(
+          O.map(recordReuse, (step) => yamlAt(step, ["if"])),
+          "${{ !cancelled() && steps.check.outputs.first_read_reused == 'true' }}"
         );
         expect([gap(["needs"]), gap(["if"])]).toEqual([
           "first-read",

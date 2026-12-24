@@ -14,7 +14,7 @@ One job takes the first read and saves it. A gap job names the `fleet-watch-gap`
 
 The timer is only the cheap way to wait. The check job measures the time since the first read ended and sleeps whatever is missing of 300 seconds, so a missing timer, a new environment without protection or a failed gap job costs runner time and never shortens the gap. A saved read that is missing, does not decode, ends in the future or is older than 15 minutes is discarded, and the check takes both reads itself.
 
-The eight-minute guard and the 30-minute cadence count from the start of a run's check. For a run with a usable first read that is the start of its first-read job, because the check job starts more than five minutes later: counting from there would delay the next check by that much.
+The eight-minute guard and the 30-minute cadence count from the start of a run's check. For a run that reused the first read that is the start of its first-read job, because the check job starts more than five minutes later: counting from there would delay the next check by that much. Only the command knows whether it reused the read, so the check job records it as a step, which GitHub's jobs API shows to later runs.
 
 The saved read holds only the runners of the watched pools. GitHub prints a step's environment in the public log, and the check judges no other runner.
 

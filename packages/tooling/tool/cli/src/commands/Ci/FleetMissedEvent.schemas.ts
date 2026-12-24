@@ -578,16 +578,34 @@ export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check";
 export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
 
 /**
+ * The name of the check job's step that runs only when the check reused the
+ * first-read job's read. GitHub's jobs API shows a job's steps and none of
+ * its outputs, so this step is how a later run learns of the reuse.
+ *
+ * **Example** (Read the step name)
+ *
+ * ```ts
+ * import { FLEET_FIRST_READ_REUSED_STEP_NAME } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(FLEET_FIRST_READ_REUSED_STEP_NAME) // "Record that the first read was reused"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const FLEET_FIRST_READ_REUSED_STEP_NAME = "Record that the first read was reused";
+
+/**
  * Whether one run of the check's workflow ran its check job.
  *
  * **Details**
  *
- * `Ran` is a check job that started and was neither skipped nor cancelled,
- * with the start of its check: the first-read job's start when the run took
- * its first read there, the check job's own start otherwise. `NotRan` covers a
- * check job the guard skipped, one cancelled while pending behind the
- * concurrency group or while the gap was running, one still queued, and a run
- * with no check job at all.
+ * `Ran` is a check job that started and was neither skipped nor cancelled.
+ * `startedAt` is its own start, `firstReadStartedAt` the start of the run's
+ * first-read job when it has one, and `reusedFirstRead` whether the check job
+ * recorded that it used that job's read. `NotRan` covers a check job the guard
+ * skipped, one cancelled while pending behind the concurrency group or while
+ * the gap was running, one still queued, and a run with no check job at all.
  *
  * **Example** (A run the guard skipped)
  *
@@ -601,12 +619,16 @@ export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
  * @since 0.0.0
  */
 export const FleetCheckJob = S.TaggedUnion({
-  Ran: { startedAt: EpochMillis },
+  Ran: {
+    startedAt: EpochMillis,
+    firstReadStartedAt: S.Option(EpochMillis).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    reusedFirstRead: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+  },
   NotRan: {},
 }).pipe($I.annoteSchema("FleetCheckJob", { description: "A run's check job that ran, or none that ran." }));
 
 /**
- * `Ran` carries the start of the check; `NotRan` carries nothing.
+ * `Ran` carries the job starts a check is counted from; `NotRan` carries nothing.
  *
  * @category models
  * @since 0.0.0
@@ -1174,6 +1196,8 @@ export class FleetCheckReport extends S.Opaque<FleetCheckReport, { readonly bran
  *
  * `savedFirstRead` is the JSON text of an earlier job's {@link FleetFirstRead},
  * none by default. Without one the check takes both runner reads itself.
+ * `githubOutput`, off by default, writes `first_read_reused=true` to
+ * `$GITHUB_OUTPUT` when the check reuses that read.
  *
  * **Example** (A local run)
  *
@@ -1204,6 +1228,7 @@ export class FleetMissedEventInput extends S.Opaque<FleetMissedEventInput, { rea
     pools: S.Array(FleetPoolCap),
     hookSources: S.NonEmptyArray(FleetHookSourceEntry),
     savedFirstRead: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    githubOutput: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
   }).pipe(
     $I.annoteSchema("FleetMissedEventInput", {
       description: "Repository, workflow, pools, hook sources and saved first read of one missed-event check run.",
