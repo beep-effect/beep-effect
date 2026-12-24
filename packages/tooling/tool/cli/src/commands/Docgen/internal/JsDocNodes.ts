@@ -14,9 +14,10 @@ import type { JSDoc } from "ts-morph";
  *
  * **Details**
  *
- * A JSDoc-able node answers with its own blocks; a variable declaration answers
- * with the blocks on the `const`/`let` statement that declares it, where the
- * comment is written. Any other node, including a variable declaration outside
+ * A variable declaration answers with the blocks on the `const`/`let` statement
+ * that declares it, where the comment is written, even though ts-morph also
+ * calls the declaration itself JSDoc-able. Every other JSDoc-able node answers
+ * with its own blocks. Any other node, including a variable declaration outside
  * a statement, has no declared blocks. Callers that also read `export default`
  * assignments compose their own fallback on top of this reader.
  *
@@ -40,16 +41,9 @@ import type { JSDoc } from "ts-morph";
  * @since 0.0.0
  */
 export const getDeclaredJsDocs = (node: Node): ReadonlyArray<JSDoc> => {
-  if (Node.isJSDocable(node)) {
-    return node.getJsDocs();
-  }
-
   if (Node.isVariableDeclaration(node)) {
-    const statement = node.getVariableStatement();
-    if (statement !== undefined) {
-      return statement.getJsDocs();
-    }
+    return node.getVariableStatement()?.getJsDocs() ?? A.empty();
   }
 
-  return A.empty();
+  return Node.isJSDocable(node) ? node.getJsDocs() : A.empty();
 };
