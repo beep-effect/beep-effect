@@ -217,7 +217,7 @@ export class AdmissionCpuShadow extends S.Opaque<AdmissionCpuShadow, { readonly 
  * import * as S from "effect/Schema"
  * import { UnrecognizedAdmissionWorkKind } from "@beep/repo-cli/test/RepoRun"
  *
- * console.log(S.is(UnrecognizedAdmissionWorkKind)("cache-qualification")) // true
+ * console.log(S.is(UnrecognizedAdmissionWorkKind)("future-work")) // true
  * console.log(S.is(UnrecognizedAdmissionWorkKind)("full-proof")) // false
  * ```
  *
@@ -264,7 +264,7 @@ export type UnrecognizedAdmissionWorkKind = typeof UnrecognizedAdmissionWorkKind
  *
  * const decode = S.decodeUnknownOption(RecordedAdmissionWorkKind)
  * console.log(O.isSome(decode("review-fix"))) // true
- * console.log(O.isSome(decode("cache-qualification"))) // true
+ * console.log(O.isSome(decode("future-work"))) // true
  * console.log(O.isSome(decode(""))) // false
  * ```
  *

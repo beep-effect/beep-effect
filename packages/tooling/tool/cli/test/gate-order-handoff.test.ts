@@ -211,9 +211,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           `gate-order seed does not cover the pre-push plan (unseeded: ${idsOfKind(findings, "unseeded-lane")}; orphan: ${idsOfKind(findings, "orphan-seed-row")}). Add a DEFAULT_GATE_ORDER_SEED row and a DEFAULT_GATE_ORDER_COST_SOURCES entry in packages/tooling/tool/cli/src/commands/Yeet/internal/WaveOrder.ts under the ruling 76 seeding rule (goals/time-to-certainty/research/decisions.md, round 24), then rerun this file once with vitest -u, which writes packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json when the run ends, and once without -u, which must pass; review the handoff diff.`
         ).toEqual([]);
 
-        // Must-fail: a seed without a declared lane's row reports exactly that lane as
-        // unseeded (the pre-D1 shape, which left `quality:cache-policy` unseeded while it
-        // was still a pre-push lane).
         const preD1Seed = GateOrderSeed.make({
           ...DEFAULT_GATE_ORDER_SEED,
           lanes: A.filter(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId !== "repo-sanity:bun-audit"),

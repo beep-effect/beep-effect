@@ -11,37 +11,26 @@ import { Jsonc } from "@beep/jsonc/Jsonc";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { hashFileSha256, readContainedFileBytesNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { HostProcessArchitecture, HostProcessPlatform } from "@beep/utils";
-import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { collectCacheCensus, resolveCacheTurboBinary } from "./Cache.census.ts";
+import { collectCacheWorkspaces, resolveCacheTurboBinary } from "./Cache.census.ts";
 import { inspectCacheDependencyTree } from "./Cache.dependencies.ts";
 import { CacheCommandError } from "./Cache.errors.ts";
 import { decodeCacheExperimentText } from "./Cache.evidence.ts";
 import { collectCacheRuntimeLinker } from "./Cache.linker.ts";
 import {
-  CacheCensusDefinition,
-  CacheCensusNode,
-  CacheCensusReport,
   CacheCensusSource,
-  CacheComputationConfiguration,
   CacheExecutablePin,
   CacheFileCreationMask,
-  CacheLiveIdentity,
   CacheToolchainSnapshot,
 } from "./Cache.schemas.ts";
-import type { CacheActivationProjection, CacheQualificationKey } from "@beep/repo-configs/cache";
 
 const $I = $RepoCliId.create("commands/Cache/Cache.fingerprint");
 
@@ -75,8 +64,6 @@ class NativeSigningRoot extends S.Opaque<NativeSigningRoot, { readonly brand: un
     })
   )
 ) {}
-
-const decodeJsonObjectText = Jsonc.bind(S.JsonObject).decode;
 const decodeNativeSigningRootText = Jsonc.bind(NativeSigningRoot).decode;
 
 /**
@@ -118,8 +105,6 @@ export const readCacheSignatureRequired = Effect.fn("CacheFingerprint.readSignat
   },
   Effect.mapError(() => CacheCommandError.new("Cannot resolve the checkout's native artifact signing policy."))
 );
-
-const CacheGlobalConfigurationFlag = S.Literal(true);
 
 const decodeNonEmptyString = S.decodeEffect(S.NonEmptyString);
 
@@ -183,15 +168,6 @@ export const collectCacheFileCreationMask = Effect.fn("CacheFingerprint.fileCrea
   },
   Effect.mapError(() => CacheCommandError.new("Cannot observe the process file creation mask."))
 );
-
-const toDefinition = (node: CacheCensusNode): CacheCensusDefinition =>
-  CacheCensusDefinition.make({
-    id: node.id,
-    command: node.command,
-    commandDigest: node.commandDigest,
-    dependencies: A.sort(node.dependencies, Order.String),
-    configuration: node.configuration,
-  });
 const decodeToolchainProfile = S.decodeUnknownEffect(CacheToolchainSnapshot.fields.profile);
 
 const hashBytes = S.decodeEffect(Sha256HexFromBytes);
@@ -347,7 +323,7 @@ export const collectCacheTrackedSourceIndex = Effect.fn("CacheFingerprint.tracke
  */
 export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(function* (root: string) {
   if ((yield* HostProcessPlatform) !== "linux" || (yield* HostProcessArchitecture) !== "x64")
-    return yield* CacheCommandError.new("The initial qualification profile requires Linux x64.");
+    return yield* CacheCommandError.new("The cache runtime requires Linux x64.");
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const libc = yield* captureVersion(root, "getconf", ["GNU_LIBC_VERSION"]);
@@ -386,6 +362,7 @@ export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(fun
     }),
     { concurrency: 1 }
   );
+  const workspaces = yield* collectCacheWorkspaces(root);
   return CacheToolchainSnapshot.make({
     profile,
     kernel,
@@ -405,9 +382,7 @@ export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(fun
         sh: "/usr/bin/sh",
       })
     ),
-    installedDependencies: yield* Effect.asSome(
-      inspectCacheDependencyTree(root, (yield* collectCacheCensus(root)).workspaces)
-    ),
+    installedDependencies: yield* Effect.asSome(inspectCacheDependencyTree(root, workspaces)),
     trackedTestMembership: yield* Effect.asSome(collectCacheTrackedTestMembership(root)),
     trackedSourceIndex: yield* Effect.asSome(collectCacheTrackedSourceIndex(root)),
     sources: [
@@ -416,13 +391,12 @@ export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(fun
       ...sources,
     ],
   });
-}, CacheCommandError.mapError("Cannot fingerprint the qualification runtime."));
-const encodeCacheComputationConfigurationJson = S.encodeEffect(S.fromJsonString(CacheComputationConfiguration));
+}, CacheCommandError.mapError("Cannot fingerprint the cache runtime."));
 
 const encodeCacheToolchainSnapshotJson = S.encodeEffect(S.fromJsonString(CacheToolchainSnapshot));
 
 /**
- * Hash the canonical toolchain snapshot used by qualification and execution.
+ * Hash the canonical toolchain snapshot used by execution.
  *
  * **Example** (Derive a key from an observed toolchain)
  *
@@ -444,269 +418,3 @@ export const hashCacheToolchain = Effect.fn("CacheFingerprint.hashToolchain")(fu
   const text = yield* encodeCacheToolchainSnapshotJson(toolchain);
   return yield* hashBytes(new TextEncoder().encode(text));
 }, CacheCommandError.mapError("Cannot hash the observed toolchain."));
-
-/**
- * Bind an executable computation to all of its configured dependencies, including graph-only nodes.
- *
- * **Example** (Observe a reviewed computation)
- *
- * ```ts
- * import { collectCacheCensus } from "@beep/repo-cli/commands/Cache"
- * import { collectCacheToolchain, fingerprintCacheComputation } from "@beep/repo-cli/test/Cache"
- * import { CacheQualificationKey } from "@beep/repo-configs/cache"
- * import * as Effect from "effect/Effect"
- * const observe = Effect.gen(function* () {
- *   const key = CacheQualificationKey.make({
- *     computation: "@beep/identity#lint", layer: "turbo-task-result",
- *     profile: "local-linux-x64-bun1.4.1", epoch: "qualification-v1",
- *   })
- *   return yield* fingerprintCacheComputation(
- *     key, yield* collectCacheCensus("/repo"), yield* collectCacheToolchain("/repo")
- *   )
- * })
- * console.assert(Effect.isEffect(observe))
- * ```
- *
- * @category queries
- * @since 0.0.0
- */
-export const fingerprintCacheComputation = Effect.fn("CacheFingerprint.computation")(function* (
-  key: CacheQualificationKey,
-  census: CacheCensusReport,
-  toolchain: CacheToolchainSnapshot
-) {
-  if (key.profile !== toolchain.profile)
-    return yield* CacheCommandError.new("Computation and observed toolchain use different profiles.");
-  if (toolchain.profile !== `local-linux-x64-bun${toolchain.bun.version}`)
-    return yield* CacheCommandError.new("The observed Bun version differs from its named profile.");
-  const target = yield* A.findFirst(census.nodes, (node) => node.id === key.computation && O.isSome(node.command)).pipe(
-    Effect.fromOption(() => CacheCommandError.new("A missing or graph-only computation has no executable fingerprint."))
-  );
-  let pending = target.dependencies;
-  let nodes: CacheComputationConfiguration["nodes"] = [toDefinition(target)];
-  while (A.isReadonlyArrayNonEmpty(pending)) {
-    const id = pending[0];
-    pending = A.drop(pending, 1);
-    if (A.some(nodes, (node) => node.id === id)) continue;
-    const node = yield* A.findFirst(census.nodes, (node) => node.id === id).pipe(
-      Effect.fromOption(() => CacheCommandError.new("A computation dependency is missing from the exact census."))
-    );
-    nodes = A.append(nodes, toDefinition(node));
-    pending = A.appendAll(pending, node.dependencies);
-  }
-  const configuration = CacheComputationConfiguration.make({
-    computation: key.computation,
-    globalConfiguration: census.globalConfiguration,
-    nodes: A.sort(
-      nodes,
-      Order.mapInput(Order.String, (node: CacheCensusDefinition) => node.id)
-    ),
-    sources: A.sort(
-      A.filter(census.sources, (source) => /(?:^|\/)turbo\.jsonc?$/.test(source.path)),
-      Order.mapInput(Order.String, (source: CacheCensusSource) => source.path)
-    ),
-  });
-  const configurationText = yield* encodeCacheComputationConfigurationJson(configuration);
-  const configurationDigest = yield* hashBytes(new TextEncoder().encode(configurationText));
-  const toolchainDigest = yield* hashCacheToolchain(toolchain);
-  return CacheLiveIdentity.make({ key, configuration, configurationDigest, toolchain, toolchainDigest });
-}, CacheCommandError.mapError("Cannot fingerprint the computation configuration."));
-
-const validateActivationArtifacts = Effect.fn("CacheFingerprint.validateActivationArtifacts")(function* (
-  census: CacheCensusReport,
-  activation: CacheActivationProjection,
-  before: string,
-  after: string
-) {
-  if (
-    activation.before.path === activation.after.path ||
-    activation.before.path === activation.path ||
-    activation.after.path === activation.path
-  )
-    return yield* CacheCommandError.new("Activation requires separate immutable before/after artifacts.");
-  const sources = A.filter(census.sources, (entry) => entry.path === activation.path);
-  if (A.length(sources) !== 1 || !A.every(sources, (entry) => entry.sha256 === activation.before.sha256))
-    return yield* CacheCommandError.new("The observed activation source file differs from its reviewed bytes.");
-  for (const [text, expected] of A.zip([before, after], [activation.before.sha256, activation.after.sha256])) {
-    if ((yield* hashBytes(new TextEncoder().encode(text))) !== expected)
-      return yield* CacheCommandError.new("Activation artifact bytes differ from their digests.");
-  }
-});
-const decodeComputationParts = S.decodeUnknownEffect(S.Tuple([S.NonEmptyString, S.NonEmptyString]));
-
-const decodeRootInheritance = S.decodeUnknownEffect(S.Tuple([S.Literal("//")]));
-
-const decodeJsonObject = S.decodeUnknownEffect(S.JsonObject);
-
-/**
- * Project the exact signed-root overlay shared by the pilot and its verifier.
- *
- * **Details**
- * Preserves every setting except remote-cache enablement, signature verification
- * and native enforcement of a minimum 32-byte signing key. Supports legacy root
- * settings and the global-configuration layout, rejecting malformed containers
- * instead of guessing their shape. Missing-key role policy remains separate.
- *
- * **Example** (Prepare a signed root)
- * ```ts
- * import { projectCacheSignedRoot } from "@beep/repo-cli/test/Cache"
- * import * as Effect from "effect/Effect";
- * const projected = projectCacheSignedRoot('{"tasks":{}}')
- * console.assert(Effect.isEffect(projected))
- * ```
- *
- * @category projections
- * @since 0.0.0
- */
-export const projectCacheSignedRoot = Effect.fn("CacheFingerprint.projectSignedRoot")(function* (source: string) {
-  const rootConfig = yield* decodeJsonObjectText(source);
-  const flags = yield* O.match(R.get(rootConfig, "futureFlags"), {
-    onNone: () => Effect.succeed({}),
-    onSome: decodeJsonObject,
-  });
-  const usesGlobal = S.is(CacheGlobalConfigurationFlag)(R.get(flags, "globalConfiguration").pipe(O.getOrUndefined));
-  const configuration = usesGlobal ? yield* decodeJsonObject(rootConfig.global) : rootConfig;
-  const remoteConfig = yield* O.match(R.get(configuration, "remoteCache"), {
-    onNone: () => Effect.succeed({}),
-    onSome: decodeJsonObject,
-  });
-  const signedConfiguration = R.set(configuration, "remoteCache", {
-    ...remoteConfig,
-    enabled: true,
-    signature: true,
-  });
-  const signedRoot = usesGlobal ? R.set(rootConfig, "global", signedConfiguration) : signedConfiguration;
-  return yield* JsonStringCodec(S.JsonObject).encode(
-    R.set(signedRoot, "futureFlags", { ...flags, longerSignatureKey: true })
-  );
-}, CacheCommandError.mapError("Cannot project the reviewed signed root configuration."));
-
-/**
- * Validate and fingerprint an exact single-task cache activation projection.
- *
- * **Details**
- * All decoded configuration fields remain equal except the selected task's
- * cache flag. Both original byte digests and the full disabled configuration
- * digest must match. This predicts configuration identity; it is not runtime
- * evidence and does not mutate the checkout.
- *
- * **Example** (Reference the projection validator)
- *
- * ```ts
- * import { projectCacheActivation } from "@beep/repo-cli/test/Cache"
- * console.assert(typeof projectCacheActivation === "function")
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const projectCacheActivation = Effect.fn("CacheFingerprint.projectActivation")(function* (
-  key: CacheQualificationKey,
-  census: CacheCensusReport,
-  toolchain: CacheToolchainSnapshot,
-  activation: CacheActivationProjection,
-  before: string,
-  after: string
-) {
-  const source = yield* fingerprintCacheComputation(key, census, toolchain);
-  if (source.configurationDigest !== activation.sourceConfiguration)
-    return yield* CacheCommandError.new("The disabled computation configuration has drifted.");
-  const [workspaceName, taskName] = yield* decodeComputationParts(Str.split("#")(key.computation));
-  const workspace = yield* A.findFirst(census.workspaces, (entry) => entry.name === workspaceName).pipe(
-    Effect.fromOption(() => CacheCommandError.new("The activation workspace is missing."))
-  );
-  if (!A.contains([`${workspace.directory}/turbo.json`, `${workspace.directory}/turbo.jsonc`], activation.path))
-    return yield* CacheCommandError.new(
-      "Activation must target the selected workspace's inheriting Turbo configuration."
-    );
-  yield* validateActivationArtifacts(census, activation, before, after);
-  const disabled = yield* decodeJsonObjectText(before);
-  const enabled = yield* decodeJsonObjectText(after);
-  yield* decodeRootInheritance(disabled.extends);
-  const tasks = yield* decodeJsonObject(disabled.tasks);
-  const definition = yield* decodeJsonObject(tasks[taskName]);
-  if (definition.cache !== false)
-    return yield* CacheCommandError.new("Activation requires an explicitly disabled source task.");
-  const expected = R.set(disabled, "tasks", R.set(tasks, taskName, R.set(definition, "cache", true)));
-  if (!S.toEquivalence(S.JsonObject)(expected, enabled))
-    return yield* CacheCommandError.new("Activation may change only the selected task's cache flag.");
-  const selected = A.filter(census.nodes, (node) => node.id === key.computation);
-  if (A.length(selected) !== 1 || A.some(selected, (node) => node.configuration.cache))
-    return yield* CacheCommandError.new("Activation requires one disabled executable computation.");
-  return yield* fingerprintCacheComputation(
-    key,
-    CacheCensusReport.make({
-      ...census,
-      nodes: A.map(census.nodes, (node) =>
-        node.id === key.computation
-          ? CacheCensusNode.make({
-              ...node,
-              configuration: CacheTaskConfiguration.make({ ...node.configuration, cache: true }),
-            })
-          : node
-      ),
-      sources: A.map(census.sources, (entry) =>
-        entry.path === activation.path ? CacheCensusSource.make({ ...entry, sha256: activation.after.sha256 }) : entry
-      ),
-    }),
-    toolchain
-  );
-}, CacheCommandError.mapError("Cannot validate the reviewed cache activation projection."));
-
-/**
- * Fingerprint a reviewed task activation together with its exact signed-root overlay.
- *
- * **Details**
- * Uses the base profile for ordinary source fingerprint checks. Both root byte
- * identity and census settings must agree, and the signed bytes must equal the
- * pilot's projection. The result describes projected configuration only; it
- * grants neither execution evidence nor a different runtime profile.
- *
- * **Example** (Reference signed activation verification)
- * ```ts
- * import { projectCacheSignedActivation } from "@beep/repo-cli/test/Cache"
- * console.assert(typeof projectCacheSignedActivation === "function")
- * ```
- *
- * @category projections
- * @since 0.0.0
- */
-export const projectCacheSignedActivation = Effect.fn("CacheFingerprint.projectSignedActivation")(function* (
-  key: CacheQualificationKey,
-  census: CacheCensusReport,
-  toolchain: CacheToolchainSnapshot,
-  activation: CacheActivationProjection,
-  before: string,
-  after: string,
-  rootBefore: string,
-  rootSigned: string
-) {
-  const rootDigest = yield* hashBytes(new TextEncoder().encode(rootBefore));
-  const roots = A.filter(census.sources, (source) => source.path === "turbo.json");
-  const root = yield* decodeJsonObjectText(rootBefore);
-  const globalConfiguration = R.filter(root, (_, name) => name !== "tasks" && name !== "$schema");
-  if (
-    roots.length !== 1 ||
-    !A.every(roots, (source) => source.sha256 === rootDigest) ||
-    !S.toEquivalence(S.Json)(globalConfiguration, census.globalConfiguration)
-  )
-    return yield* CacheCommandError.new("Signed projection source root differs from the observed census.");
-  if ((yield* projectCacheSignedRoot(rootBefore)) !== rootSigned)
-    return yield* CacheCommandError.new("Signed root bytes differ from the exact reviewed projection.");
-  const activated = yield* projectCacheActivation(key, census, toolchain, activation, before, after);
-  const signed = yield* decodeJsonObjectText(rootSigned);
-  const signedDigest = yield* hashBytes(new TextEncoder().encode(rootSigned));
-  const configuration = CacheComputationConfiguration.make({
-    ...activated.configuration,
-    globalConfiguration: R.filter(signed, (_, name) => name !== "tasks" && name !== "$schema"),
-    sources: A.map(activated.configuration.sources, (source) =>
-      source.path === "turbo.json" ? CacheCensusSource.make({ ...source, sha256: signedDigest }) : source
-    ),
-  });
-  const text = yield* encodeCacheComputationConfigurationJson(configuration);
-  return CacheLiveIdentity.make({
-    ...activated,
-    configuration,
-    configurationDigest: yield* hashBytes(new TextEncoder().encode(text)),
-  });
-}, CacheCommandError.mapError("Cannot validate the reviewed signed activation projection."));

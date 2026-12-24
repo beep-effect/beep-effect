@@ -185,7 +185,7 @@ const postdatesA1Window = (row: GateOrderSeedRow): GateOrderSeedRow =>
  * except the `/hosted/laneRows` sentinel of `quality:storybook` is
  * fixture-verified, including which A1 row it resolves to (see
  * {@link DEFAULT_GATE_ORDER_COST_SOURCES}); storybook's 584 s is one external
- * main run. `quality:cache-policy` (cheap-gates only) and `quality:shadcn-lint`
+ * main run. `quality:shadcn-lint`
  * left the pre-push plan on 2026-11-02; `lint:shadcn` now runs in the Repo
  * Sanity lane body.
  *

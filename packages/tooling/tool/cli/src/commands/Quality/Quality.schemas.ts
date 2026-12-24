@@ -1819,7 +1819,7 @@ export class GateOrderCostSource extends S.Opaque<GateOrderCostSource, { readonl
  *
  * const finding = GateOrderSeedFinding.make({
  *   kind: "unseeded-lane",
- *   laneId: O.some("quality:cache-policy"),
+ *   laneId: O.some("quality:security"),
  *   pointer: O.none(),
  *   expected: O.none(),
  *   actual: O.none(),

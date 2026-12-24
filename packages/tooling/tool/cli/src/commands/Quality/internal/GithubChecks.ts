@@ -353,9 +353,7 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
  * no package project reaches. `repo-sanity:goals-ops-typecheck` checks
  * `goals/tsconfig.ops.json`, every `goals/*` ops script, as a compiler gate
  * only: the project clears the Effect plugin because those scripts are frozen
- * evidence, not product code. `quality:cache-policy` is not here: the
- * cheap-gates tier owns it, and `yeet publish` and every full verify already
- * run that tier.
+ * evidence, not product code.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -636,13 +634,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-sanity",
     "preflight",
     bunRunLane(repoRoot, "version-sync:check-runtime", ["beep", "version-sync", "--check-runtime"])
-  ),
-  githubCheckLane(
-    "quality:cache-policy",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    repoCliLane(repoRoot, "quality:cache-policy", ["cache-policy"])
   ),
   githubCheckLane(
     "goals:index-check",

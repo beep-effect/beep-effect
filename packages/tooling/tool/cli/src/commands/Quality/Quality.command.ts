@@ -74,7 +74,6 @@ import {
   renderAgentRunsSliceListing,
 } from "../../internal/repo-run/index.ts";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
-import { cachePolicyCommand } from "../Cache/CachePolicy.command.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
 import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
@@ -4428,7 +4427,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     jsdocQualityCommand,
     jsdocRatchetCommand,
     turboConfigProofCommand,
-    cachePolicyCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,
     tmpfsReapCommand,
