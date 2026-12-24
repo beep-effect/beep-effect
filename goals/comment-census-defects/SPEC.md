@@ -27,7 +27,7 @@ Higher sources outrank lower sources when they conflict.
 
 | Defect | Where | Reproduce | Expected |
 | --- | --- | --- | --- |
-| Drifted SSRF guard | `packages/drivers/nlp-mcp/src/Streaming/DatasetLoader.ts` `isBlockedRemoteHost` | load `http://localhost./x`: the guard keeps the trailing dot and allows it | refused, as `@beep/schema` SafeRemoteHost (which strips dots) refuses it; import that guard |
+| Drifted SSRF guard | packages/drivers/nlp-mcp/src/Streaming/DatasetLoader.ts `isBlockedRemoteHost` | load `http://localhost./x`: the guard keeps the trailing dot and allows it | refused, as `@beep/schema` SafeRemoteHost (which strips dots) refuses it; import that guard |
 | YAML formatter drops a comment | `packages/foundation/modeling/yaml/src/internal/composer/document.ts` (about line 796) | format a sequence followed by an escaped `# esc` comment line: the output loses the comment | the comment survives on the document's trailing comment field |
 | Reachable "unreachable" arm | `packages/drivers/git/src/Git.ts` working-tree diff helper (comment about line 635) | working-tree diff with a missing caller-supplied `head` | fails `UnknownRefError`, a test pins it, and the comment is corrected |
 | Stale runtime budget | `packages/tooling/policy-pack/lint-rules/src/rules/no-manual-effect-runtime-in-tests.ts` | 64 of 67 baseline rows match no `Effect.run*` or `ManagedRuntime` today | baseline cut to live rows, so the budget admits no new violation |

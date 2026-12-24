@@ -1159,7 +1159,7 @@ relevance: direct · gapStatus: dup · recommend: reference · P2
 beep already encodes the exact 35 USC 101/102/103/112 statutory vocabulary as a tagged union (`RejectionGround` with per-statute prior-art cardinality) and runs an `OfficeActionReview` loop producing rejections + cited art. These two nuggets confirm the vocabulary and add the `suggestedArguments` axis beep's `Distinction`/response side could adopt. Use as a validation reference for the rejection enum and to widen `OfficeActionReview` output toward suggested-argument candidates.
 - source: `patents-mcp-server/src/tools/office-actions.tools.ts:98`
 - source: `patent-search-mcp-server/src/tools/oaAnalyze.ts:71`
-- beep-target: `packages/law-practice/domain/src/entities/Rejection/Rejection.values.ts` (RejectionGround), `packages/law-practice/use-cases/src/OfficeActionReview/`
+- beep-target: packages/law-practice/domain/src/entities/Rejection/Rejection.values.ts (RejectionGround), packages/law-practice/use-cases/src/OfficeActionReview/
 ```ts
 // dup: beep already has RejectionGround over ["101","102","103","112"]
 const rejections = analysis.rejections ?? [];   // 102/103/112
@@ -1171,7 +1171,7 @@ const args_      = analysis.suggestedArguments ?? []; // -> response candidate (
 relevance: direct · gapStatus: gap · recommend: port · P2
 A per-claim element chart where each independent claim is split into labeled elements, each carrying `citedReferences {patentNumber, rejectionStatute, examinerReasoning}` plus `dependsOn` for the dependency graph. beep has `Claim` (claimNumber/independent/text) and TextAnchor-grounded `Distinction` but no element-level decomposition; this is the natural target granularity for `GroundedExtraction.span` evidence. Port as a `ClaimElement` value object linking `Claim` → `PriorArtReference` with span provenance.
 - source: `patent-search-mcp-server/src/tools/claimChart.ts:47`
-- beep-target: `packages/law-practice/domain/src/entities/Claim/` (+ new ClaimElement value linking to PriorArtReference + epistemic Evidence)
+- beep-target: packages/law-practice/domain/src/entities/Claim/ (+ new ClaimElement value linking to PriorArtReference + epistemic Evidence)
 ```ts
 interface ClaimChartElement {
   label: string; text: string;
@@ -1184,7 +1184,7 @@ interface ClaimChartItem { claimNumber: number; isIndependent: boolean; dependsO
 relevance: direct · gapStatus: partial · recommend: port · P2
 `@beep/uspto` has a minimal `UsptoContinuity` (just `childApplicationNumbers` / `parentApplicationNumbers`) and a `getContinuity` service call, but no continuity TYPE, patent numbers, or filing dates; `PatentAsset` carries no family fields at all. This nugget adds the typed record (continuation/divisional/CIP/provisional + claimType) that is also the KG derivation-edge (FRBR-style) target. Port the richer shape into `Uspto.models.ts` and surface a family relation on `PatentAsset`.
 - source: `mcp-uspto/src/tools/patent-continuity.ts:14`
-- beep-target: `packages/drivers/uspto/src/Uspto.models.ts` (UsptoContinuity), `packages/law-practice/domain/src/entities/PatentAsset/`
+- beep-target: `packages/drivers/uspto/src/Uspto.models.ts` (UsptoContinuity), packages/law-practice/domain/src/entities/PatentAsset/
 ```ts
 interface ContinuityRecord {
   parentApplicationNumber?: string; childApplicationNumber?: string;
@@ -1200,7 +1200,7 @@ relevance: direct · gapStatus: partial · recommend: port · P2
 A dated prosecution event stream (`statusCodeBag` → {status, date, description}) plus the `STATUS_CODE_MAP` numeric→state dictionary (Docketed, Non-Final Action Mailed, Final Rejection, Notice of Allowance, RCE Filed, Patented Case, On Appeal). beep's `@beep/uspto` service exposes getApplication/getContinuity/downloadDocument but no transactions endpoint, and there is no prosecution-event/status enum anywhere. Port the transactions mapper into the driver and seed an OfficeAction/PatentAsset lifecycle enum from the status-code map; each transaction anchors a `CandidateClaim`.
 - source: `mcp-uspto/src/tools/patent-status.ts:13`
 - source: `patents-mcp-server/src/tools/utility.tools.ts:15`
-- beep-target: `packages/drivers/uspto/src/Uspto.service.ts` (+ Uspto.models transactions), `packages/law-practice/domain/src/entities/OfficeAction/` lifecycle enum
+- beep-target: `packages/drivers/uspto/src/Uspto.service.ts` (+ Uspto.models transactions), packages/law-practice/domain/src/entities/OfficeAction/ lifecycle enum
 ```ts
 const timeline = (data.statusCodeBag ?? []).map((s) => ({
   status: s.statusCodeText, date: s.statusDate, description: s.statusDescriptionText }));
@@ -1274,7 +1274,7 @@ relevance: adjacent · gapStatus: partial · recommend: reference · P3
 Two minimal case/statute shapes: plain TS `LegalCase` (name, citation, court, decision_date, jurisdiction, full_text_url, numeric `relevance`) + `Statute` (code, section, effective_date), and a richer Zod CourtListener search result (caseName, citation[], court_id, dateFiled, docketNumber, opinions[], `meta.score.bm25`). beep's `PriorArtReference` is a thin documentNumber/title stub with no citation/court/date or ranking field. Use as the reference field-set when fleshing out a case-law/citing-reference schema and adopt the explicit numeric relevance/BM25 convention for GraphRAG ranking (re-expressed as `effect/Schema` with provenance spans rather than free-text summaries).
 - source: `Juris.AI/src/lib/legal-apis.ts:18`
 - source: `us-legal-tools/packages/courtlistener-sdk/src/mcp/tool-schemas.zod.ts:23`
-- beep-target: `packages/law-practice/domain/src/entities/PriorArtReference/` + epistemic relevance/ranking field
+- beep-target: packages/law-practice/domain/src/entities/PriorArtReference/ + epistemic relevance/ranking field
 ```ts
 interface LegalCase { id; name; citation; court; decision_date; jurisdiction; full_text_url?; relevance: number }
 // CL: results[].{caseName, citation[], court_id, dateFiled, docketNumber, meta.score.bm25}
@@ -2333,7 +2333,7 @@ Relevance column = direct/adjacent/serendipitous nugget counts. Verdict ∈ adop
 - **Top gold:**
   - *MCP tool definition convention: paired const tool + run() with annotations and dual content/structuredContent* — **adopt**/P1 → `@beep/nlp-mcp tool conventions: readOnly/idempotent/openWor…`  ·  src: `patent-search-mcp-server/src/tools/claimChart.ts:39-45`  ·  _mcp-design_
   - *Agent SKILL.md: cost-aware tool-ordering workflow + mandatory not-legal-advice gate* — **adopt**/P1 → `@beep/agents-domain Skill definitions + ProfessionalRuntime…`  ·  src: `patent-search-mcp-server/skills/patent-research-workflow/SKILL.md:56-83`  ·  _governance-ops_
-  - *Office-Action analysis output model (rejection grounds + cited art + suggested arguments)* — **adopt**/P2 → `packages/law-practice/use-cases/src/OfficeActionReview/ + R…`  ·  src: `patent-search-mcp-server/src/tools/oaAnalyze.ts:71-82`  ·  _ip-domain-models_
+  - *Office-Action analysis output model (rejection grounds + cited art + suggested arguments)* — **adopt**/P2 → packages/law-practice/use-cases/src/OfficeActionReview/ + R…  ·  src: `patent-search-mcp-server/src/tools/oaAnalyze.ts:71-82`  ·  _ip-domain-models_
 
 #### `mcp-uspto`  — T2 · MIT
 

@@ -44,7 +44,7 @@ Route mix: new-exploration×5, mixed×4, extend-goal×1.
 ### Anti-inference structured extraction + deterministic doc-structure
 - **Route:** mixed · **Wave:** P1
 - **Primary target:** `goals/langextract-capability` (exists)
-- **Coordinate with:** `packages/foundation/capability/langextract`, `packages/foundation/capability/nlp`, `goals/law-practice-office-action-extraction-rung`, `deterministic-doc-structure-extraction`
+- **Coordinate with:** `packages/foundation/capability/langextract`, `packages/foundation/capability/nlp`, goals/law-practice-office-action-extraction-rung, `deterministic-doc-structure-extraction`
 - **Net-new (no existing home):**
   - Anti-inference / 'LLM as pure OCR' prompt discipline as an explicit extraction-target/prompt contract (no anti-inference prompt mode exists in @beep/langextract today)
   - Partial(candidate) vs Complete(authoritative) streaming gate — langextract V1 SPEC explicitly DEFERS streaming, so this is a net-new domain-event/gating model needing a standards decision
@@ -77,7 +77,7 @@ Route mix: new-exploration×5, mixed×4, extend-goal×1.
 ### MCP server design (conditional registration, multi-provider auth, progressive disclosure)
 - **Route:** new-exploration · **Wave:** P1
 - **Primary target:** `mcp-auth-gated-registration` (NET-NEW packet)
-- **Coordinate with:** `packages/drivers/nlp-mcp`, `packages/drivers/m365-mcp`, `goals/m365-mcp`, `goals/nlp-adjunct-port`, `packages/drivers/uspto`
+- **Coordinate with:** packages/drivers/nlp-mcp, `packages/drivers/m365-mcp`, `goals/m365-mcp`, `goals/nlp-adjunct-port`, `packages/drivers/uspto`
 - **Net-new (no existing home):**
   - Conditional/credential-keyed Toolkit composition — build the Toolkit only from driver Layers whose Effect Config resolved successfully (CourtListener public vs USPTO/GovInfo/DOL keyed)
   - Tier-gating of write-vs-read tools at the candidate->approved wall (no real src implements requiresAuth/tier-gate today)

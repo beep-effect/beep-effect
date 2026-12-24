@@ -72,7 +72,7 @@ Gated (each reopens this exploration at decompose; stop conditions in
 [`DECISIONS.md`](./DECISIONS.md) 2026-08-24): the versioned
 `keep|replace|add|defer` decision-matrix pipeline re-eval (G2), T-Box-guided
 semantic ingestion composing version-pinned ready slices of
-`goals/semantic-foundation` / `goals/patent-document-schema` /
+`goals/semantic-foundation` / goals/patent-document-schema /
 `goals/folio-lynx-taxonomy-browse` (G3), closed-register enrichment (G4),
 then practice-kg **bundle v2** — which must beat the recorded v1 defects
 (AC-2 graph provenance, family contamination) rather than merely re-run.

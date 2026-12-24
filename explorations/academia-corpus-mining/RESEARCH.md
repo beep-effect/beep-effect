@@ -148,7 +148,7 @@ The 15 high-priority routes in one line each:
 | attach-to | `goals/citation-verified-span-substrate` — verified-anchor output explicitly non-authorizing |
 | attach-to | `goals/hybrid-retrieval-fusion-core` — RRF scores explicitly non-epistemic; wrong-entity diagnostics |
 | attach-to | `goals/citation-extraction-engine` — preserve stage identity, ambiguity, unsupported slots |
-| attach-to | `goals/law-doc-structure-oa-slice` — full-pipeline coverage/abstention evidence |
+| attach-to | goals/law-doc-structure-oa-slice — full-pipeline coverage/abstention evidence |
 | extend | `goals/agentic-professional-runtime` — typed capabilities, decision-complete approval, outcome contracts |
 | attach-to | `goals/ingestion-secret-scrub` — prove `safeForPrompt` ≠ action authorization/egress policy |
 | extend | `explorations/agent-governance-control-plane` — trajectory envelopes, commitments, budgets |

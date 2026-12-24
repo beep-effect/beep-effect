@@ -55,9 +55,9 @@ Phase content is normatively bounded by `SPEC.md` decisions D1–D11.
 - DnD precedent: `packages/foundation/ui-system/editor/src/chat/attachments.tsx`
   + schema-first `ComposerAttachment` (attachment-model.ts).
 - E2E precedent to generalize: law-practice rung-0 loop —
-  `packages/law-practice/use-cases/src/IrToLaw/IrToLaw.service.ts`,
+  packages/law-practice/use-cases/src/IrToLaw/IrToLaw.service.ts,
   `OfficeActionReview.service.ts`, epistemic ClaimGate,
-  `packages/law-practice/server/src/Layer.ts`.
+  packages/law-practice/server/src/Layer.ts.
 - Drivers: `@beep/box` (write surface exists), `@beep/m365` (read-only),
   `@beep/tika`, `@beep/libpff`, `@beep/wink`, `@beep/nlp-mcp`.
 - Extraction: `@beep/file-processing`, `@beep/langextract`
