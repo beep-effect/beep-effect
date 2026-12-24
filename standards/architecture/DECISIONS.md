@@ -2896,7 +2896,7 @@ The legal seeds in `@beep/ontology` (`Vocabulary.seed.ts`,
 directory) are product vocabulary. They move together to a manifested,
 digest-pinned data pack owned by
 the law-practice domain package and loaded through the manifested protocol in
-`packages/foundation/modeling/ontology/src/TaxonomyLoader.ts`, with seed IRIs
+packages/foundation/modeling/ontology/src/TaxonomyLoader.ts, with seed IRIs
 and approval metadata preserved. The FOLIO HTTP DTOs and their data have no
 consumer and are deleted in P5 rather than moved. Foundation keeps no legal
 semantics.
