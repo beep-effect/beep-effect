@@ -236,7 +236,7 @@ const t3Label = (email: string | undefined, instanceId: string, manifest: Accoun
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
-const isUnsupported = S.is(S.Struct({ reason: S.Literal("unsupported") }));
+const isUnsupported = S.is(S.Struct({ reason: S.tag("unsupported") }));
 const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }) => {
   const Failed = AccountUsageOutcome.cases.Failed;
   if (isUnsupported(unavailable))
