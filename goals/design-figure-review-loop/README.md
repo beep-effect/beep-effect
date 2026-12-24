@@ -31,8 +31,7 @@ Use this command for execution-capable sessions:
 5. [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger (review mail, USPTO Guide editions, rules).
 6. [`research/OPPORTUNITIES.md`](./research/OPPORTUNITIES.md) - friction receipts.
 7. [`research/label-glyphs.md`](./research/label-glyphs.md) - vendored label-glyph recipe, source hashes, licence handling (P2).
-8. [`../design-figure-generation/`](../design-figure-generation/) - predecessor (completed-retained): pipeline contract and sign-off rules.
-9. [`../../explorations/patent-drawing-pipeline/`](../../explorations/patent-drawing-pipeline/) - source exploration (re-graduated 2026-10-13).
+8. [`decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md`](./decisions/2026-12-24-predecessor-constraints-and-sign-off-rules.md) - the predecessor's pipeline constraints and sign-off rules, which stay in force. [`decisions/`](./decisions/) also holds D6 to D9 and the two D9 exceptions.
 
 ## Current Phase
 
