@@ -31,7 +31,7 @@ import {
   SchemaIndexCodec,
   SchemaIndexCombinator,
 } from "./SchemaIdioms.model.ts";
-import type { SourceFile, Type } from "ts-morph";
+import type { JSDocableNode, SourceFile, Type } from "ts-morph";
 import type { SchemaIndexEntry } from "./SchemaIdioms.model.ts";
 
 const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdioms.extract");
@@ -205,9 +205,9 @@ const statementExportNames = (statement: Node): ReadonlyArray<string> => {
   return A.empty();
 };
 
-const statementDoc = (statement: Node): O.Option<SchemaDoc> =>
+const statementDoc = (statement: JSDocableNode): O.Option<SchemaDoc> =>
   pipe(
-    Node.isJSDocable(statement) ? A.last(statement.getJsDocs()) : O.none(),
+    A.last(statement.getJsDocs()),
     O.map((doc) => ({
       summary: jsDocSummary(doc.getDescription()),
       category: pipe(
@@ -220,7 +220,7 @@ const statementDoc = (statement: Node): O.Option<SchemaDoc> =>
   );
 
 const docsOf = (file: SourceFile): HashMap.HashMap<string, SchemaDoc> =>
-  A.reduce(file.getStatements(), HashMap.empty<string, SchemaDoc>(), (docs, statement) =>
+  A.reduce(A.filter(file.getStatements(), Node.isJSDocable), HashMap.empty<string, SchemaDoc>(), (docs, statement) =>
     O.match(statementDoc(statement), {
       onNone: () => docs,
       onSome: (doc) =>
