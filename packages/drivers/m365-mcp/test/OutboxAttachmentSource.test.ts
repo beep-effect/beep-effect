@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 
 const PlatformLayer = Layer.mergeAll(MemoryFileSystem.layer, NodePath.layer, NodeCrypto.layer);
 
@@ -32,6 +33,7 @@ const stage = Effect.gen(function* () {
   yield* fs.writeFile(path.join(root, "abc.txt"), encoder.encode("abc"));
   yield* fs.writeFile(path.join(root, "big.bin"), new Uint8Array(64).fill(7));
   yield* fs.writeFile(path.join(root, "empty.txt"), new Uint8Array(0));
+  yield* fs.writeFile(path.join(root, "NOTICE"), encoder.encode("synthetic"));
   yield* fs.writeFile(path.join(outside, "secret.txt"), encoder.encode("synthetic"));
   yield* fs.writeFile(path.join(sibling, "sibling.txt"), encoder.encode("synthetic"));
   yield* fs.symlink(path.join(outside, "secret.txt"), path.join(root, "escape"));
@@ -42,6 +44,20 @@ const stage = Effect.gen(function* () {
 const resolveWith = Effect.fnUntraced(function* (policy: OutboxAttachmentPolicy, paths: ReadonlyArray<string>) {
   const context = yield* Layer.build(OutboxAttachmentSource.layer(policy));
   return yield* Context.get(context, OutboxAttachmentSource).resolve(paths);
+});
+
+const denied = (method: string) =>
+  Effect.fail(PlatformError.systemError({ _tag: "PermissionDenied", method, module: "FileSystem" }));
+
+const reasonOnFileSystem = Effect.fnUntraced(function* (
+  policy: OutboxAttachmentPolicy,
+  paths: ReadonlyArray<string>,
+  faults: (fs: FileSystem.FileSystem) => Partial<FileSystem.FileSystem>
+) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* reasonWith(policy, paths).pipe(
+    Effect.provideService(FileSystem.FileSystem, FileSystem.FileSystem.of({ ...fs, ...faults(fs) }))
+  );
 });
 
 const reasonWith = (policy: OutboxAttachmentPolicy, paths: ReadonlyArray<string>) =>
@@ -108,6 +124,79 @@ describe("@beep/m365-mcp outbox attachment source", () => {
         assert.strictEqual(reason8, "empty");
         const reason9 = yield* reason(staged.at("missing.pdf"));
         assert.strictEqual(reason9, "unreadable");
+      })
+    );
+
+    it.effect(
+      "names a file without a known extension as opaque bytes",
+      Effect.fnUntraced(function* () {
+        const staged = yield* stage;
+
+        const attachments = yield* resolveWith(OutboxAttachmentPolicy.make({ roots: [staged.root] }), [
+          staged.at("NOTICE"),
+        ]);
+
+        assert.deepStrictEqual(
+          A.map(attachments, (attachment) => [attachment.name, attachment.contentType]),
+          [["NOTICE", "application/octet-stream"]]
+        );
+      })
+    );
+
+    it.effect(
+      "refuses when the file system denies creating or inspecting the root, or inspecting or reading the file",
+      Effect.fnUntraced(function* () {
+        const staged = yield* stage;
+        const roots = [staged.root] as const;
+        const abc = staged.at("abc.txt");
+        const policy = OutboxAttachmentPolicy.make({ roots });
+
+        const uncreatableRoot = yield* reasonOnFileSystem(
+          OutboxAttachmentPolicy.make({ createMissingRoots: true, roots }),
+          [abc],
+          () => ({ makeDirectory: () => denied("makeDirectory") })
+        );
+        const unreadableRoot = yield* reasonOnFileSystem(policy, [abc], () => ({ stat: () => denied("stat") }));
+        const unreadableFile = yield* reasonOnFileSystem(policy, [abc], (fs) => ({
+          stat: (path) => (path === abc ? denied("stat") : fs.stat(path)),
+        }));
+        const unreadableBytes = yield* reasonOnFileSystem(policy, [abc], () => ({
+          readFile: () => denied("readFile"),
+        }));
+
+        assert.deepStrictEqual(
+          [uncreatableRoot, unreadableRoot, unreadableFile, unreadableBytes],
+          ["unreadable", "unreadable", "unreadable", "unreadable"]
+        );
+      })
+    );
+
+    it.effect(
+      "refuses a file that grew past a limit between the size check and the read",
+      Effect.fnUntraced(function* () {
+        const staged = yield* stage;
+        const roots = [staged.root] as const;
+        const abc = staged.at("abc.txt");
+        const grown = () => ({ readFile: () => Effect.succeed(new Uint8Array(64).fill(7)) });
+
+        const pastFileLimit = yield* reasonOnFileSystem(
+          OutboxAttachmentPolicy.make({ maxAttachmentBytes: 63, roots }),
+          [abc],
+          grown
+        );
+        const emptied = yield* reasonOnFileSystem(OutboxAttachmentPolicy.make({ roots }), [abc], () => ({
+          readFile: () => Effect.succeed(new Uint8Array(0)),
+        }));
+        const pastMessageLimit = yield* reasonOnFileSystem(
+          OutboxAttachmentPolicy.make({ maxMessageAttachmentBytes: 100, roots }),
+          [abc, abc],
+          grown
+        );
+
+        assert.deepStrictEqual(
+          [pastFileLimit, emptied, pastMessageLimit],
+          ["too-large", "too-large", "total-too-large"]
+        );
       })
     );
 
