@@ -1,0 +1,172 @@
+import { findRepoRoot } from "@beep/repo-utils/Root";
+import { it } from "@beep/test-runner";
+import { NodeServices } from "@effect/platform-node";
+import { assert } from "@effect/vitest";
+import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
+
+const PINNED_STEP = "Install native PDF text extraction (pinned)";
+const APT_STEP = "Install native PDF text extraction (apt)";
+const REGIONAL_MIRROR = "http://azure.archive.ubuntu.com/ubuntu/";
+const SNAPSHOT = "https://snapshot.ubuntu.com/ubuntu/";
+const LIBRARY = "libpoppler134_1.2.3_amd64.deb";
+const TOOLS = "poppler-utils_1.2.3_amd64.deb";
+const PINNED_BODY = "pinned";
+const PINNED_BODY_SHA256 = "3fab5c181bd28a09b64397df76ae2bfaf1eac182979b5fdb7a342858004f36af";
+
+const ActionStep = S.Struct({
+  name: S.optionalKey(S.String),
+  if: S.optionalKey(S.String),
+  run: S.optionalKey(S.String),
+});
+const decodeActionSteps = S.decodeUnknownEffect(S.Array(ActionStep));
+
+type RunnerCase = {
+  readonly imageOs: string;
+  readonly regionalBody: string;
+  readonly snapshotBody: string;
+  readonly aptStatus: string;
+};
+const HEALTHY: RunnerCase = {
+  imageOs: "ubuntu24",
+  regionalBody: PINNED_BODY,
+  snapshotBody: PINNED_BODY,
+  aptStatus: "0",
+};
+
+it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinned poppler", (it) => {
+  const readSteps = Effect.fnUntraced(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const repoRoot = yield* findRepoRoot();
+    const text = yield* fs.readFileString(`${repoRoot}/.github/actions/setup-monorepo-ci/action.yml`);
+    return yield* decodeActionSteps(yamlAt(parseWorkflowYaml(text), ["runs", "steps"]));
+  });
+  const readStep = Effect.fnUntraced(function* (name: string) {
+    const steps = yield* readSteps();
+    return yield* Effect.fromOption(A.findFirst(steps, (step) => step.name === name));
+  });
+
+  const runPinnedStep = Effect.fnUntraced(function* (runner: RunnerCase) {
+    const fs = yield* FileSystem.FileSystem;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const step = yield* readStep(PINNED_STEP);
+    const work = yield* fs.makeTempDirectoryScoped();
+    const stubs = `${work}/bin`;
+    yield* fs.makeDirectory(stubs);
+    yield* fs.writeFileString(`${work}/log`, "");
+    yield* fs.writeFileString(`${work}/output`, "");
+    const stub = (name: string, body: string) =>
+      Effect.andThen(fs.writeFileString(`${stubs}/${name}`, `#!/usr/bin/bash\n${body}\n`), () =>
+        fs.chmod(`${stubs}/${name}`, 0o755)
+      );
+    yield* stub("sudo", '[[ "$1" == "-n" ]] && shift\nexec "$@"');
+    yield* stub("timeout", 'shift 3\nexec "$@"');
+    yield* stub("apt-get", 'echo "apt-get $*" >> "$STUB_LOG"\nexit "$STUB_APT_STATUS"');
+    yield* stub(
+      "curl",
+      A.join(
+        [
+          'url="${!#}"',
+          'echo "curl $url" >> "$STUB_LOG"',
+          'while [[ "$1" != --output ]]; do shift; done',
+          `body="$STUB_REGIONAL_BODY"; [[ "$url" == ${SNAPSHOT}* ]] && body="$STUB_SNAPSHOT_BODY"`,
+          '[[ -n "$body" ]] || exit 22',
+          'printf "%s" "$body" > "$2"',
+        ],
+        "\n"
+      )
+    );
+    const child = yield* spawner.spawn(
+      ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run ?? "exit 99"], {
+        cwd: work,
+        env: {
+          PATH: `${stubs}:/usr/bin:/bin`,
+          GITHUB_OUTPUT: `${work}/output`,
+          ImageOS: runner.imageOs,
+          LIBPOPPLER_SHA256: PINNED_BODY_SHA256,
+          POPPLER_UTILS_SHA256: PINNED_BODY_SHA256,
+          POPPLER_VERSION: "1.2.3",
+          RUNNER_ARCH: "X64",
+          RUNNER_TEMP: work,
+          STUB_APT_STATUS: runner.aptStatus,
+          STUB_LOG: `${work}/log`,
+          STUB_REGIONAL_BODY: runner.regionalBody,
+          STUB_SNAPSHOT_BODY: runner.snapshotBody,
+        },
+        extendEnv: false,
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+    );
+    const [status, stdout] = yield* Effect.all(
+      [child.exitCode, child.stdout.pipe(Stream.decodeText(), Stream.mkString)],
+      { concurrency: "unbounded" }
+    );
+    const output = yield* fs.readFileString(`${work}/output`);
+    const logText = yield* fs.readFileString(`${work}/log`);
+    const log = A.filter(Str.split(logText, "\n"), Str.isNonEmpty);
+    return {
+      status: Number(status),
+      stdout,
+      output: Str.trim(output),
+      downloads: A.filter(log, Str.startsWith("curl ")),
+      installs: A.filter(log, Str.startsWith("apt-get ")),
+    };
+  });
+
+  it.effect(
+    "installs both packages from the regional mirror when their digests match",
+    Effect.fnUntraced(function* () {
+      const result = yield* runPinnedStep(HEALTHY);
+      assert.strictEqual(result.status, 0);
+      assert.strictEqual(result.output, "installed=true");
+      assert.deepStrictEqual(result.downloads, [
+        `curl ${REGIONAL_MIRROR}pool/main/p/poppler/${LIBRARY}`,
+        `curl ${REGIONAL_MIRROR}pool/main/p/poppler/${TOOLS}`,
+      ]);
+      assert.strictEqual(result.installs.length, 1);
+      const install = A.join(result.installs, "\n");
+      assert.include(install, "install -y --no-install-recommends");
+      assert.include(install, `/${LIBRARY} `);
+      assert.isTrue(Str.endsWith(`/${TOOLS}`)(install));
+    })
+  );
+
+  it.effect(
+    "takes the dated snapshot when the regional mirror fails or serves other bytes",
+    Effect.fnUntraced(function* () {
+      for (const regionalBody of ["", "tampered"]) {
+        const result = yield* runPinnedStep({ ...HEALTHY, regionalBody });
+        assert.strictEqual(result.status, 0);
+        assert.strictEqual(result.output, "installed=true");
+        assert.strictEqual(A.filter(result.downloads, Str.includes(SNAPSHOT)).length, 2);
+      }
+    })
+  );
+
+  it.effect(
+    "hands over to the ordinary apt install, without failing, whenever the pin cannot be used",
+    Effect.fnUntraced(function* () {
+      const unavailable = yield* runPinnedStep({ ...HEALTHY, regionalBody: "", snapshotBody: "tampered" });
+      const refused = yield* runPinnedStep({ ...HEALTHY, aptStatus: "100" });
+      const otherImage = yield* runPinnedStep({ ...HEALTHY, imageOs: "ubuntu26" });
+      for (const result of [unavailable, refused, otherImage]) {
+        assert.strictEqual(result.status, 0);
+        assert.strictEqual(result.output, "installed=false");
+        assert.include(result.stdout, "::warning::setup-monorepo-ci: ");
+      }
+      assert.deepStrictEqual(unavailable.installs, []);
+      assert.deepStrictEqual(otherImage.downloads, []);
+
+      const apt = yield* readStep(APT_STEP);
+      assert.include(apt.if ?? "", "steps.pinned-pdf-tools.outputs.installed == 'false'");
+    })
+  );
+});
