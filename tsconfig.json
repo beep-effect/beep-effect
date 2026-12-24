@@ -316,12 +316,8 @@
       "@beep/repo-utils/JSDoc/models/tag-values": [
         "./packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/index.ts"
       ],
-      "@beep/openai-compat": ["./packages/drivers/openai-compat/src/index.ts"],
-      "@beep/repo-ai-metrics": [
-        "./packages/tooling/library/ai-metrics/src/index.ts"
-      ],
-      "@beep/repo-ai-metrics/*": [
-        "./packages/tooling/library/ai-metrics/src/*"
+      "@beep/openai-compat": [
+        "./packages/drivers/openai-compat/src/index.ts"
       ],
       "@beep/repo-configs/next": [
         "./packages/tooling/policy-pack/repo-configs/src/next/index.ts"
@@ -498,14 +494,8 @@
       "@beep/hubspot": ["./packages/drivers/hubspot/src/index.ts"],
       "@beep/hubspot/*": ["./packages/drivers/hubspot/src/*"],
       "@beep/sanity": ["./packages/drivers/sanity/src/index.ts"],
-      "@beep/sanity/*": ["./packages/drivers/sanity/src/*"],
-      "@beep/phoenix": ["./packages/drivers/phoenix/src/index.ts"],
-      "@beep/phoenix/*": ["./packages/drivers/phoenix/src/*"],
-      "@beep/repo-cli/commands/AIMetrics": [
-        "./packages/tooling/tool/cli/src/commands/AIMetrics/index.ts"
-      ],
-      "@beep/repo-cli/commands/AgentEffectiveness": [
-        "./packages/tooling/tool/cli/src/commands/AgentEffectiveness/index.ts"
+      "@beep/sanity/*": [
+        "./packages/drivers/sanity/src/*"
       ],
       "@beep/repo-cli/commands/Architecture": [
         "./packages/tooling/tool/cli/src/commands/Architecture/index.ts"
@@ -549,9 +539,6 @@
       "@beep/repo-cli/commands/Root": [
         "./packages/tooling/tool/cli/src/commands/Root.ts"
       ],
-      "@beep/repo-cli/commands/SyncDataToTs": [
-        "./packages/tooling/tool/cli/src/commands/SyncDataToTs/index.ts"
-      ],
       "@beep/repo-cli/commands/TopoSort": [
         "./packages/tooling/tool/cli/src/commands/TopoSort/index.ts"
       ],
@@ -575,9 +562,6 @@
       ],
       "@beep/repo-cli/test/Quality": [
         "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
-      ],
-      "@beep/repo-cli/test/SyncDataToTs": [
-        "./packages/tooling/tool/cli/src/test/SyncDataToTs.test-kit.ts"
       ],
       "@beep/repo-cli/test/VersionSync": [
         "./packages/tooling/tool/cli/src/test/VersionSync.test-kit.ts"
@@ -1344,8 +1328,6 @@
       "@beep/law-practice-tables/entities": [
         "./packages/law-practice/tables/src/entities/index.ts"
       ],
-      "@beep/openclaw": ["./packages/drivers/openclaw/src/index.ts"],
-      "@beep/openclaw/*": ["./packages/drivers/openclaw/src/*"],
       "@beep/ontology-ui/aggregates/Session/metrics": [
         "./packages/ontology/ui/src/aggregates/Session/Session.metrics.tsx"
       ],
@@ -1589,12 +1571,6 @@
       "@beep/repo-cli/test/DeletePackage": [
         "./packages/tooling/tool/cli/src/test/DeletePackage.test-kit.ts"
       ],
-      "@beep/repo-cli/commands/Labs": [
-        "./packages/tooling/tool/cli/src/commands/Labs/index.ts"
-      ],
-      "@beep/repo-cli/test/Labs": [
-        "./packages/tooling/tool/cli/src/test/Labs.test-kit.ts"
-      ],
       "@beep/shared-tables/entities": [
         "./packages/shared/tables/src/entities/index.ts"
       ],
@@ -1830,9 +1806,6 @@
       ],
       "@beep/repo-cli/commands/Models": [
         "./packages/tooling/tool/cli/src/commands/Models/index.ts"
-      ],
-      "@beep/repo-cli/commands/HarnessLedger": [
-        "./packages/tooling/tool/cli/src/commands/HarnessLedger/index.ts"
       ],
       "@beep/repo-cli/commands/Refs": [
         "./packages/tooling/tool/cli/src/commands/Refs/index.ts"
@@ -2312,16 +2285,14 @@
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
-      "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
-      "@beep/repo-cli/commands/Kb": [
-        "./packages/tooling/tool/cli/src/commands/Kb/index.ts"
+      "@beep/repo-cli-kit/*": [
+        "./packages/tooling/library/repo-cli-kit/src/*"
       ],
       "@beep/alchemy-postgres": [
         "./packages/drivers/alchemy-postgres/src/index.ts"
       ],
-      "@beep/alchemy-postgres/*": ["./packages/drivers/alchemy-postgres/src/*"],
-      "@beep/repo-cli/commands/History": [
-        "./packages/tooling/tool/cli/src/commands/History/index.ts"
+      "@beep/alchemy-postgres/*": [
+        "./packages/drivers/alchemy-postgres/src/*"
       ],
       "@beep/firecrawl": ["./packages/drivers/firecrawl/src/index.ts"],
       "@beep/firecrawl/*": ["./packages/drivers/firecrawl/src/*"],
@@ -2419,12 +2390,6 @@
       "@beep/eyecite/recognize": [
         "./packages/drivers/eyecite/src/Eyecite.recognize.ts"
       ],
-      "@beep/agent-memory-store": [
-        "./packages/tooling/library/agent-memory-store/src/index.ts"
-      ],
-      "@beep/agent-memory-store/*": [
-        "./packages/tooling/library/agent-memory-store/src/*"
-      ],
       "@beep/sqlite": ["./packages/drivers/sqlite/src/index.ts"],
       "@beep/sqlite/*": ["./packages/drivers/sqlite/src/*"],
       "@beep/alchemy-github-runners": [
@@ -2463,10 +2428,6 @@
       "@beep/infra-cost-controls/*": [
         "./packages/tooling/infra/cost-controls/src/*"
       ],
-      "@beep/infra-hosts": [
-        "./packages/tooling/infra/infra-hosts/src/index.ts"
-      ],
-      "@beep/infra-hosts/*": ["./packages/tooling/infra/infra-hosts/src/*"],
       "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
       "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
       "@beep/contract-kit": [

@@ -3838,28 +3838,6 @@
       "reason": "Owner: @beep/law-practice-server. This shared fixture opens one request-scoped CitationInvocation through the production constructor. Sharing it with it.layer would merge independent request admission, budget, deadline and cleanup lifetimes and invalidate queue/ledger tests. Platform services remain in it.layer. Exit: retire when the harness can preserve per-call invocation ownership through a Layer. Reviewed in goals/citation-engine-install-once/decisions/2026-11-13-keep-direct-invocation-fixtures-scoped-to-each-request.md."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/ai-metrics-command.test.ts:211:withPrependedPath@26#1",
-      "lens": "detector",
-      "ruleId": "EV003",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ai-metrics-command.test.ts",
-      "line": 211,
-      "endLine": 227,
-      "symbol": "withPrependedPath",
-      "occurrence": "v2:c331d656b88fa139d2fe5d58d4dcd5d123d8a624a2ed36145a29be5d08ee4084",
-      "class": "resource-wrapper",
-      "evidence": "<A, E, R>(binDir: string, use: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => Effect.acquireUseRelease( Effect.sync(() => { const previousPath = Bun.env.PATH; Bun.env.PATH = previousPath === undef",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.95,
-      "mechanization": "detector",
-      "status": "exception",
-      "reason": "Prepends a bin directory of ssh and rsync shims to PATH for one `mirror sync` call. The real ChildProcessSpawner resolves those executables through the inherited process PATH, and it.layer would leak the PATH change across the block. Owner: @beep/repo-cli. Exit: the mirror sync resolves ssh and rsync through Config or an injected executable path, so the test provides the shim paths instead. #1855 wave 5 register."
-    },
-    {
       "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:224:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
@@ -4737,49 +4715,6 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "open"
-    },
-    {
-      "id": "EV004:packages/tooling/tool/cli/test/agent-effectiveness-eval-scorer.test.ts:215:scoped@21#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/agent-effectiveness-eval-scorer.test.ts",
-      "line": 215,
-      "endLine": 229,
-      "symbol": "scoped",
-      "occurrence": "v2:a6f4a48b82c9b09baa08c30ebd733abf52c3674a0db7a05c6a75055ac5b40bbc",
-      "class": "inner-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped( Effect.gen(function* () { const fs = yield* FileSystem.FileSystem; const path = yield* Path.Path; const fixtureDir = yield* fs.makeTempDirectoryScoped(); const repoRoot = yield* fs.make",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "open"
-    },
-    {
-      "id": "EV004:packages/tooling/tool/cli/test/ai-metrics-command.test.ts:245:scoped@2#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ai-metrics-command.test.ts",
-      "line": 245,
-      "endLine": 266,
-      "symbol": "scoped",
-      "occurrence": "v2:1a7b7820cea012750089f6d3c31dcb2a66e2c0a7e41501a712e393d805dc14f3",
-      "class": "helper-scope-lifetime-review",
-      "evidence": "Effect.scoped( Effect.gen(function* () { const requests: Array<CapturedOtlpRequest> = []; const serverContext = yield* Layer.build(NodeHttpServer.layerTest); const server = Context.get(serverContext,",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The per-sink NodeHttpServer.layerTest scope shuts its ephemeral server down before returning, and cleanup probes verify all five listeners are unreachable afterwards (goals/effect-vitest-canon/research/cli-next-five-scope-proof.md). Owner: @beep/repo-cli. Exit: retire when EV004 recognises a helper scope whose close the caller observes before returning (#1855 wave 8 register)."
     },
     {
       "id": "EV004:packages/tooling/tool/cli/test/gate-task-path.test.ts:377:scoped@17#1",
@@ -5874,49 +5809,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Real registry runtime scheduling and native worker, watchdog or action acknowledgements need live time; the bounded retry waits and assertions are unchanged, and only the two cases that share the Worker global are serialized. Owner: @beep/ontology-client. Exit: retire when the session atoms run their worker watchdog and retries on the test's TestClock (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV009:packages/tooling/library/ai-metrics/test/identity-registry.test.ts:722:it.live@2#1",
-      "lens": "resource",
-      "ruleId": "EV009",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/identity-registry.test.ts",
-      "line": 722,
-      "endLine": 754,
-      "symbol": "it.live",
-      "occurrence": "v2:58e60a67f8995ae921590e82e09735b882067fc1121b6fc4bacf05c4baa4a17c",
-      "class": "unjustified-live-test",
-      "evidence": "it.live(\"keeps every concurrent writer's root instead of letting the last rename win\", () => withTempDirectory( Effect.fnUntraced(function* (tmpDir) { const pathApi = yield* Path.Path; const dataRoot",
-      "replacement": {
-        "primitive": "it.effect",
-        "sketch": "it.effect: Use for runtime-boundary-in-test candidates (EV001, candidate class runtime-boundary-in-test) and unjustified-live-test judgments (EV009, candidate class unjustified-live-test)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "open"
-    },
-    {
-      "id": "EV009:packages/tooling/library/ai-metrics/test/identity-registry.test.ts:791:it.live@2#1",
-      "lens": "resource",
-      "ruleId": "EV009",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/identity-registry.test.ts",
-      "line": 791,
-      "endLine": 811,
-      "symbol": "it.live",
-      "occurrence": "v2:3b4cb7aac64f2338909574219ece1fe46a5e28e87e5f06675b60a4cefb88857d",
-      "class": "unjustified-live-test",
-      "evidence": "it.live(\"fails loudly rather than hanging when a stale lock is never released\", () => withTempDirectory( Effect.fnUntraced(function* (tmpDir) { const fs = yield* FileSystem.FileSystem; const pathApi =",
-      "replacement": {
-        "primitive": "it.effect",
-        "sketch": "it.effect: Use for runtime-boundary-in-test candidates (EV001, candidate class runtime-boundary-in-test) and unjustified-live-test judgments (EV009, candidate class unjustified-live-test)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "This is the native filesystem atomic-lock test: it keeps real concurrent-writer backoff or the bounded stale-lock failure with the original deadlines, and virtual time would change the external-resource subject. Owner: @beep/repo-ai-metrics. Exit: retire when the registry lock takes its backoff schedule from the caller's Clock, so the test can drive it with TestClock (#1855 wave 8 register)."
     },
     {
       "id": "EV009:packages/tooling/test-kit/test-runner/test/Vitest.test.ts:446:it.live@0#1",
@@ -9065,248 +8957,6 @@
       "reason": "The committed secrets.env and the checked-in .github/workflows directory are the subject: the tests prove the op run env file matches the configuration and that no workflow references the workstation-only stack, and seeding MemoryFileSystem would fabricate both. Owner: @beep/infra-github. Exit: retire when the workflow check and the env-file comparison move to a repo-level law that reads the checkout."
     },
     {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/agent-effectiveness.test.ts:36:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/agent-effectiveness.test.ts",
-      "line": 36,
-      "endLine": 36,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native temporary DuckDB paths, persisted runtime records and scenario-local Phoenix SDK witnesses need the real filesystem. Owner: @beep/repo-ai-metrics. Exit: retire when the scenarios run on an in-memory DuckDB database."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/archive.test.ts:8:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/archive.test.ts",
-      "line": 8,
-      "endLine": 8,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native encrypted archive files and crypto round trips are the persistence subject, one test per platform group including the negative-clock case. Owner: @beep/repo-ai-metrics. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/circuit-breaker.test.ts:11:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/circuit-breaker.test.ts",
-      "line": 11,
-      "endLine": 11,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real temporary files exercise circuit-breaker persistence and replacement. Owner: @beep/repo-ai-metrics. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/duckdb.test.ts:4:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/duckdb.test.ts",
-      "line": 4,
-      "endLine": 4,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The native DuckDB driver consumes physical temporary database paths. Owner: @beep/repo-ai-metrics. Exit: retire when the driver cases run on an in-memory DuckDB database."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/git-root-evidence.test.ts:8:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/git-root-evidence.test.ts",
-      "line": 8,
-      "endLine": 8,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:731ad383cdd87b8d4b6d4977537e89416be45b76ed55c14730261db60ed3c5e7",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import { NodeFileSystem, NodePath, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real git repositories (plain, separate-git-dir and worktree layouts) built by spawned git are the subject: the root identity evidence reads what git itself reports. NodeServices supplies the native spawner and filesystem; the oversized-output and timeout probes already run behind a scripted spawner. Owner: @beep/repo-ai-metrics. Exit: retire when a scripted git double covers the plain, separate-git-dir and worktree identity cases and the real-git cases move to an opt-in live suite."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/identity-registry.test.ts:17:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/identity-registry.test.ts",
-      "line": 17,
-      "endLine": 17,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native atomic renames, lock contention and stale-lock behavior need real files, and two live-clock cases keep bounded retry deadlines. Owner: @beep/repo-ai-metrics. Exit: retire when MemoryFileSystem models rename races and lock contention and the registry cases move to it."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/observation-root-probe.test.ts:10:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/observation-root-probe.test.ts",
-      "line": 10,
-      "endLine": 10,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The declared-root inventory producer probes real git repositories created by spawned git, so the git working-tree layout is the subject. Owner: @beep/repo-ai-metrics. Exit: retire when the root probe runs behind a scripted git double and the real-git cases move to an opt-in live suite."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/retention.test.ts:14:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/retention.test.ts",
-      "line": 14,
-      "endLine": 14,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native DuckDB NULL/cutoff retention closes seed, mutation and reopened verification connections inside the temporary directory lifetime. Owner: @beep/repo-ai-metrics. Exit: retire when the retention cases run on an in-memory DuckDB database."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/telemetry-v2-store.test.ts:19:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/telemetry-v2-store.test.ts",
-      "line": 19,
-      "endLine": 19,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real persisted telemetry artifacts and complete decoded payload equality keep the filesystem behavior. Owner: @beep/repo-ai-metrics. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/telemetry-v2.test.ts:16:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/telemetry-v2.test.ts",
-      "line": 16,
-      "endLine": 16,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Physical telemetry artifacts, temporary paths and scoped platform services keep the real filesystem semantics. Owner: @beep/repo-ai-metrics. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/tooling/library/ai-metrics/test/transcript-discovery.test.ts:13:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-ai-metrics",
-      "file": "packages/tooling/library/ai-metrics/test/transcript-discovery.test.ts",
-      "line": 13,
-      "endLine": 13,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Discovery spawns owned helper processes that walk real directory trees, including symlinks, permission failures, non-UTF-8 names and an unreadable child, so native traversal and helper lifetime are the subject. Owner: @beep/repo-ai-metrics. Exit: retire when the scanner runs behind a scripted helper double over a memory volume that models permissions and non-UTF-8 names."
-    },
-    {
       "id": "EV010:packages/tooling/library/ai-sync/test/ai-sync.test.ts:41:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -9900,28 +9550,6 @@
       "reason": "A spawned Vitest worker consumes actual files, and its output, abort and report evidence is read before scoped directory deletion. Owner: @beep/test-utils. Exit: retire when the runtime cases run against an in-process worker double."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/Kb.test.ts:32:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/Kb.test.ts",
-      "line": 32,
-      "endLine": 32,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real temporary filesystem behavior is the subject: ledger path overlap, persisted output, or SQLite reopen. Test scope cleans temporary directories. Owner: @beep/repo-cli. Exit: remove if these integration tests no longer exercise disk behavior."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/accounts-pool.test.ts:26:@effect/platform-node/NodeServices@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -9964,27 +9592,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The live poller suite reads a real temporary auth directory: directory listing, per-file reads and a missing-directory NotFound are the subject, with HttpClient stubbed per test. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/agent-effectiveness-skill-probe.test.ts:36:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/agent-effectiveness-skill-probe.test.ts",
-      "line": 36,
-      "endLine": 36,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "open"
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/architecture-model-first-context.test.ts:32:@effect/platform-node@0#1",
@@ -12002,28 +11609,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The committed skills-provenance lock and the checkout root (import.meta.url) are inputs, and relock links .agents/skills. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the lock is seeded into memory and the root is injected."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/sync-data-to-ts.test.ts:40:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/sync-data-to-ts.test.ts",
-      "line": 40,
-      "endLine": 40,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The command writes and checks outputs at path.join(process.cwd(), outputPath) after chdir, and createTar packs real files. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the command takes an injected output root."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/test-tsgo-turbo-inputs.test.ts:16:@effect/platform-node@0#1",

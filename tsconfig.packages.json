@@ -196,9 +196,6 @@
       "path": "packages/drivers/openai-compat"
     },
     {
-      "path": "packages/drivers/openclaw"
-    },
-    {
       "path": "packages/drivers/oxigraph"
     },
     {
@@ -206,9 +203,6 @@
     },
     {
       "path": "packages/drivers/pglite"
-    },
-    {
-      "path": "packages/drivers/phoenix"
     },
     {
       "path": "packages/drivers/playwright"
@@ -523,16 +517,7 @@
       "path": "packages/tooling/infra/github"
     },
     {
-      "path": "packages/tooling/infra/infra-hosts"
-    },
-    {
       "path": "packages/tooling/infra/turbo-cache"
-    },
-    {
-      "path": "packages/tooling/library/agent-memory-store"
-    },
-    {
-      "path": "packages/tooling/library/ai-metrics"
     },
     {
       "path": "packages/tooling/library/ai-sync"

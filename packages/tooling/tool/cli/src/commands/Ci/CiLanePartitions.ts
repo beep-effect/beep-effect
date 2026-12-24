@@ -466,7 +466,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-2",
     lane: "test-unit",
-    weightSeconds: 331,
+    weightSeconds: 358,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 2, total: 9 }),
   }),

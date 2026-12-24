@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 64 disagreement groups. Packet inpu
 their owning packages. Only the two citation readers and general goal operations still
 select CI work through the goal data registry.
 
-Corpus admission SHA-256: `0f9310fc10043061dad1a9c17c0b905ce6163e122961ae79fb318efb3ba52eb2`
+Corpus admission SHA-256: `c260fff2c2ae35907d2840adc1e1f5bc6fc96b6989ac33cbdb529286a6f152a4`
 
 ## Turbo inputs
 

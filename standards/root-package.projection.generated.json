@@ -45,7 +45,6 @@
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.10",
-    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "detailed-xml-validator": "2.1.0",
     "domutils": "^4.1.0",
     "katex": "^0.18.2",
@@ -258,7 +257,6 @@
     "packages/drivers/ai-provider-cli",
     "packages/drivers/sanity",
     "packages/drivers/hubspot",
-    "packages/drivers/phoenix",
     "packages/drivers/nlp-mcp",
     "packages/drivers/rdf-canonize",
     "packages/drivers/cosmos",
@@ -280,7 +278,6 @@
     "packages/drivers/tailscale",
     "packages/drivers/pretext",
     "packages/drivers/graph-3d",
-    "packages/drivers/openclaw",
     "packages/drivers/obs",
     "packages/drivers/exiftool",
     "packages/drivers/gov-legal-mcp",
@@ -312,7 +309,6 @@
     "packages/drivers/firecrawl",
     "packages/drivers/eyecite",
     "packages/drivers/sqlite",
-    "packages/tooling/infra/infra-hosts",
     "packages/drivers/playwright"
   ]
 }

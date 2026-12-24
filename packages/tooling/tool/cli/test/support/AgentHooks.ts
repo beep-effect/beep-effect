@@ -97,7 +97,7 @@ export const runAgentHook = Effect.fnUntraced(function* (
   stdin = ""
 ) {
   const handle = yield* ChildProcess.make(executable, args, {
-    cwd: agentHookRepoRoot,
+    cwd: NodeURL.fileURLToPath(new URL("../../../../../../", import.meta.url)),
     extendEnv: true,
     env,
     stdin: Str.isEmpty(stdin) ? "ignore" : { stream: Stream.encodeText(Stream.make(stdin)), endOnDone: true },
