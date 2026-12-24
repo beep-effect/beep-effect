@@ -35,7 +35,7 @@ them excludes them (quality audit M8, 2026-11-02):
   (`.fallowrc.jsonc` ignores `**/test/fixtures/**`), the `git ls-files` and
   git-visible scans (`lint:schema-tag-idioms`, `lint:jsdoc-module-tags`,
   `jsdoc:inventory:check`, `lint:tsgo-rules`), the `dot: false` walkers
-  (`lint:schema-catalog`, `lint:schema-first`, `lint:jsdoc:root`, the
+  (`lint:schema-first`, `lint:jsdoc:root`, the
   `lint:effect-imports` code row), the `lint:effect-imports-markdown` row
   (it walks with `dot: true` but keeps only git-visible paths, so a git
   checkout never reads gitignored residue or `.next`), `lint:identity-registry`
@@ -245,7 +245,6 @@ maintained representation of the scanner's workspace discovery.
 | `jsdoc:ratchet:check` | Depends on `jsdoc:inventory:check` and the fingerprint; inputs are the committed totals baseline and every `{packages,apps}/**/src/**` TypeScript file, fixture trees included, because the zero-legacy gate reads every tracked or untracked-but-not-ignored `src` file (`isPackageSourceFile`) with no directory filter; only `node_modules` is excluded, so the glob walk stays out of installed trees. The cheap-gates `quality:jsdoc-ratchet:regenerated` lane runs this task. Turbo skips it when the inventory task is red. |
 | `lint:tsconfig-overlay` | Every `tsconfig*.json` under `apps`, `infra` and `packages` (overlays, owners and build configs), artifact directories excluded. |
 | `lint:package-test-typecheck` | Workspace manifests, `tsconfig*.json`, test sources under `test/` and the committed blind-spot baseline. |
-| `lint:schema-catalog` | The schema-first source globs (`SchemaFirstIncludedGlobs`, `docs` trees excluded), every workspace manifest the owner resolver reads, the root `tsconfig.json`, and the committed per-package shards under `standards/schema-catalog/` plus the retired single-file catalog path. Added 2026-11-02 so the cheap-gates lane restores from cache instead of re-walking the tree (~25 s). The hosted Repo Sanity lane still calls the CLI directly. |
 | `lint:effect-vitest` | Exactly the scanner's D9 globs (`EffectVitestSourceFileGlobs`: `*.test`/`*.spec` files and `test/**/*.ts` under `apps`, `packages`, `infra`, fixtures included, `node_modules` and every dot directory excluded, the latter because the walk runs with `dot: false`, and build output excluded by `!**/dist/**`, the prunable shape the shared walk skips outright, so the `dist/test/*.d.ts` declarations `tsc` emits never re-key the task between a built and an unbuilt checkout) plus the vitest configs the browser-mode filter parses (`EffectVitestConfigFileGlobs`: `vitest*.config.{ts,mts,js,mjs}` under the same roots; a project with `browser: { enabled: true }` drops the `node:assert` replacement rows for the files its `include` globs match, so editing a config changes the result) and the committed inventory and primitives graph the pin checks read; a tripwire pins the inputs to those constants. Check mode writes nothing. |
 | `fallow:health:check`, `fallow:health:advisory`, `fallow:boundaries:advisory`, `fallow:flags:advisory`, `fallow:security:advisory`, `fallow:fix-preview:advisory`, `fallow:dead-code:check`, `fallow:boundaries:config-check` | Cached since 2026-11-02 (quality audit K2). The nine Fallow rows share one input set: every code file Fallow can discover (`**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,html,css}`), manifests, tsconfigs, `.gitignore` files, the root tool configuration its plugins read (`*.{json,jsonc,yml,yaml,toml}`, `.*.{json,jsonc,toml}`, `.changeset/config.json`), `standards/fallow.*.jsonc` (both regression baselines and the generated boundaries config), `bun.lock`, and the source trees, minus Git-ignored build output. The outputs restore the envelope and the raw report it cites, `BEEP_PROOF_BASE` stays in the key, and a tool failure exits non-zero even in advisory mode, so Turbo never caches one. `packages/tooling/tool/cli/test/fallow-turbo-cache.test.ts` replays two runs against a fixture built from these rows and checks the live repository: every file `fallow list --files` reports must be a hashed input. |
 | `fallow:audit:check` | Remains uncached: it diffs against the commit behind `BEEP_PROOF_BASE`, a ref name such as `origin/main` that can move while the key stays the same. |
@@ -447,3 +446,12 @@ The smoke step checks the installed compiler's Effect diagnostic behavior
 outside Turbo. Reusing either result would require a separate reviewed contract
 covering compiler/patch identity and, for test checks, restored receipts. This
 input-boundary audit preserves those fresh checks.
+
+## Remote cache access
+
+Use a read-only token for ordinary checkouts. Keep the CI writer token and R2
+provisioning credentials off workstations. Only enroll trusted hosts with an
+independently revocable writer token. Local writes require `TURBO_API`,
+`TURBO_TEAM`, `TURBO_TOKEN`, a write-enabled `TURBO_CACHE` and
+`BEEP_TURBO_TRUSTED_WRITER=true`. The flag cannot grant storage permissions.
+Keep resolved tokens out of Git and writer credentials out of fork jobs.

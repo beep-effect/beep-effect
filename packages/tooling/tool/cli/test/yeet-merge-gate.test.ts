@@ -646,9 +646,6 @@ describe("yeet merge-gate --relaxed decision (S11)", () => {
   });
 });
 
-// 2026-11-02: #2522 (stale schema-catalog shard, Repo Sanity) and #2526
-// (repo-cli-3 package-scripts expectations) merged under S11 over reds they
-// introduced, each costing an unblocker. The relaxed gate now tells the two apart.
 describe("yeet merge-gate --relaxed own versus inherited reds (S11, 2026-11-02)", () => {
   const relaxed = (overrides: Partial<MergeGateOptions> = {}) => options({ relaxed: true, ...overrides });
   const repoSanityRed = withRun("Repo Sanity", { conclusion: "failure" });

@@ -12009,28 +12009,6 @@
       "reason": "The test chdirs into a temp directory before running the CLI entry point through Bun.spawnSync. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the effect-fn command takes its root as an argument instead of process.cwd()."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/effect-schema-inventory-fixture.test.ts:16:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/effect-schema-inventory-fixture.test.ts",
-      "line": 16,
-      "endLine": 16,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The committed effect-schema inventory fixture and the root package.json are read under the checkout root from import.meta.url. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the fixture tree is seeded into a MemoryFileSystem volume."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/effect-vitest-contract.test.ts:33:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -13192,28 +13170,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The test reads the real checkout through findRepoRoot. #1875 wave 7 memory trial (H2): fails with \"Could not find repository root\". Owner: @beep/repo-cli. Exit: retire when the bake command takes its repository root as an option the test can point at a memory volume (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/schema-catalog.test.ts:12:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/schema-catalog.test.ts",
-      "line": 12,
-      "endLine": 12,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The lint command runs in a temp working directory whose root marker findRepoRoot resolves. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the schema-catalog lint takes an injected root."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/schema-first-parity.test.ts:18:@effect/platform-node@0#1",

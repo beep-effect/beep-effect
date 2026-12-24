@@ -476,15 +476,15 @@ describe("CI lane partitions", () => {
     ).toEqual([
       { id: "lint-a", packages: 75, weightSeconds: 1132 },
       { id: "lint-b", packages: 66, weightSeconds: 1134 },
-      { id: "repo-cli-1", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-2", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-3", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-4", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-5", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-6", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-7", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-8", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-9", packages: 1, weightSeconds: 392 },
+      { id: "repo-cli-1", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-2", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-3", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-4", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-5", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-6", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-7", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-8", packages: 1, weightSeconds: 391 },
+      { id: "repo-cli-9", packages: 1, weightSeconds: 391 },
       { id: "law-practice-1", packages: 1, weightSeconds: 364 },
       { id: "law-practice-2", packages: 1, weightSeconds: 364 },
       { id: "law-practice-3", packages: 1, weightSeconds: 364 },
@@ -2133,11 +2133,10 @@ describe("ciLaneStepsForTesting", () => {
     expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
-  it("always checks workflow policy, the schema catalog, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans and appends changeset status on request", () => {
+  it("always checks workflow policy, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans and appends changeset status on request", () => {
     const withoutFlag = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(withoutFlag, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
-      "lint:schema-catalog",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
@@ -2189,7 +2188,6 @@ describe("ciLaneStepsForTesting", () => {
     );
     expect(A.map(withFlag, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
-      "lint:schema-catalog",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
@@ -2203,19 +2201,19 @@ describe("ciLaneStepsForTesting", () => {
       "ci:repo-sanity:skills-lock",
     ]);
     for (const steps of [withoutFlag, withFlag]) {
-      expect(steps[2]).toMatchObject({
+      expect(steps[1]).toMatchObject({
         label: "lint:model-first",
         command: "bun",
         args: ["run", "beep", "lint", "model-first"],
         cwd: REPO_ROOT,
       });
-      expect(steps[3]).toMatchObject({
+      expect(steps[2]).toMatchObject({
         label: "ci:repo-sanity:catalog-usage",
         command: "bun",
         args: ["run", "beep", "quality", "catalog-usage"],
         cwd: REPO_ROOT,
       });
-      expect(steps[4]).toMatchObject({
+      expect(steps[3]).toMatchObject({
         label: "ci:repo-sanity:check-census-stamp",
         command: "bun",
         args: ["run", "beep", "quality", "check-census", "--stamp-only"],

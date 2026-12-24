@@ -21,21 +21,6 @@ import type { SchemaFirstInventoryEntry } from "./Lint.schemas.ts";
 type SchemaFirstDetectorContext = Pick<SchemaFirstInventoryEntry, "file" | "owner">;
 
 /**
- * Literal member equality helper used by schema catalog detection.
- *
- * **Example** (Literal member equality check)
- *
- * ```ts
- * import { literalMemberEquals } from "@beep/repo-cli/commands/Lint"
- *
- * console.log(literalMemberEquals(["draft", "published"], "published")) // true
- * console.log(literalMemberEquals(["draft", "published"], "archived")) // false
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-/**
  * Detect schema-derived arbitrary property coverage in source text.
  *
  * **Example** (Detect schema arbitrary coverage)

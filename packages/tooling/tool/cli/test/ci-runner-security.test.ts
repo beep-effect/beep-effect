@@ -2818,10 +2818,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // Protected execution authenticates observations; required quality proof stays separate.
         "cache-producer.yml:Execute approved signed producer",
         "heavy.yml:Heavy / Execute approved signed producer",
-        // Draft-only writer of the catalog shards a worker-profile lane skipped, and the
-        // job that pushes them; Repo Sanity still proves the shards, so neither grants a verdict.
-        "catalog-regeneration.yml:Catalog Regeneration",
-        "catalog-regeneration.yml:Catalog Regeneration Push",
         "data-sync.yml:Sync Official Data",
         // Post-merge publisher of the commit-message overlay ref; it proves the
         // ref with `beep history notes --check` and grants no quality verdict.
@@ -2892,62 +2888,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // goals/compute-profile-gate-routing P3: a push made with `github.token` leaves every follow-up
-  // run `action_required` (the 2026-11-13 dankserver run), so the shard regeneration and the skills
-  // relock push with the knowledge-mint App's installation token. It is minted in the step right
-  // before the push with `contents: write` only, after a fail-closed credential check, and the
-  // regeneration push runs in its own job that executes nothing from the pull request.
-  it.effect("pushes regenerated shards and skill relocks with an App token minted right before the push", () =>
+  it.effect("pushes skill relocks with an App token minted right before the push", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* findRepoRoot();
-      const regenerationText = yield* fs.readFileString(`${root}/.github/workflows/catalog-regeneration.yml`);
       const relockText = yield* fs.readFileString(`${root}/.github/workflows/skills-update-train.yml`);
-      expect(regenerationText).not.toContain("BEEP_SKILLS_TRAIN_TOKEN");
       expect(relockText).not.toContain("BEEP_SKILLS_TRAIN_TOKEN");
-      const regeneration = parseWorkflowYaml(regenerationText);
-      expect(yamlAt(regeneration, ["permissions"])).toEqual({ contents: "read" });
-      expect(yamlAt(regeneration, ["on", "pull_request", "types"])).toEqual(["labeled", "synchronize", "reopened"]);
-      for (const fragment of [
-        "github.event.pull_request.draft == true",
-        "contains(github.event.pull_request.labels.*.name, 'compute-profile-worker')",
-        "github.event.pull_request.head.repo.full_name == github.repository",
-      ]) {
-        expect(yamlAt(regeneration, ["jobs", "regenerate-catalogs", "if"])).toEqual(expect.stringContaining(fragment));
-      }
-      expect(yamlAt(regeneration, ["jobs", "regenerate-catalogs", "permissions"])).toEqual({ contents: "read" });
-      expect(yamlAt(regeneration, ["jobs", "push-catalogs", "needs"])).toBe("regenerate-catalogs");
-      expect(yamlAt(regeneration, ["jobs", "push-catalogs", "if"])).toBe(
-        "${{ needs.regenerate-catalogs.outputs.drifted == 'true' }}"
-      );
-      expect(yamlAt(regeneration, ["jobs", "push-catalogs", "permissions"])).toEqual({
-        contents: "read",
-        "pull-requests": "read",
-      });
-      const jobs = yield* workflowJobs(regeneration);
-      const regenerate = jobSteps(jobs, "regenerate-catalogs");
-      const push = jobSteps(jobs, "push-catalogs");
-      expect(stepInputs(stepByName(regenerate, "Checkout pull request head"))["persist-credentials"]).toBe(false);
-      expect(stepInputs(stepByName(push, "Checkout pull request head"))["persist-credentials"]).toBe(false);
-      // The push job installs nothing and runs no repository code; git runs with hooks off.
-      expect(
-        A.filter(push, (step) => step.uses === SETUP_MONOREPO_ACTION || Str.includes("bun ")(step.run ?? ""))
-      ).toEqual([]);
-      expect(stepRun(push, "Apply the shard diff")).toContain("core.hooksPath=/dev/null");
-      expect(stepRun(push, "Apply the shard diff")).toContain("standards/(schema|instrumentation)-catalog/");
-      expect(stepRun(push, "Confirm the pull request is still a labelled draft")).toContain(
-        '.name == "compute-profile-worker"'
-      );
-      assertAppTokenPush(push, "Push the regenerated shards");
       const relockJobs = yield* workflowJobs(parseWorkflowYaml(relockText));
       assertAppTokenPush(jobSteps(relockJobs, "relock"), "Push the relock to the Renovate branch");
       // The relock job runs repository commands over Renovate-bumped trees: its own token is read only.
       expect(yamlAt(parseWorkflowYaml(relockText), ["jobs", "relock", "permissions"])).toEqual({ contents: "read" });
-      // The App private key reaches the mint action and nothing else; the regeneration job
-      // that runs pull-request code references no secret at all.
-      const regenerationSecrets = yield* stepsReferencing(jobs, "secrets.");
       const relockSecrets = yield* stepsReferencing(relockJobs, "secrets.");
-      expect(regenerationSecrets).toEqual(["push-catalogs/Create push App token"]);
       expect(relockSecrets).toEqual(["relock/Create push App token"]);
     })
   );
