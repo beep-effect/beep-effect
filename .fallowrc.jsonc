@@ -11,7 +11,6 @@
     "packages/epistemic/server/scripts/retention-report.ts",
     // Offline calibration command invoked by the frozen packet replay protocol.
     "packages/epistemic/server/scripts/retention-calibrate.ts",
-    // Executable offline claim evaluation commands in the fixed replay protocol.
     // Alchemy stacks of the tooling `infra` kind: the CLI loads alchemy.run.ts;
     // the turbo cache's token handoff command is run by operators (runbook);
     // the cost-controls deploy workflow runs plan-check.ts between plan and deploy;

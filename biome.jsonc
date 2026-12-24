@@ -73,7 +73,6 @@
       // Retained archive inputs and generator-owned KPI bytes keep their original
       // serialization; consumer regression/digest checks own these exact files.
       "!apps/labs/ciops/test/fixtures/retained-evidence/kpi-reading.json",
-      // RFC 8785 concept schemes of the legal vocabulary pack; the manifest pins their SHA-256.
       // Captured certainty corpora replayed byte-for-byte by ci-certainty.test.ts.
       "!packages/tooling/tool/cli/test/fixtures/ci-certainty/*.json",
       "!scratchpad",
@@ -1218,7 +1217,6 @@
     },
     {
       "includes": [
-        // Claim references and prior rounds are byte-bound to critic/attorney receipts.
         "packages/epistemic/server/test/fixtures/retention-calibration/protocol-v1.json",
         "packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1.json",
         // Sealed knowledge-doctor mint: `verify-mint` compares the exact
