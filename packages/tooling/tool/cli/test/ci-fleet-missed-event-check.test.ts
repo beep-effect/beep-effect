@@ -2332,7 +2332,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         );
         assertSome(
           O.map(mint, (step) => yamlAt(step, ["uses"])),
-          "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+          "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
         );
         expect(text).toContain("run: bun run beep ci fleet-missed-event-check");
         expect(text).not.toContain("beep-fleet");
