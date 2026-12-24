@@ -13,6 +13,10 @@
  * `[beep-cli] <step>: failed in` line closing a streamed step, and a
  * `[tag] <heading>:` line over `  - ` findings.
  *
+ * A test may print any of those shapes and still pass, so a Vitest run is
+ * folded into one line first: only its failed tests, suites and unhandled
+ * errors are read, never what its tests printed.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -72,6 +76,14 @@ const VITEST_FAIL_PATTERN = /^\s*FAIL\s+\S/u;
 const SETUP_ERROR_PATTERN = /\berror TS\d+\b|^\s*(?:[A-Za-z]*Error|error): /u;
 const FINDING_PATTERN =
   /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |::error\b|^\s*(?:[✗×]|FAIL\b)|[\w@-]\.[a-z]+:\d+|^\s+- |^- \S+\//u;
+const RUN_START_PATTERN = /^\s*RUN\s+v\d/u;
+const RUN_END_PATTERN = /^\s*Duration\s+\d/u;
+const RUN_FAILURES_PATTERN = /^\s*⎯+ (?:Failed (?:Suites|Tests) \d+|Unhandled [A-Za-z ]+) ⎯+$/u;
+const TEST_FILE_PATTERN = /^\s[✓❯×↓]\s+(?:\S+\s+)?\S+ \(\d+ tests?\b/u;
+const TEST_CONSOLE_PATTERN = /^(?:stdout|stderr) \| /u;
+const FAILED_TEST_PATTERN = /^\s*×\s|^\s❯\s.*\| \d+ failed\b/u;
+const STEP_NAMED_PATTERN = /^\[beep-cli\] (\S+): /u;
+const STEP_CLOSED_PATTERN = /^\[beep-cli\] (\S+)(?:: (?:ok|failed|done) in [\d.]+ms| output:|: failed \d+ step\(s\))$/u;
 const NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /^\s*$/u,
   /^\$ /u,
@@ -106,9 +118,136 @@ const fromFirstTestFailure = (lines: ReadonlyArray<string>): ReadonlyArray<strin
     }
   );
 
+const matches =
+  (pattern: RegExp) =>
+  (line: string): boolean =>
+    pattern.test(line);
+
+type TestRun = { readonly start: number; readonly end: number; readonly finished: boolean };
+
+const testRunFrom = (lines: ReadonlyArray<string>, start: number): TestRun => {
+  const steps = namesFrom(STEP_NAMED_PATTERN)(A.take(lines, start));
+  const printed = A.drop(lines, start + 1);
+  const closed = O.getOrElse(A.findFirstIndex(printed, namesOneOf(STEP_CLOSED_PATTERN, steps)), () => printed.length);
+  const outlivesSibling = () =>
+    pipe(
+      A.drop(printed, closed),
+      A.takeWhile((line) => !RUN_START_PATTERN.test(line)),
+      A.findFirstIndex(matches(RUN_END_PATTERN)),
+      O.map((end) => closed + end)
+    );
+  const summary = O.orElse(A.findLastIndex(A.take(printed, closed), matches(RUN_END_PATTERN)), outlivesSibling);
+  return {
+    start,
+    end: start + 1 + O.match(summary, { onNone: () => closed, onSome: (end) => end + 1 }),
+    finished: O.isSome(summary),
+  };
+};
+
+const testRuns = (lines: ReadonlyArray<string>): ReadonlyArray<TestRun> =>
+  A.unfold(0, (from) =>
+    O.map(A.findFirstIndex(A.drop(lines, from), matches(RUN_START_PATTERN)), (index) => {
+      const run = testRunFrom(lines, from + index);
+      return [run, run.end] as const;
+    })
+  );
+
+const replaceTestRuns = (
+  lines: ReadonlyArray<string>,
+  replacement: (run: TestRun, printed: ReadonlyArray<string>) => ReadonlyArray<string>
+): ReadonlyArray<string> => {
+  const { kept, from } = A.reduce(testRuns(lines), { kept: A.empty<string>(), from: 0 }, (state, run) => ({
+    kept: [
+      ...state.kept,
+      ...A.take(A.drop(lines, state.from), run.start - state.from),
+      ...replacement(run, A.take(A.drop(lines, run.start), run.end - run.start)),
+    ],
+    from: run.end,
+  }));
+  return [...kept, ...A.drop(lines, from)];
+};
+
+const afterLastTestFile = (printed: ReadonlyArray<string>): number =>
+  O.match(A.findLastIndex(printed, matches(TEST_FILE_PATTERN)), { onNone: () => 1, onSome: (last) => last + 1 });
+
+const failuresOf = (printed: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const reported = afterLastTestFile(printed);
+  return pipe(
+    A.findFirstIndex(A.drop(printed, reported), matches(RUN_FAILURES_PATTERN)),
+    O.match({
+      onNone: A.empty<string>,
+      onSome: (start) => [
+        ...pipe(
+          printed,
+          A.takeWhile((line) => !TEST_FILE_PATTERN.test(line) && !TEST_CONSOLE_PATTERN.test(line)),
+          A.filter(matches(SETUP_ERROR_PATTERN))
+        ),
+        ...A.drop(printed, reported + start),
+      ],
+    })
+  );
+};
+
+const lastSignsOf = (printed: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const reported = afterLastTestFile(printed);
+  return [...A.filter(A.take(printed, reported), matches(FAILED_TEST_PATTERN)), ...A.drop(printed, reported)];
+};
+
+const FOLDED_RUN_MARK = "\u0000";
+
+const foldTestRuns = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+  replaceTestRuns(lines, ({ finished }, printed) => {
+    const shown = finished ? failuresOf(printed) : lastSignsOf(printed);
+    return A.isReadonlyArrayNonEmpty(shown) ? [`${FOLDED_RUN_MARK}${A.join(shown, "\n")}`] : A.empty<string>();
+  });
+
+const unfolded = (line: string): ReadonlyArray<string> =>
+  Str.startsWith(FOLDED_RUN_MARK)(line) ? Str.split(Str.slice(FOLDED_RUN_MARK.length)(line), "\n") : [line];
+
+const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
+  pipe(
+    A.filter(lines, Str.startsWith(FOLDED_RUN_MARK)),
+    A.filter((run) => A.some(unfolded(run), matches(RUN_FAILURES_PATTERN))),
+    A.map((run) => causeOf("vitest", [run])),
+    A.getSomes
+  );
+
+/**
+ * A region without what its finished Vitest runs printed.
+ *
+ * **Details**
+ *
+ * Each run leaves one line that counts what it printed. A run without a
+ * summary was cut short, so its lines stay: they may be all there is to read.
+ *
+ * **Example** (A green run before a red step)
+ *
+ * ```ts import.meta.vitest name="A green run before a red step"
+ * import { outsideTestRuns } from "@beep/repo-cli/commands/Ci"
+ *
+ * const log = [" RUN  v5.1.0 /repo", "error TS2589: a fixture", "   Duration  2s", "the real red"].join("\n")
+ * outsideTestRuns(log) // => "... 3 lines of a finished test run not shown\nthe real red"
+ * ```
+ *
+ * @param region - The failing lines isolated from a job log, oldest first.
+ * @returns The region's other lines, without terminal escapes.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const outsideTestRuns = (region: string): string =>
+  A.join(
+    replaceTestRuns(linesOf(region), ({ finished }, printed) =>
+      finished ? [`... ${printed.length} lines of a finished test run not shown`] : printed
+    ),
+    "\n"
+  );
+
+const linesOf = (region: string): ReadonlyArray<string> =>
+  A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd);
+
 const causeOf = (source: string, printed: ReadonlyArray<string>): O.Option<CiFailureCause> =>
   pipe(
-    fromFirstTestFailure(A.filter(printed, (line) => !isNoise(line))),
+    fromFirstTestFailure(A.filter(A.flatMap(printed, unfolded), (line) => !isNoise(line))),
     A.map(readableAnnotation),
     A.match({
       onEmpty: O.none<CiFailureCause>,
@@ -144,7 +283,8 @@ const turboCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause
   A.getSomes(
     A.map(turboFailedTasks(lines), (task) => {
       const prefix = turboPrefix(task);
-      return causeOrSilence(task, A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length)));
+      const printed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length));
+      return causeOrSilence(task, foldTestRuns(printed));
     })
   );
 
@@ -276,7 +416,9 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * left out, because the inner one names the cause. Steps a group launched
  * together each keep their own output. A failing task or step that printed no
  * line of its own is named as silent. A finding list a step already printed is
- * not repeated, and one its heading calls advisory is not a cause.
+ * not repeated, and one its heading calls advisory is not a cause. What the
+ * tests of a Vitest run printed is never a cause; a failed run outside every
+ * named step or task is one of its own.
  *
  * **Example** (A failing Turbo task among green ones)
  *
@@ -295,7 +437,7 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * @since 0.0.0
  */
 export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> => {
-  const lines = A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd);
+  const lines = foldTestRuns(linesOf(region));
   const groupedSteps = namesFrom(STEP_DONE_PATTERN)(lines);
   const running = [
     ...turboCauses(lines),
@@ -305,7 +447,10 @@ export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> =
   const printed = HashSet.fromIterable(A.flatMap(running, (cause) => cause.lines));
   return [
     ...running,
-    ...A.filter(listedCauses(lines), (cause) => !A.every(cause.lines, (line) => HashSet.has(printed, line))),
+    ...A.filter(
+      [...testRunCauses(lines), ...listedCauses(lines)],
+      (cause) => !A.every(cause.lines, (line) => HashSet.has(printed, line))
+    ),
   ];
 };
 

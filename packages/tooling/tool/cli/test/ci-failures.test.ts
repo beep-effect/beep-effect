@@ -528,6 +528,38 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })), provideBuilt(transport.layer));
     });
 
+    it.effect("prints a failed test's cause and steps without what a passing test printed", () => {
+      const fixture = [
+        "Failed:    @beep/fixture#build",
+        "error TS2589: a fixture",
+        "[beep-cli]   fixture:step: exit 1",
+      ];
+      const run = (printed: ReadonlyArray<string>) => [
+        "[beep-cli] ci:test: bunx vitest run",
+        " RUN  v5.1.0 /repo",
+        "stderr | test/quality-tasks.test.ts > prints a fixture",
+        ...fixture,
+        " ✓ test/quality-tasks.test.ts (421 tests) 58009ms",
+        ...printed,
+        "   Duration  249.03s",
+      ];
+      const failed = ["⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯", " FAIL  test/index.test.ts > matches", "AssertionError: stale"];
+      const exit = ["[beep-cli] ci:test: failed in 5ms", "[beep-cli]   ci:test: exit 1"];
+      const red = erroredLaneRoutes(() => ({ text: laneEndpointLog([...run(failed), ...exit]) }));
+      const greenThenRed = erroredLaneRoutes(() => ({ text: laneEndpointLog([...run([]), "the lane is red"]) }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-test-output-").pipe(provideBuilt(red.layer));
+        const text = A.join(lines, "\n");
+        assertInclude(text, "cause ci:test:\n   FAIL  test/index.test.ts > matches\n  AssertionError: stale");
+        assertInclude(text, "failed steps: ci:test: exit 1");
+        assertTrue(!Str.includes("fixture")(text));
+        const other = yield* printedFor("beep-ci-failures-green-run-").pipe(provideBuilt(greenThenRed.layer));
+        const outside = A.join(other, "\n");
+        assertInclude(outside, "... 7 lines of a finished test run not shown\nthe lane is red");
+        assertTrue(!Str.includes("fixture")(outside));
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })));
+    });
+
     it.effect("prints the errored report when the log cannot be read", () => {
       const transport = erroredLaneRoutes(() => ({ json: { message: "Not Found" }, status: 404 }));
       return Effect.gen(function* () {

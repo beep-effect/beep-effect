@@ -60,6 +60,7 @@ const ts2589FlakeLog = ghLog("Check", "Run bun run check", [
   "##[group]Run bun run check",
   "@beep/box:build: error TS2589: Type instantiation is excessively deep and possibly infinite.",
   "Failed:    @beep/box#build",
+  "##[error]Process completed with exit code 1.",
 ]);
 
 const locatedTs2589Log = ghLog("Check", "Run bun run check", [
@@ -70,6 +71,7 @@ const locatedTs2589Log = ghLog("Check", "Run bun run check", [
 const genuineTypeErrorLog = ghLog("Check", "Run bun run check", [
   "@beep/ui:check: src/Panel.tsx(3,5): error TS2322: Type 'string' is not assignable to type 'number'.",
   "Failed:    @beep/ui#check",
+  "##[error]Process completed with exit code 1.",
 ]);
 
 const suiteTimeoutLog = ghLog("Test Unit", "Run vitest", [
@@ -783,6 +785,7 @@ const jobLogFallbackScenarioList: ReadonlyArray<readonly [number, JobLogFallback
         output: ghLog("Test Unit", "Run vitest", [
           "fixture: run 12 is still in progress; logs will be available when it is complete",
           "Error: Test timed out in 30000ms.",
+          "##[error]Process completed with exit code 1.",
         ]),
       },
       endpoint: "unreachable",
@@ -830,6 +833,31 @@ const jobLogFallbackScenarioList: ReadonlyArray<readonly [number, JobLogFallback
       name: "Unsliced primary, two failed steps",
       primary: { exitCode: 0, output: ghLog("Check", "UNKNOWN STEP", ["Error: Test timed out in 30000ms."]) },
       endpoint: { exitCode: 0, output: typeErrorThenTimedOutLog },
+    },
+  ],
+  [
+    994,
+    {
+      name: "Primary step cut before its error",
+      primary: {
+        exitCode: 0,
+        output: A.join(
+          [
+            ghLog("Test Unit", "Run vitest", ["[ci] bunx turbo run test --dry-run=json"]),
+            ghLog("Test Unit", "Upload evidence", ["##[error]No files were found with the provided path"]),
+          ],
+          "\n"
+        ),
+      },
+      endpoint: { exitCode: 0, output: annotatedThenTimedOutLog },
+    },
+  ],
+  [
+    995,
+    {
+      name: "Container action without an error line",
+      primary: { exitCode: 0, output: ghLog("Scan", "Run scan", ["timed out after 5 seconds"]) },
+      endpoint: { exitCode: 0, output: stampedLog(["##[group]Run scan", "timed out after 5 seconds"]) },
     },
   ],
 ];
@@ -915,6 +943,8 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           [991, "ci-timeout", false],
           [992, null, false],
           [993, null, false],
+          [994, "ci-timeout", false],
+          [995, "ci-timeout", false],
         ]
       );
       const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
@@ -934,6 +964,8 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           "awaiting-run",
           "needs-code-fix",
           "needs-code-fix",
+          "awaiting-run",
+          "awaiting-run",
         ]
       );
       expect(A.filter(spawnLines(jobLogFallbackSpawner), readsUnreachableEndpoint)).toStrictEqual([]);
