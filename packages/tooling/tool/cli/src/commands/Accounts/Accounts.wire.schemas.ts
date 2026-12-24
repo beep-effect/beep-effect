@@ -951,9 +951,9 @@ export const ClaudeCliConfigJson = JsonStringCodec(ClaudeCliConfig);
  *
  * **Details**
  *
- * Only the ID token is decoded, and only its claims are read: the email sits
- * in the token's payload segment. The other tokens in the file are never
- * decoded.
+ * Only the account id and the ID token are decoded, and only the token's claims
+ * are read: the email sits in its payload segment. The other tokens in the file
+ * are never decoded.
  *
  * **Example** (Reject a file without tokens)
  *
@@ -968,8 +968,15 @@ export const ClaudeCliConfigJson = JsonStringCodec(ClaudeCliConfig);
  * @since 0.0.0
  */
 export class CodexCliAuth extends S.Opaque<CodexCliAuth, { readonly brand: unique symbol }>()(
-  S.Struct({ tokens: S.Struct({ id_token: S.RedactedFromValue(S.String, { label: "id_token" }) }) }).pipe(
-    $I.annoteSchema("CodexCliAuth", { description: "The ID token of the account the Codex CLI is signed in to." })
+  S.Struct({
+    tokens: S.Struct({
+      account_id: S.String.pipe(S.NullOr, S.optionalKey),
+      id_token: S.RedactedFromValue(S.String, { label: "id_token" }),
+    }),
+  }).pipe(
+    $I.annoteSchema("CodexCliAuth", {
+      description: "The ID token and account id of the account the Codex CLI is signed in to.",
+    })
   )
 ) {}
 

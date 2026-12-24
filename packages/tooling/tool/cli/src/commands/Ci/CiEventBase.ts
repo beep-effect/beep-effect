@@ -323,6 +323,23 @@ export const renderCiEventBase = (base: CiEventBase): string =>
 const readEventValue = (name: string) => Effect.map(configStringOption(name), O.filter(Str.isNonEmpty));
 
 /**
+ * The pull request base SHA supplied by the workflow, absent on a push.
+ *
+ * **Example** (Read the event base without resolving merge parents)
+ *
+ * ```ts
+ * import { ciPullRequestBaseSha } from "@beep/repo-cli/commands/Ci"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(ciPullRequestBaseSha)) // true
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA");
+
+/**
  * Read the event facts from the environment and the checkout facts from git.
  *
  * **Details**
@@ -360,7 +377,7 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
   return CiEventBaseFacts.make({
     eventName: yield* readEventValue("GITHUB_EVENT_NAME"),
     eventSha: yield* readEventValue("GITHUB_SHA"),
-    eventBaseSha: yield* readEventValue("BEEP_CI_PR_BASE_SHA"),
+    eventBaseSha: yield* ciPullRequestBaseSha,
     eventHeadSha: yield* readEventValue("BEEP_CI_PR_HEAD_SHA"),
     checkoutSha: yield* commit("HEAD"),
     checkoutParents: A.getSomes(parents),

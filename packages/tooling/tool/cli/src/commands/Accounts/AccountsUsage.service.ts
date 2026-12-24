@@ -19,6 +19,7 @@
 
 import * as NodeOS from "node:os";
 import { $RepoCliId } from "@beep/identity/packages";
+import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { LiteralKit } from "@beep/schema";
@@ -37,6 +38,7 @@ import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -62,10 +64,15 @@ import {
   CreditBalance,
   CreditUnit,
   groupAccounts,
+  isSameAccountAmong,
+  rankAccount,
   rankAccounts,
   SignedInLogin,
+  UsageReading,
   UsageWindow,
   UsageWindowKind,
+  withLastAccountId,
+  withLikelyAccountId,
 } from "./Accounts.schemas.ts";
 import {
   AntigravityLoginFileJson,
@@ -171,8 +178,11 @@ export interface AccountsUsageShape {
  */
 export class AccountsUsage extends Context.Service<AccountsUsage, AccountsUsageShape>()($I`AccountsUsage`) {}
 
+// decision: accounts-t3-drivers
+const T3Driver = LiteralKit(["claudeAgent", "codex", "cursor", "antigravity"]);
 const T3Window = S.Struct({
   id: S.String,
+  kind: S.optionalKey(S.String),
   label: S.String,
   usedPercent: S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })),
   resetsAt: S.optionalKey(S.DateTimeUtcFromString),
@@ -194,9 +204,13 @@ const T3Json = JsonStringCodec(
     schemaVersion: S.tag("t3-usage-snapshot/v1"),
     writtenAt: S.DateTimeUtcFromString,
     instanceId: S.NonEmptyString,
-    driver: S.tag("claudeAgent"),
+    driver: T3Driver,
     displayName: S.NonEmptyString,
-    account: S.Struct({ email: S.optionalKey(S.NonEmptyString), plan: S.optionalKey(S.String) }),
+    account: S.Struct({
+      email: S.optionalKey(S.NonEmptyString),
+      organizationId: S.String.pipe(S.NullOr, S.optionalKey),
+      plan: S.optionalKey(S.String),
+    }),
     usage: S.Struct({
       checkedAt: S.DateTimeUtcFromString,
       windows: S.Array(T3Window),
@@ -207,43 +221,72 @@ const T3Json = JsonStringCodec(
           options: T3ResetOption.pipe(S.Array, S.optionalKey),
         })
       ),
+      creditStatus: S.optionalKey(S.Unknown),
       unavailable: S.optionalKey(S.Unknown),
       needsUsageAccess: S.optionalKey(S.Boolean),
     }),
     prepaidCredits: S.Array(T3Credit),
   })
 );
-const windowKinds = HashMap.fromIterable<string, UsageWindow["kind"]>([
-  ["seven_day", "weekly"],
-  ["five_hour", "session"],
-  ["monthly_spend", "cycle"],
+type T3WindowSlot = readonly [kind: UsageWindow["kind"], scope: O.Option<string>];
+const plainSlot = (kind: UsageWindow["kind"]): T3WindowSlot => [kind, O.none()];
+const t3WindowSlots = HashMap.fromIterable<string, T3WindowSlot>([
+  ["seven_day", plainSlot("weekly")],
+  ["five_hour", plainSlot("session")],
+  ["monthly_spend", plainSlot("cycle")],
+  ["totalPercentUsed", plainSlot("cycle")],
+  ["autoPercentUsed", ["cycle-scoped", O.some("Auto")]],
+  ["apiPercentUsed", ["cycle-scoped", O.some("API")]],
+  ["gemini-weekly", plainSlot("weekly")],
+  ["gemini-5h", plainSlot("session")],
+  ["3p-weekly", ["weekly-scoped", O.some("Claude and GPT")]],
+  ["3p-5h", ["session", O.some("Claude and GPT")]],
 ]);
-const t3Window = (w: typeof T3Window.Type) => {
-  const scoped = Str.startsWith("seven_day_")(w.id);
-  const kind = scoped ? "weekly-scoped" : O.getOrUndefined(HashMap.get(windowKinds, w.id));
-  return kind === undefined
-    ? []
-    : [
-        UsageWindow.make({
-          kind,
-          scope: scoped ? O.some(w.label) : O.none(),
-          usedPercent: w.usedPercent,
-          resetsAt: O.fromNullishOr(w.resetsAt),
-        }),
-      ];
-};
+const codexSlots = HashMap.fromIterable<string, T3WindowSlot>([
+  ["session", plainSlot("session")],
+  ["weekly", plainSlot("weekly")],
+  ["monthly", plainSlot("cycle")],
+]);
+const isCodexSlotId = S.is(S.Literals(["primary", "secondary"]));
+const t3WindowSlot = (w: typeof T3Window.Type): O.Option<T3WindowSlot> =>
+  Str.startsWith("seven_day_")(w.id)
+    ? O.some(["weekly-scoped", O.some(w.label)])
+    : isCodexSlotId(w.id)
+      ? O.flatMap(O.fromNullishOr(w.kind), (kind) => HashMap.get(codexSlots, kind))
+      : HashMap.get(t3WindowSlots, w.id);
+const t3Window = (w: typeof T3Window.Type): O.Option<UsageWindow> =>
+  O.map(t3WindowSlot(w), ([kind, scope]) =>
+    UsageWindow.make({ kind, scope, usedPercent: w.usedPercent, resetsAt: O.fromNullishOr(w.resetsAt) })
+  );
+const t3Provider = T3Driver.match({
+  claudeAgent: () => AccountProvider.Enum.claude,
+  codex: () => AccountProvider.Enum.codex,
+  cursor: () => "cursor",
+  antigravity: () => AccountProvider.Enum.antigravity,
+});
+const t3Unsupported = T3Driver.match({
+  claudeAgent: () => "no usage data, as for any setup token",
+  codex: () => "no usage data for a ChatGPT connection",
+  cursor: () => "no usage data for this sign-in",
+  antigravity: () => "no usage data for this sign-in",
+});
+const T3_LOCAL_PROXY_PLAN = "Custom API endpoint";
+const t3Plan = (plan: string | undefined): O.Option<string> =>
+  O.filter(O.fromNullishOr(plan), P.not(Str.endsWith(" account")));
 const t3Label = (email: string | undefined, instanceId: string, manifest: AccountPoolManifest | undefined) => {
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
+const codexAccountId = (provider: string, id: string | null | undefined): { readonly accountId?: string } =>
+  provider === "codex" && P.isNotNullish(id) && Str.isNonEmpty(id) ? { accountId: id } : {};
+const isMissingResetCount = S.is(S.Struct({ creditStatus: S.Struct({ unavailable: S.Struct({}) }) }));
 const isUnsupported = S.is(S.Struct({ reason: S.tag("unsupported") }));
-const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }) => {
+const t3Unreadable = (
+  driver: typeof T3Driver.Type,
+  { unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }
+) => {
   const Failed = AccountUsageOutcome.cases.Failed;
-  if (isUnsupported(unavailable))
-    return Failed.makeOption({
-      reason: "unsupported",
-      detail: "this sign-in, such as a setup token, reports no usage",
-    });
+  if (isUnsupported(unavailable)) return Failed.makeOption({ reason: "unsupported", detail: t3Unsupported(driver) });
   if (needsUsageAccess === true)
     return Failed.makeOption({
       reason: "needs-usage-access",
@@ -253,26 +296,42 @@ const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown
     ? O.none()
     : Failed.makeOption({ reason: "read-failed", detail: "T3 Code could not read its usage" });
 };
+const t3NoWindows = AccountUsageOutcome.cases.Failed.makeOption({
+  reason: "read-failed",
+  detail: "T3 Code read no usage windows",
+});
 const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | undefined) =>
   O.flatMap(T3Json.decodeOption(body), (snapshot) => {
-    const { usage, account } = snapshot;
+    const { usage, account, driver } = snapshot;
+    if (account.plan === T3_LOCAL_PROXY_PLAN) return O.none();
     const label = t3Label(account.email, snapshot.instanceId, manifest);
-    const ref = { provider: "claude", label, source, origin: AccountOrigin.Enum.t3 };
-    const unreadable = t3Unreadable(usage);
+    const ref = {
+      provider: t3Provider(driver),
+      label,
+      source,
+      origin: AccountOrigin.Enum.t3,
+      ...codexAccountId(driver, account.organizationId),
+    };
+    const windows = A.getSomes(A.map(usage.windows, t3Window));
+    const unreadable = O.orElse(t3Unreadable(driver, usage), () =>
+      driver !== "claudeAgent" && A.isReadonlyArrayEmpty(windows) ? t3NoWindows : O.none()
+    );
     if (O.isSome(unreadable))
       return O.map(AccountRef.makeOption(ref), (row) => AccountUsage.make({ account: row, outcome: unreadable.value }));
-    const windows = A.flatMap(usage.windows, t3Window);
     return AccountUsage.makeOption({
       account: AccountRef.make(ref),
       outcome: AccountUsageOutcome.cases.Ok.make({
         identity: O.some(label),
-        plan: O.fromNullishOr(account.plan),
+        plan: t3Plan(account.plan),
         windows,
         credits: A.map(snapshot.prepaidCredits, (c) =>
           CreditBalance.make({ ...c, limit: O.fromNullishOr(c.limit), expiresAt: O.fromNullishOr(c.expiresAt) })
         ),
         limitResets: O.fromNullishOr(usage.resetCredits?.availableCount),
         ...(usage.resetCredits === undefined ? {} : { resetDetails: usage.resetCredits }),
+        ...(usage.resetCredits === undefined && isMissingResetCount(usage)
+          ? { limitResetsUnknownSince: usage.checkedAt }
+          : {}),
         asOf: O.some(usage.checkedAt),
       }),
     });
@@ -1068,11 +1127,23 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
   });
 };
 
-const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
-  left.account.provider === right.account.provider && left.account.label === right.account.label;
-
 type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
 const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
+
+const accountOf = (usage: AccountUsage): AccountRef => usage.account;
+
+const idOf = ({ accountId, likelyAccountId }: AccountRef): string | undefined => accountId ?? likelyAccountId;
+
+const nameAsBefore = (
+  usages: ReadonlyArray<AccountUsage>,
+  previous: ReadonlyArray<AccountUsage>
+): ReadonlyArray<AccountUsage> => {
+  const named = withLastAccountId(A.map(previous, accountOf));
+  return A.map(usages, (usage) => {
+    const account = named(usage.account);
+    return account === usage.account ? usage : AccountUsage.make({ ...usage, account });
+  });
+};
 
 const observationTime = (row: AccountUsage) =>
   isOk(row) ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt;
@@ -1080,8 +1151,9 @@ const observationTime = (row: AccountUsage) =>
 const weeklyReset = (row: ReadableUsage) =>
   A.findFirst(row.outcome.windows, (window) => window.kind === "weekly").pipe(O.flatMap((window) => window.resetsAt));
 
-const withinClaudeFloor = (now: DateTime.Utc) => (at: DateTime.Utc) =>
-  Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR);
+// decision: accounts-freshness-covers-a-refresh-cycle
+const isFreshAt = (now: DateTime.Utc) => (at: DateTime.Utc) =>
+  Duration.isLessThan(DateTime.distance(at, now), AccountHeadroomSpec.freshnessBound);
 
 const optionalResetDetails = (details: ReadableUsage["outcome"]["resetDetails"], omit: boolean) =>
   details === undefined || omit ? {} : { resetDetails: details };
@@ -1091,18 +1163,21 @@ const expireClaudeDetails =
   (row: AccountUsage): AccountUsage => {
     if (row.account.provider !== "claude" || !isOk(row)) return row;
     const { borrowedAt = {}, resetDetails, ...ok } = row.outcome;
-    const fresh = withinClaudeFloor(now);
-    const stamps: Readonly<Record<string, DateTime.Utc>> = borrowedAt;
+    const { plan: planReadAt, ...readings } = borrowedAt;
+    const fresh = isFreshAt(now);
+    const stamps: Readonly<Record<string, DateTime.Utc>> = readings;
     const expired = (at: DateTime.Utc | undefined) => at !== undefined && !fresh(at);
     const windows = A.filter(ok.windows, (window) => !expired(window.borrowedAt));
     if (windows.length === ok.windows.length && !A.some(R.values(stamps), expired)) return row;
-    const kept = R.filter(stamps, fresh);
+    const kept: Readonly<Record<string, DateTime.Utc>> = {
+      ...R.filter(stamps, fresh),
+      ...(planReadAt === undefined ? {} : { plan: planReadAt }),
+    };
     return AccountUsage.make({
       ...row,
       outcome: AccountUsageOutcome.cases.Ok.make({
         ...ok,
         windows,
-        plan: expired(borrowedAt.plan) ? O.none() : ok.plan,
         credits: expired(borrowedAt.credits) ? [] : ok.credits,
         limitResets: expired(borrowedAt.limitResets) ? O.none() : ok.limitResets,
         ...optionalResetDetails(resetDetails, expired(borrowedAt.resetDetails)),
@@ -1233,17 +1308,17 @@ const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableU
   const extra = A.map(outcome.windows, (window) =>
     UsageWindow.make({ ...window, borrowedAt: window.borrowedAt ?? at })
   );
+  const limitResets = O.orElse(reading.limitResets, () => outcome.limitResets);
+  const { limitResetsUnknownSince = outcome.limitResetsUnknownSince, ...known } = reading;
   return AccountUsageOutcome.cases.Ok.make({
-    ...reading,
+    ...known,
     ...(R.isEmptyReadonlyRecord<string, DateTime.Utc>(borrowedAt) ? {} : { borrowedAt }),
     plan: O.orElse(reading.plan, () => outcome.plan),
     windows: A.dedupeWith(A.appendAll(reading.windows, extra), sameWindow),
     credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
-    limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
+    limitResets,
     ...optionalResetDetails(outcome.resetDetails, reading.resetDetails !== undefined),
-    ...(O.isSome(reading.limitResets) || outcome.limitResetsUnknownSince === undefined
-      ? {}
-      : { limitResetsUnknownSince: outcome.limitResetsUnknownSince }),
+    ...(O.isSome(limitResets) || limitResetsUnknownSince === undefined ? {} : { limitResetsUnknownSince }),
   });
 };
 
@@ -1254,31 +1329,129 @@ const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<Re
     if (
       other === primary ||
       O.isNone(at) ||
-      !withinClaudeFloor(now)(at.value) ||
+      !isFreshAt(now)(at.value) ||
       (O.isSome(reset) && !O.contains(weeklyReset(primary), reset.value))
     )
       return reading;
     return supplementReading(reading, withoutSupersededResets(primary.outcome, other.outcome, at.value), at.value);
   });
 
+const minuteOfWeek = (at: DateTime.Utc): number =>
+  at.pipe(
+    DateTime.toEpochMillis,
+    Duration.millis,
+    Duration.toMinutes,
+    Num.round(0),
+    Num.remainder(Duration.toMinutes(Duration.weeks(1)))
+  );
+
+const mayShareWeek =
+  (primary: ReadableUsage) =>
+  (other: ReadableUsage): boolean =>
+    !O.exists(
+      O.all([weeklyReset(primary), weeklyReset(other)]),
+      ([left, right]) => minuteOfWeek(left) !== minuteOfWeek(right)
+    );
+
+const borrowPlan = (
+  outcome: ReadableUsage["outcome"],
+  candidates: ReadonlyArray<ReadableUsage>
+): ReadableUsage["outcome"] =>
+  O.match(
+    O.isSome(outcome.plan) ? O.none<ReadableUsage>() : A.findFirst(candidates, (row) => O.isSome(row.outcome.plan)),
+    {
+      onNone: () => outcome,
+      onSome: (twin) =>
+        AccountUsageOutcome.cases.Ok.make({
+          ...outcome,
+          plan: twin.outcome.plan,
+          ...O.match(
+            O.orElse(O.fromUndefinedOr(twin.outcome.borrowedAt?.plan), () => observationTime(twin)),
+            { onNone: () => ({}), onSome: (at) => ({ borrowedAt: { ...outcome.borrowedAt, plan: at } }) }
+          ),
+        }),
+    }
+  );
+
+const withTwinDetails = (
+  usage: ReadableUsage,
+  ordered: ReadonlyArray<ReadableUsage>,
+  now: DateTime.Utc | undefined
+): ReadableUsage["outcome"] =>
+  usage.account.provider === "claude"
+    ? O.match(
+        O.orElse(O.fromUndefinedOr(now), () => observationTime(usage)),
+        {
+          onNone: () => usage.outcome,
+          onSome: (at) => borrowPlan(mergeClaudeDetails(usage, ordered, at), A.filter(ordered, mayShareWeek(usage))),
+        }
+      )
+    : borrowPlan(usage.outcome, ordered);
+
+const isAntigravityPlaceholder = (row: AccountUsage): boolean =>
+  row.account.provider === "antigravity" && row.account.origin !== "t3";
+
 const unreadableRank = (row: AccountUsage): number =>
-  row.outcome._tag === "NeedsLogin" ? 2 : row.account.origin === "t3" ? 1 : 0;
+  row.outcome._tag === "NeedsLogin" || isAntigravityPlaceholder(row) ? 2 : row.account.origin === "t3" ? 1 : 0;
+
+const rejectedLogin = (
+  twins: ReadonlyArray<AccountUsage>,
+  newest: ReadableUsage | undefined,
+  now: DateTime.Utc | undefined
+): O.Option<AccountUsage> => {
+  const logins = A.filter(twins, (row) => row.account.origin !== "t3");
+  const isStale = (row: ReadableUsage) =>
+    now !== undefined && O.exists(rankAccount(row, now).reading, UsageReading.guards.Stale);
+  return (newest === undefined || isStale(newest)) &&
+    A.every(logins, (row) => row.account.provider !== "claude" && row.outcome._tag === "NeedsLogin")
+    ? A.head(logins)
+    : O.none();
+};
 
 const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<AccountUsage> =>
   A.some(twins, (row) => row.account.origin === "t3")
-    ? A.head(A.sort(twins, Order.mapInput(Order.Number, unreadableRank)))
+    ? A.head(
+        A.sort(
+          twins,
+          Order.combine(
+            Order.mapInput(Order.Number, unreadableRank),
+            Order.mapInput(Order.Boolean, ({ account }: AccountUsage) => account.accountId === undefined)
+          )
+        )
+      )
     : O.none();
 
+const withOtherSources = (account: AccountRef, twins: ReadonlyArray<AccountUsage>): AccountRef => {
+  const id = idOf(account);
+  const otherSources = A.dedupe(
+    A.flatMap(twins, ({ account: twin }) =>
+      id !== undefined && twin.accountId === id && twin.source !== account.source ? [twin.source] : []
+    )
+  );
+  return A.isReadonlyArrayEmpty(otherSources) ? account : AccountRef.make({ ...account, otherSources });
+};
+
 /**
- * Keep one readable login per account. Claude uses the newest observation and
- * fills missing details from recent readings in the same weekly cycle.
+ * Keep one readable login per account: the newest observation. Claude fills
+ * missing details from recent readings in the same weekly cycle.
  *
  * **Details**
  *
+ * Other providers borrow only a missing plan, from their newest twin that names one.
+ * A plan does not age as a reading does, so it is borrowed however old the twin is.
  * A limit-reset count read before the newest reading's current window started
  * is not borrowed: a grant may have been spent on that reset, so the count is
  * unknown. An account T3 Code runs but nobody can read keeps one row, and a
- * rejected proxy login does not stand for it: T3 Code can still use its own.
+ * rejected Claude proxy login does not stand for it: T3 Code can still use its own.
+ * For the other providers a rejected login shows unless T3 Code has a reading the
+ * report still counts as current.
+ *
+ * Two Codex logins with one email are separate accounts when their account ids
+ * differ. An id counts as known when this poll or the last report has it, so an
+ * account whose own file just disappeared does not hand its quota to the other one.
+ * A login without an id joins the only id known for its email. If its row stays, the
+ * row notes that id as a likely one. When several are known, it keeps a row of its own.
+ * See {@link isSameAccountAmong}.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1290,32 +1463,49 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  *
  * @param usages - Every polled login.
  * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
- * @returns One usage per provider and label.
+ * @param previous - The rows of the last report. They only tell which account ids exist; none of them is returned.
+ * @returns One usage per provider, label and known account id.
  * @category utilities
  * @since 0.0.0
  */
 export const dedupeAccountUsages: {
-  (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
+  (
+    now: DateTime.Utc,
+    previous?: ReadonlyArray<AccountUsage>
+  ): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
   (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage>;
-  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountUsage>;
+  (
+    usages: ReadonlyArray<AccountUsage>,
+    now: DateTime.Utc,
+    previous?: ReadonlyArray<AccountUsage>
+  ): ReadonlyArray<AccountUsage>;
 } = dual(
   (args) => A.isArray(args[0]),
-  (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
-    const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
+  (
+    input: ReadonlyArray<AccountUsage>,
+    now?: DateTime.Utc,
+    previous: ReadonlyArray<AccountUsage> = []
+  ): ReadonlyArray<AccountUsage> => {
+    const named = nameAsBefore(input, previous);
+    const usages = now === undefined ? named : A.map(named, expireClaudeDetails(now));
+    const accounts = A.map(A.appendAll(usages, previous), accountOf);
+    const isSameAccount = isSameAccountAmong(accounts);
+    const withLikelyId = withLikelyAccountId(accounts);
     return A.flatMap(usages, (usage, index) => {
-      const twins = A.filter(usages, (other) => sameAccount(usage, other));
+      const twins = A.filter(usages, (other) => other === usage || isSameAccount(usage.account, other.account));
       const readable = A.filter(twins, isOk);
-      const claude = usage.account.provider === "claude";
-      const ordered = claude ? A.sort(readable, newestFirst) : readable;
-      const preferred = ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage);
+      const ordered = A.sort(readable, newestFirst);
+      const preferred = O.getOrElse(
+        rejectedLogin(twins, ordered[0], now),
+        () => ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage)
+      );
       if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
         return [];
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
-      const at = now ?? O.getOrUndefined(observationTime(usage));
-      const outcome =
-        claude && isOk(usage) && at !== undefined ? mergeClaudeDetails(usage, ordered, at) : usage.outcome;
-      return [AccountUsage.make({ ...usage, outcome, polledAt })];
+      const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
+      const account = withOtherSources(withLikelyId(usage.account), twins);
+      return [AccountUsage.make({ ...usage, account, outcome, polledAt })];
     });
   }
 );
@@ -1450,8 +1640,8 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
           login.token.refresh_token === undefined
             ? antigravitySignedOut
             : AccountUsageOutcome.cases.Failed.make({
-                reason: "unsupported",
-                detail: "signed in; Google serves quota only to its own clients",
+                reason: "read-failed",
+                detail: "signed in; T3 Code has not read its quota",
               }),
       })
     ),
@@ -1800,6 +1990,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
               provider,
               label: O.getOrElse(O.fromNullishOr(file.email), () => path.basename(source, ".json")),
               source,
+              ...codexAccountId(provider, file.account_id),
             })
           )
     );
@@ -1899,8 +2090,8 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
   const readOptional = (file: string) =>
     fs.readFileString(file).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>));
 
-  const signedInAs = (provider: string, label: O.Option<string>) =>
-    O.map(label, (value) => SignedInLogin.make({ provider, label: value }));
+  const signedInAs = (provider: string, label: O.Option<string>, accountId?: string | null) =>
+    O.map(label, (value) => SignedInLogin.make({ provider, label: value, ...codexAccountId(provider, accountId) }));
 
   const signedIn = Effect.gen(function* () {
     const home = yield* Config.String("HOME").pipe(Config.withDefault(""));
@@ -1915,7 +2106,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         "claude",
         O.map(claude, (config) => config.oauthAccount.emailAddress)
       ),
-      signedInAs("codex", O.flatMap(codex, codexSignedInEmail)),
+      signedInAs("codex", O.flatMap(codex, codexSignedInEmail), O.getOrUndefined(codex)?.tokens.account_id),
     ]);
   }).pipe(Effect.orElseSucceed(A.empty<SignedInLogin>), Effect.withSpan("AccountsUsage.signedIn"));
 
@@ -1988,19 +2179,17 @@ const readingTimeOf = (usage: AccountUsage): O.Option<DateTime.Utc> =>
 export const recentReading: {
   (account: AccountRef, now: DateTime.Utc): (known: ReadonlyArray<AccountUsage>) => O.Option<AccountUsage>;
   (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage>;
-} = dual(
-  3,
-  (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage> =>
-    O.flatMap(pollFloorOf(account.provider), (floor) =>
-      A.findFirst(
-        known,
-        (row) =>
-          row.account.provider === account.provider &&
-          row.account.label === account.label &&
-          O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
-      ).pipe(O.map(expireClaudeDetails(now)))
-    )
-);
+} = dual(3, (known: ReadonlyArray<AccountUsage>, account: AccountRef, now: DateTime.Utc): O.Option<AccountUsage> => {
+  const isSameAccount = isSameAccountAmong([account, ...A.map(known, accountOf)]);
+  return O.flatMap(pollFloorOf(account.provider), (floor) =>
+    A.findFirst(
+      known,
+      (row) =>
+        isSameAccount(row.account, account) &&
+        O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
+    ).pipe(O.map(expireClaudeDetails(now)))
+  );
+});
 
 const newestFirst = Order.mapInput(
   Order.Number,
@@ -2022,7 +2211,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(A.appendAll(polled, snapshots), now);
+  return A.appendAll(polled, snapshots);
 });
 
 /**
@@ -2045,7 +2234,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
  * @category commands
  * @since 0.0.0
  */
-export const pollAccounts = pollDue([]);
+export const pollAccounts = pollDue([]).pipe(Effect.zipWith(DateTime.now, dedupeAccountUsages));
 
 const T3_RETENTION = Duration.weeks(1);
 
@@ -2062,11 +2251,23 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
     }),
   });
 
+const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
+  kept.source === attempt.source ||
+  (kept.accountId !== undefined && kept.accountId === attempt.accountId) ||
+  A.every([kept, attempt], (account) => idOf(account) === undefined);
+
+const accountOfReading = (kept: AccountRef, attempt: AccountRef): AccountRef =>
+  areOneAccount(kept, attempt) ? attempt : withLikelyAccountId([attempt])(kept);
+
+const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
+  isOk(usage) &&
+  O.exists(observationTime(usage), DateTime.isLessThan(O.getOrElse(observationTime(kept), () => previousAt)));
+
 const isMissingFromT3 =
-  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
+  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc, isSameAccount: ReturnType<typeof isSameAccountAmong>) =>
   (row: ReadableUsage): boolean =>
     row.account.origin === "t3" &&
-    !A.some(next, (other) => sameAccount(row, other) || row.account.source === other.account.source) &&
+    !A.some(next, ({ account }) => isSameAccount(row.account, account) || row.account.source === account.source) &&
     O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, now), T3_RETENTION));
 
 /**
@@ -2077,7 +2278,9 @@ const isMissingFromT3 =
  * A failed poll (a timeout, a rate limit, a network blip) would otherwise
  * blank the account's row until the next poll. The previous reading stays
  * instead, stamped with the time it was taken so the row shows its age; a
- * reading that was already old keeps its original stamp. Only a `Failed`
+ * reading that was already old keeps its original stamp. When the newest source
+ * fails and an older one answers in its place, the previous reading stays too, as
+ * long as it is the newer of the two. Only a `Failed`
  * outcome falls back: a rejected login (`NeedsLogin`) is a definite answer and
  * shows at once, so a revoked login is never advertised as ready. Junie
  * rotation, a rejected refresh grant and an inactive licence are `NeedsLogin`
@@ -2086,7 +2289,11 @@ const isMissingFromT3 =
  * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
  * definite answer too. An account only T3 Code knows keeps its last good reading
  * until that reading is seven days old at `now`, after its usage file stops
- * yielding a row; by then every window in that reading is over.
+ * yielding a row; by then every window in that reading is over. An unreadable row
+ * without an account id takes the one its file named before. If it named none, it
+ * gets no reading back while several accounts share its email. A row that shows the
+ * kept reading of another file also keeps that file's account, so a reading without
+ * an id is never recorded as a named account's own.
  *
  * **Example** (Nothing to keep)
  *
@@ -2124,20 +2331,33 @@ export const retainLastGood: {
     previous: ReadonlyArray<AccountUsage>,
     previousAt: DateTime.Utc,
     now: DateTime.Utc
-  ): ReadonlyArray<AccountUsage> =>
-    A.appendAll(
-      A.map(next, (usage) =>
-        isTransientFailure(usage)
-          ? O.match(
-              A.findFirst(A.filter(previous, isOk), (other) => sameAccount(usage, other)),
-              { onNone: () => usage, onSome: (kept) => asLastGood(kept, usage, previousAt) }
-            )
-          : usage
+  ): ReadonlyArray<AccountUsage> => {
+    const rows = nameAsBefore(next, previous);
+    const isSameAccount = isSameAccountAmong(A.map(A.appendAll(rows, previous), accountOf));
+    const readings = A.filter(previous, isOk);
+    return A.appendAll(
+      A.map(rows, (usage) =>
+        O.match(
+          A.findFirst(
+            readings,
+            (kept) =>
+              isSameAccount(usage.account, kept.account) &&
+              (isTransientFailure(usage) || isOlderThan(usage, kept, previousAt))
+          ),
+          {
+            onNone: () => usage,
+            onSome: (kept) =>
+              asLastGood(
+                kept,
+                AccountUsage.make({ ...usage, account: accountOfReading(kept.account, usage.account) }),
+                previousAt
+              ),
+          }
+        )
       ),
-      A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, now)), (kept) =>
-        asLastGood(kept, kept, previousAt)
-      )
-    )
+      A.map(A.filter(readings, isMissingFromT3(rows, now, isSameAccount)), (kept) => asLastGood(kept, kept, previousAt))
+    );
+  }
 );
 
 /**
@@ -2150,7 +2370,9 @@ export const retainLastGood: {
  * account's last good figures; see {@link retainLastGood}. Its rows also stand
  * in for accounts still inside their provider's poll floor; see
  * {@link recentReading}. Pass the staged headroom snapshot on a fresh start so
- * the floor holds across processes.
+ * the floor holds across processes. Merging, retention and ranking all use one
+ * instant, read after the poll. A reading that expires during the poll therefore
+ * cannot hide a rejected login and then show as unknown itself.
  *
  * **Example** (Build the report effect)
  *
@@ -2178,9 +2400,10 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
   const polled = yield* pollDue(previousRows);
   const signedIn = yield* usage.signedIn;
   const now = yield* DateTime.now;
+  const merged = dedupeAccountUsages(polled, now, previousRows);
   const usages = O.match(previous, {
-    onNone: () => polled,
-    onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt, now),
+    onNone: () => merged,
+    onSome: (report) => retainLastGood(merged, previousRows, report.generatedAt, now),
   });
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",

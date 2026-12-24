@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { Sha256Hex } from "@beep/schema";
+import { DatasetDigest } from "@beep/rdf/Canonical";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -29,7 +29,7 @@ import {
 
 const decodeCrashProjectionInputJson = S.decodeEffect(S.fromJsonString(CrashProjectionInput));
 const decodeGEntailmentExpectationJson = S.decodeEffect(S.fromJsonString(GEntailmentExpectation));
-const isSha256Hex = S.is(Sha256Hex);
+const isDatasetDigest = S.is(DatasetDigest);
 
 import { it } from "@beep/test-runner";
 import { assertTrue } from "@effect/vitest/utils";
@@ -191,7 +191,7 @@ describe("C2 declarative reasoner", () => {
           pipe(crashExit, Exit.isFailure, assertTrue);
           const recoveredDigest = yield* recover;
           const repeatedDigest = yield* recover;
-          pipe(isSha256Hex(recoveredDigest), assertTrue);
+          pipe(isDatasetDigest(recoveredDigest), assertTrue);
           expect(
             recoveredDigest,
             "The runtime child closes scoped ledger services before its commit marker and death: this proves recovery after close, not an open transaction or unflushed database."

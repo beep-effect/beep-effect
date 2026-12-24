@@ -1,3 +1,4 @@
+import { canonicalDigest, DatasetDigest } from "@beep/rdf/Canonical";
 import { Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
@@ -25,6 +26,7 @@ import { ReasoningFailed } from "@/schema/Errors";
 import { SparqlExpectation } from "@/schema/Projection";
 import {
   C2EvalReport,
+  C2EvalReportV1,
   CrashIdentityWitness,
   CrashProjectionInput,
   GEntailmentExpectation,
@@ -42,7 +44,7 @@ import { CanaryC2 } from "@/services/CanaryC2";
 import { RdfProjection } from "@/services/RdfProjection";
 import { Reasoner } from "@/services/Reasoner";
 import { PosInt } from "../schema/PosInt.ts";
-import type { C1EvalReport } from "@/schema/Projection";
+import type { C1EvalReport, C1EvalReportV1 } from "@/schema/Projection";
 
 const expectationJson = S.fromJsonString(GEntailmentExpectation);
 const reportJson = S.fromJsonString(C2EvalReport, { space: 2 });
@@ -61,12 +63,67 @@ const C2_INTERACTIVE_QUERY: A.NonEmptyReadonlyArray<SparqlExpectation> = [
 const failed = (reason: ReasoningFailed["reason"], message: string): ReasoningFailed =>
   ReasoningFailed.make({ message, reason });
 
-const sealC2EvalReport = Effect.fn("CanaryC2.sealReport")(function* (base: C1EvalReport, reasoning: ReasoningWitness) {
+/**
+ * Recomputes the original C2 seal over historical C1 and crash evidence.
+ *
+ * **Example** (Verify an archived report)
+ *
+ * ```ts
+ * import { sealC2EvalReportV1 } from "@/layers/CanaryC2Live"
+ * import type { C2EvalReportV1 } from "@/schema/Reasoning"
+ * const reseal = (report: C2EvalReportV1) => sealC2EvalReportV1(report.base, report.reasoning)
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const sealC2EvalReportV1 = Effect.fn("CanaryC2.sealReportV1")(function* (
+  base: C1EvalReportV1,
+  reasoning: C2EvalReportV1["reasoning"]
+) {
   const provisional = {
     base,
     reasoning,
     reportDigest: Sha256Hex.make(Str.repeat(64)("0")),
     schemaVersion: "c2-eval-report/v1" as const,
+    stage: "c2" as const,
+  };
+  const reportDigest = yield* digestOmitting(
+    S.Struct(C2EvalReportV1.fields),
+    "reportDigest"
+  )(provisional).pipe(Effect.mapError(() => failed("report-invalid", "The C2 report digest failed.")));
+  return yield* C2EvalReportV1.makeEffect({ ...provisional, reportDigest }).pipe(
+    Effect.mapError(() => failed("report-invalid", "The C2 report violates its schema contract."))
+  );
+});
+
+/**
+ * Seals a C2 report only after hashing its unrefined field preimage.
+ *
+ * **Example** (Read the digest of a sealed C2 witness)
+ *
+ * ```ts
+ * import { sealC2EvalReport } from "@/layers/CanaryC2Live"
+ * import * as Effect from "effect/Effect"
+ * import type { C1EvalReport } from "@/schema/Projection"
+ * import type { ReasoningWitness } from "@/schema/Reasoning"
+ *
+ * const digest = (base: C1EvalReport, reasoning: ReasoningWitness) =>
+ *   sealC2EvalReport(base, reasoning).pipe(Effect.map((report) => report.reportDigest))
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const sealC2EvalReport = Effect.fn("CanaryC2.sealReport")(function* (
+  base: C1EvalReport,
+  reasoning: ReasoningWitness
+) {
+  const provisional = {
+    base,
+    reasoning,
+    reportDigest: Sha256Hex.make(Str.repeat(64)("0")),
+    schemaVersion: "c2-eval-report/v2" as const,
     stage: "c2" as const,
   };
   const reportDigest = yield* digestOmitting(
@@ -103,7 +160,7 @@ const runProjectionProbe = Effect.fn("CanaryC2.runProjectionProbe")(function* (
       Effect.timeout("30 seconds"),
       Effect.mapError(() => failed("crash-mismatch", "The crash probe could not rebuild the persisted ledger."))
     );
-  return yield* S.decodeEffect(Sha256Hex)(Str.trim(output)).pipe(
+  return yield* S.decodeUnknownEffect(DatasetDigest)(Str.trim(output)).pipe(
     Effect.mapError(() => failed("crash-mismatch", "The crash probe returned an invalid projection digest."))
   );
 });
@@ -114,7 +171,7 @@ const runCrashProbe = Effect.fn("CanaryC2.runCrashProbe")(function* (
   ledgerRoot: string,
   runId: string,
   mode: "live" | "replay",
-  beforeCrashDigest: Sha256Hex,
+  beforeCrashDigest: DatasetDigest,
   inputPath: string
 ) {
   const crashCommand = ChildProcess.make("bun", ["run", entry, "crash", ledgerRoot, runId, mode, inputPath], {
@@ -269,7 +326,7 @@ const makeCanaryC2 = Effect.fn("CanaryC2.make")(function* () {
           Effect.fail(failed("crash-mismatch", "C2 found no committed provenance events for its crash witness.")),
         onNonEmpty: Effect.succeed,
       });
-      const beforeCrashDigest = yield* contentDigest(S.Array(S.String))(projection.serializedQuads).pipe(
+      const beforeCrashDigest = yield* canonicalDigest(projection.dataset).pipe(
         Effect.provideService(Digest.Digest, crypto),
         Effect.mapError(() => failed("crash-mismatch", "The full C1 projection digest failed."))
       );

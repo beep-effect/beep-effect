@@ -310,7 +310,7 @@ describe("beep palantiri parcel account-headroom", () => {
         expect(reduceAccountHeadroom(fresh, now, 20).freshness._tag).toBe("Fresh");
         const aged = AccountsStatusReport.make({
           ...report,
-          generatedAt: DateTime.subtract(report.generatedAt, { minutes: 6 }),
+          generatedAt: DateTime.subtract(report.generatedAt, { minutes: 8 }),
         });
         const agedText = yield* AccountsStatusReportJson.encode(aged);
         yield* fs.writeFileString(file, agedText);
@@ -352,7 +352,7 @@ describe("beep palantiri parcel account-headroom", () => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "palantiri-stage-test-" });
         const file = `${root}/account-headroom.json`;
         const now = yield* DateTime.now;
-        const oldAt = DateTime.subtract(now, { minutes: 6 });
+        const oldAt = DateTime.subtract(now, { minutes: 8 });
         const ref = account("claude", "fixture");
         const before = AccountsStatusReport.make({
           generatedAt: oldAt,
@@ -439,19 +439,18 @@ describe("beep palantiri parcel account-headroom", () => {
         expect(got3).toBe(2);
         expect(cached.report.generatedAt).toEqual(first.report.generatedAt);
         assertSome(first.expectedProviders, ["claude", "codex"]);
-        // Age the snapshot past the five-minute bound.
         const written = yield* AccountsStatusReportJson.decode(current);
-        const sixMinutesEarlier = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 6 });
+        const pastTheBound = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 8 });
         const aged = AccountsStatusReport.make({
           ...written,
-          generatedAt: sixMinutesEarlier(written.generatedAt),
+          generatedAt: pastTheBound(written.generatedAt),
           groups: A.map(written.groups, (group) =>
             AccountGroup.make({
               ...group,
               rows: A.map(group.rows, (row) =>
                 AccountRanking.make({
                   ...row,
-                  usage: AccountUsage.make({ ...row.usage, polledAt: O.map(row.usage.polledAt, sixMinutesEarlier) }),
+                  usage: AccountUsage.make({ ...row.usage, polledAt: O.map(row.usage.polledAt, pastTheBound) }),
                 })
               ),
             })

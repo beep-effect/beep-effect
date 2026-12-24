@@ -1,0 +1,55 @@
+# Great Deletion
+
+## Status
+
+Lifecycle: `active`
+
+Source: [`ops/manifest.json`](./ops/manifest.json)
+
+## Mission
+
+Cut the repository down to what one law practice's back office runs, so checks
+are faster and agents work in a smaller tree.
+
+## Launch
+
+```text
+/goal follow the instructions in goals/great-deletion/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's
+```
+
+`GOAL.md` is the compact launcher. `SPEC.md` remains the normative contract.
+
+## Read This First
+
+1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
+2. [`SPEC.md`](./SPEC.md) - what goes, what stays, and why.
+3. [`PLAN.md`](./PLAN.md) - the nine steps, their order and known traps.
+4. [`decisions/`](./decisions/) - the operator's sixteen rulings of 2026-12-24.
+5. [`research/SOURCES.md`](./research/SOURCES.md) - how the facts were gathered.
+6. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
+
+## Current Phase
+
+P1 Prepare.
+
+## Latest Evidence
+
+Not started. Sizes below come from static analysis; nobody has built, typechecked
+or tested a cut yet.
+
+| Step | Workspaces removed | TypeScript lines removed | Workspaces left | Lines left |
+| --- | ---: | ---: | ---: | ---: |
+| Today | | | 235 | 3,468,548 |
+| Named by the operator | 45 | 473,312 | 190 | 2,995,236 |
+| Nothing reaches it | 62 | 346,582 | 128 | 2,648,654 |
+| Removable after a refactor | 25 | 290,220 | 103 | 2,358,434 |
+| Follows from the product rulings | 17 | 96,216 | 86 | 2,262,218 |
+
+The repo CLI is 1.02M of the lines that remain, which is why it gets its own phase.
+
+## Notes
+
+- `main` was tagged locally at `b72b7e5fbe3` before the first deletion. Every
+  deleted file also stays reachable through `main`'s history.
+- Deleting packets shrinks checkouts, search and agent context. It does not
+  shrink the Git object store.

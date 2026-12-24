@@ -16,7 +16,9 @@ import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
+import { accountPlan } from "./AccountsPlan.logic.ts";
 
 const CreditStatus = LiteralKit([
   "measured",
@@ -166,8 +168,142 @@ export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique sy
     label: S.NonEmptyString,
     source: S.String,
     origin: AccountOrigin.pipe(S.optionalKey),
+    accountId: S.String.annotateKey({
+      description: "The ChatGPT account a Codex login reads its quota from, when its file names one.",
+    }).pipe(S.optionalKey),
+    likelyAccountId: S.String.annotateKey({
+      description:
+        "The only ChatGPT account known for this email, when the file names none. It is evidence that the account exists, not proof that this usage is its own.",
+    }).pipe(S.optionalKey),
+    otherSources: S.Array(S.String)
+      .annotateKey({ description: "Other files that named the same ChatGPT account and were merged into this row." })
+      .pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
+
+type AccountIdentity = Pick<AccountRef, "provider" | "label" | "accountId" | "likelyAccountId">;
+
+const isSameLogin = (left: AccountIdentity, right: AccountIdentity): boolean =>
+  left.provider === right.provider && left.label === right.label;
+
+const hasSameId = (left: AccountIdentity, right: AccountIdentity): boolean =>
+  isSameLogin(left, right) && left.accountId !== undefined && left.accountId === right.accountId;
+
+const knownAccountIds = (accounts: ReadonlyArray<AccountIdentity>, account: AccountIdentity): ReadonlyArray<string> =>
+  A.dedupe(
+    A.flatMap(accounts, (other) =>
+      isSameLogin(account, other) ? A.filter([other.accountId, other.likelyAccountId], P.isNotUndefined) : []
+    )
+  );
+
+const onlyId = (ids: ReadonlyArray<string>): O.Option<string> => (ids.length === 1 ? A.head(ids) : O.none());
+
+const idReadFrom = (last: AccountRef, source: string): string | undefined =>
+  A.contains(last.otherSources ?? [], source)
+    ? (last.accountId ?? last.likelyAccountId)
+    : last.source === source
+      ? last.accountId
+      : undefined;
+
+/**
+ * Tell whether two rows or logins are one account, judged among every account in view.
+ *
+ * **Details**
+ *
+ * A provider and label settle it while at most one account id is known for them. Once
+ * several are known, only two equal ids match, so an account without an id matches none.
+ * A likely id counts as known, but never makes two accounts equal.
+ *
+ * **Example** (One email, two accounts)
+ *
+ * ```ts
+ * import { isSameAccountAmong, SignedInLogin } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = SignedInLogin.make({ provider: "codex", label: "me@example.com" })
+ * const first = SignedInLogin.make({ ...unnamed, accountId: "acct-1" })
+ * const second = SignedInLogin.make({ ...unnamed, accountId: "acct-2" })
+ * console.log(isSameAccountAmong([unnamed, first])(unnamed, first)) // true
+ * console.log(isSameAccountAmong([unnamed, first, second])(unnamed, first)) // false
+ * ```
+ *
+ * @param accounts - Every account in view, the two compared ones included.
+ * @returns The comparison to use for those accounts.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const isSameAccountAmong =
+  (accounts: ReadonlyArray<AccountIdentity>) =>
+  (left: AccountIdentity, right: AccountIdentity): boolean =>
+    hasSameId(left, right) || (isSameLogin(left, right) && A.length(knownAccountIds(accounts, left)) < 2);
+
+/**
+ * Give an account without an id the one its own file named in the last report.
+ *
+ * **Details**
+ *
+ * T3 Code leaves the id out of a usage file when it cannot read the usage. Without this, two
+ * failed reads would make two accounts that share an email look like one. The file may have
+ * been merged into another file's row then. A likely id of the file's own row does not
+ * count, because the file never named it.
+ *
+ * **Example** (Remember the id of a file)
+ *
+ * ```ts
+ * import { AccountRef, withLastAccountId } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/codex.json" })
+ * const last = AccountRef.make({ ...unnamed, accountId: "acct-1" })
+ * console.log(withLastAccountId([last])(unnamed).accountId) // "acct-1"
+ * ```
+ *
+ * @param previous - The accounts of the last report.
+ * @returns A function that names an account, or returns it as it is when its file named no id.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withLastAccountId =
+  (previous: ReadonlyArray<AccountRef>) =>
+  (account: AccountRef): AccountRef => {
+    if (account.accountId !== undefined) return account;
+    const ids = A.flatMap(previous, (last) =>
+      isSameLogin(last, account) ? A.filter([idReadFrom(last, account.source)], P.isNotUndefined) : []
+    );
+    return O.match(onlyId(A.dedupe(ids)), {
+      onNone: () => account,
+      onSome: (accountId) => AccountRef.make({ ...account, accountId }),
+    });
+  };
+
+/**
+ * Note the only id known for an account's provider and label when its own file names none.
+ *
+ * **Details**
+ *
+ * The id is kept as a likely one. It lets a later poll see that a second account appeared,
+ * and it never gives the account the usage of the row that names the id.
+ *
+ * **Example** (Note the one known id)
+ *
+ * ```ts
+ * import { AccountRef, withLikelyAccountId } from "@beep/repo-cli/test/Accounts"
+ *
+ * const unnamed = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/codex.json" })
+ * const named = AccountRef.make({ ...unnamed, source: "/auth/codex.json", accountId: "acct-1" })
+ * console.log(withLikelyAccountId([unnamed, named])(unnamed).likelyAccountId) // "acct-1"
+ * ```
+ *
+ * @param accounts - Every account in view.
+ * @returns A function that notes the id, or returns the account as it is when no id or several are known.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withLikelyAccountId =
+  (accounts: ReadonlyArray<AccountIdentity>) =>
+  (account: AccountRef): AccountRef =>
+    O.match(account.accountId === undefined ? onlyId(knownAccountIds(accounts, account)) : O.none(), {
+      onNone: () => account,
+      onSome: (likelyAccountId) => AccountRef.make({ ...account, likelyAccountId }),
+    });
 
 /**
  * **Example** (Narrow a kind)
@@ -379,8 +515,8 @@ export type UsageReading = typeof UsageReading.Type;
  * numbers come from a snapshot file and absent for a live poll. `NeedsLogin` means the stored login is missing or
  * no longer refreshes, so the operator must sign that account in again.
  * `Failed` is any other read, network, or decode failure; its `reason` is absent
- * when that is `read-failed`. `limitResetsUnknownSince` marks a grant count that was
- * withheld because it was read then, before the current window started.
+ * when that is `read-failed`. `limitResetsUnknownSince` marks a grant count that is missing:
+ * it was read then, before the current window started, or T3 Code could not check it then.
  *
  * **Example** (Match an outcome)
  *
@@ -551,9 +687,13 @@ export const accountSection = (provider: string): AccountSection => sectionOfPro
  * @since 0.0.0
  */
 export class SignedInLogin extends S.Opaque<SignedInLogin, { readonly brand: unique symbol }>()(
-  S.Struct({ provider: AccountProviderName, label: AccountLabel }).pipe(
-    $I.annoteSchema("SignedInLogin", { description: "The account a provider's CLI is signed in to." })
-  )
+  S.Struct({
+    provider: AccountProviderName,
+    label: AccountLabel,
+    accountId: S.String.annotateKey({
+      description: "The ChatGPT account the Codex CLI uses, when its login file names one.",
+    }).pipe(S.optionalKey),
+  }).pipe($I.annoteSchema("SignedInLogin", { description: "The account a provider's CLI is signed in to." }))
 ) {}
 
 /**
@@ -607,10 +747,8 @@ export type AccountAvailability = typeof AccountAvailability.Type;
  * an account whose poll just failed. `estimated` is set when the reading is
  * stale; the row's `usage` keeps the figures as they were read. `signedIn` marks the account the provider's own CLI is signed in to.
  * `burnRate` is the percent that must be spent per hour to finish the
- * week at 100%: `weeklyRemainingPercent / hoursUntilReset`. Among ready
- * accounts, one whose week is already running down ranks before an untouched
- * one, whose quota cannot expire while it waits; then the highest rate ranks
- * first, as the quota most at risk of being wasted.
+ * week at 100%: `weeklyRemainingPercent / hoursUntilReset`. {@link rankAccounts}
+ * weights it by the size of the plan to put the quota most at risk first.
  *
  * **Example** (Read a ranking)
  *
@@ -778,6 +916,9 @@ const hoursUntil = (now: DateTime.Utc, at: DateTime.Utc): number =>
 const firstOfKind = (windows: ReadonlyArray<UsageWindow>, kind: UsageWindowKind): O.Option<UsageWindow> =>
   A.findFirst(windows, (window) => window.kind === kind);
 
+const accountWideSession = (windows: ReadonlyArray<UsageWindow>): O.Option<UsageWindow> =>
+  A.findFirst(windows, (window) => window.kind === "session" && O.isNone(window.scope));
+
 const isFull = (window: UsageWindow): boolean => window.usedPercent >= 100;
 
 const unranked = (usage: AccountUsage, availability: AccountAvailability, reading: UsageReading): AccountRanking =>
@@ -880,7 +1021,7 @@ const rankWindows = (now: DateTime.Utc, usage: AccountUsage, { windows, asOf }: 
   const hours = O.map(weekly, (window) =>
     O.match(window.resetsAt, { onNone: () => UNSTARTED_WEEK_HOURS, onSome: (at) => hoursUntil(now, at) })
   );
-  const sessionFull = O.exists(firstOfKind(windows, "session"), isFull);
+  const sessionFull = O.exists(accountWideSession(windows), isFull);
   const availability: AccountAvailability = O.exists(weekly, isFull)
     ? "weekly-exhausted"
     : sessionFull
@@ -902,7 +1043,7 @@ const rankWindows = (now: DateTime.Utc, usage: AccountUsage, { windows, asOf }: 
  *
  * Urgency comes from the weekly window, or from the billing-cycle window for a provider that
  * meters by cycle. A weekly window with no reset time has not started: the provider starts a
- * seven-day clock on first use, so it counts 168 hours left. A reading over five minutes old, or
+ * seven-day clock on first use, so it counts 168 hours left. A reading over seven minutes old, or
  * one with a window that reset after it was taken, ranks `unknown` whatever its figures say: the
  * row keeps them as read, with their age and no urgency. Its limit-reset count is withheld once a
  * window has reset, because a grant may have been spent on that reset.
@@ -948,14 +1089,55 @@ const availabilityRank: Record<AccountAvailability, number> = {
   unavailable: 4,
 };
 
-const isUntouched = (row: AccountRanking): boolean => O.exists(row.weeklyRemainingPercent, (left) => left >= 100);
+const okOf = (row: AccountRanking): O.Option<OkOutcome> =>
+  row.usage.outcome._tag === "Ok" ? O.some(row.usage.outcome) : O.none();
 
-const mostUrgentFirst = Order.combineAll<AccountRanking>([
-  Order.mapInput(Order.Number, (row) => availabilityRank[row.availability]),
-  Order.mapInput(Order.Number, (row) => (isUntouched(row) ? 1 : 0)),
-  Order.mapInput(Order.Number, (row) => -O.getOrElse(row.burnRate, () => -1)),
-  Order.mapInput(Order.String, (row) => `${row.usage.account.provider}/${row.usage.account.label}`),
-]);
+const hasFixedWeek = (row: AccountRanking): boolean =>
+  row.usage.account.provider === AccountProvider.Enum.claude &&
+  O.exists(okOf(row), ({ windows }) => O.isSome(O.flatMap(firstOfKind(windows, "weekly"), (week) => week.resetsAt)));
+
+const isUntouched = (row: AccountRanking): boolean =>
+  !hasFixedWeek(row) && O.exists(row.weeklyRemainingPercent, (left) => left >= 100);
+
+const planSizeOf = (row: AccountRanking): O.Option<number> =>
+  O.flatMap(
+    O.flatMap(okOf(row), ({ plan }) => plan),
+    (plan) => accountPlan(row.usage.account.provider, plan).weeklySize
+  );
+
+const weeklySizeOf = (rows: ReadonlyArray<AccountRanking>) => (row: AccountRanking) =>
+  O.getOrElse(planSizeOf(row), () =>
+    A.match(
+      A.getSomes(
+        A.map(
+          A.filter(rows, (other) => other.usage.account.provider === row.usage.account.provider),
+          planSizeOf
+        )
+      ),
+      { onEmpty: () => 1, onNonEmpty: A.max(Order.Number) }
+    )
+  );
+
+// decision: accounts-rank-by-plan-size
+const mostUrgentFirst = (rows: ReadonlyArray<AccountRanking>) => {
+  const sizeOf = weeklySizeOf(rows);
+  return Order.combineAll<AccountRanking>([
+    Order.mapInput(Order.Number, (row) => availabilityRank[row.availability]),
+    Order.mapInput(Order.Number, (row) => (isUntouched(row) ? 1 : 0)),
+    Order.mapInput(
+      Order.Number,
+      (row) =>
+        -O.getOrElse(
+          O.map(row.burnRate, (rate) => rate * sizeOf(row)),
+          () => -1
+        )
+    ),
+    Order.mapInput(
+      Order.String,
+      ({ usage: { account } }) => `${account.provider}/${account.label}/${account.accountId ?? ""}`
+    ),
+  ]);
+};
 
 /**
  * Rank polled accounts: the one whose weekly quota most needs spending first.
@@ -964,9 +1146,11 @@ const mostUrgentFirst = Order.combineAll<AccountRanking>([
  *
  * Rows sort by availability (ready, unknown, session-capped, weekly-exhausted, unavailable). Within each,
  * a window already running down ranks before an untouched one (100% left), whose clock has not
- * started or restarts on first use, so none of its quota can expire while it waits. Then the
- * highest burn rate comes first: the quota most at risk of expiring unused. Provider and label
- * break ties, so the order is stable between polls.
+ * started or restarts on first use, so none of its quota can expire while it waits. A Claude week
+ * with a known reset time always runs down, because Anthropic resets it at a fixed time. Then the
+ * highest burn rate, weighted by the size of the plan, comes first: the quota most at risk of
+ * expiring unused. A plan of unknown size counts as the largest one its provider has here.
+ * Provider, label and account id break ties, so the order is stable between polls.
  *
  * **Example** (Rank nothing)
  *
@@ -986,11 +1170,10 @@ const mostUrgentFirst = Order.combineAll<AccountRanking>([
 export const rankAccounts: {
   (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountRanking>;
   (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking>;
-} = dual(
-  2,
-  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking> =>
-    A.sort(A.map(usages, rankAccount(now)), mostUrgentFirst)
-);
+} = dual(2, (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking> => {
+  const rows = A.map(usages, rankAccount(now));
+  return A.sort(rows, mostUrgentFirst(rows));
+});
 
 const sectionOrder: ReadonlyArray<AccountSection> = [
   "claude",
@@ -1003,13 +1186,17 @@ const sectionOrder: ReadonlyArray<AccountSection> = [
   "other",
 ];
 
-const isSignedIn =
-  (signedIn: ReadonlyArray<SignedInLogin>) =>
-  (row: AccountRanking): boolean =>
-    A.some(
-      signedIn,
-      (login) => login.provider === row.usage.account.provider && login.label === row.usage.account.label
-    );
+const isSignedIn = (rows: ReadonlyArray<AccountRanking>, signedIn: ReadonlyArray<SignedInLogin>) => {
+  const accounts = A.map(rows, (row) => row.usage.account);
+  const isSameAccount = isSameAccountAmong([...signedIn, ...accounts]);
+  return ({ usage: { account } }: AccountRanking): boolean =>
+    A.some(signedIn, (login) => {
+      const candidates = A.filter(accounts, (other) => isSameLogin(login, other));
+      return A.some(candidates, (other) => hasSameId(login, other))
+        ? hasSameId(login, account)
+        : candidates.length === 1 && isSameAccount(login, account);
+    });
+};
 
 /**
  * Split ranked accounts into provider panels and mark the signed-in ones.
@@ -1018,7 +1205,8 @@ const isSignedIn =
  *
  * Panels come in a fixed order (Claude, Codex, SuperGrok Heavy, Muse,
  * JetBrains AI, Kimi Code, Antigravity, then anything else) and keep the input order inside each panel, so pass rows from
- * {@link rankAccounts}. A panel with no accounts is left out.
+ * {@link rankAccounts}. A panel with no accounts is left out. When several accounts share the
+ * signed-in email, only the one with the CLI's account id is marked, and none when that id is unknown.
  *
  * **Example** (Group nothing)
  *
@@ -1040,9 +1228,8 @@ export const groupAccounts: {
 } = dual(
   2,
   (rows: ReadonlyArray<AccountRanking>, signedIn: ReadonlyArray<SignedInLogin>): ReadonlyArray<AccountGroup> => {
-    const marked = A.map(rows, (row) =>
-      isSignedIn(signedIn)(row) ? AccountRanking.make({ ...row, signedIn: true }) : row
-    );
+    const isMarked = isSignedIn(rows, signedIn);
+    const marked = A.map(rows, (row) => (isMarked(row) ? AccountRanking.make({ ...row, signedIn: true }) : row));
     return A.filter(
       A.map(sectionOrder, (section) =>
         AccountGroup.make({

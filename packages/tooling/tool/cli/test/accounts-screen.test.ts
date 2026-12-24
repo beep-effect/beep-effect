@@ -173,13 +173,13 @@ describe("Antigravity rows", () => {
         account: AccountRef.make({ provider: "antigravity", label: "g@example.com", source: "/auth/antigravity.json" }),
         outcome: AccountUsageOutcome.cases.Failed.make({
           reason: "unsupported",
-          detail: "signed in; Google serves quota only to its own clients",
+          detail: "signed in; T3 Code has not read its quota",
         }),
       }),
     ]);
     assertInclude(board, "Antigravity");
     assertInclude(board, "unreadable");
-    assertInclude(board, "signed in; Google serves quota only to its own clients");
+    assertInclude(board, "signed in; T3 Code has not read its quota");
     assertFalse(Str.includes("no usage reported (idle)")(board));
     assertFalse(/\bready\b/u.test(board));
   });
