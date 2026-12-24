@@ -60,7 +60,7 @@ it.layer(
         assert.strictEqual(flip4, value);
         assert.deepStrictEqual((yield* TestConsole.logLines).slice(before.length), [
           '--- Buffered output for "failure" ---',
-          String(value),
+          Object.is(value, -0) ? "-0" : String(value),
           '--- End buffered output for "failure" ---',
         ]);
       }),
