@@ -79,6 +79,26 @@ describe("@beep/ciops replay evidence", () => {
   );
 
   it.layer(PlatformLive, { timeout: "10 seconds" })((it) => {
+    it.effect("reports the missing journal without overwriting evidence", () =>
+      Effect.gen(function* () {
+        const paths = yield* scratchPaths("test/fixtures/missing.ndjson");
+        const failure = yield* Effect.flip(generateReplayEvidence(EvidenceMode.Enum.write, paths));
+        expect(failure.message).toBe(`Failed to read repo-relative artifact "${paths.journal}".`);
+        const unchanged = yield* readEvidence(paths);
+        expect(unchanged).toBe(frozenRecord);
+      })
+    );
+
+    it.effect("reports an unwritable evidence destination after a matching replay", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const evidence = yield* fs.makeTempDirectoryScoped();
+        const paths = EvidencePaths.make({ abox: aboxPath, journal: journalPath, evidence });
+        const failure = yield* Effect.flip(generateReplayEvidence(EvidenceMode.Enum.write, paths));
+        expect(failure.message).toBe(`Failed to write repo-relative artifact "${evidence}".`);
+      })
+    );
+
     it.effect("check mode validates the frozen replay without touching the evidence file", () =>
       Effect.gen(function* () {
         const paths = yield* scratchPaths(journalPath);
