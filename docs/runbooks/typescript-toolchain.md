@@ -195,10 +195,9 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
 - The Turbo graph is unchanged: an app's `check` still depends on `^build`
   only.
 - Rule: an app `tsconfig.json` must `include` every file it imports from
-  outside its own directories, such as the root `vite.shared.ts` (which
-  `vitest.shared.ts` imports) and JSON fixtures. Under composite emit a missing
-  entry is TS6307 and `check` fails. The `create-package` app templates list
-  `vite.shared.ts`.
+  outside its own directories, including the root `vitest.aliases.generated.json`
+  listed by the `create-package` app templates. Under composite emit a missing
+  entry is TS6307 and `check` fails.
 - The rewrite is `declarationCheckSegments` plus `generatedCheck` in
   `PackageScripts.schemas.ts`: the policy writer, the scaffold and
   `create-package` all derive `beep:check` through `generatedCheck`, which

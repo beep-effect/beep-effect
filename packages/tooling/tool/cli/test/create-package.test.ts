@@ -1012,7 +1012,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
-            expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain("../../vite.shared.ts");
             const appPlugins = yield* decodeTypeScriptPluginsConfig(appTsconfigDocument);
             expect(appTsconfig.compilerOptions.paths).toMatchObject({
               "@/*": ["./src/*"],
@@ -1096,7 +1095,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
-            expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain("../../vite.shared.ts");
             expect(appTsconfig.compilerOptions.paths).toMatchObject({
               "@/*": ["./src/*"],
             });
@@ -1179,7 +1177,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain(
                 "../../vitest.aliases.generated.json"
               );
-              expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain("../../vite.shared.ts");
               expect(appTsconfig).toMatchObject({ compilerOptions: { rootDir: "../.." } });
 
               yield* expectIdentityRegistration({ fs, path, rootDir }, "vite-shell", "ViteShell");
@@ -1214,7 +1211,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
-            expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain("../../vite.shared.ts");
 
             // The service app depends on @beep/identity, so the post-scaffold
             // sync gives tsconfig.json one reference and the check overlay must

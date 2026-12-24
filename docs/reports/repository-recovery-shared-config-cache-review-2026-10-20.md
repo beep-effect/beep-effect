@@ -1,6 +1,6 @@
 # Shared configuration cache review
 
-The previous repair wave introduced `vite.shared.ts`, imported by browser
+The previous repair wave introduced vite.shared.ts, imported by browser
 Vitest and Vite configurations. Vercel's composite typecheck exposed an omitted
 project include. Fourteen existing explicit project include lists now admit
 the shared file. Root Turbo build/check and test-family input sets explicitly
