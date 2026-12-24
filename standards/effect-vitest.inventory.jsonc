@@ -3860,13 +3860,13 @@
       "reason": "Prepends a bin directory of ssh and rsync shims to PATH for one `mirror sync` call. The real ChildProcessSpawner resolves those executables through the inherited process PATH, and it.layer would leak the PATH change across the block. Owner: @beep/repo-cli. Exit: the mirror sync resolves ssh and rsync through Config or an injected executable path, so the test provides the shim paths instead. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:225:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:224:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 225,
-      "endLine": 243,
+      "line": 224,
+      "endLine": 242,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:5a40ab2cf186e0dfa00bda12419a54fe1c5eebf0a1c5045625b9fa2e1b2ffef1",
       "class": "resource-wrapper",
@@ -3882,13 +3882,13 @@
       "reason": "Sets and restores one Bun.env key around a CI lane call. CiLane reads BEEP_CACHE_TOOLCHAIN_DIGEST, BEEP_QUALITY_CHECK_CONCURRENCY and the TURBO_* names from Bun.env directly and passes the ambient environment to native children; withPartitionShim also uses it for PATH and the CI_LANE_TEST_* inputs its shim reads. Process environment is global, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: CiLane reads its ambient environment through Config or an injected environment service and hands spawned children an explicit env, so the test provides both. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:310:withWorkingDirectory@29#1",
+      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:309:withWorkingDirectory@29#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 310,
-      "endLine": 319,
+      "line": 309,
+      "endLine": 318,
       "symbol": "withWorkingDirectory",
       "occurrence": "v2:1aaf61b6a4363d4b459df10a3d09e774f3400d2a519a0ee4da00e369d4da0534",
       "class": "resource-wrapper",
@@ -3902,28 +3902,6 @@
       "mechanization": "detector",
       "status": "exception",
       "reason": "Changes into a temp checkout for one partition-lane call: the lane locates the repository through findRepoRoot(), which starts from process.cwd(), and the test proves the unreadable-inventory mapping there. A cwd override is process state, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: the CI lane takes its repository root from an injected working-directory service or an explicit option. #1855 wave 5 register."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/ci-lane.test.ts:53:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 53,
-      "endLine": 53,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The lane runner calls process.chdir(directory) and restores it, and reads the committed branch-protection contexts through import.meta.url. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the lane runner takes its working directory as a parameter."
     },
     {
       "id": "EV003:packages/tooling/tool/cli/test/files-command.test.ts:681:withReplacedPath@25#1",
@@ -3992,13 +3970,13 @@
       "reason": "Retain the deliberately SHORT PATH acquireUseRelease bracket: prepend only the disposable systemctl shim during fixture-owner reaping, restore the exact previous/unset PATH before later journal/export assertions. Root ownership is already per-test and outer native services runner-owned. Broadening PATH to the entire layer/test or deleting restoration changes global state/isolation. Sequential fixture scope and synchronous final restoration are required. Source and import provenance: research/cli-continuation-nine-lineage.json; reviewed scope: research/cli-continuation-nine-proof.md. Owner: @beep/repo-cli. Exit: the fixture-owner reaper resolves systemctl through Config or an injected executable path. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/quality-tasks.test.ts:446:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/quality-tasks.test.ts:445:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/quality-tasks.test.ts",
-      "line": 446,
-      "endLine": 470,
+      "line": 445,
+      "endLine": 469,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:7a4f71fe20382ddc1c39e6fb461768ddeb358a00ea78878e97d203874b0453bf",
       "class": "resource-wrapper",
@@ -4012,28 +3990,6 @@
       "mechanization": "detector",
       "status": "exception",
       "reason": "Sets and restores one Bun.env key around a quality task call. Tasks.ts reads BEEP_QUALITY_CHECK_CONCURRENCY, LaneProofReuse.ts reads BEEP_YEET_LANE_PROOF_MODE and BEEP_YEET_PROOF_BASE, isCiSync reads the CI flags, all from Bun.env, and PATH carries the tool shims the tasks spawn. Process environment is global, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: those reads move to Config and the shims to an injected executable path, so the test provides a ConfigProvider. #1855 wave 5 register."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/quality-tasks.test.ts:215:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/quality-tasks.test.ts",
-      "line": 215,
-      "endLine": 215,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "runGit and NodeChildProcessSpawner run git and the quality task steps against real temp repositories. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when the task runner takes a scripted spawner."
     },
     {
       "id": "EV003:packages/tooling/tool/cli/test/session-ledger.test.ts:152:withCwd@16#1",
@@ -4234,13 +4190,13 @@
       "reason": "Changes the OS-level working directory: the archive fence reads /proc/<pid>/cwd, so only process.chdir exercises it. A cwd override is process state, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: the fence takes the invoking process's working directory as an injected input instead of reading its own /proc entry. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/yeet.test.ts:315:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/yeet.test.ts:314:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/yeet.test.ts",
-      "line": 315,
-      "endLine": 333,
+      "line": 314,
+      "endLine": 332,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:9de6cbb26ee2cc4269eebbc213519cc12670f526f85838a1fd4843bf89bed741",
       "class": "resource-wrapper",
@@ -5371,13 +5327,13 @@
       "reason": "Owner: @beep/law-practice-server. This public-boundary control deliberately advances TestClock across 800 ms of queued admission and 9500 ms of resolver subject work; the resolver sleep is virtual subject behavior. Separate advances prove engine-before-admission versus extractor-after-admission timing and exact refusal labels with zero native children. Exit: retire when the harness can prove this quantitative ordering without virtual-time advancement. Reviewed in goals/citation-engine-install-once/decisions/2026-11-13-advance-virtual-time-to-prove-the-two-admission-deadline-contracts.md."
     },
     {
-      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:110:sleep@13#1",
+      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:115:sleep@13#1",
       "lens": "resource",
       "ruleId": "EV008",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts",
-      "line": 110,
-      "endLine": 110,
+      "line": 115,
+      "endLine": 115,
       "symbol": "sleep",
       "occurrence": "v2:f3f88e7bd9b3a3f2a805b80482cfde02d4d04086195c2e7eea5ed77f7a2be5da",
       "class": "deferred-clock-wait-review",
@@ -5393,13 +5349,13 @@
       "reason": "The sleep is how long the fixture's provider takes to answer a poll; the host fixture's load forks the report and advances TestClock by 10 seconds, so the wait is virtual and always ends. Owner: @beep/repo-cli. Exit: retire when EV008 follows a sleep into a fiber whose test advances TestClock."
     },
     {
-      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:158:sleep@10#1",
+      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:163:sleep@10#1",
       "lens": "resource",
       "ruleId": "EV008",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts",
-      "line": 158,
-      "endLine": 158,
+      "line": 163,
+      "endLine": 163,
       "symbol": "sleep",
       "occurrence": "v2:214a4ea53fff51dd1995f52102fe87c1b3331118c1f0573f6a3e4718d60ac4c0",
       "class": "deferred-clock-wait-review",
@@ -5415,13 +5371,13 @@
       "reason": "The sleep is how long the fixture's T3 Code takes to read its accounts; the host fixture's load forks the report and advances TestClock by 10 seconds, so the wait is virtual and always ends. Owner: @beep/repo-cli. Exit: retire when EV008 follows a sleep into a fiber whose test advances TestClock."
     },
     {
-      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:332:sleep@23#1",
+      "id": "EV008:packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts:426:sleep@23#1",
       "lens": "resource",
       "ruleId": "EV008",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/accounts-t3-refresh.test.ts",
-      "line": 332,
-      "endLine": 332,
+      "line": 426,
+      "endLine": 426,
       "symbol": "sleep",
       "occurrence": "v2:0925bf37a7fa40cfe4e5f8bf0eeebc8ec40c5e812122b903e6ce67261e39f048",
       "class": "deferred-clock-wait-review",
@@ -10337,6 +10293,28 @@
       "reason": "The ci admission command path resolves the checkout with findRepoRoot() before reading the event payload. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the admission command takes an injected root."
     },
     {
+      "id": "EV010:packages/tooling/tool/cli/test/ci-lane.test.ts:53:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
+      "line": 53,
+      "endLine": 53,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The lane runner calls process.chdir(directory) and restores it, and reads the committed branch-protection contexts through import.meta.url. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the lane runner takes its working directory as a parameter."
+    },
+    {
       "id": "EV010:packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts:44:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -10753,13 +10731,13 @@
       "status": "open"
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/gate-order-handoff.test.ts:32:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/gate-order-handoff.test.ts:28:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/gate-order-handoff.test.ts",
-      "line": 32,
-      "endLine": 32,
+      "line": 28,
+      "endLine": 28,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -11390,72 +11368,6 @@
       "reason": "Real Bun CLI child processes read representative on-disk compiler projects, which memory cannot supply to a child (goals/effect-vitest-canon/research/cli-lint-workers-package-proof.json). Owner: @beep/repo-cli. Exit: retire when the lint workers run in process."
     },
     {
-      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:38:vi.mock@0#1",
-      "lens": "resource",
-      "ruleId": "EV012",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
-      "line": 38,
-      "endLine": 43,
-      "symbol": "vi.mock",
-      "occurrence": "v2:ce22c322e48af625c0bf281f8a089ed69e050aebfb58f6ea3910e876339a04f1",
-      "class": "unproven-module-mock-review",
-      "evidence": "vi.mock(\"@beep/repo-utils\", (importOriginal) => importOriginal<typeof import(\"@beep/repo-utils\")>().then((original) => ({ ...original, findRepoRoot: () => (selection.root === \"\" ? original.findRepoRoo",
-      "replacement": {
-        "primitive": "Layer.mock",
-        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
-    },
-    {
-      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:46:vi.mock@0#1",
-      "lens": "resource",
-      "ruleId": "EV012",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
-      "line": 46,
-      "endLine": 53,
-      "symbol": "vi.mock",
-      "occurrence": "v2:b7c489c4949e1b0b213af2591fb31eeaf0b0c84a3f17fba5eb93ec56cbcc5829",
-      "class": "unproven-module-mock-review",
-      "evidence": "vi.mock(\"@beep/repo-cli-kit/process/StepExec\", (importOriginal) => importOriginal<typeof StepExec>().then((original) => ({ ...original, runToExit: execution, runCaptured: (options: Parameters<typeof S",
-      "replacement": {
-        "primitive": "Layer.mock",
-        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
-    },
-    {
-      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:55:vi.mock@0#1",
-      "lens": "resource",
-      "ruleId": "EV012",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
-      "line": 55,
-      "endLine": 62,
-      "symbol": "vi.mock",
-      "occurrence": "v2:fe1afdd438cd742893aeee77949dc94fbfe76682e63630801d2802b789e09bc0",
-      "class": "unproven-module-mock-review",
-      "evidence": "vi.mock(\"@beep/repo-cli-kit/cli/EnvConfig\", (importOriginal) => importOriginal<object>().then((original) => ({ ...original, readTurboCacheEnvironmentSync: () => readTurboCacheEnvironment({}), canUseTu",
-      "replacement": {
-        "primitive": "Layer.mock",
-        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/match-person-model-store.test.ts:5:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -11739,6 +11651,28 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Real scheduler lease publication, link behavior and queue state need the native filesystem; the two procfs cases already use MemoryFileSystem (research/cli-scheduler-drift-package-proof.json). Owner: @beep/repo-cli. Exit: retire when MemoryFileSystem models link-based lease publication and the drift cases move to it."
+    },
+    {
+      "id": "EV010:packages/tooling/tool/cli/test/quality-tasks.test.ts:214:@effect/platform-node/NodeFileSystem@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/quality-tasks.test.ts",
+      "line": 214,
+      "endLine": 214,
+      "symbol": "@effect/platform-node/NodeFileSystem",
+      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
+      "class": "platform-filesystem-candidate",
+      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "runGit and NodeChildProcessSpawner run git and the quality task steps against real temp repositories. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when the task runner takes a scripted spawner."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/repo-maintenance-commands.test.ts:5:@effect/platform-node@0#1",
@@ -13057,6 +12991,72 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The partial module mock keeps the real Stdout module through importOriginal and replaces only drainProcessStreams and writeBestEffortLine, the process-stream functions drainThenExit calls synchronously at exit; forcing a dropped-line report otherwise means breaking a real process stream. Owner: @beep/repo-cli. Exit: retire when drainThenExit takes its drain and report writer as parameters or a service."
+    },
+    {
+      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:38:vi.mock@0#1",
+      "lens": "resource",
+      "ruleId": "EV012",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
+      "line": 38,
+      "endLine": 43,
+      "symbol": "vi.mock",
+      "occurrence": "v2:ce22c322e48af625c0bf281f8a089ed69e050aebfb58f6ea3910e876339a04f1",
+      "class": "unproven-module-mock-review",
+      "evidence": "vi.mock(\"@beep/repo-utils\", (importOriginal) => importOriginal<typeof import(\"@beep/repo-utils\")>().then((original) => ({ ...original, findRepoRoot: () => (selection.root === \"\" ? original.findRepoRoo",
+      "replacement": {
+        "primitive": "Layer.mock",
+        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
+    },
+    {
+      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:46:vi.mock@0#1",
+      "lens": "resource",
+      "ruleId": "EV012",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
+      "line": 46,
+      "endLine": 53,
+      "symbol": "vi.mock",
+      "occurrence": "v2:b7c489c4949e1b0b213af2591fb31eeaf0b0c84a3f17fba5eb93ec56cbcc5829",
+      "class": "unproven-module-mock-review",
+      "evidence": "vi.mock(\"@beep/repo-cli-kit/process/StepExec\", (importOriginal) => importOriginal<typeof StepExec>().then((original) => ({ ...original, runToExit: execution, runCaptured: (options: Parameters<typeof S",
+      "replacement": {
+        "primitive": "Layer.mock",
+        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
+    },
+    {
+      "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:55:vi.mock@0#1",
+      "lens": "resource",
+      "ruleId": "EV012",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/lint-workers.test.ts",
+      "line": 55,
+      "endLine": 62,
+      "symbol": "vi.mock",
+      "occurrence": "v2:fe1afdd438cd742893aeee77949dc94fbfe76682e63630801d2802b789e09bc0",
+      "class": "unproven-module-mock-review",
+      "evidence": "vi.mock(\"@beep/repo-cli-kit/cli/EnvConfig\", (importOriginal) => importOriginal<object>().then((original) => ({ ...original, readTurboCacheEnvironmentSync: () => readTurboCacheEnvironment({}), canUseTu",
+      "replacement": {
+        "primitive": "Layer.mock",
+        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
     },
     {
       "id": "EV013:packages/law-practice/server/test/CitationNativeAdmission.test.ts:191:retry-loop@4#1",
