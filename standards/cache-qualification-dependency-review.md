@@ -21,12 +21,12 @@ The following Turbo source digests differed before this repair, while the
 effective configurations above remained identical. The refresh records their
 current source bytes as well:
 
-- `apps/labs/api-docs/turbo.json`
-- `apps/labs/ciops/turbo.json`
+- apps/labs/api-docs/turbo.json
+- apps/labs/ciops/turbo.json
 - `apps/oip-web/turbo.json`
 - `apps/professional-desktop/turbo.json`
-- `apps/storybook/turbo.json`
-- `apps/todox/turbo.json`
+- apps/storybook/turbo.json
+- apps/todox/turbo.json
 - `packages/foundation/modeling/identity/turbo.json`
 - `packages/foundation/primitive/types/turbo.json`
 - `packages/tooling/library/ai-sync/turbo.json`
