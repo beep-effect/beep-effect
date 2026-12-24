@@ -13,31 +13,40 @@
  * @since 0.0.0
  */
 
+import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import { constant } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { pythonDoubt } from "./InertPython.ts";
 import { EXPANSION, leadingWords, readShell } from "./ShellReader.ts";
 import type { ShellWord, SimpleCommand } from "./ShellReader.ts";
 
+const $I = $RepoCliId.create("commands/Git/internal/InertCommand");
+
 type Words = ReadonlyArray<ShellWord>;
 type Doubt = O.Option<string>;
 
 /**
- * What the whole command's text mentions, which decides whether a script in it
- * may be let past.
- *
  * @internal
  * @category models
  * @since 0.0.0
  */
-export interface CommandMentions {
-  readonly callsPushOnly: boolean;
-  readonly git: boolean;
-}
+export class CommandMentions extends S.Opaque<CommandMentions, { readonly brand: unique symbol }>()(
+  S.Struct({
+    callsPushOnly: S.Boolean.pipe(
+      S.annotateKey({ description: "Whether every mention of push in it is a method call of that name." })
+    ),
+    git: S.Boolean.pipe(S.annotateKey({ description: "Whether it mentions git." })),
+  }).pipe(
+    $I.annoteSchema("CommandMentions", {
+      description: "What a whole command's text mentions, which decides whether a script in it may be let past.",
+    })
+  )
+) {}
 
 const noDoubt: Doubt = O.none();
 
