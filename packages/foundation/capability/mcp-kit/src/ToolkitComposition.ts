@@ -9,12 +9,9 @@
  * credential is absent; `none`/`soft`-gated layers always fold in (they
  * degrade at call time instead — see `ApiKeyRequired`).
  *
- * Mounted layers fold via `Layer.mergeAll`, mirroring the seam already used
- * at `packages/drivers/nlp-mcp/src/Server.ts:101-107` (an equivalent
- * `Array.reduce(Layer.merge, Layer.empty)` fold works identically — see
- * `SPEC.md`; `Layer.orElse` does not exist in `effect@4`). Credential-
- * conditional layer selection happens inside an `Effect.gen` that a
- * `Layer.unwrap` promotes back into a `Layer`.
+ * Mounted layers fold via `Layer.mergeAll`.
+ * An `Effect.gen` selects layers based on credentials, and
+ * `Layer.unwrap` promotes the result back into a `Layer`.
  *
  * @packageDocumentation
  * @since 0.0.0

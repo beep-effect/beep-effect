@@ -11,8 +11,6 @@
     "packages/epistemic/server/scripts/retention-report.ts",
     // Offline calibration command invoked by the frozen packet replay protocol.
     "packages/epistemic/server/scripts/retention-calibrate.ts",
-    // Executable offline claim evaluation commands in the fixed replay protocol.
-    "packages/law-practice/server/test/evaluation/*.main.ts",
     // Alchemy stacks of the tooling `infra` kind: the CLI loads alchemy.run.ts;
     // the turbo cache's token handoff command is run by operators (runbook);
     // the cost-controls deploy workflow runs plan-check.ts between plan and deploy;
@@ -139,7 +137,7 @@
     "packages/foundation/modeling/html/src/Html.model.ts",
     "packages/foundation/modeling/html/src/Html.meta.ts",
     "packages/foundation/modeling/html/data/**",
-    // @beep/data: generator-emitted registry modules (sync-data-to-ts) are intentionally
+    // @beep/data: generator-emitted registry modules are intentionally
     // repetitive tuple/table output, not hand-authored source subject to
     // dead-code/duplication/complexity review.
     "packages/foundation/primitive/data/src/generated/**",

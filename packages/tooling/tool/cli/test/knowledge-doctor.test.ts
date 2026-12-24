@@ -1131,7 +1131,7 @@ describe("knowledge doctor in a trimmed checkout", () => {
     '{ "schemaVersion": "initiative-manifest/v2", "initiative": { "id": "replaced", "status": "active" }, "lifecycle": "paused", "completionGate": { "operator": "yeet", "requiresPullRequest": true, "requiresMergeable": true, "statement": "Ship via yeet.", "grandfathered": false } }';
   const DECLARATION = "standards/checkout-prune.jsonc";
   // A product-leaf packet, read from the declaration so no test source names a real packet path.
-  const keptProductPacket = O.getOrThrow(A.get(productLeaves.packets, 1));
+  const keptProductPacket = O.getOrThrow(A.head(productLeaves.packets));
 
   it.layer(testLayer, { timeout: "30 seconds" })((it) => {
     it.effect(

@@ -1,4 +1,4 @@
-import { LawPrincipalId } from "@beep/law-practice-domain/values/LawClaim";
+import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope";
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterDenialReason } from "@beep/law-practice-use-cases/MatterWall";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";

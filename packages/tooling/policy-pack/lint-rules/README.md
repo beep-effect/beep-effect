@@ -32,7 +32,6 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `no-hand-built-identity-annotation` | error | all | No annotation object whose `identifier` is built from a `$I` composer; use `$I.annote(...)`. |
 | `prefer-exact-optional-key` | error | all | Schema fields use exact optional keys (EF-40). |
 | `no-hand-rolled-canonical-json` | error | `**/src/**` except `@beep/jsonc` | No JSON object text built as braces around a join of members; canonical bytes come from `JsoncFingerprint.canonicalizeResult` (`goals/canonical-digest-owner`). |
-| `no-citation-optional-invocation` | error | `packages/law-practice/server/src/internal/Citation/**` | Citation authority is explicit; no optional `serviceOption`/`getOption`/`getOrUndefined` lookups. |
 | `no-hand-rolled-git-gh-spawn` | error | repo-cli and ai-metrics `src/**` | No hand-rolled `git`/`gh` spawn (program literal plus argv, `{ command, args }` runner spec, Bun argv, `ghOutput`); use `@beep/git`, `@beep/github`, `@beep/commands`, or `biome-ignore ...: KEEP (D-nn): <reason>` (`goals/repo-cli-gh-git-consolidation`, D-23). |
 | `no-unrecorded-spawner-double` | error | repo-cli and ai-metrics `test/**` | No hand-rolled `ChildProcessSpawner.make(...)` double; use `ScriptedSpawner`, or `biome-ignore ...: Own double: <reason>` (D-14). Never-spawn `Effect.die` guards are exempt. |
 | `prefer-schema-make-option` | error | `packages/**`, `apps/**` | An `Option` of a schema value comes from `X.makeOption(...)`, not `O.some(X.make(...))` (EF-35b). Receivers rooted at a non-Schema `effect/<Module>` namespace import are allowed; any other non-schema receiver, or a fail-closed site whose `None` reads as a pass (a guard, refusal or gate), takes `biome-ignore lint/plugin/prefer-schema-make-option: <reason>`. |
@@ -42,7 +41,7 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 Scope is set where the root `biome.jsonc` registers the rule: the top-level
 `plugins` array for `all`, an `overrides` entry otherwise. The presets in
 `configs/` list the rules flat, except the rules scoped to one package's
-paths (`no-native-error`, `no-citation-optional-invocation`,
+paths (`no-native-error`,
 `no-hand-rolled-git-gh-spawn`, `no-unrecorded-spawner-double`,
 `no-replaced-archive-xml-imports`), whose scope a
 flat preset cannot express.

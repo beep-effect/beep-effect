@@ -49,7 +49,7 @@ safety, or fail-closed behavior.
   normalized→raw-source offset map. Every adapter declares and converts its
   input unit. Add cross-chunk/page straddle without losing global offsets.
 - Start from `GroundedExtraction[]`, not the current
-  `packages/foundation/capability/langextract/src/Handoff/index.ts`
+  packages/foundation/capability/langextract/src/Handoff/index.ts
   `toAnnotatedDocument` adapter: it filters for spans, but then creates entity
   IDs and never emits the corresponding `Mention` values, so the resulting
   `AnnotatedDocument` loses the extraction spans.

@@ -10,7 +10,7 @@
   },
   "packetPath": "goals/patent-drafting-episode-ledger",
   "lifecycle": "superseded",
-  "statusNote": "Closed (superseded) 2026-11-13 by operator ruling (finish board): It has had zero execution since August and depends on three other goals. The text-knowledge stack rebuild is likely to reshape it, so it is better re-graduated than kept. Re-open with `bun run beep goals set-status patent-drafting-episode-ledger active` and re-graduate the next slice. Before the ruling: 2026-09-12: paused at the roadmap re-eval (graduated 2026-08-13, zero execution, flagged stale-active by goals doctor). Resumes after practice-kg-mcp P8 hands off and goals/agentic-professional-runtime closes; also needs goals/citation-verified-span-substrate; see the docs/ROADMAP.md parked table.",
+  "statusNote": "Closed (superseded) 2026-11-13 by operator ruling (finish board): It has had zero execution since August and depends on three other goals. The text-knowledge stack rebuild is likely to reshape it, so it is better re-graduated than kept. Re-open with `bun run beep goals set-status patent-drafting-episode-ledger active` and re-graduate the next slice. Before the ruling: 2026-09-12: paused at the roadmap re-eval (graduated 2026-08-13, zero execution, flagged stale-active by goals doctor). Resumes after practice-kg-mcp P8 hands off and goals/agentic-professional-runtime closes; see the docs/ROADMAP.md parked table.",
   "mission": "Ship the law-owned DraftingEpisode, support-set promotion gate, answer annex, and rebuildable projection proof.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -22,7 +22,6 @@
     "goals/agentic-professional-runtime",
     "goals/hybrid-retrieval-fusion-core",
     "goals/practice-kg-mcp",
-    "goals/citation-verified-span-substrate",
     "goals/patent-citation-candor-gate"
   ],
   "completionGate": {

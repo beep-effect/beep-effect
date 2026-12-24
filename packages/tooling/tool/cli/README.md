@@ -563,16 +563,6 @@ manifest path, `--prefix` to override the generated frame prefix, and
 sibling directory named after its stem, and same-stem videos fail during
 preflight before extraction begins.
 
-### `sync-data-to-ts`
-
-Sync checked-in generated TypeScript data modules from official upstream sources.
-
-```bash
-bunx @beep/repo-cli sync-data-to-ts --target iso4217
-bunx @beep/repo-cli sync-data-to-ts --all
-bunx @beep/repo-cli sync-data-to-ts --all --check
-```
-
 ### `docs`
 
 Discover repository laws, skills, and policy gates through command-first output.

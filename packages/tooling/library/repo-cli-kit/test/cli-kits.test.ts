@@ -14,7 +14,7 @@ import {
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { progressFraction, progressPercent, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
-import { RunMode, RunModeIs, resolveRunMode, runModeFlagsConflict } from "@beep/repo-cli-kit/cli/RunMode";
+import { RunMode, RunModeIs, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
 import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Timing";
 import {
   asRecord,
@@ -181,13 +181,6 @@ describe("cli/RunMode", () => {
     ] as const;
     expect(resolveRunMode(candidates, "check")).toBe("write");
     expect(resolveRunMode("check")(candidates)).toBe("write");
-  });
-
-  it("runModeFlagsConflict works data-first and data-last", () => {
-    expect(runModeFlagsConflict(true, true)).toBe(true);
-    expect(runModeFlagsConflict(true, false)).toBe(false);
-    expect(runModeFlagsConflict(true)(true)).toBe(true);
-    expect(runModeFlagsConflict(false)(true)).toBe(false);
   });
 });
 

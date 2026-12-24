@@ -301,10 +301,6 @@ jobs:
       BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
 
-  # Test Integration left this pool on 2026-11-09: check.yml runs it as hosted
-  # `Test Integration (<partition>)` jobs and reports `Heavy / Test Integration`
-  # from a fail-closed aggregate (goals/citation-extraction-engine decision).
-
   # Docgen is processor-bound, so it runs as three shards on three machines.
   # BEEP_DOCGEN_SHARD picks each shard's packages; every package has exactly
   # one shard. Static names, because GitHub cannot skip a dynamic job name

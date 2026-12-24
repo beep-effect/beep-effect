@@ -9,8 +9,7 @@ per activity. Every arrow is pure or needs only core's `Digest.Digest`; the pack
 
 ## Consumers
 
-- `@beep/langextract`: the extraction handoff emits an `ExtractionDocument` with its readings and residual.
-- `@beep/law-practice-use-cases`: `IrToLaw` and the office-action review read the handoff's document.
+- `@beep/epistemics`: a claim cites annotations by `AnnotationId` and reads them through an `AnnotationDocumentView`.
 
 ## Claims and their laws
 

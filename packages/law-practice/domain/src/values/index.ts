@@ -39,42 +39,10 @@ export * from "./ApplicationNumber/index.ts";
  */
 export * from "./CalendarDate/index.ts";
 /**
- * Citation value-object exports (the tagged-union `Citation`, its full/short-form
- * unions, canonical semantic forms and provisional extension members).
- *
- * **Example** (Import the citation tagged union)
- *
- * ```ts
- * import { Citation } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./Citation/index.ts";
-/**
- * **Example** (Import the citation-signal value objects)
- *
- * ```ts
- * import { CitationSignal } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./CitationSignal/index.ts";
-/**
  * @category value-objects
  * @since 0.0.0
  */
 export * from "./CitingApplicationIdentity/index.ts";
-/**
- * Claim-element tree, edge, and antecedent-finding value-object exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./ClaimElement/index.ts";
 /**
  * **Example** (Import the constitution-outcome vocabulary)
  *
@@ -99,19 +67,6 @@ export * from "./ConstitutionOutcome/index.ts";
  * @since 0.0.0
  */
 export * from "./DocketDeadline/index.ts";
-/** Atomic office-action evidence exports. @category services @since 0.0.0 */
-export * from "./DocStructure/index.ts";
-/**
- * **Example** (Import the history-signal value objects)
- *
- * ```ts
- * import { HistorySignal } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./HistorySignal/index.ts";
 /**
  * Hohfeldian legal position and derivation exports.
  *
@@ -138,13 +93,6 @@ export * from "./HohfeldPosition/index.ts";
  * @since 0.0.0
  */
 export * from "./HohfeldPositionKind/index.ts";
-/**
- * Legal-intake filing model exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./IntakeTaxonomy/index.ts";
 /**
  * Practice knowledge-graph attribution-source exports.
  *
@@ -173,14 +121,6 @@ export * from "./KgNodeKind/index.ts";
  * @since 0.0.0
  */
 export * from "./KindCode/index.ts";
-/**
- * Law distinction claim, its content id and the office-action assessment
- * profile.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LawClaim/index.ts";
 /**
  * **Example** (Import the legal act content value objects)
  *
@@ -225,16 +165,6 @@ export * from "./LegalScopeContext/index.ts";
  */
 export * from "./LegalVerdictFamily/index.ts";
 /**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalVocabularyPack/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LibrarianLoop/index.ts";
-/**
  * Mail-tagging taxonomy, matching, ledger, and report value-object exports.
  *
  * @category value-objects
@@ -277,18 +207,6 @@ export * from "./OfficeCode/index.ts";
  */
 export * from "./PartyKind/index.ts";
 /**
- * Patent-document section, claim, and Markdown-normalization exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PatentDocument/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PatentDocumentTriplet/index.ts";
-/**
  * @category value-objects
  * @since 0.0.0
  */
@@ -300,11 +218,6 @@ export * from "./PatentMetadata/index.ts";
  * @since 0.0.0
  */
 export * from "./PatentNumber/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PatentOffice/index.ts";
 /**
  * **Example** (Import the permission-status vocabulary)
  *
@@ -365,11 +278,6 @@ export * from "./Question/index.ts";
  */
 export * from "./ReviewItem/index.ts";
 /**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./SeniorityTier/index.ts";
-/**
  * Setup requirement value-object exports (workstation setup doctor).
  *
  * @category value-objects
@@ -400,17 +308,6 @@ export * from "./SourceNormRef/index.ts";
  * @since 0.0.0
  */
 export * from "./SourceRef/index.ts";
-/**
- * **Example** (Import the structured-date value objects)
- *
- * ```ts
- * import { StructuredDate } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./StructuredDate/index.ts";
 /**
  * **Example** (Import the verdict-row value objects)
  *

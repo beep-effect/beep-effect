@@ -21,20 +21,17 @@ describe("generated registry data", () => {
     expectTypeOf<Expand<"cito:cites", typeof RegistryVocab>>().toEqualTypeOf<"http://purl.org/spar/cito/cites">();
   });
 
-  it("binds the 16 research-library classes and the 7 test-runner identities and deprecates 113 retired IRIs", () => {
+  it("binds the 16 research-library classes and the 7 test-runner identities and deprecates 117 retired IRIs", () => {
     expect(R.keys(RegistryBindings)).toHaveLength(23);
     const boundPrefix = (curie: string) =>
       Str.startsWith("research-library:")(curie) || Str.startsWith("vitest:")(curie);
     expect(A.every(R.values(RegistryBindings), (binding) => boundPrefix(binding.curie))).toBe(true);
-    expect(R.keys(RegistryDeprecations)).toHaveLength(113);
+    expect(R.keys(RegistryDeprecations)).toHaveLength(117);
   });
 
-  it("publishes the term snapshot at release 2.4.0 with every term and namespace IRI", () => {
+  it("publishes the term snapshot at release 3.0.0 with every term and namespace IRI", () => {
     const decoded = Result.getOrThrow(S.decodeUnknownResult(TermSnapshot)(snapshot));
-    expect(
-      decoded.release,
-      "Main publishes 2.0.0, where every binding and deprecation records since 2.0.0. The annotation layer only adds terms, so it is a minor release."
-    ).toBe("2.4.0");
+    expect(decoded.release).toBe("3.0.0");
     expect(
       A.dedupe(
         A.appendAll(
@@ -42,7 +39,7 @@ describe("generated registry data", () => {
           A.map(decoded.deprecations, (row) => row.since)
         )
       )
-    ).toStrictEqual(["2.0.0"]);
+    ).toStrictEqual(["2.0.0", "3.0.0"]);
     expect(
       decoded.terms,
       "schema:Athlete left the schema shard before the first snapshot, so it is neither live nor deprecated."

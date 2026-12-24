@@ -121,7 +121,7 @@ major changeset, and adds no new limit fields.
 **Rationale:** Agent decision, following the predecessor's rule that the
 isolation decision is "reversible only through a new policy version with
 equivalent interruption proof"
-(`goals/citation-extraction-engine/history/evidence/2026-10-28-limits-isolation-contract.md`).
+(goals/citation-extraction-engine/history/evidence/2026-10-28-limits-isolation-contract.md).
 A jobs-per-process ceiling was considered and left out: the request's own
 token and deadline limits already bound a request-lived worker. Reversal:
 restore v1 and protocol v2.

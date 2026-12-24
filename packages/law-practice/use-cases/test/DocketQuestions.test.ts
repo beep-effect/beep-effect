@@ -4,7 +4,6 @@
  * docket here is synthetic.
  */
 
-import { TestCrypto } from "@beep/law-practice-domain/test";
 import { DocketDueDate } from "@beep/law-practice-domain/values/DocketDeadline";
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem";
 import {
@@ -31,6 +30,8 @@ import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -82,7 +83,10 @@ const raise = Effect.fnUntraced(function* (input: DocketQuestionInput) {
 });
 
 describe("@beep/law-practice-use-cases docket questions", () => {
-  it.layer(DocketQuestionsLive.pipe(Layer.provideMerge(TestCrypto)), { timeout: "10 seconds" })("producer", (it) => {
+  it.layer(
+    DocketQuestionsLive.pipe(Layer.provideMerge(Layer.merge(Digest.layerWebCrypto, SecureRandom.layerWebCrypto))),
+    { timeout: "10 seconds" }
+  )("producer", (it) => {
     it.effect(
       "raises one valid question per needs-review reason, with a stable id",
       Effect.fnUntraced(function* () {

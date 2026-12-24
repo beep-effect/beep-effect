@@ -62,7 +62,7 @@ One application with four faces, all over the same graph:
 1. **Every matter walled.** Authorization at every access path, never a graph name; a cross-matter read needs an explicit grant.
 2. **The file is canonical.** One file = the truth for prose. Format is a per-document property carried by the extension, not a global mode. The graph indexes the file; it never replaces it.
 3. **The editor is a portal.** Documents link into subgraphs; reading is navigating; provenance is one hover away.
-4. **Provenance everywhere.** Nothing is asserted without a source. An **occurrence** is the provenance link — one place in one pinned text capture, highlightable, like a search engine jumping you to the precise sentence on a page. This is built: `OccurrenceId` (`@beep/text`) and `GroundedExtraction.anchor` (`packages/foundation/capability/langextract/src/Extraction/Extraction.model.ts`).
+4. **Provenance everywhere.** Nothing is asserted without a source. An **occurrence** is the provenance link — one place in one pinned text capture, highlightable, like a search engine jumping you to the precise sentence on a page. The link is built: `OccurrenceId` and `VerifiedTextAnchor` (`@beep/text`).
 5. **Retrieval proposes, logic proves.** Signals route a guess to review under a named triage policy; only an admission makes a record usable for a stated purpose. The boundary is sacred.
 
 ## 7. The dogfooding flywheel
@@ -83,7 +83,7 @@ Each turn of the wheel, the system knows more of what Tom knows, in a form it ca
 
 ## 8. Where it stands, and where it goes
 
-**Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, a 42-tool NLP driver (`packages/drivers/nlp-mcp`), typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
+**Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
 
 **Next (MVP).** Turn the chat app into the **document portal**: ingest one matter's documents, extract claims and anchor them to occurrences, surface them in the Lexical editor with hover-card subgraph links, and gate everything behind attorney approval — the same **runtime data loop** already locked as the first proof (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`), extended from email to documents. Detailed in [the PRD](./product/prose-to-proof.md).
 

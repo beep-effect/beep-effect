@@ -12,7 +12,7 @@
  * {@link syncGeneratedFile} reproduce that flow while leaving the emitted
  * strings and failure effect to the caller.
  *
- * Deterministic content rendering, per-target diffing (`SyncDataToTs`), and
+ * Deterministic content rendering, per-target diffing, and
  * per-file JSONC edits (`TsconfigSync`) stay in their commands; this skeleton
  * covers the single-file render→write/check shape only. `Fallow` folds a
  * missing file into its read-error branch rather than a separate existence

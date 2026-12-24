@@ -1,5 +1,5 @@
-import { LawPrincipalId } from "@beep/law-practice-domain/values/LawClaim";
 import {
+  LawPrincipalId,
   MailFolderBinding,
   MatterAccessKind,
   MatterGrant,
@@ -82,10 +82,10 @@ describe("MatterScope", () => {
     })
   );
 
-  it("binds a mail folder and names the nine access kinds", () => {
+  it("binds a mail folder and names the six access kinds", () => {
     const binding = MailFolderBinding.make({ archive: "a", folderPrefix: "Matters/A" });
     expect(binding.folderPrefix).toBe("Matters/A");
-    expect(MatterAccessKind.literals.length).toBe(9);
+    expect(MatterAccessKind.literals.length).toBe(6);
   });
 });
 

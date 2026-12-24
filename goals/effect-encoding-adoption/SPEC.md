@@ -178,7 +178,7 @@ Reverse: Move the site to @beep/csv once it has an unquoted TSV mode.
 
 ### Goals/Decisions.ts keeps its YAML frontmatter template, 2026-11-30
 
-Lane A. A styled `YamlDocument` reproduces every frontmatter line `Goals/Decisions.ts` writes except the `redAttribution` entries: the stringifier writes `{context: …}` where existing decision files carry `{ context: … }` (for example `goals/citation-extraction-engine/decisions/2026-11-13-final-2966-attributed-reds.md`), and it has no brace-padding option. New files would differ from every committed attributed-red decision, so the site stays. Rejected: re-rendering committed decision files, or a flow-map post-processing regex.
+Lane A. A styled `YamlDocument` reproduces every frontmatter line `Goals/Decisions.ts` writes except the `redAttribution` entries: the stringifier writes `{context: …}` where existing decision files carry `{ context: … }` (for example goals/citation-extraction-engine/decisions/2026-11-13-final-2966-attributed-reds.md), and it has no brace-padding option. New files would differ from every committed attributed-red decision, so the site stays. Rejected: re-rendering committed decision files, or a flow-map post-processing regex.
 
 Lane feat/encoding-lane-a-owned-formats
 

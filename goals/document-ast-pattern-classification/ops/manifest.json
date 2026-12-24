@@ -18,7 +18,7 @@
     "exploration": "explorations/document-structure-ontologies",
     "graduated": "2026-08-13"
   },
-  "dependencies": ["goals/patent-document-schema"],
+  "dependencies": [],
   "blockedBy": [],
   "completionGate": {
     "pullRequests": [{ "number": 1429, "role": "final" }],

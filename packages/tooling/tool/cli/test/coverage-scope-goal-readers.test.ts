@@ -29,13 +29,7 @@ const isGoalDocument = S.is(CiGoalDocument);
 const owner = (packageName: string, packagePath: string) =>
   CoverageScopeOwner.make({ packageName, packagePath, hasCoverage: true });
 
-// The six registry consumers at their real package paths, plus one ordinary package.
-const owners = [
-  owner("@beep/law-practice-server", "packages/law-practice/server"),
-  owner("@beep/eyecite", "packages/drivers/eyecite"),
-  owner("@beep/repo-cli", "packages/tooling/tool/cli"),
-  owner("@beep/b", "packages/b"),
-];
+const owners = [owner("@beep/repo-cli", "packages/tooling/tool/cli"), owner("@beep/b", "packages/b")];
 
 // #3101 (cbc647e52e8): five goals-only paths that ran repo-cli coverage for 46 minutes.
 const PR_3101 = [
@@ -46,17 +40,9 @@ const PR_3101 = [
   "goals/alchemy-vault-sync-slice/research/OPPORTUNITIES.md",
 ];
 
-const CITATION_MANIFEST = "goals/citation-extraction-engine/ops/manifest.json";
+const RUNNER_MANIFEST = "goals/speed-loop/ops/manifest.json";
 
-const ROUT_09_FIXTURE = "packages/law-practice/use-cases/test/fixtures/eyecite/authority-identity-cases.json";
-const useCasesOwner = owner("@beep/law-practice-use-cases", "packages/law-practice/use-cases");
-
-// One sample path per registry row, keyed by the row's pattern. The citation ops sample is an
-// `.mjs` file so it does not also match the ops `.ts` row.
 const SAMPLES: Readonly<Record<string, string>> = {
-  "^goals/citation-extraction-engine/ops/": "goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs",
-  "^goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile\\.frozen\\.json\\.txt$":
-    "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
   "^goals/[^/]+/ops/.+\\.ts$": "goals/demo-packet/ops/check-scope.ts",
 };
 
@@ -83,9 +69,9 @@ describe("coverage owners for goal and exploration readers", () => {
   });
 
   it("plans a packet document under a registry prefix as noop", () => {
-    expect(isGoalDocument(CITATION_MANIFEST)).toBe(true);
-    expect(planCoverageAffectedScope(owners, [CITATION_MANIFEST])).toEqual(NOOP);
-    expect(planCoverageAffectedScope(owners, ["goals/citation-extraction-engine/README.md"])).toEqual(NOOP);
+    expect(isGoalDocument(RUNNER_MANIFEST)).toBe(true);
+    expect(planCoverageAffectedScope(owners, [RUNNER_MANIFEST])).toEqual(NOOP);
+    expect(planCoverageAffectedScope(owners, ["goals/speed-loop/README.md"])).toEqual(NOOP);
   });
 
   it.each([
@@ -117,14 +103,6 @@ describe("coverage owners for goal and exploration readers", () => {
     });
   });
 
-  it("selects law-practice-server for a use-cases fixture its tests read by relative path (ROUT-09)", () => {
-    expect(planCoverageAffectedScope(A.append(owners, useCasesOwner), [ROUT_09_FIXTURE])).toEqual({
-      _tag: "selected",
-      packageNames: ["@beep/law-practice-server", "@beep/law-practice-use-cases"],
-      dependentPackageNames: [],
-    });
-  });
-
   it("selects only the code owner of a diff that mixes code with a packet manifest", () => {
     expect(planCoverageAffectedScope(owners, ["packages/b/src/B.ts", "goals/demo-packet/ops/manifest.json"])).toEqual({
       _tag: "selected",
@@ -135,26 +113,12 @@ describe("coverage owners for goal and exploration readers", () => {
 });
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("live workspace goal readers", (it) => {
-  it.effect("plans #3101 and the citation manifest as noop against the live workspace", () =>
+  it.effect("plans #3101 and the speed-loop manifest as noop against the live workspace", () =>
     Effect.gen(function* () {
       const repoRoot = yield* findRepoRoot();
       const workspace = yield* workspaceCoverageScopeOwners(repoRoot);
       expect(planCoverageAffectedScope(workspace, PR_3101)).toEqual(NOOP);
-      expect(planCoverageAffectedScope(workspace, [CITATION_MANIFEST])).toEqual(NOOP);
-    })
-  );
-
-  it.effect("selects law-practice-server for the ROUT-09 use-cases fixture against the live workspace", (ctx) =>
-    Effect.gen(function* () {
-      const inventory = yield* currentCheckoutInventory;
-      skipWhenCheckoutPruned(ctx, inventory, [
-        workspaceSubject("@beep/law-practice-server"),
-        workspaceSubject("@beep/law-practice-use-cases"),
-      ]);
-      const repoRoot = yield* findRepoRoot();
-      const workspace = yield* workspaceCoverageScopeOwners(repoRoot);
-      const scope = planCoverageAffectedScope(workspace, [ROUT_09_FIXTURE]);
-      expect(scope._tag === "selected" && A.contains(scope.packageNames, "@beep/law-practice-server")).toBe(true);
+      expect(planCoverageAffectedScope(workspace, [RUNNER_MANIFEST])).toEqual(NOOP);
     })
   );
 

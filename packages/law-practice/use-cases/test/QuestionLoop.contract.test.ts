@@ -6,22 +6,13 @@ import {
   RecordAnswerInput,
   UnknownQuestionOptionError,
 } from "@beep/law-practice-use-cases/QuestionQueue";
-import {
-  AppliedWrite,
-  AppliedWriteBatch,
-  CalendarPrior,
-  OperatorApproval,
-  ProposedWriteBatch,
-  QuestionWriteError,
-} from "@beep/law-practice-use-cases/QuestionWrites";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
 import * as S from "effect/Schema";
 
 const itemId = "question:docket-intake:1";
@@ -33,15 +24,6 @@ const encodedAnswers = [
   { state: "withdrawn", itemId },
 ];
 
-const proposal = {
-  itemId,
-  optionId: "move-to-2026-11-02",
-  write: { kind: "calendar-date", title: "Response due", dueOn: "2026-11-02", eventId: "evt-0001" },
-  answeredAt: 1_760_400_000_000,
-};
-const prior = { date: "2026-10-02", title: "Response due", category: "Docket - unverified" };
-const approval = { approvedBy: { kind: "System", component: "Runtime" }, approvedAt: 1_760_400_060_000 };
-
 const question = {
   kind: "question",
   itemId,
@@ -50,7 +32,11 @@ const question = {
   facts: [],
   options: [
     { optionId: "keep-date", label: "Keep the current date" },
-    { optionId: "move-to-2026-11-02", label: "Move the date", write: proposal.write },
+    {
+      optionId: "move-to-2026-11-02",
+      label: "Move the date",
+      write: { kind: "calendar-date", title: "Response due", dueOn: "2026-11-02", eventId: "evt-0001" },
+    },
   ],
 };
 
@@ -112,41 +98,6 @@ describe("@beep/law-practice-use-cases QuestionQueue schemas", () => {
   );
 });
 
-describe("@beep/law-practice-use-cases QuestionWrites schemas", () => {
-  it.effect(
-    "rejects a proposed batch with no proposals",
-    Effect.fnUntraced(function* () {
-      const error = yield* Effect.flip(
-        S.decodeUnknownEffect(ProposedWriteBatch)({ batchId: "writes-1", proposals: [] })
-      );
-
-      expect(error._tag).toBe("SchemaError");
-      yield* roundTrips(ProposedWriteBatch, { batchId: "writes-1", proposals: [proposal] });
-    })
-  );
-
-  it.effect(
-    "round-trips an applied write with and without its prior state",
-    Effect.fnUntraced(function* () {
-      const created = yield* roundTrips(AppliedWrite, { proposal, eventId: "evt-0001" });
-      const updated = yield* roundTrips(AppliedWrite, { proposal, eventId: "evt-0001", prior });
-
-      assertNone(created.prior);
-      expect(
-        updated.prior._tag,
-        "CalendarPrior is pinned by fixed examples: its LocalDateFromString arbitrary can name an impossible day"
-      ).toBe("Some");
-      yield* roundTrips(CalendarPrior, prior);
-      yield* roundTrips(OperatorApproval, approval);
-      yield* roundTrips(AppliedWriteBatch, {
-        batchId: "writes-1",
-        approval,
-        applied: [{ proposal, eventId: "evt-0001", prior }],
-      });
-    })
-  );
-});
-
 describe("@beep/law-practice-use-cases question-loop errors", () => {
   it.effect(
     "constructs each error with its fields",
@@ -154,21 +105,15 @@ describe("@beep/law-practice-use-cases question-loop errors", () => {
       const unknownOption = UnknownQuestionOptionError.make({ itemId, optionId: "move-date" });
       const notFound = QuestionNotFoundError.make({ itemId });
       const logError = AnswerLogError.make({ operation: "append" });
-      const writeError = QuestionWriteError.make({ reason: "restore-failed", itemId: O.some(itemId) });
-      const bareWriteError = QuestionWriteError.make({ reason: "calendar-unavailable" });
 
       expect([unknownOption.itemId, unknownOption.optionId]).toStrictEqual([itemId, "move-date"]);
       expect(notFound.itemId).toBe(itemId);
       expect(logError.operation).toBe("append");
       assertNone(logError.cause);
-      expect(writeError.reason).toBe("restore-failed");
-      assertSome(writeError.itemId, itemId);
-      assertNone(bareWriteError.itemId);
-      expect(A.map([unknownOption, notFound, logError, writeError], ({ _tag }) => _tag)).toStrictEqual([
+      expect(A.map([unknownOption, notFound, logError], ({ _tag }) => _tag)).toStrictEqual([
         "UnknownQuestionOptionError",
         "QuestionNotFoundError",
         "AnswerLogError",
-        "QuestionWriteError",
       ]);
     })
   );
@@ -184,32 +129,6 @@ describe("@beep/law-practice-use-cases question-loop schema properties over cale
         const value2 = yield* S.encodeEffect(RecordAnswerInput)(answer);
         const decoded = yield* argument(value2);
         expect(S.toEquivalence(RecordAnswerInput)(decoded, answer)).toBe(true);
-      }),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips schema-derived proposed batches",
-    { batch: Arbitrary.schema(ProposedWriteBatch) },
-    ({ batch }) =>
-      Effect.gen(function* () {
-        const argument1 = S.decodeEffect(ProposedWriteBatch);
-        const value3 = yield* S.encodeEffect(ProposedWriteBatch)(batch);
-        const decoded = yield* argument1(value3);
-        expect(S.toEquivalence(ProposedWriteBatch)(decoded, batch)).toBe(true);
-      }),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips schema-derived operator approvals",
-    { approval: Arbitrary.schema(OperatorApproval) },
-    ({ approval: generated }) =>
-      Effect.gen(function* () {
-        const argument2 = S.decodeEffect(OperatorApproval);
-        const value4 = yield* S.encodeEffect(OperatorApproval)(generated);
-        const decoded = yield* argument2(value4);
-        expect(S.toEquivalence(OperatorApproval)(decoded, generated)).toBe(true);
       }),
     { arbitrary: fcRuns(25) }
   );

@@ -330,7 +330,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("compares all twenty-four unit partitions and selected Labs without running a producer", () =>
+  it.effect("compares all seventeen unit partitions and selected Labs without running a producer", () =>
     Effect.gen(function* () {
       const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
       const { root } = yield* fixture(entries);
@@ -348,14 +348,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "repo-cli-7",
         "repo-cli-8",
         "repo-cli-9",
-        "law-practice-1",
-        "law-practice-2",
-        "law-practice-3",
-        "law-practice-4",
-        "law-practice-5",
-        "law-practice-6",
-        "law-practice-7",
-        "law-practice-8",
+        "law-practice",
         "unit-a",
         "unit-b",
         "unit-c",
@@ -366,7 +359,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "labs",
       ]);
       const ninths = A.map(A.take(input.expectedPartitions, 9), (partition) => partition.packages[0]?.shard);
-      const lab = input.expectedPartitions[24]?.packages[0];
+      const lab = input.expectedPartitions[17]?.packages[0];
       assertDefined(lab);
       expect(ninths).toEqual(A.map(A.range(1, 9), (index) => ({ index, total: 9 })));
       expect(lab.packageName).toBe("@beep/example-lab");
@@ -1363,15 +1356,15 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   const outsidePlanProof = (...packageNames: ReadonlyArray<string>) =>
     CiLanePartitionProof.make({
       laneId: "test-unit",
-      partition: "law-practice-4",
+      partition: "repo-cli-4",
       selectedTaskCount: A.length(packageNames),
       partitionTaskCount: A.length(packageNames),
       packages: packageNames,
-      shard: CiLanePartitionShard.make({ index: 4, total: 8 }),
+      shard: CiLanePartitionShard.make({ index: 4, total: 9 }),
     });
   const outsidePlanStep = (root: string, ...packageNames: ReadonlyArray<string>) =>
     QualityTaskStep.make({
-      label: "ci:test-unit:law-practice-4",
+      label: "ci:test-unit:repo-cli-4",
       command: "bunx",
       cwd: root,
       args: [
@@ -1382,7 +1375,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "--force",
         "--",
         "--coverage",
-        "--shard=4/8",
+        "--shard=4/9",
       ],
     });
 
@@ -1446,14 +1439,14 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         ]);
         for (const segment of ["0", "1"]) {
           expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:${segment}`, [
-            expect.objectContaining({ args: expect.arrayContaining(["--coverage", "--shard=4/8"]) }),
+            expect.objectContaining({ args: expect.arrayContaining(["--coverage", "--shard=4/9"]) }),
           ]);
         }
         expect(mocks.verify).toHaveBeenCalledTimes(2);
         expect(mocks.write).toHaveBeenCalledWith(
           root,
           expect.objectContaining({
-            partitionId: "law-practice-4",
+            partitionId: "repo-cli-4",
             packages: [],
             unsealedRuns: [
               expect.objectContaining({ actualTestFiles: [] }),
@@ -1479,7 +1472,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       expect(labels).toEqual(["ci:coverage:compound-prerequisites", `ci:test:${entry.packageName}:0`]);
       expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:0`, [
         expect.objectContaining({
-          args: expect.arrayContaining(["vitest", "run", "--passWithNoTests", "--coverage", "--shard=4/8"]),
+          args: expect.arrayContaining(["vitest", "run", "--passWithNoTests", "--coverage", "--shard=4/9"]),
         }),
       ]);
       expect(mocks.verify).toHaveBeenCalledTimes(1);
@@ -1497,15 +1490,15 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         plan([]),
         CiLanePartitionProof.make({
           laneId: "test-unit",
-          partition: "law-practice-4",
+          partition: "law-practice",
           selectedTaskCount: 1,
           partitionTaskCount: 1,
           packages: [entry.packageName],
         }),
-        QualityTaskStep.make({ ...step, args: A.filter(step.args, (arg) => arg !== "--shard=4/8") })
+        QualityTaskStep.make({ ...step, args: A.filter(step.args, (arg) => arg !== "--shard=4/9") })
       );
       expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:0`, [
-        expect.objectContaining({ args: expect.not.arrayContaining(["--shard=4/8"]) }),
+        expect.objectContaining({ args: expect.not.arrayContaining(["--shard=4/9"]) }),
       ]);
       expect(mocks.write).toHaveBeenCalledWith(
         root,

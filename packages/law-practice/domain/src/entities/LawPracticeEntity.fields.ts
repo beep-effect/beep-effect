@@ -11,40 +11,6 @@ import * as S from "effect/Schema";
 const $I = $LawPracticeDomainId.create("entities/LawPracticeEntity.fields");
 
 /**
- * **Example** (Make fixture key from string)
- *
- * ```ts
- * import { LawPracticeFixtureKey } from "@beep/law-practice-domain"
- *
- * const fixtureKey = LawPracticeFixtureKey.make("claim.1")
- * console.log(fixtureKey)
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export const LawPracticeFixtureKey = S.NonEmptyString.pipe(
-  $I.annoteSchema("LawPracticeFixtureKey", {
-    description: "Stable non-empty fixture key used to link law-practice proof entities.",
-  })
-);
-
-/**
- * **Example** (Annotate typed fixture key)
- *
- * ```ts
- * import { LawPracticeFixtureKey, type LawPracticeFixtureKey as LawPracticeFixtureKeyType } from "@beep/law-practice-domain"
- *
- * const fixtureKey: LawPracticeFixtureKeyType = LawPracticeFixtureKey.make("claim.1")
- * console.log(fixtureKey)
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type LawPracticeFixtureKey = typeof LawPracticeFixtureKey.Type;
-
-/**
  * **Example** (Make non-empty legal text)
  *
  * ```ts
@@ -77,42 +43,3 @@ export const LawPracticeText = S.NonEmptyString.pipe(
  * @since 0.0.0
  */
 export type LawPracticeText = typeof LawPracticeText.Type;
-
-/**
- * **Example** (Make one-based claim number)
- *
- * ```ts
- * import { ClaimNumber } from "@beep/law-practice-domain"
- *
- * const claimNumber = ClaimNumber.make(1)
- * console.log(claimNumber)
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export const ClaimNumber = S.Natural.check(
-  S.isGreaterThan(0).annotate({
-    message: "Expected a positive claim number",
-    description: "A one-based patent claim number.",
-  })
-).pipe(
-  $I.annoteSchema("ClaimNumber", {
-    description: "One-based patent claim number.",
-  })
-);
-
-/**
- * **Example** (Annotate typed claim number)
- *
- * ```ts
- * import { ClaimNumber, type ClaimNumber as ClaimNumberType } from "@beep/law-practice-domain"
- *
- * const claimNumber: ClaimNumberType = ClaimNumber.make(1)
- * console.log(claimNumber)
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type ClaimNumber = typeof ClaimNumber.Type;

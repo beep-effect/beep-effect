@@ -37,7 +37,6 @@ const $I = $LintRulesId;
  *   "no-hand-built-identity-annotation",
  *   "prefer-exact-optional-key",
  *   "no-hand-rolled-canonical-json",
- *   "no-citation-optional-invocation",
  *   "no-hand-rolled-git-gh-spawn",
  *   "no-unrecorded-spawner-double",
  *   "prefer-schema-make-option",
@@ -59,7 +58,6 @@ export const RULE_NAMES = [
   "no-hand-built-identity-annotation",
   "prefer-exact-optional-key",
   "no-hand-rolled-canonical-json",
-  "no-citation-optional-invocation",
   "no-hand-rolled-git-gh-spawn",
   "no-unrecorded-spawner-double",
   "prefer-schema-make-option",
@@ -186,7 +184,6 @@ export class RuleRegistrySchema extends S.Opaque<RuleRegistrySchema, { readonly 
     "no-hand-built-identity-annotation": RuleMetadataSchema,
     "prefer-exact-optional-key": RuleMetadataSchema,
     "no-hand-rolled-canonical-json": RuleMetadataSchema,
-    "no-citation-optional-invocation": RuleMetadataSchema,
     "no-hand-rolled-git-gh-spawn": RuleMetadataSchema,
     "no-unrecorded-spawner-double": RuleMetadataSchema,
     "prefer-schema-make-option": RuleMetadataSchema,
@@ -216,14 +213,6 @@ export class RuleRegistrySchema extends S.Opaque<RuleRegistrySchema, { readonly 
  * @since 0.1.0
  */
 export const RULES: { readonly [K in RuleName]: RuleMetadata } = RuleRegistrySchema.make({
-  "no-citation-optional-invocation": RuleMetadataSchema.make({
-    name: "no-citation-optional-invocation",
-    severity: "error",
-    replaces: O.none(),
-    summary:
-      "Require explicit citation authority; reject optional serviceOption/getOption/getOrUndefined and captured-context get/getUnsafe/getOrElse lookups of CitationTextBudget, CitationOperationAdmission and CitationInvocation. Not caught (syntactic rule): local aliases and aliased named imports, raw context map access, a picked or omitted Context passed along, and any Scope.Scope capture.",
-    scope: O.some("packages/law-practice/server/src/internal/Citation/**"),
-  }),
   "no-file-url-pathname": RuleMetadataSchema.make({
     name: "no-file-url-pathname",
     severity: "error",

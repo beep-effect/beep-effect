@@ -30,12 +30,8 @@ data model, and agent integration story to become concrete.
 Status note (2026-06-11): law is the sole active vertical; wealth-management
 is demoted to a dormant proof fixture (see the SPEC status amendment).
 
-Status note (2026-07-14): the law-practice office-action loop now invokes the
-provider-neutral `@beep/langextract` service over an injected LLM, maps
-span-bearing `GroundedExtraction[]` into law entities, and covers missing and
-unaligned required extractions before the epistemic gate. The next
-implementation rung is multi-reference section 103 plus section 101/112
-handling while preserving deterministic tests and the privilege wall.
+Status note (2026-12-24): the law-practice office-action loop was deleted with
+the unused law code, and its next rung with it. The open phases are P1 and P4.
 
 ## Launch
 
@@ -143,9 +139,7 @@ authority for the professional runtime product direction.
 
 1. Keep P1 open for the user's product interview tightening across the law and
    dormant wealth proof documents.
-2. Implement the tracked doctrine rung: multi-reference section 103 plus
-   section 101/112 extraction, mapping, and review behavior.
-3. Keep P4 open for the user's native first-run onboarding product design.
+2. Keep P4 open for the user's native first-run onboarding product design.
 
 ## Source material
 
