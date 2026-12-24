@@ -31,8 +31,9 @@
  * the shell hands over unexpanded. A `.push(` method call is no mention of `push` in a
  * script for `node` or `bun` that never mentions `git` and is either the
  * single-quoted text after `-e` or `-p`, ending the command, or a
- * here-document. The body of one here-document with a quoted delimiter is data
- * when it never mentions `git`, ends the command, and feeds a lone `cat`,
+ * here-document that ends the command and is its only input. The body of one
+ * here-document with a quoted delimiter is data when it never mentions `git`,
+ * ends the command, and feeds a lone `cat`,
  * `tee` or `git commit`. A backreference such as `\1` reads as an escape
  * code, because a substitution can run the word it builds.
  * A command that mentions `push` or `git` is then read: a simple command whose
@@ -83,7 +84,7 @@ import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { commandDoubtOf } from "./internal/InertCommand.ts";
+import { commandDoubtOf, readsOnlyItsBody } from "./internal/InertCommand.ts";
 import { PushGuardInput } from "./PushGuard.schemas.ts";
 
 type Words = ReadonlyArray<string>;
@@ -321,7 +322,7 @@ const unreadable: ReadonlyArray<Construct> = [
 const unreadableOutsideSingleQuotes: ReadonlyArray<Construct> = [
   {
     name: "an expansion the shell evaluates again (`${(e)x}`, `${~x}` or `${x@P}`)",
-    pattern: /\$\{\(|\$\{?[\^=]*~|@P\}/,
+    pattern: /\$\{\(|\$\{?[\^=]*~|^[^$]*(?:\$(?!\{)[^$]*)*\$\{[\s\S]*@P\}/,
   },
 ];
 
@@ -544,7 +545,15 @@ const quotedHereDocument = /^([^\n]*[^<\n])<<[ \t]*(['"])([A-Za-z_]\w*)\2(?=[\s>
 const readsBodyAsData = (words: Words): boolean =>
   O.exists(A.head(words), (first) => first === "cat" || first === "tee" || (first === "git" && words[1] === "commit"));
 
-const isInertBody = (reader: Words, body: string): boolean => readsBodyAsData(reader) && !mentionsGit(body);
+const scriptReaders = ["node", "node -", "bun -", "bun run -"];
+
+const readsBodyAsScript = (words: Words): boolean => A.contains(scriptReaders, A.join(words, " "));
+
+const isInertBody =
+  (command: string) =>
+  (reader: Words, body: string): boolean =>
+    (readsBodyAsData(reader) && !mentionsGit(body)) ||
+    (readsBodyAsScript(reader) && onlyCallsPush(body) && readsOnlyItsBody(command));
 
 const endsUnquoted = (text: string): boolean => {
   const { comment, escaped, quote } = A.reduce(A.fromIterable(text), started, step);
@@ -568,7 +577,7 @@ const bodyEndingCommand = (text: string, delimiter: string): O.Option<string> =>
 const aroundInertBody = (command: string): O.Option<string> =>
   O.flatMap(Str.match(quotedHereDocument)(command), ([, before = "", , delimiter = "", after = "", rest = ""]) => {
     const head = `${before} ${after}`;
-    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody);
+    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody(command));
     return endsUnquoted(before) && O.contains(inert, true) ? O.some(head) : O.none();
   });
 

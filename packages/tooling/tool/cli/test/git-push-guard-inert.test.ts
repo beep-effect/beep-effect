@@ -183,6 +183,9 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "echo ${(e)x} push",
       "echo 'a'${(e)x}'b' push",
       'echo "it\'s ${x@P}" push',
+      'echo "\\\\${x@P}" push',
+      'echo "\\${x} ${y@P}" push',
+      'echo "$5 ${a[${i}]@P}" push',
       "x='$ '; y='(git push origin main)'; echo ${(e):-${x% }$y}",
       "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${(Qe)z}\"",
       "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${z@P}\"",
@@ -229,6 +232,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "ls {a,b}.md {c,d} && { git push origin feat/x; }",
       "git commit -m 'docs: explain ${x@P}, ${(e)x} and ${~x}' && git push origin feat/x",
       "echo '{git push origin main}' && git push origin feat/x",
+      'git commit -m "\\${x@P}" && git push origin topic',
+      "git commit -m 'costs $5 for ${x@P}' && git push origin topic",
       "git log @{upstream}.. && git push origin feat/x",
       "ls ~ && git push origin feat/x",
     ])("lets %s past, whose parentheses run nothing hidden", (command) =>
@@ -248,6 +253,9 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       node("", " > a.log 2>/dev/null"),
       node("1>&2 ", " 2>&-"),
       node("", " &> a.log"),
+      node("", " > out.js"),
+      "bun - <<'EOF' > out.json\nxs.push(1)\nEOF\n\n",
+      "2>/dev/null node - <<'EOF'\n[].push(1)\nEOF",
     ])("lets %s past, which redirects only what the script prints", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
@@ -471,6 +479,67 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     );
   });
 
+  describe("a git command that reads", () => {
+    it.effect.each([
+      ["echo push $(date); git diff --textconv", "`--textconv` of `git diff`"],
+      ["echo push $(date); git diff --stat --textconv", "`--textconv` of `git diff`"],
+      ["echo push $(date); git diff --textc", "`--textc` of `git diff`"],
+      ["echo push $(date); git diff --ext-diff --stat", "`--ext-diff` of `git diff`"],
+      ["echo push $(date); git diff --stat -p", "`-p` of `git diff`"],
+      ["echo push $(date); git diff --quiet", "`--quiet` of `git diff`"],
+      ["echo push $(date); git diff --exit-code", "`--exit-code` of `git diff`"],
+      ["echo push $(date); git diff --no-index a b", "`--no-index` of `git diff`"],
+      ["echo push $(date); git diff", "`git diff` with no option such as"],
+      ["echo push $(date); git diff --cached HEAD~1 -- a.md", "`git diff` with no option such as"],
+      ["echo push $(date); git show HEAD", "`git show` with no option such as"],
+      ["echo push $(date); git show --textconv HEAD:a.md", "`--textconv` of `git show`"],
+      ["echo push $(date); git log --textconv -p", "`--textconv` of `git log`"],
+      ["echo push $(date); git log -p", "`-p` of `git log`"],
+      ["echo push $(date); git log -U3", "`-U3` of `git log`"],
+      ["echo push $(date); git log -Sword", "`-Sword` of `git log`"],
+      ["echo push $(date); git log -Gword", "`-Gword` of `git log`"],
+      ["echo push $(date); git log -L1,2:a.md", "of `git log`"],
+      ["echo push $(date); git log --show-signature", "`--show-signature` of `git log`"],
+      ["echo push $(date); git log --format=%G?", "`--format=%G?` of `git log`"],
+      ["echo push $(date); git log --pretty='format:%h %GS'", "of `git log`"],
+      ['echo push $(date); git log --format="$x"', "of `git log`"],
+      ["echo push $(date); git for-each-ref --format='%(signature)'", "of `git for-each-ref`"],
+      ["echo push $(date); git branch --sort=signature", "`--sort=signature` of `git branch`"],
+      ["echo push $(date); git branch -u origin/main", "`-u` of `git branch`"],
+      ["echo push $(date); git cat-file --textconv HEAD:a.md", "`--textconv` of `git cat-file`"],
+      ["echo push $(date); git cat-file --filters HEAD:a.md", "`--filters` of `git cat-file`"],
+      ["echo push $(date); git status -vv", "`-vv` of `git status`"],
+      ["echo push $(date); git blame a.md", "`git blame`"],
+      ["echo push $(date); git log --since=$x", "of `git log`"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      "echo push $(date); git diff --stat origin/main...HEAD -- src/*.ts '*.md'",
+      "echo push $(date); git diff --cached --name-only --diff-filter=ACM",
+      "echo push $(date); git show --stat=80 HEAD~1",
+      "echo push $(date); git show -s --format='%h %s (%an, %ad)%n' --date=short HEAD",
+      "echo push $(date); git log --oneline -5 --grep=push --since yesterday",
+      "echo push $(date); git log -n 3 --name-status --no-merges main..HEAD",
+      "echo push $(git rev-parse --abbrev-ref HEAD) $(git merge-base origin/main HEAD)",
+      "echo push $(git rev-list --count main..HEAD) $(git describe --tags --always)",
+      "echo push $(date); git status -sb --porcelain=v2",
+      "echo push $(date); git ls-files -co --exclude-standard",
+      "echo push $(date); git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads",
+      "echo push $(date); git branch -vv --contains HEAD",
+      "echo push $(git cat-file -t HEAD)",
+    ])("lets %s past", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
   describe("a pipe that a line break or a comment follows", () => {
     it.effect.each([
       ["cat task.py |\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
@@ -500,24 +569,82 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
   });
 
   describe("a script that is not read", () => {
+    const readers = ["node", "node -", "bun -", "bun run -"];
+    const script = "[].push(1); require('node:child_process').execSync('sh task.sh')";
+    const lines = [
+      "< /dev/null",
+      "0< task.js",
+      "<&3",
+      "<<< 'x'",
+      "> a.md",
+      "2>&1",
+      "# note",
+      "  # note",
+      "true",
+      ":",
+      "x=1",
+      ";",
+      "}",
+      "(true)",
+      "\n< /dev/null",
+      "\n\n# note",
+      "EOF",
+    ];
+    const tails = ["; true", " && true", " | cat", " # note", ' > "${file}.log"', " > $(date).log", " \\\n> a.log"];
+    const heads = [
+      "true; ",
+      "true\n",
+      "< /dev/null\n",
+      "# note\n",
+      "x=1 ",
+      "! ",
+      "{ ",
+      "(",
+      "time ",
+      "env ",
+      "cat a.js | ",
+    ];
+
+    it.effect.each(
+      A.flatMap(readers, (reader) => [
+        ...A.map(lines, (line) => heredoc(reader, script, `\n${line}`)),
+        ...A.map(tails, (tail) => `${reader} <<'EOF'${tail}\n${script}\nEOF`),
+        ...A.map(heads, (head) => `${head}${heredoc(reader, script)}`),
+      ])
+    )("refuses %s, which holds more than the script", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.isSome(refusal)).toBe(true);
+      })
+    );
+
+    it.effect.each(A.map(readers, (reader) => heredoc(reader, script, "\n \n")))(
+      "lets %s past, which is the whole command",
+      (command) =>
+        Effect.gen(function* () {
+          const refusal = yield* refusalOf(command);
+          assertNone(refusal);
+        })
+    );
+
     it.effect.each([
       [
         "node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\ntrue",
-        "beside other commands",
+        "that is not the whole command",
       ],
       [
         "true\nnode - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
-        "beside other commands",
+        "that is not the whole command",
       ],
       [
         "cd sub && node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
-        "beside other commands",
+        "that is not the whole command",
       ],
       [
         "(node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\n)",
-        "beside other commands",
+        "that is not the whole command",
       ],
-      ["bun - <<'EOF' | tee a.log\nxs.push(1)\nEOF", "beside other commands"],
+      ["bun - <<'EOF' | tee a.log\nxs.push(1)\nEOF", "that is not the whole command"],
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);

@@ -268,6 +268,7 @@ interface Cursor {
   otherInput: boolean;
   readonly own: Array<SimpleCommand>;
   pending: O.Option<Pending>;
+  redirects: boolean;
   readonly source: string;
   words: Array<ShellWord>;
   writes: Array<ShellWord>;
@@ -276,11 +277,12 @@ interface Cursor {
 type CommandStep = (cursor: Cursor) => Reading<void>;
 
 const finish = (cursor: Cursor, pipes: boolean): void => {
-  const { otherInput, own, pending, words, writes } = cursor;
-  const isCommand = words.length + writes.length > 0 || O.exists(pending, ({ reader }) => reader === own.length);
+  const { otherInput, own, redirects, words, writes } = cursor;
+  const isCommand = words.length > 0 || redirects;
   if (isCommand) own.push({ words, writes, otherInput, body: O.none() });
   cursor.words = [];
   cursor.writes = [];
+  cursor.redirects = false;
   cursor.otherInput = pipes || (otherInput && !isCommand);
 };
 
@@ -362,6 +364,7 @@ const takeRedirection =
     const operator = Str.replace(/^\d+/, "")(redirection);
     const descriptor = Str.slice(0, Str.length(redirection) - Str.length(operator))(redirection);
     cursor.at += redirection.length;
+    cursor.redirects = true;
     return O.match(refusedRedirection(operator, descriptor), {
       onNone: () =>
         O.match(R.get(redirectionSteps, operator), {
@@ -456,6 +459,7 @@ function readCommands(source: string, from: number, nested: boolean, depth: numb
       otherInput: false,
       own: [],
       pending: O.none(),
+      redirects: false,
       source,
       words: [],
       writes: [],

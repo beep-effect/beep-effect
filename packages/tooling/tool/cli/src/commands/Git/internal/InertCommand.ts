@@ -112,21 +112,6 @@ const isSafeVariable = (name: string): boolean => ownVariable.test(name) && !A.c
 
 const judgeRead: Judge = doubtUnless((word) => isLiteral(word) && (word.text === "-r" || isSafeVariable(word.text)));
 
-const gitReaders = [
-  "blame",
-  "cat-file",
-  "describe",
-  "diff",
-  "for-each-ref",
-  "log",
-  "ls-files",
-  "merge-base",
-  "rev-list",
-  "rev-parse",
-  "show",
-  "status",
-];
-
 const judgeAny: Judge = () => noDoubt;
 
 interface OptionGrammar {
@@ -138,10 +123,12 @@ interface OptionGrammar {
 const isSingle = (word: ShellWord | undefined): word is ShellWord => word !== undefined && !word.loose && !word.glob;
 
 const standsAlone = ({ attached, flag }: OptionGrammar, word: ShellWord): boolean =>
-  isOperand(word) || attached.test(word.text) || (isLiteral(word) && flag.test(word.text));
+  isOperand(word) ||
+  (isSingle(word) && attached.test(word.text)) ||
+  (isLiteral(word) && (!Str.startsWith("-")(word.text) || flag.test(word.text)));
 
 const optionLength = (grammar: OptionGrammar, [first, second]: Words): number => {
-  if (!isSingle(first)) return 0;
+  if (first === undefined) return 0;
   if (isLiteral(first) && grammar.valued.test(first.text)) return isSingle(second) ? 2 : 0;
   return standsAlone(grammar, first) ? 1 : 0;
 };
@@ -158,15 +145,19 @@ const optionPositions = (grammar: OptionGrammar, args: Words): { readonly read: 
   return { read, unread };
 };
 
+const judgeListed =
+  (grammar: OptionGrammar): Judge =>
+  (program, args) =>
+    doubtUnless(() => false)(program, optionPositions(grammar, args).unread);
+
 const judgeOptions =
-  (grammar: OptionGrammar, needed: RegExp): Judge =>
-  (program, args) => {
-    const { read, unread } = optionPositions(grammar, args);
-    if (A.isReadonlyArrayNonEmpty(unread)) return doubtUnless(() => false)(program, unread);
-    return A.some(read, ({ text }) => needed.test(text))
-      ? noDoubt
-      : O.some(`\`${program}\` with no text of its own, which can open an editor`);
-  };
+  (grammar: OptionGrammar, needed: RegExp, lacking = "no text of its own, which can open an editor"): Judge =>
+  (program, args) =>
+    O.orElse(judgeListed(grammar)(program, args), () =>
+      A.some(optionPositions(grammar, args).read, ({ text }) => needed.test(text))
+        ? noDoubt
+        : O.some(`\`${program}\` with ${lacking}`)
+    );
 
 const judgeCommit = judgeOptions(
   {
@@ -179,12 +170,58 @@ const judgeCommit = judgeOptions(
 
 const gitAddFlag = /^(?:-[ANfnuv]+|--(?:all|dry-run|force|intent-to-add|update|verbose)|--)$/;
 
+const gitField =
+  "(?:HEAD|authordate|authorname|committerdate|committername|contents|creatordate|objectname|objecttype|refname|subject|" +
+  "upstream|worktreepath)(?::[\\w=,.-]*)?";
+
+const gitPlaceholder = `%(?:[%BDHNPSTbdefhmnpst]|x[0-9A-Fa-f]{2}|[ac][DEILNdehilnrst]|C\\([\\w #,-]*\\)|\\(${gitField}\\))`;
+
+const gitAttached = new RegExp(
+  "^(?:-n?\\d+$|--(?:abbrev|after|author|before|branches|color|committer|date|decorate|diff-filter|exclude|grep|ignored|" +
+    "match|max-count|porcelain|remotes|short|since|skip|stat|tags|until|untracked-files)=|" +
+    `--sort=-?${gitField}$|--(?:batch-check|format|pretty)=(?:[^%\uFFFC]|${gitPlaceholder})*$)`
+);
+
+const gitLong =
+  "abbrev-commit|abbrev-ref|absolute-git-dir|all|always|author|batch-check|branch|branches|cached|contains|count|date-order|" +
+  "decorate|deleted|dirty|error-unmatch|exact-match|exclude-standard|first-parent|follow|fork-point|full-name|git-common-dir|" +
+  "git-dir|graph|grep|ignored|is-ancestor|is-inside-work-tree|left-right|list|long|max-count|merge-base|merged|merges|modified|" +
+  "name-only|name-status|no-color|no-decorate|no-merged|no-merges|no-patch|no-renames|numstat|objects|octopus|oneline|others|" +
+  "porcelain|raw|remotes|reverse|short|shortstat|show-current|show-prefix|show-stash|show-toplevel|since|stage|staged|stat|" +
+  "summary|symbolic-full-name|tags|topo-order|unmerged|until|verify";
+
+const gitGrammar = (short: string): OptionGrammar => ({
+  attached: gitAttached,
+  flag: new RegExp(`^(?:--|--(?:${gitLong})|-(?:${short}))$`),
+  valued: /(?!)/,
+});
+
+const judgePatch = judgeOptions(
+  gitGrammar("[MRsz]"),
+  /^(?:-s|--(?:name-only|name-status|no-patch|numstat|raw|shortstat|stat|summary)(?:=|$))/,
+  "no option such as `--stat` or `--name-only`, so it prints a patch and can run a configured diff program"
+);
+
+const gitReaders: Readonly<Record<string, string>> = {
+  branch: "[arv]+",
+  "cat-file": "[epst]",
+  describe: "-",
+  "for-each-ref": "-",
+  log: "[EFMinsz]",
+  "ls-files": "[cdmostuz]+",
+  "merge-base": "a",
+  "rev-list": "n",
+  "rev-parse": "q|-quiet",
+  status: "[bsz]+|u(?:no|all|normal)?",
+};
+
 const gitVerbs: Readonly<Record<string, Judge>> = {
-  ...R.fromIterableWith(gitReaders, (verb) => [verb, settledExcept(/^--(?:ext|ou)/)]),
+  ...R.map(gitReaders, (short) => judgeListed(gitGrammar(short))),
   add: doubtUnless((word) => isOperand(word) || (isLiteral(word) && gitAddFlag.test(word.text))),
-  branch: settledExcept(/^--(?:e|ou)/),
   commit: judgeCommit,
+  diff: judgePatch,
   fetch: literalMatching(/^(?:-q|--quiet|-p|--prune|--no-tags|[A-Za-z][\w./-]*)$/),
+  show: judgePatch,
 };
 
 const gitOptionLength = (args: Words): number => {
@@ -220,9 +257,7 @@ const ghGrammar: OptionGrammar = {
   valued: new RegExp(`^(?:-[AaBbFHjLlmqRSstu]|--(?:${ghValued}))$`),
 };
 
-const ghReader = judgeOptions(ghGrammar, /^/);
-
-const judgeGhReader: Judge = (program, args) => (A.isReadonlyArrayNonEmpty(args) ? ghReader(program, args) : noDoubt);
+const judgeGhReader = judgeListed(ghGrammar);
 
 const judgeGhWriter = judgeOptions(ghGrammar, /^(?:-[bF]$|--body(?:-file)?(?:=|$))/);
 
@@ -344,25 +379,21 @@ const pythonReaders = ["python", "python -", "python3", "python3 -"];
 
 const nodeReaders = ["node", "node -", "bun -", "bun run -"];
 
-interface Surroundings extends CommandMentions {
-  readonly isLone: boolean;
-}
+const nodeDoubt = (named: string, { callsPushOnly }: CommandMentions): Doubt =>
+  O.some(
+    callsPushOnly
+      ? `a script for \`${named}\` that is not the whole command`
+      : `a script for \`${named}\` in a command that mentions \`push\` as more than a \`.push(\` call`
+  );
 
-const nodeDoubt = (named: string, { callsPushOnly, isLone }: Surroundings): Doubt => {
-  if (!isLone) return O.some(`a script for \`${named}\` beside other commands`);
-  return callsPushOnly
-    ? noDoubt
-    : O.some(`a script for \`${named}\` in a command that mentions \`push\` as more than a \`.push(\` call`);
-};
-
-const scriptDoubt = (command: SimpleCommand, around: Surroundings): O.Option<Doubt> => {
+const scriptDoubt = (command: SimpleCommand, mentions: CommandMentions): O.Option<Doubt> => {
   const named = A.join(A.map(command.words, shown), " ");
   const isPython = A.contains(pythonReaders, named);
   if (!isPython && !A.contains(nodeReaders, named)) return O.none();
   return O.map(command.body, (body) => {
     if (command.otherInput) return O.some(`a script for \`${named}\` whose input is not only the here-document`);
-    if (around.git) return O.some(`a script for \`${named}\` in a command that mentions \`git\``);
-    return isPython ? pythonDoubt(body) : nodeDoubt(named, around);
+    if (mentions.git) return O.some(`a script for \`${named}\` in a command that mentions \`git\``);
+    return isPython ? pythonDoubt(body) : nodeDoubt(named, mentions);
   });
 };
 
@@ -426,18 +457,39 @@ const configDoubt = (commands: ReadonlyArray<SimpleCommand>): Doubt => {
     : noDoubt;
 };
 
-const startsScript = /^[ \t]*(?:node|bun)\b/;
-
 const commandDoubt =
-  (around: Surroundings) =>
+  (mentions: CommandMentions) =>
   (command: SimpleCommand): Doubt =>
     O.orElse(
       O.map(
         A.findFirst(command.writes, (word) => !isText(word)),
         (word) => `a write to \`${shown(word)}\`, which is not plainly a text file (\`.md\`, \`.txt\`, \`.log\`)`
       ),
-      () => O.getOrElse(scriptDoubt(command, around), () => programDoubt(command.words))
+      () => O.getOrElse(scriptDoubt(command, mentions), () => programDoubt(command.words))
     );
+
+const unlessFailing =
+  <Value>(fallback: Value) =>
+  (run: () => Value): Value =>
+    Result.getOrElse(Result.try(run), constant(fallback));
+
+/**
+ * Whether a command is one program fed by nothing but its here-document.
+ *
+ * @internal
+ * @param command - The command, as the shell reads it.
+ * @returns False too for a command the strict reader cannot read.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const readsOnlyItsBody = (command: string): boolean =>
+  unlessFailing(false)(() =>
+    Result.match(readShell(command), {
+      onFailure: constant(false),
+      onSuccess: (commands) =>
+        A.length(commands) === 1 && A.every(commands, ({ body, otherInput }) => O.isSome(body) && !otherInput),
+    })
+  );
 
 /**
  * The first part of a command that the guard cannot prove harmless, or none
@@ -457,20 +509,14 @@ const commandDoubt =
 export const commandDoubtOf =
   (mentions: CommandMentions) =>
   (command: string): Doubt =>
-    Result.getOrElse(
-      Result.try(() =>
-        Result.match(readShell(command), {
-          onFailure: O.some,
-          onSuccess: (commands) =>
-            O.firstSomeOf([
-              ...A.map(
-                commands,
-                commandDoubt({ ...mentions, isLone: commands.length === 1 && startsScript.test(command) })
-              ),
-              repeatedScriptDoubt(commands),
-              configDoubt(commands),
-            ]),
-        })
-      ),
-      constant(O.some("a command the guard failed on"))
+    unlessFailing<Doubt>(O.some("a command the guard failed on"))(() =>
+      Result.match(readShell(command), {
+        onFailure: O.some,
+        onSuccess: (commands) =>
+          O.firstSomeOf([
+            ...A.map(commands, commandDoubt(mentions)),
+            repeatedScriptDoubt(commands),
+            configDoubt(commands),
+          ]),
+      })
     );
