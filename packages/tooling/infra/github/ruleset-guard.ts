@@ -98,12 +98,8 @@ const rulesetGuard = Command.make(
             )
       )
     );
-    if (A.isReadonlyArrayNonEmpty(approved)) {
-      yield* printDiffs(approved);
-      yield* Console.log("ruleset-guard: approved removal of Professional Desktop IPC Stdio");
-      return;
-    }
-    yield* Console.log("ruleset-guard: empty diff; the planned body equals ruleset 10240248 in every guarded field");
+    yield* printDiffs(approved);
+    yield* Console.log("ruleset-guard: no unapproved differences for ruleset 10240248");
   })
 ).pipe(Command.withDescription("Refuse an InfraGithub deploy with unapproved drift in ruleset 10240248."));
 
