@@ -300,7 +300,8 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
  *
  * **Details**
  *
- * A live poll takes up to 20 seconds per account, so each read first looks
+ * A live poll takes up to 20 seconds per account, and Claude logins may first wait up to 35
+ * seconds for T3 Code to read its accounts again, so each read first looks
  * for `account-headroom.json` in the Palantiri state directory
  * (`BEEP_PALANTIRI_STATE_ROOT`, else `$XDG_STATE_HOME/beep/palantiri`, else
  * `$HOME/.local/state/beep/palantiri`). A snapshot younger than the parcel's
