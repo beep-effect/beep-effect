@@ -1,6 +1,6 @@
 # Effect module index: network, HTTP & RPC
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
 | `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/ai/AgUiServer` | Serves Agent User Interaction (AG-UI) runs over HTTP. |  |
+| `effect/ai/McpApps` | Serves interactive views from MCP servers with the MCP Apps extension. |  |
 | `effect/ai/McpClient` | Connects to MCP servers with scoped Effect clients. |  |
 | `effect/ai/McpServer` | Builds Model Context Protocol (MCP) servers with Effect. | `@beep/mcp-kit` |
 | `effect/ai/WorkloadIdentity` | Authenticates an `HttpClient` by exchanging workload identity tokens for cached access tokens. |  |
