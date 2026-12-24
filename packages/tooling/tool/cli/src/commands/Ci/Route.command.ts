@@ -70,13 +70,13 @@ const encodePrettyJson = S.encodeUnknownResult(S.fromJsonString(S.Unknown, { spa
  * ```ts import.meta.vitest name="Read the default corpus directory"
  * import { ROUTE_CORPUS_DEFAULT_DIR } from "@beep/repo-cli/commands/Ci"
  *
- * ROUTE_CORPUS_DEFAULT_DIR // => "goals/verification-route/research/corpus"
+ * ROUTE_CORPUS_DEFAULT_DIR // => ".beep/route-corpus"
  * ```
  *
  * @category constructors
  * @since 0.0.0
  */
-export const ROUTE_CORPUS_DEFAULT_DIR = "goals/verification-route/research/corpus";
+export const ROUTE_CORPUS_DEFAULT_DIR = ".beep/route-corpus";
 
 /**
  * First UTC date of the default capture window: the time-to-certainty

@@ -65,7 +65,7 @@ const receipt = RouteCorpusReceipt.make({
   workflows: ["Check", "Heavy"],
   runs: 7,
   heads: 6,
-  path: "goals/verification-route/research/corpus/runs.json",
+  path: ".beep/route-corpus/runs.json",
   sha256: "c0ffee",
 });
 
@@ -270,7 +270,7 @@ it.layer(CliLayer, { timeout: "30 seconds" })("beep ci route command", (it) => {
         const logLines3 = yield* TestConsole.logLines;
         const lines = A.map(logLines3, String);
         expect(lines[0]).toBe(
-          "[ci route] corpus goals/verification-route/research/corpus/runs.json (7 runs, 6 heads, 2026-09-01..2026-10-30, workflows Check, Heavy)"
+          "[ci route] corpus .beep/route-corpus/runs.json (7 runs, 6 heads, 2026-09-01..2026-10-30, workflows Check, Heavy)"
         );
         expect(lines[1]).toBe("  sha256 c0ffee");
         const decodedReceipt = yield* decodeReceipt(String(lines[2]));

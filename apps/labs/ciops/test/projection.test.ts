@@ -54,9 +54,8 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
-const aboxPath = "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl";
-const journalPath =
-  "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/snapshot/raw/journal.ndjson";
+const aboxPath = "test/fixtures/abox.ttl";
+const journalPath = "test/fixtures/journal.ndjson";
 const evictionFixturePath = "test/fixtures/admission-journal-v2-eviction.ndjson";
 
 const readPolicy = Effect.fn("CiOpsProjectionTest.readPolicy")(function* (): Effect.fn.Return<
@@ -739,7 +738,7 @@ it.layer(TestPolicyLive, { timeout: "5 seconds" })("@beep/ciops S7 projection", 
           episodeId: "episode-1",
           repoRoot: "../../..",
           handoff: {
-            path: "goals/time-to-certainty/research/gate-order-handoff.json",
+            path: "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json",
             sha256: "705f3e754a51c6750529ccec1021293c82fce0994709a18906b863609a0a2198",
           },
         });

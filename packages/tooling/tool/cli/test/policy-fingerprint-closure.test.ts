@@ -108,7 +108,6 @@ describe("policy fingerprint import graph", () => {
       ".oxlintrc.docs.json",
       ".oxlintrc.json",
       "_typos.toml",
-      "fallow-plugin-manual-development-tools.json",
       "tsdoc.json",
     ]);
     expect(moduleRootFileReads("b.ts", 'const file = path.join(root, "turbo.json");')).toEqual(["turbo.json"]);

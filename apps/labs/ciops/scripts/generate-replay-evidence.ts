@@ -14,9 +14,9 @@ import {
 import type { EvidenceRun } from "@/projection/Evidence";
 
 const paths = EvidencePaths.make({
-  abox: "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl",
-  journal: "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/snapshot/raw/journal.ndjson",
-  evidence: "../../../explorations/beep-ci-operational-ontology/research/s7-replay-evidence.md",
+  abox: "test/fixtures/abox.ttl",
+  journal: "test/fixtures/journal.ndjson",
+  evidence: "test/fixtures/s7-replay-evidence.md",
 });
 
 // decision: opt-in-evidence-writes

@@ -6667,28 +6667,6 @@
       "reason": "The replay reads the committed explorations/ graph and journal and a committed mismatch fixture from the real checkout. #1875 wave 10 memory trial: 3 of 6 fail with PolicyDecodeError on the repo-relative abox.ttl. Owner: @beep/ciops. Exit: retire when the replay reads its graph, journal and fixture through an injected artifact source the test can fill in memory (#1855 wave 8 register)."
     },
     {
-      "id": "EV010:apps/labs/ciops/test/kpi-reading.test.ts:5:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/ciops",
-      "file": "apps/labs/ciops/test/kpi-reading.test.ts",
-      "line": 5,
-      "endLine": 5,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The tests fold the tracked run4-fleet pin, the 2026-10-01 redacted snapshot, the change-event ledger and the committed adoption table, and assert SHA-256 digests over their raw bytes; memory contents would fabricate the digest provenance. Owner: @beep/ciops. Exit: retire when the KPI fold takes its inputs as decoded values and the digest pins move to a dedicated committed-bytes check."
-    },
-    {
       "id": "EV010:apps/labs/ciops/test/lane-plan-cq.test.ts:4:@effect/platform-bun/BunFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -6731,28 +6709,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The tests pin the committed gate-order handoff fixture and the live time-to-certainty handoff by the SHA-256 of their raw bytes; memory contents would fabricate the digest provenance. Owner: @beep/ciops. Exit: retire when the lane plan takes its handoffs as decoded values and the digest pins move to a dedicated committed-bytes check."
-    },
-    {
-      "id": "EV010:apps/labs/ciops/test/live-replay.test.ts:5:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/ciops",
-      "file": "apps/labs/ciops/test/live-replay.test.ts",
-      "line": 5,
-      "endLine": 5,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The tests replay the tracked run4-fleet pin, the frozen S6 golden journal and the surrogate fixtures, and assert the pinned journal and manifest SHA-256 over their raw bytes; memory contents would fabricate the digest provenance. Owner: @beep/ciops. Exit: retire when the replay takes its journal as a decoded value and the digest pins move to a dedicated committed-bytes check."
     },
     {
       "id": "EV010:apps/labs/ciops/test/projection.test.ts:5:@effect/platform-bun/BunFileSystem@0#1",

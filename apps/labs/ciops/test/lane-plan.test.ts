@@ -46,9 +46,8 @@ import type { CiOpsProjectionShape } from "@/projection/CiOpsProjection";
 const UnknownJson = S.fromJsonString(S.Unknown);
 
 const pinnedHandoffSha256 = "705f3e754a51c6750529ccec1021293c82fce0994709a18906b863609a0a2198";
-const pinnedHandoffPath = "goals/time-to-certainty/research/gate-order-handoff.json";
+const pinnedHandoffPath = "apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json";
 const fixtureHandoffPath = "test/fixtures/gate-order-handoff-v1.json";
-const liveHandoffPath = `../../../${pinnedHandoffPath}`;
 const pathFailure = "Handoff paths must be normalized repo-relative paths";
 
 const PlatformLive = Layer.merge(BunFileSystem.layer, BunCrypto.layer);
@@ -234,7 +233,7 @@ it.layer(PlatformLive, { timeout: "10 seconds" })("@beep/ciops lane-plan seam", 
   it.effect("pins the fixture handoff by sha256 and decodes every lane the document carries", () =>
     Effect.gen(function* () {
       const fixture = yield* readHandoffOnce(fixtureHandoffPath);
-      expect(fixture.sha256, "the live 33-lane handoff is digest-pinned; lane count comes from decoded bytes").toBe(
+      expect(fixture.sha256, "the 33-lane handoff is digest-pinned; lane count comes from decoded bytes").toBe(
         pinnedHandoffSha256
       );
 
@@ -247,13 +246,6 @@ it.layer(PlatformLive, { timeout: "10 seconds" })("@beep/ciops lane-plan seam", 
       const orderRule: LaneOrderRule = view.orderRule;
       expect(LaneScope.is["pre-push:non-main"](scope)).toBe(true);
       expect(LaneOrderRule.is["gate-order-lexicographic/v1"](orderRule)).toBe(true);
-    })
-  );
-
-  it.effect("detects drift of the live handoff away from the pinned sha256", () =>
-    Effect.gen(function* () {
-      const live = yield* readHandoffOnce(liveHandoffPath);
-      expect(live.sha256).toBe(pinnedHandoffSha256);
     })
   );
 

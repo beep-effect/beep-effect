@@ -5,7 +5,7 @@
  *
  * The default run collects every packet of the selected roots and writes the
  * JSON Lines ledger to `--out` (default
- * `explorations/packet-archive-and-alpha-harvest/research/harvest/ledger.jsonl`).
+ * `.beep/harvest/ledger.jsonl`).
  * `--check` re-collects and exits non-zero when the ledger on disk differs.
  * The comparison ignores `generatedAt` and the read commit (`sourceCommit`
  * and each row's `commit`), because committing the ledger moves HEAD.
@@ -47,8 +47,7 @@ import { PacketRoot } from "./PacketCore/PacketCore.schemas.ts";
  * @category configuration
  * @since 0.0.0
  */
-export const DEFAULT_HARVEST_LEDGER_PATH =
-  "explorations/packet-archive-and-alpha-harvest/research/harvest/ledger.jsonl";
+export const DEFAULT_HARVEST_LEDGER_PATH = ".beep/harvest/ledger.jsonl";
 
 /**
  * Packet roots a harvest kind reads.

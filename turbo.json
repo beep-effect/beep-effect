@@ -246,7 +246,6 @@
         "apps/storybook/package.json",
         "apps/todox/package.json",
         "biome.jsonc",
-        "fallow-plugin-manual-development-tools.json",
         "package.json",
         "packages/**/package.json",
         "packages/_internal/db-admin/package.json",
@@ -4684,7 +4683,6 @@
       "outputs": [],
       "inputs": [
         "$TURBO_ROOT$/.fallowrc.jsonc",
-        "$TURBO_ROOT$/fallow-plugin-manual-development-tools.json",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/packages/drivers/commands/package.json",
         "$TURBO_ROOT$/packages/drivers/commands/src/Redaction.ts",
