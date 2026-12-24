@@ -1,10 +1,4 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { renderPackageJsonOperation } from "@beep/repo-cli/commands/Architecture";
-import { modelFirstOperationsFor } from "@beep/repo-cli/commands/Architecture/internal/ModelFirstContext";
-import {
-  ModelFirstContextRequest,
-  modelFirstContextNamesFor,
-} from "@beep/repo-cli/commands/Architecture/internal/ModelFirstTemplates";
 import { CI_LANE_DESCRIPTORS, CiLaneRunOptions, ciLaneStepsForTesting } from "@beep/repo-cli/commands/Ci";
 import {
   collectModelFirstRatchetFailures,
@@ -30,71 +24,20 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
+import {
+  decodeExportManifest,
+  encode,
+  fileOrderFixture,
+  fixture,
+  readExports,
+  writePackageAliases,
+} from "./support/ModelFirstFixture.ts";
 
-const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
-const ExportManifest = S.Struct({ exports: S.Record(S.String, S.Unknown) });
-const decodeExportManifest = S.decodeEffect(S.fromJsonString(ExportManifest));
-const decodePackageManifest = S.decodeEffect(S.fromJsonString(S.Record(S.String, S.Unknown)));
 const predictionTargets: R.ReadonlyRecord<string, string> = {
   foreign: "@beep/tasks-model/Note/Note.aggregate",
   handler: "@beep/notes-model/Note/NoteSummary.handler",
   adapter: "@beep/notes-host/Adapters",
 };
-const fixture = Effect.fnUntraced(function* (rootOverride?: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = rootOverride ?? (yield* fs.makeTempDirectoryScoped({ prefix: "model-first-checkers-" }));
-  const write = Effect.fnUntraced(function* (file: string, text: string) {
-    yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
-    yield* fs.writeFileString(path.join(root, file), text);
-  });
-  const workspaces: Array<string> = [];
-  const addContext = Effect.fnUntraced(function* (context: string) {
-    const names = modelFirstContextNamesFor(ModelFirstContextRequest.make({ context, module: "Note" }));
-    const operations = modelFirstOperationsFor(names, { contract: [], model: [], host: [] });
-    for (const role of ["contract", "model", "host"]) workspaces.push(`packages/${context}/${role}`);
-    for (const operation of operations) {
-      if (operation.kind === "write-package-json") {
-        const rendered = yield* renderPackageJsonOperation(operation);
-        yield* write(operation.path, rendered);
-      } else if (operation.kind === "write-file") yield* write(operation.path, operation.content);
-    }
-  });
-  const register = Effect.fnUntraced(function* () {
-    const rootManifestJson = yield* encode({
-      name: "@beep/checker-fixture",
-      version: "0.0.0",
-      private: true,
-      workspaces,
-    });
-    yield* write("package.json", rootManifestJson);
-  });
-  for (const { name, directory } of [
-    { name: "@beep/identity", directory: "packages/foundation/modeling/identity" },
-    { name: "@beep/contract-kit", directory: "packages/foundation/modeling/contract-kit" },
-  ]) {
-    workspaces.push(directory);
-    const substrateManifestJson = yield* encode({ name, version: "0.0.0", exports: { "./*": "./src/*.ts" } });
-    yield* write(`${directory}/package.json`, substrateManifestJson);
-    for (const file of name === "@beep/identity" ? ["packages"] : ["Catalog", "waitsOnProjection"])
-      yield* write(`${directory}/src/${file}.ts`, "export {};\n");
-  }
-  yield* addContext("notes");
-  yield* register();
-  yield* write("standards/model-first.prediction-screens.json", "[]");
-  for (const rule of ["role-placement", "exact-exports", "context-imports"]) {
-    const baselineJson = yield* encode({ schemaVersion: "model-first-baseline/v1", rule, entries: [] });
-    yield* write(`standards/model-first.${rule}.baseline.json`, baselineJson);
-  }
-  return { root, write, register, workspaces, addContext, scan: collectModelFirstViolations(root) };
-});
-
-const readExports = Effect.fnUntraced(function* (root: string, file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const source = yield* fs.readFileString(path.join(root, file));
-  return yield* decodeExportManifest(source);
-});
 
 const filesystemFixture = Effect.fnUntraced(function* (rootOverride?: string) {
   const setup = yield* fixture(rootOverride);
@@ -135,34 +78,6 @@ const filesystemSpecifier = Effect.fnUntraced(function* (absolute: string, form:
   if (form === "url-upper") return Str.replace(/^file:/u, "FiLe:")(url.href);
   if (form === "url-query") return `${url.href}?revision=1#source`;
   return url.href;
-});
-
-const fileOrderFixture = Effect.fnUntraced(function* (
-  files: R.ReadonlyRecord<string, string>,
-  specifier = "./Helper",
-  exports: unknown = { ".": "./src/index.ts" }
-) {
-  const setup = yield* fixture();
-  const directory = "packages/foundation/modeling/file-order";
-  setup.workspaces.push(directory);
-  const manifest = yield* encode({ name: "@beep/file-order", version: "0.0.0", exports });
-  yield* setup.write(`${directory}/package.json`, manifest);
-  const literal = yield* encode(specifier);
-  yield* setup.write(`${directory}/src/index.ts`, `require(${literal});\n`);
-  for (const [file, source] of R.toEntries(files)) yield* setup.write(`${directory}/src/${file}`, source);
-  yield* setup.write("packages/notes/model/src/Notes.model.ts", 'import "@beep/file-order";\n');
-  yield* setup.register();
-  return setup;
-});
-
-const writePackageAliases = Effect.fnUntraced(function* (root: string, directory: string, imports: unknown) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(root, directory, "package.json");
-  const manifestSource = yield* fs.readFileString(file);
-  const manifest = yield* decodePackageManifest(manifestSource);
-  const encodedValue = yield* encode({ ...manifest, imports });
-  yield* fs.writeFileString(file, encodedValue);
 });
 
 const installPhysicalSourceLink = Effect.fnUntraced(function* (root: string, form: string, target: string) {
@@ -1134,154 +1049,6 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
         const errors = yield* TestConsole.errorLines;
         expect(
           A.some(errors, (line) => S.is(S.String)(line) && Str.includes("[model-first] role-placement")(line))
-        ).toBe(true);
-      })
-    );
-  }
-);
-
-it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
-  "model-first ordered export targets",
-  (it) => {
-    for (const probe of [
-      {
-        name: "matching nested fallback arrays",
-        source: [
-          "./src/Notes.model.ts",
-          [],
-          [null, { browser: ["./src/Note/Note.aggregate.ts"], default: [["./src/Notes.model.ts"]] }],
-        ],
-        mirror: [
-          "./dist/Notes.model.js",
-          [],
-          [null, { browser: ["./dist/Note/Note.aggregate.js"], default: [["./dist/Notes.model.js"]] }],
-        ],
-        matches: true,
-      },
-      {
-        name: "changed nested fallback order",
-        source: [["./src/Notes.model.ts", "./src/Note/Note.aggregate.ts"]],
-        mirror: [["./dist/Note/Note.aggregate.js", "./dist/Notes.model.js"]],
-        matches: false,
-      },
-      {
-        name: "changed fallback cardinality",
-        source: ["./src/Notes.model.ts", "./src/Note/Note.aggregate.ts"],
-        mirror: ["./dist/Notes.model.js"],
-        matches: false,
-      },
-      {
-        name: "replaced fallback array with a scalar",
-        source: ["./src/Notes.model.ts"],
-        mirror: "./dist/Notes.model.js",
-        matches: false,
-      },
-      {
-        name: "reversed browser and default conditions",
-        source: { browser: "./src/Notes.model.ts", default: "./src/Note/Note.aggregate.ts" },
-        mirror: { default: "./dist/Note/Note.aggregate.js", browser: "./dist/Notes.model.js" },
-        matches: false,
-      },
-      {
-        name: "reversed nested conditions",
-        source: {
-          node: { browser: "./src/Notes.model.ts", default: "./src/Note/Note.aggregate.ts" },
-          default: "./src/Notes.model.ts",
-        },
-        mirror: {
-          node: { default: "./dist/Note/Note.aggregate.js", browser: "./dist/Notes.model.js" },
-          default: "./dist/Notes.model.js",
-        },
-        matches: false,
-      },
-    ]) {
-      it.effect(
-        `preserves export target structure and evaluation order: ${probe.name}`,
-        Effect.fnUntraced(function* () {
-          const { root, write, scan } = yield* fixture();
-          const file = "packages/notes/model/package.json";
-          const manifest = yield* readExports(root, file);
-          const published = R.map(manifest.exports, (target) =>
-            S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
-          );
-          const updated = yield* encode({
-            name: "@beep/notes-model",
-            version: "0.0.0",
-            exports: { ...manifest.exports, "./Probe": probe.source },
-            publishConfig: { exports: { ...published, "./Probe": probe.mirror } },
-          });
-          yield* write(file, updated);
-          const findings = yield* scan;
-          if (probe.matches) expect(findings).toEqual([]);
-          else expect(A.some(findings, (entry) => entry.detail === "publish mirror differs at ./Probe")).toBe(true);
-        })
-      );
-    }
-
-    it.effect(
-      "ignores harmless top-level subpath map reordering",
-      Effect.fnUntraced(function* () {
-        const { root, write, scan } = yield* fixture();
-        const file = "packages/notes/model/package.json";
-        const manifest = yield* readExports(root, file);
-        const published = R.map(manifest.exports, (target) =>
-          S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
-        );
-        const reversed = R.fromEntries(A.reverse(R.toEntries(published)));
-        expect(R.keys(reversed)).not.toEqual(R.keys(manifest.exports));
-        const updated = yield* encode({
-          name: "@beep/notes-model",
-          version: "0.0.0",
-          exports: manifest.exports,
-          publishConfig: { exports: reversed },
-        });
-        yield* write(file, updated);
-        const findings = yield* scan;
-        expect(findings).toEqual([]);
-      })
-    );
-
-    it.effect(
-      "follows every nested fallback array target in an allowed foundation entry",
-      Effect.fnUntraced(function* () {
-        const { write, workspaces, register, scan } = yield* fixture();
-        workspaces.push("packages/foundation/modeling/bridge");
-        const manifest = yield* encode({
-          name: "@beep/bridge",
-          version: "0.0.0",
-          exports: { ".": ["./src/safe.ts", [{ browser: "./src/safe.ts", default: ["./src/Hidden.ts"] }]] },
-        });
-        yield* write("packages/foundation/modeling/bridge/package.json", manifest);
-        yield* write("packages/foundation/modeling/bridge/src/safe.ts", "export {};\n");
-        yield* write("packages/foundation/modeling/bridge/src/Hidden.ts", 'import "node:fs";\n');
-        yield* write("packages/notes/model/src/Notes.model.ts", 'import "@beep/bridge";\n');
-        yield* register();
-        const findings = yield* scan;
-        expect(A.some(findings, (entry) => Str.includes("imports forbidden node:fs")(entry.detail))).toBe(true);
-      })
-    );
-
-    it.effect(
-      "enforces root purity on every nested fallback target",
-      Effect.fnUntraced(function* () {
-        const { root, write, scan } = yield* fixture();
-        const file = "packages/notes/model/package.json";
-        const manifest = yield* readExports(root, file);
-        const updated = yield* encode({
-          name: "@beep/notes-model",
-          version: "0.0.0",
-          exports: { ...manifest.exports, ".": ["./src/index.ts", ["./src/Notes.model.ts"]] },
-        });
-        yield* write(file, updated);
-        yield* write("packages/notes/model/src/index.ts", 'export * from "./Notes.model.ts";\n');
-        const findings = yield* scan;
-        expect(
-          A.some(
-            findings,
-            (entry) =>
-              entry.file === "packages/notes/model/src/Notes.model.ts" &&
-              entry.detail === "root entry must contain only re-exports"
-          )
         ).toBe(true);
       })
     );
@@ -2364,74 +2131,6 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
   }
 );
 
-it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
-  "model-first export condition keys",
-  (it) => {
-    const shapes: R.ReadonlyRecord<string, (key: string, target: string) => unknown> = {
-      root: (key, target) => ({ [key]: target }),
-      subpath: (key, target) => ({ [key]: target }),
-      nested: (key, target) => ({ require: { [key]: target } }),
-      array: (key, target) => [{ [key]: target }],
-    };
-    for (const [shape, condition] of R.toEntries(shapes)) {
-      for (const key of ["0", "1", "42", "4294967294", "4294967295", "01", "-0", "+1", "1.0", "1e0"]) {
-        for (const side of ["both", "mirror"]) {
-          it.effect(
-            `validates ${key} in ${side} ${shape} conditions`,
-            Effect.fnUntraced(function* () {
-              const { root, write, scan } = yield* fixture();
-              const file = "packages/notes/model/package.json";
-              const manifest = yield* readExports(root, file);
-              const sourceBase = { ...manifest.exports, ".": "./src/index.ts" };
-              const mirrorBase = R.map(sourceBase, (target) =>
-                S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
-              );
-              const entry = shape === "root" ? "." : "./Notes.model";
-              const sourceTarget = shape === "root" ? "./src/index.ts" : "./src/Notes.model.ts";
-              const mirrorTarget = shape === "root" ? "./dist/index.js" : "./dist/Notes.model.js";
-              const sourceKey = side === "mirror" ? "default" : key;
-              const mirrorKey = key;
-              yield* write("packages/notes/model/src/index.ts", 'export * from "./Notes.model.ts";\n');
-              const encodedValue = yield* encode({
-                name: "@beep/notes-model",
-                version: "0.0.0",
-                exports: { ...sourceBase, [entry]: condition(sourceKey, sourceTarget) },
-                publishConfig: { exports: { ...mirrorBase, [entry]: condition(mirrorKey, mirrorTarget) } },
-              });
-              yield* write(file, encodedValue);
-              const findings = yield* scan;
-              const invalid = A.contains(["0", "1", "42", "4294967294"], key);
-              const detail = side === "mirror" ? "invalid publish export" : "invalid export";
-              expect(A.some(findings, (entry) => Str.includes(detail)(entry.detail))).toBe(invalid);
-              if (!invalid && side === "both") expect(findings).toEqual([]);
-            })
-          );
-        }
-      }
-    }
-    it.effect(
-      "allows a literal numeric export subpath",
-      Effect.fnUntraced(function* () {
-        const { root, write, scan } = yield* fixture();
-        const file = "packages/notes/model/package.json";
-        const manifest = yield* readExports(root, file);
-        const mirror = R.map(manifest.exports, (target) =>
-          S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
-        );
-        const encodedValue = yield* encode({
-          name: "@beep/notes-model",
-          version: "0.0.0",
-          exports: { ...manifest.exports, "./0": "./src/Notes.model.ts" },
-          publishConfig: { exports: { ...mirror, "./0": "./dist/Notes.model.js" } },
-        });
-        yield* write(file, encodedValue);
-        const findings = yield* scan;
-        expect(findings).toEqual([]);
-      })
-    );
-  }
-);
-
 it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 seconds" })(
   "model-first prediction policy containment",
   (it) => {
@@ -2822,64 +2521,5 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         expect(findings).toEqual([]);
       })
     );
-  }
-);
-
-it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
-  "model-first literal repeated wildcard targets",
-  (it) => {
-    for (const form of ["workspace", "alias"]) {
-      for (const middle of ["Note", "$&", "$`", "$'", "$$"]) {
-        for (const forbidden of [false, true]) {
-          it.effect(
-            `resolves every literal ${form} wildcard for ${middle} with forbidden=${forbidden}`,
-            Effect.fnUntraced(function* () {
-              const exports =
-                form === "workspace" ? { "./*": [{ default: ["./src/*/*.ts"] }] } : { ".": "./src/index.ts" };
-              const { root, write, scan } = yield* fileOrderFixture(
-                {
-                  [`${middle}/${middle}.ts`]: forbidden ? 'export * from "./Blocked.ts";\n' : "export {};\n",
-                  [`${middle}/Blocked.ts`]: 'import "node:fs";\n',
-                },
-                `#route/${middle}`,
-                exports
-              );
-              if (form === "workspace") {
-                const literal = yield* encode(`@beep/file-order/${middle}`);
-                yield* write("packages/notes/model/src/Notes.model.ts", `import ${literal};\n`);
-              } else
-                yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
-                  "#route/*": [{ default: ["./src/*/*.ts"] }],
-                });
-              const findings = yield* scan;
-              if (forbidden)
-                expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
-              else expect(findings).toEqual([]);
-            })
-          );
-        }
-      }
-      it.effect(
-        `keeps an exact ${form} key ahead of the repeated-wildcard target`,
-        Effect.fnUntraced(function* () {
-          const exports =
-            form === "workspace" ? { "./Exact": "./src/Exact.ts", "./*": "./src/*/*.ts" } : { ".": "./src/index.ts" };
-          const { root, write, scan } = yield* fileOrderFixture(
-            { "Exact.ts": "export {};\n", "Exact/Exact.ts": 'import "node:fs";\n' },
-            "#route/Exact",
-            exports
-          );
-          if (form === "workspace")
-            yield* write("packages/notes/model/src/Notes.model.ts", 'import "@beep/file-order/Exact";\n');
-          else
-            yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
-              "#route/Exact": "./src/Exact.ts",
-              "#route/*": "./src/*/*.ts",
-            });
-          const findings = yield* scan;
-          expect(findings).toEqual([]);
-        })
-      );
-    }
   }
 );
