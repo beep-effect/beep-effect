@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -39,11 +39,19 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — not started.
+All phases are done. **Verdict: Effect**, 2026-12-23.
+
+Over 120 fresh runs, loading the skill raised the mean lane fraction from
+0.511 to 0.662 (`D = 0.151`, `p = 0.00001`). The gain sits in two of the four
+task families: fn-schema and getsomes-struct. The source exploration reopens
+at `decompose` to size a corpus. There is no prune proposal.
 
 ## Latest Evidence
 
-Not started. Authored 2026-11-13.
+- [Findings and verdict](./history/FINDINGS.md)
+- [Scored run](./history/p2-scored-run/README.md): records, report, preflight
+- [November preflight and first slice](./history/README.md)
+- [Closeout reflection](./history/reflections/2026-12-23-claude.md)
 
 ## Notes
 

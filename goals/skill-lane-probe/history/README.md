@@ -1,6 +1,11 @@
 # History
 
-- [`preflight.json`](./preflight.json): preflight under scorer profile
+- [`FINDINGS.md`](./FINDINGS.md): the verdict and its evidence, 2026-12-23.
+- [`p2-scored-run/`](./p2-scored-run/README.md): the 120 scored runs of
+  2026-12-23, their report, and the preflight rerun on the December text.
+  The stage hashes are skill `8000a30e…4c4f581` and laws
+  `3e797e30…1861329f`; both differ from November's.
+- [`preflight.json`](./preflight.json): the November preflight, under scorer profile
   `skill-probe-scorer/v3`, rerun 2026-11-13 on a fresh stage of the archive
   at commit `94b8d15cd23bd07a95f6f1ab0680d24b94c5103b`. 12 of 12 tasks pass;
   none is dropped. The rows match the first probe's receipt. The stage
