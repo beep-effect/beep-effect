@@ -35,7 +35,6 @@ import type { EffectNeed } from "./EffectIdioms.model.ts";
  */
 export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArray<EffectNeed>>> = {
   "@effect/ai-anthropic": ["ai"],
-  "@effect/ai-openai": ["ai"],
   "@effect/atom-react": ["mutable-state"],
   "@effect/doctest": ["testing"],
   "@effect/openapi-generator": ["network"],
