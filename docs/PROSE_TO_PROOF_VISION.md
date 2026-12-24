@@ -83,7 +83,7 @@ Each turn of the wheel, the system knows more of what Tom knows, in a form it ca
 
 ## 8. Where it stands, and where it goes
 
-**Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, a 42-tool NLP driver (`packages/drivers/nlp-mcp`), typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
+**Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
 
 **Next (MVP).** Turn the chat app into the **document portal**: ingest one matter's documents, extract claims and anchor them to occurrences, surface them in the Lexical editor with hover-card subgraph links, and gate everything behind attorney approval — the same **runtime data loop** already locked as the first proof (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`), extended from email to documents. Detailed in [the PRD](./product/prose-to-proof.md).
 

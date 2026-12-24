@@ -31,9 +31,8 @@ Tom drops the Office Action PDF into the workbench. By the time he's poured his 
 The system has pulled out the moving parts: the two cited references, the specific claims rejected, the examiner's reasoning, and the response deadline. Each one is a tidy card. Tom clicks the deadline; it lands him on the exact line of the PDF that states it, highlighted.
 
 > **Behind the glass.** The document is parsed into the canonical document model
-> (`@beep/md`, with DOCX/PDF-origin structure bridged via `@beep/pandoc-ast`). The
-> NLP driver (`packages/drivers/nlp-mcp`, 42 tools) tokenizes and finds entities and
-> dates *with character offsets*. Span-grounded extraction (`@beep/langextract`,
+> (`@beep/md`, with DOCX/PDF-origin structure bridged via `@beep/pandoc-ast`).
+> Span-grounded extraction (`@beep/langextract`,
 > `GroundedExtraction.span`) turns "respond by April 12" into a typed **candidate
 > claim** whose evidence is the exact character range in the source — the "jump to
 > the highlighted line" behavior, the same UX pattern the best document-AI tools use.
@@ -96,7 +95,7 @@ Only now does any of it become part of the practice's permanent memory. And when
 
 ```
 PDF dropped in
-   └─► read & structured            (md / pandoc-ast / nlp-mcp)
+   └─► read & structured            (md / pandoc-ast)
    └─► claims grounded to spans      (langextract → evidence)
    └─► portal links surfaced         (artifact-ref: claim ↔ spec ↔ figure)
    └─► distinctions proposed         (candidate claims, NOT yet facts)

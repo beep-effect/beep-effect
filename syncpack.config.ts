@@ -95,7 +95,6 @@ const config = {
     "packages/drivers/sanity/package.json",
     "packages/drivers/hubspot/package.json",
     "packages/drivers/phoenix/package.json",
-    "packages/drivers/nlp-mcp/package.json",
     "packages/drivers/rdf-canonize/package.json",
     "packages/drivers/cosmos/package.json",
     "packages/drivers/oxigraph/package.json",

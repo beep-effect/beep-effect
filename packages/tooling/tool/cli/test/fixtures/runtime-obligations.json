@@ -116,7 +116,6 @@
     "@beep/mcpb-kit",
     "@beep/md",
     "@beep/n3",
-    "@beep/nlp-mcp",
     "@beep/nlp-processing",
     "@beep/npm-spec",
     "@beep/obs",

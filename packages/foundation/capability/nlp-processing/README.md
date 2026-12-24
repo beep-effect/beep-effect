@@ -52,7 +52,6 @@ console.log(document.sentenceCount)
 | Consumer | Surface used | Notes |
 | --- | --- | --- |
 | `@beep/wink` | `Backend`, `Core`, `Tools` | wink-nlp driver implementing tokenization, backend, corpus, similarity, and tool handlers. |
-| `@beep/nlp-mcp` | `Tools` | MCP driver exposing the canonical NLP toolkit over stdio. |
 
 ## Development
 

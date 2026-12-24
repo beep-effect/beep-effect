@@ -16,12 +16,6 @@ providers, provider SDKs, provider environment/config loading, live provider
 smoke tests, CLI workflows, rendering, and visualization belong outside this
 package.
 
-Current consumer proof is `@beep/law-practice-use-cases`, which uses the
-capability for office-action extraction and its grounded IR-to-law mapping.
-The platform-capability rationale is a shared provider-neutral boundary that
-future `@beep/nlp-mcp` and agent workflows can reuse without importing a
-provider SDK or product semantics.
-
 ## Reuse Audit
 
 - Reuses `@beep/text` captures, anchors, positions, verified receipts and occurrence ids.
@@ -36,10 +30,9 @@ CorefCandidate annotations. Readings and residuals account for every parsed cand
 Wire callers use `decodeExtractionHandoff`; `encodeExtractionHandoff` writes canonical
 document tables and readings. In-process callers receive `LangExtractResult.handoff`.
 
-The named consumers are office-action review, semantica and the Lejeune provider smoke.
+The named consumers are semantica and the Lejeune provider smoke.
 `test/Handoff.test.ts` covers capture identity, activity pins, verified receipts, typed
-candidates, candidate preservation and the checked codec. The law-practice flow test
-runs the real extraction service into review over a synthetic fixture.
+candidates, candidate preservation and the checked codec.
 
 ## Public Surface
 

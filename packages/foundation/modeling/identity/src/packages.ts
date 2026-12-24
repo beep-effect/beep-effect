@@ -129,7 +129,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "hubspot",
   "phoenix",
   "ai-sync",
-  "nlp-mcp",
   "rdf-canonize",
   "wink",
   "file-processing",
@@ -1670,23 +1669,6 @@ export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__
  * @since 0.0.0
  */
 export const $BoxId: Identity.IdentityComposer<"@beep/box"> = /*#__PURE__*/ $I.create("box");
-
-/**
- * Identity composer for `@beep/nlp-mcp`.
- *
- * **Example** (Make NLP MCP package ID)
- *
- * ```ts import.meta.vitest name="Make NLP MCP package ID"
- * import { $NlpMcpId } from "@beep/identity/packages"
- *
- * const id = $NlpMcpId.make("NlpMcp")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $NlpMcpId: Identity.IdentityComposer<"@beep/nlp-mcp"> = /*#__PURE__*/ $I.create("nlp-mcp");
 
 /**
  * Identity composer for `@beep/rdf-canonize`.

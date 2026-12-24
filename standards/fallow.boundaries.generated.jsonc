@@ -690,12 +690,6 @@
         ]
       },
       {
-        "name": "@beep/nlp-mcp",
-        "patterns": [
-          "packages/drivers/nlp-mcp/src/**"
-        ]
-      },
-      {
         "name": "@beep/nlp-processing",
         "patterns": [
           "packages/foundation/capability/nlp-processing/src/**"
@@ -3801,35 +3795,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/nlp-mcp",
-        "allow": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/mcp-kit",
-          "@beep/nlp-mcp",
-          "@beep/nlp-processing",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/mcp-kit",
-          "@beep/nlp-mcp",
-          "@beep/nlp-processing",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/wink"
         ]
       },
       {

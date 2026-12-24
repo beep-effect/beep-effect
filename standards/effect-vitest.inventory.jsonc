@@ -671,13 +671,13 @@
       "reason": "Model-identity layer acquisition is the subject: rows supply their exact model and environment, and invalid revisions must fail inside the test so the typed acquisition error can be asserted. Owner: @beep/semantica. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:apps/practice-kg-mcp/test/Host.test.ts:344:provideScopedLayer@12#1",
+      "id": "EV002:apps/practice-kg-mcp/test/Host.test.ts:357:provideScopedLayer@12#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/practice-kg-mcp",
       "file": "apps/practice-kg-mcp/test/Host.test.ts",
-      "line": 344,
-      "endLine": 348,
+      "line": 357,
+      "endLine": 361,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:3b3e54576ebec84208bd2ff6e038a8fe0063a99395f4cf2da82a2bffdcc15aba",
       "class": "unresolved-layer-provide",
@@ -1573,13 +1573,13 @@
       "reason": "Each malformed configuration is acquired inside Effect.exit so its typed failure and the absence of defects can be asserted; suite-hook acquisition would fail first. Owner: @beep/execution-authority-config. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:1259:provideScopedLayer@16#1",
+      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:1118:provideScopedLayer@16#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/law-practice-server",
       "file": "packages/law-practice/server/test/PracticeKg.projections.test.ts",
-      "line": 1259,
-      "endLine": 1259,
+      "line": 1118,
+      "endLine": 1118,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:3a627dd5fbde8dc3893817fdaf8a16d8915e211d69fc177c5163d99ce523f086",
       "class": "unresolved-layer-provide",
@@ -1595,13 +1595,13 @@
       "reason": "Owner: @beep/law-practice-server. The body runs two bundle builds into bundleOut, reads practice.duckdb through the same-file withDuckDb wrapper, and only then provides the MCP host over both stores in bundleOut; each earlier step closes its connection before the host reopens the files (PGlite and DuckDB lock them). it.layer would build the host before the bundle exists. Exit: retire when the builds move into a nested it.layer(Layer.unwrap(...)) without losing the base-run assertions, or when EV002 also counts same-file wrapper provisions as earlier lifecycles (#1855 wave 4 register)."
     },
     {
-      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:2087:provideScopedLayer@16#1",
+      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:1797:provideScopedLayer@16#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/law-practice-server",
       "file": "packages/law-practice/server/test/PracticeKg.projections.test.ts",
-      "line": 2087,
-      "endLine": 2087,
+      "line": 1797,
+      "endLine": 1797,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:62ace515e21f72b16374399082d88bba6c61f2edc8493ff865892d46cf7062a3",
       "class": "unresolved-layer-provide",
@@ -1615,50 +1615,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Owner: @beep/law-practice-server. The body runs two bundle builds into bundleOut, reads practice.duckdb through the same-file withDuckDb wrapper, and only then provides the MCP host over both stores in bundleOut; each earlier step closes its connection before the host reopens the files (PGlite and DuckDB lock them). it.layer would build the host before the bundle exists. Exit: retire when the builds move into a nested it.layer(Layer.unwrap(...)) without losing the base-run assertions, or when EV002 also counts same-file wrapper provisions as earlier lifecycles (#1855 wave 4 register)."
-    },
-    {
-      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:2688:provideScopedLayer@28#1",
-      "lens": "detector",
-      "ruleId": "EV002",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/PracticeKg.projections.test.ts",
-      "line": 2688,
-      "endLine": 2688,
-      "symbol": "provideScopedLayer",
-      "occurrence": "v2:4f8fedf4796dc2cab3e9bcadd1d5905235544ba020d962468eb6e4efc2f1e689",
-      "class": "per-test-layer-provide",
-      "evidence": "provideScopedLayer(emptyClaimsLayer)",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.95,
-      "mechanization": "detector",
-      "status": "exception",
-      "reason": "A separate empty-input bundle is built within the case; its body-derived PGlite directory and fixture model open for the zero-claims failure and close independently of the populated bundle. Owner: @beep/law-practice-server. Exit: retire when EV002 recognises a provision whose layer reads values the test body creates, which no it.layer can build before the body runs (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV002:packages/law-practice/server/test/PracticeKg.projections.test.ts:2815:provideScopedLayer@12#1",
-      "lens": "resource",
-      "ruleId": "EV002",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/PracticeKg.projections.test.ts",
-      "line": 2815,
-      "endLine": 2815,
-      "symbol": "provideScopedLayer",
-      "occurrence": "v2:882345ad50b8c34534212c8b5c75272b4d38df3915af974501a7fb7ad847ed40",
-      "class": "unresolved-layer-provide",
-      "evidence": "provideScopedLayer(Pglite.makeLayer({ dataDir: path.join(brokenBundle, \"kg.pglite\") }))",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Owner: @beep/law-practice-server. The failure injection writes a carry into brokenBundle, a directory the body creates with a corrupt practice.duckdb after its carry writes over target, and asserts the typed failure. it.layer cannot take a path the body creates mid-test. Exit: retire when the broken-bundle case splits into its own test over a nested it.layer(Layer.unwrap(...)), or when EV002 recognises this shape (#1855 wave 4 register)."
     },
     {
       "id": "EV002:packages/tooling/test-kit/test-utils/test/SqlTest.offline.test.ts:120:provideScopedLayer@8#1",
@@ -2759,50 +2715,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Owner: @beep/observability. runThenFlushExporters scopes the layer so closing it flushes the OTLP exporters before the caller asserts on the captured requests. Without the shorter scope the exports arrive only at test teardown, after the assertions. Exit: retire when EV004 recognises a helper scope whose close the caller's later assertions observe (#1855 wave 4 register)."
-    },
-    {
-      "id": "EV004:packages/law-practice/server/test/ClaimInspection.lexical.test.ts:755:scoped@81#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimInspection.lexical.test.ts",
-      "line": 755,
-      "endLine": 755,
-      "symbol": "scoped",
-      "occurrence": "v2:a0e89e4dac2fabf550ef12b4837662eedcb14d3d2e084a6318cb2e91648522d4",
-      "class": "inner-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Reviewed intentional shorter lifetime: this Effect.scoped closes only one successful borrowed-provider family helper before finalizer assertions; outer tokenizer ownership remains alive. Removing or hoisting the scope invalidates the acquisition/finalizer subject. No source-code fix or semantic waiver required. Owner: claim-check-performance provider-lifetime implementation owner. Source binding: fb03f12659e739089e5587621ca1d88583031773c416d95e5fd1080b6a0527c4. Expiry: Re-review on any change to test SHA256 fb03f12659e739089e5587621ca1d88583031773c416d95e5fd1080b6a0527c4 or to the deliberate family-versus-outer provider lifetime invariant. Independent review: provider-lifetime-implementation-independent-review-001/delivery-ratchet-addendum.md. Exit: retire at the re-review named in Expiry once the family-versus-outer provider lifetime is no longer this test's subject, or when EV004 gains a reviewed deliberate-shorter-lifetime class that recognises it."
-    },
-    {
-      "id": "EV004:packages/law-practice/server/test/ClaimInspection.lexical.test.ts:831:scoped@88#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimInspection.lexical.test.ts",
-      "line": 831,
-      "endLine": 831,
-      "symbol": "scoped",
-      "occurrence": "v2:f78b6fc474f4d6190c67fcf2afcff705a748205bbdac4e8c0bd5294fdc581842",
-      "class": "inner-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Reviewed intentional shorter lifetime: this Effect.scoped closes only one successful borrowed-provider family helper before finalizer assertions; outer tokenizer ownership remains alive. Removing or hoisting the scope invalidates the acquisition/finalizer subject. No source-code fix or semantic waiver required. Owner: claim-check-performance provider-lifetime implementation owner. Source binding: fb03f12659e739089e5587621ca1d88583031773c416d95e5fd1080b6a0527c4. Expiry: Re-review on any change to test SHA256 fb03f12659e739089e5587621ca1d88583031773c416d95e5fd1080b6a0527c4 or to the deliberate family-versus-outer provider lifetime invariant. Independent review: provider-lifetime-implementation-independent-review-001/delivery-ratchet-addendum.md. Exit: retire at the re-review named in Expiry once the family-versus-outer provider lifetime is no longer this test's subject, or when EV004 gains a reviewed deliberate-shorter-lifetime class that recognises it."
     },
     {
       "id": "EV004:packages/ontology/client/test/Session.atoms.test.ts:202:scoped@10#1",
@@ -5304,50 +5216,6 @@
       "reason": "Credential-gated live Microsoft Graph smoke whose attachment file the live service reads from the native volume; skips without M365_OUTBOX_* settings. Owner: @beep/m365-mcp. Exit: retire when EV010 excludes test/integration/*.live.test.ts suites, or the smoke moves out of the effect-vitest scope."
     },
     {
-      "id": "EV010:packages/drivers/nlp-mcp/test/Streaming.functions.test.ts:18:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/nlp-mcp",
-      "file": "packages/drivers/nlp-mcp/test/Streaming.functions.test.ts",
-      "line": 18,
-      "endLine": 18,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real streaming files and realPath-based allowed-root guards are the subjects of the native Node filesystem and path services. Owner: @beep/nlp-mcp. Exit: retire when MemoryFileSystem implements realPath containment and streaming and the cases move to it."
-    },
-    {
-      "id": "EV010:packages/drivers/nlp-mcp/test/integration/Streaming.test.ts:6:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/nlp-mcp",
-      "file": "packages/drivers/nlp-mcp/test/integration/Streaming.test.ts",
-      "line": 6,
-      "endLine": 6,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real streaming files and realPath-based allowed-root guards are the subjects of the native Node filesystem and path services. Owner: @beep/nlp-mcp. Exit: retire when MemoryFileSystem implements realPath containment and streaming and the cases move to it."
-    },
-    {
       "id": "EV010:packages/drivers/occt/test/Occt.service.test.ts:35:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -5898,116 +5766,6 @@
       "reason": "The tracked golden assets are the subject: readPackageFile reads the checked-in asset and bridge files as the independent on-disk oracle for the exact five-path assertion. Owner: @beep/brand. Exit: retire when the asset check runs as a lint over the committed files."
     },
     {
-      "id": "EV010:packages/law-practice/server/test/ClaimElement.reference.test.ts:3:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimElement.reference.test.ts",
-      "line": 3,
-      "endLine": 3,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Owner: @beep/law-practice-server. The subject is exact native source-fixture bytes, hashes, real canonical source anchors and the public adapter slice; BunFileSystem is provided through it.layer. An in-memory filesystem with copied inputs would not establish the checked-in corpus identity. Exit: retire when the detector recognizes immutable fixture integrity and native-adapter integration subjects."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/ClaimElement.structural-evaluation.test.ts:3:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimElement.structural-evaluation.test.ts",
-      "line": 3,
-      "endLine": 3,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Owner: @beep/law-practice-server. The subject is exact native source-fixture bytes, hashes, real canonical source anchors and the public adapter slice; BunFileSystem is provided through it.layer. An in-memory filesystem with copied inputs would not establish the checked-in corpus identity. Exit: retire when the detector recognizes immutable fixture integrity and native-adapter integration subjects."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/ClaimInspection.projection-fixtures.test.ts:5:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimInspection.projection-fixtures.test.ts",
-      "line": 5,
-      "endLine": 5,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The invariant is the exact bytes on disk of two immutable authored fixture artifacts. Native BunFileSystem is provided once with it.layer alongside BunCrypto and BunPath; replacing it with a test filesystem would sever the evidence from actual frozen bytes. There is no production filesystem use or per-test platform provisioning. Owner: @beep/law-practice-server. Valid only for source SHA a2b5f71a0070d0750460ef64143a75b840f394af8ecb0c54afb7b501c26b5ce8; re-review on source or invariant change. Independent review: structural-projection-implementation-independent-review-001. Exit: retire when the two authored fixture artifacts are imported as fixture values instead of read through BunFileSystem; re-review on source SHA a2b5f71a0070d0750460ef64143a75b840f394af8ecb0c54afb7b501c26b5ce8 change."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/ClaimSelfCheck.corpus.test.ts:5:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimSelfCheck.corpus.test.ts",
-      "line": 5,
-      "endLine": 5,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Owner: @beep/law-practice-server. The subject is exact native source-fixture bytes, hashes, real canonical source anchors and the public adapter slice; BunFileSystem is provided through it.layer. An in-memory filesystem with copied inputs would not establish the checked-in corpus identity. Exit: retire when the detector recognizes immutable fixture integrity and native-adapter integration subjects."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/ClaimSelfCheck.public.test.ts:8:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/ClaimSelfCheck.public.test.ts",
-      "line": 8,
-      "endLine": 8,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Owner: @beep/law-practice-server. The subject is exact native source-fixture bytes, hashes, real canonical source anchors and the public adapter slice; BunFileSystem is provided through it.layer. An in-memory filesystem with copied inputs would not establish the checked-in corpus identity. Exit: retire when the detector recognizes immutable fixture integrity and native-adapter integration subjects."
-    },
-    {
       "id": "EV010:packages/law-practice/server/test/MailTagging.files.test.ts:38:@effect/platform-bun/BunFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -6096,13 +5854,13 @@
       "reason": "The test writes and reopens DuckDB database files on disk, and DuckDB opens paths natively, not through FileSystem. Memory trial (#1855 wave 8): 1 of 9 fails (\"Failed to open DuckDB connection\", IO Error: Cannot open file). Owner: @beep/law-practice-server. Exit: retire when DuckDB accepts an in-memory database for the bundle, or EV010 recognises DuckDB-file suites as a native-engine subject (#1855 wave 8 register)."
     },
     {
-      "id": "EV010:packages/law-practice/server/test/PracticeKg.projections.test.ts:76:@effect/platform-node@0#1",
+      "id": "EV010:packages/law-practice/server/test/PracticeKg.projections.test.ts:43:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/law-practice-server",
       "file": "packages/law-practice/server/test/PracticeKg.projections.test.ts",
-      "line": 76,
-      "endLine": 76,
+      "line": 43,
+      "endLine": 43,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",

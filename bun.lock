@@ -1626,29 +1626,6 @@
         "vitest": "catalog:",
       },
     },
-    "packages/drivers/nlp-mcp": {
-      "name": "@beep/nlp-mcp",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/file-processing": "workspace:^",
-        "@beep/identity": "workspace:^",
-        "@beep/jsonl": "workspace:^",
-        "@beep/mcp-kit": "workspace:^",
-        "@beep/nlp-processing": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "@beep/wink": "workspace:^",
-        "@effect/platform-node": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/drivers/obs": {
       "name": "@beep/obs",
       "version": "0.0.0",
@@ -5539,8 +5516,6 @@
     "@beep/memfs": ["@beep/memfs@workspace:packages/tooling/test-kit/memfs"],
 
     "@beep/n3": ["@beep/n3@workspace:packages/drivers/n3"],
-
-    "@beep/nlp-mcp": ["@beep/nlp-mcp@workspace:packages/drivers/nlp-mcp"],
 
     "@beep/nlp-processing": ["@beep/nlp-processing@workspace:packages/foundation/capability/nlp-processing"],
 

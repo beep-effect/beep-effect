@@ -118,7 +118,7 @@ to the exact text.*
 
 ## 7. Functional requirements
 
-- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → NLP offsets (`@beep/nlp-mcp`) → span-grounded extraction (`@beep/langextract`).
+- FR-1 Document ingest pipeline: file → canonical model (`@beep/md`/`@beep/pandoc-ast`) → span-grounded extraction (`@beep/langextract`).
 - FR-2 Candidate production: `CandidateClaim` + `Evidence` (span IDs) + `Activity` provenance.
 - FR-3 Portal editor: Lexical state with `ArtifactRefNode` hover cards over the matter subgraph.
 - FR-4 Review & approval surface: list candidates, show evidence, approve/reject, record lifecycle.

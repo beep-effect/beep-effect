@@ -46,11 +46,6 @@
         "count": 1
       }
     },
-    "packages/drivers/nlp-mcp/src/StreamingHandlers.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/drivers/postgres/src/Postgres.errors.ts": {
       "crap_moderate": {
         "count": 1

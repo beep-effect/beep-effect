@@ -299,7 +299,6 @@
         "packages/drivers/m365-mcp/package.json",
         "packages/drivers/m365/package.json",
         "packages/drivers/n3/package.json",
-        "packages/drivers/nlp-mcp/package.json",
         "packages/drivers/obs/package.json",
         "packages/drivers/occt/package.json",
         "packages/drivers/onepassword-cli/package.json",

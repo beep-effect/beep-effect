@@ -187,9 +187,6 @@
       "path": "packages/drivers/n3"
     },
     {
-      "path": "packages/drivers/nlp-mcp"
-    },
-    {
       "path": "packages/drivers/obs"
     },
     {

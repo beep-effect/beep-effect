@@ -536,7 +536,6 @@
     "packages/drivers/sanity",
     "packages/drivers/hubspot",
     "packages/drivers/phoenix",
-    "packages/drivers/nlp-mcp",
     "packages/drivers/rdf-canonize",
     "packages/drivers/cosmos",
     "packages/drivers/oxigraph",

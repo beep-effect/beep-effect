@@ -41,7 +41,6 @@
     "@beep/lint-rules": "Multiple lint rules remain unexercised and require rule-specific fixtures.",
     "@beep/m365": "Driver function coverage needs additional Microsoft Graph path tests.",
     "@beep/m365-mcp": "MCP transport and branch behavior remains materially below the tier.",
-    "@beep/nlp-mcp": "MCP and streaming behavior remains materially below the tier.",
     "@beep/nlp-processing": "The processing surface has a large absolute uncovered gap.",
     "@beep/observability": "The package is numerically near the tier but its remaining gaps span runtime-specific integrations.",
     "@beep/onepassword-cli": "Driver branch and function paths need additional command-boundary tests.",
@@ -29042,129 +29041,6 @@
           }
         },
         "packages/drivers/n3/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
-    },
-    "@beep/nlp-mcp": {
-      "path": "packages/drivers/nlp-mcp",
-      "lines": 63.77,
-      "statements": 63.48,
-      "branches": 34.53,
-      "functions": 62.71,
-      "uncovered": {
-        "lines": 163,
-        "statements": 172,
-        "branches": 91,
-        "functions": 66
-      },
-      "files": {
-        "packages/drivers/nlp-mcp/src/Server.ts": {
-          "lines": 66.66,
-          "statements": 66.66,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/drivers/nlp-mcp/src/Streaming/DatasetLoader.ts": {
-          "lines": 75,
-          "statements": 75.3,
-          "branches": 58.97,
-          "functions": 51.72,
-          "uncovered": {
-            "lines": 20,
-            "statements": 20,
-            "branches": 16,
-            "functions": 14
-          }
-        },
-        "packages/drivers/nlp-mcp/src/Streaming/Jsonl.ts": {
-          "lines": 57.89,
-          "statements": 55,
-          "branches": 27.27,
-          "functions": 41.66,
-          "uncovered": {
-            "lines": 16,
-            "statements": 18,
-            "branches": 8,
-            "functions": 14
-          }
-        },
-        "packages/drivers/nlp-mcp/src/Streaming/Pipeline.ts": {
-          "lines": 95.45,
-          "statements": 96,
-          "branches": 66.66,
-          "functions": 90,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 1
-          }
-        },
-        "packages/drivers/nlp-mcp/src/Streaming/TextStream.ts": {
-          "lines": 90.62,
-          "statements": 89.39,
-          "branches": 77.77,
-          "functions": 82.14,
-          "uncovered": {
-            "lines": 6,
-            "statements": 7,
-            "branches": 4,
-            "functions": 5
-          }
-        },
-        "packages/drivers/nlp-mcp/src/StreamingHandlers.ts": {
-          "lines": 15.21,
-          "statements": 15.17,
-          "branches": 8.82,
-          "functions": 24.39,
-          "uncovered": {
-            "lines": 117,
-            "statements": 123,
-            "branches": 62,
-            "functions": 31
-          }
-        },
-        "packages/drivers/nlp-mcp/src/StreamingTools.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/nlp-mcp/src/bin.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/nlp-mcp/src/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
