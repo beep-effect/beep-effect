@@ -21,6 +21,7 @@
     {"file":"apps/labs/semantica/src/fixtures/F1.ts","symbol":"FixtureDegradedKind","kind":"literal-kit","owner":"@beep/semantica","identity":"FixtureDegradedKind","description":"Invalid UTF-8, truncation, or extraction failure declared by a degraded F1 fixture."},
     {"file":"apps/labs/semantica/src/fixtures/F1.ts","symbol":"FixtureExpectation","kind":"literal-kit","owner":"@beep/semantica","identity":"FixtureExpectation","description":"Expected successful parse or declared typed degradation for an F1 fixture."},
     {"file":"apps/labs/semantica/src/layers/CanaryC2Live.ts","symbol":"sealC2EvalReport","kind":"struct-const","owner":"@beep/semantica"},
+    {"file":"apps/labs/semantica/src/layers/CanaryC2Live.ts","symbol":"sealC2EvalReportV1","kind":"struct-const","owner":"@beep/semantica"},
     {"file":"apps/labs/semantica/src/layers/LedgerLive.ts","symbol":"LedgerLiveOptions","kind":"struct-const","owner":"@beep/semantica","identity":"LedgerLiveOptions","description":"Filesystem root and execution identity for one isolated PGlite ledger."},
     {"file":"apps/labs/semantica/src/runtime/Config.ts","symbol":"LabConfigValue","kind":"struct-const","owner":"@beep/semantica","identity":"LabConfigValue","description":"Environment-decoded configuration used by the headless Semantica runtime."},
     {"file":"apps/labs/semantica/src/runtime/Config.ts","symbol":"RuntimeMode","kind":"literal-kit","owner":"@beep/semantica","identity":"RuntimeMode","description":"Explicit live-provider or cache-only runtime selection."},

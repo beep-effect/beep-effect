@@ -30,6 +30,7 @@ import { ExtractOutcome } from "@/schema/Evidence";
 import { ChunkId } from "@/schema/Ids";
 import {
   C1EvalReport,
+  C1EvalTelemetry,
   EmbeddingVector,
   GProjectionExpectation,
   KnnNeighbor,
@@ -100,7 +101,7 @@ const setup = Effect.fn("test.setup")(function* () {
 
 const encodeVector = S.encodeEffect(S.fromJsonString(EmbeddingVector));
 
-const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebuild" | "telemetry") {
+const measureWorkflow = Effect.fn("test.measureWorkflow")(function* (stage: "rebuild" | "telemetry" | "success") {
   const { fs, directory, fixture, nq, expectation } = yield* setup();
   const path = yield* Path.Path;
   const { runtime, liveOut, replayOut } = yield* setupF1Slice();
@@ -198,40 +199,70 @@ const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebui
     ),
     Layer.provide(Layer.succeed(LabConfig, LabConfig.of({ ...config, goldDirectory: directory })))
   );
+  const reportPath = path.join(directory, "eval-report.json");
+  const telemetryPath = path.join(directory, "eval-telemetry.json");
+  const reportCandidate = path.join(directory, "eval-report.candidate.json");
+  const telemetryCandidate = path.join(directory, "eval-telemetry.candidate.json");
+  yield* fs.writeFileString(reportPath, "stale report");
+  yield* fs.writeFileString(telemetryPath, "stale telemetry");
   if (stage === "telemetry") {
-    yield* fs.makeDirectory(path.join(directory, "eval-telemetry.json"));
+    yield* fs.makeDirectory(telemetryCandidate);
   }
-  const failure = yield* CanaryC1.pipe(
+  const run = CanaryC1.pipe(
     Effect.flatMap((canary) => canary.run(options, true)),
-    provideScopedLayer(workflow),
-    Effect.flip
+    provideScopedLayer(workflow)
   );
-  const after = yield* fs.readFile(fixture);
-  expect(after).toEqual(before);
-  const exists = yield* fs.exists(nq);
-  expect(exists).toBe(false);
-  return { failure, injected, fs, reportPath: path.join(directory, "eval-report.json") };
+  return { run, fs, fixture, before, nq, reportPath, telemetryPath, reportCandidate, telemetryCandidate, injected };
+});
+
+const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebuild" | "telemetry") {
+  const { run, fs, fixture, before, nq, reportPath, telemetryPath, reportCandidate, injected } =
+    yield* measureWorkflow(stage);
+  const failure = yield* Effect.flip(run);
+  expect(yield* fs.readFile(fixture)).toEqual(before);
+  expect(yield* fs.exists(nq)).toBe(false);
+  expect(yield* fs.exists(reportPath)).toBe(false);
+  expect(yield* fs.exists(telemetryPath)).toBe(false);
+  return { failure, injected, fs, reportCandidate };
 });
 
 it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 seconds", excludeTestServices: true })(
   (it) => {
-    it.effect("preserves gold when the second full vector rebuild fails in C1 measure mode", () =>
+    it.effect("preserves gold and clears stale reports when the second full vector rebuild fails", () =>
       Effect.gen(function* () {
         const { failure, injected } = yield* measureFailure("rebuild");
         expect(failure).toBe(injected);
       })
     );
-    it.effect("preserves gold when telemetry cannot be written in C1 measure mode", () =>
+    it.effect("preserves gold and withholds the report when candidate telemetry cannot be written", () =>
       Effect.gen(function* () {
-        const { failure, fs, reportPath } = yield* measureFailure("telemetry");
+        const { failure, fs, reportCandidate } = yield* measureFailure("telemetry");
+        expect(yield* fs.exists(reportCandidate)).toBe(true);
         expect(failure).toMatchObject({
           reason: "report-invalid",
           message: "A C1 output artifact could not be written.",
         });
+      })
+    );
+    it.effect("promotes both candidates after publishing the measured fixture", () =>
+      Effect.gen(function* () {
+        const { run, fs, fixture, nq, reportPath, telemetryPath, reportCandidate, telemetryCandidate } =
+          yield* measureWorkflow("success");
+        const measured = yield* run;
         const report = yield* fs
           .readFileString(reportPath)
           .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalReport))));
-        expect(report.datasetDigest).toBe(report.oracleDigest);
+        expect(report.pinStatus).toBe("pinned");
+        expect(report.reportDigest).toBe(measured.reportDigest);
+        const telemetry = yield* fs
+          .readFileString(telemetryPath)
+          .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalTelemetry))));
+        expect(telemetry.reportDigest).toBe(report.reportDigest);
+        expect(yield* fs.exists(reportCandidate)).toBe(false);
+        expect(yield* fs.exists(telemetryCandidate)).toBe(false);
+        expect(yield* fs.exists(nq)).toBe(true);
+        const pinned = yield* fs.readFileString(fixture).pipe(Effect.flatMap(decodeGProjectionExpectationJson));
+        expect(pinned).toMatchObject({ schemaVersion: "g-projection/v2", datasetDigest: report.datasetDigest });
       })
     );
 

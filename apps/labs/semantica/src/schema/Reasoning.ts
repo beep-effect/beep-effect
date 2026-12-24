@@ -11,7 +11,7 @@ import * as Tuple from "effect/Tuple";
 import { contentDigestSync, digestOmittingSync } from "@/schema/Digest";
 import { ExtractOutcome } from "@/schema/Evidence";
 import { InferenceEventId, StatementId } from "@/schema/Ids";
-import { C1EvalReport } from "@/schema/Projection";
+import { C1EvalReport, C1EvalReportV1 } from "@/schema/Projection";
 import { ProvenanceEvent } from "@/schema/Provenance";
 import { PosInt } from "./PosInt.ts";
 
@@ -669,17 +669,37 @@ export class ReasoningWitness extends S.Opaque<ReasoningWitness, { readonly bran
   )
 ) {}
 
-const C2EvalReportFields = S.Struct({
-  schemaVersion: S.tag("c2-eval-report/v1"),
-  base: C1EvalReport,
-  reasoning: ReasoningWitness,
+const c2SharedFields = {
   reportDigest: Sha256Hex,
   stage: S.tag("c2"),
+};
+
+const C2EvalReportV1Fields = S.Struct({
+  ...c2SharedFields,
+  schemaVersion: S.tag("c2-eval-report/v1"),
+  base: C1EvalReportV1,
+  reasoning: S.Struct({
+    ...ReasoningWitness.fields,
+    crash: S.Struct({
+      ...CrashIdentityWitness.fields,
+      afterRestartDigest: Sha256Hex,
+      beforeCrashDigest: Sha256Hex,
+    }),
+  }),
 });
+
+const C2EvalReportFields = S.Struct({
+  ...c2SharedFields,
+  schemaVersion: S.tag("c2-eval-report/v2"),
+  base: C1EvalReport,
+  reasoning: ReasoningWitness,
+});
+
+const C2EvalReportBody = S.Union([C2EvalReportV1Fields, C2EvalReportFields]);
 
 const C2EvalReportChecks = S.makeFilterGroup([
   S.makeFilter(
-    (report: typeof C2EvalReportFields.Type) =>
+    (report: typeof C2EvalReportBody.Type) =>
       Str.Equivalence(report.reasoning.crash.beforeCrashDigest, report.reasoning.crash.afterRestartDigest) &&
       A.isReadonlyArrayNonEmpty(report.reasoning.gold.cases) &&
       A.isReadonlyArrayNonEmpty(report.reasoning.projection.derived) &&
@@ -692,9 +712,9 @@ const C2EvalReportChecks = S.makeFilterGroup([
     })
   ),
   S.makeFilter(
-    (report: typeof C2EvalReportFields.Type) =>
+    (report: typeof C2EvalReportBody.Type) =>
       digestOmittingSync(
-        C2EvalReportFields,
+        C2EvalReportBody,
         "reportDigest"
       )(report).pipe(
         Result.match({
@@ -709,6 +729,27 @@ const C2EvalReportChecks = S.makeFilterGroup([
     })
   ),
 ]);
+
+/**
+ * **Example** (Inspect the historical report version)
+ *
+ * ```ts
+ * import { C2EvalReportV1 } from "@/schema/Reasoning"
+ * console.log(C2EvalReportV1.fields.schemaVersion.schema.literal) // "c2-eval-report/v1"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class C2EvalReportV1 extends S.Opaque<C2EvalReportV1, { readonly brand: unique symbol }>()(
+  C2EvalReportV1Fields.mapFields(identity)
+    .check(C2EvalReportChecks)
+    .pipe(
+      $I.annoteSchema("C2EvalReportV1", {
+        description: "Historical C2 evaluation evidence sealed before canonical dataset digests were introduced.",
+      })
+    )
+) {}
 
 /**
  * Content-addressed C2 report containing C1 evidence and reasoning proof.

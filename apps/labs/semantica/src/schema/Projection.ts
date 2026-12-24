@@ -426,21 +426,28 @@ export class ProjectionWitness extends S.Opaque<ProjectionWitness, { readonly br
   )
 ) {}
 
-const C1EvalReportFields = S.Struct({
-  schemaVersion: S.tag("c1-eval-report/v2"),
-  datasetDigest: DatasetDigest,
-  oracleDigest: DatasetDigest,
-  pinStatus: S.Literals(["unmeasured", "pinned"]),
+const c1SharedFields = {
   base: EvalReport,
   projection: ProjectionWitness,
   reportDigest: Sha256Hex,
   stage: S.tag("c1"),
+};
+
+const C1EvalReportV1Fields = S.Struct({ schemaVersion: S.tag("c1-eval-report/v1"), ...c1SharedFields });
+const C1EvalReportFields = S.Struct({
+  schemaVersion: S.tag("c1-eval-report/v2"),
+  ...c1SharedFields,
+  datasetDigest: DatasetDigest,
+  oracleDigest: DatasetDigest,
+  pinStatus: S.Literals(["unmeasured", "pinned"]),
 });
+
+const C1EvalReportBody = S.Union([C1EvalReportV1Fields, C1EvalReportFields]);
 
 const C1EvalReportChecks = S.makeFilterGroup([
   S.makeFilter(
-    (report: typeof C1EvalReportFields.Type) =>
-      Equal.equals(report.datasetDigest, report.oracleDigest) &&
+    (report: typeof C1EvalReportBody.Type) =>
+      (report.schemaVersion === "c1-eval-report/v1" || Equal.equals(report.datasetDigest, report.oracleDigest)) &&
       Equal.equals(report.base.unexpectedDegraded, 0) &&
       A.isReadonlyArrayEmpty(report.projection.degraded) &&
       A.isReadonlyArrayNonEmpty(report.projection.gProjection.knn.neighbors) &&
@@ -454,9 +461,9 @@ const C1EvalReportChecks = S.makeFilterGroup([
     })
   ),
   S.makeFilter(
-    (report: typeof C1EvalReportFields.Type) =>
+    (report: typeof C1EvalReportBody.Type) =>
       digestOmittingSync(
-        C1EvalReportFields,
+        C1EvalReportBody,
         "reportDigest"
       )(report).pipe(
         Result.match({
@@ -471,6 +478,27 @@ const C1EvalReportChecks = S.makeFilterGroup([
     })
   ),
 ]);
+
+/**
+ * **Example** (Inspect the historical report version)
+ *
+ * ```ts
+ * import { C1EvalReportV1 } from "@/schema/Projection"
+ * console.log(C1EvalReportV1.fields.schemaVersion.schema.literal) // "c1-eval-report/v1"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class C1EvalReportV1 extends S.Opaque<C1EvalReportV1, { readonly brand: unique symbol }>()(
+  C1EvalReportV1Fields.mapFields(identity)
+    .check(C1EvalReportChecks)
+    .pipe(
+      $I.annoteSchema("C1EvalReportV1", {
+        description: "Historical C1 evaluation evidence sealed before canonical dataset digests were introduced.",
+      })
+    )
+) {}
 
 /**
  * Content-addressed C1 report containing C0 truth and derived projection proof.

@@ -490,6 +490,19 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
 
     const inputs = yield* embeddingInputs(base.snapshot);
     const mode = base.telemetry.mode;
+    const outputDirectory = options.out.pipe(
+      O.getOrElse(() => path.join(".beep/semantica/runs", base.report.run.id, mode, "c1"))
+    );
+    const reportPath = path.join(outputDirectory, "eval-report.json");
+    const telemetryPath = path.join(outputDirectory, "eval-telemetry.json");
+    const reportTarget = measure === true ? path.join(outputDirectory, "eval-report.candidate.json") : reportPath;
+    const telemetryTarget =
+      measure === true ? path.join(outputDirectory, "eval-telemetry.candidate.json") : telemetryPath;
+    if (measure === true) {
+      const stale = failed("report-invalid", "Previous C1 output artifacts could not be removed.");
+      yield* fs.remove(reportPath, { force: true }).pipe(Effect.mapError(() => stale));
+      yield* fs.remove(telemetryPath, { force: true }).pipe(Effect.mapError(() => stale));
+    }
     const selectedConfig = LabConfig.of({ ...config, mode, offline: mode === "replay" });
     const embeddingLayer = EmbedderRuntimeLive(embeddingProvider).pipe(
       Layer.provide(Layer.succeed(ActiveEmbeddingIdentity, activeEmbeddingIdentity)),
@@ -590,9 +603,6 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       Effect.mapError(() => failed("report-invalid", "The completed C1 report violates its schema contract."))
     );
     const endedAt = yield* Clock.currentTimeMillis;
-    const outputDirectory = options.out.pipe(
-      O.getOrElse(() => path.join(".beep/semantica/runs", base.report.run.id, mode, "c1"))
-    );
     yield* fs
       .makeDirectory(outputDirectory, { recursive: true })
       .pipe(Effect.mapError(() => failed("report-invalid", "The C1 output directory could not be created.")));
@@ -611,23 +621,15 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       encode: failed("report-invalid", "A C1 output artifact did not encode."),
       write: failed("report-invalid", "A C1 output artifact could not be written."),
     };
-    yield* writeJsonArtifact(
-      fs,
-      C1EvalReportJson,
-      path.join(outputDirectory, "eval-report.json"),
-      report,
-      artifactFailure
-    );
-    yield* writeJsonArtifact(
-      fs,
-      C1EvalTelemetryJson,
-      path.join(outputDirectory, "eval-telemetry.json"),
-      telemetry,
-      artifactFailure
-    );
+    yield* writeJsonArtifact(fs, C1EvalReportJson, reportTarget, report, artifactFailure);
+    yield* writeJsonArtifact(fs, C1EvalTelemetryJson, telemetryTarget, telemetry, artifactFailure);
     yield* gold
       .publish(outputDirectory, expectationPath)
       .pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.provideService(Path.Path, path));
+    if (measure === true) {
+      yield* fs.rename(telemetryTarget, telemetryPath).pipe(Effect.mapError(() => artifactFailure.write));
+      yield* fs.rename(reportTarget, reportPath).pipe(Effect.mapError(() => artifactFailure.write));
+    }
     yield* Console.log(report.reportDigest);
     return C1ExecutionResult.make({
       baseTelemetry: base.telemetry,

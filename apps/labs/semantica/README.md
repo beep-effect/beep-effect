@@ -19,7 +19,9 @@ bun run canary c1 --measure --offline --paper 057e356e94f8
 bun run canary c2 [--manifest <path>] [--paper <id>] [--offline]
 ```
 
-C1 measurement forces offline replay and re-measures the SPARQL counts with the digest. It needs the matching W1 corpus and cached extraction and embedding responses. After the witnesses, independent RDFC-1.0 oracle and full rebuild agree, it writes `canonical.nq` beside the report and replaces `g-projection.json` in the configured gold directory. Normal C1 reports `unmeasured` for v1 and checks the pin for v2.
+C1 measurement forces offline replay and re-measures the SPARQL counts with the digest. It needs the matching W1 corpus and cached extraction and embedding responses. Measurement clears prior final outputs. Once the witnesses, independent RDFC-1.0 oracle and full rebuild agree, it writes `eval-report.candidate.json` and `eval-telemetry.candidate.json`. Only after writing `canonical.nq` and replacing `g-projection.json` in the configured gold directory does it rename the candidates to `eval-telemetry.json` and `eval-report.json`. A failed measurement can leave candidates behind. Normal C1 reports `unmeasured` for v1 and checks the pin for v2.
+
+New C2 runs emit `c2-eval-report/v2` with a `c1-eval-report/v2` base and canonical dataset digests across the crash checkpoint. Use `C2EvalReportV1` and `sealC2EvalReportV1` to verify archived `c2-eval-report/v1` evidence with its original C1 v1 base and hexadecimal SHA-256 crash digests.
 
 ## Development
 
