@@ -403,7 +403,6 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "desktop_ipc", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
-  [".github/workflows/storybook.yml", ["security"]],
   // Every job runs the shared setup actions.
   [".github/actions/setup-bun/action.yml", CI_RELEVANCE_LANE_VALUES],
   [".github/actions/fetch-beep-ci/action.yml", CI_RELEVANCE_LANE_VALUES],

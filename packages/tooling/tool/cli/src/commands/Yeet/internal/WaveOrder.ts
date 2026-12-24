@@ -201,11 +201,9 @@ const cheapWrapperRow = (
  * Every row carries JSON pointers into the frozen A1 economics report. Where
  * A1 did not yet carry an inner-lane duration, the row names the aggregate or
  * related wrapper used as the P50 proxy. First-red shares use the 832
- * attempts whose first actionable failure was reconstructable. Every pointer
- * except the `/hosted/laneRows` sentinel of `quality:storybook` is
+ * attempts whose first actionable failure was reconstructable. Every pointer is
  * fixture-verified, including which A1 row it resolves to (see
- * {@link DEFAULT_GATE_ORDER_COST_SOURCES}); storybook's 584 s is one external
- * main run. `quality:cache-policy` (cheap-gates only) and `quality:shadcn-lint`
+ * {@link DEFAULT_GATE_ORDER_COST_SOURCES}); `quality:cache-policy` (cheap-gates only) and `quality:shadcn-lint`
  * left the pre-push plan on 2026-11-02; `lint:shadcn` now runs in the Repo
  * Sanity lane body.
  *
@@ -290,20 +288,6 @@ export const DEFAULT_GATE_ORDER_SEED = GateOrderSeed.make({
     hostedRow("quality:desktop-ipc", 69, 15, 0),
     hostedRow("quality:test-unit", 495, 3, 0),
     hostedRow("quality:test-integration", 137, 4, 0),
-    postdatesA1Window(
-      seedRow(
-        "quality:storybook",
-        584,
-        "/hosted/laneRows",
-        "Storybook build-and-test wall time on main run 34323229096 (quality-lane audit 2026-09-09); A1 recorded no row for this non-required context.",
-        0,
-        O.none(),
-        "precise",
-        PRECISE_BASIS,
-        "heavy",
-        HEAVY_BASIS
-      )
-    ),
     // taskIds: //#fallow:audit:check (+ its @beep/repo-cli#lint:policy-fingerprint:<key> seal).
     seedRow(
       "fallow:audit",
@@ -419,9 +403,8 @@ const proxyRowCost = (laneId: string, sourceKey: string): GateOrderCostSource =>
  * **Details**
  *
  * One entry per seed row: 15 lanes read their own hosted A1 row
- * (`a1-lane-row`), 16 read a group aggregate or wrapper row shared with
- * siblings (`a1-proxy-row`), and two lanes use `external-run`: Storybook and
- * Shadcn Lint. The gate-order fixture checks that each
+ * (`a1-lane-row`), 15 read a group aggregate or wrapper row shared with
+ * siblings (`a1-proxy-row`). The gate-order fixture checks that each
  * seed duration pointer resolves to the row named here.
  *
  * **Example** (Count the external-run cost bases)
@@ -430,7 +413,7 @@ const proxyRowCost = (laneId: string, sourceKey: string): GateOrderCostSource =>
  * import { DEFAULT_GATE_ORDER_COST_SOURCES } from "@beep/repo-cli/test/Yeet"
  * import * as A from "effect/Array"
  *
- * console.log(A.filter(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.costBasis === "external-run").length) // 2
+ * console.log(A.filter(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.costBasis === "external-run").length) // 0
  * ```
  *
  * @category configuration
@@ -460,7 +443,6 @@ export const DEFAULT_GATE_ORDER_COST_SOURCES: ReadonlyArray<GateOrderCostSource>
   laneRowCost("quality:desktop-ipc", "Professional Desktop IPC Stdio"),
   laneRowCost("quality:test-unit", "Test Unit"),
   laneRowCost("quality:test-integration", "Heavy / Test Integration"),
-  costSource("quality:storybook", "external-run", O.none()),
   proxyRowCost("fallow:audit", "advisory:01-fallow-feedback"),
   proxyRowCost("fallow:dead-code", "advisory:01-fallow-feedback"),
   proxyRowCost("fallow:health", "advisory:01-fallow-feedback"),

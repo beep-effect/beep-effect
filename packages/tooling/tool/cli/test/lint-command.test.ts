@@ -297,7 +297,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     // One probe per root, per claimed family, per unclaimed family and per family that does not exist yet.
     const probes = [
       "apps/oip-web/src/index.ts",
-      "apps/labs/ciops/src/index.ts",
+      "apps/labs/example-lab/src/index.ts",
       "packages/foundation/capability/walker/src/index.ts",
       "packages/tooling/tool/cli/src/bin.ts",
       "packages/drivers/acp/src/AcpAgent.service.ts",

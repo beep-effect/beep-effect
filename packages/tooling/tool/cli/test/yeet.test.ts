@@ -879,7 +879,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "quality:lint-policy",
         "quality:check",
         "quality:test-unit",
-        "quality:storybook",
         "quality:coverage",
       ]);
       // Plan half of the gate-order handoff fixture 5 (TTC ruling 78): the rendered plan and

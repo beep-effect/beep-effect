@@ -63,10 +63,6 @@ import type { CheckoutSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 const TEST_SOURCE = /^(?:packages|apps|infra)\/.+\/test\/.+\.(?:[cm]?[jt]sx?|jsonc?|py)$/u;
 const TEST_CODE = /\.(?:[cm]?[jt]sx?)$/u;
 const PACKAGE_TURBO = /^(?:packages|apps|infra)\/.+\/turbo\.json$/u;
-// Product and lab source that names packet paths its tests then read from the real repository,
-// such as @beep/ciops pinning its KPI inputs in src/kpi/Pins.ts. Repo tooling under
-// packages/tooling names packet paths as the targets of its own commands (doctor, laws, harvest,
-// route corpus); its tests read them from temp roots, so its src stays out of this scan.
 const PINNED_SOURCE = /^(?:packages|apps|infra)\/.+\/src\/.+\.(?:[cm]?[jt]sx?)$/u;
 const REPO_TOOLING = /^packages\/tooling\//u;
 // JSDoc and line comments mention packet paths as prose, never as reads.
@@ -139,21 +135,6 @@ const exclusions: ReadonlyArray<CensusExclusion> = [
     owner: "@beep/repo-cli",
     kind: "synthetic-fixture",
     reason: "the test writes its own copy into a temp root",
-  }),
-  CensusExclusion.make({
-    reference: "explorations/beep-ci-operational-ontology/research",
-    source: "apps/labs/ciops/test/kpi-reading.test.ts",
-    owner: "@beep/ciops",
-    kind: "synthetic-fixture",
-    reason:
-      "this hit is the directory the test creates under a temp root; its real reads go through the src/kpi/Pins.ts constants, which the pinned-source scan reports",
-  }),
-  CensusExclusion.make({
-    reference: "explorations/beep-ci-operational-ontology/research/control-interventions.yaml",
-    source: "apps/labs/ciops/test/kpi-contract.test.ts",
-    owner: "@beep/ciops",
-    kind: "synthetic-fixture",
-    reason: "contract data with a placeholder digest; the file is never read",
   }),
   CensusExclusion.make({
     reference: "explorations/stacked-pr-adoption/research/",
@@ -312,21 +293,15 @@ const owningPackageDirectory = (source: string, tracked: HashSet.HashSet<string>
 
 const decodePackageName = S.decodeUnknownEffect(S.fromJsonString(S.Struct({ name: S.NonEmptyString })));
 
-// The mutations the packet names: malform the frozen citation fixture, the spawned citation
-// ops child and a ciops research JSON (the `.ts` ops script is the first tracked one the census finds), plus
-// the runner-burst script and the two exploration fixtures the post-merge review found. Each is a
-// one-path pull request diff.
 const mutations: ReadonlyArray<readonly [string, string]> = [
   [
     "frozen citation profile fixture",
     "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
   ],
   ["citation ops spawned child", "goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs"],
-  ["ciops research JSON", "goals/time-to-certainty/research/gate-order-handoff.json"],
+  ["gate-order research JSON", "goals/time-to-certainty/research/gate-order-handoff.json"],
   ["runner-burst ops script", "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh"],
-  ["ciops exploration ABox", "explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl"],
   ["ontology exploration manifest", "explorations/legal-ontology-landscape/assets/manifest.jsonl"],
-  ["ciops KPI change-event ledger", "explorations/beep-ci-operational-ontology/research/control-interventions.yaml"],
 ];
 
 // Before ROUT-03 the code route was the product roots alone; every goal-packet path was docs-only.

@@ -139,7 +139,7 @@ const droppedLine = (dropped: ExtractionPlan["dropped"][number]): string => {
  *     scenario: O.none(),
  *     startedAtEpochMs: 1754000000000,
  *     toolVersions: {},
- *     url: "http://storybook.beep.localhost:1355/",
+ *     url: "http://oip-web.beep.localhost:1355/",
  *     viewport: Viewport.make({ height: 1000, width: 1600 })
  *   }),
  *   videoPath: O.none()

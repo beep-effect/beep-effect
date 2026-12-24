@@ -218,9 +218,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * changed; the hosted Docgen lane keeps the full-repo proof. Doctest runs the
  * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
  * unchanged packages replay from the Turbo cache, so the doctest inputs
- * exclude every nested `node_modules`. Storybook turns the affected shape into
- * its change-profile gate, so a branch without Storybook inputs pays one git
- * diff instead of the build and browser run.
+ * exclude every nested `node_modules`.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -334,13 +332,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       "test",
       ciLaneStep(repoRoot, "quality:test-integration", "test-integration")
     )
-  ),
-  githubCheckLane(
-    "quality:storybook",
-    "pre-push",
-    "repo-quality",
-    "test",
-    ciLaneStep(repoRoot, "quality:storybook", "storybook")
   ),
 ];
 

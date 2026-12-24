@@ -56,7 +56,7 @@ const familyPrefixes: ReadonlyArray<readonly [string, PackageFamily]> = [
  *
  * console.log(packageFamilyOfPath("packages/drivers/box/src/Box.ts")) // "driver"
  * console.log(packageFamilyOfPath("packages/documents/server/src/Doc.ts")) // "slice"
- * console.log(packageFamilyOfPath("apps/labs/semantica/src/App.ts")) // "lab"
+ * console.log(packageFamilyOfPath("apps/labs/example/src/App.ts")) // "lab"
  * ```
  *
  * @param file - Repository-relative path used to select a package-family prefix.

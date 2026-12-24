@@ -318,19 +318,6 @@
         "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
       },
       {
-        "laneId": "quality:storybook",
-        "laneClass": "heavy",
-        "laneClassBasis": "SPEC B3 heavy partition; this lane performs build, test, or documentation work.",
-        "costP50Seconds": 584,
-        "redProbability": 0,
-        "precision": "precise",
-        "durationBasis": "Storybook build-and-test wall time on main run 34323229096 (quality-lane audit 2026-09-09); A1 recorded no row for this non-required context.",
-        "durationPointer": "/hosted/laneRows",
-        "firstRedBasis": "The lane postdates the A1 window; the share is 0 by absence, not by observation.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix",
-        "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
-      },
-      {
         "laneId": "fallow:audit",
         "laneClass": "policy-preflight",
         "laneClassBasis": "SPEC B3 policy/preflight partition; this lane is a preflight policy gate.",
@@ -427,7 +414,7 @@
     {
       "rank": 0,
       "laneId": "fallow:audit",
-      "declarationIndex": 24,
+      "declarationIndex": 23,
       "decidedBy": null,
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -439,7 +426,7 @@
     {
       "rank": 1,
       "laneId": "fallow:dead-code",
-      "declarationIndex": 25,
+      "declarationIndex": 24,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -451,7 +438,7 @@
     {
       "rank": 2,
       "laneId": "fallow:health",
-      "declarationIndex": 26,
+      "declarationIndex": 25,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -463,7 +450,7 @@
     {
       "rank": 3,
       "laneId": "quality:security",
-      "declarationIndex": 28,
+      "declarationIndex": 27,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -475,7 +462,7 @@
     {
       "rank": 4,
       "laneId": "quality:secrets",
-      "declarationIndex": 27,
+      "declarationIndex": 26,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -499,7 +486,7 @@
     {
       "rank": 6,
       "laneId": "quality:sast",
-      "declarationIndex": 29,
+      "declarationIndex": 28,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -523,7 +510,7 @@
     {
       "rank": 8,
       "laneId": "quality:nix",
-      "declarationIndex": 30,
+      "declarationIndex": 29,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -774,18 +761,6 @@
     },
     {
       "rank": 29,
-      "laneId": "quality:storybook",
-      "declarationIndex": 23,
-      "decidedBy": "cost-p50",
-      "redScheduling": "stop-after-red",
-      "costBasis": "external-run",
-      "durationSourceKey": null,
-      "durationP50Ms": null,
-      "durationP95Ms": null,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 30,
       "laneId": "quality:coverage",
       "declarationIndex": 17,
       "decidedBy": "cost-p50",

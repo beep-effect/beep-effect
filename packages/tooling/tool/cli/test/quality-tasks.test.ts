@@ -1599,7 +1599,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it.effect("escapes and anchors literal changed paths in Semgrep include patterns", () =>
       Effect.gen(function* () {
-        const changed = ["apps/todox/src/app/[id]/page.tsx", "!route.ts", "#route.ts", "src/a*b?c\\d.ts"];
+        const changed = ["apps/oip-web/src/app/[id]/page.tsx", "!route.ts", "#route.ts", "src/a*b?c\\d.ts"];
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = sastSpawner(`${A.join(changed, "\0")}\0`);
@@ -1619,7 +1619,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         if (O.isSome(scan)) {
           expect(A.takeRight(scan.value, 9)).toEqual([
             "--include",
-            "/apps/todox/src/app/\\[id\\]/page.tsx",
+            "/apps/oip-web/src/app/\\[id\\]/page.tsx",
             "--include",
             "/\\!route.ts",
             "--include",
@@ -1826,18 +1826,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           A.map(steps, (step) => step.label),
           (label) =>
             A.some(
-              [
-                "build",
-                "integration",
-                "docgen",
-                "repo-sanity",
-                "audit",
-                "nix",
-                "sast",
-                "coverage",
-                "storybook",
-                "fallow",
-              ],
+              ["build", "integration", "docgen", "repo-sanity", "audit", "nix", "sast", "coverage", "fallow"],
               (fragment) => Str.includes(fragment)(label)
             )
         )
@@ -1892,7 +1881,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "quality:desktop-ipc",
         "quality:test-unit",
         "quality:test-integration",
-        "quality:storybook",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-quality")).toBe(true);
       expect(A.every(lanes, (lane) => lane.blockedBy.length === 0)).toBe(true);
@@ -2241,7 +2229,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "quality:commitlint")).toEqual(hostedArgs("commitlint"));
       expect(qualityLaneArgs(lanes, "quality:desktop-ipc")).toEqual(hostedArgs("desktop-ipc"));
       expect(qualityLaneArgs(lanes, "quality:docgen")).toEqual(hostedArgs("docgen"));
-      expect(qualityLaneArgs(lanes, "quality:storybook")).toEqual(hostedArgs("storybook"));
 
       expect(qualityLaneArgs(lanes, "quality:check")).toEqual([
         "run",
@@ -7646,21 +7633,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         });
       });
 
-      it("treats the ciops extraction tree as coverage-inert", () => {
-        const owners = [
-          CoverageScopeOwner.make({
-            packageName: "@beep/ciops",
-            packagePath: "apps/labs/ciops",
-            hasCoverage: false,
-          }),
-        ];
-        expect(
-          planCoverageAffectedScope(owners, [
-            "explorations/beep-ci-operational-ontology/ontology/extraction/s6/output.json",
-          ])._tag
-        ).toBe("noop");
-      });
-
       it("selects a registered fixture consumer in labs with a coverage script", () => {
         const owners = [
           CoverageScopeOwner.make({
@@ -9683,16 +9655,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }));
 
     it("filters the full-coverage prebuild to the coverage owners", () => {
-      // Quality audit A2 (2026-11-02): an unfiltered `turbo run build` prebuild also
-      // built @beep/storybook, which owns no coverage task and is in no owner's
-      // build closure. The prebuild now carries one positive filter per owner, as
-      // the selected-coverage path already did; turbo adds each owner's `^build`.
       const packageNames = ["@beep/schema", "@beep/repo-cli", "@beep/utils"];
       const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", packageNames, ["--summarize"]);
       const prebuildFilters = A.filter(prebuild.args, Str.startsWith("--filter="));
       expect(prebuildFilters).toEqual(A.map(packageNames, (name) => `--filter=${name}`));
       expect(prebuild.args).not.toContain("--only");
-      expect(prebuild.args).not.toContain("--filter=@beep/storybook");
       const selected = coverageSelectedStepsForTesting("/repo", packageNames, ["--summarize"], {
         hosted: true,
         writeBaseline: false,

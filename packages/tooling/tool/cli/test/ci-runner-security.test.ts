@@ -403,19 +403,16 @@ const readCredentialPolicySources = Effect.fnUntraced(function* () {
   const readText = (relative: string) => fs.readFileString(path.join(repoRoot, relative));
   const workflowText = yield* readText(".github/workflows/check.yml");
   const heavyWorkflowText = yield* readText(".github/workflows/heavy.yml");
-  const storybookText = yield* readText(".github/workflows/storybook.yml");
   const actionText = yield* readText(".github/actions/setup-monorepo-ci/action.yml");
   const jobEnvScriptText = yield* readText("packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts");
 
   return {
     workflowText,
     heavyWorkflowText,
-    storybookText,
     actionText,
     jobEnvScriptText,
     workflow: parseWorkflowYaml(workflowText),
     heavyWorkflow: parseWorkflowYaml(heavyWorkflowText),
-    storybook: parseWorkflowYaml(storybookText),
     action: parseWorkflowYaml(actionText),
   };
 });
@@ -443,7 +440,6 @@ const assertNoInlineCredentialTuple = (name: string, text: string): void => {
 const turboJobTable = Effect.fnUntraced(function* (documents: {
   readonly workflow: unknown;
   readonly heavyWorkflow: unknown;
-  readonly storybook: unknown;
 }) {
   const check = yield* workflowJobs(documents.workflow);
 
@@ -455,7 +451,6 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
     [check, "fallow-advisory", false],
     [check, "jsdoc-ratchet", false],
     [yield* workflowJobs(documents.heavyWorkflow), "verify", true],
-    [yield* workflowJobs(documents.storybook), "storybook", false],
   ] satisfies ReadonlyArray<readonly [WorkflowJobs, string, boolean]>;
 });
 
@@ -1134,7 +1129,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), profile(base, renameHead));
 
       // Reusable Heavy retains the calling event's GitHub context.
-      for (const name of ["check", "heavy", "storybook"]) {
+      for (const name of ["check", "heavy"]) {
         const source = yield* fs.readFileString(path.join(repoRoot, `.github/workflows/${name}.yml`));
         const workflow = parseWorkflowYaml(source);
         assert.strictEqual(
@@ -1915,96 +1910,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // Quality-lane audit D13 (revised in PR #1054 review): the workflow gates
-  // Storybook only on docs_only and lets the lane decide through Turbo's
-  // dependency-aware affected probe, restores the Playwright browser cache on
-  // every event, and saves it only on trusted pushes. A path profile cannot
-  // see transitive workspace dependencies, so none is emitted for Storybook.
-  // The browser cache is keyed on the resolved Playwright version (audit M13):
-  // a bun.lock key stored a new Chromium on every lockfile change.
-  it.effect(
-    "gates Storybook browser setup on dependency selection and keeps the browser cache push-saved",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
-      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/storybook.yml"));
-      const workflow = parseWorkflowYaml(workflowText);
-      const git = gitIn(tempRoot);
-      const profile = (eventName: string) => changeProfile(cliEntry, tempRoot, eventName);
-
-      git(["init"]);
-      git(["config", "user.email", "ci-profile@example.test"]);
-      git(["config", "user.name", "CI Profile Test"]);
-      git(["config", "commit.gpgsign", "false"]);
-      yield* fs.writeFileString(path.join(tempRoot, "README.md"), "# baseline\n");
-      git(["add", "."]);
-      git(["commit", "-m", "baseline"]);
-      git(["update-ref", "refs/remotes/origin/main", git(["rev-parse", "HEAD"])]);
-      yield* fs.makeDirectory(path.join(tempRoot, "packages/foundation/schema/src"), { recursive: true });
-      yield* fs.writeFileString(path.join(tempRoot, "packages/foundation/schema/src/index.ts"), "export {};\n");
-      git(["add", "."]);
-      git(["commit", "-m", "schema change"]);
-
-      for (const eventName of ["pull_request", "push"]) {
-        const emitted = profile(eventName);
-        assert.notProperty(emitted, "storybook_relevant", eventName);
-        assert.strictEqual(emitted.goals_only, "false", eventName);
-      }
-      assert.notInclude(workflowText, "storybook_relevant");
-      const workflowJobs14 = yield* workflowJobs(workflow);
-      const steps = jobSteps(workflowJobs14, "storybook");
-      const setupGate = "steps.lane-gate.outputs.should_run == 'true'";
-      assert.strictEqual(stepByName(steps, "Setup monorepo CI").if, setupGate);
-      assert.strictEqual(stepByName(steps, "Select Storybook before browser provisioning").if, setupGate);
-      const gate = "steps.storybook-selection.outputs.should_run == 'true'";
-      for (const name of [
-        "Resolve Playwright version",
-        "Restore Playwright Chromium cache",
-        "Install Playwright Chromium",
-        "Run Storybook lane",
-      ]) {
-        assert.strictEqual(stepByName(steps, name).if, gate, name);
-      }
-      assertPrunesAptSourcesBefore(
-        stepRun(steps, "Install Playwright Chromium"),
-        "bunx playwright install --with-deps chromium"
-      );
-      const upload = stepByName(steps, "Upload Storybook static artifact");
-      assert.strictEqual(upload.if, `${gate} && hashFiles('apps/storybook/storybook-static/index.html') != ''`);
-      assert.strictEqual(upload.with?.["if-no-files-found"], "error");
-      assert.include(workflowText, 'if [[ "$docs_only" == "true" ]]; then');
-      assert.include(workflowText, 'shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")');
-      const restore = stepByName(steps, "Restore Playwright Chromium cache");
-      const save = stepByName(steps, "Save Playwright Chromium cache");
-      assert.include(stepRun(steps, "Resolve Playwright version"), "bunx playwright --version");
-      assert.isBelow(stepIndexByName(steps, "Setup monorepo CI"), stepIndexByName(steps, "Resolve Playwright version"));
-      assert.strictEqual(restore.with?.path, "~/.cache/ms-playwright");
-      assert.strictEqual(
-        restore.with?.key,
-        "playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}"
-      );
-      assert.isUndefined(restore.with?.["restore-keys"]);
-      assert.include(save.if, "github.event_name == 'push'");
-      assert.strictEqual(save.with?.key, restore.with?.key);
-      assert.isBelow(
-        stepIndexByName(steps, "Install Playwright Chromium"),
-        stepIndexByName(steps, "Save Playwright Chromium cache")
-      );
-      assert.isBelow(
-        stepIndexByName(steps, "Save Playwright Chromium cache"),
-        stepIndexByName(steps, "Run Storybook lane")
-      );
-      assert.strictEqual(yamlAt(workflow, ["jobs", "storybook", "name"]), "Storybook");
-      assert.strictEqual(
-        yamlAt(workflow, ["jobs", "storybook", "environment"]),
-        "${{ github.event_name == 'push' && 'turbo-cache-write' || null }}"
-      );
-    })
-  );
-
   it.effect(
     "keeps the legacy non-ephemeral burst launcher retired",
     Effect.fnUntraced(function* (ctx) {
@@ -2042,7 +1947,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       for (const [name, text] of [
         ["check.yml", policy.workflowText],
         ["heavy.yml", policy.heavyWorkflowText],
-        ["storybook.yml", policy.storybookText],
       ] as const) {
         assertNoInlineCredentialTuple(name, text);
       }
@@ -2095,7 +1999,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // push-gated.
       const checkJobs = yield* workflowJobs(workflow);
       const heavyJobs = yield* workflowJobs(heavyWorkflow);
-      const storybookJobs = yield* workflowJobs(policy.storybook);
       assert.deepStrictEqual(cacheSaveSteps(checkJobs), []);
       assert.deepStrictEqual(
         cacheSaveSteps(heavyJobs),
@@ -2104,7 +2007,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           `${job}/Save main Turbo build cache`,
         ])
       );
-      assert.deepStrictEqual(cacheSaveSteps(storybookJobs), ["storybook/Save Playwright Chromium cache"]);
       assert.include(
         stepByName(jobSteps(heavyJobs, "verify"), "Save main Docgen Turbo cache").if,
         "github.event_name == 'push'"
@@ -2829,7 +2731,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // Prod deploys of the Alchemy stacks; environment-gated, not local lanes.
         "deploy-beep-effect-web.yml:Deploy beep-effect-web (prod)",
         "deploy-cost-controls.yml:Deploy cost controls (prod)",
-        "deploy-storybook.yml:Destroy Storybook (prod)",
         // Staging and prod deploy of the oip-web Alchemy stack; environment-gated, not a local lane.
         "deploy-oip-web-infra.yml:Deploy oip-web infrastructure (staging, prod)",
         "deploy-turbo-cache.yml:Deploy turbo cache (prod)",

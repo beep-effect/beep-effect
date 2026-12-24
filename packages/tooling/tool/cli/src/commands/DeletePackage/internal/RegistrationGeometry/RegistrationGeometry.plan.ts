@@ -212,7 +212,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
           "lefthook.yml",
           "biome.jsonc",
           ".github/**/*.yml",
-          "apps/storybook/**/*",
           "goals/**/ops/manifest.json",
           "standards/**/*.jsonc",
         ],

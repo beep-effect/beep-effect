@@ -324,7 +324,7 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  * **Details**
  *
  * The walk runs with `dot: false`, so `**` never enters a dot directory; the dot
- * roots the law covers (`.claude`, `.github`, `apps/storybook/.storybook`) are
+ * roots the law covers (`.claude`, `.github`) are
  * listed explicitly. The `//#lint:effect-imports` Turbo inputs restate these
  * globs, and `root-tasks-turbo-inputs.test.ts` fails when the two drift.
  *
@@ -341,7 +341,6 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  */
 export const EffectImportsCodeGlobs = [
   "apps/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "apps/storybook/.storybook/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "packages/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",

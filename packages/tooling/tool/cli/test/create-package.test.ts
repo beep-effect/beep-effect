@@ -636,7 +636,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       flow(
         Effect.fnUntraced(function* ([references]) {
           const json = yield* encodeJson(references);
-          expect(yield* decodeTsconfigReferences(yield* decodeUnknownJson(json))).toEqual(references);
+          const parsed = yield* decodeUnknownJson(json);
+          const decoded = yield* decodeTsconfigReferences(parsed);
+          expect(decoded).toEqual(references);
         }),
         Effect.provideServiceEffect(Console.Console, TestConsole.make)
       ),

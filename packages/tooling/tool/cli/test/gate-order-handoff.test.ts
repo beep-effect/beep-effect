@@ -51,7 +51,6 @@ import type {
 } from "@beep/repo-cli/commands/Quality";
 
 const ECONOMICS_PATH = "goals/time-to-certainty/research/economics.json";
-// Current generated snapshot; the TTC packet and ciops v1 fixtures retain their pinned historical bytes.
 const HANDOFF_PATH = "packages/tooling/tool/cli/test/fixtures/gate-order-handoff-knip-retired.json";
 const EMPTY_INPUT_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 const COVERAGE_KINDS: ReadonlyArray<GateOrderSeedFindingKind> = [
@@ -138,6 +137,9 @@ const withCostSource = (
   A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) =>
     entry.laneId === laneId ? GateOrderCostSource.make({ ...entry, ...patch }) : entry
   );
+
+const externalSeed = withSeedRow(DEFAULT_GATE_ORDER_SEED, "quality:doctest", { durationPointer: "/hosted/laneRows" });
+const externalCosts = withCostSource("quality:doctest", { costBasis: "external-run", sourceKey: O.none() });
 
 const withFirstFailure = (
   view: EconomicsSeedSourceView,
@@ -291,10 +293,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         ).toEqual(one("duration-source-mismatch", "quality:jsdoc-ratchet"));
         expect(
           findingsFor(
-            DEFAULT_GATE_ORDER_SEED,
-            withCostSource("quality:storybook", { costBasis: "a1-lane-row", sourceKey: O.some("SAST") })
+            externalSeed,
+            withCostSource("quality:doctest", { costBasis: "a1-lane-row", sourceKey: O.some("SAST") })
           )
-        ).toEqual(one("duration-source-mismatch", "quality:storybook"));
+        ).toEqual(one("duration-source-mismatch", "quality:doctest"));
         expect(
           findingsFor(withSeedRow(DEFAULT_GATE_ORDER_SEED, "quality:docgen", { redProbability: 1 / 832 }))
         ).toEqual(one("absent-red-nonzero", "quality:docgen"));
@@ -373,8 +375,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         // Must-fail: the external-run sentinel takes a keyless external-run entry and nothing
         // else, and a resolved pointer refuses an external-run entry.
         expect(
-          findingsFor(DEFAULT_GATE_ORDER_SEED, withCostSource("quality:storybook", { sourceKey: O.some("SAST") }))
-        ).toEqual(one("duration-source-mismatch", "quality:storybook"));
+          findingsFor(
+            externalSeed,
+            withCostSource("quality:doctest", { costBasis: "external-run", sourceKey: O.some("SAST") })
+          )
+        ).toEqual(one("duration-source-mismatch", "quality:doctest"));
         expect(
           findingsFor(DEFAULT_GATE_ORDER_SEED, withCostSource("quality:lint", { costBasis: "external-run" }))
         ).toEqual(one("duration-source-mismatch", "quality:lint"));
@@ -399,10 +404,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         ).toEqual(one("cost-basis-unmapped", "quality:lint"));
         expect(
           findingsFor(
-            DEFAULT_GATE_ORDER_SEED,
-            A.filter(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId !== "quality:storybook")
+            externalSeed,
+            A.filter(externalCosts, (entry) => entry.laneId !== "quality:doctest")
           )
-        ).toEqual(one("cost-basis-unmapped", "quality:storybook"));
+        ).toEqual(one("cost-basis-unmapped", "quality:doctest"));
         expect(
           findingsFor(
             DEFAULT_GATE_ORDER_SEED,
@@ -475,18 +480,19 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         expect(alteredSeed).not.toBe(bytes);
         expect(alteredSource).not.toBe(bytes);
 
-        // A missing cost source falls back to external-run, which only the external-run
-        // sentinel satisfies: storybook's handoff is unchanged, lint's is incoherent.
         const withoutCost = (laneId: string) =>
           gateOrderHandoff(
-            DEFAULT_GATE_ORDER_SEED,
+            externalSeed,
             A.filter(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId !== laneId),
             declaredLanes,
             handoffSource(view),
             view
           );
-        const encodedHandoffBytes = yield* encodeHandoffBytes(withoutCost("quality:storybook"));
-        expect(encodedHandoffBytes).toBe(bytes);
+        const encodedHandoffBytes = yield* encodeHandoffBytes(withoutCost("quality:doctest"));
+        const expectedBytes = yield* encodeHandoffBytes(
+          gateOrderHandoff(externalSeed, externalCosts, declaredLanes, handoffSource(view), view)
+        );
+        expect(encodedHandoffBytes).toBe(expectedBytes);
         expect(() => withoutCost("quality:lint")).toThrow();
       })
     );
@@ -525,7 +531,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         const decided = A.getSomes(A.map(handoff.lanes, (lane) => lane.decidedBy));
 
         expect(countBy(decided, (key) => key)).toEqual({
-          "cost-p50": 18,
+          "cost-p50": 17,
           "first-red-share": 6,
           "declaration-index": 5,
           "lane-class": 1,
@@ -539,7 +545,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             Order.String
           )
         ).toEqual(["quality:coverage", "quality:nix", "quality:sast", "quality:security"]);
-        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(27);
+        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(26);
         expect(
           A.every(handoff.lanes, (lane) =>
             O.exists(
@@ -548,10 +554,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             )
           )
         ).toBe(true);
-        // One cost source per seed row: 31 unique lane ids, exactly the seed's
-        // (`quality:cache-policy` and `quality:shadcn-lint` left the pre-push plan 2026-11-02).
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
-        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(31);
+        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(30);
         expect(A.sort(costIds, Order.String)).toEqual(
           A.sort(
             A.map(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId),
@@ -561,7 +565,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         expect(countBy(handoff.lanes, (lane) => lane.costBasis)).toEqual({
           "a1-lane-row": 15,
           "a1-proxy-row": 15,
-          "external-run": 1,
         });
         expect(
           A.sort(
@@ -574,7 +577,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         ).toEqual([
           "fallow:health",
           "quality:doctest",
-          "quality:storybook",
           "repo-sanity:config-typecheck",
           "repo-sanity:goals-ops-typecheck",
         ]);
@@ -598,6 +600,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         expect(S.toEquivalence(GateOrderHandoff)(roundTrip, handoff)).toBe(true);
 
         const encoded = yield* encodeHandoff(handoff);
+        const external = yield* encodeHandoff(
+          gateOrderHandoff(externalSeed, externalCosts, declaredLanes, handoffSource(view), view)
+        );
         const lastIndex = encoded.lanes.length;
         const firstLane = O.getOrThrow(A.head(encoded.lanes));
         const firstSeedRow = O.getOrThrow(A.head(encoded.seed.lanes));
@@ -670,12 +675,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         yield* rejects(
           "external-run lane with a duration source key",
           "A lane has no resolved A1 duration row exactly when its cost basis is external-run.",
-          mapEncodedLane(encoded, "quality:storybook", (lane) => ({ ...lane, durationSourceKey: "SAST" }))
+          mapEncodedLane(external, "quality:doctest", (lane) => ({ ...lane, durationSourceKey: "SAST" }))
         );
         yield* rejects(
           "external-run lane with a P50",
           "A lane has no resolved A1 P50 or P95 exactly when its cost basis is external-run.",
-          mapEncodedLane(encoded, "quality:storybook", (lane) => ({ ...lane, durationP50Ms: 584000 }))
+          mapEncodedLane(external, "quality:doctest", (lane) => ({ ...lane, durationP50Ms: 584000 }))
         );
         yield* rejects(
           "A1 lane without a P95",
