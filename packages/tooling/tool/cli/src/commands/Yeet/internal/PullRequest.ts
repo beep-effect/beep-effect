@@ -33,6 +33,7 @@ import {
 } from "./ArtifactPaths.ts";
 import { readFinalCheckReceipt } from "./FinalCheck.ts";
 import { currentCommitSha, yeetGitKitError } from "./GitExec.ts";
+import { PrPublishMonitor } from "./Provenance.ts";
 import {
   ensureProvenanceFooter,
   isProvenanceStampFailure,
@@ -377,7 +378,9 @@ const branchCommitRange = Effect.fn("Yeet.branchCommitRange")(function* (
  * agent writes its own description at creation instead of rewriting the body
  * afterwards, which is what used to drop the provenance footer. `hostedProof`
  * marks a `yeet open` body: no cheap gate ran, and the "Local proof" section
- * says so. A head with its own passing final-check receipt also gets a
+ * says so. `monitor` is what the publish does about a readiness monitor; it is
+ * recorded with the session and named in the provenance footer, not in the
+ * summary. A head with its own passing final-check receipt also gets a
  * "Final check" section naming the gates that ran and each skipped gate's reason.
  *
  * **Example** (Request a hosted-proof body)
@@ -397,6 +400,7 @@ export class YeetPrBodyRequest extends S.Opaque<YeetPrBodyRequest, { readonly br
   S.Struct({
     summary: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     hostedProof: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    monitor: PrPublishMonitor.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("YeetPrBodyRequest", {
       description: "Summary override and proof route for the body of a pull request a publish creates.",
@@ -732,7 +736,8 @@ const stampPullRequestProvenance = Effect.fn("Yeet.stampPullRequestProvenance")(
   number: number,
   url: O.Option<string>,
   state: "pushed" | "created",
-  registry: EnsurePullRequestDependencies["registry"]
+  registry: EnsurePullRequestDependencies["registry"],
+  monitor: O.Option<PrPublishMonitor>
 ): Effect.fn.Return<
   void,
   YeetCommandError,
@@ -744,7 +749,7 @@ const stampPullRequestProvenance = Effect.fn("Yeet.stampPullRequestProvenance")(
   | Git
   | YeetGithubServices
 > {
-  const recording = yield* recordCurrentPrSession(context, number, url, state, registry);
+  const recording = yield* recordCurrentPrSession(context, number, url, state, registry, monitor);
   const outcome = O.isSome(recording)
     ? yield* ensureProvenanceFooter(context, recording.value.repository, number, registry)
     : ProvenanceStampOutcome.make({
@@ -1076,7 +1081,8 @@ export const ensurePullRequest = Effect.fn("Yeet.ensurePullRequest")(function* (
     pullRequest.number,
     pullRequest.created ? pullRequest.url : O.none(),
     pullRequest.created ? "created" : "pushed",
-    dependencies.registry
+    dependencies.registry,
+    bodyRequest.monitor
   ).pipe(
     Effect.catch((error) =>
       Effect.andThen(

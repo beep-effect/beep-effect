@@ -132,7 +132,7 @@ describe("public packet projection", () => {
     expect(projected.otherPacketCount).toBeUndefined();
     const footer = renderPrProvenance(projected);
     expect(footer).toContain(
-      "- Branch: <code>feat/yeet-pr-resume-footer</code>\n- Active packets: <code>goals/agent-memory-store</code> (branch, commit, diff), <code>explorations/beep-mode</code> (diff)\n- Agents (newest first):"
+      "- Branch: <code>feat/yeet-pr-resume-footer</code>\n- Active packets: <code>goals/agent-memory-store</code> (branch, commit, diff), <code>explorations/beep-mode</code> (diff)\n- Readiness monitor: started\n- Agents (newest first):"
     );
     expect(footer).toContain('"packets": [');
   });
@@ -165,6 +165,29 @@ describe("public packet projection", () => {
     expect(footer).not.toContain("Active packets");
     expect(footer).not.toContain('"packets"');
     expect(footer).toContain("- Branch: <code>feat/yeet-pr-resume-footer</code>\n- Agents (newest first):");
+  });
+});
+
+describe("public readiness monitor line", () => {
+  const publish = (monitor: "requested" | "not-started", recordedAt: string) =>
+    PrSessionRecord.make({ ...makeRecord({ sessionId: monitor, recordedAt }), monitor });
+  const footerOf = (records: readonly [PrSessionRecord, ...Array<PrSessionRecord>]) =>
+    renderPrProvenance(toPublicPrProvenance(records, O.some(42), false));
+
+  it("says what the newest publish did until a monitor records its own row", () => {
+    const requested = publish("requested", "2026-11-09T10:00:00Z");
+    const notStarted = publish("not-started", "2026-11-09T11:00:00Z");
+    const monitored = makeRecord({ sessionId: "monitor", role: "monitored", recordedAt: "2026-11-09T10:30:00Z" });
+    expect(footerOf([requested])).toContain(
+      "- Readiness monitor: requested by the publish; no monitor has reported yet\n- Agents (newest first):"
+    );
+    expect(footerOf([requested, notStarted])).toContain("- Readiness monitor: not started (`--no-monitor`)\n");
+    expect(footerOf([notStarted])).toContain('"monitor": "not-started"');
+    expect(footerOf([requested, monitored, notStarted])).toContain("- Readiness monitor: started\n");
+  });
+
+  it("adds no line for rows recorded before publishes named their monitor", () => {
+    expect(footerOf([makeRecord()])).not.toContain("Readiness monitor");
   });
 });
 

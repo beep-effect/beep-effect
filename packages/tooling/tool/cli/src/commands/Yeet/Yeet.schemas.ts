@@ -399,6 +399,10 @@ export class YeetRunOptions extends S.Opaque<YeetRunOptions, { readonly brand: u
     mode: YeetRunMode,
     monitor: S.Boolean,
     noEdit: S.Boolean,
+    noMonitor: S.Boolean.pipe(
+      S.annotateKey({ description: "Open the pull request without starting a readiness monitor." }),
+      S.withConstructorDefault(Effect.succeed(false))
+    ),
     openAs: YeetPullRequestOpenMode.pipe(S.withConstructorDefault(Effect.succeed("ready" as const))),
     packetDir: S.String,
     plan: S.Boolean,
@@ -418,6 +422,10 @@ export class YeetRunOptions extends S.Opaque<YeetRunOptions, { readonly brand: u
     stagedOnly: S.Boolean,
     summary: S.Boolean,
     tier: YeetProofTier,
+    trustPushedHead: S.Boolean.pipe(
+      S.annotateKey({ description: "Skip the local pre-push hook for a head the remote branch already holds." }),
+      S.withConstructorDefault(Effect.succeed(false))
+    ),
   }).pipe(
     $I.annoteSchema("YeetRunOptions", {
       description: "Runtime options accepted by the yeet handler.",

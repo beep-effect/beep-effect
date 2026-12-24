@@ -130,6 +130,13 @@ bun run beep yeet verify --tier review-fix
 bun run beep yeet open
 ```
 
+- Open without a readiness monitor, when an orchestrator watches the PR for
+  you. Nothing to cancel afterwards; the PR footer says none was started:
+
+```bash
+bun run beep yeet open --no-monitor
+```
+
 - Commit reviewed staged changes, run cheap-gates and the head-install
   preflight, and push (push-first-publish D1–D8). On a branch whose PR is
   already open this is the fix-push route, unchanged: it pushes, keeps the

@@ -96,6 +96,11 @@ export class YeetRunPlanModeOptions extends S.Opaque<YeetRunPlanModeOptions, { r
     mode: YeetRunMode,
     monitor: S.Boolean,
     noEdit: S.Boolean,
+    noMonitor: S.Boolean.pipe(
+      S.annotateKey({ description: "Plan the pull request tail without a readiness monitor." }),
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultKey(Effect.succeed(false))
+    ),
     openAs: YeetPullRequestOpenMode.pipe(
       S.withConstructorDefault(Effect.succeed("ready" as const)),
       S.withDecodingDefaultKey(Effect.succeed("ready" as const))
@@ -910,7 +915,11 @@ const pullRequestTailSteps = (
         prProvenanceStampStep(context),
       ]
     : []),
-  ...(options.monitor ? monitorSteps(context) : options.pr ? [monitorReadySubmitStep(context)] : []),
+  ...(options.monitor
+    ? monitorSteps(context)
+    : options.pr && !options.noMonitor
+      ? [monitorReadySubmitStep(context)]
+      : []),
 ];
 
 // The push of an already-proven commit, shared by `--prove-first` and

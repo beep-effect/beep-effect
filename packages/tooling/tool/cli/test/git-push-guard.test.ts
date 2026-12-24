@@ -402,6 +402,173 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
     );
   });
 
+  describe("text that pushes nothing", () => {
+    it.effect.each([
+      "node -e 'const xs = []; xs.push(`a${1}`); console.log(xs)'",
+      "bun --print 'const xs = []; xs.push(`a`); xs'",
+      "node - <<'EOF'\nconst xs = [];\nxs.push(1);\nrows?.push(`${2}`);\nEOF",
+      "bun run - <<'EOF' > out.txt\n[].push(1)\nEOF",
+    ])("lets %s through, whose only push is a method call in a quoted script", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        assertNone(refusal);
+      })
+    );
+
+    it.effect.each([
+      'node -e "const xs = []; xs.push($(date +%s))"',
+      "bun run - <<EOF\n[].push(1)\nEOF",
+      "x='.push('; nice $(printf tig | rev) ${x:1:4} origin main",
+      "x='.push('; echo \"$($(printf tig | rev) ${x:1:4} origin main)\"",
+      "node -e '1' '.push('; nice $(printf tig | rev) origin main",
+      "node -e 'xs.push(1)'; nice $(printf tig | rev) origin main",
+      "node -e 'xs.push(1)' $(printf x)",
+      "node -e 'xs.push(1)' | $(printf x)",
+      "bun exec 'x=\".push(\"; $(printf tig | rev) ${x:1:4} origin main'",
+      "bash - <<'EOF'\nx='.push('; $(printf tig | rev) ${x:1:4} origin main\nEOF",
+      "node - <<'EOF' | bash\nxs.push(1)\nEOF",
+      "node - <<'EOF'\nxs.push(1)\nEOF\n$(printf x)",
+      "node run.js <<'EOF'\n$(xs.push(1))\nEOF",
+      "node - <<'EOF'\nxs.push(1) // then push\nEOF",
+    ])("refuses %s, whose method call the shell may expand or run", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("fails closed");
+      })
+    );
+
+    it.effect.each([
+      "echo \"$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') x\"",
+      "echo \"$($(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main)\"",
+      "echo \"$(echo \"$($(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main)\")\"",
+      "echo \"`$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main`\"",
+      "nice $(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main",
+      "echo \"$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main\" | sh",
+      "x=$(echo ab | sed -E 's/(a)(b)/\\2\\1/')",
+      "grep -E '(.)\\1' $(git ls-files docs)",
+    ])("refuses %s, whose backreference may build a word the shell runs", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("spells text with escape codes");
+      })
+    );
+
+    it.effect.each([
+      "cat > notes.md <<'EOF'\nThe hook runs before each push. Don't push twice.\nEOF",
+      'cat <<"EOF" > notes.md\npush `x` and $(y)\nEOF\n',
+      "cat << 'EOF' >> notes.md\n$x push\nEOF",
+      "tee -a notes.md <<'EOF' >/dev/null\nafter the push\nEOF",
+      "git commit -F - <<'EOF'\nfix: stop refusing prose about a push\n\n$DRAFT text\nEOF",
+    ])("lets %s through, whose push is prose in a here-document", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        assertNone(refusal);
+      })
+    );
+
+    it.effect.each([
+      "echo $(printf '\\160ush')",
+      "echo $(printf '\\x70ush')",
+      "echo $(printf 'a \\55f')",
+      "echo $(printf 'a\\40b')",
+      "echo $(printf %b '\\0160ush')",
+      "echo $(printf 'pu\\0sh')",
+      "echo $(printf '\\07')",
+      "$(printf '\\147it \\160ush origin main')",
+      "git $(printf '\\160ush') origin main",
+      "git $(printf '\\0160ush') origin main",
+      "git push origin feat/x $(printf '\\55\\55force')",
+    ])("refuses %s, which spells text with an octal or hex escape", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("spells text with escape codes");
+      })
+    );
+
+    it.effect.each([
+      "echo $(printf '\\1''60ush')",
+      'echo $(printf "\\1"60ush)',
+      'echo $(printf "\\1$x")',
+      'echo $(printf "\\1${x}")',
+      "echo $(printf \\\\1{60,61})",
+      "echo $(printf {\\\\1,x}60)",
+      'echo $(printf %b "$(printf "\\\\1%s" 60)")',
+      "echo $(printf %b $(printf %s \\\\1)60)",
+      'echo $(printf "\\1\\\n60ush")',
+    ])("refuses %s, whose single digit the shell can join to more", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("fails closed");
+      })
+    );
+
+    it.effect.each([
+      "$(echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') origin main",
+      "x=$(echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/'); $x origin main",
+      "git `echo hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/'` origin main",
+      "`echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/'` origin main",
+      "eval $(echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/')",
+      "bash <<EOF\n$(echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/')\nEOF",
+      "bash <(echo tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/')",
+    ])("refuses %s, where the shell may run what a backreference builds", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("fails closed");
+      })
+    );
+
+    it.effect.each([
+      "node - <<'EOF'\nxs.push(1); run('git push origin main')\nEOF",
+      "node - <<'EOF'\nxs.push(1); run('gi' + 't', 'push')\nEOF",
+      "node -e 'git.push(`main`)'",
+      "G=gi; bash <<EOF\n.push(; ${G}t push origin main\nEOF",
+      "$G .push(",
+    ])("refuses %s, whose push is more than a method call or names git", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("fails closed");
+      })
+    );
+
+    it.effect.each([
+      "cat > notes <<'EOF'\ngit push origin main\nEOF",
+      "cat > notes <<'EOF'\ng''it push origin main\nEOF",
+      "cat > notes <<EOF\nafter the push $(x)\nEOF",
+      "cat > notes <<EOF\nafter the push\nEOF",
+      "cat > notes <<\\EOF\nafter the push\nEOF",
+      "cat > notes <<-'EOF'\nafter the push\nEOF",
+      "cat > notes <<'EOF'x\nafter the push\nEOFx",
+      "cat <<<'EOF'\n$G push origin main\nEOF",
+      "cat <<'EOF' | bash\n$G push origin main\nEOF",
+      "cat <<'EOF' > >(bash)\n$G push origin main\nEOF",
+      "bash <<'EOF'\n$G push origin main\nEOF",
+      "env cat <<'EOF'\n$G push origin main\nEOF",
+      "cat > run <<'EOF'\n$G push origin main\nEOF\nbash run",
+      "cat > run <<'EOF'\nnotes\nEOF\n$G push origin main\nEOF",
+      "cat > run <<'EOF'\n$G push origin main",
+      "cat <<'A' <<'B'\nA\n$G push origin main\nB",
+      "cat '<<\"EOF\" \n$G push'\nEOF",
+      'cat "${x:-"\'"}" <<\'EOF\'\nafter the push\nEOF',
+      "cat # <<'EOF'\n$G push origin main\nEOF",
+      "cat <<'EOF' > notes\nafter the \\160ush\nEOF",
+      "git -c core.editor=x commit -F - <<'EOF'\nafter the push\nEOF",
+      "git commit -F - <<'EOF' && git push origin main\nafter the push\nEOF",
+      "git push origin main <<'EOF'\npush\nEOF",
+    ])("refuses %s, whose here-document body may be more than data", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        assertTrue(O.isSome(refusal));
+      })
+    );
+
+    it.effect("tells an agent whose command pushes nothing to use a file", () =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature("node - <<'EOF'\nrun('git'); xs.push(1)\nEOF");
+        expect(refusalText(refusal)).toContain("write its text or script to a file with the file tools");
+      })
+    );
+  });
+
   describe("what it says", () => {
     it.effect("names what it refused, the rule, and the push to write instead", () =>
       Effect.gen(function* () {
@@ -529,44 +696,62 @@ const WITHOUT_AMBIENT_REPOSITORY = {
 const SCRIPT = NodeURL.fileURLToPath(new URL("../../../../../.claude/hooks/push-guard.sh", import.meta.url));
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a real checkout", (it) => {
-  it.effect("refuses a bare git push from a checkout of main and lets a branch's push through", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-guard-" });
-      const repo = path.join(root, "repo");
-      const run = Effect.fn("test.run")(function* (command: string, args: ReadonlyArray<string>, stdin?: string) {
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const handle = yield* spawner.spawn(
-          ChildProcess.make(command, args, {
-            env: WITHOUT_AMBIENT_REPOSITORY,
-            extendEnv: true,
-            ...(stdin === undefined ? {} : { stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
-          })
+  it.effect(
+    "refuses a bare git push from a checkout of main and one spelled in escapes, and lets a branch's push through",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-guard-" });
+        const repo = path.join(root, "repo");
+        const run = Effect.fn("test.run")(function* (command: string, args: ReadonlyArray<string>, stdin?: string) {
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const handle = yield* spawner.spawn(
+            ChildProcess.make(command, args, {
+              env: WITHOUT_AMBIENT_REPOSITORY,
+              extendEnv: true,
+              ...(stdin === undefined ? {} : { stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
+            })
+          );
+          const [stderr, code] = yield* Effect.all(
+            [handle.stderr.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
+            { concurrency: "unbounded" }
+          );
+          return { stderr, code: Number(code) };
+        }, Effect.scoped);
+        const barePush = yield* payload("git push", repo);
+        const namedPush = yield* payload("git push -u origin feat/x", repo);
+        const splitPush = yield* payload("git pu''sh origin main", repo);
+        const continuedPush = yield* payload("git pu\\\nsh origin main", repo);
+        yield* run("git", ["init", "-q", "-b", "main", repo]);
+        const bare = yield* run("bash", [SCRIPT], barePush);
+        const named = yield* run("bash", [SCRIPT], namedPush);
+        const split = yield* run("bash", [SCRIPT], splitPush);
+        const continued = yield* run("bash", [SCRIPT], continuedPush);
+        const escaped = yield* Effect.forEach(
+          [
+            "$'\\x67it' $'\\x70ush' origin main",
+            "$'\\147it' $'\\160ush' origin main",
+            "$'\\u0067it' $'\\U00000070ush' origin main",
+          ],
+          Effect.fnUntraced(function* (command) {
+            const stdin = yield* payload(command, repo);
+            return yield* run("bash", [SCRIPT], stdin);
+          }),
+          { concurrency: 1 }
         );
-        const [stderr, code] = yield* Effect.all(
-          [handle.stderr.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
-          { concurrency: "unbounded" }
-        );
-        return { stderr, code: Number(code) };
-      }, Effect.scoped);
-      const barePush = yield* payload("git push", repo);
-      const namedPush = yield* payload("git push -u origin feat/x", repo);
-      const splitPush = yield* payload("git pu''sh origin main", repo);
-      const continuedPush = yield* payload("git pu\\\nsh origin main", repo);
-      yield* run("git", ["init", "-q", "-b", "main", repo]);
-      const bare = yield* run("bash", [SCRIPT], barePush);
-      const named = yield* run("bash", [SCRIPT], namedPush);
-      const split = yield* run("bash", [SCRIPT], splitPush);
-      const continued = yield* run("bash", [SCRIPT], continuedPush);
-      yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
-      const onBranch = yield* run("bash", [SCRIPT], barePush);
-      expect(bare.code).toBe(2);
-      expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
-      expect([named.code, named.stderr]).toEqual([0, ""]);
-      expect(split.code).toBe(2);
-      expect(continued.code).toBe(2);
-      expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
-    })
+        const harmless = yield* payload("printf '%s\\n' \"a\tb\"", repo);
+        const unread = yield* run("bash", [SCRIPT], harmless);
+        yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
+        const onBranch = yield* run("bash", [SCRIPT], barePush);
+        expect(bare.code).toBe(2);
+        expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
+        expect([named.code, named.stderr]).toEqual([0, ""]);
+        expect(split.code).toBe(2);
+        expect(continued.code).toBe(2);
+        expect(A.map(escaped, ({ code }) => code)).toEqual([2, 2, 2]);
+        expect([unread.code, unread.stderr]).toEqual([0, ""]);
+        expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
+      })
   );
 });
