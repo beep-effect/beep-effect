@@ -98,3 +98,29 @@ export class LawsPackageReport extends S.Opaque<LawsPackageReport, { readonly br
     findings: S.Array(LawsPackageFinding),
   }).pipe($I.annoteSchema("LawsPackageReport", { description: "Package project size and per-law findings." }))
 ) {}
+/**
+ * The two processes a sweep over every package can be split into.
+ *
+ * **Details**
+ *
+ * Packages are dealt out in path order, so each half takes every second one.
+ *
+ * **Example** (List the halves)
+ * ```ts
+ * import { LawsSweepShard } from "@beep/repo-cli/commands/Laws/LawsPackage.model"
+ * console.log(LawsSweepShard.literals) // ["1/2", "2/2"]
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const LawsSweepShard = LiteralKit(["1/2", "2/2"]).pipe(
+  $I.annoteSchema("LawsSweepShard", { description: "Which half of the packages one laws sweep process scans." })
+);
+/**
+ * Sweep half decoded from the literal domain.
+ *
+ * @category type-level
+ * @since 0.0.0
+ */
+export type LawsSweepShard = typeof LawsSweepShard.Type;

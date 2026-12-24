@@ -348,7 +348,7 @@ export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY";
  */
 export const QUALITY_CHEAP_GATE_CONCURRENCY_ENV = "BEEP_QUALITY_CHEAP_GATE_CONCURRENCY";
 
-const HostedPolicyLintConcurrency = S.Literals([...QualityCheckConcurrency.literals, "4"]);
+const HostedPolicyLintConcurrency = S.Literals([...QualityCheckConcurrency.literals, "4", "6"]);
 const HostedCheapGateConcurrency = S.Literals(["1", "2", "3", "4"]);
 const decodeHostedPolicyLintConcurrency = S.decodeUnknownOption(HostedPolicyLintConcurrency);
 const decodeHostedCheapGateConcurrency = S.decodeUnknownOption(HostedCheapGateConcurrency);
@@ -443,10 +443,11 @@ export const scaleQualityWidthByAdmission: {
  *
  * **Details**
  *
- * A `ci` detection yields the hosted widths verbatim: the policy lint override
- * keeps its hosted domain (2, 3 or 4), the cheap-gate override keeps its
- * pre-profile domain (1 to 4) although hosted runs never run cheap gates, and
- * admission load is ignored. A local
+ * A `ci` detection yields the hosted widths verbatim, except that a runner of
+ * the heavy class (8 CPUs and 48 GiB or more) runs the policy lint at six. The
+ * policy lint override keeps its hosted domain (2, 3, 4 or 6), the cheap-gate
+ * override keeps its pre-profile domain (1 to 4) although hosted runs never run
+ * cheap gates, and admission load is ignored. A local
  * detection takes the profile widths, honours `BEEP_QUALITY_CHECK_CONCURRENCY`
  * for the policy lint phases and `BEEP_QUALITY_CHEAP_GATE_CONCURRENCY` for the
  * cheap-gate lanes over the one-to-sixteen local domain (a malformed value
@@ -511,6 +512,16 @@ export const resolveQualityConcurrencyPlan: {
   ): QualityConcurrencyPlan => resolveQualityConcurrencyPlanInternal(detection, env, admission)
 );
 
+const HOSTED_HEAVY_RUNNER_CPUS = 8;
+const HOSTED_HEAVY_RUNNER_MEMORY_GIB = 48;
+// decision: hosted-policy-steps-run-abreast
+const HOSTED_HEAVY_RUNNER_POLICY_LINT_WIDTH = 6;
+
+const hostedPolicyLintWidth = ({ config, cpuCount, memoryGiB }: QualityProfileDetection): number =>
+  cpuCount >= HOSTED_HEAVY_RUNNER_CPUS && memoryGiB >= HOSTED_HEAVY_RUNNER_MEMORY_GIB
+    ? HOSTED_HEAVY_RUNNER_POLICY_LINT_WIDTH
+    : config.policyLintConcurrency;
+
 const QualityHostRunsShare = {
   alone: (turbo: number, vitest: O.Option<number>) => ({ turbo, vitest, note: O.none<string>() }),
 };
@@ -547,7 +558,7 @@ const resolveQualityConcurrencyPlanInternal = (
         QUALITY_CHECK_CONCURRENCY_ENV,
         env[QUALITY_CHECK_CONCURRENCY_ENV],
         decodeHostedPolicyLintConcurrency,
-        "2, 3 or 4",
+        "2, 3, 4 or 6",
         O.none()
       )
     : overrideOutcome(
@@ -610,7 +621,9 @@ const resolveQualityConcurrencyPlanInternal = (
     profile: config.profile,
     rootTurbo: scale(shared.turbo, floor.turboConcurrency),
     policyLint: O.getOrElse(policyLint.width, () =>
-      scale(withinRunCpus(config.policyLintConcurrency), floor.policyLintConcurrency)
+      hosted
+        ? hostedPolicyLintWidth(detection)
+        : scale(withinRunCpus(config.policyLintConcurrency), floor.policyLintConcurrency)
     ),
     cheapGates: O.getOrElse(cheapGates.width, () =>
       scale(withinRunCpus(config.cheapGateConcurrency), floor.cheapGateConcurrency)

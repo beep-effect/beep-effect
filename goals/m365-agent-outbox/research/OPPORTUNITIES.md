@@ -79,5 +79,9 @@
   reach the line, so it stayed uncovered until the source was read; #3859
   removed it. The type checker accepts a `mapError` on an effect that cannot
   fail.
-- **Would have prevented it:** a lint rule or diagnostic for `Effect.mapError`
-  and `Effect.catch` applied to an effect whose error type is `never`.
+- **Would have prevented it:** a diagnostic for `Effect.mapError` applied to an
+  effect whose error type is `never`. `catch`, `catchIf`, `catchTag` and
+  `catchTags` are already errors here through the effect-tsgo rule
+  `catchUnfailableEffect` in `tsconfig.base.json`. The function names that rule
+  checks lack `mapError`, `catchFilter`, `catchReason`, `catchReasons`,
+  `catchNoSuchElement` and `catchEager`, so the fix belongs upstream.

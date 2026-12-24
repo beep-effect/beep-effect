@@ -489,6 +489,10 @@ const policyTurboStep = (
       (entry) => entry.label === label
     )
   );
+const stagedHostedPolicySteps = (files?: ReadonlyArray<string>, base?: string): ReadonlyArray<QualityTaskStep> =>
+  withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "4", () =>
+    rootLintPolicyStepsForTesting("/repo", files, base, undefined, true)
+  );
 const expectSweepConfigurationFailure = Effect.fnUntraced(function* (root: string) {
   const error = yield* readLintPolicySweeps(root).pipe(Effect.flip);
   expect(error._tag).toBe("QualityTaskConfigurationError");
@@ -4441,7 +4445,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(ciPlan).toMatchObject({
         profile: "ci",
         rootTurbo: 4,
-        policyLint: 4,
+        policyLint: 6,
         cheapGates: 4,
         prePushLanes: 1,
         oxlintThreads: 4,
@@ -4465,8 +4469,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         oxlintThreads: 8,
       });
 
-      // Overrides: the policy lint width honours BEEP_QUALITY_CHECK_CONCURRENCY over the
-      // local one-to-sixteen domain, the hosted profile keeps its 2/3/4 domain.
       expect(
         resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)
       ).toMatchObject({
@@ -4474,8 +4476,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         rootTurbo: 4,
       });
       expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)).toMatchObject({
+        policyLint: 6,
+        notes: ["[quality] Invalid BEEP_QUALITY_CHECK_CONCURRENCY; expected 2, 3, 4 or 6. Using the profile width."],
+      });
+      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "4" }, idle)).toMatchObject({
         policyLint: 4,
-        notes: ["[quality] Invalid BEEP_QUALITY_CHECK_CONCURRENCY; expected 2, 3 or 4. Using the profile width."],
+        notes: [],
       });
       expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "2" }, idle)).toMatchObject({
         policyLint: 2,
@@ -4781,7 +4787,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("plans ordered D10 policy runs with bare affected selectors and unfiltered state checks", () => {
-      const local = rootLintPolicyStepsForTesting("/repo", ["README.md"], "review-base", undefined, true);
+      const local = stagedHostedPolicySteps(["README.md"], "review-base");
       expect(A.map(local, (step) => step.label)).toEqual([
         "lint:policy:cheap",
         "lint:policy:medium",
@@ -4866,7 +4872,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         optionUnderTest.pipe(O.isSome, assertTrue);
         expect(O.getOrThrow(optionUnderTest)).toEqual(expectedOptionValue);
       }
-      const full = rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, true);
+      const full = stagedHostedPolicySteps();
       expect(O.getOrThrow(A.get(full, 2)).args).toEqual(repoCliEntryArgs("knowledge", "doctor", "ci"));
       expect(A.map(full, (step) => step.label)).toEqual([
         "lint:policy:cheap",
@@ -5013,7 +5019,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
       expect(before).toHaveLength(25);
       for (const base of [undefined, "review-base"]) {
-        const steps = rootLintPolicyStepsForTesting("/repo", undefined, base, undefined, true);
+        const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
           steps,
           A.flatMap((step) =>
@@ -5090,11 +5096,24 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     );
 
     it("bounds policy Turbo concurrency using Check overrides over the profile's budget", () => {
-      // Hosted: Check's 2/3 overrides plus the four-worker budget, nothing wider.
       withEnvVar("CI", "true", () => {
-        for (const value of [undefined, "2", "3", "4", "8", "invalid", ""]) {
+        const hostedBudget = withEnvVar(
+          "BEEP_QUALITY_CHECK_CONCURRENCY",
+          undefined,
+          () => localQualityConcurrencyPlan().policyLint
+        );
+        expect([4, 6]).toContain(hostedBudget);
+        for (const [value, expected] of [
+          [undefined, hostedBudget],
+          ["2", 2],
+          ["3", 3],
+          ["4", 4],
+          ["6", 6],
+          ["8", hostedBudget],
+          ["invalid", hostedBudget],
+          ["", hostedBudget],
+        ] as const) {
           withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", value, () => {
-            const expected = value === "2" || value === "3" ? value : "4";
             expect(policyTurboStep("lint:deprecated-apis", "origin/main").args).toContain(`--concurrency=${expected}`);
           });
         }
@@ -5249,18 +5268,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             withEnvVarEffect(
               "TURBO_CACHE",
               "local:rw",
-              Effect.gen(function* () {
-                const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
-                const cheap = O.getOrThrow(A.findFirst(plan, (step) => step.label === "lint:policy:cheap"));
-                const spawner = cheapGatesSpawner([policyStepCommand(cheap)], policyCommandKey);
-                const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
-                  Effect.provideServiceEffect(Git, Git.make),
-                  provideSpawner(spawner),
-                  Effect.exit
-                );
-                expectPolicyGroupFailure(exit, "lint:policy:cheap");
-                expectPolicySpawns(spawner, plan, false);
-              })
+              withEnvVarEffect(
+                "BEEP_QUALITY_CHECK_CONCURRENCY",
+                "4",
+                Effect.gen(function* () {
+                  const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
+                  const cheap = O.getOrThrow(A.findFirst(plan, (step) => step.label === "lint:policy:cheap"));
+                  const spawner = cheapGatesSpawner([policyStepCommand(cheap)], policyCommandKey);
+                  const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
+                    Effect.provideServiceEffect(Git, Git.make),
+                    provideSpawner(spawner),
+                    Effect.exit
+                  );
+                  expectPolicyGroupFailure(exit, "lint:policy:cheap");
+                  expectPolicySpawns(spawner, plan, false);
+                })
+              )
             )
           );
         })

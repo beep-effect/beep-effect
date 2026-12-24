@@ -309,13 +309,14 @@ describe("@beep/m365-mcp outbox handlers", () => {
     );
   });
 
-  it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft of a sparse or missing draft", (it) => {
+  it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft", (it) => {
     it.effect(
       "reports the body by length only, a missing subject as empty text and an unnamed attachment as unverified",
       Effect.fnUntraced(function* () {
         const world = yield* OutboxWorld;
         const toolkit = yield* OutboxToolkit;
         const body = "Synthetic body for a fixture.";
+        yield* world.reset;
         yield* world.script({
           draft: GraphMessage.make({
             ...storedDraft,
@@ -343,6 +344,7 @@ describe("@beep/m365-mcp outbox handlers", () => {
       Effect.fnUntraced(function* () {
         const world = yield* OutboxWorld;
         const toolkit = yield* OutboxToolkit;
+        yield* world.reset;
         yield* world.script({ missingMessageIds: [DRAFT_ID] });
 
         const output = yield* toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
@@ -354,15 +356,14 @@ describe("@beep/m365-mcp outbox handlers", () => {
         }
       })
     );
-  });
 
-  it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft", (it) => {
     it.effect(
       "returns recipients, subject and the stored attachments by content length and digest, and no body, and counts a file it cannot hash",
       Effect.fnUntraced(function* () {
         const world = yield* OutboxWorld;
         const toolkit = yield* OutboxToolkit;
         const getDraft = toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
+        yield* world.reset;
 
         const output = yield* getDraft;
         yield* world.script({

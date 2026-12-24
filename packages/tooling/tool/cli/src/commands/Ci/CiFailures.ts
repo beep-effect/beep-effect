@@ -59,7 +59,7 @@ import { GITHUB_JOB_LOG_MAX_CHARS } from "../../internal/github/JobLog.ts";
 import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
 import { readYeetFailedJobLog, YeetJobLogRead } from "../Yeet/internal/MonitorLoop.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { CiFailureCause, ciFailureCauses, ciLastStepOutput } from "./CiFailureCause.ts";
+import { CiFailureCause, ciFailureCauses, ciLastStepOutput, outsideTestRuns } from "./CiFailureCause.ts";
 import { downloadFeedArtifact, FeedArtifact, FeedArtifactRef } from "./CiFeedArtifact.ts";
 import {
   CI_RUN_GATE,
@@ -734,12 +734,13 @@ const framedRegionFor =
     const [cutHead, cutLogLine] = [A.map(head, cutLine), cutLine(logLine)];
     const cutVerdict = cutLine(jobVerdict(run, job, region, saved));
     const frame = linesChars([...cutHead, cutVerdict, cutLogLine, cutVerdict]);
+    const outside = outsideTestRuns(region);
     return [
       ...cutHead,
       cutVerdict,
       ...(A.isReadonlyArrayNonEmpty(causes)
-        ? causesAndTail(causes, region, agentBudget.maxChars - frame)
-        : boundFailingRegion(region, frame)),
+        ? causesAndTail(causes, outside, agentBudget.maxChars - frame)
+        : boundFailingRegion(outside, frame)),
       cutLogLine,
       cutVerdict,
     ];
@@ -769,7 +770,8 @@ const readJob = (repoRoot: string, feeds: ReadonlyArray<FeedArtifact>) => (job: 
   });
 };
 
-const excerptOf = (region: string): string => A.join(boundFailingRegion(region, agentBudget.maxChars / 2), "\n");
+const excerptOf = (region: string): string =>
+  A.join(boundFailingRegion(outsideTestRuns(region), agentBudget.maxChars / 2), "\n");
 
 const causeExcerpt = (cause: CiFailureCause): O.Option<CiFailureCause> => {
   const findings = headWithin(A.map(cause.findings, cutLine), agentBudget.maxChars);
