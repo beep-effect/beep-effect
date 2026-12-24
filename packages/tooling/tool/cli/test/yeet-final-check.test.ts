@@ -78,6 +78,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
@@ -1223,6 +1224,137 @@ it.layer(platformWith(["install --frozen-lockfile"]), { timeout: "30 seconds" })
       Effect.gen(function* () {
         const verdicts = yield* verifyExpectationRewrites("/repo", BASE, [rewriteIn("pkg/test/a.test.ts")]);
         expect(verdicts[0]?.detail).toContain("bun install in the merge-base worktree exited 1");
+      })
+    );
+  }
+);
+
+const DEPENDENCY_BUILD = "bun x turbo run build --filter=@beep/pkg^... --concurrency=2";
+const replayNamedPackage = Effect.fnUntraced(function* (spawner: ScriptedSpawner) {
+  return yield* Effect.gen(function* () {
+    yield* seedBaseWorktree(["pkg/package.json", "pkg/test/a.test.ts"], {
+      "pkg/package.json": '{"name":"@beep/pkg","scripts":{"beep:test":"bunx --bun vitest run"}}',
+    });
+    const verdicts = yield* verifyExpectationRewrites(
+      "/repo",
+      BASE,
+      [rewriteIn("pkg/test/a.test.ts")],
+      Effect.succeed(2)
+    );
+    const ran = A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
+    return { verdicts, ran };
+  }).pipe(Effect.provideServiceEffect(Git, Git.make), provideSpawner(spawner));
+});
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, BunCrypto.layer), { timeout: "30 seconds" })(
+  "merge-base replay of a package with workspace dependencies",
+  (it) => {
+    it.effect("builds the owning package's dependencies at the given width between the install and the replay", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(scriptedSpawner());
+        expect(verdicts).toMatchObject([{ classification: "follows-diff" }]);
+        expect(A.filter(ran, (line) => !Str.startsWith("git ")(line))).toEqual([
+          "bun install --frozen-lockfile",
+          DEPENDENCY_BUILD,
+          "bunx --bun vitest run test/a.test.ts",
+        ]);
+      })
+    );
+
+    it.effect("reports a failed dependency build as unverified and never runs the test", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(scriptedSpawner([DEPENDENCY_BUILD]));
+        expect(verdicts).toMatchObject([
+          {
+            classification: "unverified",
+            detail: "building the owning package's workspace dependencies on the merge base exited 1",
+          },
+        ]);
+        expect(A.some(ran, Str.includes("vitest"))).toBe(false);
+      })
+    );
+
+    it.effect("reports a dependency build that cannot start as unverified instead of failing the check", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(
+          ScriptedSpawner.make((command, args) =>
+            A.join([command, ...args], " ") === DEPENDENCY_BUILD ? spawnFailure : { exit: 0 }
+          )
+        );
+        expect(verdicts).toMatchObject([{ classification: "unverified" }]);
+        expect(verdicts[0]?.detail).toContain("could not run");
+        expect(A.some(ran, Str.includes("vitest"))).toBe(false);
+      })
+    );
+  }
+);
+
+const slottedRewriteRun = Effect.fnUntraced(function* (rewrittenDiff: string) {
+  const slot = yield* Ref.make<ReadonlyArray<string>>([]);
+  const ranBeforeTake = yield* Ref.make<ReadonlyArray<string>>([]);
+  yield* seedBaseWorktree(["pkg/package.json", "pkg/test/a.test.ts"], {
+    "pkg/package.json": '{"name":"@beep/pkg","scripts":{"beep:test":"bunx --bun vitest run"}}',
+  });
+  const spawner = ScriptedSpawner.make((command, args) => {
+    const line = A.join([command, ...args], " ");
+    if (Str.includes("--name-only")(line)) return { stdout: "pkg/test/a.test.ts\0" };
+    if (Str.includes("--unified=0")(line)) return { stdout: rewrittenDiff };
+    return {};
+  });
+  const ranSoFar = Effect.sync(() =>
+    A.filter(
+      A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " ")),
+      (line) => !Str.startsWith("git ")(line)
+    )
+  );
+  yield* runFinalCheckGatesForTesting(
+    {
+      repoRoot: "/repo",
+      mergeBase: BASE,
+      planned: [],
+      skips: [],
+      resume: false,
+      takeHostSlot: (gate) =>
+        Effect.acquireRelease(
+          Effect.gen(function* () {
+            const ran = yield* ranSoFar;
+            yield* Ref.set(ranBeforeTake, ran);
+            yield* Ref.update(slot, A.append(`take for ${gate}`));
+            return { planned: [], rootTurbo: 2 };
+          }),
+          () => Ref.update(slot, A.append("release"))
+        ),
+    },
+    ["expectation-rewrite"],
+    false
+  ).pipe(Effect.provideServiceEffect(Git, Git.make), provideSpawner(spawner));
+  return yield* Effect.all(
+    { slot: Ref.get(slot), ranBeforeTake: Ref.get(ranBeforeTake), ran: ranSoFar },
+    { concurrency: 1 }
+  );
+});
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, BunCrypto.layer), { timeout: "30 seconds" })(
+  "the host slot of the expectation-rewrite gate",
+  (it) => {
+    it.effect("is taken just before a dependency build, which runs at the width of the slot", () =>
+      Effect.gen(function* () {
+        const { ran, ranBeforeTake, slot } = yield* slottedRewriteRun(smallDiff("pkg/test/a.test.ts", "a", "b"));
+        expect(slot).toEqual(["take for expectation-rewrite", "release"]);
+        expect(ranBeforeTake).toEqual(["bun install --frozen-lockfile"]);
+        expect(ran).toEqual([
+          "bun install --frozen-lockfile",
+          DEPENDENCY_BUILD,
+          "bunx --bun vitest run test/a.test.ts",
+        ]);
+      })
+    );
+
+    it.effect("is never taken when no expectation was rewritten", () =>
+      Effect.gen(function* () {
+        const { ran, slot } = yield* slottedRewriteRun("");
+        expect(slot).toEqual([]);
+        expect(ran).toEqual([]);
       })
     );
   }
