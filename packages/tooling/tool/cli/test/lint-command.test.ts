@@ -442,6 +442,19 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     );
   });
 
+  describe("unknown lint subcommand", () => {
+    it.effect("fails, names the word and lists the subcommands", () =>
+      Effect.gen(function* () {
+        yield* Effect.flip(runLintCommand(["instrumentation-catalog"]));
+        const logged = yield* TestConsole.logLines;
+        const errors = yield* TestConsole.errorLines;
+        const text = A.join(A.map([...logged, ...errors], String), "\n");
+        expect(text).toContain('Unknown subcommand "instrumentation-catalog"');
+        expect(text).toContain("schema-catalog");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+  });
+
   describe("policy lint command", () => {
     it.effect("rejects --full beside --affected", () =>
       Effect.gen(function* () {

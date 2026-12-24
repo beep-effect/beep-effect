@@ -1013,7 +1013,7 @@ describe("required red decisions", () => {
               const lines33 = yield* lines;
               expect(lines33).not.toContain("merge-ready: yes");
               expect(lines33).toContain(
-                flake ? "owned by Rerun Runner Loss; recovery is not verified" : "needs code fix"
+                flake ? "owned by Rerun Runner Loss only if that workflow accepts the job" : "needs code fix"
               );
               const rows34 = yield* rows(root);
               expect(A.map(rows34, (row) => [row.kind, row.capsule])).toMatchObject([
@@ -1029,6 +1029,28 @@ describe("required red decisions", () => {
       );
   }
 });
+
+it.layer(platform, { timeout: "30 seconds" })((it) =>
+  it.effect("names a required flake red on its first decision, before a workflow has accepted it", () =>
+    fixture((root) =>
+      Effect.gen(function* () {
+        const polls = yield* Ref.make(0);
+        const runner = triageSpawner({ job: "Lint", log: { stdout: "Test timed out in 5000ms" } });
+        const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
+          ...options,
+          collectStatus: () =>
+            Ref.getAndUpdate(polls, (n) => n + 1).pipe(
+              Effect.map((n) => snapshot(root, [check("Lint", "fail")], true, head, n === 1 ? "CLOSED" : "OPEN"))
+            ),
+        }).pipe(atGithub, provideSpawner(runner));
+        expect(terminal).toBe("closed");
+        const printed = yield* lines;
+        expect(printed).toContain("ci-timeout flake fingerprint matched");
+        expect(printed).toContain("required-red: Lint; not terminal under --until-ready");
+      })
+    )
+  )
+);
 
 it.layer(platform, { timeout: "30 seconds" })((it) =>
   it.effect("reads a conclusively triaged red set once per head and again when the red moves", () =>

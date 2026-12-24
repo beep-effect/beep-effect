@@ -1484,7 +1484,7 @@ export const describeYeetInboxRow = (row: YeetInboxRow): string =>
   Match.value(row).pipe(
     Match.discriminator("kind")(
       "proof-job-finished",
-      ({ capsule }) => `proof job ${capsule.jobId}: ${capsule.phase}; log ${capsule.logPath}`
+      ({ capsule }) => `proof job ${capsule.phase}; log ${capsule.logPath}`
     ),
     Match.discriminator("kind")(
       "check-failed",
