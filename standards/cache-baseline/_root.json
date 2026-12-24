@@ -9,10 +9,10 @@
   ],
   "review": {
     "reviewer": "Independent T3 review delegate, gpt-6.3-astra",
-    "reason": "Record the turbo.json source digest from the four Toolchain.identity.ts seal inputs, and the root scripts digest from the prepare change on all 59 root nodes. Preserve every node command, dependency and configuration, plus scope, profile, epoch, cache flags and qualification state. Grant no qualification.",
+    "reason": "Record BEEP_HOST_RUN in the global pass-through environment and the turbo.json source digest after PR #3817. Preserve every node, scope, profile, epoch, cache flag and qualification state. Grant no qualification.",
     "basis": {
-      "path": "docs/reports/session-install-guard-cache-review-2026-12-23.md",
-      "sha256": "601204fdd7fce76cd2f9a7ed0c006fe1dd7c4272158af05ac8eb2b49bdfecf3a"
+      "path": "docs/reports/host-run-pass-through-cache-review-2026-12-24.md",
+      "sha256": "a1d3e5f6e63f8a38bee0f344b3c513068479458331f7ff9cdbe7b5dd66c857d7"
     }
   },
   "globalConfiguration": {
@@ -59,6 +59,7 @@
         "BEEP_AGENT_SESSION_ID",
         "BEEP_NODE_BIN",
         "BEEP_DOCGEN_CONCURRENCY",
+        "BEEP_HOST_RUN",
         "BEEP_QUALITY_CHECK_CONCURRENCY",
         "BEEP_YEET_ADMISSION_LEASE_ID",
         "BEEP_YEET_ADMISSION_WORKLOAD_PATH",
@@ -236,7 +237,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "2dc0bd9b2f93517fca8b7f3b65ac362c77998e2cbc1165f7c93f3f293f0a8432"
+      "sha256": "ae1c18b94b4545559ec355bed960b41e6ebb021b06be69f2fae20dfc783a8da5"
     }
   ],
   "nodes": [
