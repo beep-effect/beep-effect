@@ -19,6 +19,7 @@
     {"name":"CanaryC1.embeddingInputs","owner":"@beep/semantica","family":"lab","conforms":true},
     {"name":"CanaryC1.make","owner":"@beep/semantica","family":"lab","conforms":true},
     {"name":"CanaryC1.publish","owner":"@beep/semantica","family":"lab","conforms":true},
+    {"name":"CanaryC1.rebuildTwice","owner":"@beep/semantica","family":"lab","conforms":true},
     {"name":"CanaryC1.runWithSnapshot","owner":"@beep/semantica","family":"lab","conforms":true},
     {"name":"CanaryC1.verifyGDataset","owner":"@beep/semantica","family":"lab","conforms":true},
     {"name":"CanaryC2.make","owner":"@beep/semantica","family":"lab","conforms":true},

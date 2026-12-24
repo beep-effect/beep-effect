@@ -400,6 +400,59 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
   const rdf = yield* RdfProjection;
   const vector = yield* VectorProjection;
 
+  const rebuildTwice = Effect.fn("CanaryC1.rebuildTwice")(function* (
+    expectation: GProjectionExpectation,
+    vectors: ReadonlyArray<EmbeddingVector>,
+    snapshot: LedgerSnapshot
+  ) {
+    const fullQuery = yield* requiredVector(
+      vectors,
+      expectation.knn.queryChunk,
+      "The full-selection rebuild query chunk was absent."
+    );
+    const fullVectorStartedAt = yield* Clock.currentTimeMillis;
+    yield* vector.rebuild(vectors);
+    const firstKnn = yield* vector.neighbors(fullQuery, PosInt.make(10));
+    yield* vector.drop;
+    yield* vector.rebuild(vectors);
+    const secondKnn = yield* vector.neighbors(fullQuery, PosInt.make(10));
+    const vectorEndedAt = yield* Clock.currentTimeMillis;
+    if (!knnEquivalence(firstKnn, secondKnn)) {
+      return yield* failed("rebuild-mismatch", "DuckDB exact-kNN results changed after drop and rebuild.");
+    }
+
+    const fullRdfStartedAt = yield* Clock.currentTimeMillis;
+    const firstRdf = yield* rdf.rebuild(snapshot);
+    const firstSparql = yield* rdf.query(firstRdf, expectation.sparql);
+    const secondRdf = yield* rdf.rebuild(snapshot);
+    const secondSparql = yield* rdf.query(secondRdf, expectation.sparql);
+    const rdfEndedAt = yield* Clock.currentTimeMillis;
+    const delta = quadDelta(firstRdf.dataset, secondRdf.dataset);
+    if (
+      A.isReadonlyArrayNonEmpty(delta.added) ||
+      A.isReadonlyArrayNonEmpty(delta.removed) ||
+      !sparqlEquivalence(firstSparql, secondSparql)
+    ) {
+      return yield* failed("rebuild-mismatch", "Oxigraph query state changed after discard and ledger rebuild.");
+    }
+    const nonEmptySparql = yield* A.match(secondSparql, {
+      onEmpty: () => Effect.fail(failed("rebuild-mismatch", "The full RDF rebuild retained no SPARQL witnesses.")),
+      onNonEmpty: Effect.succeed,
+    });
+    const quadCount = yield* A.match(secondRdf.serializedQuads, {
+      onEmpty: () => Effect.fail(failed("rebuild-mismatch", "The full RDF rebuild retained no canonical quads.")),
+      onNonEmpty: (quads) => Effect.succeed(PosInt.make(A.length(quads))),
+    });
+    return {
+      delta,
+      knn: secondKnn,
+      quadCount,
+      rdfMs: N.max(0, rdfEndedAt - fullRdfStartedAt),
+      sparql: nonEmptySparql,
+      vectorMs: N.max(0, vectorEndedAt - fullVectorStartedAt),
+    };
+  });
+
   const runWithSnapshot = Effect.fn("CanaryC1.runWithSnapshot")(function* (options: CanaryOptions, measure = false) {
     const startedAt = yield* Clock.currentTimeMillis;
     const base = yield* c0.runWithSnapshot(
@@ -491,51 +544,14 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       sparql: nonEmptyGSparql,
     });
 
-    const fullQuery = yield* requiredVector(
-      embedded.vectors,
-      expectation.knn.queryChunk,
-      "The full-selection rebuild query chunk was absent."
-    );
-    const fullVectorStartedAt = yield* Clock.currentTimeMillis;
-    yield* vector.rebuild(embedded.vectors);
-    const firstKnn = yield* vector.neighbors(fullQuery, PosInt.make(10));
-    yield* vector.drop;
-    yield* vector.rebuild(embedded.vectors);
-    const secondKnn = yield* vector.neighbors(fullQuery, PosInt.make(10));
-    const vectorEndedAt = yield* Clock.currentTimeMillis;
-    if (!knnEquivalence(firstKnn, secondKnn)) {
-      return yield* failed("rebuild-mismatch", "DuckDB exact-kNN results changed after drop and rebuild.");
-    }
-
-    const fullRdfStartedAt = yield* Clock.currentTimeMillis;
-    const firstRdf = yield* rdf.rebuild(base.snapshot);
-    const firstSparql = yield* rdf.query(firstRdf, expectation.sparql);
-    const secondRdf = yield* rdf.rebuild(base.snapshot);
-    const secondSparql = yield* rdf.query(secondRdf, expectation.sparql);
-    const rdfEndedAt = yield* Clock.currentTimeMillis;
-    const delta = quadDelta(firstRdf.dataset, secondRdf.dataset);
-    if (
-      A.isReadonlyArrayNonEmpty(delta.added) ||
-      A.isReadonlyArrayNonEmpty(delta.removed) ||
-      !sparqlEquivalence(firstSparql, secondSparql)
-    ) {
-      return yield* failed("rebuild-mismatch", "Oxigraph query state changed after discard and ledger rebuild.");
-    }
-    const nonEmptySparql = yield* A.match(secondSparql, {
-      onEmpty: () => Effect.fail(failed("rebuild-mismatch", "The full RDF rebuild retained no SPARQL witnesses.")),
-      onNonEmpty: Effect.succeed,
-    });
-    const quadCount = yield* A.match(secondRdf.serializedQuads, {
-      onEmpty: () => Effect.fail(failed("rebuild-mismatch", "The full RDF rebuild retained no canonical quads.")),
-      onNonEmpty: (quads) => Effect.succeed(PosInt.make(A.length(quads))),
-    });
+    const full = yield* rebuildTwice(expectation, embedded.vectors, base.snapshot);
     const projection = ProjectionWitness.make({
       degraded: embedded.degraded,
       embeddedCount: PosInt.make(A.length(embedded.vectors)),
       gProjection: gWitness,
       model: activeEmbeddingIdentity,
-      quadCount,
-      rebuild: RebuildIdentityWitness.make({ knn: secondKnn, quadDelta: delta, sparql: nonEmptySparql }),
+      quadCount: full.quadCount,
+      rebuild: RebuildIdentityWitness.make({ knn: full.knn, quadDelta: full.delta, sparql: full.sparql }),
     });
     const provisional = {
       base: base.report,
@@ -567,14 +583,12 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
     const telemetry = C1EvalTelemetry.make({
       embeddingMs: S.Natural.make(N.max(0, embeddingEndedAt - embeddingStartedAt)),
       mode,
-      rdfRebuildMs: S.Natural.make(N.max(0, rdfGEndedAt - rdfStartedAt) + N.max(0, rdfEndedAt - fullRdfStartedAt)),
+      rdfRebuildMs: S.Natural.make(N.max(0, rdfGEndedAt - rdfStartedAt) + full.rdfMs),
       reportDigest,
       runId: base.report.run.id,
       schemaVersion: "c1-eval-telemetry/v1",
       startedAt: base.telemetry.startedAt,
-      vectorRebuildMs: S.Natural.make(
-        N.max(0, vectorGEndedAt - vectorStartedAt) + N.max(0, vectorEndedAt - fullVectorStartedAt)
-      ),
+      vectorRebuildMs: S.Natural.make(N.max(0, vectorGEndedAt - vectorStartedAt) + full.vectorMs),
       wallClockMs: S.Natural.make(N.max(0, endedAt - startedAt)),
     });
     const artifactFailure = {
