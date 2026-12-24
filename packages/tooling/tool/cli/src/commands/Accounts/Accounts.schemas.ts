@@ -167,6 +167,9 @@ export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique sy
     label: S.NonEmptyString,
     source: S.String,
     origin: AccountOrigin.pipe(S.optionalKey),
+    accountId: S.String.annotateKey({
+      description: "The ChatGPT account a Codex login reads its quota from, when its file names one.",
+    }).pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
 

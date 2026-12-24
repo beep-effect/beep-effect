@@ -197,13 +197,16 @@ export const freshAccountHeadroom = (items: ReadonlyArray<AccountHeadroom>): Rea
 const limitsWholeAccount = (window: HeadroomWindow): boolean =>
   isAccountWide(window) || (window.kind === "session" && O.isNone(window.scope));
 
-const roomLeft = (item: AccountHeadroom): O.Option<string> =>
-  isFreshItem(item) && A.every(item.windows, (window) => !limitsWholeAccount(window) || window.remainingPercent > 0)
+const roomLeft = (item: AccountHeadroom): O.Option<string> => {
+  const limits = A.filter(item.windows, limitsWholeAccount);
+  return isFreshItem(item) && A.every(limits, (window) => window.remainingPercent > 0)
     ? O.map(
-        A.findFirst(item.windows, isAccountWide),
-        (window) => `${item.provider} #${item.account} (${Num.round(window.remainingPercent, 0)}% left)`
+        O.orElse(A.findFirst(limits, isAccountWide), () => A.head(limits)),
+        ({ kind, remainingPercent }) =>
+          `${item.provider} #${item.account} (${Num.round(remainingPercent, 0)}% ${kind === "session" ? "of its session " : ""}left)`
       )
     : O.none();
+};
 
 const firstChoices = (report: AccountsReportInput, items: ReadonlyArray<AccountHeadroom>): string =>
   A.match(

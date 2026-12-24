@@ -27,7 +27,7 @@ and watch the result.
 ## 1. Pick the account
 
 ```sh
-bun run beep accounts                                           # weekly headroom per Claude and Codex account
+bun run beep accounts                                           # which Claude and Codex account to use next
 bun .claude/skills/auth-environments/scripts/auth_env.ts status
 bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 ```
@@ -36,8 +36,11 @@ bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 be reached within the 10 s ssh connect timeout prints `[host] unreachable:
 <reason>`, shows `unreachable` in the summary, and makes the run exit 1; the
 other hosts are still checked. Choose the account
-with the most weekly headroom; if it is not obvious, ask the operator with
-`AskUserQuestion`. Leave the local DankStation login alone unless the operator
+the board recommends for that provider (`use`, `switch to` or `stay on`), and
+name it by its label, not by a Palantiri number such as `codex #4`. Do not pick
+by the highest percentage: the board weighs each plan's size, so 30% of a large
+plan can rank ahead of 91% of a small one. If the board recommends none, ask the
+operator with `AskUserQuestion`. Leave the local DankStation login alone unless the operator
 asks: a local switch is plain `claude auth login`.
 
 **The browser decides the account.** The OAuth page admits whichever claude.ai

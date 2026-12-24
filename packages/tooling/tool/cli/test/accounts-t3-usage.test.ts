@@ -1,3 +1,4 @@
+import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   AccountUsage,
   AccountUsageOutcome,
@@ -5,7 +6,6 @@ import {
   loadAccountsReport,
   pollAccounts,
 } from "@beep/repo-cli/test/Accounts";
-import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -18,6 +18,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -122,11 +123,15 @@ const shownAfter = Effect.fnUntraced(function* (
   );
 });
 
+const encodeRows = S.encodeEffect(S.Array(AccountUsage));
+
 const readRows = (files: Readonly<Record<string, string>>) =>
-  withFiles(files, pollAccounts).pipe(Effect.flatMap(S.encodeEffect(S.Array(AccountUsage))));
+  withFiles(files, pollAccounts).pipe(Effect.flatMap(encodeRows));
 
 const platform = Layer.mergeAll(
-  NodeServices.layer,
+  MemoryFileSystem.layer,
+  Path.layer,
+  Layer.mock(ChildProcessSpawner.ChildProcessSpawner)({}),
   Layer.mock(Digest.Digest)({ digest: (_algorithm, data) => Effect.succeed(data) }),
   TestClock.layer()
 );
@@ -253,19 +258,45 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
     })
   );
 
-  it.effect("asks for a sign-in when the proxy's Codex login is rejected and T3 Code has no fresh reading", () =>
+  it.effect("asks for a sign-in when the proxy's Codex login is rejected and T3 Code has no current reading", () =>
     Effect.gen(function* () {
-      const stale = Str.replace("2026-01-04T23:59", "2026-01-04T20:00")(codexFile);
+      const readAt = (at: string) => Str.replace("2026-01-04T23:59:00Z", at)(codexFile);
+      const stale = readAt("2026-01-04T20:00:00Z");
       const shownWith = (file: string) =>
         withFiles({ "auth/codex.json": codexLogin, "t3/codex.json": file }, pollAccounts, 401).pipe(
           Effect.map(A.map(shownBy))
         );
+      const atTheBound = yield* shownWith(readAt("2026-01-04T23:53:00.000Z"));
+      expect(atTheBound).toEqual([[71, 10]]);
+      const pastTheBound = yield* shownWith(readAt("2026-01-04T23:52:59.999Z"));
+      expect(pastTheBound).toEqual(["needs login"]);
+      const resetSince = yield* shownWith(Str.replace("2026-01-05T02:00:00Z", "2026-01-04T23:59:30Z")(codexFile));
+      expect(resetSince).toEqual(["needs login"]);
       const connection = yield* shownWith(connectionFile);
       expect(connection).toEqual(["needs login"]);
       const old = yield* shownWith(stale);
       expect(old).toEqual(["needs login"]);
       const fresh = yield* shownWith(codexFile);
       expect(fresh).toEqual([[71, 10]]);
+    })
+  );
+
+  it.effect("keeps Codex accounts apart when they share an email but not an account id", () =>
+    Effect.gen(function* () {
+      const t3Of = (id: string) => Str.replace(mailbox, `${mailbox},"organizationId":${id}`)(codexFile);
+      const second = Str.replace("acct-1", "acct-2")(codexLogin);
+      const shownWith = (files: Readonly<Record<string, string>>, status: number) =>
+        withFiles({ "auth/codex.json": codexLogin, ...files }, pollAccounts, status).pipe(Effect.map(A.map(shownBy)));
+      const same = yield* shownWith({ "t3/codex.json": t3Of('"acct-1"') }, 401);
+      expect(same).toEqual([[71, 10]]);
+      const unnamed = yield* shownWith({ "t3/codex.json": t3Of("null") }, 401);
+      expect(unnamed).toEqual([[71, 10]]);
+      const other = yield* shownWith({ "t3/codex.json": t3Of('"acct-2"') }, 401);
+      expect(other).toHaveLength(2);
+      expect(other).toEqual(expect.arrayContaining(["needs login", [71, 10]]));
+      const ambiguous = yield* shownWith({ "auth/codex-2.json": second, "t3/codex.json": codexFile }, 401);
+      expect(ambiguous).toHaveLength(3);
+      expect(ambiguous).toEqual(expect.arrayContaining(["needs login", "needs login", [71, 10]]));
     })
   );
 

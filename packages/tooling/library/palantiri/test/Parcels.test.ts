@@ -188,11 +188,15 @@ describe("reduceAccountHeadroom", () => {
           row("codex", "a-small-plan", ok([window("weekly", 9)])),
           row("cursor", "old", ok([window("cycle", 1)], "2026-10-14T02:00:00.000Z")),
           row("claude", "only", ok([window("weekly", 45)])),
+          row("kimi", "session-used-up", ok([window("session", 100)])),
+          row("kimi", "scoped-session", ok([{ ...window("session", 10), scope: "other" }])),
+          row("kimi", "session-only", ok([window("session", 20)])),
+          row("kimi", "a-later-week", ok([window("weekly", 50)])),
         ])
       );
-      const parcel = reduceAccountHeadroom(inputOf(["claude", "codex", "cursor"])(report), NOON_TIME, 20);
+      const parcel = reduceAccountHeadroom(inputOf(["claude", "codex", "cursor", "kimi"])(report), NOON_TIME, 20);
       expect(parcel.summary).toBe(
-        "5 of 6 accounts fresh; 1 stale (cursor); use first: claude #1 (55% left), codex #4 (30% left)"
+        "9 of 10 accounts fresh; 1 stale (cursor); use first: claude #1 (55% left), codex #4 (30% left), kimi #3 (80% of its session left)"
       );
     })
   );

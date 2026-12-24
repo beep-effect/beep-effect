@@ -64,8 +64,10 @@ import {
   CreditBalance,
   CreditUnit,
   groupAccounts,
+  rankAccount,
   rankAccounts,
   SignedInLogin,
+  UsageReading,
   UsageWindow,
   UsageWindowKind,
 } from "./Accounts.schemas.ts";
@@ -201,7 +203,11 @@ const T3Json = JsonStringCodec(
     instanceId: S.NonEmptyString,
     driver: T3Driver,
     displayName: S.NonEmptyString,
-    account: S.Struct({ email: S.optionalKey(S.NonEmptyString), plan: S.optionalKey(S.String) }),
+    account: S.Struct({
+      email: S.optionalKey(S.NonEmptyString),
+      organizationId: S.String.pipe(S.NullOr, S.optionalKey),
+      plan: S.optionalKey(S.String),
+    }),
     usage: S.Struct({
       checkedAt: S.DateTimeUtcFromString,
       windows: S.Array(T3Window),
@@ -268,6 +274,8 @@ const t3Label = (email: string | undefined, instanceId: string, manifest: Accoun
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
+const codexAccountId = (provider: string, id: string | null | undefined): { readonly accountId?: string } =>
+  provider === "codex" && P.isNotNullish(id) ? { accountId: id } : {};
 const isMissingResetCount = S.is(S.Struct({ creditStatus: S.Struct({ unavailable: S.Struct({}) }) }));
 const isUnsupported = S.is(S.Struct({ reason: S.tag("unsupported") }));
 const t3Unreadable = (
@@ -294,7 +302,13 @@ const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | u
     const { usage, account, driver } = snapshot;
     if (account.plan === T3_LOCAL_PROXY_PLAN) return O.none();
     const label = t3Label(account.email, snapshot.instanceId, manifest);
-    const ref = { provider: t3Provider(driver), label, source, origin: AccountOrigin.Enum.t3 };
+    const ref = {
+      provider: t3Provider(driver),
+      label,
+      source,
+      origin: AccountOrigin.Enum.t3,
+      ...codexAccountId(driver, account.organizationId),
+    };
     const windows = A.getSomes(A.map(usage.windows, t3Window));
     const unreadable = O.orElse(t3Unreadable(driver, usage), () =>
       driver !== "claudeAgent" && A.isReadonlyArrayEmpty(windows) ? t3NoWindows : O.none()
@@ -1110,8 +1124,28 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
   });
 };
 
-const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
+const sameLogin = (left: AccountUsage, right: AccountUsage): boolean =>
   left.account.provider === right.account.provider && left.account.label === right.account.label;
+
+const accountIdOf = (usage: AccountUsage): O.Option<string> => O.fromUndefinedOr(usage.account.accountId);
+
+const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
+  sameLogin(left, right) && !O.exists(O.all([accountIdOf(left), accountIdOf(right)]), ([one, other]) => one !== other);
+
+const accountIdAmong =
+  (usages: ReadonlyArray<AccountUsage>) =>
+  (usage: AccountUsage): O.Option<string> =>
+    O.orElse(accountIdOf(usage), () => {
+      const known = A.dedupe(
+        A.getSomes(
+          A.map(
+            A.filter(usages, (other) => sameLogin(usage, other)),
+            accountIdOf
+          )
+        )
+      );
+      return known.length === 1 ? A.head(known) : O.none();
+    });
 
 type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
 const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
@@ -1371,7 +1405,8 @@ const rejectedLogin = (
   now: DateTime.Utc | undefined
 ): O.Option<AccountUsage> => {
   const logins = A.filter(twins, (row) => row.account.origin !== "t3");
-  const isStale = (row: ReadableUsage) => now !== undefined && O.exists(observationTime(row), P.not(isFreshAt(now)));
+  const isStale = (row: ReadableUsage) =>
+    now !== undefined && O.exists(rankAccount(row, now).reading, UsageReading.guards.Stale);
   return (newest === undefined || isStale(newest)) &&
     A.every(logins, (row) => row.account.provider !== "claude" && row.outcome._tag === "NeedsLogin")
     ? A.head(logins)
@@ -1395,7 +1430,12 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  * is not borrowed: a grant may have been spent on that reset, so the count is
  * unknown. An account T3 Code runs but nobody can read keeps one row, and a
  * rejected Claude proxy login does not stand for it: T3 Code can still use its own.
- * For the other providers a rejected login shows unless T3 Code has a fresh reading.
+ * For the other providers a rejected login shows unless T3 Code has a reading the
+ * report still counts as current.
+ *
+ * Two Codex logins with one email are separate accounts when their account ids
+ * differ. A login without an id joins the only id known for its email; when there
+ * are several, it keeps a row of its own.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1407,7 +1447,7 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  *
  * @param usages - Every polled login.
  * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
- * @returns One usage per provider and label.
+ * @returns One usage per provider, label and known account id.
  * @category utilities
  * @since 0.0.0
  */
@@ -1419,8 +1459,11 @@ export const dedupeAccountUsages: {
   (args) => A.isArray(args[0]),
   (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
     const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
+    const accountId = accountIdAmong(usages);
+    const areTwins = (left: AccountUsage, right: AccountUsage) =>
+      sameLogin(left, right) && O.getOrUndefined(accountId(left)) === O.getOrUndefined(accountId(right));
     return A.flatMap(usages, (usage, index) => {
-      const twins = A.filter(usages, (other) => sameAccount(usage, other));
+      const twins = A.filter(usages, (other) => areTwins(usage, other));
       const readable = A.filter(twins, isOk);
       const ordered = A.sort(readable, newestFirst);
       const preferred = O.getOrElse(
@@ -1917,6 +1960,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
               provider,
               label: O.getOrElse(O.fromNullishOr(file.email), () => path.basename(source, ".json")),
               source,
+              ...codexAccountId(provider, file.account_id),
             })
           )
     );
