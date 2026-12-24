@@ -683,118 +683,19 @@ export class ReplayMismatchError extends S.TaggedError<ReplayMismatchError, { re
   })
 ) {}
 
-/**
- * Owner-reference derivation variants recorded by run-3 Ruling 11 custody.
- *
- * **Details**
- *
- * A surrogate journal row drops the live `pid`/`procStart` pair and carries a
- * salted 12-hex `ownerRef` instead; the variant names which process members
- * fed that hash. The vocabulary is the `run4-fleet` manifest custody block.
- *
- * **Example** (Recognize the pid-pair variant)
- *
- * ```ts
- * import { AdmissionOwnerRefVariant } from "@/projection/Schemas"
- *
- * console.log(AdmissionOwnerRefVariant.is.pid_pair("pid_pair")) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const AdmissionOwnerRefVariant = LiteralKit(["pid_pair", "ownerpid", "attachedpid", "weak"]).pipe(
+const AdmissionOwnerRefVariant = LiteralKit(["pid_pair", "ownerpid", "attachedpid", "weak"]).pipe(
   $I.annoteSchema("AdmissionOwnerRefVariant", {
     description: "Process members hashed into a surrogate admission owner reference (run-3 Ruling 11).",
   })
 );
 
-/**
- * Decoded owner-reference variant accepted by {@link AdmissionOwnerRefVariant}.
- *
- * @see {@link AdmissionOwnerRefVariant} for runtime decoding and literal helpers.
- * @category models
- * @since 0.0.0
- */
-export type AdmissionOwnerRefVariant = typeof AdmissionOwnerRefVariant.Type;
+type AdmissionOwnerRefVariant = typeof AdmissionOwnerRefVariant.Type;
 
-/**
- * Custody reading of one decoded admission journal row.
- *
- * **Details**
- *
- * `live` rows carry the deployed `pid`; `surrogate` rows carry a run-3
- * Ruling 11 `ownerRef` instead; `redacted` rows carry neither (the S6 golden
- * strips owner members). The reading is derived by
- * {@link admissionRowCustody}, never stored in the encoded row.
- *
- * **Example** (Recognize surrogate custody)
- *
- * ```ts
- * import { AdmissionRowCustody } from "@/projection/Schemas"
- *
- * console.log(AdmissionRowCustody.is.surrogate("surrogate")) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const AdmissionRowCustody = LiteralKit(["live", "surrogate", "redacted"]).pipe(
-  $I.annoteSchema("AdmissionRowCustody", {
-    description: "Whether a journal row carries a live pid, a surrogate ownerRef, or neither.",
-  })
-);
-
-/**
- * Decoded custody reading accepted by {@link AdmissionRowCustody}.
- *
- * @see {@link AdmissionRowCustody} for runtime decoding and literal helpers.
- * @category models
- * @since 0.0.0
- */
-export type AdmissionRowCustody = typeof AdmissionRowCustody.Type;
-
-/**
- * Origin-coordination protocol a scheduler ticket or lease records, read by value.
- *
- * **Details**
- *
- * Mirrors the deployed `AdmissionCoordinationProtocol` literals. The deployed
- * scheduler decodes a persisted record without the field as
- * `legacy-origin-lock/v1`; journal decoding here never applies that default,
- * so an absent field stays absent (an absent field read as legacy would be a
- * false green on CQ-009's legacy-origin-drain arm).
- *
- * **Example** (Recognize the current protocol)
- *
- * ```ts
- * import { AdmissionCoordinationProtocol } from "@/projection/Schemas"
- *
- * console.log(
- *   AdmissionCoordinationProtocol.is["scheduler-origin-concurrency/v1"]("scheduler-origin-concurrency/v1")
- * ) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const AdmissionCoordinationProtocol = LiteralKit([
-  "legacy-origin-lock/v1",
-  "scheduler-origin-concurrency/v1",
-]).pipe(
+const AdmissionCoordinationProtocol = LiteralKit(["legacy-origin-lock/v1", "scheduler-origin-concurrency/v1"]).pipe(
   $I.annoteSchema("AdmissionCoordinationProtocol", {
     description: "Origin-coordination protocol a journal row records by value; never defaulted on decode.",
   })
 );
-
-/**
- * Decoded protocol accepted by {@link AdmissionCoordinationProtocol}.
- *
- * @see {@link AdmissionCoordinationProtocol} for runtime decoding and literal helpers.
- * @category models
- * @since 0.0.0
- */
-export type AdmissionCoordinationProtocol = typeof AdmissionCoordinationProtocol.Type;
 
 const optionalCoordinationProtocol = AdmissionCoordinationProtocol.pipe(
   S.OptionFromOptionalKey,
@@ -854,34 +755,6 @@ const hasPidPairedProcStart = (row: {
 const v3PidPairedProcStart = S.makeFilter(hasPidPairedProcStart, {
   message: "A v3 queued admission row carries procStart exactly when it carries pid",
 });
-
-/**
- * Derives the custody reading of one decoded admission journal row.
- *
- * **Details**
- *
- * A row with `pid` is `live`, a row with `ownerRef` is `surrogate`, and a row
- * with neither is `redacted`. Decoding already rejects a v3 row that carries
- * both or neither, and a v1/v2 row that carries both, so the reading is total
- * and never invents a pid.
- *
- * **Example** (Read surrogate custody)
- *
- * ```ts
- * import * as O from "effect/Option"
- * import { admissionRowCustody } from "@/projection/Schemas"
- *
- * console.log(admissionRowCustody({ pid: O.none(), ownerRef: O.some("01e0c0c6c4e1") })) // "surrogate"
- * ```
- *
- * @category diagnostics
- * @since 0.0.0
- */
-export const admissionRowCustody = (row: OwnerCarrier): AdmissionRowCustody =>
-  O.as(row.pid, AdmissionRowCustody.Enum.live).pipe(
-    O.orElse(() => O.as(row.ownerRef, AdmissionRowCustody.Enum.surrogate)),
-    O.getOrElse(() => AdmissionRowCustody.Enum.redacted)
-  );
 
 /**
  * Admitted event view accepted from live or S6-redacted journal records.
@@ -1437,29 +1310,7 @@ const LaneId = S.NonEmptyString.check(
   })
 );
 
-/**
- * Normalized repo-relative path: no absolute root, no `./`, no empty and no
- * `..` segment (P2 Ruling 5).
- *
- * **Details**
- *
- * Shared by the lane planner's handoff reference and the KPI module's pinned
- * inputs, so neither can resolve a path outside the caller-supplied repo root.
- *
- * **Example** (Accept a repo-relative path)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { RepoRelativePath } from "@/projection/Schemas"
- *
- * console.log(S.is(RepoRelativePath)("apps/labs/ciops/test/fixtures/gate-order-handoff-v1.json")) // true
- * console.log(S.is(RepoRelativePath)("../outside.json")) // false
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const RepoRelativePath = S.NonEmptyString.check(
+const RepoRelativePath = S.NonEmptyString.check(
   S.isPattern(/^(?:[.@]?[A-Za-z0-9_-][A-Za-z0-9._-]*)(?:\/[.@]?[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/, {
     message: "Handoff paths must be normalized repo-relative paths (no leading '/', './', empty or '..' segments)",
   })
@@ -1468,15 +1319,6 @@ export const RepoRelativePath = S.NonEmptyString.check(
     description: "Repo-relative file path that cannot escape the caller-supplied repo root.",
   })
 );
-
-/**
- * Decoded repo-relative path accepted by {@link RepoRelativePath}.
- *
- * @see {@link RepoRelativePath} for runtime decoding.
- * @category models
- * @since 0.0.0
- */
-export type RepoRelativePath = typeof RepoRelativePath.Type;
 
 /**
  * Location and pinned SHA-256 of a `gate-order-handoff/v1` document.

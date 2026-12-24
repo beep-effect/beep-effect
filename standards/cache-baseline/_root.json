@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Independent T3 review delegate, gpt-6.3-astra",
-    "reason": "Record BEEP_HOST_RUN in the global pass-through environment and the turbo.json source digest after PR #3817. Preserve every node, scope, profile, epoch, cache flag and qualification state. Grant no qualification.",
+    "reviewer": "Codex, Great Deletion P2C",
+    "reason": "Remove obsolete packet inputs and the retired codemod plugin from the reviewed Turbo configuration. Package fixtures use default inputs. No new cache qualification.",
     "basis": {
-      "path": "docs/reports/host-run-pass-through-cache-review-2026-12-24.md",
-      "sha256": "a1d3e5f6e63f8a38bee0f344b3c513068479458331f7ff9cdbe7b5dd66c857d7"
+      "path": "packages/tooling/tool/cli/test/fixtures/ci-route/admission.md",
+      "sha256": "91b1172fcbee9c71b0b14704eaceeba3c7b2970ea82b4fc0f635598417fc198f"
     }
   },
   "globalConfiguration": {
@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/labs/ciops/turbo.json",
-      "sha256": "2ae924246617b78456e338d6ea8ac47e83356cbd9519c0aec1df422a9a1d21d5"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/labs/lane-cockpit/turbo.json",
@@ -121,7 +121,7 @@
     },
     {
       "path": "apps/labs/semantica/turbo.json",
-      "sha256": "5f2678c92c07a5a5846ecd85b3156d6cff89cb5b91b32092e637cdd6ba1c0bef"
+      "sha256": "b8aa01e0c562dc08d5d3f8cc441da2acbe62a60024516c0553fa709e6f9f1346"
     },
     {
       "path": "apps/labs/trustgraph-workbench/turbo.json",
@@ -197,7 +197,7 @@
     },
     {
       "path": "packages/foundation/modeling/ontology/turbo.json",
-      "sha256": "38c8fed0f675056ce277f5e921fc306137e833387791efe1d5fa97efb3e1eeb3"
+      "sha256": "ee969f904ae65b44b322be77935ceee46f54f1e4b35281c85a34fd1bc7fd392e"
     },
     {
       "path": "packages/foundation/primitive/types/turbo.json",
@@ -229,7 +229,7 @@
     },
     {
       "path": "packages/tooling/tool/cli/turbo.json",
-      "sha256": "cbf7b2849220ad7f627b47c0152bacb499ddf11017bf96afc5e388864022bd76"
+      "sha256": "0c6b37a1b4ddf002bbc62d9c29f5774a9a6bddb5dee637e82e8c01cf081202f3"
     },
     {
       "path": "packages/workspace/server/turbo.json",
@@ -237,7 +237,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "ae1c18b94b4545559ec355bed960b41e6ebb021b06be69f2fae20dfc783a8da5"
+      "sha256": "4efb1c375b2058fe2c8eb66e3b3a1c592a6b21f39ebedf5c3e7a8f31e0ef7bf1"
     }
   ],
   "nodes": [
@@ -2126,7 +2126,6 @@
           "apps/storybook/package.json",
           "apps/todox/package.json",
           "biome.jsonc",
-          "fallow-plugin-manual-development-tools.json",
           "package.json",
           "packages/**/package.json",
           "packages/_internal/db-admin/package.json",

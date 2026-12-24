@@ -166,7 +166,7 @@ it.prop(
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
   it.effect(
     "compares current CI selectors on every pinned corpus PR path set",
-    (ctx) =>
+    () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -400,12 +400,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             }),
           { concurrency: 1 }
         );
-        const baseline = A.join(rows, "\n");
+        const directory = path.dirname(fixture);
+        const report = yield* fs.readFileString(path.join(directory, "disagreements.txt"));
+        const decision = yield* fs.readFileString(path.join(directory, "admission.md"));
+        const baseline = Str.replace(/\n$/u, "")(report);
         const baselineDigest = yield* sha256Hex(baseline);
-        expect(baselineDigest).toBe("d8447870ab4e91bdd1539bd0e6dc1a123e58bed1e5952d90c1f932c9f6017f22");
-        yield* Effect.promise(() =>
-          ctx.expect(`${baseline}\n`).toMatchFileSnapshot(path.join(path.dirname(fixture), "disagreements.txt"))
-        );
+        expect(decision).toContain(`Corpus admission SHA-256: \`${baselineDigest}\``);
+        expect(rows).toEqual(Str.split(baseline, "\n"));
       }),
     300_000
   );

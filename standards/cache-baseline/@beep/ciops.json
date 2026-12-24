@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/ciops",
   "review": {
-    "reviewer": "Codex, route-soundness-repair TEST-10",
-    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
+    "reviewer": "Codex, Great Deletion P2C",
+    "reason": "Remove obsolete packet inputs and the retired codemod plugin from the reviewed Turbo configuration. Package fixtures use default inputs. No new cache qualification.",
     "basis": {
-      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
-      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
+      "path": "packages/tooling/tool/cli/test/fixtures/ci-route/admission.md",
+      "sha256": "91b1172fcbee9c71b0b14704eaceeba3c7b2970ea82b4fc0f635598417fc198f"
     }
   },
   "nodes": [
     {
       "computation": "@beep/ciops#build",
       "command": "bun run beep:build",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -56,7 +56,7 @@
     {
       "computation": "@beep/ciops#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -107,7 +107,7 @@
     {
       "computation": "@beep/ciops#coverage",
       "command": "bun run beep:coverage",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -163,7 +163,7 @@
     {
       "computation": "@beep/ciops#dev",
       "command": "portless ciops.labs.beep sh -c 'bun --watch src/main.ts'",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -196,7 +196,7 @@
     {
       "computation": "@beep/ciops#doctest",
       "command": "bun run beep:doctest",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/glob#transit",
         "@beep/identity#transit",
@@ -252,7 +252,7 @@
     {
       "computation": "@beep/ciops#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -286,7 +286,7 @@
     {
       "computation": "@beep/ciops#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
@@ -352,7 +352,7 @@
     {
       "computation": "@beep/ciops#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -382,7 +382,7 @@
     {
       "computation": "@beep/ciops#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -428,7 +428,7 @@
     {
       "computation": "@beep/ciops#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/identity#transit",
         "@beep/schema#transit",
@@ -474,7 +474,7 @@
     {
       "computation": "@beep/ciops#test",
       "command": "bun run beep:test",
-      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "commandDigest": "d8d68e55906836fda9ed108b2eb8e44151e0b10f48f57d1c6162f8742a9f1931",
       "dependencies": [
         "@beep/glob#transit",
         "@beep/identity#transit",
@@ -495,13 +495,6 @@
           "!README.md",
           "../../../.bun-version",
           "../../../.nvmrc",
-          "../../../explorations/beep-ci-operational-ontology/ontology/docs/competency-questions.yaml",
-          "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet/**",
-          "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/graphs/abox.ttl",
-          "../../../explorations/beep-ci-operational-ontology/ontology/extraction/s6/snapshot/raw/journal.ndjson",
-          "../../../explorations/beep-ci-operational-ontology/research/control-interventions.yaml",
-          "../../../explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-2026-10-01/journal.redacted.ndjson",
-          "../../../goals/time-to-certainty/research/gate-order-handoff.json",
           "../../../standards/root-package.projection.generated.json",
           "../../../tsconfig.base.json",
           "../../../tsconfig.json",

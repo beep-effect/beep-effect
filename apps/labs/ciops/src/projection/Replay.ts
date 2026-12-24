@@ -163,64 +163,15 @@ export class InferredLeaseEviction extends S.Opaque<InferredLeaseEviction, { rea
   )
 ) {}
 
-/**
- * Ledger-releasing journal tags a windowed replay may skip.
- *
- * **Example** (Recognize a release tag)
- *
- * ```ts
- * import { ReplayTerminalTag } from "@/projection/Replay"
- *
- * console.log(ReplayTerminalTag.is["admission-released"]("admission-released")) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const ReplayTerminalTag = LiteralKit(["admission-released", "admission-lease-evicted"]).pipe(
+const ReplayTerminalTag = LiteralKit(["admission-released", "admission-lease-evicted"]).pipe(
   $I.annoteSchema("ReplayTerminalTag", {
     description: "Journal tags that release an active admission charge during replay.",
   })
 );
 
-/**
- * Decoded terminal tag accepted by {@link ReplayTerminalTag}.
- *
- * @see {@link ReplayTerminalTag} for runtime decoding and literal helpers.
- * @category models
- * @since 0.0.0
- */
-export type ReplayTerminalTag = typeof ReplayTerminalTag.Type;
+type ReplayTerminalTag = typeof ReplayTerminalTag.Type;
 
-/**
- * Terminal row a windowed replay skipped because its admission precedes the
- * retained window.
- *
- * **Details**
- *
- * The row keeps its source `eventIndex`: replay skips inside the fold, never
- * by pre-filtering, so later episode ids are unchanged. Its grant was active
- * before the window's first retained row.
- *
- * **Example** (Record a skipped release)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { ReplaySkippedRow } from "@/projection/Replay"
- *
- * const row = ReplaySkippedRow.make({
- *   eventIndex: S.Natural.make(10),
- *   nonce: "trimmed-grant",
- *   tag: "admission-released",
- *   terminalAtMillis: S.Natural.make(1000)
- * })
- * console.log(row.eventIndex) // 10
- * ```
- *
- * @category diagnostics
- * @since 0.0.0
- */
-export class ReplaySkippedRow extends S.Opaque<ReplaySkippedRow, { readonly brand: unique symbol }>()(
+class ReplaySkippedRow extends S.Opaque<ReplaySkippedRow, { readonly brand: unique symbol }>()(
   S.Struct({
     eventIndex: S.Natural,
     nonce: S.String,
@@ -285,42 +236,7 @@ const isOrderedWindow = (window: {
 }): boolean =>
   DateTime.toEpochMillis(window.firstRetainedInstant) <= DateTime.toEpochMillis(window.lastRetainedInstant);
 
-/**
- * Retained-window facts of one ring-trimmed admission journal pin.
- *
- * **Details**
- *
- * The instants bound every row in the retained journal. `preV3Chains` is the manifest’s pre-v3
- * class count: chains with no retained enqueue row.
- *
- * **Gotchas**
- *
- * The `run4-fleet` manifest spells the pre-v3 count `released_only_chains`,
- * but it counts enqueue-less admitted→released pairs as well as release-only
- * chains; replay compares it with that class, never with the skip count alone.
- *
- * **Example** (Describe a retained window)
- *
- * ```ts
- * import { Sha256Hex } from "@beep/schema/Sha256"
- * import * as DateTime from "effect/DateTime";
- * import * as S from "effect/Schema"
- * import { ReplayWindow } from "@/projection/Replay"
- *
- * const window = ReplayWindow.make({
- *   firstRetainedInstant: DateTime.makeUnsafe("2026-10-01T09:32:09.602Z"),
- *   lastRetainedInstant: DateTime.makeUnsafe("2026-10-06T01:51:50.495Z"),
- *   preV3Chains: S.Natural.make(3),
- *   journalSha256: Sha256Hex.make("b691253cee4b7859dea4b3b40f339dfd7c68c6cbdfc0326e594230a6aac5df6d"),
- *   manifestSha256: Sha256Hex.make("7d22f37b879ce6e43d6dc41c5c388ea53f837e07abf1c2ad4e5a21cfeda5be6c")
- * })
- * console.log(window.preV3Chains) // 3
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ReplayWindow extends S.Opaque<ReplayWindow, { readonly brand: unique symbol }>()(
+class ReplayWindow extends S.Opaque<ReplayWindow, { readonly brand: unique symbol }>()(
   S.Struct({
     firstRetainedInstant: S.DateTimeUtcFromString,
     lastRetainedInstant: S.DateTimeUtcFromString,
@@ -336,28 +252,7 @@ export class ReplayWindow extends S.Opaque<ReplayWindow, { readonly brand: uniqu
     )
 ) {}
 
-/**
- * Optional replay inputs; the default replays the frozen golden unchanged.
- *
- * **Details**
- *
- * Without a `window`, a release whose admission is absent fails typed, as the
- * golden path always has. With one, such a terminal row is skipped and
- * counted in place, and the window guard runs after the fold.
- *
- * **Example** (Use the golden defaults)
- *
- * ```ts
- * import * as O from "effect/Option"
- * import { ReplayOptions } from "@/projection/Replay"
- *
- * console.log(O.isNone(ReplayOptions.make({}).window)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ReplayOptions extends S.Opaque<ReplayOptions, { readonly brand: unique symbol }>()(
+class ReplayOptions extends S.Opaque<ReplayOptions, { readonly brand: unique symbol }>()(
   S.Struct({ window: ReplayWindow.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)) }).pipe(
     $I.annoteSchema("ReplayOptions", {
       description: "Optional retained window for replaying a ring-trimmed live journal.",

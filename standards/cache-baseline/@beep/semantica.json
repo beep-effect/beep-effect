@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/semantica",
   "review": {
-    "reviewer": "Codex, route-soundness-repair TEST-10",
-    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
+    "reviewer": "Codex, Great Deletion P2C",
+    "reason": "Remove obsolete packet inputs and the retired codemod plugin from the reviewed Turbo configuration. Package fixtures use default inputs. No new cache qualification.",
     "basis": {
-      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
-      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
+      "path": "packages/tooling/tool/cli/test/fixtures/ci-route/admission.md",
+      "sha256": "91b1172fcbee9c71b0b14704eaceeba3c7b2970ea82b4fc0f635598417fc198f"
     }
   },
   "nodes": [
@@ -637,7 +637,6 @@
           "!README.md",
           "../../../.bun-version",
           "../../../.nvmrc",
-          "../../../goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
           "../../../standards/root-package.projection.generated.json",
           "../../../tsconfig.base.json",
           "../../../tsconfig.json",

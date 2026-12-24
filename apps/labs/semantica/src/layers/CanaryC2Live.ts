@@ -61,28 +61,7 @@ const C2_INTERACTIVE_QUERY: A.NonEmptyReadonlyArray<SparqlExpectation> = [
 const failed = (reason: ReasoningFailed["reason"], message: string): ReasoningFailed =>
   ReasoningFailed.make({ message, reason });
 
-/**
- * Seals a C2 report only after hashing its unrefined field preimage.
- *
- * **Example** (Read the digest of a sealed C2 witness)
- *
- * ```ts
- * import { sealC2EvalReport } from "@/layers/CanaryC2Live"
- * import * as Effect from "effect/Effect"
- * import type { C1EvalReport } from "@/schema/Projection"
- * import type { ReasoningWitness } from "@/schema/Reasoning"
- *
- * const digest = (base: C1EvalReport, reasoning: ReasoningWitness) =>
- *   sealC2EvalReport(base, reasoning).pipe(Effect.map((report) => report.reportDigest))
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const sealC2EvalReport = Effect.fn("CanaryC2.sealReport")(function* (
-  base: C1EvalReport,
-  reasoning: ReasoningWitness
-) {
+const sealC2EvalReport = Effect.fn("CanaryC2.sealReport")(function* (base: C1EvalReport, reasoning: ReasoningWitness) {
   const provisional = {
     base,
     reasoning,
