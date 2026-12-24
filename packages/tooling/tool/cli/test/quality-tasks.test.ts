@@ -61,6 +61,7 @@ import {
   CoverageSelfJudgeScope,
   CoverageSnapshotEntry,
   CoverageUncoveredCounts,
+  CoverageUncoveredLines,
   changedCoverageOwners,
   cleanCoverageRegressionOutputs,
   collectEffectTsgoDiagnosticLines,
@@ -9206,6 +9207,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                   ...row("touched", 80),
                   files: { [addedFile]: coverageFileBaseline(70, 1) },
                 }),
+                uncoveredLines: {
+                  [addedFile]: CoverageUncoveredLines.make({
+                    lines: [41],
+                    statements: [41],
+                    branches: [41, 42, 60],
+                    functions: [],
+                  }),
+                },
               }),
               CoverageSnapshotEntry.make({ packageName: "@beep/untouched", baseline: row("untouched", 40) }),
             ];
@@ -9217,6 +9226,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "HEAD"
             ).pipe(bareRun, capture, Effect.flip);
             assertTrue(isQualityTaskFailed(failures));
+            const located = yield* newErrorText;
+            expect(located).toContain(`    uncovered branches at ${addedFile}:41-42,60`);
+            expect(located).toContain(`    uncovered lines at ${addedFile}:41`);
+            expect(located).not.toContain("uncovered functions at");
             expect(rows).toEqual(
               expect.arrayContaining([
                 expect.objectContaining({

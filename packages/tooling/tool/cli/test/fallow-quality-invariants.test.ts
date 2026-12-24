@@ -1,6 +1,10 @@
 import {
+  FallowReportOk,
+  FallowReportToolFailed,
+  failedFallowInvocationMessage,
   fallowFeatureArgsForTesting,
   inheritedCodemodDuplicationCountForTesting,
+  PositiveExitStatus,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
   workflowYamlValueForTesting,
@@ -36,6 +40,59 @@ it.each(["origin/main", "refs/heads/parent"])(
     ]);
   }
 );
+
+const redEnvelopeFields = {
+  toolVersion: "fallow 3.34.1",
+  command: "fallow health",
+  subcommand: "health",
+  baseRef: "origin/main",
+  generatedAt: "2026-12-24T00:00:00.000Z",
+  advisory: false,
+  dirtyWorktree: false,
+  reportPath: ".beep/fallow/health.check.json",
+  rawOutputRef: ".beep/fallow/raw/health.check.combined.txt",
+  attributionKinds: ["not-applicable"],
+  findingAttributionSummary: { introduced: 0, inheritedAdjacent: 0, notApplicable: 5 },
+} as const;
+
+it("names where a red Fallow lane's findings are, under the ids its envelope counts", () => {
+  const blocking = (index: number) => ({
+    id: `health-not-applicable-complexity-findings-${index}`,
+    featureFamily: "health" as const,
+    attribution: "not-applicable" as const,
+    parser: "fallow-json",
+    subCategory: "complexity-findings",
+    blocking: index < 5,
+    sourceRef: "health.findings",
+  });
+  const envelope = (count: number) =>
+    FallowReportOk.make({
+      ...redEnvelopeFields,
+      exitStatus: 1,
+      report: { findingCount: count, findings: A.makeBy(count, (index) => blocking(index + 1)) },
+    });
+  const stdout = `$ fallow health
+{"kind":"health","findings":[{"path":"src/HostRuns.ts","line":367,"name":"waitForHostSlot","cognitive":14,"cyclomatic":9}]}`;
+  const location = "  - src/HostRuns.ts:367 complexity waitForHostSlot (cognitive 14, cyclomatic 9)";
+  expect(failedFallowInvocationMessage(envelope(1), stdout)).toBe(
+    `Fallow health exited 1 with 1 blocking finding(s) in an ok envelope: health-not-applicable-complexity-findings-1.\n${location}`
+  );
+  const several = failedFallowInvocationMessage("no report")(envelope(5));
+  expect(several).toContain("with 4 blocking finding(s)");
+  expect(several).toContain("findings-3 and 1 more.");
+  expect(several).not.toContain("\n");
+});
+
+it("prints what Fallow wrote to stderr when it gave no report", () => {
+  const envelope = FallowReportToolFailed.make({
+    ...redEnvelopeFields,
+    exitStatus: PositiveExitStatus.make(2),
+    stderrExcerpt: "no config",
+  });
+  expect(failedFallowInvocationMessage(envelope, "")).toBe(
+    "Fallow health failed with status tool-failed (exit 2): no config"
+  );
+});
 
 it("reports malformed Fallow failure attribution and exit invariants", () => {
   expect(

@@ -46,9 +46,11 @@ import { reportCoverageDiagnostics } from "./CoverageDiagnostics.service.ts";
 import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
 import {
   CoverageSnapshotEntry,
+  CoverageUncoveredLines,
   compareCoverageRegressionBaseline,
   coveragePackageBaselineFromSummaryForTesting,
 } from "./CoverageRegression.ts";
+import type { FileCoverage } from "@vitest/istanbul-lib-coverage";
 import type { Vitest } from "vitest/node";
 import type { CoverageProducerCompareOptions, CoverageProducerWriteOptions } from "./CoverageArtifacts.schemas.ts";
 
@@ -886,6 +888,28 @@ const libraryCoverage = (file: CoverageRawFile) =>
     b: R.map(file.b, A.fromIterable),
   });
 
+const uncoveredUnits = <Unit>(
+  hits: Readonly<Record<string, number>>,
+  units: Readonly<Record<string, Unit>>
+): ReadonlyArray<Unit> => A.getSomes(A.map(R.keys(R.filter(hits, (count) => count <= 0)), (id) => R.get(units, id)));
+
+const distinctLines = (lines: ReadonlyArray<number>): ReadonlyArray<number> => A.sort(A.dedupe(lines), Order.Number);
+
+const uncoveredLinesOf = (file: FileCoverage): CoverageUncoveredLines =>
+  CoverageUncoveredLines.make({
+    lines: distinctLines(A.map(file.getUncoveredLines(), Number)),
+    statements: distinctLines(A.map(uncoveredUnits(file.s, file.statementMap), (range) => range.start.line)),
+    functions: distinctLines(A.map(uncoveredUnits(file.f, file.fnMap), (fn) => fn.decl.start.line)),
+    branches: distinctLines(
+      A.flatMap(R.values(R.intersection(file.b, file.branchMap, Tuple.make)), ([hits, branch]) =>
+        A.map(
+          A.filter(A.zip(hits, branch.locations), ([count]) => count <= 0),
+          ([, location]) => location.start.line ?? branch.loc.start.line
+        )
+      )
+    ),
+  });
+
 const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
   repoRoot: string,
   directory: string,
@@ -1045,6 +1069,9 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
           repoRoot,
           path.join(repoRoot, selection.packagePath),
           text
+        ),
+        uncoveredLines: R.fromEntries(
+          A.map(merged.files(), (file) => [file, uncoveredLinesOf(merged.fileCoverageFor(file))] as const)
         ),
       });
     }),

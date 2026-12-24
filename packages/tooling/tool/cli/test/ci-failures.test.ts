@@ -33,7 +33,16 @@ import * as Terminal from "effect/Terminal";
 import * as TestConsole from "effect/testing/TestConsole";
 import { zipSync } from "fflate";
 import recordedJobs from "./fixtures/ci-gate-reports/run-jobs.json" with { type: "json" };
-import { bytes, feedZip, gateRecordJson, gateReport, packageEntry, v1Json, v2Json } from "./support/FeedFixtures.ts";
+import {
+  bytes,
+  erroredLaneReport,
+  feedZip,
+  gateRecordJson,
+  gateReport,
+  packageEntry,
+  v1Json,
+  v2Json,
+} from "./support/FeedFixtures.ts";
 import { provideBuilt, restRoutes, routeTable } from "./support/RestRoutes.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { RestReply } from "./support/RestRoutes.ts";
@@ -123,6 +132,58 @@ const ghSpawner = (answers: Record<string, { readonly stdout: string; readonly e
     return answers[job] ?? { exit: 1, stderr: "run is still in progress; logs will be available when it is complete" };
   });
 
+const coverageReport = [
+  "[coverage-ratchet] coverage regression(s) detected:",
+  "  - @beep/repo-cli (packages/tooling/tool/cli/src/commands/Palantiri/Palantiri.service.ts) branches: 96.42 < 100",
+  "    uncovered branches at packages/tooling/tool/cli/src/commands/Palantiri/Palantiri.service.ts:41-42,60",
+];
+
+const laneEndpointLog = (printed: ReadonlyArray<string>) =>
+  stamped([
+    "##[group]Run bun install",
+    "installed",
+    "##[group]Run bun run beep ci lane coverage",
+    ...printed,
+    "##[error]Process completed with exit code 1.",
+    "Post job cleanup.",
+  ]);
+
+const erroredLaneJob = { id: 109, name: "Heavy / Coverage", status: "completed", conclusion: "failure", steps: [] };
+
+const erroredLaneEntry = packageEntry({ packageDir: PACKAGE, gate: "lane", subject: "coverage" });
+
+const erroredLaneZip = feedZip({
+  recordJson: v2Json({ job: "Heavy / Coverage", reports: [erroredLaneEntry] }),
+  files: {
+    [erroredLaneEntry.record]: gateRecordJson(
+      erroredLaneReport({ lane: "coverage", message: "[ci] base c93834a9: first parent" })
+    ),
+    [erroredLaneEntry.log]: "raw\n",
+  },
+});
+
+const erroredLaneRoutes = (endpoint: (url: URL) => RestReply) => {
+  const listed = runRoutes({
+    jobs: { total_count: 1, jobs: [erroredLaneJob] },
+    artifacts: [artifact(1, `task-outcomes-${RUN}-2-heavy-coverage-single`)],
+    zips: { "1": erroredLaneZip },
+  });
+  return restRoutes((url) => (isPath("/actions/jobs/109/logs")(url) ? endpoint(url) : listed(url)));
+};
+
+const printedFor = Effect.fnUntraced(function* (prefix: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const temp = yield* fs.makeTempDirectoryScoped({ prefix });
+  const root = yield* fs.realPath(temp);
+  return yield* printCiFailures(root, CiFailuresTarget.cases.RunTarget.make({ runId: RUN }));
+});
+
+const unslicedGhLog = (printed: ReadonlyArray<string>) =>
+  A.join(
+    A.map(printed, (line) => `Heavy / Coverage\tUNKNOWN STEP\t2026-12-24T13:26:51.0000000Z ${line}`),
+    "\n"
+  );
+
 const lineOf = (lines: ReadonlyArray<string>, needle: string): number =>
   O.getOrElse(A.findFirstIndex(lines, Str.includes(needle)), () => -1);
 
@@ -187,10 +248,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(integration[2]!, "Run bun run beep ci lane test-integration");
         assertInclude(text, "ECONNREFUSED");
         assertTrue(!Str.includes("installed")(text));
-        assertInclude(
-          text,
-          "Docs Policy: the failing step could not be bounded; saved log (whole job log): .beep/gates/run/"
-        );
+        assertInclude(text, "Docs Policy: the failing step could not be bounded; last step before cleanup:");
+        assertInclude(text, "Run checks\nno marker here\nsaved log (whole job log): .beep/gates/run/");
         const store = yield* GateRecordStore.make(root);
         const record = yield* store.readRecord(RecordTarget.cases.RootTarget.make({ gate: "run", runId: `${RUN}-2` }));
         strictEqual(record.report.gate, "run");
@@ -448,6 +507,102 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }
     );
 
+    it.effect("reads the log of a lane whose only report says it errored, and prints the cause the log names", () => {
+      const transport = erroredLaneRoutes(() => ({
+        text: laneEndpointLog([...coverageReport, "[beep-cli]   coverage:ratchet: exit 1"]),
+      }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-errored-");
+        const text = A.join(lines, "\n");
+        assertInclude(text, "-heavy-coverage-single: lane coverage errored without naming a failure; log read");
+        assertInclude(text, "cause coverage-ratchet:");
+        assertInclude(text, "Palantiri.service.ts) branches: 96.42 < 100");
+        assertInclude(text, "Palantiri.service.ts:41-42,60");
+        assertInclude(text, "failed steps: coverage:ratchet: exit 1");
+        assertTrue(!Str.includes("[ci] base")(text));
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })), provideBuilt(transport.layer));
+    });
+
+    it.effect("prints the errored report when the log cannot be read", () => {
+      const transport = erroredLaneRoutes(() => ({ json: { message: "Not Found" }, status: 404 }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-errored-only-");
+        const text = A.join(lines, "\n");
+        assertInclude(text, "(no log fetched)");
+        assertInclude(text, "[ci] base c93834a9: first parent");
+      }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
+    });
+
+    it.effect("reads the endpoint when gh prints the whole job under UNKNOWN STEP, and gh's answer without one", () => {
+      const printed = ["##[group]Run bun install", "installed", ...coverageReport];
+      const gh = { "109": { stdout: unslicedGhLog(printed), exit: 0 } };
+      const served = erroredLaneRoutes(() => ({ text: laneEndpointLog(coverageReport) }));
+      const missing = erroredLaneRoutes(() => ({ json: { message: "Not Found" }, status: 404 }));
+      return Effect.gen(function* () {
+        const boundedLines = yield* printedFor("beep-ci-failures-unsliced-").pipe(provideBuilt(served.layer));
+        const bounded = A.join(boundedLines, "\n");
+        assertInclude(bounded, "saved log (whole job log)");
+        assertInclude(bounded, "cause coverage-ratchet:");
+        assertInclude(bounded, "... last ");
+        const wholeLines = yield* printedFor("beep-ci-failures-gh-only-").pipe(provideBuilt(missing.layer));
+        const whole = A.join(wholeLines, "\n");
+        assertInclude(whole, "saved log (failing steps only (gh run view --log-failed))");
+        assertInclude(whole, "cause coverage-ratchet:");
+      }).pipe(provideSpawner(ghSpawner(gh)));
+    });
+
+    it.effect("bounds many long causes, and keeps their findings when the log is not saved", () => {
+      const files = A.makeBy(
+        80,
+        (index) => `  - @beep/a (packages/a/src/file-${index}.ts:${index}) ${Str.repeat(120)("x")}`
+      );
+      const talk = A.makeBy(200, (index) => `//:build: step ${index} ${Str.repeat(100)("y")}`);
+      const transport = erroredLaneRoutes(() => ({
+        text: laneEndpointLog(["[coverage-ratchet] found:", ...files, ...talk, " Failed:    //#build"]),
+      }));
+      const spawner = ghSpawner({ "109": { stdout: "\n", exit: 0 } });
+      return Effect.gen(function* () {
+        const saved = yield* printedFor("beep-ci-failures-long-");
+        const section = A.drop(saved, lineOf(saved, "== job"));
+        assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
+        const text = A.join(section, "\n");
+        assertInclude(text, "cause //#build:");
+        assertInclude(text, "step 199 ");
+        assertInclude(text, "file-0.ts:0");
+        assertInclude(text, "more lines of it in the log");
+        const leftLines = yield* printedFor("beep-ci-failures-long-left-").pipe(
+          Effect.provideService(CiRunLogCharsMax, 1)
+        );
+        const left = A.join(leftLines, "\n");
+        assertInclude(left, "log not saved, the run's logs passed the size limit");
+        assertInclude(left, "file-0.ts:0");
+        assertInclude(left, "step 199 ");
+      }).pipe(provideSpawner(spawner), provideBuilt(transport.layer));
+    });
+
+    it.effect("counts the causes that do not fit, and prints a short one whole when the log is not saved", () => {
+      const tasks = A.makeBy(300, (index) => `//#failing-task-${index}`);
+      const talk = A.makeBy(300, (index) => `//:failing-task-${index}: ${Str.repeat(60)("z")}`);
+      const many = erroredLaneRoutes(() => ({
+        text: laneEndpointLog([...talk, ` Failed:    ${A.join(tasks, ", ")}`]),
+      }));
+      const short = erroredLaneRoutes(() => ({ text: laneEndpointLog(coverageReport) }));
+      const spawner = ghSpawner({ "109": { stdout: "\n", exit: 0 } });
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-many-").pipe(provideBuilt(many.layer));
+        assertTrue(A.some(lines, (line) => /^\.\.\. \d+ more causes in the log$/u.test(line)));
+        const section = A.drop(lines, lineOf(lines, "== job"));
+        assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
+        const kept = yield* printedFor("beep-ci-failures-short-left-").pipe(
+          Effect.provideService(CiRunLogCharsMax, 1),
+          provideBuilt(short.layer)
+        );
+        const text = A.join(kept, "\n");
+        assertInclude(text, "branches: 96.42 < 100");
+        assertInclude(text, "1 more lines of it in the log");
+      }).pipe(provideSpawner(spawner));
+    });
+
     it.effect("keeps the failing log region when readable reports beside an unreadable one are long and many", () => {
       const readable = A.makeBy(40, (index) =>
         packageEntry({ packageDir: `packages/long-${index}`, gate: "test", subject: `@beep/long-${index}` })
@@ -516,6 +671,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
           assertInclude(rest, "ECONNREFUSED");
           assertInclude(rest, "log not saved, the run's logs passed the size limit");
           assertInclude(rest, "Docs Policy: the failing step could not be bounded; log not saved");
+          assertTrue(!Str.includes("no marker here")(rest));
           assertInclude(rest, "expected 2 to be 3");
           assertInclude(rest, "Build: no log yet");
           const last = A.join(A.drop(lines, lineOf(lines, "== job Check")), "\n");

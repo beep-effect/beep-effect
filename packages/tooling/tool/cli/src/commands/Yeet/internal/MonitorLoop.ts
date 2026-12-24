@@ -761,6 +761,8 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
     );
 });
 
+const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
+
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
 /**
@@ -817,8 +819,10 @@ export type YeetJobLogRead = typeof YeetJobLogRead.Type;
  * reading no kit member has). It refuses (non-zero exit) while the parent run
  * is still in progress ("run … is still in progress; logs will be available
  * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
- * versions exit 0 without printing a line, so a failure or a blank answer
- * falls back to the per-job endpoint
+ * versions exit 0 without printing a line. Others cannot match the log to its
+ * steps and print the whole job under `UNKNOWN STEP`, which overruns the
+ * capture bound and loses its middle. A failure, or a blank, unsliced or
+ * truncated answer, falls back to the per-job endpoint
  * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
  * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
  * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
@@ -858,17 +862,20 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
   ).pipe(Effect.orElseSucceed(() => unreadableJobLog));
   // Only the exit code says `gh` refused: a successful body may itself contain
   // "is still in progress" on some log line.
-  if (primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)))) {
-    return YeetJobLogRead.cases.LogFailed.make({
+  const answered = primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)));
+  const logFailed = () =>
+    YeetJobLogRead.cases.LogFailed.make({
       exitCode: primary.exitCode,
       output: stripYeetMonitorLogDecoration(primary.output),
       truncated: primary.truncated,
       raw: primary.output,
     });
+  if (answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output)) {
+    return logFailed();
   }
   const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
   if (O.isNone(fallback)) {
-    return YeetJobLogRead.cases.Unreadable.make({});
+    return answered ? logFailed() : YeetJobLogRead.cases.Unreadable.make({});
   }
   const raw = fallback.value;
   return O.match(isolateYeetMonitorJobLogFailure(raw), {

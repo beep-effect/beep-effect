@@ -62,6 +62,7 @@ import {
   sameEnvelopeStatus,
   sameFeatureFamily,
 } from "./internal/FallowEnvelope.schema.ts";
+import { cloneGroupTouchesSource, fallowFindingLocations } from "./internal/FallowLocations.ts";
 import { LANE_PROOF_BASE_ENV } from "./internal/LaneProofReuse.ts";
 import { QualityScriptCommandError } from "./Quality.errors.ts";
 import type { GitInvocation } from "@beep/git/GitCommand";
@@ -103,6 +104,7 @@ const fallbackSourceRef = "standards/fallow.pilot.inventory.jsonc";
 const maxFindingsPerCount = 10_000;
 
 const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
+const decodeJsonTextOption = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 const encodeFallowEnvelopeJson = S.encodeUnknownEffect(S.fromJsonString(FallowReportEnvelope));
 const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
@@ -625,9 +627,6 @@ const AuditDuplicationCloneGroups = S.Struct({
   ),
 });
 const decodeAuditDuplicationOption = S.decodeUnknownOption(AuditDuplicationCloneGroups);
-
-const cloneGroupTouchesSource = (group: { readonly instances: ReadonlyArray<{ readonly file: string }> }): boolean =>
-  A.some(group.instances, (instance) => Str.includes("/src/")(normalizePath(instance.file)));
 
 const introducedTestOnlyDuplicationCount = (document: unknown): number =>
   pipe(
@@ -1936,7 +1935,7 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
 
   if (shouldFailInvocation(envelope, options)) {
     return yield* QualityScriptCommandError.make({
-      message: failedInvocationMessage(feature, envelope),
+      message: failedFallowInvocationMessage(envelope, result.stdout),
       command: commandText("bun", args),
       exitCode: positiveExitStatus(envelope.exitStatus),
     });
@@ -1945,22 +1944,70 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
 
 const FAILED_INVOCATION_NAMED_FINDINGS = 3;
 
-const failedInvocationMessage = (feature: FallowFeature, envelope: FallowReportEnvelope): string =>
-  pipe(
-    decodeFallowReportOkOption(envelope),
-    O.match({
-      onNone: () => `Fallow ${feature} failed with status ${envelope.status} (exit ${envelope.exitStatus}).`,
-      onSome: (okEnvelope) => {
-        const blocking = A.filter(okEnvelope.report.findings, (finding) => finding.blocking);
-        const named = A.join(
-          A.map(A.take(blocking, FAILED_INVOCATION_NAMED_FINDINGS), (finding) => finding.id),
-          ", "
-        );
-        const more = A.length(blocking) - FAILED_INVOCATION_NAMED_FINDINGS;
-        return `Fallow ${feature} exited ${envelope.exitStatus} with ${A.length(blocking)} blocking finding(s) in an ok envelope: ${named}${more > 0 ? ` and ${more} more` : ""}.`;
-      },
-    })
+const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk): string => {
+  const blocking = A.filter(report.findings, (finding) => finding.blocking);
+  const named = A.join(
+    A.map(A.take(blocking, FAILED_INVOCATION_NAMED_FINDINGS), (finding) => finding.id),
+    ", "
   );
+  const more = A.length(blocking) - FAILED_INVOCATION_NAMED_FINDINGS;
+  return `Fallow ${subcommand} exited ${exitStatus} with ${A.length(blocking)} blocking finding(s) in an ok envelope: ${named}${more > 0 ? ` and ${more} more` : ""}.`;
+};
+
+const rawReportLocations = (feature: FallowFeature, stdout: string): ReadonlyArray<string> =>
+  pipe(
+    extractJsonDocumentText(stdout),
+    O.flatMap(decodeJsonTextOption),
+    O.match({ onNone: A.empty<string>, onSome: fallowFindingLocations(feature) })
+  );
+
+/**
+ * What a red Fallow lane prints: its blocking findings and where they are, or
+ * why the tool gave no report.
+ *
+ * **Details**
+ *
+ * The envelope counts findings by rule and names no file, so the locations
+ * come from the raw report the tool printed.
+ *
+ * **Example** (A tool that did not start)
+ *
+ * ```ts
+ * import { FallowReportToolFailed, failedFallowInvocationMessage, PositiveExitStatus } from "@beep/repo-cli/test/Quality"
+ *
+ * const envelope = FallowReportToolFailed.make({
+ *   toolVersion: "fallow 3.34.1",
+ *   command: "fallow health",
+ *   subcommand: "health",
+ *   baseRef: "origin/main",
+ *   generatedAt: "2026-12-24T00:00:00.000Z",
+ *   advisory: false,
+ *   dirtyWorktree: false,
+ *   reportPath: "health.json",
+ *   rawOutputRef: "health.raw.txt",
+ *   attributionKinds: ["not-applicable"],
+ *   findingAttributionSummary: { introduced: 0, inheritedAdjacent: 0, notApplicable: 0 },
+ *   exitStatus: PositiveExitStatus.make(2),
+ *   stderrExcerpt: "no config",
+ * })
+ * console.log(failedFallowInvocationMessage(envelope, ""))
+ * // Fallow health failed with status tool-failed (exit 2): no config
+ * ```
+ *
+ * @param envelope - The envelope the lane wrote.
+ * @param stdout - The tool's standard output, holding its raw report.
+ * @returns The failure message, with one more line for each located finding.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const failedFallowInvocationMessage: {
+  (stdout: string): (envelope: FallowReportEnvelope) => string;
+  (envelope: FallowReportEnvelope, stdout: string): string;
+} = dual(2, (envelope: FallowReportEnvelope, stdout: string): string =>
+  envelope.status === "ok"
+    ? A.join([blockingFindingsLine(envelope), ...rawReportLocations(envelope.subcommand, stdout)], "\n")
+    : `Fallow ${envelope.subcommand} failed with status ${envelope.status} (exit ${envelope.exitStatus}): ${envelope.stderrExcerpt}`
+);
 
 const readJsonDocument = Effect.fn("FallowQuality.readJsonDocument")(function* (
   filePath: string
