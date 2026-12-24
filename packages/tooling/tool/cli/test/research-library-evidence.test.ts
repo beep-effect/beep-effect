@@ -55,7 +55,8 @@ const libraryArtifactEquivalent = S.toEquivalence(LibraryArtifact);
 const makeHomeCacheDirectoryScoped = Effect.fnUntraced(function* (prefix: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = path.join(yield* Config.String("HOME"), ".cache");
+  const home = yield* Config.String("HOME");
+  const directory = path.join(home, ".cache");
   yield* fs.makeDirectory(directory, { recursive: true });
   return yield* fs.makeTempDirectoryScoped({ directory, prefix });
 });
@@ -1288,7 +1289,6 @@ it.layer(services, { timeout: "30 seconds" })("portable research library evidenc
     "wrong header version",
   ])("binds headerless paper version proof: %s", (scenario) =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
       const root = yield* makeHomeCacheDirectoryScoped("library-paper-proof-");
       const make = Effect.fn(function* (name: string, text: string, role: string, mediaType = "application/json") {
         return LibraryArtifact.make({
@@ -1387,7 +1387,6 @@ it.layer(services, { timeout: "30 seconds" })("portable research library evidenc
     "HTTP failure",
   ])("validates authentic transcript API proof: %s", (scenario) =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
       const root = yield* makeHomeCacheDirectoryScoped("library-caption-api-");
       const make = Effect.fn(function* (name: string, text: string, role: string, mediaType = "application/json") {
         return LibraryArtifact.make({
