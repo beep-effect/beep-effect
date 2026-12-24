@@ -1,12 +1,15 @@
 // @vitest-environment node
 
+import { OxigraphSparqlQueryServiceLive } from "@beep/oxigraph";
 import { canonicalDigest, canonicalize, DatasetDigest } from "@beep/rdf/Canonical";
 import { makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { it } from "@beep/test-runner";
+import { provideScopedLayer } from "@beep/test-utils";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as EmbeddingModel from "effect/ai/EmbeddingModel";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,9 +17,31 @@ import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { GoldOracle, verifyGDataset } from "@/layers/CanaryC1Live";
-import { GProjectionExpectation } from "@/schema/Projection";
+import { CanaryOptions } from "@/canary/Command";
+import { CanaryC1Live, GoldOracle, verifyGDataset } from "@/layers/CanaryC1Live";
+import { RdfProjectionLive } from "@/layers/RdfProjectionLive";
+import { LabConfig } from "@/runtime/Config";
+import { contentDigestSync, sha256TextSync } from "@/schema/Digest";
+import { ProjectionFailed } from "@/schema/Errors";
+import { ExtractOutcome } from "@/schema/Evidence";
+import { ChunkId } from "@/schema/Ids";
+import {
+  C1EvalReport,
+  EmbeddingVector,
+  GProjectionExpectation,
+  KnnNeighbor,
+  KnnQueryResult,
+} from "@/schema/Projection";
+import { ProviderCacheEntry, ProviderCacheKey } from "@/schema/ProviderCache";
+import { CanaryC0 } from "@/services/CanaryC0";
+import { CanaryC1 } from "@/services/CanaryC1";
+import { ActiveEmbeddingIdentity } from "@/services/Embedder";
+import { ProviderCache } from "@/services/ProviderCache";
+import { VectorProjection } from "@/services/VectorProjection";
+import { setupF1Slice } from "./helpers/F1Slice";
 
 const GProjectionExpectationJson = S.fromJsonString(GProjectionExpectation);
 const decodeGProjectionExpectationJson = S.decodeEffect(GProjectionExpectationJson);
@@ -73,8 +98,142 @@ const setup = Effect.fn("test.setup")(function* () {
   return { fs, directory, fixture, nq, expectation, source };
 });
 
+const encodeVector = S.encodeSync(S.fromJsonString(EmbeddingVector));
+
+const measureFailure = Effect.fn("test.measureFailure")(function* (stage: "rebuild" | "telemetry") {
+  const { fs, directory, fixture, nq, expectation } = yield* setup();
+  const path = yield* Path.Path;
+  const { runtime, liveOut, replayOut } = yield* setupF1Slice();
+  const options = CanaryOptions.make({
+    manifest: "fixtures/w1.manifest.json",
+    offline: false,
+    out: Option.some(directory),
+    paper: Option.none(),
+    selection: "f1",
+  });
+  const { base, config } = yield* Effect.gen(function* () {
+    const c0 = yield* CanaryC0;
+    yield* c0.run(CanaryOptions.make({ ...options, out: Option.some(liveOut) }));
+    const base = yield* c0.runWithSnapshot(
+      CanaryOptions.make({ ...options, offline: true, out: Option.some(replayOut) })
+    );
+    return { base, config: yield* LabConfig };
+  }).pipe(provideScopedLayer(runtime));
+  const chunks = A.dedupe(
+    A.flatMap(base.snapshot.batches, (outcome) =>
+      ExtractOutcome.match(outcome, {
+        Degraded: () => [],
+        Extracted: ({ batch }) => A.map(batch.claims, (claim) => claim.chunk),
+      })
+    )
+  );
+  const queryChunk = A.getUnsafe(chunks, 0);
+  const neighborChunk = A.getUnsafe(chunks, 1);
+  const { model, paper } = expectation;
+  const rank = expectation.knn.rank;
+  const measuredInput = GProjectionExpectation.cases["g-projection/v1"].make({
+    model,
+    paper,
+    knn: { queryChunk, neighborChunk, rank },
+    sparql: [A.headNonEmpty(expectation.sparql)],
+  });
+  const source = yield* S.encodeEffect(GProjectionExpectationJson)(measuredInput);
+  yield* fs.writeFileString(fixture, source);
+  const before = yield* fs.readFile(fixture);
+  const dimension = Option.getOrThrow(model.dimension);
+  const values = A.replicate(1, dimension);
+  const neighbors = KnnQueryResult.make({
+    dimension,
+    modelKey: model.artifactHash,
+    queryChunk,
+    neighbors: [KnnNeighbor.make({ chunk: neighborChunk, distance: 0, rank })],
+  });
+  const dropped = yield* Ref.make(false);
+  const injected = ProjectionFailed.make({ reason: "vector-failed", message: "Failed to rebuild after drop." });
+  const workflow = CanaryC1Live(
+    Layer.merge(
+      Layer.effect(EmbeddingModel.EmbeddingModel, Effect.die("Unexpected live embedding provider")),
+      Layer.succeed(EmbeddingModel.Dimensions, dimension)
+    )
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.mock(CanaryC0, {
+          runWithSnapshot: (input) => {
+            expect(input.offline).toBe(true);
+            return Effect.succeed(base);
+          },
+        }),
+        Layer.succeed(ActiveEmbeddingIdentity, model),
+        Layer.mock(ProviderCache, {
+          lookup: (key) => {
+            const response = encodeVector(
+              EmbeddingVector.make({
+                chunk: ChunkId.make(key.inputDigest),
+                model,
+                values,
+              })
+            );
+            return Effect.succeed(
+              ProviderCacheEntry.makeOption({
+                key,
+                cacheKey: Result.getOrThrow(contentDigestSync(ProviderCacheKey)(key)),
+                response,
+                responseDigest: sha256TextSync(response),
+              })
+            );
+          },
+        }),
+        RdfProjectionLive.pipe(Layer.provide(OxigraphSparqlQueryServiceLive)),
+        Layer.mock(VectorProjection, {
+          drop: Ref.set(dropped, true),
+          neighbors: () => Effect.succeed(neighbors),
+          rebuild: () =>
+            Ref.get(dropped).pipe(
+              Effect.flatMap((afterDrop) => (afterDrop && stage === "rebuild" ? Effect.fail(injected) : Effect.void))
+            ),
+        })
+      )
+    ),
+    Layer.provide(Layer.succeed(LabConfig, LabConfig.of({ ...config, goldDirectory: directory })))
+  );
+  if (stage === "telemetry") {
+    yield* fs.makeDirectory(path.join(directory, "eval-telemetry.json"));
+  }
+  const failure = yield* CanaryC1.pipe(
+    Effect.flatMap((canary) => canary.run(options, true)),
+    provideScopedLayer(workflow),
+    Effect.flip
+  );
+  const after = yield* fs.readFile(fixture);
+  expect(after).toEqual(before);
+  const exists = yield* fs.exists(nq);
+  expect(exists).toBe(false);
+  return { failure, injected, fs, reportPath: path.join(directory, "eval-report.json") };
+});
+
 it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 seconds", excludeTestServices: true })(
   (it) => {
+    it.effect("preserves gold when the second full vector rebuild fails in C1 measure mode", () =>
+      Effect.gen(function* () {
+        const { failure, injected } = yield* measureFailure("rebuild");
+        expect(failure).toBe(injected);
+      })
+    );
+    it.effect("preserves gold when telemetry cannot be written in C1 measure mode", () =>
+      Effect.gen(function* () {
+        const { failure, fs, reportPath } = yield* measureFailure("telemetry");
+        expect(failure).toMatchObject({
+          reason: "report-invalid",
+          message: "A C1 output artifact could not be written.",
+        });
+        const report = yield* fs
+          .readFileString(reportPath)
+          .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalReport))));
+        expect(report.datasetDigest).toBe(report.oracleDigest);
+      })
+    );
+
     it.effect("publishes oracle-verified canonical bytes and a replayable v2 pin only after rebuild", () =>
       Effect.gen(function* () {
         const { fs, directory, fixture, nq, expectation, source } = yield* setup();
