@@ -592,42 +592,21 @@ export const ModelsPublicationRole = LiteralKit(["publication", "restoration"]).
  */
 export type ModelsPublicationRole = typeof ModelsPublicationRole.Type;
 
-/**
- * Why automatic recovery left a journal alone.
- *
- * **Details**
- *
- * `legacy` journals predate tracked publications. `owner-alive` publications
- * still belong to a running process. `lock-held` means another live process
- * holds the journal's exclusive recovery lock. `settled` means the publication
- * was already terminal when this recoverer re-read it under the lock.
- *
- * **Example** (Guard a skip reason)
- *
- * ```ts
- * import { ModelsRecoverySkip } from "@beep/repo-cli/commands/Models/Models.exchange.schemas"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(ModelsRecoverySkip)("lock-held")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const ModelsRecoverySkip = LiteralKit(["legacy", "owner-alive", "lock-held", "settled"]).pipe(
+const ModelsRecoverySkip = LiteralKit(["legacy", "owner-alive", "lock-held", "settled"]).pipe(
   $I.annoteSchema("ModelsRecoverySkip", {
     description: "Why recovery left a journal untouched.",
   })
 );
 
 /**
- * @category type-level
- * @since 0.0.0
- */
-export type ModelsRecoverySkip = typeof ModelsRecoverySkip.Type;
-
-/**
  * What recovery did with one interrupted publication.
+ *
+ * **Details**
+ *
+ * A skip is `legacy` for a journal that predates tracked publications,
+ * `owner-alive` while its process still runs, `lock-held` while another live
+ * process holds the journal's recovery lock, and `settled` when the publication
+ * was already terminal once re-read under the lock.
  *
  * **Example** (Report a refusal)
  *
