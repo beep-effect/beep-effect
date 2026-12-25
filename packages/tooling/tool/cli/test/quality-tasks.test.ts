@@ -10524,11 +10524,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "--filter=@beep/unsplit",
             ]);
             const affectedOwners = yield* unsplitIntegrationTaskArgsForTesting(root, ["--affected"]);
-            expect(affectedOwners).toEqual([
-              "--filter=!@beep/split",
-              "--filter=!@beep/empty",
-              "--affected",
-            ]);
+            expect(affectedOwners).toEqual(["--filter=!@beep/split", "--filter=!@beep/empty", "--affected"]);
             for (const name of ["cased", "folder", "nested", "strict"]) {
               yield* fs.remove(path.join(root, "packages", name), { recursive: true });
             }
