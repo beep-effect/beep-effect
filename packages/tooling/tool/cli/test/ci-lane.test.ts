@@ -165,6 +165,7 @@ const stepAt = <T>(items: ReadonlyArray<T>, index: number): T => O.getOrThrow(A.
 const lastOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.last(items));
 const isLocalCiLaneId = S.is(CiLaneId);
 const isWorkflowScript = S.is(S.String);
+const isStepList = S.is(S.Array(S.Unknown));
 const decodeShard = S.decodeUnknownOption(CiLanePartitionShard);
 
 const baseOptions = CiLaneRunOptions.make({
@@ -1094,6 +1095,45 @@ describe("CI lane partitions", () => {
       expect(propertyGate).toContain("true:skipped)");
       expect(propertyGate).toContain("false:success)");
       expect(propertyGate).toContain('*) echo "Unexpected classification or slice result"; exit 1');
+    })
+  );
+
+  it.effect("names a test shard's coverage evidence after its partition, and times the shard in the lane step", () =>
+    Effect.gen(function* () {
+      const workflowText = yield* Effect.tryPromise({
+        try: () => Bun.file(checkWorkflowUrl).text(),
+        catch: (cause) => CiLaneTestOperationError.make({ cause }),
+      });
+      const workflow = parseWorkflowYaml(workflowText);
+      const steps = yamlAt(workflow, ["jobs", "test-unit-shard", "steps"]);
+      assertTrue(isStepList(steps));
+      expect(
+        A.map(
+          A.filter(steps, (step) => yamlAt(step, ["name"]) === "Upload Unit coverage evidence"),
+          (step) => yamlAt(step, ["with"])
+        )
+      ).toEqual([
+        {
+          name: "unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}",
+          path: ".beep/ci-coverage/${{ matrix.partition }}/",
+          "include-hidden-files": true,
+          "retention-days": 7,
+          "if-no-files-found": "error",
+        },
+      ]);
+
+      const timingScripts = A.filter(
+        A.filter(
+          A.map(steps, (step) => yamlAt(step, ["run"])),
+          isWorkflowScript
+        ),
+        Str.includes("ci unit-timings")
+      );
+      expect(timingScripts).toHaveLength(1);
+      expect(timingScripts[0]).toContain('coverage_output=".beep/ci-coverage/$PARTITION"');
+      expect(timingScripts[0]).toMatch(
+        /run_lane ci lane test-unit --partition "\$PARTITION" [^\n]*--coverage-output "\$coverage_output"[^\n]*\n\s*bun run beep ci unit-timings --partition "\$PARTITION" --coverage-output "\$coverage_output"/u
+      );
     })
   );
 });
