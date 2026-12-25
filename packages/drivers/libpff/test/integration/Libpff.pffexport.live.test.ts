@@ -19,6 +19,7 @@ import { fcRuns } from "@beep/test-utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect } from "@effect/vitest";
+import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
@@ -113,7 +114,7 @@ describe("@beep/libpff live pffexport", () => {
             PffexportEngineConfig.make({ existingExportPolicy: "replace", exportRoot })
           );
 
-          expect(O.isSome(engine.version)).toBe(true);
+          assertTrue(O.isSome(engine.version));
 
           const result = yield* engine.exportArchive(operation);
 

@@ -19,6 +19,7 @@ import { fcRuns } from "@beep/test-utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, vi } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -914,7 +915,7 @@ exec "$mapped_command" "\${mapped[@]}"`
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
           );
 
-          expect(engine.version).toStrictEqual(O.some("20260608"));
+          assertSome(engine.version, "20260608");
 
           const result = yield* engine.exportArchive(operation);
 
@@ -1118,7 +1119,7 @@ exec "$mapped_command" "\${mapped[@]}"`
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
         );
 
-        expect(engine.version).toStrictEqual(O.some("20260608"));
+        assertSome(engine.version, "20260608");
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 
@@ -1536,7 +1537,7 @@ exec "$@"
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
         );
 
-        expect(engine.version).toStrictEqual(O.none());
+        assertNone(engine.version);
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 
@@ -1553,7 +1554,7 @@ exec "$@"
         const { exportRoot, operation } = yield* fixture(stubPffexport);
         const engine = yield* makeMissingBinaryEngine(exportRoot);
 
-        expect(engine.version).toStrictEqual(O.none());
+        assertNone(engine.version);
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 
