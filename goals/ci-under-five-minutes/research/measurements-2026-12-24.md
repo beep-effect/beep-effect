@@ -85,6 +85,16 @@ One hosted run each, so these are single readings, not percentiles.
 | Heavy / Docgen, main, slowest of three | not measured | 2:07 | Run 51692708324 |
 | Heavy / Coverage Regression | 7:44 | 1:36 to 1:39 | #3887 |
 | Fleet Missed-Event Check, longest job | 6:25 | 1:34 | Run 51692466781 |
+| Test Unit, repo CLI, slowest of 17 | 9:46 | 4:42 | Run 51725205950 |
+| Test Unit, package bins, slowest of 13 | not measured | 4:10 | Run 51725205950 |
+
+In run 51725205950 all 60 jobs passed below 5:00. Eight took 4:00 or more, all
+of them Test Unit jobs. The median was 3:36 for the repo CLI shards and 3:30
+for the package bins.
+
+The same test files took 0.74 to 1.89 times their planned time, depending on
+the GitHub machine. Shard 7 fell from 4:44 to 3:12 between two runs with no
+change to its files. A single run therefore cannot judge one job.
 
 ## Refuted on the way
 

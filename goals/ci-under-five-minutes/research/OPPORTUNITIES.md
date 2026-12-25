@@ -64,3 +64,10 @@
     from its required checks. Evidence: Lint Policy and Coverage Regression are not required, and
     both turned red on `main` with #3895. Prevention: have the merge gate and the watcher name the
     checks that are still running, required or not.
+14. **Moving a package between test jobs breaks pins far from the table.** Doing: repacking the unit
+    bins (#3898). Evidence: the classifier's pinned rows name each bin, so 31 rows and a digest
+    changed, and only hosted Repo Sanity runs that test. Every deletion lane that touches the bins
+    conflicts there too. Prevention: a command that repacks the bins and renews the rows together.
+15. **The shard plan counts test time only.** Doing: sizing the repo CLI shards (#3898). Evidence:
+    loading and transforming files is about half of a shard's wall time and is not in the plan.
+    Prevention: record the whole Vitest duration per shard and plan with it.

@@ -27,7 +27,7 @@ run confirms them.
 | 4 | complete | Repo Sanity (#3885): speed up the classifier differential test, then run the other steps side by side. The first full hosted run took 3:08. | 8:06 |
 | 5 | complete | Lint Policy (#3877): one process for the package laws, no scans that Repo Sanity already runs. Its own full run took 4:36, so no split yet. | 9:55 |
 | 6 | complete | Cheaper work first (#3884): a faster example check in Docgen, a wider Check, parallel Doctest. Cold, Check took 2:11 and Doctest 3:22. Coverage Regression recounts in a few warm processes (#3887) and takes 1:36 to 1:39. Docgen runs on three fleet machines (#3890); the slowest took 3:05. | 12:52, 7:44, 5:42, 5:27 |
-| 7 | in-progress | Repo CLI tests: rework the slow files (compiler fixtures built once per file, #3880), then split. | 9:46, 16:57 paired |
+| 7 | complete | Test Unit: compiler fixtures built once per file (#3880), then cheaper coverage, 17 repo CLI shards and 13 package bins (#3898). In the first full run of that layout the shards took 3:01 to 4:42 and the bins 2:39 to 4:10, in 53 hosted jobs. | 9:46, 16:57 paired |
 | 8 | complete | Property Laws (#3895): fix the selector, then split. The pull-request slices take 2:14 to 3:32. The nightly is a matrix of 19 slices; the slowest took 3:41. | 6:38, 34:55 nightly |
 | 9 | complete | Fleet Missed-Event Check (#3888): two short jobs around the five-minute gap. The longest took 1:34. Cache Warm is deleted. | 6:25 |
 | 10 | pending | Add the four-minute budget check. | |
