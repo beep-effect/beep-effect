@@ -13,15 +13,13 @@ Its consumers are:
 
 - `@beep/libpff` for PST archive export.
 - `@beep/corpus-restore` for the archive export contracts its mail restore runs.
-- `@beep/repo-cli` and `@beep/repo-cli-kit` for path containment and
-  root-pinned packet and artifact writes that reject root symlink swaps.
+- `@beep/repo-cli` and `@beep/repo-cli-kit` for path containment.
 - `@beep/law-practice-server` for root-pinned file reads.
 
 `resolvePathWithinRoot` canonicalizes its configured root on each invocation.
 Long-lived services that canonicalize an authority root during layer
-construction use `resolvePathWithinCanonicalRoot` and
-`writeFileWithinCanonicalRootAtomically` instead. Those operations never
-re-resolve the authority root, so replacing its lexical path with an escaping
+construction use `resolvePathWithinCanonicalRoot` instead. It never
+re-resolves the authority root, so replacing its lexical path with an escaping
 symlink fails candidate containment instead of transferring authority.
 
 ## Installation

@@ -63,7 +63,7 @@ jobs:
   publish:
     name: Publish Beep CI Binary
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: write
       # Read only: the pin step checks that the open pin-bump pull request

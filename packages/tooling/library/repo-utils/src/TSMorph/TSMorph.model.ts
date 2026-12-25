@@ -14,7 +14,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Tuple from "effect/Tuple";
-import { Project, SourceFile, Node as TsMorphNode } from "ts-morph";
 import { TSSyntaxKind } from "../TypeScript/index.ts";
 import type * as Digest from "effect/crypto/Digest";
 
@@ -491,45 +490,6 @@ export const symbolCategoryFromKind = SymbolKind.match({
  * **Example** (Access schema identifier)
  *
  * ```ts
- * import { SymbolKindToCategory } from "@beep/repo-utils"
- * const identifier = SymbolKindToCategory.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const SymbolKindToCategory = SymbolKind.pipe(
-  S.decodeTo(SymbolCategory, {
-    decode: SchemaGetter.transform(symbolCategoryFromKind),
-    encode: SchemaGetter.forbidden(
-      () => "Encoding SymbolCategory back to SymbolKind is not supported by SymbolKindToCategory."
-    ),
-  }),
-  $I.annoteSchema("SymbolKindToCategory", {
-    description: "One-way schema transformation from exact TypeScript declaration kind to coarse symbol category.",
-  })
-);
-
-/**
- * Output type produced by `SymbolKindToCategory`.
- *
- * **Example** (Use transformation output type)
- *
- * ```ts
- * import type { SymbolKindToCategory } from "@beep/repo-utils"
- * type Example = SymbolKindToCategory
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SymbolKindToCategory = typeof SymbolKindToCategory.Type;
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
  * import { SourceText } from "@beep/repo-utils"
  * const identifier = SourceText.ast.annotations?.identifier
  * console.log(identifier)
@@ -963,24 +923,6 @@ export const SymbolId = symbolIdentity.pipe(
 export type SymbolId = typeof SymbolId.Type;
 
 /**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { SymbolIdParts } from "@beep/repo-utils"
- * const identifier = SymbolIdParts.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const SymbolIdParts = S.TemplateLiteralParser([SymbolFilePath, "::", SymbolQualifiedName, "#", SymbolKind]).pipe(
-  $I.annoteSchema("SymbolIdParts", {
-    description: "Parsed symbol id parts for file path, qualified name, and exact kind.",
-  })
-);
-
-/**
  * Structural identity parts for a stable `SymbolId`: file path, qualified
  * name, and declaration kind.
  *
@@ -1006,94 +948,6 @@ export class SymbolIdentityParts extends S.Opaque<SymbolIdentityParts, { readonl
     })
   )
 ) {}
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { FilePathToTsConfigFilePath } from "@beep/repo-utils"
- * const identifier = FilePathToTsConfigFilePath.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const FilePathToTsConfigFilePath = FilePath.pipe(
-  S.decodeTo(TsConfigFilePath, {
-    decode: SchemaGetter.passthrough({ strict: false }),
-    encode: SchemaGetter.passthrough({ strict: false }),
-  }),
-  $I.annoteSchema("FilePathToTsConfigFilePath", {
-    description: "Schema transformation from a generic file path to a validated tsconfig file path.",
-  })
-);
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { FilePathToTypeScriptImplementationFilePath } from "@beep/repo-utils"
- * const identifier = FilePathToTypeScriptImplementationFilePath.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const FilePathToTypeScriptImplementationFilePath = FilePath.pipe(
-  S.decodeTo(TypeScriptImplementationFilePath, {
-    decode: SchemaGetter.passthrough({ strict: false }),
-    encode: SchemaGetter.passthrough({ strict: false }),
-  }),
-  $I.annoteSchema("FilePathToTypeScriptImplementationFilePath", {
-    description: "Schema transformation from a generic file path to a TypeScript implementation file path.",
-  })
-);
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { FilePathToTypeScriptDeclarationFilePath } from "@beep/repo-utils"
- * const identifier = FilePathToTypeScriptDeclarationFilePath.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const FilePathToTypeScriptDeclarationFilePath = FilePath.pipe(
-  S.decodeTo(TypeScriptDeclarationFilePath, {
-    decode: SchemaGetter.passthrough({ strict: false }),
-    encode: SchemaGetter.passthrough({ strict: false }),
-  }),
-  $I.annoteSchema("FilePathToTypeScriptDeclarationFilePath", {
-    description: "Schema transformation from a generic file path to a TypeScript declaration file path.",
-  })
-);
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { FilePathToTypeScriptFilePath } from "@beep/repo-utils"
- * const identifier = FilePathToTypeScriptFilePath.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const FilePathToTypeScriptFilePath = FilePath.pipe(
-  S.decodeTo(TypeScriptFilePath, {
-    decode: SchemaGetter.passthrough({ strict: false }),
-    encode: SchemaGetter.passthrough({ strict: false }),
-  }),
-  $I.annoteSchema("FilePathToTypeScriptFilePath", {
-    description: "Schema transformation from a generic file path to a TypeScript source file path.",
-  })
-);
 
 /**
  * **Example** (Access schema identifier)
@@ -1173,67 +1027,6 @@ export const ContentHashFromSourceText = SourceText.pipe(
   }),
   $I.annoteSchema("ContentHashFromSourceText", {
     description: "Effectful one-way schema transformation from source text to a canonical content hash.",
-  })
-);
-
-/**
- * Internal runtime schemas.
- * These are intentionally not re-exported from the package entrypoint.
- *
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { InternalTsMorphProject } from "@beep/repo-utils"
- * const identifier = InternalTsMorphProject.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const InternalTsMorphProject = S.instanceOf(Project).pipe(
-  $I.annoteSchema("InternalTsMorphProject", {
-    description: "Internal runtime schema for a live ts-morph Project instance.",
-  })
-);
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { InternalTsMorphSourceFile } from "@beep/repo-utils"
- * const identifier = InternalTsMorphSourceFile.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const InternalTsMorphSourceFile = S.declare<SourceFile>(
-  (value): value is SourceFile => value instanceof SourceFile
-).pipe(
-  $I.annoteSchema("InternalTsMorphSourceFile", {
-    description: "Internal runtime schema for a live ts-morph SourceFile instance.",
-  })
-);
-
-/**
- * **Example** (Access schema identifier)
- *
- * ```ts
- * import { InternalTsMorphNode } from "@beep/repo-utils"
- * const identifier = InternalTsMorphNode.ast.annotations?.identifier
- * console.log(identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const InternalTsMorphNode = S.declare<TsMorphNode>(
-  (value): value is TsMorphNode => value instanceof TsMorphNode
-).pipe(
-  $I.annoteSchema("InternalTsMorphNode", {
-    description: "Internal runtime schema for a live ts-morph Node instance.",
   })
 );
 

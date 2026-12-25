@@ -539,11 +539,11 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/library/repo-utils/src/FsUtils.ts",
-            "c4397f62d646d7673f757a0ef484ecccc3e93915c5b42cfe7c8e33aeb3fbeba9"
+            "0416781908c9e6cc13a7a11f65321af11704d2e69749bea2f18ae68f4ed3de47"
           ),
           Tuple.make(
             "packages/tooling/library/repo-workspaces/src/WorkspacePatterns.ts",
-            "c0a652a216d4c9aa75e2a6a7298440625f9f7366159dfccba544c9e4c2541812"
+            "a839aaa7897f85fa06821e21e4c8f6d5dc18ef9f9510b62836d5c24376a854eb"
           ),
         ];
         for (const [file, expected] of consumers) {

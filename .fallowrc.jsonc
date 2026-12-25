@@ -27,11 +27,6 @@
     "apps/*/src/main.tsx",
     // The `service` AppKind's entry point.
     "apps/*/src/main.ts",
-    // The builder is invoked by plugin:build; its generated entry imports
-    // these hooks, and Claude Code loads engine tests outside Vitest.
-    "apps/practice-claude-mod/src/build-plugin.ts",
-    "apps/practice-claude-mod/src/PracticeMod.hooks.ts",
-    "apps/practice-claude-mod/plugin-test/*.test.ts",
     "apps/*/next.config.ts",
     "apps/*/vite.config.ts",
     "apps/*/src/app/layout.tsx",

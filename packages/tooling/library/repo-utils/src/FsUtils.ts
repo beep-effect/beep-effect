@@ -14,11 +14,10 @@ import { A, thunkFalse } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import { DescendOptions } from "@beep/walker/Descend";
 import { compileAndExpand } from "@beep/walker/Expand";
-import { Walker } from "@beep/walker/Walker";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -473,55 +472,4 @@ export const exists: (filePath: string) => Effect.Effect<boolean, never, FileSys
     const fs = yield* FileSystem.FileSystem;
     return yield* fs.exists(filePath).pipe(Effect.orElseSucceed(thunkFalse));
   }
-);
-
-/**
- * Walk upward from `startDir` to find the nearest directory containing a
- * `package.json`, bounded by `stopAt`.
- *
- * **Details**
- *
- * Traversal starts at the resolved `startDir` (inclusive) and climbs the
- * `@beep/walker` `Walker.ascend` chain toward the resolved `stopAt` boundary. The boundary is
- * exclusive — a `package.json` located exactly at `stopAt`, or above it, yields
- * `Option.none`. Reaching the filesystem root before the boundary also yields
- * `Option.none` rather than failing. Callers that want a fallback (for example
- * the repository root) compose `Option.getOrElse`; callers that treat a miss as
- * an error branch on the `None`.
- *
- * **Example** (Finding package dir with fallback)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { pipe } from "effect/Function";
- * import * as O from "effect/Option"
- * import { findNearestPackageDir } from "@beep/repo-utils/FsUtils"
- *
- * // data-first
- * const owning = findNearestPackageDir("packages/example/src/nested", "packages")
- * // data-last (subject piped in), resolving the repo root as the fallback owner
- * const resolved = pipe(
- *   "packages/example/src/nested",
- *   findNearestPackageDir("packages"),
- *   Effect.map(O.getOrElse(() => "."))
- * )
- * console.log([owning, resolved])
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const findNearestPackageDir: {
-  (startDir: string, stopAt: string): Effect.Effect<O.Option<string>, never, FileSystem.FileSystem | Path.Path>;
-  (stopAt: string): (startDir: string) => Effect.Effect<O.Option<string>, never, FileSystem.FileSystem | Path.Path>;
-} = dual(
-  2,
-  Effect.fn(function* (startDir: string, stopAt: string) {
-    const path = yield* Path.Path;
-    const boundary = path.resolve(stopAt);
-    const ascend2 = yield* Walker.ascend(path.resolve(startDir), { stopAt: boundary });
-    const dirs = A.filter(ascend2, (dir) => dir !== boundary);
-    const manifest = yield* Walker.findUpward(dirs, (dir) => [path.join(dir, "package.json")]);
-    return O.map(manifest, path.dirname);
-  })
 );

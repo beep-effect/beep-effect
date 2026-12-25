@@ -9,7 +9,6 @@ import { $LawPracticeDomainId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { PosInt } from "../../internal/PosInt.ts";
 import { CalendarDate } from "../CalendarDate/index.ts";
 import { QuestionOptionId } from "../Question/index.ts";
 import { ReviewItemId } from "../ReviewItem/index.ts";
@@ -55,7 +54,7 @@ const AnswerRowFields = {
   itemId: ReviewItemId.annotateKey({
     description: "Question review item this row answers.",
   }),
-  revision: PosInt.annotateKey({
+  revision: S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotateKey({
     description: "One-based revision for this item; each later answer row counts one higher.",
   }),
   recordedAt: S.DateTimeUtcFromMillis.annotateKey({

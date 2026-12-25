@@ -1073,7 +1073,7 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("detached proof job comman
       )
     )
   );
-  for (const name of ["pre-push-hook", "plan-contract-check", "fallow-fixture-check"]) {
+  for (const name of ["pre-push-hook", "fallow-fixture-check"]) {
     it.effect(`rejects the retired ${name} subcommand`, () =>
       runYeetCommand([name]).pipe(
         Effect.flip,

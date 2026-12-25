@@ -4,7 +4,7 @@ import {
   JsoncCanonicalizeOptions,
   JsoncFingerprint,
   JsoncTextHashOptions,
-} from "@beep/jsonc";
+} from "@beep/jsonc/JsoncFingerprint";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFailure, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -16,7 +16,7 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { sha256, toHex } from "./support/Sha256.ts";
-import type { JsoncDigest } from "@beep/jsonc";
+import type { JsoncDigest } from "@beep/jsonc/JsoncFingerprint";
 
 const RealWebCryptoThroughCoreLayers = Layer.mergeAll(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 

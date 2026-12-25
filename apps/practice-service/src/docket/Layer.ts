@@ -6,11 +6,12 @@
  */
 
 import { makeAnthropicLanguageModelLiveLayer } from "@beep/anthropic";
+import { DocketKgBundleOptions, makePracticeKgMatterLookupLayer } from "@beep/law-practice-server";
 import {
   DocketFileStoreOptions,
   DocketGraphConfig,
   DocketJournalingPortsLive,
-  DocketKgBundleOptions,
+  DocketMatterLookupPracticeKg,
   DocketMatterLookupUnavailableLive,
   DocketTrackedDatesCsvOptions,
   makeDocketAgentsLayer,
@@ -18,7 +19,6 @@ import {
   makeDocketFileStoreLayer,
   makeDocketGraphLayer,
   makeDocketGraphReadOnlyLayer,
-  makeDocketMatterLookupLayer,
   makeDocketTrackedDatesCsvLayer,
 } from "@beep/law-practice-server/DocketIntake";
 import {
@@ -84,7 +84,8 @@ export const makeMatterLookupLayer = (
   O.match(bundleDirectory, {
     onNone: () => unavailableMatterLookup("not-set"),
     onSome: (bundleDir) =>
-      makeDocketMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir })).pipe(
+      DocketMatterLookupPracticeKg.pipe(
+        Layer.provide(makePracticeKgMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir }))),
         Layer.catch(() => unavailableMatterLookup("unreadable"))
       ),
   });

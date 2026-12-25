@@ -28,11 +28,11 @@ import { LiteralKit } from "@beep/schema";
 import * as Tool from "effect/ai/Tool";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { PosInt } from "./internal/PosInt.ts";
 import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts";
 import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts";
 
 const $I = $LawPracticeUseCasesId.create("PracticeKg.tools");
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 const defaultBudgetBytes = PosInt.make(8000);
 
 // decision: practice-kg-tool-kinds-widen-locally

@@ -8,7 +8,7 @@
  * sequencer applies, and its weight is that shard's planned file time. A *bin* partition runs
  * whole packages three at a time; its weight is the serial sum of its packages' measured walls.
  * `beep ci partitions rebalance` recomputes both from one green `main` run and judges them
- * against the budgets below, which encode the operator's ten-minute job target.
+ * against the budgets below, which hold every job's median at the 3:30 target.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -25,23 +25,23 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
  *
  * **Details**
  *
- * The budget was set when a bin ran its packages two at a time, with a body of about half the serial
- * sum stretched by imperfect packing (run 42554761567: unit-c summed 1,175 s and its body took
- * 662 s), on top of about 180 s of setup, prerequisite builds and artifact upload. 720 s of serial sum keeps the
- * job under ten minutes.
+ * A bin runs its packages three at a time, after its setup and dependency builds. Bins of 241 to
+ * 272 s took 164 s at the median and 230 s at most over 24 pull request runs in December 2026. A
+ * cautious estimate adds 40 s for every further 100 s of serial sum, so 360 s keeps the median at
+ * 3:30.
  *
  * **Example** (Judge a bin weight)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Judge a bin weight"
  * import { CI_UNIT_BIN_SERIAL_BUDGET_SECONDS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(596 <= CI_UNIT_BIN_SERIAL_BUDGET_SECONDS) // true
+ * 275 <= CI_UNIT_BIN_SERIAL_BUDGET_SECONDS // => true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 720;
+export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360;
 
 /**
  * Measured wall from which a Test Unit bin package is listed in its bin's `startFirst`, in seconds.
@@ -164,15 +164,14 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *
  * **Details**
  *
- * `fileBudgetSeconds` is the most planned file time one shard may hold. It was set when a sharded
- * Test Unit job ran two Vitest workers (it runs three now), as what a p95 hosted runner (1.28 times the median)
- * finishes inside ten minutes: 373 s of Vitest after 90 s of checkout and setup and 25 s before
- * Vitest starts, divided by the Vitest seconds one planned second cost on the first two-worker
- * run (42732848457: repo-cli 2,678 s for 3,526 planned, 0.76).
+ * `fileBudgetSeconds` is the most planned file time one shard may hold. In December 2026 the
+ * repo-cli shards held 134 to 142 s each, on three Vitest workers. Over about 29 pull request runs
+ * the fastest shard took 162 s at the median and the slowest 211 s, so 130 s is what fits a 3:30
+ * job.
  *
  * **Example** (Describe the repo-cli family)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe the repo-cli family"
  * import { CiShardedPartitionSource } from "@beep/repo-cli/commands/Ci"
  *
  * const source = CiShardedPartitionSource.make({
@@ -180,9 +179,9 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *   packageName: "@beep/repo-cli",
  *   packagePath: "packages/tooling/tool/cli",
  *   planPath: "packages/tooling/tool/cli/vitest.shards.json",
- *   fileBudgetSeconds: 490,
+ *   fileBudgetSeconds: 130,
  * })
- * console.log(source.planPath)
+ * source.planPath // => "packages/tooling/tool/cli/vitest.shards.json"
  * ```
  *
  * @category models
@@ -223,7 +222,7 @@ export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSourc
     packageName: "@beep/repo-cli",
     packagePath: "packages/tooling/tool/cli",
     planPath: "packages/tooling/tool/cli/vitest.shards.json",
-    fileBudgetSeconds: 490,
+    fileBudgetSeconds: 130,
   }),
 ];
 

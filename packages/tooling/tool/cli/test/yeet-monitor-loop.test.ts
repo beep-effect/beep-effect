@@ -577,21 +577,26 @@ const runListJson = (
 
 const runJobsJson = (
   jobs: ReadonlyArray<{
+    readonly completed_at?: string;
     readonly conclusion: string | null;
     readonly databaseId: number;
     readonly name: string;
+    readonly started?: boolean;
+    readonly started_at?: string;
     readonly status: string;
   }>
 ) =>
   encodeJson({
     total_count: A.length(jobs),
-    jobs: A.map(jobs, ({ databaseId, ...job }) => ({
+    jobs: A.map(jobs, ({ databaseId, started = true, ...job }) => ({
       ...job,
       id: databaseId,
-      steps: [
-        { name: "Set up job", status: "completed", conclusion: "success", number: 1 },
-        { name: "Run lane", status: job.status, conclusion: job.conclusion, number: 2 },
-      ],
+      steps: started
+        ? [
+            { name: "Set up job", status: "completed", conclusion: "success", number: 1 },
+            { name: "Run lane", status: job.status, conclusion: job.conclusion, number: 2 },
+          ]
+        : [],
     })),
   });
 
@@ -707,6 +712,80 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
           jobLog: { exitCode: 1, output: "job 991 log not found" },
           runJobs: midRunJobs,
           runList: midRunList,
+        })
+      )
+    )
+  );
+
+  const killedJob = {
+    completed_at: "2026-12-24T12:07:01Z",
+    conclusion: "cancelled",
+    databaseId: 991,
+    name: "Repo Sanity",
+    started_at: "2026-12-24T12:00:00Z",
+    status: "completed",
+  };
+  const stoppedJob = { ...killedJob, completed_at: "2026-12-24T12:02:22Z", databaseId: 993, name: "Fallow" };
+  const failedJob = { ...stoppedJob, conclusion: "failure", databaseId: 994, name: "Check" };
+  const waitingJob = { ...killedJob, databaseId: 992, name: "Lint", started: false };
+  const cancelledRun = { conclusion: "cancelled", databaseId: 7, headSha: "abc123", status: "completed" };
+  const replacement = { conclusion: "success", databaseId: 8, headSha: "abc123", status: "completed" };
+
+  it.effect.each([
+    {
+      title: "reports the job of a cancelled run that a kill limit ended",
+      jobs: [killedJob],
+      names: ["Repo Sanity"],
+      runs: [cancelledRun],
+    },
+    {
+      title: "leaves out a job of a cancelled run that was stopped in its third minute",
+      jobs: [killedJob, stoppedJob],
+      names: ["Repo Sanity"],
+      runs: [cancelledRun],
+    },
+    {
+      title: "reports a killed and a failed job of a cancelled run beside one that never got a runner",
+      jobs: [killedJob, waitingJob, failedJob],
+      names: ["Repo Sanity", "Check"],
+      runs: [cancelledRun],
+    },
+    {
+      title: "reports no job of a run that was stopped by hand before any limit",
+      jobs: [stoppedJob, waitingJob],
+      names: [],
+      runs: [cancelledRun],
+    },
+    {
+      title: "ignores a cancelled run that a newer one replaced",
+      jobs: [killedJob],
+      names: [],
+      runs: [replacement, cancelledRun],
+    },
+    {
+      title: "reports only the killed and the failed job of a run that is still being cancelled",
+      jobs: [killedJob, stoppedJob, waitingJob, failedJob],
+      names: ["Repo Sanity", "Check"],
+      runs: [{ ...cancelledRun, conclusion: null, status: "in_progress" }],
+    },
+    {
+      title: "reports every cancelled job of a run that failed",
+      jobs: [stoppedJob, failedJob],
+      names: ["Fallow", "Check"],
+      runs: [{ ...cancelledRun, conclusion: "failure" }],
+    },
+  ])("$title", ({ jobs, names, runs }) =>
+    Effect.gen(function* () {
+      const found = yield* collectYeetMonitorFailedJobs(monitorContext, "abc123");
+
+      expect(A.map(found, (job) => job.name)).toStrictEqual(names);
+    }).pipe(
+      provideLegacyGh,
+      provideSpawner(
+        monitorSpawner({
+          jobLog: { exitCode: 0, output: genuineTypeErrorLog },
+          runJobs: runJobsJson(jobs),
+          runList: runListJson(runs),
         })
       )
     )

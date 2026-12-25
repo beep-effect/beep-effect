@@ -27,8 +27,21 @@ const ActionStep = S.Struct({
   name: S.optionalKey(S.String),
   if: S.optionalKey(S.String),
   run: S.optionalKey(S.String),
+  with: S.optionalKey(S.Record(S.String, S.String)),
 });
 const decodeActionSteps = S.decodeUnknownEffect(S.Array(ActionStep));
+const decodeSeconds = S.decodeUnknownEffect(
+  S.Struct({
+    budget: S.FiniteFromString,
+    grace: S.FiniteFromString,
+    install: S.FiniteFromString,
+    pause: S.FiniteFromString,
+    update: S.FiniteFromString,
+  })
+);
+const SECONDS_THE_RETRY_NEEDS = 60;
+const SECONDS_AROUND_THE_COMMANDS = 5;
+const KILL_GRACE = /--kill-after=(\d+)s/;
 
 type RunnerCase = {
   readonly aptManaged: string;
@@ -197,6 +210,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("setup-monorepo-ci pinne
 
       const apt = yield* readStep(APT_STEP);
       assert.include(apt.if ?? "", "steps.pinned-pdf-tools.outputs.installed == 'false'");
+    })
+  );
+
+  it.effect("leaves the ordinary apt install room for its second mirror after the first one was killed", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const repoRoot = yield* findRepoRoot();
+      const action = yield* fs.readFileString(`${repoRoot}/.github/actions/apt-install/action.yml`);
+      const apt = yield* readStep(APT_STEP);
+      const { budget, grace, install, pause, update } = yield* decodeSeconds({
+        budget: apt.with?.["budget-seconds"],
+        grace: KILL_GRACE.exec(action)?.[1],
+        install: apt.with?.["install-timeout-seconds"],
+        pause: yamlAt(parseWorkflowYaml(action), ["inputs", "backoff-seconds", "default"]),
+        update: apt.with?.["update-timeout-seconds"],
+      });
+      const hungAttempt = update + install + grace + SECONDS_AROUND_THE_COMMANDS;
+      assert.isAtLeast(budget - hungAttempt - pause, SECONDS_THE_RETRY_NEEDS);
     })
   );
 });

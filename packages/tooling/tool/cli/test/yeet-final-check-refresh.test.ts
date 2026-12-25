@@ -139,7 +139,7 @@ describe("finalCheckRefreshAllowance", () => {
     assertSome(finalCheckRefreshAllowance("goals/demo/history/reuse-ledger.md"), "goal-packet");
     assertNone(finalCheckRefreshAllowance("goals/demo/ops/run.ts"));
     assertNone(finalCheckRefreshAllowance("goals/SPEC.md"));
-    assertNone(finalCheckRefreshAllowance("standards/fallow.pilot.inventory.jsonc"));
+    assertNone(finalCheckRefreshAllowance("standards/fallow.health.regression-baseline.jsonc"));
     assertNone(finalCheckRefreshAllowance("packages/demo/test/demo.test.ts"));
     assertNone(finalCheckRefreshAllowance("turbo.json"));
   });

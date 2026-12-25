@@ -1,12 +1,11 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GlobPattern } from "@beep/glob";
-import { PublishConfig, WorkspaceManifestError, WorkspacePackage } from "@beep/repo-workspaces";
+import { PublishConfig, WorkspacePackage } from "@beep/repo-workspaces";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
 import { identity, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -124,46 +123,6 @@ describe("WorkspacePackage", () => {
 
   it("matchesDependency searches every dependency KIND, not just dependencies", () => {
     assert.isTrue(utils.matchesDependency("fseven*"));
-  });
-
-  it("dependencyDiff reports additions, removals and version changes", () => {
-    const before = WorkspacePackage.make({
-      name: "x",
-      ...base,
-      dependencies: { keep: "1.0.0", bumped: "1.0.0", gone: "1.0.0" },
-    });
-    const after = WorkspacePackage.make({
-      name: "x",
-      ...base,
-      dependencies: { keep: "1.0.0", bumped: "2.0.0", fresh: "1.0.0" },
-    });
-    const diff = after.dependencyDiff(before);
-    assert.deepStrictEqual(diff.added, { fresh: "1.0.0" });
-    assert.deepStrictEqual(diff.removed, { gone: "1.0.0" });
-    assert.deepStrictEqual(diff.changed, { bumped: { from: "1.0.0", to: "2.0.0" } });
-  });
-
-  it("dependencyDiff of a package against itself is empty", () => {
-    const diff = utils.dependencyDiff(utils);
-    assert.deepStrictEqual(diff.added, {});
-    assert.deepStrictEqual(diff.removed, {});
-    assert.deepStrictEqual(diff.changed, {});
-  });
-
-  it("dependencyDiff compares across kinds, so a move at one version is invisible", () => {
-    const asDep = WorkspacePackage.make({ name: "x", ...base, dependencies: { moved: "1.0.0" } });
-    const asPeer = WorkspacePackage.make({ name: "x", ...base, peerDependencies: { moved: "1.0.0" } });
-    const diff = asPeer.dependencyDiff(asDep);
-    assert.deepStrictEqual(diff.added, {});
-    assert.deepStrictEqual(diff.removed, {});
-    assert.deepStrictEqual(diff.changed, {});
-  });
-
-  it("toWorkspaceManifest projects onto the lockfiles integrity input", () => {
-    const wm = utils.toWorkspaceManifest();
-    assert.strictEqual(wm.name, "@my-org/utils");
-    assert.deepStrictEqual(wm.dependencies, { effect: "^4.0.0" });
-    assert.deepStrictEqual(wm.peerDependencies, { typescript: "^6.0.0" });
   });
 
   it("publishConfig carries the typed subset", () => {
@@ -285,7 +244,7 @@ describe("WorkspacePackage.manifestRecord", () => {
     assert.deepStrictEqual(
       decoded.manifestRecord,
       {},
-      "snapshots from before the field stay valid: the decoding default, not an error or undefined"
+      "a value stored without the field stays valid: the decoding default, not an error or undefined"
     );
   });
 
@@ -303,37 +262,7 @@ describe("WorkspacePackage.manifestRecord", () => {
 });
 
 describe("WorkspacePackage — own-key records", () => {
-  const withProto = (version: string) =>
-    WorkspacePackage.make({
-      name: "x",
-      ...base,
-      dependencies: R.fromEntries([["__proto__", version]]),
-    });
   const bare = WorkspacePackage.make({ name: "x", ...base });
-
-  it("reports a __proto__ addition as an own diff entry", () => {
-    const diff = withProto("1.0.0").dependencyDiff(bare);
-    assert.deepStrictEqual(diff.added, R.fromEntries([["__proto__", "1.0.0"]]));
-    assertSome(R.get(diff.added, "__proto__"), "1.0.0");
-    assert.deepStrictEqual(diff.removed, {});
-    assert.deepStrictEqual(diff.changed, {});
-  });
-
-  it("reports a __proto__ removal as an own diff entry", () => {
-    const diff = bare.dependencyDiff(withProto("1.0.0"));
-    assert.deepStrictEqual(diff.removed, R.fromEntries([["__proto__", "1.0.0"]]));
-    assertSome(R.get(diff.removed, "__proto__"), "1.0.0");
-    assert.deepStrictEqual(diff.added, {});
-    assert.deepStrictEqual(diff.changed, {});
-  });
-
-  it("reports a __proto__ change as an own diff entry", () => {
-    const diff = withProto("2.0.0").dependencyDiff(withProto("1.0.0"));
-    assert.deepStrictEqual(diff.changed, R.fromEntries([["__proto__", { from: "1.0.0", to: "2.0.0" }]]));
-    assertSome(R.get(diff.changed, "__proto__"), { from: "1.0.0", to: "2.0.0" });
-    assert.deepStrictEqual(diff.added, {});
-    assert.deepStrictEqual(diff.removed, {});
-  });
 
   it("reads declared hostile keys while defaults have no own entries", () => {
     for (const name of ["__proto__", "constructor", "toString"]) {
@@ -343,23 +272,6 @@ describe("WorkspacePackage — own-key records", () => {
       assertSome(pkg.dependencyVersion(name), "1.0.0");
     }
   });
-});
-
-describe("WorkspaceManifestError encoding", () => {
-  it.effect("preserves the originating cause stack", () =>
-    Effect.gen(function* () {
-      const cause = new Error("original manifest failure");
-      const encoded = yield* S.encodeEffect(WorkspaceManifestError)(
-        WorkspaceManifestError.make({
-          packageJsonPath: "/repo/package.json",
-          kind: "read",
-          cause,
-        })
-      );
-      if (!P.isObject(encoded.cause)) return assert.fail("expected an encoded Error cause");
-      assert.strictEqual(encoded.cause.stack, cause.stack);
-    })
-  );
 });
 
 it.effect.prop(

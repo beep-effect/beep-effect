@@ -6,11 +6,14 @@
  */
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
 import {
+  DocketKgBundleError,
+  DocketKgBundleOptions,
   encodePracticeKgBundleManifestJson,
+  makePracticeKgMatterLookupLayer,
+  openDocketKgBundle,
   PracticeKgBundleManifest,
   PracticeKgCounts,
   PracticeKgMatterDocketRow,
-  PracticeKgMatterLookup,
   PracticeKgMatterRow,
   PracticeKgMatterTables,
   PracticeKgSchemaVersions,
@@ -19,19 +22,15 @@ import {
   writeMatterTables,
 } from "@beep/law-practice-server";
 import {
-  DocketKgBundleError,
-  DocketKgBundleOptions,
   DocketMatterLookupPracticeKg,
   DocketMatterLookupUnavailableLive,
-  DocketMatterMentions,
-  makeDocketMatterLookupLayer,
-  openDocketKgBundle,
 } from "@beep/law-practice-server/DocketIntake";
 import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
 import {
   extractPracticeKgReferences,
   PracticeKgMatter,
   PracticeKgMatterDocket,
+  PracticeKgMatterLookup,
   PracticeKgMatterLookupError,
   PracticeKgMatterLookupResult,
 } from "@beep/law-practice-use-cases/server";
@@ -102,36 +101,29 @@ const script = Ref.makeUnsafe<KgScript>({ matters: {} });
 
 const scriptedLookup = DocketMatterLookupPracticeKg.pipe(
   Layer.provide(
-    Layer.merge(
-      Layer.succeed(
-        PracticeKgMatterLookup,
-        PracticeKgMatterLookup.of({
-          lookup: Effect.fn("FakePracticeKg.lookup")(function* (request) {
-            yield* Ref.update(asked, A.append(request.reference));
-            if (request.reference === FAILING_REFERENCE) {
-              return yield* PracticeKgMatterLookupError.make({ message: "Fixture failure." });
-            }
-            const current = yield* Ref.get(script);
-            const matters = O.getOrElse(R.get(current.matters, request.reference), A.empty<PracticeKgMatter>);
-            return PracticeKgMatterLookupResult.make({
-              bundleVersion: "fixture-bundle",
-              matters,
-              reference: request.reference,
-              resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous",
-            });
-          }),
-        })
-      ),
-      Layer.succeed(
-        DocketMatterMentions,
-        DocketMatterMentions.of({
-          familiesMentioning: Effect.fn("FakeMentions.familiesMentioning")(function* (reference) {
-            yield* Ref.update(mentionAsked, A.append(reference));
-            const current = yield* Ref.get(script);
-            return O.getOrElse(R.get(current.mentions ?? {}, reference), A.empty<string>);
-          }),
-        })
-      )
+    Layer.succeed(
+      PracticeKgMatterLookup,
+      PracticeKgMatterLookup.of({
+        lookup: Effect.fn("FakePracticeKg.lookup")(function* (request) {
+          yield* Ref.update(asked, A.append(request.reference));
+          if (request.reference === FAILING_REFERENCE) {
+            return yield* PracticeKgMatterLookupError.make({ message: "Fixture failure." });
+          }
+          const current = yield* Ref.get(script);
+          const matters = O.getOrElse(R.get(current.matters, request.reference), A.empty<PracticeKgMatter>);
+          return PracticeKgMatterLookupResult.make({
+            bundleVersion: "fixture-bundle",
+            matters,
+            reference: request.reference,
+            resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous",
+          });
+        }),
+        mentions: Effect.fn("FakePracticeKg.mentions")(function* (request) {
+          yield* Ref.update(mentionAsked, A.append(request.reference));
+          const current = yield* Ref.get(script);
+          return O.getOrElse(R.get(current.mentions ?? {}, request.reference), A.empty<string>);
+        }),
+      })
     )
   )
 );
@@ -485,7 +477,9 @@ const syntheticScopedTempBundleLookup = (documents: boolean) =>
         documents,
         manifest: O.some(fixtureManifest6),
       });
-      return makeDocketMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir }));
+      return DocketMatterLookupPracticeKg.pipe(
+        Layer.provide(makePracticeKgMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir })))
+      );
     })
   ).pipe(Layer.provideMerge(Platform));
 

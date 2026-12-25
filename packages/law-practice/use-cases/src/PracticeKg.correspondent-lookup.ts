@@ -27,8 +27,9 @@ const $I = $LawPracticeUseCasesId.create("PracticeKg.correspondent-lookup");
  * his docket sheet, and email he filed under the matter. `org-name-match`
  * (the contact's organization matches a client name) and `email-subject-ref`
  * (the contact corresponds on mail whose subject carries a full
- * `<client>.<docket>` reference) are inferred. See
- * {@link PracticeKgAttorneyLinkSource} and {@link PracticeKgInferredLinkSource}.
+ * `<client>.<docket>` reference) are inferred: they rank a candidate like message
+ * counts do and never make a lookup `unique`. See
+ * {@link PracticeKgAttorneyLinkSource}.
  *
  * **Example** (Decode a link source)
  *
@@ -112,46 +113,6 @@ export const PracticeKgAttorneyLinkSource = PracticeKgContactLinkSource.pick([
  * @since 0.0.0
  */
 export type PracticeKgAttorneyLinkSource = typeof PracticeKgAttorneyLinkSource.Type;
-
-/**
- * Link sources inferred by the contacts producer; they rank a candidate like
- * message counts do and never make a lookup `unique`.
- *
- * **Example** (Check an inferred source)
- *
- * ```ts
- * import { PracticeKgInferredLinkSource } from "@beep/law-practice-use-cases/server"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(PracticeKgInferredLinkSource)("org-name-match")) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const PracticeKgInferredLinkSource = PracticeKgContactLinkSource.pick([
-  "org-name-match",
-  "email-subject-ref",
-]).pipe(
-  $I.annoteSchema("PracticeKgInferredLinkSource", {
-    description: "Contact link sources inferred from organization names or mail subjects.",
-  })
-);
-
-/**
- * **Example** (Type an inferred link source)
- *
- * ```ts
- * import type { PracticeKgInferredLinkSource } from "@beep/law-practice-use-cases/server"
- *
- * const source: PracticeKgInferredLinkSource = "org-name-match"
- * console.log(source) // "org-name-match"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type PracticeKgInferredLinkSource = typeof PracticeKgInferredLinkSource.Type;
 
 const isAttorneyLinkSource = S.is(PracticeKgAttorneyLinkSource);
 

@@ -34,7 +34,7 @@ import {
   ciLaneOfShardFamily,
   ciLaneShardJobName,
 } from "./CiLaneJobs.ts";
-import { CI_LANE_PARTITIONS, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
+import { CI_LANE_PARTITIONS } from "./CiLanePartitions.ts";
 import {
   CiLedgerLanePlan,
   CiLedgerPartitionProof,
@@ -261,13 +261,15 @@ const proofVerdict = (run: CiLedgerRun, lane: CiLedgerPlannedLane, partition: st
     (proof): CiLedgerLegTasks => (proof.partitionTasks === 0 ? "empty" : "selected")
   );
 
+const partitionsOfEarlierGroupedJob = (partition: string): ReadonlyArray<string> => Str.split(partition, "+");
+
 // A plan allocates a sharded partition only for its selected packages, so it had tasks; a lane plan
 // that selected none makes every leg it allocated empty; the catch-all partition is allocated either way.
 const lanePlanVerdict = (plan: CiLedgerLanePlan, partition: string): O.Option<CiLedgerLegTasks> =>
   Match.value({
     catchAll: HashSet.has(CATCH_ALL_KEYS, legKey(plan.lane, partition)),
     noneSelected: O.exists(plan.selectedTasks, (count) => count === 0),
-    planned: A.every(ciPushLegPartitionIds(partition), (member) => A.contains(plan.partitions, member)),
+    planned: A.every(partitionsOfEarlierGroupedJob(partition), (member) => A.contains(plan.partitions, member)),
   }).pipe(
     Match.when({ noneSelected: true }, (): O.Option<CiLedgerLegTasks> => O.some("empty")),
     Match.when({ catchAll: false, planned: true }, (): O.Option<CiLedgerLegTasks> => O.some("selected")),

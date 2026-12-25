@@ -354,12 +354,6 @@
         ]
       },
       {
-        "name": "@beep/practice-claude-mod",
-        "patterns": [
-          "apps/practice-claude-mod/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-kg-mcp",
         "patterns": [
           "apps/practice-kg-mcp/src/**"
@@ -1768,23 +1762,6 @@
         ]
       },
       {
-        "from": "@beep/practice-claude-mod",
-        "allow": [
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/practice-claude-mod",
-          "@beep/schema",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/practice-claude-mod",
-          "@beep/schema",
-          "@beep/test-runner"
-        ]
-      },
-      {
         "from": "@beep/practice-kg-mcp",
         "allow": [
           "@beep/duckdb",
@@ -1896,7 +1873,6 @@
           "@beep/cli-kit",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/csv",
           "@beep/epistemics",
           "@beep/fc-runs",
           "@beep/file-processing",
@@ -1953,7 +1929,6 @@
           "@beep/cli-kit",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/csv",
           "@beep/epistemics",
           "@beep/fc-runs",
           "@beep/file-processing",
@@ -2224,35 +2199,23 @@
       {
         "from": "@beep/repo-workspaces",
         "allow": [
-          "@beep/commands",
           "@beep/fc-runs",
-          "@beep/git",
           "@beep/glob",
           "@beep/identity",
-          "@beep/lockfiles",
           "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/semver",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
         ],
         "allowTypeOnly": [
-          "@beep/commands",
           "@beep/fc-runs",
-          "@beep/git",
           "@beep/glob",
           "@beep/identity",
-          "@beep/lockfiles",
           "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/semver",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
@@ -2356,16 +2319,14 @@
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-utils"
         ],
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
+          "@beep/test-utils"
         ]
       },
       {

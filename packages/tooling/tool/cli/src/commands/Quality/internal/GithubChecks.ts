@@ -8,12 +8,10 @@
 import { isCiSync, readTurboCacheEnvironmentSync } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/index";
-import { A, Str } from "@beep/utils";
+import { A } from "@beep/utils";
 import * as OptionUtils from "@beep/utils/Option";
 import { dual, pipe } from "effect/Function";
-import * as Match from "effect/Match";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import { CiLocalStepPlan, ciLaneDispatchStep } from "../../Ci/CiLane.ts";
 import {
   GithubCheckLaneIsolation,
@@ -24,12 +22,8 @@ import {
 } from "../Quality.schemas.ts";
 import type { CiLaneId } from "../../Ci/CiLane.ts";
 import type {
-  FallowQualityFeatureFamily,
   GithubCheckLaneStage,
   GithubCheckLaneWave as GithubCheckLaneWaveType,
-  GithubCheckMode,
-  GithubChecksFallowFeatureMatrix,
-  GithubChecksFallowFeatureMatrixRow,
   QualityConcurrencyPlan,
 } from "../Quality.schemas.ts";
 
@@ -449,8 +443,6 @@ export const githubCheckTierConcurrency: {
   })
 );
 
-const fallowGithubCheckLaneId = (featureFamily: FallowQualityFeatureFamily): string => `fallow:${featureFamily}`;
-
 /**
  * Build promoted Fallow lanes included in pre-push checks.
  *
@@ -687,131 +679,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
   ),
   ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates")),
 ];
-
-const isBlockingFallowMatrixRow = (row: GithubChecksFallowFeatureMatrixRow): boolean =>
-  row.promotionStatus === "candidate-blocking" || row.promotionStatus === "blocking" || row.ciMode === "blocking-check";
-
-/**
- * Derive the GitHub check lane ids required by currently promoted Fallow matrix rows.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { GithubChecksFallowFeatureMatrix, promotedFallowGithubCheckLaneIdsForTesting } from "@beep/repo-cli/test/Quality"
- *
- * const matrix = GithubChecksFallowFeatureMatrix.make({ features: [] })
- * console.log(promotedFallowGithubCheckLaneIdsForTesting(matrix))
- * ```
- *
- * @param matrix - Minimal Fallow feature matrix.
- * @returns Sorted lane ids for feature families marked as blocking.
- * @category testing
- * @since 0.0.0
- */
-export const promotedFallowGithubCheckLaneIdsForTesting = (
-  matrix: GithubChecksFallowFeatureMatrix
-): ReadonlyArray<string> =>
-  pipe(
-    matrix.features,
-    A.filter(isBlockingFallowMatrixRow),
-    A.map((row) => fallowGithubCheckLaneId(row.featureFamily)),
-    A.dedupe,
-    A.sort(Order.String)
-  );
-
-/**
- * Return the static GitHub check collector lanes for a mode.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { githubCheckLanesForModeForTesting } from "@beep/repo-cli/test/Quality"
- *
- * console.log(githubCheckLanesForModeForTesting("/repo", "pre-push").map((lane) => lane.id))
- * ```
- *
- * @param repoRoot - Repository root used for subprocess working directories.
- * @param mode - GitHub check mode.
- * @returns Static lane specs owned by the mode.
- * @category testing
- * @since 0.0.0
- */
-export const githubCheckLanesForModeForTesting: {
-  (repoRoot: string, mode: GithubCheckMode): ReadonlyArray<GithubCheckLaneSpec>;
-  (mode: GithubCheckMode): (repoRoot: string) => ReadonlyArray<GithubCheckLaneSpec>;
-} = dual(2, (repoRoot: string, mode: GithubCheckMode): ReadonlyArray<GithubCheckLaneSpec> => {
-  const externalLanes = githubCheckPrePushExternalLanes(repoRoot);
-  const externalLane = (id: string): ReadonlyArray<GithubCheckLaneSpec> =>
-    pipe(
-      externalLanes,
-      A.findFirst((lane) => lane.id === id),
-      O.match({
-        onNone: A.empty<GithubCheckLaneSpec>,
-        onSome: A.of,
-      })
-    );
-
-  return pipe(
-    Match.value(mode),
-    Match.when("cheap-gates", () => githubCheckCheapGateLanes(repoRoot)),
-    Match.when("quality", () => [...githubCheckQualityLanes(repoRoot), ...githubCheckRepoSanityLanes(repoRoot)]),
-    Match.when("repo-sanity", () => githubCheckRepoSanityLanes(repoRoot)),
-    Match.when("secrets", () => externalLane("quality:secrets")),
-    Match.when("security", () => externalLane("quality:security")),
-    Match.when("sast", () => externalLane("quality:sast")),
-    Match.when("pre-push", () => [
-      ...githubCheckQualityLanes(repoRoot),
-      ...githubCheckFallowLanes(repoRoot),
-      ...githubCheckRepoSanityLanes(repoRoot),
-      ...githubCheckPrePushExternalLanes(repoRoot),
-    ]),
-    Match.when("review-fix", A.empty<GithubCheckLaneSpec>),
-    Match.exhaustive
-  );
-});
-
-/**
- * Compare promoted Fallow matrix rows against static GitHub check lanes.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { GithubChecksFallowFeatureMatrix, githubCheckPromotedFallowLaneDiagnosticsForTesting } from "@beep/repo-cli/test/Quality"
- *
- * const matrix = GithubChecksFallowFeatureMatrix.make({ features: [] })
- * console.log(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix))
- * ```
- *
- * @param repoRoot - Repository root used for lane construction.
- * @param mode - GitHub check mode to inspect.
- * @param matrix - Minimal Fallow feature matrix.
- * @returns Diagnostics explaining missing or premature Fallow pre-push lanes.
- * @category testing
- * @since 0.0.0
- */
-export const githubCheckPromotedFallowLaneDiagnosticsForTesting: {
-  (repoRoot: string, mode: GithubCheckMode, matrix: GithubChecksFallowFeatureMatrix): ReadonlyArray<string>;
-  (mode: GithubCheckMode, matrix: GithubChecksFallowFeatureMatrix): (repoRoot: string) => ReadonlyArray<string>;
-} = dual(
-  3,
-  (repoRoot: string, mode: GithubCheckMode, matrix: GithubChecksFallowFeatureMatrix): ReadonlyArray<string> => {
-    const promotedLaneIds = promotedFallowGithubCheckLaneIdsForTesting(matrix);
-    const actualLaneIds = pipe(
-      githubCheckLanesForModeForTesting(repoRoot, mode),
-      A.map((lane) => lane.id),
-      A.dedupe,
-      A.sort(Order.String)
-    );
-    const actualFallowLaneIds = A.filter(actualLaneIds, Str.startsWith("fallow:"));
-    const missingPromotedLaneIds = A.filter(promotedLaneIds, (laneId) => !A.contains(actualLaneIds, laneId));
-    const unpromotedLaneIds = A.filter(actualFallowLaneIds, (laneId) => !A.contains(promotedLaneIds, laneId));
-
-    return [
-      ...A.map(missingPromotedLaneIds, (laneId) => `missing promoted Fallow GitHub check lane ${laneId}`),
-      ...A.map(unpromotedLaneIds, (laneId) => `unpromoted Fallow GitHub check lane is wired: ${laneId}`),
-    ];
-  }
-);
 
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.

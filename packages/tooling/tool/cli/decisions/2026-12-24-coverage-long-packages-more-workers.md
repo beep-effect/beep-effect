@@ -1,5 +1,5 @@
 ---
-title: a unit package that outlasts its bin runs on two to four Vitest workers
+title: a unit package that outlasts its bin runs on two or three Vitest workers
 date: 2026-12-24
 reversal: Empty CI_COVERAGE_LONG_PACKAGE_WORKERS, so every unsharded package runs on one worker again.
 governs:
@@ -8,7 +8,7 @@ enforcedBy:
   - "test/ci-coverage.test.ts#gives a package that outlasts its bin more workers and every other package one"
 ---
 
-A unit bin runs three producers side by side with one worker each, so it never ends before its longest package. With thirteen bins a bin holds about 100 seconds of wall time, and a few packages take that long or nearly so on one worker. `@beep/repo-workspaces` sits alone in its bin and uses all four vCPUs; the others share a bin and get two or three workers. More workers than vCPUs in a shared bin only move time between its packages.
+A unit bin runs three producers side by side with one worker each, so it never ends before its longest package. With eight bins a bin holds about 100 seconds of wall time, and a few packages take that long or nearly so on one worker. They share a bin and get two or three workers. More workers than vCPUs in a shared bin only move time between its packages.
 
 Remove a package when it no longer sets its bin's end, or if a file in the bin misses a deadline.
 

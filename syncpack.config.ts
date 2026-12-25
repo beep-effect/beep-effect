@@ -45,7 +45,6 @@ const config = {
     "packages/drivers/m365-mcp/package.json",
     "packages/drivers/occt/package.json",
     "packages/drivers/pdf-tools/package.json",
-    "apps/practice-claude-mod/package.json",
     "packages/drivers/commands/package.json",
     "packages/drivers/git/package.json",
     "packages/drivers/github/package.json",

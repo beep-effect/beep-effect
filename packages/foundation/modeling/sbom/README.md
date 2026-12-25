@@ -174,8 +174,8 @@ Promotion changes, beyond the lab port recorded below:
 - `Component.bomRef` is non-empty, as the CycloneDX `refType` (`minLength: 1`) requires; upstream accepted `""`
   and emitted a document the schema rejects.
 - `Contact.email` is the named external-protocol schema `ContactEmail` (passed through verbatim).
-- The reachability test reads Vite-inlined source text instead of parsing the filesystem through `TsNativeApi`, so it
-  runs under the package's Bun test runner.
+- The reachability test reads Vite-inlined source text instead of parsing the filesystem, so it runs under the
+  package's Bun test runner.
 - Identity strings re-key from `@beep/scratchpad/effected/sbom` to `@beep/sbom`.
 
 ## Port notes

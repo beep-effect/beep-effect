@@ -141,13 +141,6 @@
         ".agents/skills/closeout"
       ]
     },
-    "codex-findings": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/codex-findings",
-        ".agents/skills/codex-findings"
-      ]
-    },
     "crispen": {
       "_tag": "local",
       "installedTargets": [

@@ -1,14 +1,12 @@
 /**
- * Matter lookup port of the docket intake pipeline: the live lookup over a
- * practice knowledge-graph bundle, and the unavailable lookup used when no
- * bundle is configured.
+ * Matter lookup port of the docket intake pipeline: the mapping of the practice
+ * knowledge graph's answers, and the unavailable lookup used when no bundle is
+ * configured.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
 import {
   DocketIntakeError,
@@ -21,28 +19,19 @@ import {
 import {
   extractPracticeKgPathEvidence,
   extractPracticeKgReferences,
+  PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
   PracticeKgMatterMatchedOn,
 } from "@beep/law-practice-use-cases/server";
-import { SchemaUtils } from "@beep/schema";
 import * as A from "effect/Array";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
-import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { PracticeKgBundle, PracticeKgBundleContext } from "../PracticeKg.host.ts";
-import { PracticeKgMatterLookup, PracticeKgMatterLookupLive } from "../PracticeKg.matters.ts";
-import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "../PracticeKg.schemas.ts";
 import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake";
 import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/law-practice-use-cases/server";
-
-const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.matters");
 
 /**
  * Matter lookup that always reports the lookup as unavailable.
@@ -73,146 +62,6 @@ export const DocketMatterLookupUnavailableLive: Layer.Layer<DocketMatterLookup> 
       yield* Effect.annotateCurrentSpan({ docket_reference_count: A.length(references) });
       return yield* DocketIntakeError.make({ cause: "practice-kg-lookup-not-wired", stage: "lookup" });
     }),
-  })
-);
-
-/**
- * Service shape: matters whose documents mention a USPTO number.
- *
- * **Example** (Name the mention method)
- *
- * ```ts
- * import type { DocketMatterMentionsShape } from "@beep/law-practice-server/DocketIntake";
- *
- * const method: keyof DocketMatterMentionsShape = "familiesMentioning";
- * console.log(method);
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export interface DocketMatterMentionsShape {
-  /**
-   * Family keys of the matters whose docket documents mention the application or patent number in
-   * the reference, sorted. Empty when the reference holds no such number.
-   */
-  readonly familiesMentioning: (reference: string) => Effect.Effect<ReadonlyArray<string>, DocketIntakeError>;
-}
-
-/**
- * Matters whose documents mention a USPTO number without owning it.
- *
- * **Details**
- *
- * The practice KG's matter lookup returns a matter for an application or
- * patent number only when one of the matter's dockets was filed under it. The
- * docket intake must still show the attorney the matters whose documents cite
- * the number, as candidates, so this service answers that question.
- *
- * **Example** (Reference the mention service)
- *
- * ```ts
- * import { DocketMatterMentions } from "@beep/law-practice-server/DocketIntake";
- *
- * console.log(DocketMatterMentions.key);
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export class DocketMatterMentions extends Context.Service<DocketMatterMentions, DocketMatterMentionsShape>()(
-  $I`DocketMatterMentions`
-) {}
-
-class MentionRow extends S.Opaque<MentionRow, { readonly brand: unique symbol }>()(
-  S.Struct({
-    familyKey: S.NonEmptyString.annotateKey({ description: "Family key of a matter whose documents cite the number." }),
-  }).pipe($I.annoteSchema("MentionRow", { description: "One matter whose docket documents mention a USPTO number." }))
-) {}
-
-const decodeMentionRows = S.decodeUnknownEffect(S.Array(MentionRow));
-
-const bundleBuildApplicationTokenPattern = "\\b([0-9]{2}/[0-9]{3},?[0-9]{3})\\b";
-const bundleBuildPatentTokenPattern = "\\b(?:US[ -]?)?([0-9]{1,2},[0-9]{3},[0-9]{3}|[0-9]{7,8})(?:\\s?[ABU][0-9])?\\b";
-
-const mentionsSql = `
-WITH wanted AS (
-  SELECT DISTINCT regexp_replace(token, '[^0-9]', '', 'g') AS number
-  FROM (
-    SELECT UNNEST(regexp_extract_all($1, '${bundleBuildApplicationTokenPattern}', 1)) AS token
-    UNION ALL
-    SELECT UNNEST(regexp_extract_all($1, '${bundleBuildPatentTokenPattern}', 1)) AS token
-  )
-),
-docket_docs AS (
-  SELECT digest,
-    CASE WHEN client IS NULL THEN docket_family ELSE client || '.' || docket_family END AS family_key,
-    effective_name || ' ' || source_relative_path AS name_text
-  FROM documents
-  WHERE category = 'docket' AND docket_family IS NOT NULL AND EXISTS (SELECT 1 FROM wanted)
-),
-sources AS (
-  SELECT d.family_key, t.text AS content FROM docket_docs d JOIN document_text t USING (digest)
-  UNION ALL
-  SELECT family_key, name_text AS content FROM docket_docs
-),
-tokens AS (
-  SELECT family_key, UNNEST(regexp_extract_all(content, '${bundleBuildApplicationTokenPattern}', 1)) AS token FROM sources
-  UNION ALL
-  SELECT family_key, UNNEST(regexp_extract_all(content, '${bundleBuildPatentTokenPattern}', 1)) AS token FROM sources
-)
-SELECT DISTINCT m.family_key AS "familyKey"
-FROM tokens t
-JOIN matters m ON m.family_key = t.family_key
-WHERE regexp_replace(t.token, '[^0-9]', '', 'g') IN (SELECT number FROM wanted)
-ORDER BY 1`;
-
-const mentionsFailed = () => DocketIntakeError.make({ cause: "practice-kg-mentions", stage: "lookup" });
-
-/**
- * Matters whose docket documents mention a number, read from the bundle's
- * DuckDB file.
- *
- * **Details**
- *
- * The query only reads `matters`, `documents` and `document_text`. A failure
- * to read them, or a row that does not decode, fails at stage `lookup`.
- *
- * **Example** (Wire the mention query over a bundle)
- *
- * ```ts
- * import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
- * import { DocketMatterMentionsLive } from "@beep/law-practice-server/DocketIntake";
- * import * as Layer from "effect/Layer";
- * const mentions = DocketMatterMentionsLive.pipe(
- *   Layer.provide(
- *     DuckDb.makeNodeLayer(
- *       DuckDbConnectionOptions.make({
- *         databaseOptions: { access_mode: "READ_ONLY" },
- *         databasePath: "bundle/practice.duckdb"
- *       })
- *     )
- *   )
- * );
- * console.log(Layer.isLayer(mentions));
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const DocketMatterMentionsLive: Layer.Layer<DocketMatterMentions, never, DuckDb> = Layer.effect(
-  DocketMatterMentions,
-  Effect.gen(function* () {
-    const db = yield* DuckDb;
-    return DocketMatterMentions.of({
-      familiesMentioning: Effect.fn("DocketMatterMentions.familiesMentioning")(function* (reference) {
-        const rows = yield* db
-          .query(mentionsSql, [reference])
-          .pipe(Effect.flatMap(decodeMentionRows), Effect.mapError(mentionsFailed));
-        yield* Effect.annotateCurrentSpan({ docket_mentioning_family_count: A.length(rows) });
-        return A.map(rows, (row) => row.familyKey);
-      }),
-    });
   })
 );
 
@@ -310,14 +159,16 @@ const combine = (results: ReadonlyArray<FormResult>): O.Option<Resolved> => {
   );
 };
 
+type Mentions = (form: string) => Effect.Effect<ReadonlyArray<string>, DocketIntakeError>;
+
 const unverifyUnlabelledMentionDominance = (
-  mentions: DocketMatterMentionsShape,
+  mentions: Mentions,
   resolved: Resolved
 ): Effect.Effect<MatterLookupResult, DocketIntakeError> =>
   O.match(resolved.membershipToCheck, {
     onNone: () => Effect.succeed(resolved.answer),
     onSome: ({ forms, unique }) =>
-      Effect.map(Effect.forEach(forms, mentions.familiesMentioning, { concurrency: 1 }), (mentioned) =>
+      Effect.map(Effect.forEach(forms, mentions, { concurrency: 1 }), (mentioned) =>
         A.some(A.flatten(mentioned), (familyKey) => familyKey !== unique.familyKey)
           ? MatterUnique.make({ ...unique, verified: false })
           : unique
@@ -326,8 +177,12 @@ const unverifyUnlabelledMentionDominance = (
 
 const lookupFailed = () => DocketIntakeError.make({ cause: "practice-kg-lookup", stage: "lookup" });
 
-const makeLookup = (kg: typeof PracticeKgMatterLookup.Service, mentions: DocketMatterMentionsShape) =>
-  Effect.fn("DocketMatterLookup.lookup")(function* (references: ReadonlyArray<string>) {
+const mentionsFailed = () => DocketIntakeError.make({ cause: "practice-kg-mentions", stage: "lookup" });
+
+const makeLookup = (kg: typeof PracticeKgMatterLookup.Service) => {
+  const mentions: Mentions = (form) =>
+    kg.mentions(PracticeKgMatterLookupRequest.make({ reference: form })).pipe(Effect.mapError(mentionsFailed));
+  return Effect.fn("DocketMatterLookup.lookup")(function* (references: ReadonlyArray<string>) {
     const forms = A.dedupe(A.flatMap(A.map(references, Str.trim), lookupForms));
     const results = yield* Effect.forEach(
       forms,
@@ -345,7 +200,7 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service, mentions: DocketM
     );
     const answer = yield* O.match(combine(results), {
       onNone: () =>
-        Effect.forEach(forms, mentions.familiesMentioning, { concurrency: 1 }).pipe(
+        Effect.forEach(forms, mentions, { concurrency: 1 }).pipe(
           Effect.map(
             (mentioned): MatterLookupResult =>
               A.match(sortedKeys(A.flatten(mentioned)), {
@@ -363,6 +218,7 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service, mentions: DocketM
     });
     return answer;
   });
+};
 
 /**
  * Matter lookup over the practice knowledge graph.
@@ -386,7 +242,7 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service, mentions: DocketM
  * patent number of the references are `MatterSuggested` (even one); otherwise
  * the answer is `MatterNotFound`. A failing lookup fails at stage `lookup`.
  *
- * **Example** (Wire the lookup over its two services)
+ * **Example** (Reference the lookup layer)
  *
  * ```ts
  * import { DocketMatterLookupPracticeKg } from "@beep/law-practice-server/DocketIntake";
@@ -397,207 +253,11 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service, mentions: DocketM
  * @category layers
  * @since 0.0.0
  */
-export const DocketMatterLookupPracticeKg: Layer.Layer<
-  DocketMatterLookup,
-  never,
-  DocketMatterMentions | PracticeKgMatterLookup
-> = Layer.effect(
-  DocketMatterLookup,
-  Effect.gen(function* () {
-    const PracticeKgMatterLookup1 = yield* PracticeKgMatterLookup;
-    const DocketMatterMentions2 = yield* DocketMatterMentions;
-    return DocketMatterLookup.of({ lookup: makeLookup(PracticeKgMatterLookup1, DocketMatterMentions2) });
-  })
-);
-
-/**
- * **Example** (Make a bundle error)
- *
- * ```ts
- * import { DocketKgBundleError } from "@beep/law-practice-server/DocketIntake";
- *
- * console.log(DocketKgBundleError.make({ message: "Bundle directory is missing." }).message);
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class DocketKgBundleError extends S.TaggedError<DocketKgBundleError, { readonly brand: unique symbol }>(
-  $I`DocketKgBundleError`
-)(
-  "DocketKgBundleError",
-  {
-    cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString.annotateKey({ description: "What is wrong with the bundle, naming the path." }),
-  },
-  $I.annoteError<DocketKgBundleError>("DocketKgBundleError", {
-    description: "The practice knowledge-graph bundle could not be opened for the docket intake.",
-  })
-) {}
-
-/**
- * **Example** (Make bundle options)
- *
- * ```ts
- * import { DocketKgBundleOptions } from "@beep/law-practice-server/DocketIntake";
- *
- * console.log(DocketKgBundleOptions.make({ bundleDir: "bundle" }).bundleDir);
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DocketKgBundleOptions extends S.Opaque<DocketKgBundleOptions, { readonly brand: unique symbol }>()(
-  S.Struct({
-    bundleDir: S.NonEmptyString.annotateKey({
-      description: "Directory holding `bundle.manifest.json` and `practice.duckdb`.",
-    }),
-  }).pipe($I.annoteSchema("DocketKgBundleOptions", { description: "Where the practice knowledge-graph bundle is." }))
-) {}
-
-class BundleFormatProbe extends S.Opaque<BundleFormatProbe, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schemaVersion: S.Record(S.String, S.String).annotateKey({ description: "Store format per store." }),
-  }).pipe($I.annoteSchema("BundleFormatProbe", { description: "The store formats a bundle manifest declares." }))
-) {}
-
-const decodeFormatProbe = S.decodeUnknownEffect(S.fromJsonString(BundleFormatProbe));
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest));
-
-const MANIFEST_FILE = "bundle.manifest.json";
-const DATABASE_FILE = "practice.duckdb";
-const SUPPORTED_DUCKDB_FORMAT: string = PracticeKgSchemaVersions.make({}).duckdb;
-
-const bundleError = (message: string) => (cause: unknown) => DocketKgBundleError.make({ cause, message });
-
-/**
- * A practice knowledge-graph bundle checked and ready to open read-only.
- *
- * **Example** (Read the database path of a bundle)
- *
- * ```ts
- * import type { DocketKgBundle } from "@beep/law-practice-server/DocketIntake";
- *
- * const databasePath = (bundle: DocketKgBundle) => bundle.databasePath;
- * console.log(databasePath);
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DocketKgBundle extends S.Opaque<DocketKgBundle, { readonly brand: unique symbol }>()(
-  S.Struct({
-    context: PracticeKgBundleContext.annotateKey({ description: "The bundle directory and its manifest." }),
-    databasePath: S.NonEmptyString.annotateKey({ description: "Path of the bundle's `practice.duckdb`." }),
-  }).pipe(
-    $I.annoteSchema("DocketKgBundle", { description: "A practice knowledge-graph bundle checked and ready to open." })
-  )
-) {}
-
-/**
- * Check a practice knowledge-graph bundle directory before anything opens it.
- *
- * **Details**
- *
- * The directory, its `bundle.manifest.json` and `practice.duckdb` must exist,
- * the manifest must decode, and its DuckDB store format must be the one this
- * package's practice-KG code reads (`PracticeKgSchemaVersions`, `5` today);
- * otherwise this fails with a {@link DocketKgBundleError} that names the path.
- * Nothing is opened: the checks only read the manifest and look for the
- * database file.
- *
- * **Example** (Check a bundle directory)
- *
- * ```ts
- * import { DocketKgBundleOptions, openDocketKgBundle } from "@beep/law-practice-server/DocketIntake";
- * import * as Effect from "effect/Effect";
- * const checked = openDocketKgBundle(DocketKgBundleOptions.make({ bundleDir: "bundle" }));
- * console.log(Effect.isEffect(checked));
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const openDocketKgBundle = Effect.fn("DocketMatterLookup.openBundle")(function* (
-  options: DocketKgBundleOptions
-): Effect.fn.Return<DocketKgBundle, DocketKgBundleError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { bundleDir } = options;
-  const isDirectory = yield* fs.stat(bundleDir).pipe(
-    Effect.map((info) => info.type === "Directory"),
-    Effect.orElseSucceed(constFalse)
-  );
-  if (!isDirectory) {
-    return yield* DocketKgBundleError.make({ message: `Practice KG bundle directory "${bundleDir}" does not exist.` });
-  }
-  const manifestPath = path.join(bundleDir, MANIFEST_FILE);
-  const manifestText = yield* fs
-    .readFileString(manifestPath)
-    .pipe(Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" cannot be read.`)));
-  const probe = yield* decodeFormatProbe(manifestText).pipe(
-    Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" is not a bundle manifest.`))
-  );
-  const format = O.getOrElse(O.fromUndefinedOr(probe.schemaVersion.duckdb), () => "none");
-  if (format !== SUPPORTED_DUCKDB_FORMAT) {
-    return yield* DocketKgBundleError.make({
-      message: `Practice KG bundle at "${bundleDir}" uses DuckDB store format ${format}; the docket intake reads format ${SUPPORTED_DUCKDB_FORMAT}. Install a rebuilt bundle.`,
-    });
-  }
-  const manifest = yield* decodeManifest(manifestText).pipe(
-    Effect.mapError(bundleError(`Practice KG bundle manifest "${manifestPath}" is invalid.`))
-  );
-  const databasePath = path.join(bundleDir, DATABASE_FILE);
-  const hasDatabase = yield* fs.exists(databasePath).pipe(Effect.orElseSucceed(constFalse));
-  if (!hasDatabase) {
-    return yield* DocketKgBundleError.make({ message: `Practice KG bundle database "${databasePath}" is missing.` });
-  }
-  yield* Effect.annotateCurrentSpan({ practice_kg_bundle_version: manifest.bundleVersion });
-  return DocketKgBundle.make({ context: PracticeKgBundleContext.make({ bundleDir, manifest }), databasePath });
-});
-
-/**
- * The live matter lookup over a practice knowledge-graph bundle directory.
- *
- * **Details**
- *
- * Building the layer checks the bundle first: the directory, its
- * `bundle.manifest.json`, the DuckDB store format (`5`) and `practice.duckdb`
- * must all be there, or the layer fails with a {@link DocketKgBundleError}
- * that names the path. The database is opened read-only, so the lookup runs
- * beside the practice-KG host and any other reader. The bundle's `kg.pglite`
- * is never opened: it belongs to the host.
- *
- * **Example** (Wire the lookup over a bundle directory)
- *
- * ```ts
- * import { DocketKgBundleOptions, makeDocketMatterLookupLayer } from "@beep/law-practice-server/DocketIntake";
- * import * as Layer from "effect/Layer";
- * const lookup = makeDocketMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir: "bundle" }));
- * console.log(Layer.isLayer(lookup));
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const makeDocketMatterLookupLayer = (
-  options: DocketKgBundleOptions
-): Layer.Layer<DocketMatterLookup, DocketKgBundleError, FileSystem.FileSystem | Path.Path> =>
-  Layer.unwrap(
-    Effect.map(openDocketKgBundle(options), (bundle) =>
-      DocketMatterLookupPracticeKg.pipe(
-        Layer.provide(Layer.merge(PracticeKgMatterLookupLive, DocketMatterMentionsLive)),
-        Layer.provide(
-          Layer.merge(
-            DuckDb.makeNodeLayer(
-              DuckDbConnectionOptions.make({
-                databaseOptions: { access_mode: "READ_ONLY" },
-                databasePath: bundle.databasePath,
-              })
-            ),
-            Layer.succeed(PracticeKgBundle, PracticeKgBundle.of(PracticeKgBundleContext.make(bundle.context)))
-          )
-        )
-      )
-    )
+export const DocketMatterLookupPracticeKg: Layer.Layer<DocketMatterLookup, never, PracticeKgMatterLookup> =
+  Layer.effect(
+    DocketMatterLookup,
+    Effect.gen(function* () {
+      const kg = yield* PracticeKgMatterLookup;
+      return DocketMatterLookup.of({ lookup: makeLookup(kg) });
+    })
   );
