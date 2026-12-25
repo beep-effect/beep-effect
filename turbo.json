@@ -4001,6 +4001,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Docgen/internal/Local.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Docgen/internal/Operations.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Docgen/internal/RunDocgen.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Docgen/internal/Shard.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Docgen/internal/Workspace.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateCheck.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Gate/GateHistoryRuntime.ts",

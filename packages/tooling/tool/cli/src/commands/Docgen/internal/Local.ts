@@ -38,10 +38,18 @@ import {
   aggregateGeneratedDocs,
   analyzePackageDocumentation,
   assertNoOrphanDocgenConfigPaths,
+  assertUniqueDocsOutputPaths,
   discoverDocgenWorkspacePackages,
   loadDocgenConfigDocument,
   resolveDocgenWorkspacePackage,
 } from "./Operations.ts";
+import {
+  describeDocgenShard,
+  docgenShardPackages,
+  docgenShardTurboArgs,
+  renderDocgenShard,
+  runsUnassignedDocgenPackages,
+} from "./Shard.ts";
 import type { Git } from "@beep/git/Git";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import type { DocgenProofManifestVerification } from "@beep/repo-docgen/ProofManifest";
@@ -52,6 +60,7 @@ import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import type { DocgenConfigDocument, DocgenPackageAnalysis, DocgenWorkspacePackage } from "./Operations.ts";
+import type { DocgenShard } from "./Shard.ts";
 
 const $I = $RepoCliId.create("commands/Docgen/internal/Local");
 
@@ -175,6 +184,7 @@ type DocgenLocalOptions = {
   readonly packageSelector: O.Option<string>;
   readonly parallel: number;
   readonly plan: boolean;
+  readonly shard?: DocgenShard;
 };
 
 const byPackagePathAscending: Order.Order<DocgenWorkspacePackage> = Order.mapInput(
@@ -848,21 +858,38 @@ const summarizeTurboTasks = (output: TurboDryRunDocument): ReadonlyArray<DocgenL
     A.sort(Order.mapInput(Order.String, (task: DocgenLocalTurboTask) => task.packageName))
   );
 
-const resolveTurboTaskPackages = Effect.fn("DocgenLocal.resolveTurboTaskPackages")(function* (
-  tasks: ReadonlyArray<DocgenLocalTurboTask>
-) {
-  const packages = yield* discoverConfiguredPackages();
-  const packageNames = pipe(
-    tasks,
-    A.map((task) => task.packageName),
-    A.dedupe
-  );
-  return pipe(
+const packageNamesOf = A.map((pkg: DocgenWorkspacePackage) => pkg.name);
+
+type DocgenScopedWork = {
+  readonly packages: ReadonlyArray<DocgenWorkspacePackage>;
+  readonly turboArgs: ReadonlyArray<string>;
+  readonly unassigned: ReadonlyArray<string>;
+};
+
+// decision: docgen-splits-into-three-shards
+const scopedWorkOf = (
+  configured: ReadonlyArray<DocgenWorkspacePackage>,
+  selected: ReadonlyArray<DocgenWorkspacePackage>,
+  tasks: ReadonlyArray<DocgenLocalTurboTask>,
+  turboArgs: ReadonlyArray<string>,
+  shard: DocgenShard
+): DocgenScopedWork => {
+  const assigned = packageNamesOf(configured);
+  const assignedNames = HashSet.fromIterable(assigned);
+  const ownedNames = HashSet.fromIterable(docgenShardPackages(assigned, shard));
+  const packages = A.filter(selected, (pkg) => HashSet.has(ownedNames, pkg.name));
+  return {
     packages,
-    A.filter((pkg) => A.contains(packageNames, pkg.name)),
-    A.sort(byPackagePathAscending)
-  );
-});
+    turboArgs: docgenShardTurboArgs(turboArgs, { assigned, selected: packageNamesOf(packages), shard }),
+    unassigned: runsUnassignedDocgenPackages(shard)
+      ? pipe(
+          tasks,
+          A.map((task) => task.packageName),
+          A.filter((name) => !HashSet.has(assignedNames, name))
+        )
+      : A.empty(),
+  };
+};
 
 const renderPackageList = (packages: ReadonlyArray<DocgenLocalSelectedPackage>): string =>
   A.isReadonlyArrayEmpty(packages)
@@ -902,13 +929,14 @@ const renderFullReasons = (reasons: ReadonlyArray<DocgenLocalFullReason>): strin
     "\n"
   );
 
-const renderPlan = Effect.fn("DocgenLocal.renderPlan")(function* (plan: DocgenLocalPlan) {
+const renderPlan = Effect.fn("DocgenLocal.renderPlan")(function* (plan: DocgenLocalPlan, shard: O.Option<DocgenShard>) {
   yield* printLines([
     "docgen:local plan",
     `- mode: ${plan.mode}`,
     `- base: ${plan.base}`,
     `- head: ${plan.head}`,
     `- package concurrency: ${plan.parallel}`,
+    `- shard: ${describeDocgenShard(shard)}`,
     `- selected packages: ${renderPackageList(plan.selectedPackages)}`,
   ]);
   if (A.isReadonlyArrayNonEmpty(plan.turboArgs)) {
@@ -1090,25 +1118,56 @@ export const filterDocgenMetadataCheckPackagesForTesting = Effect.fn("DocgenLoca
   }
 );
 
-// decision: docgen-proofs-check-metadata-before-generating
-const discoverFullMetadataCheckPackages = Effect.fn("DocgenLocal.discoverFullMetadataCheckPackages")(function* (
-  parallel: number
-) {
-  const packages = yield* discoverConfiguredPackages();
-  return yield* filterDocgenMetadataCheckPackagesForTesting(packages, parallel);
+type DocgenFullWork = {
+  readonly packages: ReadonlyArray<DocgenWorkspacePackage>;
+  readonly turboArgs: ReadonlyArray<string>;
+};
+
+// decision: docgen-splits-into-three-shards
+const fullShardWorkOf = Effect.fn("DocgenLocal.fullShardWorkOf")(function* (
+  configured: ReadonlyArray<DocgenWorkspacePackage>,
+  turboArgs: ReadonlyArray<string>,
+  shard: DocgenShard
+): Effect.fn.Return<DocgenFullWork, DomainError | NoSuchFileError, FileSystem.FileSystem | Path.Path | FsUtils> {
+  yield* Effect.flatMap(discoverDocgenWorkspacePackages(), assertUniqueDocsOutputPaths);
+  const packages = docgenShardPackages(configured, shard);
+  yield* Console.log(
+    `docgen:local: shard ${renderDocgenShard(shard)} owns ${A.length(packages)} of ${A.length(configured)} package(s)`
+  );
+  return {
+    packages,
+    turboArgs: docgenShardTurboArgs(turboArgs, {
+      assigned: packageNamesOf(configured),
+      selected: packageNamesOf(packages),
+      shard,
+    }),
+  };
 });
 
 // decision: docgen-proofs-check-metadata-before-generating
 // decision: docgen-runs-turbo-with-no-resident-helper
 // decision: docgen-steps-retry-under-a-stall-watchdog
-const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (repoRoot: string, parallel: number) {
-  const packages = yield* discoverFullMetadataCheckPackages(parallel);
+const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (
+  repoRoot: string,
+  parallel: number,
+  shard: O.Option<DocgenShard>
+) {
+  const configured = yield* discoverConfiguredPackages();
+  const ci = yield* isCi;
+  const turboArgs = fullTurboArgs(parallel, ci);
+  const work = yield* O.match(shard, {
+    onNone: () => Effect.succeed<DocgenFullWork>({ packages: configured, turboArgs }),
+    onSome: (selected) => fullShardWorkOf(configured, turboArgs, selected),
+  });
+  if (A.isReadonlyArrayEmpty(work.packages) && O.exists(shard, P.not(runsUnassignedDocgenPackages))) {
+    yield* Console.log("docgen:local: this shard owns no package");
+    return;
+  }
+  const packages = yield* filterDocgenMetadataCheckPackagesForTesting(work.packages, parallel);
   yield* Console.log(`docgen:local: checking JSDoc metadata for ${A.length(packages)} package(s)`);
   yield* checkPackageDocumentation(packages, parallel);
-  const ci = yield* isCi;
-  const args = fullTurboArgs(parallel, ci);
   yield* runTurboDocgen(
-    turboRunsForPackages({ label: "full turbo docgen", args }, packages, parallel),
+    turboRunsForPackages({ label: "full turbo docgen", args: work.turboArgs }, packages, parallel),
     repoRoot,
     fullDocgenStepBudget
   );
@@ -1258,7 +1317,11 @@ export const selectDirectDocgenPackagesForTesting: {
   }
 );
 
-const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (plan: DocgenLocalPlan, repoRoot: string) {
+const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (
+  plan: DocgenLocalPlan,
+  repoRoot: string,
+  shard: O.Option<DocgenShard>
+) {
   const dryRunOutput = yield* collectStepOutput(
     "turbo dry-run",
     turboBinaryPath(repoRoot),
@@ -1269,9 +1332,21 @@ const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (plan
   const turboTasks = summarizeTurboTasks(dryRun);
   yield* Console.log(`docgen:local: expanded Turbo packages: ${renderTurboTaskList(turboTasks)}`);
 
-  const packages = yield* resolveTurboTaskPackages(turboTasks);
-  if (A.isReadonlyArrayEmpty(packages)) {
+  const configured = yield* discoverConfiguredPackages();
+  const taskNames = HashSet.fromIterable(A.map(turboTasks, (task) => task.packageName));
+  const selected = A.filter(configured, (pkg) => HashSet.has(taskNames, pkg.name));
+  if (A.isReadonlyArrayEmpty(selected)) {
     yield* Console.log("docgen:local: no Turbo docgen tasks selected");
+    return;
+  }
+
+  const wholeTurboArgs = directTurboArgs(plan.turboArgs);
+  const { packages, turboArgs, unassigned } = O.match(shard, {
+    onNone: (): DocgenScopedWork => ({ packages: selected, turboArgs: wholeTurboArgs, unassigned: A.empty() }),
+    onSome: (value) => scopedWorkOf(configured, selected, turboTasks, wholeTurboArgs, value),
+  });
+  if (A.isReadonlyArrayEmpty(packages) && A.isReadonlyArrayEmpty(unassigned)) {
+    yield* Console.log("docgen:local: this shard owns no selected package");
     return;
   }
 
@@ -1285,14 +1360,14 @@ const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (plan
     `docgen:local: verified ${A.length(proofStatuses)} proof manifest(s) in ${Duration.format(proofElapsed)}`
   );
 
-  if (A.every(proofStatuses, (status) => status.status === "current")) {
+  if (A.isReadonlyArrayEmpty(unassigned) && A.every(proofStatuses, (status) => status.status === "current")) {
     yield* Console.log(`docgen:local: reused ${A.length(proofStatuses)} current package proof manifest(s)`);
   } else {
     const selectedPackages = selectDirectDocgenPackagesForTesting(packages, plan.selectedPackages);
     const metadataCheckPackages = yield* filterDocgenMetadataCheckPackagesForTesting(selectedPackages, plan.parallel);
     yield* checkPackageDocumentation(metadataCheckPackages, plan.parallel);
     yield* runTurboDocgen(
-      turboRunsForPackages({ label: "turbo docgen", args: directTurboArgs(plan.turboArgs) }, packages, plan.parallel),
+      turboRunsForPackages({ label: "turbo docgen", args: turboArgs }, packages, plan.parallel),
       repoRoot,
       scopedDocgenStepBudget
     );
@@ -1454,6 +1529,7 @@ const executeDocgenLocalPlan = Effect.fn("DocgenLocal.executeDocgenLocalPlan")(f
   plan: DocgenLocalPlan,
   repoRoot: string
 ): Effect.fn.Return<DocgenLocalPlan, CliReportedExit | DomainError | NoSuchFileError, DocgenLocalEnvironment> {
+  const shard = O.fromUndefinedOr(options.shard);
   if (options.plan) {
     return yield* plan.mode === "full-required"
       ? failWithReportedExit("docgen:local: full docgen proof required.")
@@ -1465,7 +1541,7 @@ const executeDocgenLocalPlan = Effect.fn("DocgenLocal.executeDocgenLocalPlan")(f
       return yield* failWithReportedExit("docgen:local: full docgen proof required.");
     }
     yield* Console.log("docgen:local: full docgen proof required; executing it (--allow-full).");
-    yield* runFullDocgen(repoRoot, plan.parallel);
+    yield* runFullDocgen(repoRoot, plan.parallel, shard);
     return plan;
   }
   if (plan.mode === "noop") {
@@ -1473,10 +1549,10 @@ const executeDocgenLocalPlan = Effect.fn("DocgenLocal.executeDocgenLocalPlan")(f
     return plan;
   }
   if (plan.mode === "full") {
-    yield* runFullDocgen(repoRoot, plan.parallel);
+    yield* runFullDocgen(repoRoot, plan.parallel, shard);
     return plan;
   }
-  yield* runScopedDocgen(plan, repoRoot);
+  yield* runScopedDocgen(plan, repoRoot, shard);
   return plan;
 });
 
@@ -1521,7 +1597,7 @@ export const runDocgenLocal: (
     if (options.json) {
       yield* renderPlanJson(plan);
     } else {
-      yield* renderPlan(plan);
+      yield* renderPlan(plan, O.fromUndefinedOr(options.shard));
     }
 
     return yield* executeDocgenLocalPlan(options, plan, repoRoot);
