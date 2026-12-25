@@ -14,6 +14,7 @@
  * @since 0.0.0
  */
 import { CliRuntime } from "@beep/cli-kit/CliRuntime";
+import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain";
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering";
 import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout";
 import * as Console from "effect/Console";
@@ -22,7 +23,6 @@ import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Runtime from "effect/Runtime";
-import { drainThenExit } from "../../internal/runtime/ExitDrain.ts";
 import { ciBootstrapCommands } from "./CiBootstrap.command.ts";
 
 const ciCommand = Command.make("ci").pipe(

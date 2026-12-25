@@ -22,10 +22,25 @@ as this packet's P2 acceptance. The packet stays `paused` until it is picked up.
 
 Recovery ordinal 5 sealed failure with TikaSecondPassFailure (exit 1,
 empty output, no truncation), retained as unsupported recovery evidence;
-never a third attempt. Main integration imports JSDoc-only Corpus source
-changes that fail the frozen launcher's byte comparison. Resolve execution
-identity before ordinals 7/8/9; all remain unstarted. See
-history/p2/2026-10-14-recovery-progress.md. No accepted recovery output.
+never a third attempt. Ordinals 7/8/9 never started. The restoration code
+itself has changed since that freeze, so the old launcher and the old
+manifests cannot start a run. See history/p2/2026-10-14-recovery-progress.md.
+No accepted recovery output.
+
+### When the goal resumes
+
+The restore tool is now the package `packages/tooling/tool/corpus-restore`.
+The [2026-12-24 freeze amendment](./decisions/2026-12-24-recovery-freeze-moves-to-the-corpus-restore-package.md)
+says how ordinals 7, 8 and 9 can run:
+
+1. Put the corpus data back on a disk. The tool is proven on made-up data only.
+2. Write and commit one new manifest per ordinal, just before its run. It names
+   the merged commit, the digest of the launcher file and the engine versions
+   installed that day.
+3. Start the ordinal with the package's `restore-launch` command. The package
+   [README](../../packages/tooling/tool/corpus-restore/README.md) lists its
+   arguments and exit codes. Compare the manifest with the machine first: a
+   refusal with code 70 or higher uses up the ordinal's one attempt.
 
 ## Launcher
 
