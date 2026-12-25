@@ -16,29 +16,6 @@
         "count": 1
       }
     },
-    "packages/drivers/graph-3d/src/Graph3D.projection.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/drivers/graph-3d/src/Graph3D.renderer.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/drivers/postgres/src/Postgres.errors.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/drivers/postgres/src/PostgresDiagnostics.service.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/drivers/tika/test/integration/live-fixtures.ts": {
       "complexity_moderate": {
         "count": 1
@@ -200,39 +177,6 @@
       },
       "crap_moderate": {
         "count": 1
-      }
-    },
-    "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/ontology/ui/src/aggregates/Session/Session.graph.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/ontology/ui/src/aggregates/Session/Session.sparql.tsx": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "packages/ontology/use-cases/src/aggregates/Session/Session.projections.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/ontology/use-cases/src/aggregates/Session/Session.reasoner.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/ontology/use-cases/src/aggregates/Session/Session.visualizer.ts": {
-      "complexity_moderate": {
-        "count": 2
       }
     },
     "packages/tooling/library/repo-utils/src/Graph.ts": {

@@ -813,7 +813,7 @@ const textLooksLikeSchemaExport = (name: string, node: Node): boolean => {
   return O.match(decodeTrimmedString(node.getInitializer()?.getText() ?? ""), {
     onNone: thunkFalse,
     onSome: (initializer) =>
-      /^(?:LiteralKit|DomainModel\.make|ProductEntity\.make|Table\.make)\s*\(/.test(initializer) ||
+      /^(?:LiteralKit|DomainModel\.make|Table\.make)\s*\(/.test(initializer) ||
       /^S\.(?:String|Number|Boolean|BigInt|Symbol|Object|Unknown|Any|Never|Void|Null|Undefined|Date|Array|Record|Struct|Union|Literal|TemplateLiteral|Tuple|Class|Enums|OptionFrom|NullOr|TaggedStruct|TaggedError)(?:\s*(?:[({[;,]|$)|\.pipe\s*\()/.test(
         initializer
       ),

@@ -64,8 +64,6 @@
     // Browser QA operators copy this documented harness template beside the app
     // under test; it is a distributed resource, not workspace-owned source.
     ".claude/skills/browser-qa-loop/resources/qa-capture-template.mjs",
-    // Self-contained HTML teaching courses; lesson pages load assets via <script src>.
-    ".claude/teaching/**",
     "goals/**",
     "explorations/**",
     "**/test/fixtures/**",
@@ -74,8 +72,6 @@
     // tools/tsgo-shim provides the repo `tsgo` bin (consumed via node_modules/.bin,
     // never imported), executing the Effect-patched @typescript/native compiler.
     "tools/tsgo-shim/**",
-    "packages/canvas/client/**",
-    "packages/canvas/ui/**",
     "**/test/fixtures/mock-monorepo/**",
     // @beep/html: the generated AST and vendored spec data are intentionally
     // repetitive. Keep its authored generator visible so dependency analysis
@@ -166,12 +162,6 @@
     {
       "file": "packages/tooling/tool/cli/vitest.repo-scans.config.ts",
       "exports": ["default"]
-    },
-    // @beep/canvas command bridge: documented request/schema values kept as
-    // public bridge contracts for typed host integrations.
-    {
-      "file": "apps/canvas/src/commandBridge.ts",
-      "exports": ["CanvasSceneNode", "SceneSaveRequest", "SceneLoadRequest"]
     },
     // @beep/oip-web/content: schema-first content contracts are exported for
     // barrel consumers even when current app rendering can keep them internal.
@@ -310,16 +300,6 @@
       },
       {
         "files": [
-          "packages/foundation/modeling/schema/src/CsvParser/CsvParser.parser.ts"
-        ],
-        "functions": ["parseQuotedField"],
-        "maxCognitive": 25,
-        "maxCrap": 72,
-        "maxUnitSize": 81,
-        "reason": "One CSV quote, escape, and closing-delimiter state machine owns the cursor transitions; splitting it would weaken auditability. Review by 2026-12-03: compare against the parser grammar and reduce or remove this ceiling if an equally auditable state model is available."
-      },
-      {
-        "files": [
           "packages/foundation/ui-system/ui/src/components/speech-input.tsx"
         ],
         "functions": ["SpeechInput"],
@@ -349,15 +329,6 @@
         "maxCognitive": 18,
         "maxCrap": 32,
         "reason": "One RFC 3987 component scanner owns percent encoding, bidi rejection, code-point width, stop predicates, and minimum length. Review by 2026-12-03: re-audit against RFC 3987 and remove the exception if a simpler scanner preserves every invariant."
-      },
-      {
-        "files": [
-          "packages/foundation/modeling/schema/src/CsvParser/CsvParser.parser.ts"
-        ],
-        "functions": ["parseRowAt"],
-        "maxCognitive": 18,
-        "maxUnitSize": 73,
-        "reason": "One row cursor state machine owns delimiters, trailing empty fields, and end-of-input transitions. Review by 2026-12-03: compare against the CSV grammar and lower or remove this ceiling if an equally auditable state model is available."
       },
       {
         "files": [
