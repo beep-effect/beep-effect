@@ -81,16 +81,13 @@ import {
   githubCheckCheapGateLanes,
   githubCheckFallowLanes,
   githubCheckLanePlan,
-  githubCheckLanesForModeForTesting as githubCheckLanesForModeForTestingImpl,
   githubCheckPrePushExternalLanes,
   githubCheckPrePushExternalLanesForTesting as githubCheckPrePushExternalLanesForTestingImpl,
-  githubCheckPromotedFallowLaneDiagnosticsForTesting as githubCheckPromotedFallowLaneDiagnosticsForTestingImpl,
   githubCheckQualityLanes,
   githubCheckQualityLanesForTesting as githubCheckQualityLanesForTestingImpl,
   githubCheckRepoSanityLanes,
   githubCheckRepoSanityLanesForTesting as githubCheckRepoSanityLanesForTestingImpl,
   githubCheckTierConcurrency,
-  promotedFallowGithubCheckLaneIdsForTesting as promotedFallowGithubCheckLaneIdsForTestingImpl,
 } from "./internal/GithubChecks.ts";
 import {
   JSDocDocumentationInventoryOptions,
@@ -127,13 +124,7 @@ import {
   qualityProfileConfigForTesting as qualityProfileConfigForTestingImpl,
 } from "./Quality.plan.ts";
 import { printQualityProfileConfig, printQualityProfileDetection } from "./Quality.render.ts";
-import {
-  decodeGithubChecksFallowFeatureMatrix,
-  GithubCheckFailurePolicy,
-  GithubCheckMode,
-  githubCheckModeFlagChoices,
-  QualityHardwareProfile,
-} from "./Quality.schemas.ts";
+import { GithubCheckFailurePolicy, GithubCheckMode, QualityHardwareProfile } from "./Quality.schemas.ts";
 import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts";
 import type { JsoncParseError } from "@beep/jsonc/Jsonc";
 import type * as Digest from "effect/crypto/Digest";
@@ -147,7 +138,6 @@ import type {
 import type {
   GithubCheckFailurePolicy as GithubCheckFailurePolicyType,
   GithubCheckLaneSpec,
-  GithubChecksFallowFeatureMatrix,
   QualityProfileDetectionInput as QualityProfileDetectionInputType,
 } from "./Quality.schemas.ts";
 import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts";
@@ -182,7 +172,6 @@ export {
   GithubCheckLaneSpec,
   GithubCheckLaneStage,
   GithubCheckMode,
-  GithubChecksFallowFeatureMatrix,
   QualityHardwareProfile,
   QualityProfileConfig,
   QualityProfileDetection,
@@ -205,22 +194,6 @@ export {
 export type QualityProfileDetectionInput = QualityProfileDetectionInputType;
 
 /**
- * Return the static GitHub check collector lanes for a mode.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { githubCheckLanesForModeForTesting } from "@beep/repo-cli/commands/Quality/Quality.command"
- *
- * console.log(typeof githubCheckLanesForModeForTesting !== "undefined") // true
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const githubCheckLanesForModeForTesting = githubCheckLanesForModeForTestingImpl;
-
-/**
  * Build the external pre-push diagnostic lanes used by GitHub check collectors.
  *
  * **Example** (Run a quality command)
@@ -235,23 +208,6 @@ export const githubCheckLanesForModeForTesting = githubCheckLanesForModeForTesti
  * @since 0.0.0
  */
 export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanesForTestingImpl;
-
-/**
- * Compare promoted Fallow matrix rows against static GitHub check lanes.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { githubCheckPromotedFallowLaneDiagnosticsForTesting } from "@beep/repo-cli/commands/Quality/Quality.command"
- *
- * console.log(typeof githubCheckPromotedFallowLaneDiagnosticsForTesting !== "undefined") // true
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const githubCheckPromotedFallowLaneDiagnosticsForTesting =
-  githubCheckPromotedFallowLaneDiagnosticsForTestingImpl;
 
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
@@ -284,22 +240,6 @@ export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTesti
  * @since 0.0.0
  */
 export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesForTestingImpl;
-
-/**
- * Derive GitHub check lane ids required by promoted Fallow matrix rows.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { promotedFallowGithubCheckLaneIdsForTesting } from "@beep/repo-cli/commands/Quality/Quality.command"
- *
- * console.log(typeof promotedFallowGithubCheckLaneIdsForTesting !== "undefined") // true
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const promotedFallowGithubCheckLaneIdsForTesting = promotedFallowGithubCheckLaneIdsForTestingImpl;
 
 /**
  * Detect the quality hardware profile from host facts.
@@ -1712,64 +1652,6 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
       "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy))),
     })
   );
-});
-
-const readGithubChecksFallowFeatureMatrix = Effect.fn("QualityScriptCommands.readGithubChecksFallowFeatureMatrix")(
-  function* (
-    repoRoot: string,
-    featureMatrixPath: string
-  ): Effect.fn.Return<GithubChecksFallowFeatureMatrix, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const absolutePath = path.resolve(repoRoot, featureMatrixPath);
-    const text = yield* fs
-      .readFileString(absolutePath)
-      .pipe(QualityScriptCommandError.mapError(`Failed to read ${featureMatrixPath}.`));
-    const parseResult = Jsonc.parseResult(text);
-
-    if (Result.isFailure(parseResult)) {
-      yield* Console.error(`[github-checks] failed to parse ${featureMatrixPath}`);
-      yield* parseResult.failure.pipe(parseErrorLines, Console.error);
-      return yield* QualityScriptCommandError.make({
-        message: `${featureMatrixPath} is not valid JSONC.`,
-        exitCode: 1,
-      });
-    }
-    const parsed = parseResult.success;
-
-    return yield* decodeGithubChecksFallowFeatureMatrix(parsed).pipe(
-      QualityScriptCommandError.mapError(`Failed to decode ${featureMatrixPath}.`)
-    );
-  }
-);
-
-const runGithubChecksPlanContractCheck = Effect.fn("QualityScriptCommands.runGithubChecksPlanContractCheck")(function* (
-  mode: GithubCheckMode,
-  featureMatrixPath: string,
-  expectPromotedFallowLanes: boolean
-): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const matrix = yield* readGithubChecksFallowFeatureMatrix(repoRoot, featureMatrixPath);
-  const diagnostics = expectPromotedFallowLanes
-    ? githubCheckPromotedFallowLaneDiagnosticsForTesting(repoRoot, mode, matrix)
-    : A.empty<string>();
-
-  if (A.isReadonlyArrayNonEmpty(diagnostics)) {
-    yield* Console.error(`[github-checks] plan contract failed for ${mode}:`);
-    yield* Console.error(
-      A.join(
-        A.map(diagnostics, (diagnostic) => `  - ${diagnostic}`),
-        "\n"
-      )
-    );
-    return yield* QualityScriptCommandError.make({
-      message: `github-checks plan contract failed for ${mode}.`,
-      exitCode: 1,
-    });
-  }
-
-  const promotedCount = A.length(promotedFallowGithubCheckLaneIdsForTesting(matrix));
-  yield* Console.log(`[github-checks] plan contract ok: ${mode} (${promotedCount} promoted Fallow lane(s))`);
 });
 
 const normalizePath = Str.replaceAll("\\", "/");
@@ -3526,30 +3408,6 @@ const githubChecksCommand = Command.make(
     )
 ).pipe(Command.withDescription("Run repository GitHub verification lanes"));
 
-const githubChecksPlanContractCheckCommand = Command.make(
-  "plan-contract-check",
-  {
-    expectPromotedFallowLanes: Flag.Boolean("expect-promoted-fallow-lanes").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Assert that every matrix-promoted Fallow lane is wired into the selected GitHub check mode")
-    ),
-    featureMatrix: Flag.String("feature-matrix").pipe(
-      Flag.withDefault("standards/fallow.feature-matrix.jsonc"),
-      Flag.withDescription("Fallow feature matrix JSONC path")
-    ),
-    mode: Flag.ChoiceWithValue("mode", githubCheckModeFlagChoices).pipe(
-      Flag.withDefault("pre-push"),
-      Flag.withDescription("GitHub check mode whose static lane plan should be inspected")
-    ),
-  },
-  ({ expectPromotedFallowLanes, featureMatrix, mode }) =>
-    runQualityProgram(runGithubChecksPlanContractCheck(mode, featureMatrix, expectPromotedFallowLanes))
-).pipe(Command.withDescription("Validate the static GitHub check lane plan against packet promotion metadata"));
-
-const githubChecksCommandWithSubcommands = githubChecksCommand.pipe(
-  Command.withSubcommands([githubChecksPlanContractCheckCommand])
-);
-
 const devQualityCommand = Command.make(
   "dev",
   {
@@ -4325,7 +4183,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality dev --surface",
     "- bun run beep quality github-checks quality",
     "- bun run beep quality github-checks repo-sanity",
-    "- bun run beep quality github-checks plan-contract-check --mode pre-push --expect-promoted-fallow-lanes",
     "- bun run coverage (local default: --affected against the merge base; hosted Test Unit is the proof of record)",
     "- bun run coverage -- --full (the sharded whole-workspace proof CI runs)",
     "- bun run coverage -- --filter=<package>",
@@ -4352,7 +4209,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
   Command.withDescription("Repository operational quality commands"),
   Command.withSubcommands([
     devQualityCommand,
-    githubChecksCommandWithSubcommands,
+    githubChecksCommand,
     bunAuditCommand,
     testTsgoCommand,
     testTsgoPackageCommand,

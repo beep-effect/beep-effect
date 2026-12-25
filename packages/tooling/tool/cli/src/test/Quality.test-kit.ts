@@ -34,10 +34,6 @@ export {
 } from "@beep/repo-cli/commands/Quality/Quality.plan";
 export * from "@beep/repo-cli/commands/Quality/Quality.render";
 export {
-  decodeGithubChecksFallowFeatureMatrix,
-  FallowQualityCiMode,
-  FallowQualityFeatureFamily,
-  FallowQualityPromotionStatus,
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GITHUB_CHECK_RUN_REPORT_PREFIX,
   GithubCheckFailurePolicy,
@@ -47,8 +43,6 @@ export {
   GithubCheckLaneWave,
   GithubCheckLaneWaveSpec,
   GithubCheckRunReport,
-  GithubChecksFallowFeatureMatrixRow,
-  githubCheckModeFlagChoices,
   LintPolicySubcommand,
   PackageTaskProfile,
   QUALITY_TASK_LANE_RUN_REPORT_PREFIX,

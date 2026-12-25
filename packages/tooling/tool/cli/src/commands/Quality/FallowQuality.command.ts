@@ -94,7 +94,7 @@ const okEnvelopeKeys = [...commonEnvelopeKeys, "report"];
 const failureEnvelopeKeys = [...commonEnvelopeKeys, "stderrExcerpt"];
 const defaultOutDir = ".beep/fallow";
 const defaultBaseRef = "origin/main";
-const fallbackSourceRef = "standards/fallow.pilot.inventory.jsonc";
+const fallbackSourceRef = ".fallowrc.jsonc";
 const maxFindingsPerCount = 10_000;
 
 const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
