@@ -227,6 +227,10 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Purge/index.ts").then((module) => module.purgeCommand)),
   groupRoute(
+    { name: "pr", description: "Open a pull request, answer its review and merge it." },
+    []
+  )(() => import("../../commands/Pr/index.ts").then((module) => module.prCommand)),
+  groupRoute(
     {
       name: "push",
       description:

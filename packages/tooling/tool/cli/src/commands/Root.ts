@@ -31,7 +31,7 @@ import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
 import { palantiriCommand } from "./Palantiri/index.ts";
-import { pushCommand } from "./Pr/index.ts";
+import { prCommand, pushCommand } from "./Pr/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
 import { qualityCommand } from "./Quality/index.ts";
 import { refsCommand } from "./Refs/index.ts";
@@ -107,6 +107,7 @@ export const rootCommand = Command.make("beep-cli").pipe(
     deletePackageCommand,
     codegenCommand,
     purgeCommand,
+    prCommand,
     pushCommand,
     schemaIdiomsCommand,
     effectIdiomsCommand,
