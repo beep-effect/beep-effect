@@ -7,6 +7,7 @@
 import { Git } from "@beep/git/Git";
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
+import { RetryPolicy } from "@beep/github/Resilience";
 import { $RepoCliId } from "@beep/identity/packages";
 import { decodeYamlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils";
@@ -219,7 +220,10 @@ interface GithubPolicyClientShape {
  * such as `DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}`
  * with its parameters) go through the `@beep/github` `GitHubClient` built by
  * `layerCiGithub` the first time either is used; any failure is a
- * {@link CiCommandError} that reports the state as unknown. `{owner}` and
+ * {@link CiCommandError} that reports the state as unknown. `read` repeats a
+ * transport, 5xx or rate-limit failure under `RetryPolicy.default` before it
+ * fails; `write` is sent once, because GitHub may have applied a write whose
+ * answer was lost. `{owner}` and
  * `{repo}` resolve from `GH_REPO` or the checkout's `origin`. `request` stays
  * on `gh api` and returns the raw {@link GithubApiReply}, failing only when `gh`
  * cannot be spawned: the dependency review reads `gh`'s own exit code, error
@@ -250,10 +254,18 @@ interface GithubPolicyClientShape {
 export class GithubPolicyClient extends Context.Service<GithubPolicyClient, GithubPolicyClientShape>()(
   $I`GithubPolicyClient`
 ) {}
-const policyFailure = (error: GitHubError) =>
+const attemptsSuffix = (error: GitHubError): string =>
+  RetryPolicy.default.retries(error) ? ` on every one of ${RetryPolicy.default.maxRetries + 1} attempts` : "";
+const readFailure = (error: GitHubError) =>
+  CiCommandError.make({
+    message: `GitHub policy request failed${githubStatusSuffix(error)}${attemptsSuffix(error)}; state is unknown.`,
+  });
+const writeFailure = (error: GitHubError) =>
   CiCommandError.make({
     message: `GitHub policy request failed${githubStatusSuffix(error)}; state is unknown.`,
   });
+const readWithRetries = (request: Effect.Effect<unknown, GitHubError>) =>
+  request.pipe(Effect.retry(RetryPolicy.default.schedule<GitHubError>()), Effect.mapError(readFailure));
 
 const makeClient = Effect.fn("CiGovernance.makeClient")(function* (root: string) {
   const capture = yield* Effect.context<SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner>();
@@ -269,20 +281,22 @@ const makeClient = Effect.fn("CiGovernance.makeClient")(function* (root: string)
     );
     return GithubApiReply.make({ exitCode: result.exitCode, output: result.output, truncated: result.truncated });
   });
-  const call = (route: string, params: Readonly<Record<string, unknown>>) =>
+  const call = (
+    route: string,
+    params: Readonly<Record<string, unknown>>,
+    settle: (request: Effect.Effect<unknown, GitHubError>) => Effect.Effect<unknown, CiCommandError>
+  ) =>
     Effect.flatMap(github, (context) =>
       Effect.gen(function* () {
         const client = yield* GitHubClient;
         const { owner, repo } = yield* Repo;
-        return yield* client
-          .requestDecoded(route, { owner, repo, ...params }, S.Unknown)
-          .pipe(Effect.mapError(policyFailure));
+        return yield* settle(client.requestDecoded(route, { owner, repo, ...params }, S.Unknown));
       }).pipe(Effect.provideContext(context))
     );
   return GithubPolicyClient.of({
-    read: Effect.fn("GithubPolicyClient.read")((endpoint: string) => call(`GET /${endpoint}`, {})),
+    read: Effect.fn("GithubPolicyClient.read")((endpoint: string) => call(`GET /${endpoint}`, {}, readWithRetries)),
     write: Effect.fn("GithubPolicyClient.write")((route: string, params: Readonly<Record<string, unknown>> = {}) =>
-      call(route, params).pipe(Effect.asVoid)
+      call(route, params, Effect.mapError(writeFailure)).pipe(Effect.asVoid)
     ),
     request,
   });
