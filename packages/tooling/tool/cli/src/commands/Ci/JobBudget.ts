@@ -102,6 +102,7 @@ const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclus
  *   head_branch: "main",
  *   head_repository: { id: 7 },
  *   id: 42,
+ *   run_attempt: 1,
  *   updated_at: "2026-12-24T10:38:00Z",
  * })
  * ciJobBudgetRuns([run], "main").length // => 0

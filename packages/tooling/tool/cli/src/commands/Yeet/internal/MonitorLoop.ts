@@ -753,10 +753,8 @@ const jobIsRed = (job: GithubJobRecord): boolean =>
 
 const wasCancelled = (job: GhMonitorRunJob): boolean => O.contains(githubConclusion(job.conclusion), "cancelled");
 
-const jobsNotStoppedByHand = (jobs: ReadonlyArray<GhMonitorRunJob>): ReadonlyArray<GhMonitorRunJob> =>
-  A.some(jobs, (job) => wasCancelled(job) && A.isReadonlyArrayEmpty(job.steps))
-    ? []
-    : A.filter(jobs, (job) => !wasCancelled(job) || ciRanToAKillLimit(job.started_at, job.completed_at));
+const wasNotStoppedWithTheRun = (job: GhMonitorRunJob): boolean =>
+  !wasCancelled(job) || (A.isReadonlyArrayNonEmpty(job.steps) && ciRanToAKillLimit(job.started_at, job.completed_at));
 
 // Every job of one run, every page; a failed or undecodable read is no jobs.
 const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
@@ -997,9 +995,9 @@ const classifyJob = Effect.fn("YeetMonitorLoop.classifyJob")(function* (
  *
  * A cancelled run that no newer run replaced counts too, because GitHub
  * concludes a run that way when a job reached its kill limit and no other job
- * failed. A kill limit never ends a job that still waits for a runner, so a
- * run with such a job was cancelled by hand and contributes nothing. When every
- * job had started, a cancelled one counts only after five minutes or more.
+ * failed. Each of its jobs is judged alone. A failed one counts, and so does a
+ * cancelled one that ran for five minutes or more. One that never started, or
+ * ran for less, was stopped with the run and is left out.
  *
  * **Example** (Build the collector effect)
  *
@@ -1032,7 +1030,7 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
     candidateRuns,
     (run) =>
       runJobs(run.databaseId).pipe(
-        Effect.map((found) => (run.conclusion === "cancelled" ? jobsNotStoppedByHand(found) : found)),
+        Effect.map((found) => (run.conclusion === "cancelled" ? A.filter(found, wasNotStoppedWithTheRun) : found)),
         Effect.map(
           A.map((job) => ({
             job: monitorJobRecord(job),

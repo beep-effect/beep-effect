@@ -416,6 +416,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
           assertInclude(text, "== job Repo Sanity (1): cancelled");
           assertTrue(!Str.includes("Waiting for a runner")(text));
           assertTrue(!Str.includes("Stopped after two minutes")(text));
+          const store = yield* GateRecordStore.make(root);
+          const { report } = yield* store.readRecord(
+            RecordTarget.cases.RootTarget.make({ gate: "run", runId: "501-2" })
+          );
+          deepStrictEqual(
+            A.map(report.items, (item) => [item.unit, item.name, item.outcome]),
+            [
+              ["Repo Sanity", "Run lane", "failed"],
+              ["Waiting for a runner", "job", "skipped"],
+              ["Stopped after two minutes", "Run lane", "skipped"],
+            ]
+          );
           assertInclude(text, "run 700 attempt 2 (Heavy Admit)");
           assertInclude(text, ": cancelled, and no job in it failed or ran to a kill limit");
           assertTrue(!Str.includes("run 500 ")(text));

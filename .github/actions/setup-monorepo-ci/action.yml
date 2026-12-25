@@ -223,7 +223,7 @@ runs:
       with:
         packages: poppler-utils
         update-timeout-seconds: "30"
-        install-timeout-seconds: "90"
+        install-timeout-seconds: "70"
         budget-seconds: "200"
 
     - name: Install native PDF text extraction (dnf)

@@ -63,6 +63,7 @@ import {
   CI_RUN_GATE,
   CiRunGateInput,
   CiRunJob,
+  CiRunStep,
   CiRunView,
   CiWorkflowRun,
   CiWorkflowRunsPage,
@@ -866,11 +867,22 @@ const stoppedBeforeAKillLimit = (job: CiRunJob): boolean =>
   wasCancelled(job) &&
   !(O.exists(job.steps, A.isReadonlyArrayNonEmpty) && ciRanToAKillLimit(job.started_at, job.completed_at));
 
+const asSkipped = (job: CiRunJob): CiRunJob =>
+  CiRunJob.make({
+    ...job,
+    conclusion: O.some("skipped"),
+    steps: O.map(
+      job.steps,
+      A.map((step) => (wasCancelled(step) ? CiRunStep.make({ ...step, conclusion: O.some("skipped") }) : step))
+    ),
+  });
+
 const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot: string, wire: CiWorkflowRun) {
   const run = runView(wire);
-  const jobs = yield* runJobs(run.id);
   const isCancelled = wasCancelled(wire);
-  const red = A.filter(jobs, (job) => ciJobIsRed(job) && !(isCancelled && stoppedBeforeAKillLimit(job)));
+  const listed = yield* runJobs(run.id);
+  const jobs = A.map(listed, (job) => (isCancelled && stoppedBeforeAKillLimit(job) ? asSkipped(job) : job));
+  const red = A.filter(jobs, ciJobIsRed);
   const heading = `run ${run.id} attempt ${run.attempt} (${run.workflow}) at ${run.headSha}`;
   if (A.isReadonlyArrayEmpty(red)) {
     return [
@@ -899,7 +911,7 @@ const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot:
  * no other job failed. So a pull request's cancelled run is read too, unless a
  * newer run of its workflow replaced it. Its jobs that were cancelled before
  * they started or ran for less than five minutes were stopped with the run,
- * not by a limit, and are left out.
+ * not by a limit. They are left out here and count as skipped in the record.
  *
  * **Example** (Build the use case)
  *

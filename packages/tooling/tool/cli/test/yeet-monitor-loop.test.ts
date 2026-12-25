@@ -726,6 +726,7 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
     status: "completed",
   };
   const stoppedJob = { ...killedJob, completed_at: "2026-12-24T12:02:22Z", databaseId: 993, name: "Fallow" };
+  const failedJob = { ...stoppedJob, conclusion: "failure", databaseId: 994, name: "Check" };
   const waitingJob = {
     conclusion: "cancelled",
     databaseId: 992,
@@ -744,7 +745,18 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
       names: ["Repo Sanity"],
       runs: [cancelledRun],
     },
-    { title: "ignores a run cancelled by hand", jobs: [killedJob, waitingJob], names: [], runs: [cancelledRun] },
+    {
+      title: "reports a killed and a failed job beside one that never got a runner",
+      jobs: [killedJob, waitingJob, failedJob],
+      names: ["Repo Sanity", "Check"],
+      runs: [cancelledRun],
+    },
+    {
+      title: "reports no job of a run that was stopped by hand before any limit",
+      jobs: [stoppedJob, waitingJob],
+      names: [],
+      runs: [cancelledRun],
+    },
     { title: "ignores a run a newer one replaced", jobs: [killedJob], names: [], runs: [replacement, cancelledRun] },
   ])("$title when the run reads cancelled", ({ jobs, names, runs }) =>
     Effect.gen(function* () {

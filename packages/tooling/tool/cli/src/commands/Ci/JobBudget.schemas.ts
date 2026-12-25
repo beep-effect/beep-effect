@@ -87,7 +87,8 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *
  * Two forks can use the same branch name, so the head repository tells their
  * pull requests apart. GitHub returns none for a fork that was deleted. A
- * completed run was last updated when it ended.
+ * completed run was last updated when it ended. After a rerun, the end and the
+ * conclusion are those of the attempt that `run_attempt` counts.
  *
  * **Example** (Describe a run)
  *
@@ -101,6 +102,7 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *   head_branch: "main",
  *   head_repository: { id: 7 },
  *   id: 42,
+ *   run_attempt: 1,
  *   updated_at: "2026-12-24T10:41:00Z",
  * })
  * run.id // => 42
@@ -117,11 +119,12 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
     head_branch: S.NullOr(S.String),
     head_repository: S.NullOr(S.Struct({ id: S.Finite })),
     id: S.Finite,
+    run_attempt: S.optionalKey(S.Int),
     updated_at: S.String,
   }).pipe(
     $I.annoteSchema("CiJobBudgetRun", {
       description:
-        "The identity, start, end, trigger, head repository, head branch and conclusion of one completed workflow run.",
+        "The identity, attempt, start, end, trigger, head repository, head branch and conclusion of one completed workflow run.",
     })
   )
 ) {}

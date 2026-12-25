@@ -1378,7 +1378,19 @@ export const ProofFixture = 1;
           ...localRunOptions,
           shard: DocgenShard.make({ count: 3, index: 1 }),
         }).pipe(provideSpawner(spawner), Effect.flip, Effect.forkScoped);
-        yield* TestClock.adjust("5 seconds").pipe(Effect.repeat({ until: () => proof.pollUnsafe() !== undefined }));
+        const tries = () => A.length(A.filter(spawnedLines(spawner), Str.includes("docs:aggregate")));
+        const realTime = TestClock.withLive(Effect.sleep("20 millis"));
+        const untilTry = (count: number) => realTime.pipe(Effect.repeat({ until: () => tries() === count }));
+        yield* untilTry(1);
+        yield* TestClock.adjust("14 seconds");
+        yield* realTime;
+        expect(tries()).toBe(1);
+        yield* TestClock.adjust("1 second");
+        yield* untilTry(2);
+        yield* TestClock.adjust("14 seconds");
+        yield* realTime;
+        expect(proof.pollUnsafe()).toBeUndefined();
+        yield* TestClock.adjust("1 second");
         const error = yield* Fiber.join(proof);
         expect(String(error)).toContain("full docs aggregate never returned within 15s on retry");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))

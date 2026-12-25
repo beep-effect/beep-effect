@@ -67,6 +67,7 @@ const run = (id: number, overrides: Partial<CiJobBudgetRun> = {}) =>
     head_branch: "main",
     head_repository: { id: 7 },
     id,
+    run_attempt: 1,
     updated_at: DateTime.formatIso(NOW),
     ...overrides,
   });
@@ -117,12 +118,14 @@ const DELETED_WORKFLOW = { id: 2, name: "Queue Lab", path: ".github/workflows/qu
 const GITHUB_WORKFLOW = { id: 3, name: "Dependabot Updates", path: "dynamic/dependabot/dependabot-updates" };
 
 interface GithubAnswers {
+  readonly firstAttempts: (endpoint: string) => unknown;
   readonly jobs: (endpoint: string) => unknown;
   readonly runs: (endpoint: string) => unknown;
   readonly workflows: unknown;
 }
 
 const answersWith = (answers: Partial<GithubAnswers> = {}): GithubAnswers => ({
+  firstAttempts: () => undefined,
   jobs: () => ({ jobs: [job("Docgen", 100)], total_count: 1 }),
   runs: () => listingOf([]),
   workflows: { total_count: 3, workflows: [CHECK_WORKFLOW, DELETED_WORKFLOW, GITHUB_WORKFLOW] },
@@ -130,11 +133,13 @@ const answersWith = (answers: Partial<GithubAnswers> = {}): GithubAnswers => ({
 });
 
 const answerFor = (answers: GithubAnswers, endpoint: string): unknown =>
-  Str.includes("/actions/runs/")(endpoint)
-    ? answers.jobs(endpoint)
-    : Str.includes("/runs?")(endpoint)
-      ? answers.runs(endpoint)
-      : answers.workflows;
+  Str.endsWith("/attempts/1")(endpoint)
+    ? answers.firstAttempts(endpoint)
+    : Str.includes("/actions/runs/")(endpoint)
+      ? answers.jobs(endpoint)
+      : Str.includes("/runs?")(endpoint)
+        ? answers.runs(endpoint)
+        : answers.workflows;
 
 const CANCELLED_PAGE = A.makeBy(100, (id) => run(id, { conclusion: "cancelled" }));
 
@@ -589,6 +594,30 @@ describe("ci job budget measurement", () => {
       })
     );
 
+    it.effect.each([
+      { conclusion: "cancelled", measured: [], title: "leaves out the quick green jobs of a cancelled first attempt" },
+      { conclusion: "failure", measured: [["Docgen", 3]], title: "measures the green jobs of a failed first attempt" },
+    ])("$title when a rerun turned the run green", ({ conclusion, measured }) =>
+      Effect.gen(function* () {
+        const endpoints: Array<string> = [];
+        const rerun = (id: number) => run(id, { run_attempt: 2 });
+        const report = yield* measureWith(
+          answersWith({
+            firstAttempts: () => run(41, { conclusion }),
+            runs: (endpoint) => listingOf(isCheckOnMain(endpoint) ? [rerun(43), rerun(42), rerun(41)] : []),
+          }),
+          endpoints
+        );
+
+        expect(A.map(report.rows, (row) => [row.job, row.samples])).toEqual(measured);
+        expect(A.map(A.filter(endpoints, Str.endsWith("/attempts/1")), Str.slice(-13))).toEqual([
+          "43/attempts/1",
+          "42/attempts/1",
+          "41/attempts/1",
+        ]);
+      })
+    );
+
     it.effect("stops reading a longer listing once it holds 36 finished runs", () =>
       Effect.gen(function* () {
         const endpoints: Array<string> = [];
@@ -664,6 +693,11 @@ describe("ci job budget measurement", () => {
         title: "a job page GitHub did not answer",
         answers: { jobs: () => undefined, runs: () => listingOf([run(41)]) },
         message: "Failed to read the jobs of run 41: GitHub did not answer",
+      },
+      {
+        title: "a rerun whose first attempt GitHub did not answer",
+        answers: { runs: () => listingOf([run(41, { run_attempt: 2 })]) },
+        message: "Failed to read the first attempt of run 41.",
       },
       {
         title: "a run listing with too few finished runs in the part GitHub serves",
