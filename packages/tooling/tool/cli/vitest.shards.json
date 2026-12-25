@@ -3,7 +3,7 @@
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
     103688, 103688, 103688, 103688, 103687, 103688, 103687, 103687, 103686,
-    103686, 103686, 103686, 103686, 103686, 103686, 103686, 103686
+    103686, 103686, 103686, 103686, 103686, 103686, 103686, 99531
   ],
   "shards": [
     [
@@ -526,7 +526,6 @@
       "test/knowledge-doctor-baseline.test.ts",
       "test/laws-private-home-paths-command.test.ts",
       "test/managed-section-adoption.test.ts",
-      "test/owner-checkpoint.test.ts",
       "test/process-identity.test.ts",
       "test/quality-coverage-identities.test.ts",
       "test/quality-scheduler-backfill.test.ts",
@@ -821,7 +820,6 @@
     "test/models-manifest-errors.test.ts": 63,
     "test/native-runtime-prefix.test.ts": 13298,
     "test/native-runtime.test.ts": 123,
-    "test/owner-checkpoint.test.ts": 4155,
     "test/package-json-site-readers.test.ts": 11,
     "test/package-role-turbo-inputs.test.ts": 4859,
     "test/package-verify.test.ts": 1743,
