@@ -79,7 +79,7 @@ const REPO_ALIASES: Readonly<Record<string, string>> = {
 };
 
 const moduleKey: (specifier: string) => string = flow(
-  Str.replace("effect/unstable/", "effect/"),
+  Str.replace("unstable/", ""),
   Str.replaceAll("-", ""),
   Str.toLowerCase
 );

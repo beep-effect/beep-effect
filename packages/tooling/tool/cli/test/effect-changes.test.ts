@@ -16,14 +16,14 @@ import { NodeTestLayer } from "./support/CommandTest.ts";
 import { writeFixtureFile } from "./support/EffectReviewFixture.ts";
 
 const EARLIER = {
-  "unstable/cli/Flag": "export declare const same: (self: string) => string;\n",
+  "unstable/gadget/Flag": "export declare const same: (self: string) => string;\n",
   Queue: `export declare const take: { (n: number): string; (self: string, n: number): string };
 export declare const Catch: (self: string) => string;
 `,
 };
 
 const INSTALLED = {
-  "cli/Flag": "export declare const same: (self: string) => string;\n",
+  "gadget/Flag": "export declare const same: (self: string) => string;\n",
   Queue: `/** Takes items. More detail. */
 export declare const take: { (n: number, options?: { readonly strict?: boolean }): string; (self: string, n: number): string };
 /**
