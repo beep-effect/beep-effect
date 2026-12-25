@@ -25,8 +25,6 @@ import type { SectionRenderError } from "./SectionDialect.ts";
 
 const $I = $ManagedSectionId.create("SectionDocument");
 
-const optionalKeyOmittedWhenAbsent = (key: string | undefined) => O.getSomesStruct({ key: O.fromUndefinedOr(key) });
-
 /**
  * **Gotchas**
  *
@@ -79,16 +77,6 @@ export class SectionParseError extends S.TaggedError<SectionParseError, { readon
     key: S.optionalKey(S.String).pipe(
       $I.annoteKey("SectionParseError.key", { description: "The section key involved, when the failure names one." })
     ),
-    /**
-     * The file the document came from. Absent for a document parsed from a string.
-     *
-     * @since 0.0.0
-     */
-    path: S.optionalKey(S.String).pipe(
-      $I.annoteKey("SectionParseError.path", {
-        description: "The file the document came from. Absent for a document parsed from a string.",
-      })
-    ),
   },
   $I.annoteError<SectionParseError>("SectionParseError", {
     description: "Raised when a document's managed-section structure cannot be read without guessing.",
@@ -110,44 +98,9 @@ export class SectionParseError extends S.TaggedError<SectionParseError, { readon
    * @since 0.0.0
    */
   override get message(): string {
-    const where = this.path === undefined ? `line ${this.line}` : `${this.path}:${this.line}`;
     const which = this.key === undefined ? "" : ` for section "${this.key}"`;
-    return `${REASON_PROSE[this.reason]}${which} at ${where}`;
+    return `${REASON_PROSE[this.reason]}${which} at line ${this.line}`;
   }
-
-  /**
-   * The same failure, attributed to a file.
-   *
-   * **Details**
-   *
-   * The pure core has no path to report; the service that read the file
-   * attaches one on the way out.
-   *
-   * **Example** (Attribute a parse failure to its file)
-   *
-   * ```ts
-   * import { SectionParseError } from "@beep/managed-section/SectionDocument";
-   *
-   * const error = SectionParseError.make({ reason: "orphanedEnd", line: 3 });
-   * const attributed = SectionParseError.at(error, "config.sh");
-   * console.log(attributed.message) // End marker closes no open section at config.sh:3
-   * ```
-   * @category constructors
-   * @since 0.0.0
-   */
-  static readonly at: {
-    (error: SectionParseError, path: string): SectionParseError;
-    (path: string): (error: SectionParseError) => SectionParseError;
-  } = dual(
-    2,
-    (error: SectionParseError, path: string): SectionParseError =>
-      SectionParseError.make({
-        reason: error.reason,
-        line: error.line,
-        ...optionalKeyOmittedWhenAbsent(error.key),
-        path,
-      })
-  );
 }
 
 const REASON_PROSE: Record<ScanFailureReason, string> = {

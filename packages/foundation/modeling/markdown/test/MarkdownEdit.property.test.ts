@@ -23,31 +23,6 @@ const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
   );
 };
 
-describe("MarkdownEdit schema property floor", () => {
+describe("MarkdownRange schema property floor", () => {
   roundTrips("MarkdownRange", Subject.MarkdownRange);
-  roundTrips("MarkdownEdit", Subject.MarkdownEdit);
-});
-
-describe("MarkdownEdit splice fidelity", () => {
-  it.effect.prop(
-    "disjoint replacements preserve prefix, middle and suffix regardless of edit order",
-    [Arbitrary.schema(S.String), Arbitrary.schema(S.String), Arbitrary.schema(S.String)],
-    ([prefix, middle, suffix]) =>
-      Effect.gen(function* () {
-        const source = `${prefix}X${middle}Y${suffix}`;
-        const first = Subject.MarkdownEdit.make({ offset: prefix.length, length: 1, content: "first" });
-        const second = Subject.MarkdownEdit.make({
-          offset: prefix.length + 1 + middle.length,
-          length: 1,
-          content: "second",
-        });
-        const edits = [first, second];
-        const expected = `${prefix}first${middle}second${suffix}`;
-        assert.strictEqual(Subject.MarkdownEdit.applyAll(source, edits), expected);
-        assert.strictEqual(Subject.MarkdownEdit.applyAll(source, [second, first]), expected);
-        assert.deepStrictEqual(edits, [first, second]);
-        yield* Effect.void;
-      }),
-    runs
-  );
 });

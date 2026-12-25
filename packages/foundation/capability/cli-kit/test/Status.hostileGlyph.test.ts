@@ -1,4 +1,4 @@
-import { CliLog, CliLogger, CliMessage, CliTheme, Doc, Glyphs, Render, Status } from "@beep/cli-kit";
+import { CliLog, CliLogger, CliTheme, Doc, Glyphs, Render, Status } from "@beep/cli-kit";
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
 import { Audience } from "@beep/runtime-env";
 import { assert, describe, it } from "@effect/vitest";
@@ -50,14 +50,6 @@ describe("a hostile status glyph is neutralised on every path", () => {
         assertNeutralised(line, "CliLog.status");
         if (audience === "agent") assert.notInclude(line, ESC, "an agent gets no escape at all");
         else assert.include(line, ESC, "control: a person's glyph is still painted");
-      })
-    );
-
-    it.effect(`CliMessage.status, for ${audience === "agent" ? "an agent" : "a person"}`, () =>
-      Effect.gen(function* () {
-        const [line = ""] = yield* run(CliMessage.status(vocab, "evil", "boom"), audience);
-        assertNeutralised(line, "CliMessage.status");
-        if (audience === "agent") assert.notInclude(line, ESC);
       })
     );
 

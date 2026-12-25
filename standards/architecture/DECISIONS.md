@@ -2234,7 +2234,7 @@ migration, and removing the guards.
 - **Status:** Active
 
 Amended 2026-12-24: the Storybook app and the labs are deleted, so their routes left
-the reserved table and `SiteRoute`. The table below lists the routes that remain.
+the reserved table. The table below lists the routes that remain.
 
 Decision:
 
@@ -2256,13 +2256,12 @@ deployed later, one follow-on goal per surface. `/api` serves the Scalar docs
 for every HttpApi contract.
 
 The foundation package `@beep/public-site`
-(`packages/foundation/modeling/public-site`) owns the hosting map:
-`PublicOrigin`, `SiteRoute` (a `LiteralKit` of the route slugs) and
-`hostedUrl`. Hosting is schema-typed build-time or runtime config, never an
+(`packages/foundation/modeling/public-site`) owns the origin literal
+`PublicOrigin`. Hosting is schema-typed build-time or runtime config, never an
 environment read. The identity authority stays a type-level literal in
 `@beep/identity` (`IdentityAuthority`), which never depends on
 `@beep/public-site`; a test in `@beep/public-site` proves
-`hostedUrl("ns") + "/"` equals the authority, so the two literals cannot
+`PublicOrigin` followed by `/ns/` equals the authority, so the two literals cannot
 drift. App base-path configs and `@beep/repo-configs` consume
 `@beep/public-site`; each surface's deployment goal wires its own consumer,
 and none is wired yet. Product code outside those two packages never writes

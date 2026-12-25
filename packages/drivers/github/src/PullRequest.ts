@@ -1040,6 +1040,7 @@ const qualifyHead: {
 } = dual(2, (head: string, owner: string): string => (Str.includes(":")(head) ? head : `${owner}:${head}`));
 
 const make = (client: GitHubClient["Service"]): PullRequestShape => {
+  // decision: repo-resolved-per-call
   const list = Effect.fn("PullRequest.list")(function* (options?: {
     readonly head?: string | undefined;
     readonly base?: string | undefined;

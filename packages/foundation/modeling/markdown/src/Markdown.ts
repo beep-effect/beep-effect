@@ -597,11 +597,10 @@ export class Markdown {
    * defaults apply when absent. One default surprises: a language-less
    * `Code` node with no explicit `fenceChar` serializes as an
    * **indented** code block — set `fenceChar` (or a `lang`) on the node for
-   * a fence, or normalize afterward with
-   * `MarkdownFormattingOptions.codeBlockStyle: "fenced"`. The output
-   * re-parses to a render-equivalent document — the corpus-pinned
-   * contract — but is not a byte-level round-trip of any original source;
-   * surgical editing goes through the offset-splice edit layer instead.
+   * a fence. The output re-parses to a render-equivalent document — the
+   * corpus-pinned contract — but is not a byte-level round-trip of any
+   * original source; a surgical edit splices the source at the nodes'
+   * offsets instead.
    *
    * **The canonical form is a stability commitment, so a test may assert
    * against these bytes.** There are no options to configure and therefore
@@ -665,11 +664,6 @@ export class Markdown {
    * text — MDX makes it significant — while a tree with none serializes
    * byte-identically to the table above.
    *
-   * To *normalize* a document to different choices — a `-` list rewritten to
-   * `*`, setext headings rewritten to ATX — use `MarkdownFormat` with
-   * `MarkdownFormattingOptions`. That is the configurable surface; this one
-   * deliberately is not.
-   *
    * Failure is rare by design, symmetric with parse: only a hardening-guard
    * trip on a tree nesting past the depth cap fails, and only synthesized
    * or decoded trees can nest that far.
@@ -727,14 +721,6 @@ export class Markdown {
    * against byte-for-byte; the choices it makes, and the reason changing one
    * is a breaking change, are documented on
    * {@link Markdown.stringifyResult}.
-   *
-   * **Fidelity fields must be set on the DECODED tree.** `Mdast.fromMdast`
-   * admits spec mdast and strips everything outside it, so a `fenceChar`,
-   * `headingStyle`, `markerChar` or `delimiter` placed on a plain mdast tree
-   * before admission is silently dropped and the canonical default applies.
-   * Set them on the nodes that come back. The exception is `Text`'s
-   * `escapeStyle`, an emitter instruction rather than a source spelling,
-   * which the boundary admits.
    *
    * **Example** (Run canonical serialization)
    *

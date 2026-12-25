@@ -8,7 +8,7 @@ Every tool that prints ends up asking these questions, usually by reading `proce
 
 This package makes each decision once, from rules taken from established sources: colour depth from Node's own `getColorDepth` (with `OS=Windows_NT` standing in for its platform check), hyperlink support from std-osc8's terminal table, and agent detection from std-env's table.
 
-The package is ESM-only (`"type": "module"`) and browser-safe: its runtime dependencies are `effect` v4 plus the workspace `@beep/identity` and `@beep/schema` packages, it imports no `node:` module and no platform package, and nothing is read at import time. Every symbol is exported by name from a leaf module (`@beep/runtime-env/Audience`, `@beep/runtime-env/ColorLevel`, `@beep/runtime-env/EnvOverride`, `@beep/runtime-env/RuntimeEnv`, `@beep/runtime-env/TerminalEnv`).
+The package is ESM-only (`"type": "module"`) and browser-safe: its runtime dependencies are `effect` v4 plus the workspace `@beep/identity` and `@beep/schema` packages, it imports no `node:` module and no platform package, and nothing is read at import time. Every symbol is exported by name from a leaf module (`@beep/runtime-env/Audience`, `@beep/runtime-env/ColorLevel`, `@beep/runtime-env/RuntimeEnv`, `@beep/runtime-env/TerminalEnv`).
 
 ## Usage
 
@@ -72,7 +72,6 @@ console.log(Layer.isLayer(Environment)); // true
 - `TerminalEnv`: per-stream `isTerminal`, colour level (`none`, `basic`, `256`, `truecolor`), `hyperlinks` and `columns`, plus `width(fallback)`. `layer()` needs `Stdio` and `Terminal`; `layerStdio()` needs only `Stdio`; `colorLevel("stdout")` decides colour alone.
 - `ColorLevel.fromEnv(env, isTTY)`: the one colour-level decision, dual and pure. `FORCE_COLOR` present decides alone and exactly; then `NO_COLOR`, `NODE_DISABLE_COLORS` and `TERM=dumb` disable; then a stream that is not a TTY has none (CI alone never enables colour); then Node's terminal table decides.
 - `Audience`: `human`, `agent` or `ci`, and the `source` that decided it. `layer({ envVar })` decides from `CurrentRuntimeEnv` and an override variable you name.
-- `EnvOverride`: reads a variable that picks a mode *within* an audience, accepting only the literals you list per audience. `readResult` reports without logging; `read` logs one warning for a rejected value.
 - Option schemas: `AudienceOptions`, `RuntimeEnvOverrides` and `TerminalEnvTestOptions` are branded `S.Opaque` schemas; the functions accept their unbranded `Encoded` shapes, so callers pass object literals.
 
 ## Named importers
@@ -80,7 +79,6 @@ console.log(Layer.isLayer(Environment)); // true
 The capability gate for `foundation/capability` requires at least two importing packages:
 
 - `@beep/chalk`: the per-stream colour level behind `supportsColor` and `supportsColorStderr` (`SupportsColor`), which delegates to `ColorLevel.fromEnv`.
-- `@beep/colors`: colour detection for `supportsColor` and `isColorSupported` (`Colors`), which delegates to `ColorLevel.fromEnv`.
 
 `@beep/cli-kit` builds its presentation layer on these services.
 
@@ -120,7 +118,7 @@ The module-level port deviations recorded in the scratchpad port carry over unch
 - `StreamEnv.columns` is `Option<Finite>`: a non-finite width is rejected, where the upstream `Option<number>` accepted `NaN` and the infinities. Core's `Terminal` never reports one, and a non-finite width from it now reads as unknown.
 - The internal OSC 8 helpers `lookupTerminal`, `detectWrapper`, `parseVteVersion` and `parseKonsoleVersion` return `Option` instead of `null`; the persisted `Osc8Info` record keeps its upstream `null` fields. A wrapper without a name from a replaced collaborator is now rejected by `Osc8Info.make` instead of being explained as "wrapper".
 - New public entrypoint `ColorLevel.fromEnv`, the dual pure form of the internal `colorDepth`, for the synchronous colour libraries that delegate to it.
-- The colour table, the OSC 8 precedence ladder and the agent detector are ordered rule tables instead of branch chains, with no change in precedence. Span names are qualified (`TerminalEnv.colorLevel`, `EnvOverride.read`, `EnvOverride.readResult`).
+- The colour table, the OSC 8 precedence ladder and the agent detector are ordered rule tables instead of branch chains, with no change in precedence. Span names are qualified (`TerminalEnv.colorLevel`).
 - The purity scan and the detector-key coverage tests read the bundled source text through `import.meta.glob(..., { query: "?raw" })` instead of `node:fs` and the lab's `SourceBoundary`.
 
 ## License

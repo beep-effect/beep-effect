@@ -1,7 +1,6 @@
 import { ImporterDependency } from "@beep/lockfiles/ImporterDependency";
 import { Lockfile } from "@beep/lockfiles/Lockfile";
 import { LockfileImporter } from "@beep/lockfiles/LockfileImporter";
-import { LockfileIntegrity } from "@beep/lockfiles/LockfileIntegrity";
 import { ResolvedPackage } from "@beep/lockfiles/ResolvedPackage";
 import { WorkspaceDependency } from "@beep/lockfiles/WorkspaceDependency";
 import { DependencySpecifier } from "@beep/npm-spec/DependencySpecifier";
@@ -163,10 +162,6 @@ describe("codec round-trips: encode ∘ decode identity is contract for serializ
 
   it.effect.prop("Lockfile (with importers): decode ∘ encode is identity", [lockfileArb], ([lockfile]) =>
     roundTrip(Lockfile, lockfile)
-  );
-
-  it.effect.prop("LockfileIntegrity: decode ∘ encode is identity", [LockfileIntegrity], ([report]) =>
-    roundTrip(LockfileIntegrity, LockfileIntegrity.make(report))
   );
 
   it.effect("a parsed fixture-shaped lockfile survives encode ∘ decode", () =>

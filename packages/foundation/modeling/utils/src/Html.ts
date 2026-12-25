@@ -34,25 +34,3 @@ export const escapeHtml = flow(
   Str.replaceAll('"', "&quot;"),
   Str.replaceAll("'", "&#39;")
 );
-
-/**
- * Escapes HTML-sensitive characters and converts newlines to `<br />`.
- *
- * **Details**
- *
- * Useful when rendering plain multi-line text into HTML while preserving line
- * breaks.
- *
- * **Example** (Escape text with line breaks)
- *
- * ```typescript
- * import { escapeHtmlMultiline } from "@beep/utils/Html"
- *
- * const value = escapeHtmlMultiline("hello\n<script>alert('x')</script>")
- * console.log(value)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const escapeHtmlMultiline = flow(escapeHtml, Str.replaceAll("\n", "<br />"));

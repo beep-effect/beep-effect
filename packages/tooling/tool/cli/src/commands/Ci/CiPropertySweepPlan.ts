@@ -40,7 +40,7 @@ const PackageBinSlice = LiteralKit([
 ]);
 
 const FILE_SHARDED_PACKAGE = "@beep/repo-cli";
-const SEED_CHUNKED_PACKAGES = ["@beep/annotation", "@beep/markdown", "@beep/rdf"];
+const SEED_CHUNKED_PACKAGES = ["@beep/markdown"];
 const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE, ...SEED_CHUNKED_PACKAGES];
 
 /**
@@ -49,7 +49,7 @@ const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE, ...SEED_CHUNKED_PACKAGES];
  * **Details**
  *
  * A `cli-*` slice runs one Vitest shard of `@beep/repo-cli`. A `deep-*` slice
- * runs the packages whose single slowest property outlasts a job at the full
+ * runs `@beep/markdown`, whose single slowest property outlasts a job at the full
  * run count, at a quarter of the runs and from its own seed. The `rest-*`
  * slices share out every other package.
  *

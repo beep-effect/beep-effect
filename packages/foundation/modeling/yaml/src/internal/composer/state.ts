@@ -608,8 +608,8 @@ export function createState(
  * **Gotchas**
  *
  * The
- * composer (and every downstream tree walker: value extraction, stringify,
- * the visitor) recurses per node, so unbounded nesting is a stack-overflow
+ * composer (and every downstream tree walker: value extraction and
+ * stringify) recurses per node, so unbounded nesting is a stack-overflow
  * denial-of-service vector. 256 is far beyond any real document and leaves
  * a wide margin under the observed overflow point (~900 nesting levels with
  * the composer's multi-frame recursion chain per level).

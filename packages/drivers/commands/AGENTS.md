@@ -1,6 +1,6 @@
 # @beep/commands
 
-Structured command running and CLI tool discovery over the Effect ChildProcessSpawner
+Structured command running over the Effect ChildProcessSpawner
 
 ## Surface
 

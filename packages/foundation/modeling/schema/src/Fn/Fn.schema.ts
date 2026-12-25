@@ -97,24 +97,6 @@ const fnDeclarationAnnotations = {
   },
 };
 
-const anyFnAnnotations = {
-  description: "Schema for any runtime function value.",
-  expected: "Function",
-  generation: {
-    importDeclaration: 'import { AnyFn } from "@beep/schema"',
-    runtime: "AnyFn",
-    Type: "Function",
-  },
-  toEquivalence:
-    () =>
-    <A extends Function>(self: A, that: A): boolean =>
-      self === that,
-  toFormatter: () => (): string => "[Function]",
-  typeConstructor: {
-    _tag: "@beep/schema/AnyFn",
-  },
-};
-
 /**
  * Function type helper used by {@link Fn}. Inputs modeled with `never`,
  * `undefined`, or `void` produce thunk (zero-argument) call signatures;
@@ -273,31 +255,6 @@ export type FnSchema<Input extends S.Top, Output extends S.Top, Error extends S.
   : [Input["Type"]] extends [void]
     ? FnSchemaNoArg<FnNoArgInput<Input>, Output, Error>
     : FnSchemaUnary<Input, Output, Error>;
-
-/**
- * Subset of the {@link FnSchema} surface exposing only the invocation helpers
- * and sub-schemas (`implement`, `implementEffect`, `implementSync`,
- * `inputSchema`, `outputSchema`, `errorSchema`).
- *
- * **Example** (Statics implementSync helper)
- *
- * ```ts
- * import { Fn, type FnSchemaStatics } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const statics = Fn({ input: S.Finite, output: S.String }) satisfies FnSchemaStatics<typeof S.Finite, typeof S.String>
- * const format = statics.implementSync((input) => `${input}`)
- *
- * console.log(format(1))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FnSchemaStatics<Input extends S.Top, Output extends S.Top, Error extends S.Top = typeof S.Never> = Pick<
-  FnSchema<Input, Output, Error>,
-  "implement" | "implementEffect" | "implementSync" | "inputSchema" | "outputSchema" | "errorSchema"
->;
 
 const makeFnDeclaration = <Input extends S.Top, Output extends S.Top, Error extends S.Top>(
   inputSchema: Input,
@@ -463,118 +420,6 @@ const makeUnaryFnSchema = <Input extends S.Top, Output extends S.Top, Error exte
     SchemaUtils.withStatics(() => ({ ...makeUnaryStatics(inputSchema, outputSchema, errorSchema) }))
   );
 };
-
-/**
- * Schema for any runtime function value.
- *
- * **Example** (Decode unknown function)
- *
- * ```ts
- * import { AnyFn } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const fn = S.decodeUnknownSync(AnyFn)(() => "hello")
- * console.log(fn)
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const AnyFn = S.declare<Function>(isFunctionValue, anyFnAnnotations).pipe(
-  $I.annoteSchema("AnyFn", {
-    description: "Schema for any runtime function value.",
-  })
-);
-
-/**
- * Type for {@link AnyFn}.
- *
- * **Example** (Typed decoded function)
- *
- * ```ts
- * import { AnyFn } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const fn: AnyFn = S.decodeUnknownSync(AnyFn)(() => "hello")
- * console.log(fn())
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type AnyFn = typeof AnyFn.Type;
-
-/**
- * Creates a thunk schema whose invocation output is validated against the
- * provided schema and whose `implementEffect` error channel can optionally be
- * validated against the provided error schema.
- *
- * **Example** (Implement string thunk)
- *
- * ```ts
- * import { ThunkOf } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const GetGreeting = ThunkOf(S.String)
- * const greeting = GetGreeting.implementSync(() => "hello")
- *
- * console.log(greeting)
- * ```
- *
- * @param output - Schema for the thunk result.
- * @param error - Optional schema for the expected effect error channel.
- * @returns A zero-argument {@link Fn} schema.
- * @category validation
- * @since 0.0.0
- */
-export function ThunkOf<Output extends S.Top>(output: Output): FnSchema<typeof S.Never, Output, typeof S.Never>;
-/**
- * Creates a thunk schema whose effect failure channel is validated against the
- * provided error schema.
- *
- * **Example** (Thunk with error schema)
- *
- * ```ts
- * import { ThunkOf } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const GetCount = ThunkOf({ output: S.Finite, error: S.String })
- * console.log(S.isSchema(GetCount.errorSchema))
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export function ThunkOf<Output extends S.Top, Error extends S.Top>(options: {
-  readonly output: Output;
-  readonly error: Error;
-}): FnSchema<typeof S.Never, Output, Error>;
-/**
- * Creates a thunk schema from an output schema and optional error schema.
- *
- * **Example** (Create and call thunk)
- *
- * ```ts
- * import { ThunkOf } from "@beep/schema/Fn"
- * import * as S from "effect/Schema"
- *
- * const GetName = ThunkOf(S.String)
- * const getName = GetName.implementSync(() => "Ada")
- * console.log(getName())
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export function ThunkOf<Output extends S.Top, Error extends S.Top>(
-  outputOrOptions: Output | { readonly output: Output; readonly error: Error }
-) {
-  const { output, error } = S.isSchema(outputOrOptions)
-    ? { output: outputOrOptions, error: undefined }
-    : outputOrOptions;
-
-  return makeNoArgFnSchema(S.Never, output, error ?? S.Never);
-}
 
 /**
  * Creates a zero-argument function schema whose result is validated against the

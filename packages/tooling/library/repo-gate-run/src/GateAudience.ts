@@ -99,11 +99,8 @@ const flaggedKinds = (flags: AudienceFlagInput): ReadonlyArray<AudienceKind> => 
  *
  * **Details**
  *
- * The flags are the four `@beep/cli-kit` `CliAudience` flags, counted as it
- * counts them: every `--audience` value and every true boolean occurrence.
- * More than one occurrence fails with {@link AudienceFlagConflict}. A
- * command run through `CliAudience.run` already sees the flag in `Audience`;
- * the flags here serve a caller that parses its own argv.
+ * Every `--audience` value and every true boolean occurrence of the four flags
+ * counts. More than one occurrence fails with {@link AudienceFlagConflict}.
  *
  * **Example** (Let a flag override detection)
  *

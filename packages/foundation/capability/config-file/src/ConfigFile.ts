@@ -1206,13 +1206,13 @@ const testLayer: {
  * ```ts
  * import { ConfigFile } from "@beep/config-file/ConfigFile";
  * import type { ConfigReadSchema } from "@beep/config-file/ConfigFile";
- * import { JsonCodec } from "@beep/config-file/JsonCodec";
+ * import { JsoncCodec } from "@beep/config-file/JsoncCodec";
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema";
  *
  * class Port extends S.Opaque<Port, { readonly brand: unique symbol }>()(S.Struct({ port: S.Finite })) {}
  * const schema: ConfigReadSchema<Port, typeof Port.Encoded> = Port;
- * console.log(Effect.isEffect(ConfigFile.read("./port.json", { schema, codec: JsonCodec }))) // true
+ * console.log(Effect.isEffect(ConfigFile.read("./port.json", { schema, codec: JsoncCodec }))) // true
  * ```
  *
  * @public
@@ -1256,8 +1256,8 @@ export interface ConfigReadOptions<A, I> {
    * An explicit argument, never inferred from the file extension or defaulted
    * to JSON. Naming the codec at the call site is what keeps the
    * free-standing-codec tree-shaking guarantee: a consumer that only ever
-   * passes `JsonCodec` never references the JSONC, YAML or TOML modules, so
-   * their engines stay out of the bundle.
+   * passes `JsoncCodec` never references the YAML module, so its engine stays
+   * out of the bundle.
    *
    * @since 0.0.0
    */
@@ -1312,11 +1312,11 @@ const read: {
  *
  * ```ts
  * import { ConfigFile } from "@beep/config-file/ConfigFile";
- * import { JsonCodec } from "@beep/config-file/JsonCodec";
+ * import { JsoncCodec } from "@beep/config-file/JsoncCodec";
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema";
  *
- * const program = ConfigFile.read("./app.json", { schema: S.Struct({ port: S.Finite }), codec: JsonCodec });
+ * const program = ConfigFile.read("./app.json", { schema: S.Struct({ port: S.Finite }), codec: JsoncCodec });
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
@@ -1373,7 +1373,7 @@ export class ConfigFile {
    *
    * ```ts
    * import { ConfigFile } from "@beep/config-file/ConfigFile";
-   * import { JsonCodec } from "@beep/config-file/JsonCodec";
+   * import { JsoncCodec } from "@beep/config-file/JsoncCodec";
    * import { MergeStrategy } from "@beep/config-file/MergeStrategy";
    * import { ConfigResolver } from "@beep/config-file/ConfigResolver";
    * import * as Layer from "effect/Layer";
@@ -1384,7 +1384,7 @@ export class ConfigFile {
    *
    * const AppConfigLive = ConfigFile.layer(AppConfig, {
    *   schema: AppShape,
-   *   codec: JsonCodec,
+   *   codec: JsoncCodec,
    *   resolvers: [ConfigResolver.explicitPath("./app.config.json")],
    *   strategy: MergeStrategy.firstMatch<typeof AppShape.Type>(),
    * });
@@ -1424,7 +1424,7 @@ export class ConfigFile {
    *
    * ```ts
    * import { ConfigFile } from "@beep/config-file/ConfigFile";
-   * import { JsonCodec } from "@beep/config-file/JsonCodec";
+   * import { JsoncCodec } from "@beep/config-file/JsoncCodec";
    * import { MergeStrategy } from "@beep/config-file/MergeStrategy";
    * import * as Layer from "effect/Layer";
    * import * as S from "effect/Schema";
@@ -1434,7 +1434,7 @@ export class ConfigFile {
    *
    * const TestConfig = ConfigFile.testLayer(AppConfig, {
    *   schema: AppShape,
-   *   codec: JsonCodec,
+   *   codec: JsoncCodec,
    *   strategy: MergeStrategy.firstMatch<typeof AppShape.Type>(),
    *   files: { ".apprc": `{"port":4242}` },
    * });
@@ -1453,7 +1453,7 @@ export class ConfigFile {
    *
    * The one-shot form. {@link ConfigFile.layer} binds schema and codec at layer
    * construction, which is the right model for a config file an application
-   * *has* — several candidate locations, `save`/`update`, migrations, events —
+   * *has* — several candidate locations, `save`/`update`, events —
    * and heavy for a call site that decodes one known path once, where it costs a
    * service subclass, a layer bound to a const and a provide at the boundary.
    * Unlike the service, `read` takes its schema per call, so one call site can
@@ -1471,7 +1471,7 @@ export class ConfigFile {
    *
    * ```ts
    * import { ConfigFile } from "@beep/config-file/ConfigFile";
-   * import { JsonCodec } from "@beep/config-file/JsonCodec";
+   * import { JsoncCodec } from "@beep/config-file/JsoncCodec";
    * import * as Effect from "effect/Effect";
    * import * as S from "effect/Schema";
    *
@@ -1481,7 +1481,7 @@ export class ConfigFile {
    * const program = Effect.gen(function* () {
    *   const config = yield* ConfigFile.read("./app.config.json", {
    *     schema: MyConfig,
-   *     codec: JsonCodec,
+   *     codec: JsoncCodec,
    *   });
    *   return config.port;
    * });

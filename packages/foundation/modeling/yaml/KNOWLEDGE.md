@@ -12,6 +12,9 @@ The upstream `pnpm` commands below do not apply; run `bun run test` and
 `bun run check` in this directory, or
 `bun run beep quality package-verify @beep/yaml` from the repo root.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/yaml/CLAUDE.md -->
 # @effected/yaml

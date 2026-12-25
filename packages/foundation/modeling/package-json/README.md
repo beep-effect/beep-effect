@@ -1,6 +1,6 @@
 # @beep/package-json
 
-package.json parsing, editing, validation and file IO as Effect schemas. `Package` is a `Schema.Class` with the manifest's known fields typed — `name` is a branded npm name, `version` is a real `SemVer`, `packageManager` decodes into `{ name, version, integrity }` — and a `rest` catch-all that carries every unknown top-level key through a read, edit and write cycle without losing it. Editing is immutable and dual-signature, validation is a rule set you can replace, and `catalog:` / `workspace:` specifiers expand through the `@beep/npm-spec` resolver contracts as an explicit step you opt into.
+package.json parsing, editing and file IO as Effect schemas. `Package` is a `Schema.Class` with the manifest's known fields typed — `name` is a branded npm name, `version` is a real `SemVer`, `packageManager` decodes into `{ name, version, integrity }` — and a `rest` catch-all that carries every unknown top-level key through a read, edit and write cycle without losing it. Editing is immutable and dual-signature, and `catalog:` / `workspace:` specifiers expand through the `@beep/npm-spec` resolver contracts as an explicit step you opt into.
 
 ## Why @beep/package-json
 
@@ -102,30 +102,6 @@ console.log(Effect.isEffect(program)) // true
 
 `read` fails four different ways and says which: `PackageJsonNotFoundError` when the file is not there, `PackageJsonReadError` for any other filesystem failure, `PackageJsonParseError` when the bytes are not JSON, and `PackageDecodeError` when the JSON is not a package.json. There is no `exists` pre-check, so a file deleted between the check and the read cannot be misreported as an IO error.
 
-### Validation
-
-`PackageValidator` runs a rule set over a decoded `Package` and aggregates *every* failure into one `PackageValidationError`, rather than stopping at the first.
-
-```ts
-import { Package } from "@beep/package-json/Package";
-import { PackageValidator } from "@beep/package-json/PackageValidator";
-import * as Effect from "effect/Effect";
-
-const program = Effect.gen(function* () {
-  const pkg = yield* Package.decode({ name: "widget", version: "1.0.0" });
-  const validator = yield* PackageValidator;
-  return yield* validator.validate(pkg);
-}).pipe(
-  Effect.provide(PackageValidator.layer),
-  Effect.catchTag("PackageValidationError", (error) => Effect.succeed(error.failures.map((failure) => failure.rule))),
-);
-
-console.log(Effect.runSync(program));
-// => ["has-license", "has-description", "has-repository"]
-```
-
-`PackageValidator.layer` carries the default rules (`has-license`, `has-description`, `has-repository`, `not-private`). `PackageValidator.layerRules({ rules })` takes your own set instead — a `ValidationRule` is a name plus a check that fails with a `RuleFailure`. Two extra rules ship for publish gates: `noUnresolvedDepsRule` fails on any `workspace:` or `catalog:` specifier still in the manifest, and `noLocalDepsRule` fails on `file:`, `link:` and `portal:`.
-
 ### Resolving catalog: and workspace: specifiers
 
 `Package.resolve` expands `catalog:` and `workspace:` specifiers across all four dependency maps, using the `CatalogResolver` and `WorkspaceResolver` contracts from `@beep/npm-spec`. This package deliberately cannot implement them — it has no view of the workspace — so the implementation arrives from context. A fixed record does fine for a test.
@@ -191,34 +167,6 @@ Leniency is per-field, never per-syntax: `decodeResult`/`decode` still fail type
 
 An empty `issues` array is not a validity guarantee — the permissive shapes check JSON shape, not npm semantics, so a `LenientManifest` with no issues can still fail `Package.decode`. `LenientManifest` carries no mutation statics and no write path; once you need to validate or edit, re-decode the *original* input through `PackageManifest.decode` (presence-lenient, shape-on-presence strict) or `Package.decode` (strict, publishable).
 
-### Resolving an entry point
-
-`resolveEntryPoint` answers one question about a manifest — which file is the package's `"."` entry — and it is pure, IO-free and `Result`-returning, so it works against a plain object with no package on disk:
-
-```ts
-import { resolveEntryPoint } from "@beep/package-json/EntryPoint";
-import * as Result from "effect/Result";
-
-console.log(Result.getOrThrow(resolveEntryPoint({ exports: { import: "./esm.js", require: "./cjs.js" } }))) // "./esm.js"
-
-console.log(Result.getOrThrow(resolveEntryPoint({ exports: { require: "./cjs.js" } }, { conditions: ["require"] }))) // "./cjs.js"
-
-// No exports field, so main applies.
-console.log(Result.getOrThrow(resolveEntryPoint({ main: "./legacy.js" }))) // "./legacy.js"
-
-const unmatched = resolveEntryPoint({ exports: { require: "./cjs.js" }, main: "./legacy.js" });
-console.log(Result.isFailure(unmatched)) // true
-if (Result.isFailure(unmatched)) {
-  console.log(unmatched.failure.reason) // "noConditionMatched"
-}
-```
-
-All three legal `exports` spellings are honored — the string shorthand, a subpath map, and conditions at the root with no `"."` key — and conditions default to `["import", "default"]`, in priority order.
-
-The last case above is the semantic worth knowing: **`exports` encapsulates the package**, so a present-but-unmatched `exports` is a typed failure and `main` is *not* consulted. That is Node's rule. The lenient reading — falling through to `main`, then to `index.js` — answers a file the package deliberately does not export, and it loads and behaves plausibly instead of failing. Only an **absent** `exports` reaches `main`, and then the legacy `index.js` default. An `exports` form the resolver does not implement (an array fallback list, or a subpath map with no `"."` entry) fails for its own reason rather than being guessed at.
-
-Pair it with `PackageTarball` (the deferred npm registry driver half, last held in `scratchpad/effected/npm` at `bb2134fcb952e07580c4cebf2586c901f090ef5b`) to find the entry file inside a tarball extracted before any install has run.
-
 ### Errors
 
 Every failure is a `Schema.TaggedError` routed with `Effect.catchTag`. Causes are preserved structurally on a `Schema.Defect` field — a `PackageDecodeError` hands you the `SchemaError` issue tree, not `String(error)`.
@@ -230,10 +178,8 @@ Every failure is a `Schema.TaggedError` routed with `Effect.catchTag`. Causes ar
 | `PackageJsonParseError` | The bytes are not JSON. Carries `path` and the `SyntaxError`. |
 | `PackageDecodeError` | The JSON is not a package.json. Carries the `SchemaError` cause with its issue tree. |
 | `PackageJsonWriteError` | The write failed. Narrowed to the filesystem failure only, never an encode error. |
-| `PackageValidationError` | One or more validation rules failed. Carries every `failure`, each with its rule name, message and JSON path. |
 | `InvalidPackageNameError` | A string does not satisfy npm's naming rules. Raised by `Package.setName`. |
 | `InvalidSpdxLicenseError` | A string is not a valid SPDX license expression. Raised by `Package.setLicense`. |
-| `UnresolvedEntryPointError` | No entry point could be resolved from a manifest. Returned in a `Result` by `resolveEntryPoint`, never raised, with `reason` telling `noConditionMatched`, `noRootExport` and `unsupportedExportsForm` apart. |
 
 `Package.setVersion` fails with `InvalidVersionError` from `@beep/semver`, which is where the version grammar lives. A malformed dependency specifier fails with `InvalidDependencySpecifierError` from `@beep/npm-spec/DependencySpecifier`.
 
@@ -242,8 +188,6 @@ Every failure is a `Schema.TaggedError` routed with `Effect.catchTag`. Causes ar
 - `Package` — the manifest model: typed known fields, the `rest` catch-all, computed getters (`isPrivate`, `isScoped`, `isESM`, `hasDependency`, the four `get*Dependencies`), dual mutation statics, `copyWith`, `Package.decode` and the pure `toJsonString` serializer.
 - `Package.schema` / `Package.wireFor` — the open-JSON ↔ class wire codec, and the factory that builds one for a `.extend()`ed subclass so its custom fields decode as typed members instead of falling into `rest`.
 - `PackageJsonFile` (leaf only, `@beep/package-json/PackageJsonFile`) — the IO surface: `read`/`write` for `Package`, `readManifest`/`writeManifest` for `PackageManifest`, and the decode-free `modify` with `PackageFieldEdit`, over core `FileSystem` / `Path`, with the platform implementation supplied at the edge.
-- `PackageValidator` — rule-based validation aggregating every failure, with the default rule set, a parameterized `layerRules` factory, and the publish-gate rules `noUnresolvedDepsRule` and `noLocalDepsRule`.
-- `resolveEntryPoint` — the pure, `Result`-returning entry-point resolver over a manifest's `exports`/`main`, honoring `exports` encapsulation rather than falling through to `main`, with `EntryPointManifest` as its tolerant input shape.
 - `LenientManifest` — the shape-lenient discovery tier below `PackageManifest`: malformed known fields degrade to absence, are preserved verbatim in `rest` and reported on `issues`, rather than failing the document; `decodeResult`/`decode` and `parseResult`/`parse` in the package's usual `Result`/`Effect` pairing.
 - `Package.resolve` — `catalog:` and `workspace:` expansion over the `@beep/npm-spec` contracts with pnpm's publish-time projection (alias form included), as an explicit step that `write` never performs for you.
 - `PackageName`, `Dependency`, `SpdxLicense`, `PackageManager`, `Person`, `Repository`, `Bugs`, `Funding`, `DevEngine` — the leaf concepts, each owning its own statics, brand and error, usable independently of `Package`. `Repository` and `Bugs` decode the `repository` and `bugs` fields from either their shorthand or object form, the same way `Person` does for `author`, `contributors` and `maintainers`; `Repository` also exposes `browseUrl` and `gitUrl` getters that normalize a shorthand or SSH form to `https://`.
@@ -288,9 +232,8 @@ Promotion changes, beyond the lab port recorded below:
 - `PackageName` follows `validate-npm-package-name`'s `validForOldPackages`: a leading `-`, `node_modules` and
   `favicon.ico` are rejected, and `PackageName.isValid` is the derived `S.is`. A differential test runs it against
   `validate-npm-package-name@7.0.2`.
-- Plain records and option bags (`DevEngine`, `DevEnginesSchema`, `LenientFieldIssue`, `RuleFailure`,
-  `ValidationRule`, `PeerDependencyMeta`, `EntryPointManifest`, `ResolveEntryPointOptions`, `PackageFormatOptions`,
-  `PackageFormatTextOptions`, `PackageFieldEdit`, `DevEnginePackageManagerEntry`) are branded `S.Opaque`. Functions
+- Plain records and option bags (`DevEngine`, `DevEnginesSchema`, `LenientFieldIssue`, `PeerDependencyMeta`,
+  `PackageFormatOptions`, `PackageFormatTextOptions`, `PackageFieldEdit`, `DevEnginePackageManagerEntry`) are branded `S.Opaque`. Functions
   take their `X.Encoded` shape, so object literals still work. `Person`, `Repository`, `Bugs` and `Funding` stay
   `S.Class`, because their private wire provenance would not survive `make`.
 - The deprecated `RepositoryField` raw union is removed; `Package.repository` decodes through `Repository.FromValue`.
@@ -322,11 +265,11 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 - **native-runtime** — The lab replaces native membership, record and sorting operations with Effect helpers while preserving formatting and null-prototype storage. (test/Format.test.ts:167; test/LenientManifest.test.ts:127; test/Package.test.ts:174)
 - **identity-keys** — The lab stores wire provenance and Funding arity in private instance fields instead of upstream WeakMaps and WeakSet. (test/Funding.test.ts:92; test/Person.test.ts:77; test/Person.test.ts:109; test/Repository.test.ts:355,394)
 - **tagged-errors** — The lab propagates typed JsoncStringifyError failures through modify APIs whose upstream error channels lacked that member. (test/Modify.test.ts:127; module suite test/**)
-- **schema-first** — The lab uses schema-owned models, an S.Opaque PackageName and JSON codecs whose SchemaError failures and undefined-output rejection replace upstream native JSON behavior. (test/PackageName.test.ts:45,55; test/PackageJsonFormat.test.ts:220; test/LenientManifest.test.ts:228; test/EntryPoint.test.ts:51)
+- **schema-first** — The lab uses schema-owned models, an S.Opaque PackageName and JSON codecs whose SchemaError failures and undefined-output rejection replace upstream native JSON behavior. (test/PackageName.test.ts:45,55; test/PackageJsonFormat.test.ts:220; test/LenientManifest.test.ts:228)
 - **numeric-domains** — The lab rejects non-finite numeric error-path segments through S.Finite where upstream Schema.Number accepted them. (test/Modify.test.ts:127; module suite test/**)
 - **type-safety** — The lab removes unsafe assertions with generic codecs, schema guards and typed tests, retaining only the approved deliberatelyInvalid helper cast. (test/Package.test.ts:107,118,227; test/PackageJsonFormat.test.ts:83; test/Funding.test.ts; test/support/deliberatelyInvalid.ts)
-- **tsgo-diagnostics** — The lab adds tsgo-required dual overloads and Effect.fn callbacks, with explicit options required for empty or extension-only direct entry-point manifests. (test/EntryPoint.test.ts:22,30,39; test/Format.test.ts:25,36; module suite test/**)
-- **effect-first** — The lab wraps generator helpers in Effect.fn and uses Effect helpers and Match where upstream used bare generators and native operations. (test/PackageJsonFile.memfs.test.ts; test/PackageValidator.test.ts; test/Repository.test.ts; test/Resolve.test.ts)
+- **tsgo-diagnostics** — The lab adds tsgo-required dual overloads and Effect.fn callbacks. (test/Format.test.ts:25,36; module suite test/**)
+- **effect-first** — The lab wraps generator helpers in Effect.fn and uses Effect helpers and Match where upstream used bare generators and native operations. (test/PackageJsonFile.memfs.test.ts; test/Repository.test.ts; test/Resolve.test.ts)
 - **effect-imports** — The lab imports individual effect modules where upstream used the root effect barrel. (module suite test/**)
 - **identity-annotations** — The lab adds owning Beep identity keys and annotations where upstream used short or @effected identifiers without that metadata. (test/PackageName.test.ts:45,114; test/License.test.ts:24; test/PackageFields.test.ts:9; test/PackageManagerRange.test.ts:25)
 - **upstream-bug** — The lab preserves nested sorted-map __proto__ data that upstream sorting dropped. (test/Format.test.ts:185)

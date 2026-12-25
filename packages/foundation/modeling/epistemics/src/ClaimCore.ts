@@ -126,8 +126,7 @@ const CoreView = S.Struct({
  * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  * const binding = makeClaimCore({ $I: $EpistemicsId.create("Claims"), proposition: S.NonEmptyString,
- *   ids: { logicalKey: (p) => p, scope: S.NonEmptyString, principal: S.NonEmptyString,
- *     action: S.NonEmptyString, revision: S.NonEmptyString } })
+ *   ids: { logicalKey: (p) => p, scope: S.NonEmptyString, principal: S.NonEmptyString } })
  * console.log(typeof makeClaimArrows(binding).mint)
  * ```
  *
@@ -248,11 +247,12 @@ export const makeClaimArrows = <
 /**
  * Immutable claim schema ingredients.
  *
- * **Example** (Read stance variants)
+ * **Example** (Check a content address)
  *
  * ```ts
- * import { Stance } from "@beep/epistemics/ClaimCore"
- * console.log(Stance.literals)
+ * import { ClaimId } from "@beep/epistemics/ClaimCore"
+ * import * as S from "effect/Schema"
+ * console.log(S.is(ClaimId)("claim/1"))
  * ```
  *
  * @category exports

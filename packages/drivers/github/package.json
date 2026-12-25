@@ -1,7 +1,7 @@
 {
   "name": "@beep/github",
   "version": "0.0.0",
-  "description": "Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request and release operations",
+  "description": "Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request and review thread operations",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -63,14 +63,11 @@
   "dependencies": {
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
-    "@beep/semver": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@noble/hashes": "catalog:",
     "@octokit/core": "catalog:",
     "@octokit/plugin-paginate-rest": "catalog:",
     "@octokit/types": "catalog:",
     "effect": "catalog:",
-    "tweetnacl": "catalog:",
     "universal-github-app-jwt": "catalog:"
   },
   "devDependencies": {

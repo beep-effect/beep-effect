@@ -53,8 +53,7 @@ bound to that actor, an action, a revision and a scope,
 and it exists only with two witnesses: a non-empty grounding witness whose
 anchors verify against the current text digest, and a human token. Admission is
 not truth, and a refused admission is a value, not an error. It is owned by
-`@beep/epistemics` as vocabulary and by the slice that grants it as a record. It
-is not [Re-admission](#re-admission), which rebuilds an Invocation at a hop.
+the slice that grants it. It is not [Re-admission](#re-admission), which rebuilds an Invocation at a hop.
 
 ## Agent (prov:Agent Versus Principal Versus Party)
 
@@ -69,7 +68,7 @@ makes the other a party.
 ## Anchored
 
 An anchors-table row of `@beep/text`: an `S.Opaque` that holds only the powerless
-`TextAnchorVerificationReceipt` and reads range, quote and capture from it.
+`TextAnchorVerificationReceipt`.
 Decoding one grants no proof; a `VerifiedTextAnchor` comes only from
 re-verification against the text (`L1-6`). Its `OccurrenceId` is minted from
 the receipt and never stored beside it.
@@ -81,28 +80,18 @@ model does not own meaningful behavior.
 
 ## Annotation
 
-A standoff record over one text capture: a kind from a caller-supplied
-registry, a body, and a set of [occurrence](#occurrence) targets. Its id is the
-hash of its content (deduplicated sorted targets, kind and body). Its kind
-declares which annotations its body may reference, and the document check
-resolves every reference in the same document. Who produced
-it is kept apart as [Generation](#generation-attribution) records. The model
-lives in `@beep/annotation` (`foundation/modeling`), with its RDF codec in an
-adapter subpath.
+A standoff record over one text capture: a kind, a body, and a set of
+[occurrence](#occurrence) targets. Its id is the hash of its content
+(deduplicated sorted targets, kind and body). Who produced it is kept apart as
+[Generation](#generation-attribution) records. The ids, the target set and the
+generation record live in `@beep/annotation` (`foundation/modeling`).
 
 ## Annotation Document
 
-A checked standoff document over one source capture, with anchors keyed by
+A standoff document over one source capture, with anchors keyed by
 OccurrenceId, annotation content keyed by AnnotationId and generation sets keyed
-by content. `@beep/annotation` owns its builder, canonical codec, merge and closed
-restriction. Wire input uses the checked codec, which also verifies every key.
-
-## Capture Id
-
-`CaptureId` in `@beep/text/Capture` hashes the whole SourceTextIdentity under
-`capture/v1`, including scope, both digests and extractor and normalization pins.
-An extraction activity names this capture in its used set. Equal bytes in two
-scopes identify two captures.
+by content. `@beep/annotation` owns the view of it that a claim reads
+(`AnnotationDocumentView`): the capture and the anchors.
 
 ## App Layer Helper
 
@@ -115,8 +104,8 @@ orchestration.
 ## Assessment Coordinate
 
 One owner-declared axis of a claim's status, with a caller-supplied value
-schema. `makeAssessments` in `@beep/epistemics` builds a total carrier over a
-set of coordinates: each is assessed with a value or unassessed with a reason,
+schema. An owner's carrier is total over its set of coordinates: each is
+assessed with a value or unassessed with a reason,
 and a missing coordinate is a decode failure. Gates are owner-defined
 predicates over the carrier. Coordinates and their transitions stay with their
 owners, per the verdict law; `ClaimLifecycle` is one coordinate and stays in
@@ -504,14 +493,6 @@ config, server, client and UI. Existing slices keep it until their own
 migration; no new slice and no new migration to `@alchemy.run/domain` starts on
 it.
 
-## Locator Map
-
-A recorded alignment between two text captures, in `utf16-code-unit`
-positions: ordered, disjoint `Kept` segments (equal width, mapped pointwise) and
-`Rewritten` segments (mapped only as a whole); a gap is unmapped.
-`normalizeText` returns one for each text normalization, and maps compose.
-It is the input of [re-anchoring](#re-anchoring).
-
 ## Matter Wall
 
 Authorization that keeps one matter's material out of another's. One authority
@@ -564,9 +545,7 @@ namespace the repo speaks, external ones included (`prov:`, `oa:`, `nif:`,
 `xsd:`, `gufo:`, `as:`), is registered, so CURIEs expand and contract
 closed-world. An instance that is not content-addressed is minted under a
 declared namespace (`Registry.mint("practice-kg:client", id)`), not under a
-code path. An external namespace's pin (source, license, version, digest)
-is a row of `NamespacePins.data.ts` keyed by prefix in `@beep/rdf`, because
-`@beep/identity` imports `effect` only.
+code path.
 
 ## Occurrence
 
@@ -575,8 +554,7 @@ the versioned tuple of scope, source reference, locator, source and text
 digests, extractor and normalization pins, offset unit, range and quote. It is
 the only text-occurrence identity in the repository. Quotes locate and verify;
 ranges identify. The preimage spells the unit as the literal `utf16-code-unit`, so one range
-in two units is one id. Grouping repeated passages is a [quote key](#quote-key),
-never an identity.
+in two units is one id. Grouping repeated passages is never an identity.
 
 ## Ontology (OWL) Versus Taxonomy (SKOS)
 
@@ -606,7 +584,7 @@ re-admits it through the [authority context](#authority-context).
 ## Provenance (PROV) Versus Source Identity
 
 PROV-O provenance records which activity, using what, produced an entity and
-who was associated; its model lives in `@beep/rdf`. Source identity is what a
+who was associated. Source identity is what a
 text capture is (`SourceTextIdentity`: artifact digest, extracted-text digest,
 extractor and normalization pins) and lives in L1 with the anchors. Neither is
 [event provenance](#provenance-event-sourced), the authority an event was
@@ -622,7 +600,7 @@ provenance substrate — no confidence, claim, or domain semantics — and lives
 `foundation/modeling` so any slice's `domain` can ground knowledge in a source
 span without depending on another slice. Consuming slices wrap it, for example
 with an extractor-confidence signal. Beside it,
-`@beep/text` holds the [`Selector`](#selector) union and
+`@beep/text` holds the [`QuoteSelector`](#selector) and
 [`OccurrenceId`](#occurrence), the one text-occurrence identity.
 
 ## Published Stream
@@ -631,15 +609,6 @@ A `Domain.Stream` that carries [integration facts](#integration-fact), served
 by the producer's host as a feed. It is pinned to its writer, generation and
 sources, is never rebuilt in place, and serves closed generations followed by
 the open one as one log.
-
-## Quote Key
-
-A grouping key over a quote (`QuoteKey`, `@beep/text`): the digest of
-`quote-key/v1`, the `QuoteNormalization` version and the quote normalized under
-it (NFKC, then de-hyphenation). The key normalizes the quote itself, and its
-version is not the capture's `normalizationVersion`. It is explicitly not
-injective: three copies of one boilerplate passage share one key and have three
-[occurrence](#occurrence) ids.
 
 ## Schema Concept Module
 
@@ -736,8 +705,8 @@ agents, `https://beep-effect.com`, owned as the schema-typed `PublicOrigin`
 by the foundation package `@beep/public-site`. The apex hosts ring-0
 projections of the public substrate at reserved [Site Routes](#site-route);
 services and instances that are not projections (a practice instance, the
-proxy, anything authenticated) live on subdomains. Hosted URLs come from
-`hostedUrl`, never string literals. It is not the
+proxy, anything authenticated) live on subdomains. Code reads the origin from
+`PublicOrigin`, never from a string literal. It is not the
 [Identity Authority](#identity-authority); a drift test in `@beep/public-site`
 keeps the `/ns/` route equal to the authority.
 
@@ -767,18 +736,6 @@ The step at each hop where a policy or saga asks the authority context to
 rebuild an Invocation from a stored provenance and live grants. It never adds a
 grant and passes those still in force; a command that needs a lapsed one is
 refused and the refusal recorded.
-
-## Re-anchoring
-
-Carrying an [occurrence](#occurrence) from one text capture to another across a
-[locator map](#locator-map) (`reanchor`, `@beep/text`). The outcome is a value:
-`Exact` when both boundaries land on a segment edge or inside a `Kept` segment,
-`Widened` when a boundary fell inside a `Rewritten` segment and the image grew
-to its edge, `Unmapped` with its reason otherwise. `Exact` and `Widened` carry
-the target capture's [`Anchored`](#anchored), verified against the target text.
-It is lax-functorial: when two steps and their composite map are all mapped,
-the stepwise image lies inside the composite image, and `Exact` then `Exact`
-is `Exact` (`L1-3`).
 
 ## Referent
 
@@ -827,12 +784,10 @@ through `/public` or any other browser-safe surface.
 
 ## Selector
 
-The one selector union of `@beep/text`, after Web Annotation's: `Position`
-(unit, start, end), `Quote` (exact, prefix, suffix), `Fragment`, `Refined` and
-`Range`. `resolve` maps a capture and a selector to `Unique`, `Ambiguous` or
-`NotFound`; an ambiguous quote never resolves to its first hit, `Range` ends
-before its end selector as in the W3C model, and `Unique` always carries a
-`utf16-code-unit` position. `TextAnchor` keeps its wire shape beside it.
+`QuoteSelector` of `@beep/text`, after Web Annotation's text quote selector: the
+exact quote with an optional prefix and suffix. A quote that matches more than
+one place is ambiguous and never resolves to its first hit. `TextAnchor` keeps
+its wire shape beside it.
 
 ## Server Config
 
@@ -879,7 +834,7 @@ every read, and one view per kind of caller replaces caller filtering.
 
 A reserved first path segment of the [Public Origin](#public-origin), such as
 `ns`, `taxonomy`, `docs`, `api`, `llms.txt`, `mcp`, `goals`,
-`explorations`, `research`, `.well-known` or `sitemap.xml`, modeled as the `SiteRoute` `LiteralKit` in `@beep/public-site`. A route is reserved
+`explorations`, `research`, `.well-known` or `sitemap.xml`. A route is reserved
 before it is deployed, and each deployment is its own goal. A Site Route is not
 a subdomain and not a slice or package name.
 
@@ -912,7 +867,7 @@ shape.
 
 The admission workflow position of a claim record: `verbatim` (what the source
 says), `proposed` (what a machine or person put forward) or `admitted`. It is
-owned by `@beep/epistemics`. It is not the verdict law's `SemanticStance` stem,
+not the verdict law's `SemanticStance` stem,
 which says whether evidence supports or contradicts a claim.
 
 ## Stored-Format Law

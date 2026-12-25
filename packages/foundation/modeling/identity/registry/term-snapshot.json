@@ -1,6 +1,6 @@
 {
   "version": "term-snapshot/v1",
-  "release": "5.0.0",
+  "release": "6.0.0",
   "namespaces": [
     {
       "prefix": "annotation",
@@ -541,27 +541,10 @@
     "http://www.w3.org/ns/shacl#targetNode",
     "http://www.w3.org/ns/shacl#xone",
     "https://beep-effect.com/ns/annotation/",
-    "https://beep-effect.com/ns/annotation/Chunk",
-    "https://beep-effect.com/ns/annotation/CorefCandidate",
-    "https://beep-effect.com/ns/annotation/Figure",
-    "https://beep-effect.com/ns/annotation/Mention",
-    "https://beep-effect.com/ns/annotation/Paragraph",
-    "https://beep-effect.com/ns/annotation/RelationCandidate",
-    "https://beep-effect.com/ns/annotation/Section",
-    "https://beep-effect.com/ns/annotation/Sentence",
-    "https://beep-effect.com/ns/annotation/Title",
-    "https://beep-effect.com/ns/annotation/Word",
     "https://beep-effect.com/ns/contracts/",
     "https://beep-effect.com/ns/document/",
-    "https://beep-effect.com/ns/document/citation",
-    "https://beep-effect.com/ns/document/pattern",
     "https://beep-effect.com/ns/documents/taxonomy/",
     "https://beep-effect.com/ns/epistemic/",
-    "https://beep-effect.com/ns/epistemic/Claim",
-    "https://beep-effect.com/ns/epistemic/claim",
-    "https://beep-effect.com/ns/epistemic/coreJson",
-    "https://beep-effect.com/ns/epistemic/hasEvidenceQuote",
-    "https://beep-effect.com/ns/epistemic/sourceDigest",
     "https://beep-effect.com/ns/instance/",
     "https://beep-effect.com/ns/law-practice/",
     "https://beep-effect.com/ns/lejeune/ontology/",
@@ -569,10 +552,6 @@
     "https://beep-effect.com/ns/lejeune/ontology/finish",
     "https://beep-effect.com/ns/lejeune/ontology/project",
     "https://beep-effect.com/ns/office-action/",
-    "https://beep-effect.com/ns/office-action/claim",
-    "https://beep-effect.com/ns/office-action/distinction",
-    "https://beep-effect.com/ns/office-action/office_action",
-    "https://beep-effect.com/ns/office-action/rejection_reference",
     "https://beep-effect.com/ns/ontology/semantic-foundation/",
     "https://beep-effect.com/ns/operation/",
     "https://beep-effect.com/ns/operation/Extract",
@@ -727,14 +706,6 @@
     "https://beep-effect.com/ns/semantica/title",
     "https://beep-effect.com/ns/skill-contract/",
     "https://beep-effect.com/ns/text/",
-    "https://beep-effect.com/ns/text/SourceTextCapture",
-    "https://beep-effect.com/ns/text/extractorName",
-    "https://beep-effect.com/ns/text/extractorVersion",
-    "https://beep-effect.com/ns/text/locator",
-    "https://beep-effect.com/ns/text/normalizationVersion",
-    "https://beep-effect.com/ns/text/sourceDigest",
-    "https://beep-effect.com/ns/text/sourceRef",
-    "https://beep-effect.com/ns/text/textDigest",
     "https://beep-effect.com/ns/vitest/",
     "https://beep-effect.com/ns/vitest/PositiveTimeoutMillis",
     "https://beep-effect.com/ns/vitest/TestContextUnavailable",
@@ -802,12 +773,80 @@
   ],
   "deprecations": [
     {
+      "term": "https://beep-effect.com/ns/annotation/Chunk",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/CorefCandidate",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Figure",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Mention",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Paragraph",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/RelationCandidate",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Section",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Sentence",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Title",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Word",
+      "since": "6.0.0"
+    },
+    {
       "term": "https://beep-effect.com/ns/contracts/qa-inventory/v1",
       "since": "5.0.0"
     },
     {
+      "term": "https://beep-effect.com/ns/document/citation",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/document/pattern",
+      "since": "6.0.0"
+    },
+    {
       "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
       "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/Claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/coreJson",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/hasEvidenceQuote",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/sourceDigest",
+      "since": "6.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/law-practice/LegalPositionRelator",
@@ -824,6 +863,22 @@
     {
       "term": "https://beep-effect.com/ns/law-practice/PositionCounterparty",
       "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/distinction",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/office_action",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/rejection_reference",
+      "since": "6.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/actionId",
@@ -1493,6 +1548,38 @@
       "term": "https://beep-effect.com/ns/test-utils/Vitest/TestHang.timeoutMillis",
       "since": "2.0.0",
       "replacement": "https://beep-effect.com/ns/vitest/TestHang.timeoutMillis"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/SourceTextCapture",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/extractorName",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/extractorVersion",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/locator",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/normalizationVersion",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/sourceDigest",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/sourceRef",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/text/textDigest",
+      "since": "6.0.0"
     }
   ]
 }

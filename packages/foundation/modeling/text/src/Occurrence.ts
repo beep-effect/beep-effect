@@ -21,12 +21,10 @@ import { WellFormedText } from "@beep/schema/WellFormedText";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
-import { Position } from "./OffsetUnit.ts";
 import { SourceTextDigest, SourceTextLocator } from "./SourceTextIdentity.ts";
 import { TextAnchorVerificationReceipt } from "./VerifiedTextAnchor.ts";
 import type { PreimageMintError } from "@beep/jsonc/Mint";
 import type * as Digest from "effect/crypto/Digest";
-import type { SourceTextIdentity } from "./SourceTextIdentity.ts";
 
 const $I = $TextId.create("Occurrence");
 
@@ -42,12 +40,11 @@ export type { PreimageMintError } from "@beep/jsonc/Mint";
 
 /**
  * An anchors-table row: the verification receipt of one anchor, and nothing
- * else. Range and quote are read from the receipt's anchor, never stored
- * twice. Decoding one grants no proof.
+ * else. Decoding one grants no proof.
  *
- * **Example** (Read the range and quote)
+ * **Example** (Read the quote)
  *
- * ```ts import.meta.vitest name="Read the range and quote"
+ * ```ts import.meta.vitest name="Read the quote"
  * import { PosixPath } from "@beep/schema/PosixPath"
  * import { Anchored } from "@beep/text/Occurrence"
  * import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "@beep/text/SourceTextIdentity"
@@ -69,9 +66,8 @@ export type { PreimageMintError } from "@beep/jsonc/Mint";
  *     }),
  *   }),
  * })
- * Anchored.quote(anchored) // => "fact"
- * Anchored.range(anchored).end // => 10
- * Anchored.source(anchored).scopeRef // => "memory"
+ * anchored.receipt.anchor.quote // => "fact"
+ * anchored.receipt.source.scopeRef // => "memory"
  * ```
  *
  * @category models
@@ -87,66 +83,7 @@ export class Anchored extends S.Opaque<Anchored, { readonly brand: unique symbol
       description: "An anchor receipt as the anchors table stores it; decoding one grants no proof.",
     })
   )
-) {
-  /**
-   * The canonical `utf16-code-unit` range of the receipt's anchor.
-   *
-   * **Example** (Read the range)
-   *
-   * ```ts
-   * import type { Anchored } from "@beep/text/Occurrence"
-   * import { Anchored as AnchoredSchema } from "@beep/text/Occurrence"
-   *
-   * const rangeOf = (anchored: Anchored) => AnchoredSchema.range(anchored)
-   * console.log(typeof rangeOf)
-   * ```
-   *
-   * @param anchored - The anchors-table row.
-   * @returns The range as a `Position`.
-   */
-  static readonly range = (anchored: Anchored): Position =>
-    Position.make({
-      unit: "utf16-code-unit",
-      start: anchored.receipt.anchor.startChar,
-      end: anchored.receipt.anchor.endChar,
-    });
-
-  /**
-   * The exact quote of the receipt's anchor.
-   *
-   * **Example** (Read the quote)
-   *
-   * ```ts
-   * import type { Anchored } from "@beep/text/Occurrence"
-   * import { Anchored as AnchoredSchema } from "@beep/text/Occurrence"
-   *
-   * const quoteOf = (anchored: Anchored): string => AnchoredSchema.quote(anchored)
-   * console.log(typeof quoteOf)
-   * ```
-   *
-   * @param anchored - The anchors-table row.
-   * @returns The quoted text.
-   */
-  static readonly quote = (anchored: Anchored): string => anchored.receipt.anchor.quote;
-
-  /**
-   * The text capture the receipt names.
-   *
-   * **Example** (Read the capture)
-   *
-   * ```ts
-   * import type { Anchored } from "@beep/text/Occurrence"
-   * import { Anchored as AnchoredSchema } from "@beep/text/Occurrence"
-   *
-   * const scopeOf = (anchored: Anchored): string => AnchoredSchema.source(anchored).scopeRef
-   * console.log(typeof scopeOf)
-   * ```
-   *
-   * @param anchored - The anchors-table row.
-   * @returns The source text identity.
-   */
-  static readonly source = (anchored: Anchored): SourceTextIdentity => anchored.receipt.source;
-}
+) {}
 
 /**
  * The only occurrence identity: the content hash of the `occurrence/v1`

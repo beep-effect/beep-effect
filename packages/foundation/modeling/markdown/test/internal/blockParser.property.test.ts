@@ -1,7 +1,6 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { BlockParseOptions, parseBlocks } from "@beep/markdown/internal/blockParser";
 import { Markdown } from "@beep/markdown/Markdown";
-import { Mdast } from "@beep/markdown/Mdast";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
@@ -61,9 +60,9 @@ describe("blockParser properties", () => {
         const stringify1 = yield* Markdown.stringify(reparsed.root);
         assert.strictEqual(stringify1, rendered);
         assert.deepStrictEqual(
-          unpositioned(Mdast.toMdast(reparsed.root)),
-          unpositioned(Mdast.toMdast(first.root)),
-          "source positions describe each rendering, so trees compare after the mdast boundary synthesizes sentinel positions"
+          unpositioned(reparsed.root),
+          unpositioned(first.root),
+          "source positions describe each rendering, so trees compare without them"
         );
         assert.isTrue(Str.startsWith(`${sample.heading} ${text}`)(rendered));
         assert.isTrue(Str.includes(`${sample.marker} ${text}`)(rendered));

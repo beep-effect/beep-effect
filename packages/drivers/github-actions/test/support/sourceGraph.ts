@@ -10,7 +10,7 @@ const SOURCES = ImportGraph.fromGlob(
   { prefix: "../../src/" }
 );
 
-/** Every `src` module by its `src`-relative path (`"ActionCache.ts"`, `"internal/twirp.ts"`), sorted. */
+/** Every `src` module by its `src`-relative path (`"ActionOutputs.ts"`, `"internal/runner.ts"`), sorted. */
 export const sourceModules: ReadonlyArray<string> = SOURCES.pipe(HashMap.keys, A.fromIterable, A.sort(Str.Order));
 
 /** The raw text of one `src` module; a module that does not exist fails loudly. */

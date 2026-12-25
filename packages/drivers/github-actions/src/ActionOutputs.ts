@@ -594,7 +594,7 @@ const dies = unstubbed("ActionOutputs.makeTest");
  * core `Console` so a test can observe them without a runner.
  *
  * `setFailed` emits the annotation but does **not** set the process exit code
- * — that is `Action.run`'s job, so that an action which reports a failure and
+ * — that is the program's own job, so that an action which reports a failure and
  * then recovers is not silently doomed by a side effect it cannot undo.
  *
  * Members that write a runner file fail with {@link ActionOutputError}.
@@ -624,10 +624,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * The live service, appending to the runner's `GITHUB_OUTPUT`, `GITHUB_ENV`,
    * `GITHUB_PATH` and `GITHUB_STEP_SUMMARY` files.
    *
-   * **Details**
-   *
-   * `ActionRuntime.layer` already provides every requirement.
-   *
    * **Example** (Construct a live output layer)
    *
    * ```ts
@@ -656,8 +652,8 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * that is simultaneously **inert** (nothing reads it, so nothing is masked)
    * and a **secret leak** (the plaintext is now sitting verbatim in a log).
    * This layer is the worker-side guard; the parent-side rule is that every
-   * secret a worker will hold is masked **before** the spawn, by
-   * `Secret.forChildEnv` under the real layer.
+   * secret a worker will hold is masked **before** the spawn, by `setSecret`
+   * under the real layer.
    *
    * The layer needs no environment and no filesystem — its `R` is `never` —
    * so a worker composing it structurally *cannot* write a runner file.

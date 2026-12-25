@@ -184,18 +184,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/library/ai-sync/src/transforms.ts": {
-          "lines": 100,
-          "statements": 92.85,
-          "branches": 50,
-          "functions": 83.33,
-          "uncovered": {
-            "lines": 0,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
         "packages/tooling/library/ai-sync/src/validation.ts": {
           "lines": 87.5,
           "statements": 88.18,
@@ -952,18 +940,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/annotation/src/Containment.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/annotation/src/Generation.ts": {
           "lines": 100,
           "statements": 100,
@@ -976,79 +952,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/annotation/src/Kind.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/annotation/src/Kinds.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/annotation/src/Merge.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/annotation/src/Restrict.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/annotation/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/annotation/src/internal/DocumentJson.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/annotation/src/rdf/OaCodec.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -1177,18 +1081,6 @@
         "functions": 28
       },
       "files": {
-        "packages/foundation/capability/chalk/src/Chalk.browser.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/chalk/src/Chalk.ts": {
           "lines": 100,
           "statements": 100,
@@ -1259,18 +1151,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/capability/chalk/src/internal/SupportsColor.browser.ts": {
-          "lines": 82.6,
-          "statements": 83.33,
-          "branches": 100,
-          "functions": 60,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 0,
-            "functions": 4
           }
         },
         "packages/foundation/capability/chalk/src/internal/SupportsColor.ts": {
@@ -1432,18 +1312,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/cli-kit/src/CliMessage.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/cli-kit/src/CliPrompt.ts": {
           "lines": 100,
           "statements": 100,
@@ -1468,31 +1336,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/cli-kit/src/CliTest.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/cli-kit/src/CliTheme.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/cli-kit/src/ConfigIssueRenderer.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -1577,18 +1421,6 @@
           }
         },
         "packages/foundation/capability/cli-kit/src/Render.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/cli-kit/src/SchemaIssueRenderer.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -1972,18 +1804,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/cli-kit/src/internal/wizardGate.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/cli-kit/src/testing.ts": {
           "lines": 100,
           "statements": 100,
@@ -2073,69 +1893,6 @@
         }
       }
     },
-    "@beep/colors": {
-      "path": "packages/foundation/capability/colors",
-      "lines": 98.14,
-      "statements": 98.14,
-      "branches": 100,
-      "functions": 90.9,
-      "uncovered": {
-        "lines": 1,
-        "statements": 1,
-        "branches": 0,
-        "functions": 1
-      },
-      "files": {
-        "packages/foundation/capability/colors/src/Colors.browser.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/colors/src/Colors.ts": {
-          "lines": 97.56,
-          "statements": 97.56,
-          "branches": 100,
-          "functions": 90,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/foundation/capability/colors/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/colors/src/internal/ColorsSchema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
-    },
     "@beep/commands": {
       "path": "packages/drivers/commands",
       "lines": 100,
@@ -2149,31 +1906,7 @@
         "functions": 0
       },
       "files": {
-        "packages/drivers/commands/src/LocalExec.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/commands/src/Redaction.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/commands/src/Retry.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -2198,30 +1931,6 @@
           }
         },
         "packages/drivers/commands/src/ScriptedSpawner.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/commands/src/Tool.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/commands/src/ToolDiscovery.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -2308,55 +2017,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/config-file/src/ConfigMigration.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/config-file/src/ConfigProvider.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/config-file/src/ConfigResolver.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/config-file/src/EncryptedCodec.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/config-file/src/JsonCodec.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -2392,18 +2053,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/config-file/src/TomlCodec.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/config-file/src/YamlCodec.ts": {
           "lines": 100,
           "statements": 100,
@@ -2417,18 +2066,6 @@
           }
         },
         "packages/foundation/capability/config-file/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/config-file/src/internal/crypto.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -2773,103 +2410,7 @@
         "functions": 2
       },
       "files": {
-        "packages/foundation/primitive/data/src/Blockchain.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/Calendar.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/CurrencyCodes.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/HotKey.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/KeyboardShortcuts.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/primitive/data/src/MimeTypes.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/Territories.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/Timezones.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/generated/cldr-territories.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -2893,79 +2434,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/primitive/data/src/generated/iana-timezones.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/generated/iso4217.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/primitive/data/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/internal/data/calendar/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/internal/data/calendar/month.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/internal/data/calendar/weekday.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/data/src/internal/data/keyboard-shortcuts.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3060,18 +2529,6 @@
             "branches": 0,
             "functions": 0
           }
-        },
-        "packages/foundation/primitive/data/src/internal/data/utils.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
         }
       }
     },
@@ -3124,42 +2581,6 @@
             "functions": 7
           }
         },
-        "packages/drivers/duckdb/src/DuckDb.test-layer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/duckdb/src/DuckDbClient.service.ts": {
-          "lines": 97.91,
-          "statements": 98,
-          "branches": 100,
-          "functions": 94.44,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/drivers/duckdb/src/DuckDbMigrator.service.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/duckdb/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -3184,54 +2605,6 @@
             "functions": 2
           }
         },
-        "packages/drivers/duckdb/src/internal/compiler.ts": {
-          "lines": 93.33,
-          "statements": 94.73,
-          "branches": 87.5,
-          "functions": 91.66,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
-        "packages/drivers/duckdb/src/internal/connection.ts": {
-          "lines": 98.34,
-          "statements": 98.54,
-          "branches": 97.77,
-          "functions": 97.53,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 1,
-            "functions": 2
-          }
-        },
-        "packages/drivers/duckdb/src/internal/convert.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 82.6,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 4,
-            "functions": 0
-          }
-        },
-        "packages/drivers/duckdb/src/internal/extras.ts": {
-          "lines": 96.42,
-          "statements": 96.55,
-          "branches": 75,
-          "functions": 92.85,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
         "packages/drivers/duckdb/src/internal/gate.ts": {
           "lines": 100,
           "statements": 100,
@@ -3251,18 +2624,6 @@
           "functions": 95.83,
           "uncovered": {
             "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/drivers/duckdb/src/internal/parameters.ts": {
-          "lines": 100,
-          "statements": 98.24,
-          "branches": 100,
-          "functions": 96.96,
-          "uncovered": {
-            "lines": 0,
             "statements": 1,
             "branches": 0,
             "functions": 1
@@ -3332,18 +2693,6 @@
           }
         },
         "packages/foundation/modeling/epistemics/src/Factory/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/epistemics/src/KnowledgeInterval/KnowledgeInterval.behavior.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3427,18 +2776,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/epistemics/src/Assessments.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/epistemics/src/ClaimCore.schema.ts": {
           "lines": 100,
           "statements": 100,
@@ -3476,30 +2813,6 @@
           }
         },
         "packages/foundation/modeling/epistemics/src/ClaimLog.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/epistemics/src/Admission.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/epistemics/src/rdf/NanopubCodec.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3796,43 +3109,7 @@
             "functions": 0
           }
         },
-        "packages/drivers/git/src/GitConfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/git/src/Gitmodules.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 98.83,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
         "packages/drivers/git/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/git/src/internal/config.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3871,90 +3148,6 @@
         "functions": 6
       },
       "files": {
-        "packages/drivers/github/src/ArtifactMetadata.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/Attestation.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/CheckRun.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/CodeScanning.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/DeploymentEnvironment.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/GitBranch.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/GitCommit.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github/src/GitHubApp.ts": {
           "lines": 100,
           "statements": 100,
@@ -4015,30 +3208,6 @@
             "functions": 0
           }
         },
-        "packages/drivers/github/src/GitHubIssue.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/GitHubRelease.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github/src/GitHubRepository.ts": {
           "lines": 100,
           "statements": 100,
@@ -4049,18 +3218,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/drivers/github/src/GitTag.ts": {
-          "lines": 98.92,
-          "statements": 98.98,
-          "branches": 100,
-          "functions": 97.22,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
           }
         },
         "packages/drivers/github/src/GraphQL.ts": {
@@ -4111,42 +3268,6 @@
             "functions": 0
           }
         },
-        "packages/drivers/github/src/RepositorySecret.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/RepositorySecurity.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/RepositoryVariable.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github/src/Resilience.ts": {
           "lines": 100,
           "statements": 100,
@@ -4171,18 +3292,6 @@
             "functions": 1
           }
         },
-        "packages/drivers/github/src/Ruleset.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github/src/TokenPermissions.ts": {
           "lines": 100,
           "statements": 100,
@@ -4195,31 +3304,7 @@
             "functions": 0
           }
         },
-        "packages/drivers/github/src/WorkflowDispatch.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github/src/internal/crypto.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -4278,18 +3363,6 @@
             "branches": 0,
             "functions": 0
           }
-        },
-        "packages/drivers/github/src/internal/scopedStoreMembers.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
         }
       }
     },
@@ -4306,55 +3379,7 @@
         "functions": 0
       },
       "files": {
-        "packages/drivers/github-actions/src/Action.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ActionCache.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github-actions/src/ActionEnvironment.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ActionInput.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ActionLogger.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -4378,210 +3403,6 @@
             "functions": 0
           }
         },
-        "packages/drivers/github-actions/src/ActionState.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ActionsIdentityToken.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ActionsProvenance.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/Artifact.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/BlobEnvelope.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/BlobStore.githubCache.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/BlobStore.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/BlobTransfer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/CacheKey.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ChildEnv.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/DetachedProcess.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/DryRun.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/GitHubToken.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/OidcTokenIssuer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/PackageManagerInstaller.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/Secret.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/ToolInstaller.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github-actions/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -4594,115 +3415,7 @@
             "functions": 0
           }
         },
-        "packages/drivers/github-actions/src/internal/actionsResults.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/archiveCommands.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/azureBlob.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/cacheService.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/digest.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/durationInput.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/fsProbe.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/jwt.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/github-actions/src/internal/messageText.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/pnpmExe.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -4727,66 +3440,6 @@
           }
         },
         "packages/drivers/github-actions/src/internal/runnerFile.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/runnerServices.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/sigv4.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/spawn.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/storedBlob.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/github-actions/src/internal/twirp.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -4864,43 +3517,7 @@
         "functions": 0
       },
       "files": {
-        "packages/foundation/modeling/github-reporting/src/CheckDocument.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/github-reporting/src/CheckState.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/github-reporting/src/GitHubMarkdown.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/github-reporting/src/ManagedDocument.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -5548,18 +4165,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/identity/src/Fibered.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/identity/src/Id.ts": {
           "lines": 100,
           "statements": 100,
@@ -6124,18 +4729,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/jsonc/src/JsoncVisitor.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/jsonc/src/Mint.ts": {
           "lines": 100,
           "statements": 100,
@@ -6259,43 +4852,7 @@
         "functions": 1
       },
       "files": {
-        "packages/foundation/modeling/jsonl/src/Envelope.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/jsonl/src/Journal.ts": {
-          "lines": 99.66,
-          "statements": 99.69,
-          "branches": 100,
-          "functions": 98.83,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/foundation/modeling/jsonl/src/JsonlError.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/jsonl/src/JsonlEvent.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -6331,43 +4888,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/jsonl/src/Slice.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/jsonl/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/jsonl/src/internal/merge.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/jsonl/src/internal/tail.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -8029,18 +6550,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/lockfiles/src/ConfigDependencyLock.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/lockfiles/src/ImporterDependency.ts": {
           "lines": 100,
           "statements": 100,
@@ -8078,42 +6587,6 @@
           }
         },
         "packages/foundation/modeling/lockfiles/src/LockfileImporter.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/lockfiles/src/LockfileIntegrity.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/lockfiles/src/PackageManagerLock.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/lockfiles/src/PnpmEnvLockfile.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -8222,18 +6695,6 @@
           }
         },
         "packages/foundation/modeling/lockfiles/src/internal/pnpm.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/lockfiles/src/internal/pnpmEnv.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -8566,18 +7027,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/managed-section/src/ManagedSection.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/managed-section/src/Section.ts": {
           "lines": 100,
           "statements": 100,
@@ -8701,31 +7150,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/markdown/src/FrontmatterResolver.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/markdown/src/FrontmatterSource.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/markdown/src/JsonFrontmatter.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -8785,67 +7210,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/markdown/src/MarkdownFormat.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/markdown/src/MarkdownMdx.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/markdown/src/MarkdownNode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/markdown/src/MarkdownVisitor.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/markdown/src/Mdast.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/markdown/src/TomlFrontmatter.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -9592,18 +7957,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/mcp-kit/src/client.node.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/mcp-kit/src/client.ts": {
           "lines": 96.42,
           "statements": 96.58,
@@ -9742,18 +8095,6 @@
         "functions": 22
       },
       "files": {
-        "packages/foundation/modeling/md/src/Md.anchors.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/md/src/Md.behavior.ts": {
           "lines": 100,
           "statements": 100,
@@ -9814,18 +8155,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/md/src/Md.parse.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/md/src/Md.render.ts": {
           "lines": 98.47,
           "statements": 98.55,
@@ -9850,18 +8179,6 @@
             "functions": 2
           }
         },
-        "packages/foundation/modeling/md/src/Md.syntax.ts": {
-          "lines": 99.62,
-          "statements": 99.45,
-          "branches": 96.66,
-          "functions": 98.52,
-          "uncovered": {
-            "lines": 2,
-            "statements": 3,
-            "branches": 9,
-            "functions": 3
-          }
-        },
         "packages/foundation/modeling/md/src/Md.ts": {
           "lines": 92.91,
           "statements": 93.54,
@@ -9872,18 +8189,6 @@
             "statements": 10,
             "branches": 11,
             "functions": 9
-          }
-        },
-        "packages/foundation/modeling/md/src/MdSections.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/foundation/modeling/md/src/index.ts": {
@@ -9943,30 +8248,6 @@
             "lines": 0,
             "statements": 0,
             "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/md/src/internal/syntax/json.ts": {
-          "lines": 94.33,
-          "statements": 94.64,
-          "branches": 75.75,
-          "functions": 94.11,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 8,
-            "functions": 1
-          }
-        },
-        "packages/foundation/modeling/md/src/internal/syntax/recognizers.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 95.34,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
             "functions": 0
           }
         }
@@ -10168,42 +8449,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/npm-spec/src/Manifest.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/npm-spec/src/PackageManagerCache.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/npm-spec/src/PackageManagerPin.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/npm-spec/src/RegistryCredential.ts": {
           "lines": 42.85,
           "statements": 42.85,
@@ -10214,18 +8459,6 @@
             "statements": 4,
             "branches": 2,
             "functions": 2
-          }
-        },
-        "packages/foundation/modeling/npm-spec/src/RegistryKind.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/foundation/modeling/npm-spec/src/ReleaseAgeGate.ts": {
@@ -10279,18 +8512,6 @@
         "functions": 123
       },
       "files": {
-        "packages/foundation/capability/observability/src/CauseDiagnostics.ts": {
-          "lines": 87.3,
-          "statements": 87.3,
-          "branches": 100,
-          "functions": 73.33,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 0,
-            "functions": 8
-          }
-        },
         "packages/foundation/capability/observability/src/CauseRedaction.ts": {
           "lines": 96.36,
           "statements": 96.66,
@@ -10301,42 +8522,6 @@
             "statements": 2,
             "branches": 2,
             "functions": 2
-          }
-        },
-        "packages/foundation/capability/observability/src/CoreConfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/HttpError.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/Metric.ts": {
-          "lines": 85.71,
-          "statements": 86.07,
-          "branches": 66.66,
-          "functions": 90.62,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 14,
-            "functions": 3
           }
         },
         "packages/foundation/capability/observability/src/Observability.instruments.ts": {
@@ -10351,31 +8536,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/observability/src/Observed.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/observability/src/catalog/Catalog.behavior.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/catalog/Catalog.enrichment.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -10447,42 +8608,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/observability/src/experimental/server/DevToolsRelay.ts": {
-          "lines": 78.57,
-          "statements": 73.46,
-          "branches": 50,
-          "functions": 62.5,
-          "uncovered": {
-            "lines": 9,
-            "statements": 13,
-            "branches": 1,
-            "functions": 9
-          }
-        },
-        "packages/foundation/capability/observability/src/experimental/server/OtlpPacketLab.ts": {
-          "lines": 66.03,
-          "statements": 64.91,
-          "branches": 37.5,
-          "functions": 41.93,
-          "uncovered": {
-            "lines": 18,
-            "statements": 20,
-            "branches": 10,
-            "functions": 18
-          }
-        },
-        "packages/foundation/capability/observability/src/experimental/server/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/observability/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -10493,18 +8618,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/internal/decode.ts": {
-          "lines": 80,
-          "statements": 80,
-          "branches": 0,
-          "functions": 50,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
           }
         },
         "packages/foundation/capability/observability/src/server/Config.ts": {
@@ -10531,30 +8644,6 @@
             "functions": 3
           }
         },
-        "packages/foundation/capability/observability/src/server/ErrorReporting.ts": {
-          "lines": 18.18,
-          "statements": 18.18,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 18,
-            "statements": 18,
-            "branches": 8,
-            "functions": 10
-          }
-        },
-        "packages/foundation/capability/observability/src/server/HttpApiTelemetry.ts": {
-          "lines": 76.82,
-          "statements": 78.16,
-          "branches": 54.34,
-          "functions": 71.87,
-          "uncovered": {
-            "lines": 19,
-            "statements": 19,
-            "branches": 18,
-            "functions": 9
-          }
-        },
         "packages/foundation/capability/observability/src/server/Layer.ts": {
           "lines": 100,
           "statements": 100,
@@ -10565,18 +8654,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/server/Prometheus.ts": {
-          "lines": 20,
-          "statements": 20,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 4,
-            "functions": 3
           }
         },
         "packages/foundation/capability/observability/src/server/index.ts": {
@@ -11005,18 +9082,6 @@
             "functions": 0
           }
         },
-        "apps/oip-web/src/components/OipThemeProvider.tsx": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "apps/oip-web/src/components/ThemeModeToggle.tsx": {
           "lines": 100,
           "statements": 100,
@@ -11248,18 +9313,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/package-json/src/EntryPoint.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/package-json/src/Funding.ts": {
           "lines": 100,
           "statements": 100,
@@ -11369,18 +9422,6 @@
           }
         },
         "packages/foundation/modeling/package-json/src/PackageName.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/package-json/src/PackageValidator.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -12358,18 +10399,6 @@
         "functions": 0
       },
       "files": {
-        "packages/foundation/modeling/public-site/src/HostedUrl.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/public-site/src/PublicOrigin.schema.ts": {
           "lines": 100,
           "statements": 100,
@@ -12382,478 +10411,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/public-site/src/SiteRoute.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/public-site/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
-    },
-    "@beep/rdf": {
-      "path": "packages/foundation/modeling/rdf",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {
-        "packages/foundation/modeling/rdf/src/Adapters/DocumentAnnotation.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Adapters/WebAnnotation.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Canonical.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/InstanceIri.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/JsonLd.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Prov.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/ProvRdf.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Rdf.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/SemanticSchemaConformance.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/SemanticSchemaMetadata/SemanticSchemaMetadata.annotations.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/SemanticSchemaMetadata/SemanticSchemaMetadata.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/SemanticSchemaMetadata/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/SourceTextEntity.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Uri.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Cito.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Deo.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Doco.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Fabio.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Oa.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Prov.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Rdf.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Rdfs.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/SchemaOrg.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/Xsd.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Cito.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Deo.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Doco.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Fabio.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/NamespacePins.data.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Oa.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Prov.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Rdf.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Rdfs.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/SchemaOrg.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/Vocab/generated/Xsd.terms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/rdf/src/internal/rdfc10/Rdfc10.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -13480,18 +11038,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/CreatePackage/ConfigUpdater.ts": {
-          "lines": 69.3,
-          "statements": 68.57,
-          "branches": 48.64,
-          "functions": 62.06,
-          "uncovered": {
-            "lines": 31,
-            "statements": 33,
-            "branches": 19,
-            "functions": 11
-          }
-        },
         "packages/tooling/tool/cli/src/commands/CreatePackage/CreatePackage.command.ts": {
           "lines": 92.42,
           "statements": 92.82,
@@ -13526,18 +11072,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/CreatePackage/TsMorphIntegrationService.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 17,
-            "statements": 23,
-            "branches": 1,
-            "functions": 10
           }
         },
         "packages/tooling/tool/cli/src/commands/CreatePackage/index.ts": {
@@ -20002,30 +17536,6 @@
             "functions": 1
           }
         },
-        "packages/tooling/policy-pack/repo-configs/src/next/models/PrefetchInliningConfig.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/policy-pack/repo-configs/src/next/models/Routes.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/policy-pack/repo-configs/src/next/models/Shared.schema.ts": {
           "lines": 100,
           "statements": 100,
@@ -20284,31 +17794,7 @@
         "functions": 0
       },
       "files": {
-        "packages/tooling/library/repo-tsconfig/src/TsconfigDiscovery.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/library/repo-tsconfig/src/TsconfigLoader.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-tsconfig/src/TsconfigLoaderSync.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -20929,18 +18415,6 @@
             "functions": 1
           }
         },
-        "packages/foundation/capability/runtime-env/src/EnvOverride.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/runtime-env/src/RuntimeEnv.ts": {
           "lines": 100,
           "statements": 100,
@@ -21150,141 +18624,6 @@
         }
       }
     },
-    "@beep/sbom": {
-      "path": "packages/foundation/modeling/sbom",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {
-        "packages/foundation/modeling/sbom/src/IdentityToken.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/InTotoStatement.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/NtiaReport.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/Sbom.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/SbomDocument.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/SbomMetadataSource.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/SigstoreBundle.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/SlsaProvenance.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/sbom/src/internal/admission.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
-    },
     "@beep/schema": {
       "path": "packages/foundation/modeling/schema",
       "lines": 96.65,
@@ -21298,198 +18637,6 @@
         "functions": 42
       },
       "files": {
-        "packages/foundation/modeling/schema/src/Age/Age.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Age/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/AtURI.ts": {
-          "lines": 98.3,
-          "statements": 98.38,
-          "branches": 98,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/BinaryFileExtension.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/BufferEncoding.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CardinalDirection/CardinalDirection.schema.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CardinalDirection/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.adjust.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.hex.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.oklch.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.rgb.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.scale.ts": {
-          "lines": 92.3,
-          "statements": 93.02,
-          "branches": 100,
-          "functions": 82.35,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 3
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.shared.ts": {
-          "lines": 66.66,
-          "statements": 66.66,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.transforms.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/Color.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Color/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/Conformance/Conformance.annotations.ts": {
           "lines": 100,
           "statements": 100,
@@ -21515,18 +18662,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/Conformance/Conformance.invariant.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Conformance/Conformance.policy.schema.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -21575,42 +18710,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/Conformance/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/ContinentCode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/ContinentName.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CountryName.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -21730,54 +18829,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/schema/src/CryptoTxnHash/CryptoTxnHash.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CryptoTxnHash/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CryptoWalletAddress/CryptoWalletAddress.schema.ts": {
-          "lines": 97.82,
-          "statements": 97.91,
-          "branches": 96.55,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/CryptoWalletAddress/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/Csp/Csp.schema.ts": {
           "lines": 97.34,
           "statements": 97.41,
@@ -21802,163 +18853,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/schema/src/CurrencyCode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Did.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/DomCssProperties/DomCssProperties.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/DomCssProperties/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/DomReactNode/DomReactNode.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/DomReactNode/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Double.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/Email.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EthAmount/EthAmount.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EthAmount/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EthereumValidatorPublicKey/EthereumValidatorPublicKey.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EthereumValidatorPublicKey/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EvmAddress/EvmAddress.schema.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/EvmAddress/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -21983,18 +18878,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/ExpectCt/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/FileDiff.schema.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -22103,42 +18986,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/FilePath/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Float.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Float16Array.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 83.33,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Float64Array.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -22259,30 +19106,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/HttpHeaders/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/HttpProtocol/HttpProtocol.schema.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/HttpProtocol/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -22463,30 +19286,6 @@
           }
         },
         "packages/foundation/modeling/schema/src/NoSniff/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/PatternOntology/PatternOntology.schema.ts": {
-          "lines": 94.23,
-          "statements": 94.82,
-          "branches": 71.42,
-          "functions": 90.9,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 4,
-            "functions": 2
-          }
-        },
-        "packages/foundation/modeling/schema/src/PatternOntology/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -22810,42 +19609,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/schema/src/SeverityLevel.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Sex/Sex.schema.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/Sex/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/Sha256.ts": {
           "lines": 100,
           "statements": 100,
@@ -22866,30 +19629,6 @@
           "uncovered": {
             "lines": 0,
             "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/TerritoryCode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/TerritoryName.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
             "branches": 0,
             "functions": 0
           }
@@ -22954,18 +19693,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/schema/src/internal/ProtobufNumber.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/internal/SchemaId.ts": {
           "lines": 100,
           "statements": 100,
@@ -22975,18 +19702,6 @@
             "lines": 0,
             "statements": 0,
             "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/internal/crypto.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 92.85,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
             "functions": 0
           }
         },
@@ -23114,30 +19829,6 @@
           }
         },
         "packages/foundation/modeling/semver/src/SemVer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/semver/src/VersionCache.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/semver/src/VersionDiff.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24037,91 +20728,7 @@
         "functions": 0
       },
       "files": {
-        "packages/foundation/modeling/text/src/Arbitrary.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/Capture.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/LocatorMap.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/text/src/Occurrence.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/OffsetUnit.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/QuoteKey.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/Reanchoring.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/Resolution.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24169,18 +20776,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/text/src/TextNormalization.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/text/src/VerifiedTextAnchor.ts": {
           "lines": 100,
           "statements": 100,
@@ -24194,30 +20789,6 @@
           }
         },
         "packages/foundation/modeling/text/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/internal/scalars.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/text/src/internal/segments.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24280,55 +20851,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/toml/src/TomlDocument.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/toml/src/TomlEdit.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/toml/src/TomlFormat.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/toml/src/TomlNode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/toml/src/TomlVisitor.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24451,55 +20974,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/tsconfig/src/CompilerOptionsFromProgrammatic.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/JsxConfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/PortableTsconfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/tsconfig/src/ResolvedTsconfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/TsEnumCodec.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24562,43 +21037,7 @@
         "functions": 0
       },
       "files": {
-        "packages/foundation/primitive/types/src/TArray.types.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/primitive/types/src/TString.types.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/types/src/TUnsafe.types.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/primitive/types/src/TUtils.types.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -24637,54 +21076,6 @@
         "functions": 1032
       },
       "files": {
-        "packages/foundation/ui-system/ui/src/components/accordion.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 0,
-            "functions": 4
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/aspect-ratio.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/attachment.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 11,
-            "functions": 9
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/avatar.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 30,
-            "statements": 30,
-            "branches": 18,
-            "functions": 9
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/badge.tsx": {
           "lines": 0,
           "statements": 0,
@@ -24695,54 +21086,6 @@
             "statements": 2,
             "branches": 1,
             "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/banner.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 15,
-            "statements": 15,
-            "branches": 5,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/breadcrumb.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 2,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/bubble.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 4,
-            "functions": 4
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/button-group.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 1,
-            "functions": 3
           }
         },
         "packages/foundation/ui-system/ui/src/components/button.tsx": {
@@ -24757,30 +21100,6 @@
             "functions": 1
           }
         },
-        "packages/foundation/ui-system/ui/src/components/calendar-event-card.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 14,
-            "statements": 14,
-            "branches": 26,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/calendar.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 15,
-            "statements": 15,
-            "branches": 19,
-            "functions": 7
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/card.tsx": {
           "lines": 0,
           "statements": 0,
@@ -24791,42 +21110,6 @@
             "statements": 7,
             "branches": 4,
             "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/carousel.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 61,
-            "statements": 67,
-            "branches": 29,
-            "functions": 21
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/chart.tsx": {
-          "lines": 77.77,
-          "statements": 75.75,
-          "branches": 52.71,
-          "functions": 85.71,
-          "uncovered": {
-            "lines": 20,
-            "statements": 24,
-            "branches": 61,
-            "functions": 4
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/checkbox.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 1
           }
         },
         "packages/foundation/ui-system/ui/src/components/collapsible.tsx": {
@@ -24841,90 +21124,6 @@
             "functions": 3
           }
         },
-        "packages/foundation/ui-system/ui/src/components/color-picker.tsx": {
-          "lines": 33.33,
-          "statements": 30.43,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 14,
-            "statements": 16,
-            "branches": 15,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/combobox.tsx": {
-          "lines": 5.55,
-          "statements": 5.55,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 17,
-            "statements": 17,
-            "branches": 18,
-            "functions": 16
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/command.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 10,
-            "statements": 10,
-            "branches": 3,
-            "functions": 9
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/context-menu.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 16,
-            "statements": 16,
-            "branches": 5,
-            "functions": 15
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/conversation.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 10,
-            "functions": 5
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/country-select.tsx": {
-          "lines": 59.37,
-          "statements": 60,
-          "branches": 4.54,
-          "functions": 37.5,
-          "uncovered": {
-            "lines": 13,
-            "statements": 14,
-            "branches": 21,
-            "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/date-picker.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 16,
-            "statements": 19,
-            "branches": 8,
-            "functions": 8
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/dialog.tsx": {
           "lines": 0,
           "statements": 0,
@@ -24935,90 +21134,6 @@
             "statements": 12,
             "branches": 6,
             "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/direction.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/drawer.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 0,
-            "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/dropdown-menu.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 17,
-            "statements": 17,
-            "branches": 9,
-            "functions": 15
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/emoji-picker.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 16,
-            "statements": 17,
-            "branches": 10,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/hover-card.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 4,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/input-group.tsx": {
-          "lines": 25,
-          "statements": 25,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 6,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/input-otp.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 4,
-            "functions": 4
           }
         },
         "packages/foundation/ui-system/ui/src/components/input.tsx": {
@@ -25033,18 +21148,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/item.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 12,
-            "statements": 12,
-            "branches": 3,
-            "functions": 10
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/kbd.tsx": {
           "lines": 0,
           "statements": 0,
@@ -25055,222 +21158,6 @@
             "statements": 2,
             "branches": 0,
             "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/knowledge-graph.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 155,
-            "statements": 172,
-            "branches": 84,
-            "functions": 45
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/link-preview.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 114,
-            "statements": 126,
-            "branches": 88,
-            "functions": 40
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/live-waveform.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 247,
-            "statements": 266,
-            "branches": 127,
-            "functions": 47
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/marker.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 1,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/menubar.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 17,
-            "statements": 17,
-            "branches": 4,
-            "functions": 16
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/message-scroller.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 10,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/message.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 1,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/navigation-menu.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 4,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/notification-card.tsx": {
-          "lines": 27.5,
-          "statements": 25,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 29,
-            "statements": 33,
-            "branches": 39,
-            "functions": 15
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/orb-background.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 10,
-            "statements": 10,
-            "branches": 5,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/orb.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 120,
-            "statements": 135,
-            "branches": 48,
-            "functions": 37
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/pagination.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 5,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/phone-input.tsx": {
-          "lines": 43.18,
-          "statements": 44.89,
-          "branches": 7.69,
-          "functions": 29.41,
-          "uncovered": {
-            "lines": 25,
-            "statements": 27,
-            "branches": 24,
-            "functions": 12
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/popover.tsx": {
-          "lines": 14.28,
-          "statements": 14.28,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 4,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/progress.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 0,
-            "functions": 5
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/radio-group.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/rating.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 6,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/select.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 10,
-            "statements": 10,
-            "branches": 6,
-            "functions": 9
           }
         },
         "packages/foundation/ui-system/ui/src/components/separator.tsx": {
@@ -25285,54 +21172,6 @@
             "functions": 1
           }
         },
-        "packages/foundation/ui-system/ui/src/components/sheet.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 4,
-            "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/sidebar.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 101,
-            "statements": 107,
-            "branches": 85,
-            "functions": 49
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/slider.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 14,
-            "statements": 14,
-            "branches": 18,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/speech-input.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 76,
-            "statements": 77,
-            "branches": 50,
-            "functions": 20
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/spinner.tsx": {
           "lines": 0,
           "statements": 0,
@@ -25343,18 +21182,6 @@
             "statements": 1,
             "branches": 0,
             "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/table-icons.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 0,
-            "functions": 6
           }
         },
         "packages/foundation/ui-system/ui/src/components/table.tsx": {
@@ -25381,102 +21208,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/toast.tsx": {
-          "lines": 69.56,
-          "statements": 69.56,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 3,
-            "functions": 6
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/toaster.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 6,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/todo-item.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 39,
-            "statements": 45,
-            "branches": 68,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/toggle-group.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 12,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/toggle.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 2,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/toolbar.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 30,
-            "statements": 30,
-            "branches": 33,
-            "functions": 14
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/tooltip.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 3,
-            "functions": 4
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/tour.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 82,
-            "statements": 92,
-            "branches": 48,
-            "functions": 35
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/ui/button.tsx": {
           "lines": 0,
           "statements": 0,
@@ -25487,78 +21218,6 @@
             "statements": 3,
             "branches": 3,
             "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/upload.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 55,
-            "statements": 57,
-            "branches": 24,
-            "functions": 25
-          }
-        },
-        "packages/foundation/ui-system/ui/src/hooks/index.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/hooks/use-scribe.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 86,
-            "statements": 100,
-            "branches": 32,
-            "functions": 34
-          }
-        },
-        "packages/foundation/ui-system/ui/src/hooks/useMobile.ts": {
-          "lines": 66.66,
-          "statements": 75,
-          "branches": 100,
-          "functions": 50,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/hooks/useNumberInput.ts": {
-          "lines": 35.48,
-          "statements": 34.71,
-          "branches": 12.08,
-          "functions": 25.86,
-          "uncovered": {
-            "lines": 120,
-            "statements": 126,
-            "branches": 80,
-            "functions": 43
-          }
-        },
-        "packages/foundation/ui-system/ui/src/hooks/useSpinner.ts": {
-          "lines": 23.07,
-          "statements": 21.95,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 30,
-            "statements": 32,
-            "branches": 6,
-            "functions": 17
           }
         },
         "packages/foundation/ui-system/ui/src/index.ts": {
@@ -25573,30 +21232,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/internal/react-atoms.ts": {
-          "lines": 12,
-          "statements": 10.71,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 22,
-            "statements": 25,
-            "branches": 10,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/lib/date-time.ts": {
-          "lines": 75,
-          "statements": 75,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/foundation/ui-system/ui/src/lib/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -25605,30 +21240,6 @@
           "uncovered": {
             "lines": 0,
             "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/lib/react-invariant.ts": {
-          "lines": 80,
-          "statements": 80,
-          "branches": 50,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/lib/toaster.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
             "branches": 0,
             "functions": 0
           }
@@ -25835,18 +21446,6 @@
             "statements": 2,
             "branches": 12,
             "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/progress.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/foundation/ui-system/ui/src/themes/components/select.ts": {
@@ -26107,30 +21706,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/utils/src/Data.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/utils/src/DrainableWorker.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/utils/src/Equal.ts": {
           "lines": 100,
           "statements": 100,
@@ -26155,18 +21730,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/utils/src/Event.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/foundation/modeling/utils/src/FileSystem.ts": {
           "lines": 76.36,
           "statements": 77.58,
@@ -26177,30 +21740,6 @@
             "statements": 13,
             "branches": 1,
             "functions": 9
-          }
-        },
-        "packages/foundation/modeling/utils/src/Function.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/utils/src/GlobalValue.ts": {
-          "lines": 90,
-          "statements": 90,
-          "branches": 75,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
           }
         },
         "packages/foundation/modeling/utils/src/HostProcess.ts": {
@@ -26263,18 +21802,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/utils/src/Path.ts": {
-          "lines": 100,
-          "statements": 93.33,
-          "branches": 83.33,
-          "functions": 83.33,
-          "uncovered": {
-            "lines": 0,
-            "statements": 2,
-            "branches": 1,
-            "functions": 2
-          }
-        },
         "packages/foundation/modeling/utils/src/Predicate.ts": {
           "lines": 100,
           "statements": 100,
@@ -26285,18 +21812,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/modeling/utils/src/Random.ts": {
-          "lines": 25,
-          "statements": 17.64,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 9,
-            "statements": 14,
-            "branches": 0,
-            "functions": 8
           }
         },
         "packages/foundation/modeling/utils/src/Record.ts": {
@@ -26321,18 +21836,6 @@
             "statements": 8,
             "branches": 2,
             "functions": 8
-          }
-        },
-        "packages/foundation/modeling/utils/src/Stream.ts": {
-          "lines": 25,
-          "statements": 25,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 1
           }
         },
         "packages/foundation/modeling/utils/src/Struct.ts": {
@@ -26371,31 +21874,7 @@
             "functions": 5
           }
         },
-        "packages/foundation/modeling/utils/src/Utils.ts": {
-          "lines": 25,
-          "statements": 25,
-          "branches": 0,
-          "functions": 50,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 2,
-            "functions": 1
-          }
-        },
         "packages/foundation/modeling/utils/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/utils/src/internal/StructPath.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -26581,18 +22060,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/xdg/src/XdgConfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/xdg/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -26680,55 +22147,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/yaml/src/YamlLint.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/YamlLintRule.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/yaml/src/YamlNode.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/YamlToken.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/YamlVisitor.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -26872,18 +22291,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/yaml/src/internal/cst-visitor.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/yaml/src/internal/cst.ts": {
           "lines": 100,
           "statements": 100,
@@ -26981,198 +22388,6 @@
           }
         },
         "packages/foundation/modeling/yaml/src/internal/requote.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/catalog.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/colon-spacing.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/comments-spacing.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/document-end.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/document-start.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/empty-lines.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 97.43,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/eof-newline.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/hyphen-spacing.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/indentation.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/key-duplicates.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/line-length.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/parse-validity.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/quoted-strings.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/trailing-spaces.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/truthy.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/yaml/src/internal/rules/util.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

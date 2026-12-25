@@ -119,16 +119,16 @@ export class ConfigCodecError extends S.TaggedError<ConfigCodecError, { readonly
  * **Details**
  *
  * `E` is the codec's error channel. It defaults to {@link ConfigCodecError};
- * decorator codecs such as `EncryptedCodec` and `ConfigMigration.make` widen it
- * rather than flattening their own failures into a string.
+ * a codec that wraps another one widens it rather than flattening its own
+ * failures into a string.
  *
- * The four built-in codecs — `JsonCodec`, `JsoncCodec`, `YamlCodec` and
- * `TomlCodec` — are free-standing named exports, one per module, and are
- * deliberately never collected into a namespace object. Collecting them would
- * make this module a dispatch table: referencing it at all would reach every
- * codec, and every codec would reach its parsing engine, so importing the JSON
- * codec alone would drag the JSONC, YAML and TOML engines into the bundle.
- * Name the one codec you use and a bundler drops the rest.
+ * The two built-in codecs — `JsoncCodec` and `YamlCodec` — are free-standing
+ * named exports, one per module, and are deliberately never collected into a
+ * namespace object. Collecting them would make this module a dispatch table:
+ * referencing it at all would reach every codec, and every codec would reach
+ * its parsing engine, so importing the JSONC codec alone would drag the YAML
+ * engine into the bundle. Name the one codec you use and a bundler drops the
+ * other.
  *
  * @public
  * @category codecs

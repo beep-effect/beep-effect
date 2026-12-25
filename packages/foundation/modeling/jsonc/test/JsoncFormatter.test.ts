@@ -58,7 +58,7 @@ describe("JsoncFormatter", () => {
       assert.strictEqual(
         JsoncFormatter.formatToString('{"a":1}', undefined, { keepLines: true }),
         '{ "a": 1 }',
-        "port deviation 15 (jsonc-parser format): keepLines keeps a compact line compact"
+        "port deviation 14 (jsonc-parser format): keepLines keeps a compact line compact"
       );
     });
 
@@ -97,7 +97,7 @@ describe("JsoncFormatter", () => {
       assert.strictEqual(
         JsoncFormatter.formatToString('{"a":1}  \n', undefined, options),
         '{\n  "a": 1\n}\n',
-        "port deviation 15 (jsonc-parser format): the gap after the last token becomes the final newline"
+        "port deviation 14 (jsonc-parser format): the gap after the last token becomes the final newline"
       );
       assert.strictEqual(JsoncFormatter.formatToString("", undefined, options), "");
     });
@@ -130,7 +130,7 @@ describe("JsoncFormatter", () => {
         Str.endsWith("\n")(
           JsoncFormatter.formatToString(text, JsoncRange.make({ offset: 0, length: text.length }), options)
         ),
-        "port deviation 15 (jsonc-parser format): a range keeps the edits that overlap it, so the empty edit at the document end lies outside even a whole-text range"
+        "port deviation 14 (jsonc-parser format): a range keeps the edits that overlap it, so the empty edit at the document end lies outside even a whole-text range"
       );
       assert.isTrue(Str.endsWith("\n")(JsoncFormatter.formatToString(text, undefined, options)));
     });

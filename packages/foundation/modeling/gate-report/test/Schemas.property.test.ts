@@ -18,9 +18,8 @@ import { FailureSignatureInput } from "@beep/gate-report/FailureSignature";
 import { GateEvent } from "@beep/gate-report/GateEvent";
 import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord";
 import { GateReport, Totals, Unit } from "@beep/gate-report/GateReport";
-import { CtrfTest, SarifResult } from "@beep/gate-report/Interchange";
 import { Item, ItemDetail, Location } from "@beep/gate-report/Item";
-import { ItemKey, SeriesKey } from "@beep/gate-report/ItemKey";
+import { ItemKey } from "@beep/gate-report/ItemKey";
 import { PolicyBreach, PolicyRenderState } from "@beep/gate-report/Policy";
 import { IncompleteRunError } from "@beep/gate-report/Reducer";
 import { StrayOutput } from "@beep/gate-report/StrayOutput";
@@ -52,7 +51,6 @@ const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
 
 describe("schema round trips", () => {
   roundTrips("ItemKey", ItemKey);
-  roundTrips("SeriesKey", SeriesKey);
   roundTrips("Location", Location);
   roundTrips("ItemDetail", ItemDetail);
   roundTrips("Item", Item);
@@ -81,7 +79,5 @@ describe("schema round trips", () => {
   roundTrips("ConsoleInput", ConsoleInput);
   roundTrips("CellContext", CellContext);
   roundTrips("FailureSignatureInput", FailureSignatureInput);
-  roundTrips("CtrfTest", CtrfTest);
-  roundTrips("SarifResult", SarifResult);
   roundTrips("IncompleteRunError", IncompleteRunError);
 });

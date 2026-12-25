@@ -7,37 +7,12 @@
  */
 
 /**
- * @since 0.0.0
- * @category validation
- */
-export * from "./AtURI.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./BufferEncoding.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Color/index.ts";
-/**
  * Specification-grounded conformance models and annotation helpers.
  *
  * @category specifications
  * @since 0.0.0
  */
 export * as Conformance from "./Conformance/index.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./ContinentCode.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./CountryName.ts";
 /**
  * Versioned credential/private-tag detection grammar.
  * @category utilities
@@ -48,31 +23,7 @@ export * as CredentialPatternBank from "./CredentialPatternBank/index.ts";
  * @since 0.0.0
  * @category validation
  */
-export * from "./CurrencyCode.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Did.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Double.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./Email.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * as FileDiff from "./FileDiff.schema.ts";
 /**
  * @since 0.0.0
  * @category validation
@@ -92,21 +43,6 @@ export * from "./FilePath/index.ts";
  * @since 0.0.0
  * @category validation
  */
-export * from "./Float.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Float16Array.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Float64Array.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./Fn/index.ts";
 /**
  * @since 0.0.0
@@ -118,10 +54,6 @@ export * from "./Html.ts";
  * @category validation
  */
 export * from "./IeeeNumber.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 /**
  * @since 0.0.0
  * @category validation
@@ -148,23 +80,16 @@ export * from "./Markdown.ts";
  */
 export * from "./MimeType.ts";
 /**
- * Pattern Ontology content-model classification carried as schema annotations.
+ * Transport-layer port number schema.
  *
- * @category models
- * @since 0.0.0
- */
-export * as PatternOntology from "./PatternOntology/index.ts";
-/**
- * Transport-layer port number schemas and codecs.
+ * **Example** (Decode a port number)
  *
- * **Example** (Decode port from string)
- *
- * ```ts import.meta.vitest name="Decode port from string"
+ * ```ts import.meta.vitest name="Decode a port number"
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
- * import { PortFromString } from "@beep/schema/Port"
+ * import { Port } from "@beep/schema/Port"
  *
- * const port = await Effect.runPromise(S.decodeUnknownEffect(PortFromString)("443"))
+ * const port = await Effect.runPromise(S.decodeUnknownEffect(Port)(443))
  * port // => 443
  * ```
  *
@@ -191,22 +116,12 @@ export * as SchemaUtils from "./SchemaUtils/index.ts";
  * @since 0.0.0
  * @category validation
  */
-export * from "./SeverityLevel.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./Sha256.ts";
 /**
  * @since 0.0.0
  * @category validation
  */
 export * from "./Slug.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./TerritoryCode.ts";
 /**
  * @since 0.0.0
  * @category validation

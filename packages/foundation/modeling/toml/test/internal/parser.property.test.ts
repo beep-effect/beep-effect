@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { Toml, TomlDocument, TomlFormat } from "@beep/toml";
+import { Toml } from "@beep/toml";
 import { parseExpressions } from "@beep/toml/internal/parser";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
@@ -19,7 +19,7 @@ const Sample = S.Struct({
   }),
 });
 it.effect.prop(
-  "parser fidelity, formatter idempotence and README byte-exact CST reconstruction",
+  "parser fidelity and byte-exact CST reconstruction",
   [Arbitrary.schema(Sample), Arbitrary.schema(S.Literals(["\n", "\r\n"]))],
   ([value, eol]) =>
     Effect.gen(function* () {
@@ -36,11 +36,6 @@ it.effect.prop(
       );
       assert.strictEqual(reconstructed, text);
       assert.deepStrictEqual(parseExpressions(reconstructed), expressions);
-      assert.strictEqual((yield* TomlDocument.parse(text)).stringify(), text);
-      const formatted = TomlFormat.formatToString(text);
-      assert.strictEqual(TomlFormat.formatToString(formatted), formatted);
-      const parsed2 = yield* Toml.parse(formatted);
-      assert.deepStrictEqual(parsed2, parsed);
     }),
   runs
 );

@@ -1,7 +1,7 @@
 {
   "name": "@beep/toml",
   "version": "0.0.0",
-  "description": "TOML 1.1.0 parsing, editing and formatting as Effect schemas and pure functions",
+  "description": "TOML 1.1.0 parsing and stringification as Effect schemas and pure functions",
   "license": "MIT",
   "private": true,
   "type": "module",

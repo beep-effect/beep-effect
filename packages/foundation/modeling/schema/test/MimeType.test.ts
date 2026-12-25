@@ -1,12 +1,5 @@
 import { MimeTypesData } from "@beep/data";
-import {
-  AudioMimeType,
-  extractMimeExtensions,
-  extractMimeTypes,
-  ImageMimeType,
-  MimeType,
-  TextMimeType,
-} from "@beep/schema";
+import { extractMimeExtensions, MimeType } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { Struct } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
@@ -26,25 +19,6 @@ describe("MimeType helpers", () => {
 
     expect(extractMimeExtensions(sample)).toEqual(["one", "two", "three"]);
   });
-
-  it("extracts MIME type keys without changing their order", () => {
-    const sample = {
-      "text/example-a": {
-        source: "repo",
-        extensions: ["a"] as const,
-      },
-      "text/example-b": {
-        source: "repo",
-        extensions: ["b"] as const,
-      },
-    } as const;
-
-    expect(extractMimeTypes(sample)).toEqual(["text/example-a", "text/example-b"]);
-  });
-
-  it("allows empty mime dictionaries at the public extraction boundary", () => {
-    expect(extractMimeTypes({})).toEqual([]);
-  });
 });
 
 describe("MimeType kinds", () => {
@@ -54,9 +28,9 @@ describe("MimeType kinds", () => {
 
   it("keeps representative category members on the exported schema kits", () => {
     expect(MimeType.kinds.Application.literals).toContain("application/json");
-    expect(TextMimeType.literals).toContain("text/html");
-    expect(ImageMimeType.literals).toContain("image/png");
-    expect(AudioMimeType.literals).toContain("audio/mpeg");
+    expect(MimeType.kinds.Text.literals).toContain("text/html");
+    expect(MimeType.kinds.Image.literals).toContain("image/png");
+    expect(MimeType.kinds.Audio.literals).toContain("audio/mpeg");
   });
 
   it("keeps the category kits aligned with the generated IANA media type data", () => {

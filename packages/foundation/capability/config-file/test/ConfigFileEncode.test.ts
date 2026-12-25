@@ -1,9 +1,9 @@
 import { ConfigCodecError } from "@beep/config-file/ConfigCodec";
 import { ConfigEvents } from "@beep/config-file/ConfigEvent";
 import { ConfigFile, ConfigValidationError } from "@beep/config-file/ConfigFile";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
-import { TomlCodec } from "@beep/config-file/TomlCodec";
+import { YamlCodec } from "@beep/config-file/YamlCodec";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSuccess } from "@effect/vitest/utils";
@@ -42,7 +42,7 @@ const layerFor = (codec: ConfigCodecShape) =>
     strategy: MergeStrategy.firstMatch<Doc>(),
   }).pipe(Layer.provideMerge(platformWithTargetDirs()));
 
-const HEADER = "#:schema https://example/schema.json";
+const HEADER = "# yaml-language-server: $schema=https://example/schema.json";
 const value = Doc.make({ name: "svc", port: 8080 });
 
 const encodeAndWrite = Effect.fn("encodeAndWrite")(function* (target: string, options?: { readonly header?: string }) {
@@ -57,7 +57,7 @@ const encodeAndWrite = Effect.fn("encodeAndWrite")(function* (target: string, op
 describe("ConfigFile.encode", () => {
   const broken: ConfigCodecShape = {
     name: "broken",
-    parse: JsonCodec.parse,
+    parse: JsoncCodec.parse,
     stringify: () =>
       Effect.fail(
         ConfigCodecError.make({
@@ -78,17 +78,17 @@ describe("ConfigFile.encode", () => {
     }).pipe(Layer.provide(platformWithTargetDirs()))
   );
 
-  it.layer(layerFor(TomlCodec), { timeout: "30 seconds" })((it) => {
-    it.effect("produces byte-for-byte what write puts on disk (TOML)", () =>
+  it.layer(layerFor(YamlCodec), { timeout: "30 seconds" })((it) => {
+    it.effect("produces byte-for-byte what write puts on disk (YAML)", () =>
       Effect.gen(function* () {
-        const { encoded, written } = yield* encodeAndWrite("/out/config.toml");
+        const { encoded, written } = yield* encodeAndWrite("/out/config.yaml");
         assert.strictEqual(encoded, written, "write never mkdirs, so platformWithTargetDirs pre-creates /out");
-        assert.include(encoded, "port = 8080", "a content control, so an empty-string pair cannot pass");
+        assert.include(encoded, "port: 8080", "a content control, so an empty-string pair cannot pass");
       })
     );
   });
 
-  it.layer(layerFor(JsonCodec), { timeout: "30 seconds" })((it) => {
+  it.layer(layerFor(JsoncCodec), { timeout: "30 seconds" })((it) => {
     it.effect("produces byte-for-byte what write puts on disk (JSON)", () =>
       Effect.gen(function* () {
         const { encoded, written } = yield* encodeAndWrite("/out/config.json");
@@ -101,12 +101,12 @@ describe("ConfigFile.encode", () => {
     );
   });
 
-  it.layer(layerFor(TomlCodec), { timeout: "30 seconds" })((it) => {
+  it.layer(layerFor(YamlCodec), { timeout: "30 seconds" })((it) => {
     it.effect("prepends the header verbatim, one newline, then the document — on both paths", () =>
       Effect.gen(function* () {
         const cfg = yield* DocConfig;
         const bare = yield* cfg.encode(value);
-        const { encoded, written } = yield* encodeAndWrite("/out/config.toml", {
+        const { encoded, written } = yield* encodeAndWrite("/out/config.yaml", {
           header: HEADER,
         });
         assert.strictEqual(encoded, `${HEADER}\n${bare}`);
@@ -120,7 +120,7 @@ describe("ConfigFile.encode", () => {
     );
   });
 
-  it.layer(layerFor(TomlCodec), { timeout: "30 seconds" })((it) => {
+  it.layer(layerFor(YamlCodec), { timeout: "30 seconds" })((it) => {
     it.effect("does not double the newline when the header already ends in one", () =>
       Effect.gen(function* () {
         const cfg = yield* DocConfig;
@@ -135,7 +135,7 @@ describe("ConfigFile.encode", () => {
     );
   });
 
-  it.layer(layerFor(JsonCodec), { timeout: "30 seconds" })((it) => {
+  it.layer(layerFor(JsoncCodec), { timeout: "30 seconds" })((it) => {
     it.effect("fails with ConfigValidationError whose path is none for an invalid value", () =>
       Effect.gen(function* () {
         const cfg = yield* DocConfig;
@@ -206,7 +206,7 @@ describe("ConfigFile.encode", () => {
     );
   });
 
-  it.layer(layerFor(JsonCodec), { timeout: "30 seconds" })((it) => {
+  it.layer(layerFor(JsoncCodec), { timeout: "30 seconds" })((it) => {
     it.effect("write keeps its two-argument form and encode's error type excludes the write error", () =>
       Effect.gen(function* () {
         const cfg = yield* DocConfig;

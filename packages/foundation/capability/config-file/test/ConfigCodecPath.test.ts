@@ -1,8 +1,9 @@
 import { ConfigCodecError } from "@beep/config-file/ConfigCodec";
 import { ConfigFile } from "@beep/config-file/ConfigFile";
 import { ConfigResolver } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
+import { JsoncParseError } from "@beep/jsonc";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -20,7 +21,7 @@ class DocConfig extends ConfigFile.Service<DocConfig, typeof Doc.Type>()("test/C
 
 const discovery = ConfigFile.layer(DocConfig, {
   schema: Doc,
-  codec: JsonCodec,
+  codec: JsoncCodec,
   strategy: MergeStrategy.firstMatch<typeof Doc.Type>(),
   resolvers: [
     ConfigResolver.upwardWalk({
@@ -35,7 +36,7 @@ class WriteConfig extends ConfigFile.Service<WriteConfig, typeof Doc.Type>()("te
 
 const UnserializableCodec = {
   name: "json",
-  parse: JsonCodec.parse,
+  parse: JsoncCodec.parse,
   stringify: () =>
     Effect.fail(
       ConfigCodecError.make({
@@ -69,12 +70,12 @@ describe("ConfigCodecError.path", () => {
           );
           assert.strictEqual(
             error.message,
-            "json parse failed",
+            "jsonc parse failed",
             "the path rides in the field only, so a wrapper naming the file prints it once"
           );
           assert.instanceOf(
             error.cause,
-            S.SchemaError,
+            JsoncParseError,
             "attaching the path keeps the original cause structurally, not stringified"
           );
         })
@@ -87,11 +88,11 @@ describe("ConfigCodecError.path", () => {
   })((it) => {
     it.effect("names the file for the one-shot ConfigFile.read", () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(ConfigFile.read("/repo/app.json", { schema: Doc, codec: JsonCodec }));
+        const error = yield* Effect.flip(ConfigFile.read("/repo/app.json", { schema: Doc, codec: JsoncCodec }));
         assert.instanceOf(error, ConfigCodecError);
         assert.isTrue(S.is(ConfigCodecError)(error));
         assert.strictEqual(error.path, "/repo/app.json");
-        assert.instanceOf(error.cause, S.SchemaError);
+        assert.instanceOf(error.cause, JsoncParseError);
       })
     );
   });
@@ -115,11 +116,11 @@ describe("ConfigCodecError.path", () => {
 
   it.effect("is absent when a codec is driven directly, outside the pipeline", () =>
     Effect.gen(function* () {
-      const error = yield* JsonCodec.parse("{ not json").pipe(Effect.asVoid, Effect.flip);
+      const error = yield* JsoncCodec.parse("{ not json").pipe(Effect.asVoid, Effect.flip);
       assert.instanceOf(error, ConfigCodecError);
       assert.isTrue(S.is(ConfigCodecError)(error));
       assert.strictEqual(error.path, undefined);
-      assert.strictEqual(error.message, "json parse failed");
+      assert.strictEqual(error.message, "jsonc parse failed");
     })
   );
 });

@@ -1,11 +1,10 @@
 # @beep/public-site
 
-Public origin and reserved site routes for beep-effect.com.
+Public origin of beep-effect.com.
 
 `beep-effect.com` is the single public origin for everything developer- and
-agent-facing that this repository projects. This package owns the hosting map:
-the origin literal, the reserved route table, and typed constructors for hosted
-URLs.
+agent-facing that this repository projects. This package owns the origin
+literal.
 
 ## The apex law
 
@@ -20,7 +19,7 @@ URLs.
 
 ## Reserved routes (v1)
 
-Reserved now, deployed later by per-surface goals.
+Each route is reserved before it is deployed.
 
 | Route | Kind | Hosts |
 | --- | --- | --- |
@@ -38,27 +37,22 @@ Reserved now, deployed later by per-surface goals.
 
 ## Ownership
 
-- Hosted URLs come from `@beep/public-site` (`hostedUrl`).
+- The origin comes from `@beep/public-site` (`PublicOrigin`).
 - IRIs come from `@beep/identity` (`$I` and its composers).
 - Never write either as a string literal elsewhere. A
   `https://beep-effect.com` literal in code belongs only in `@beep/identity`
   and `@beep/public-site`.
 - `@beep/public-site` depends on `@beep/identity`, never the reverse. A test
-  here asserts `hostedUrl("ns") + "/"` equals the identity authority so the two
-  literals cannot drift.
+  here asserts that the origin followed by `/ns/` equals the identity authority,
+  so the two literals cannot drift.
 
 ## Usage
 
 ```ts
-import { hostedUrl } from "@beep/public-site"
+import { PublicOrigin } from "@beep/public-site"
 
-hostedUrl("docs") // "https://beep-effect.com/docs"
-hostedUrl("docs", "identity/Id") // "https://beep-effect.com/docs/identity/Id"
-hostedUrl("llms.txt") // "https://beep-effect.com/llms.txt"
+PublicOrigin.literal // "https://beep-effect.com"
 ```
-
-Return types are the exact URL templates. File routes take no path at the type
-level.
 
 ## Development
 

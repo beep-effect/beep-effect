@@ -1,8 +1,6 @@
-import { available, Collected, OutputTooLarge, runCollected } from "@beep/git/internal/run";
+import { Collected, OutputTooLarge, runCollected } from "@beep/git/internal/run";
 import { assert, describe, it } from "@effect/vitest";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -109,39 +107,6 @@ describe("runCollected", () => {
       const failure = PlatformError.systemError({ _tag: "NotFound", module: "ChildProcess", method: "spawn" });
       const exit = yield* command.pipe(runCollected, provideSpawner(scripted(() => failure)), Effect.exit);
       assert.strictEqual(exit._tag, "Failure");
-    })
-  );
-});
-
-describe("available", () => {
-  it.effect("is true on a non-zero exit — any completed run proves existence", () =>
-    Effect.gen(function* () {
-      const result = yield* available(command).pipe(provideSpawner(scripted(() => ({ exit: 1 }))));
-      assert.isTrue(result);
-    })
-  );
-
-  it.effect("is false when the spawner fails with a PlatformError", () =>
-    Effect.gen(function* () {
-      const failure = PlatformError.systemError({ _tag: "NotFound", module: "ChildProcess", method: "spawn" });
-      const result = yield* available(command).pipe(provideSpawner(scripted(() => failure)));
-      assert.isFalse(result);
-    })
-  );
-
-  it.effect("lets a defect propagate — only a typed PlatformError is absorbed", () =>
-    Effect.gen(function* () {
-      const dying = Layer.succeed(
-        ChildProcessSpawner.ChildProcessSpawner,
-        ChildProcessSpawner.make(() => Effect.die(new Error("boom")))
-      );
-      const exit = yield* command.pipe(available, provideSpawner(dying), Effect.exit);
-      if (Exit.isFailure(exit)) {
-        assert.isTrue(Cause.hasDies(exit.cause));
-        assert.isFalse(Cause.hasFails(exit.cause));
-      } else {
-        assert.fail("expected available to fail with a defect, but it succeeded");
-      }
     })
   );
 });

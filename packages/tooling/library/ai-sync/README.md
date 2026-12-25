@@ -1,21 +1,15 @@
 # @beep/ai-sync
 
-Schema-first AI agent configuration schemas, source metadata, drift checks,
-and validated transforms.
+Schema-first AI agent configuration schemas, source metadata, and drift checks.
 
 ## Surface
 
-- Effect Schema models for AI agent config cells, support status, source
-  metadata, drift reports, and typed `AiSyncError` failures.
-- Native V1 schema coverage for Claude Code, Codex, Grok Build, JetBrains AI
-  Assistant, and Junie across skills, rules, commands, hooks, plugins, and MCP
-  servers.
-- Explicit `na` and `unknown_schema` cells for unsupported or undocumented
-  surfaces.
+- Effect Schema models for source metadata, drift reports, and typed
+  `AiSyncError` failures.
+- Schemas for the Codex and Claude Code configs, MCP JSON, SKILL.md
+  frontmatter, `skills-lock/v2`, and the model catalog.
 - Tier-1 generated artifacts under `src/_generated`, including committed
   source hashes for strict drift checks.
-- Cross-agent transforms only where semantics are documented, with
-  lossy/lossless evidence in `V1_TRANSFORM_EVIDENCE`.
 - Native repo-config validation plus safety-policy checks for both
   `.codex/config.toml` and `.claude/settings.json` during package and root
   checks.
@@ -23,14 +17,7 @@ and validated transforms.
 ## Usage
 
 ```ts
-import { validateCurrentCheckoutDogfoodConfigs, V1_SCHEMA_COVERAGE } from "@beep/ai-sync"
-
-console.log(V1_SCHEMA_COVERAGE.length)
-console.log(validateCurrentCheckoutDogfoodConfigs)
-```
-
-```ts
-import { CodexConfig, CodexMcpServer, codexMcpServersToClaudeMcpJson } from "@beep/ai-sync"
+import { CodexConfig, CodexMcpServer } from "@beep/ai-sync"
 
 const config = CodexConfig.make({
   mcp_servers: {
@@ -38,7 +25,7 @@ const config = CodexConfig.make({
   },
 })
 
-console.log(codexMcpServersToClaudeMcpJson(config).mcpServers.local?.command)
+console.log(config.mcp_servers?.local?.command)
 ```
 
 ## Development
@@ -56,7 +43,7 @@ the current checkout's Codex and Claude configs through their native schemas
 and repository safety policies. Codex is pinned to `on-request` approvals with
 `workspace-write` sandboxing, disabled sandbox network access, and no additional
 writable roots. Claude requires an explicit `default` permission mode, and
-every Bash allow entry must belong to the exact 46-value
+every Bash allow entry must belong to the exact 53-value
 repository grant domain. That domain retains named read-only GitHub queries and
 the intentional Yeet publication commands; direct Git pushes, broad `gh`,
 shell-wrapper, and Codex execution families require approval. Claude's deny rules must also

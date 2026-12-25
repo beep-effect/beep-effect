@@ -1,5 +1,5 @@
 import { ConfigFile } from "@beep/config-file/ConfigFile";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -30,7 +30,7 @@ describe("ConfigFile.testLayer over the in-memory filesystem's scoped temp direc
               const context = yield* Layer.buildWithScope(
                 ConfigFile.testLayer(AppConfig, {
                   schema: AppShape,
-                  codec: JsonCodec,
+                  codec: JsoncCodec,
                   strategy: MergeStrategy.firstMatch<AppShape>(),
                   files: { ".apprc": `{"port":4242}` },
                 }),
@@ -63,7 +63,7 @@ describe("ConfigFile.testLayer over the in-memory filesystem's scoped temp direc
   it.layer(
     ConfigFile.testLayer(AppConfig, {
       schema: AppShape,
-      codec: JsonCodec,
+      codec: JsoncCodec,
       strategy: MergeStrategy.firstMatch<AppShape>(),
       files: { ".apprc": `{"port":"not-a-number"}` },
     }).pipe(Layer.provide(InMemoryPlatform)),

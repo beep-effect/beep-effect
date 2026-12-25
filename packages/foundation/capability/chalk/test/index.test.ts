@@ -9,11 +9,6 @@ import chalk, {
   chalkStderr,
   ModifierName,
 } from "@beep/chalk";
-import browserChalk, {
-  chalkStderr as browserChalkStderr,
-  supportsColor as browserSupportsColor,
-  supportsColorStderr as browserSupportsColorStderr,
-} from "@beep/chalk/Chalk.browser";
 import { AnsiRenderLevel, ColorModelName, StyleChannel, StyleName } from "@beep/chalk/internal/ChalkSchema";
 import { createSupportsColor } from "@beep/chalk/internal/SupportsColor";
 import { it } from "@beep/test-runner";
@@ -336,14 +331,5 @@ describe("supportsColor detection", () => {
     expect(detect({ TERM_PROGRAM: "Apple_Terminal" })).toMatchObject({ level: 2 });
     expect(detect({ TERM: "xterm-256color" })).toMatchObject({ level: 2 });
     expect(detect({ TERM: "xterm" })).toMatchObject({ level: 1 });
-  });
-});
-
-describe("@beep/chalk browser entry", () => {
-  it("remains usable in non-browser runtimes", () => {
-    expect(browserSupportsColor).toBe(false);
-    expect(browserSupportsColorStderr).toBe(false);
-    expect(browserChalk.red("warning")).toBe("warning");
-    expect(browserChalkStderr.blue.bold("beep")).toBe("beep");
   });
 });

@@ -7,8 +7,7 @@ import { SyntaxKind } from "./scanner.ts";
  * **Details**
  *
  * Each call site adapts its own advance discipline: the parser's
- * error-collecting `scanNext`, the visitor's raw non-emitting `scan`, the
- * navigator's trivia-ignoring closure. The skip stays agnostic of how tokens
+ * error-collecting `scanNext`, the navigator's trivia-ignoring closure. The skip stays agnostic of how tokens
  * are produced or what bookkeeping advancing entails.
  *
  * @category services
