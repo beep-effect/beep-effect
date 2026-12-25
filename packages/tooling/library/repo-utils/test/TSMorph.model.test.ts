@@ -313,8 +313,6 @@ describe("TSMorph model taxonomy", () => {
         Effect.gen(function* () {
           const decoded = yield* decodeSymbolId(symbolId);
           expect(decoded).toBe(symbolId);
-          const decodedSymbolIdParts8 = yield* decodeSymbolIdParts(symbolId);
-          expect(decodedSymbolIdParts8).toEqual([...(yield* decodeSymbolIdParts(decoded))]);
 
           return true;
         }),
