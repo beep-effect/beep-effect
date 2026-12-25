@@ -108,7 +108,14 @@ describe("GitCommand W7 argv", () => {
       "--git-path",
       "HEAD",
     ]);
-    assert.deepStrictEqual(GitCommand.diffPatch().command.args, ["diff", "--no-color", "--no-ext-diff", "--"]);
+    assert.deepStrictEqual(GitCommand.diffPatch().command.args, [
+      "diff",
+      "--no-color",
+      "--no-ext-diff",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
+      "--",
+    ]);
     assert.deepStrictEqual(
       GitCommand.diffPatch({
         base: "a",
@@ -123,6 +130,8 @@ describe("GitCommand W7 argv", () => {
         "diff",
         "--no-color",
         "--no-ext-diff",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
         "--binary",
         "--unified=3",
         "--find-renames=50%",
@@ -138,6 +147,8 @@ describe("GitCommand W7 argv", () => {
       "diff",
       "--no-color",
       "--no-ext-diff",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
       "--no-renames",
       "--end-of-options",
       "a",
@@ -147,6 +158,8 @@ describe("GitCommand W7 argv", () => {
       "diff",
       "--no-color",
       "--no-ext-diff",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
       "--no-index",
       "--",
       "/dev/null",
@@ -488,6 +501,8 @@ describe("Git W7 members", () => {
         "diff",
         "--no-color",
         "--no-ext-diff",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
         "--end-of-options",
         "a",
         "b",
