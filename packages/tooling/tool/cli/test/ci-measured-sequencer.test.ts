@@ -7,7 +7,11 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
 import { createVitest } from "vitest/node";
-import { makeMeasuredSequencer } from "../../../../../vitest.shared.ts";
+import type { BaseSequencer } from "vitest/node";
+
+type SharedConfigModule = { readonly makeMeasuredSequencer: (shardPlan: typeof plan) => typeof BaseSequencer };
+
+const sharedConfig = new URL("../../../../../vitest.shared.ts", import.meta.url).href;
 
 const plan = {
   fileMilliseconds: {
@@ -53,7 +57,8 @@ const startOrder = Effect.fnUntraced(function* (shard: string) {
     ),
     (context) => Effect.promise(() => context.close())
   );
-  const Sequencer = makeMeasuredSequencer(plan);
+  const shared: SharedConfigModule = yield* Effect.promise(() => import(/* @vite-ignore */ sharedConfig));
+  const Sequencer = shared.makeMeasuredSequencer(plan);
   const specifications = yield* Effect.promise(() => vitest.globTestSpecifications());
   const sorted = yield* Effect.promise(() => new Sequencer(vitest).sort(specifications));
   return A.map(sorted, (file) => path.basename(file.moduleId));
