@@ -699,6 +699,15 @@ const startFirstOrdered = (partitionId: string, packages: ReadonlyArray<Coverage
 const coverageReporterArgument = (repoRoot: string) =>
   `--reporter=${repoRoot}/packages/tooling/tool/cli/src/commands/Ci/CiCoverage.reporter.ts`;
 
+// decision: coverage-shard-splits-unloaded-sources
+const coverageProviderArguments = (repoRoot: string, entry: CoverageProducerPackage): ReadonlyArray<string> =>
+  entry.provider === "v8" && entry.shard !== undefined
+    ? [
+        "--coverage.provider=custom",
+        `--coverage.customProviderModule=${repoRoot}/packages/tooling/tool/cli/src/commands/Ci/CiCoverage.shardProvider.ts`,
+      ]
+    : [`--coverage.provider=${entry.provider}`];
+
 const vitestSegmentCount = (script: string): number =>
   A.length(A.filter(Str.split(/\s+&&\s+/)(Str.trim(script)), isCanonicalVitestCommand));
 
@@ -791,7 +800,7 @@ const runCompoundCoverageSteps = Effect.fn("CiCoverage.runCompoundSteps")(functi
           ),
           producerWorkersArg(entry)
         ),
-        `--coverage.provider=${entry.provider}`,
+        ...coverageProviderArguments(repoRoot, entry),
         `--coverage.reportsDirectory=${path.dirname(entry.testReportPath)}`,
         `--outputFile=${entry.testReportPath}`,
         coverageReporterArgument(repoRoot),

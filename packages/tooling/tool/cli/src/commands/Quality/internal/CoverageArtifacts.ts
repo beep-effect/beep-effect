@@ -25,6 +25,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
@@ -93,6 +94,7 @@ const decodeIdentity = S.decodeUnknownEffect(CoverageProducerIdentity);
 const packageEquivalence = S.toEquivalence(CoverageProducerPackage);
 const identityEquivalence = S.toEquivalence(CoverageProducerIdentity);
 const sourceEquivalence = A.makeEquivalence(S.toEquivalence(CoverageSourceIdentity));
+const unreportedEquivalence = S.toEquivalence(CoveragePackageArtifact.fields.unreportedSources);
 
 const requireUnique = Effect.fn("CoverageArtifacts.requireUnique")(function* (
   values: ReadonlyArray<string>,
@@ -517,14 +519,22 @@ const sourceInventory = Effect.fn("CoverageArtifacts.sourceInventory")(function*
   if (A.isReadonlyArrayNonEmpty(unexpected)) {
     return yield* configurationError(`unexpected coverage sources: ${A.join(unexpected, ", ")}.`);
   }
-  return yield* Effect.forEach(
-    sources,
+  const [accounted, absent] = A.partition(sources, (source) =>
+    selection.provider !== "v8" || R.has(raw, source.file) ? Result.succeed(source) : Result.fail(source)
+  );
+  if (A.isReadonlyArrayNonEmpty(absent) && (selection.shard?.total ?? 1) === 1) {
+    return yield* configurationError(`missing V8 source ${absent[0].file}; no provider-backed zero witness.`);
+  }
+  const unreported = yield* Effect.forEach(
+    absent,
+    (source) => source.content.pipe(Effect.map(({ sha256 }) => ({ path: source.file, sha256 }))),
+    { concurrency: 1 }
+  );
+  const reported = yield* Effect.forEach(
+    accounted,
     Effect.fnUntraced(function* (source) {
       const { sha256 } = yield* source.content;
       const reported = R.get(raw, source.file);
-      if (selection.provider === "v8" && O.isNone(reported)) {
-        return yield* configurationError(`missing V8 source ${source.file}; no provider-backed zero witness.`);
-      }
       const structural = O.isNone(reported) || hasNoCoverageUnits(reported.value);
       if (structural) {
         yield* requireZeroSource(source, selection, v8ZeroFiles);
@@ -536,6 +546,7 @@ const sourceInventory = Effect.fn("CoverageArtifacts.sourceInventory")(function*
     }),
     { concurrency: 1 }
   );
+  return { reported, unreported };
 });
 
 const actualTests = Effect.fn("CoverageArtifacts.actualTests")(function* (
@@ -671,7 +682,8 @@ const sealPackage = Effect.fn("CoverageArtifacts.sealPackage")(function* (
     runtimeReceiptPath,
     runtimeReceiptSha256: yield* digest(receiptText),
     actualTestFiles,
-    sources: A.map(inventory, (source) => source.identity),
+    sources: A.map(inventory.reported, (source) => source.identity),
+    unreportedSources: inventory.unreported,
   });
 });
 
@@ -748,7 +760,7 @@ const PackageCensus = S.Struct({
   testEnvironment: S.Record(S.String, S.String),
   shardTotal: S.Finite,
   expectedTestFiles: S.Array(S.String),
-  sources: S.Array(CoverageSourceIdentity),
+  sources: CoveragePackageArtifact.fields.unreportedSources,
 });
 const censusEquivalence = S.toEquivalence(PackageCensus);
 const packageCensus = (entry: CoveragePackageArtifact) => ({
@@ -763,10 +775,35 @@ const packageCensus = (entry: CoveragePackageArtifact) => ({
   testEnvironment: entry.selection.testEnvironment,
   shardTotal: entry.selection.shard?.total ?? 1,
   expectedTestFiles: sorted(entry.selection.expectedTestFiles),
-  sources: entry.sources,
+  sources: A.sortWith(
+    A.map([...entry.sources, ...entry.unreportedSources], ({ path, sha256 }) => ({ path, sha256 })),
+    ({ path }: { readonly path: string }) => path,
+    Order.String
+  ),
 });
 const samePackageCensus = (a: CoveragePackageArtifact, b: CoveragePackageArtifact) =>
   censusEquivalence(packageCensus(a), packageCensus(b));
+
+const requireEverySourceReported = Effect.fnUntraced(function* (
+  slices: A.NonEmptyReadonlyArray<CoveragePackageArtifact>
+) {
+  const reported = A.groupBy(
+    A.flatMap(slices, (slice) => slice.sources),
+    (source) => source.path
+  );
+  const missing = A.findFirst(slices[0].unreportedSources, (source) => !R.has(reported, source.path));
+  if (O.isSome(missing)) {
+    return yield* configurationError(`missing V8 source ${missing.value.path}; no shard reported it.`);
+  }
+  const disputed = A.findFirst(R.values(reported), ([first, ...others]) =>
+    A.some(others, (source) => source.structuralZero !== first.structuralZero)
+  );
+  if (O.isSome(disputed)) {
+    return yield* configurationError(
+      `inconsistent package shard census for ${slices[0].selection.packageName}: ${disputed.value[0].path}.`
+    );
+  }
+});
 
 const validatePackageSlices = Effect.fn("CoverageArtifacts.validatePackageSlices")(function* (
   slices: A.NonEmptyReadonlyArray<CoveragePackageArtifact>
@@ -789,6 +826,7 @@ const validatePackageSlices = Effect.fn("CoverageArtifacts.validatePackageSlices
       return yield* configurationError(`inconsistent package shard census for ${expected.packageName}.`);
     }
   }
+  yield* requireEverySourceReported(slices);
   const tests = A.flatMap(slices, (slice) => slice.actualTestFiles);
   yield* requireUnique(tests, "test file across shards");
   if (!sameStrings(sorted(tests), sorted(expected.expectedTestFiles))) {
@@ -989,12 +1027,15 @@ const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
   const raw = yield* normalizedRaw(repoRoot, entry.selection, report);
   const configured = yield* configuredOnce;
   const inventory = yield* sourceInventory(entry.selection, raw, configured);
-  const recounted = A.map(inventory, (source) => source.identity);
-  if (!sourceEquivalence(recounted, entry.sources)) {
+  const recounted = A.map(inventory.reported, (source) => source.identity);
+  if (
+    !sourceEquivalence(recounted, entry.sources) ||
+    !unreportedEquivalence(inventory.unreported, entry.unreportedSources)
+  ) {
     return yield* configurationError(`stale source census for ${entry.selection.packageName}.`);
   }
   return yield* Effect.forEach(
-    inventory,
+    inventory.reported,
     Effect.fnUntraced(function* ({ identity, rereadZero }) {
       const coverage = R.get(raw, identity.path);
       if (O.isSome(coverage)) return coverage.value;

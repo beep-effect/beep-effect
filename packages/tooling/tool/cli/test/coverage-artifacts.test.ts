@@ -317,7 +317,7 @@ const signedV8Fixture = Effect.fnUntraced(function* () {
   const write = Effect.fnUntraced(function* (index: number, raw: unknown, provider: "v8" | "istanbul" = "v8") {
     const invocation = selection(index, provider);
     const argument5 = f.path.join(f.packageRoot, "coverage/coverage-final.json");
-    const encoded8 = yield* encode({ [file]: raw });
+    const encoded8 = yield* encode(raw === undefined ? {} : { [file]: raw });
     yield* f.fs.writeFileString(argument5, encoded8);
     const argument6 = f.path.join(f.packageRoot, "coverage/unit-results.json");
     const encoded12 = yield* encode({
@@ -968,7 +968,8 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       it.effect("rejects an omitted V8 source instead of borrowing an Istanbul zero witness", () =>
         Effect.gen(function* () {
           const f = yield* sealedFixture();
-          const selection = CoverageProducerPackage.make({ ...f.entry.selection, provider: "v8" });
+          const { shard: _shard, ...whole } = f.entry.selection;
+          const selection = CoverageProducerPackage.make({ ...whole, provider: "v8" });
           const argument12 = f.path.join(f.packageRoot, "coverage/runtime.json");
           const encoded18 = yield* encode(
             CoverageRuntimeReceipt.make({
@@ -991,6 +992,54 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
             })
           ).pipe(Effect.flip);
           expect(failure.message).toContain("missing V8 source");
+        })
+      );
+      it.effect("counts a source only one V8 shard reported from that shard alone", () =>
+        Effect.gen(function* () {
+          const f = yield* signedV8Fixture();
+          yield* f.write(1, f.first);
+          yield* f.write(2, undefined);
+          const manifest = yield* f.fs
+            .readFileString(f.path.join(f.root, ".beep/signed-artifacts/shard-2/manifest.json"))
+            .pipe(Effect.flatMap(decodeManifest));
+          expect(A.map(manifest.packages, (entry) => A.length(entry.sources))).toEqual([0]);
+          expect(
+            A.flatMap(manifest.packages, (entry) => A.map(entry.unreportedSources, (source) => source.path))
+          ).toEqual([`${f.packagePath}/src/choose.ts`]);
+          const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options);
+          expect(snapshots[0]?.baseline.files[`${f.packagePath}/src/choose.ts`]?.lines).toBeGreaterThan(0);
+        })
+      );
+      it.effect("rejects a V8 source that no shard reported", () =>
+        Effect.gen(function* () {
+          const f = yield* signedV8Fixture();
+          yield* f.write(1, undefined);
+          yield* f.write(2, undefined);
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          expect(failure.message).toContain(`missing V8 source ${f.packagePath}/src/choose.ts; no shard reported it.`);
+        })
+      );
+      it.effect("rejects a V8 shard that hides the source it left out", () =>
+        Effect.gen(function* () {
+          const f = yield* signedV8Fixture();
+          yield* f.write(1, undefined);
+          yield* f.write(2, undefined);
+          yield* Effect.forEach(
+            [1, 2],
+            (index) =>
+              Effect.gen(function* () {
+                const file = f.path.join(f.root, `.beep/signed-artifacts/shard-${index}/manifest.json`);
+                const manifest = yield* f.fs.readFileString(file).pipe(Effect.flatMap(decodeManifest));
+                const hidden = yield* encode({
+                  ...manifest,
+                  packages: A.map(manifest.packages, (entry) => ({ ...entry, unreportedSources: [] })),
+                });
+                yield* f.fs.writeFileString(file, hidden);
+              }),
+            { concurrency: 1 }
+          );
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          expect(failure.message).toContain("stale source census");
         })
       );
       it.effect.prop(
@@ -1710,6 +1759,10 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
         sourceHash: (_f: ArtifactFixture, entry: CoveragePackageArtifact) => ({
           ...entry,
           sources: A.map(entry.sources, (source) => ({ ...source, sha256: Str.repeat(64)("b") })),
+        }),
+        structuralZero: (_f: ArtifactFixture, entry: CoveragePackageArtifact) => ({
+          ...entry,
+          sources: A.map(entry.sources, (source) => ({ ...source, structuralZero: !source.structuralZero })),
         }),
         reportHash: (_f: ArtifactFixture, entry: CoveragePackageArtifact) => ({
           ...entry,
