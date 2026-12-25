@@ -141,13 +141,13 @@ const codeReads =
  *
  * **Example** (Classify module sources)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Classify module sources"
  * import { runsPropertiesInline } from "@beep/fc-runs/PropertySelection"
  *
- * console.log(runsPropertiesInline('it.effect.prop("law", [arb], f, { arbitrary: fcRuns(20) })')) // false
- * console.log(runsPropertiesInline("const law = Arbitrary.checkEffect(arb, f, fcRuns(20))")) // true
- * console.log(runsPropertiesInline("const options = fcRuns(10)")) // true
- * console.log(runsPropertiesInline('it("bans fast-check", check)')) // false
+ * runsPropertiesInline('it.effect.prop("law", [arb], f, { arbitrary: fcRuns(20) })') // => false
+ * runsPropertiesInline("const law = Arbitrary.checkEffect(arb, f, fcRuns(20))") // => true
+ * runsPropertiesInline("const options = fcRuns(10)") // => true
+ * runsPropertiesInline('it("bans fast-check", check)') // => false
  * ```
  *
  * @param source - Module source text.
@@ -170,12 +170,12 @@ export const runsPropertiesInline = codeReads(readsInline);
  *
  * **Example** (Recognise property code)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Recognise property code"
  * import { isPropertyTestSource } from "@beep/fc-runs/PropertySelection"
  *
- * console.log(isPropertyTestSource('it.effect.prop("law", [arb], f)')) // true
- * console.log(isPropertyTestSource('it("adds", f)')) // false
- * console.log(isPropertyTestSource('it("names it.effect.prop in a title", f)')) // false
+ * isPropertyTestSource('it.effect.prop("law", [arb], f)') // => true
+ * isPropertyTestSource('it("adds", f)') // => false
+ * isPropertyTestSource('it("names it.effect.prop in a title", f)') // => false
  * ```
  *
  * @param source - Module source text.
@@ -289,7 +289,7 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]));
  *
  * **Example** (A law registered by a support module)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A law registered by a support module"
  * import { isPropertyTestFile } from "@beep/fc-runs/PropertySelection"
  * import * as O from "effect/Option"
  *
@@ -299,7 +299,7 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]));
  * }
  * const read = (path: string) => O.fromNullishOr(files[path])
  * const resolve = (_importer: string, specifier: string) => [`/t/${specifier.slice(2)}`]
- * console.log(isPropertyTestFile({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve })) // true
+ * isPropertyTestFile({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve }) // => true
  * ```
  *
  * @param graph - The entry test file path, a read that returns a module's source (none when it

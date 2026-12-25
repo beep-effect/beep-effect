@@ -229,11 +229,11 @@ export const propertySweepPackages = Effect.fn("CiPropertySweep.packages")(
  *
  * **Example** (Read the census)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the census"
  * import { propertyScriptPackages } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(propertyScriptPackages("/repo"))) // true
+ * Effect.isEffect(propertyScriptPackages("/repo")) // => true
  * ```
  *
  * @param repoRoot - the repository root

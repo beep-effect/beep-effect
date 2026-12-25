@@ -45,7 +45,7 @@ export interface LptBin<A> {
  *
  * **Example** (Pack four files into two bins)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Pack four files into two bins"
  * import { lptAssign } from "@beep/repo-cli/commands/Ci"
  *
  * const bins = lptAssign(
@@ -57,7 +57,7 @@ export interface LptBin<A> {
  *   ],
  *   2
  * )
- * console.log(bins.map((bin) => bin.load)) // [5, 5]
+ * bins.map((bin) => bin.load) // => [5, 5]
  * ```
  *
  * @param items - The weighted items.

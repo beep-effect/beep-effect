@@ -55,10 +55,10 @@ const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE, ...SEED_CHUNKED_PACKAGES];
  *
  * **Example** (Count the slices)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Count the slices"
  * import { PropertySweepSlice } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(PropertySweepSlice.literals.length) // 19
+ * PropertySweepSlice.literals.length // => 19
  * ```
  *
  * @category models
@@ -78,11 +78,11 @@ export const PropertySweepSlice = LiteralKit([
 /**
  * **Example** (Type a slice)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Type a slice"
  * import type { PropertySweepSlice } from "@beep/repo-cli/commands/Ci"
  *
  * const slice: PropertySweepSlice = "deep-1"
- * console.log(slice)
+ * slice // => "deep-1"
  * ```
  *
  * @category models
@@ -104,11 +104,11 @@ const Int32Seed = S.FiniteFromString.check(S.isInt32());
  *
  * **Example** (A request)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A request"
  * import { PropertySweepSliceRequest } from "@beep/repo-cli/commands/Ci"
  *
  * const request = PropertySweepSliceRequest.make({ slice: "rest-1", scripted: [], tested: [], runs: 1000, seed: 7 })
- * console.log(request.runs) // 1000
+ * request.runs // => 1000
  * ```
  *
  * @category models
@@ -133,11 +133,11 @@ export class PropertySweepSliceRequest extends S.Opaque<PropertySweepSliceReques
  *
  * **Example** (A plan)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A plan"
  * import { PropertySweepSlicePlan } from "@beep/repo-cli/commands/Ci"
  *
  * const plan = PropertySweepSlicePlan.make({ scripted: ["@beep/csv"], tested: [], runs: 1000, seed: 7 })
- * console.log(plan.scripted.length) // 1
+ * plan.scripted.length // => 1
  * ```
  *
  * @category models
@@ -229,12 +229,12 @@ const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
  *
  * **Example** (Plan a slice)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Plan a slice"
  * import { planPropertySweepSlice, PropertySweepSliceRequest } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
  * const request = PropertySweepSliceRequest.make({ slice: "rest-1", scripted: [], tested: [], runs: 1000, seed: 7 })
- * console.log(Effect.isEffect(planPropertySweepSlice(request))) // true
+ * Effect.isEffect(planPropertySweepSlice(request)) // => true
  * ```
  *
  * @param request - the slice, the packages of both steps, and the sweep's runs and seed
