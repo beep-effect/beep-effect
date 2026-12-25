@@ -14,8 +14,10 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -133,6 +135,39 @@ describe("TsNativeApi", () => {
         })
       );
     });
+    it.effect(
+      "finds included files and follows a linked package on disk",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* Effect.flatMap(fs.makeTempDirectoryScoped(), fs.realPath);
+        const linked = path.join(root, "linked");
+        const project = path.join(root, "project");
+        yield* fs.makeDirectory(linked);
+        yield* fs.makeDirectory(path.join(project, "node_modules"), { recursive: true });
+        yield* fs.writeFileString(path.join(linked, "package.json"), '{ "name": "linked", "types": "index.d.ts" }');
+        yield* fs.writeFileString(path.join(linked, "index.d.ts"), "export declare const value: number;");
+        yield* fs.symlink(linked, path.join(project, "node_modules", "linked"));
+        yield* fs.writeFileString(
+          path.join(project, "tsconfig.json"),
+          '{ "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "noEmit": true, "types": [] } }'
+        );
+        yield* fs.writeFileString(
+          path.join(project, "input.ts"),
+          'import { value } from "linked";\nexport const text: string = value;'
+        );
+        const context = yield* Layer.build(
+          TsNativeApi.layer(TsNativeConfig.make({ cwd: fixture, tsconfig: path.join(project, "tsconfig.json") }))
+        );
+        const api = Context.get(context, TsNativeApi);
+        const program = yield* api.program();
+        const names = program.getSourceFileNames();
+        expect(names).toContain(path.join(project, "input.ts"));
+        expect(names).toContain(path.join(linked, "index.d.ts"));
+        const diagnostics = yield* api.diagnostics();
+        expect(A.map(diagnostics, (diagnostic) => diagnostic.code)).toEqual([2322]);
+      })
+    );
     it.effect(
       "reports a missing executable before starting a native process",
       Effect.fnUntraced(function* () {

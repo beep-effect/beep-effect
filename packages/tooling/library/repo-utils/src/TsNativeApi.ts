@@ -274,7 +274,7 @@ const make = Effect.fn("TsNativeApi.layer")(function* (config: TsNativeConfig) {
                   }
                 : serverFS.useOS,
             realpath: (file) => (Str.startsWith(virtualDirectory)(file) ? serverFS.identity : serverFS.useOS),
-            stat: (file) => (Str.startsWith(virtualDirectory)(file) ? serverFS.fakeStat : serverFS.useOS),
+            stat: serverFS.fakeStat,
             writeFile: serverFS.useOS,
             removeFile: serverFS.useOS,
           },
