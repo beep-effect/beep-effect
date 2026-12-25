@@ -6,9 +6,9 @@
  * Speaks the `obswebsocket.json` subprotocol over an Effect
  * {@link Socket.Socket}: performs the Hello → Identify → Identified handshake
  * inside scoped acquisition (including SHA256 challenge authentication),
- * correlates requests to responses through a `Ref<HashMap<requestId, Deferred>>`
- * (mirroring `@beep/acp`'s protocol adapter), publishes events through a
- * sliding PubSub, and fails all in-flight requests on disconnect.
+ * correlates requests to responses through a `Ref<HashMap<requestId, Deferred>>`,
+ * publishes events through a sliding PubSub, and fails all in-flight requests on
+ * disconnect.
  *
  * @packageDocumentation
  * @since 0.0.0

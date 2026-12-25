@@ -92,30 +92,6 @@
     },
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/ui-system/dock-react/src/internal/AdapterState.ts",
-      "kind": "weak-collection",
-      "reason": "Adapter state is keyed by host-owned DockAtomGraph identity and DOM roots; WeakMap/WeakSet weak-key semantics prevent retaining disposed graphs and detached elements, which Effect MutableHashMap cannot provide.",
-      "owner": "@beep/dock-react",
-      "issue": "DOCK-REACT-ADAPTER-WEAK-IDENTITY"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/ui-system/dock-react/src/internal/ResizeObserverHarness.ts",
-      "kind": "new-map-set",
-      "reason": "The controllable jsdom harness mirrors the native ResizeObserver contract (observer registry and per-observer Element targets) so tests drive resize callbacks exactly as the DOM would. Observers and DOM Elements must be keyed by reference; Effect MutableHashSet keys through Equal, which compares plain objects structurally in v4 and so does not guarantee per-node identity.",
-      "owner": "@beep/dock-react",
-      "issue": "DOCK-REACT-RESIZE-HARNESS-DOM-CONTRACT"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/ui-system/editor/src/viewer.tsx",
-      "kind": "weak-collection",
-      "reason": "The viewer memoizes each message's encoded state against the state object itself; the weak keys are the point, since an Effect HashMap would retain every message ever rendered and turn a render cache into a transcript-sized leak.",
-      "owner": "@beep/ui-system",
-      "issue": "EDITOR-VIEWER-WEAKMAP-ENCODE-CACHE"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/foundation/ui-system/ui/src/components/banner.tsx",
       "kind": "object-method",
       "reason": "The shadcn React banner component composes slot props with Object.assign at the UI boundary to preserve upstream component semantics.",

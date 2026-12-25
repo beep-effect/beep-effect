@@ -11,14 +11,6 @@ receivers:
             - http://127.0.0.1:3000
             - https://localhost:3000
             - https://127.0.0.1:3000
-            - http://localhost:1421
-            - http://127.0.0.1:1421
-            - https://localhost:1421
-            - https://127.0.0.1:1421
-            - http://professional-desktop.beep.localhost:1355
-            - tauri://localhost
-            - http://tauri.localhost
-            - https://tauri.localhost
           allowed_headers:
             - Accept
             - Content-Type

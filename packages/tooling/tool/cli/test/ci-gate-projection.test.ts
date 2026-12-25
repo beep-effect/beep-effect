@@ -233,7 +233,7 @@ it.layer(Layer.merge(NodeServices.layer, CommandSupport), { timeout: "60 seconds
 
     it.effect("the command refuses a negative annotation count before it searches the checkout", () =>
       Effect.gen(function* () {
-        const exit = yield* runAppendCommand(["--artifact", "task-outcomes-1-1-labs", "--annotations-used", "-1"]).pipe(
+        const exit = yield* runAppendCommand(["--artifact", "task-outcomes-1-1-sast", "--annotations-used", "-1"]).pipe(
           Effect.exit
         );
         strictEqual(exit._tag, "Failure");

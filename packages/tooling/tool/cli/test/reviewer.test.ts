@@ -217,7 +217,7 @@ describe("reviewer conclusions and identity", () => {
         ".cursor/rules.md",
         ".grok/skills/review/SKILL.md",
         ".changeset/release.md",
-        "apps/labs/semantica/fixtures/input.txt",
+        "apps/example/fixtures/input.txt",
         "test/README.md",
         "tests/data.md",
         "docs/fixtures/input.md",

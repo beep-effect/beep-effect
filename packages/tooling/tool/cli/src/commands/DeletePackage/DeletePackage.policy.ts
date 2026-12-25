@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-import { isLabsWorkspacePath } from "@beep/repo-cli-kit/cli/Labs/index";
 import { A, Str } from "@beep/utils";
 import { pipe } from "effect/Function";
 import * as Num from "effect/Number";
@@ -325,21 +324,6 @@ const REFUSAL_RULES: ReadonlyArray<RefusalRule> = [
         })
       )
     ),
-  (_target, _report, policy) =>
-    refuseWhen(policy.dropData && policy.dataConnectionNonLocal && !policy.allowNonLocalData, () =>
-      DeletePackageRefusal.cases.hard.make({
-        kind: "data-non-local",
-        detail: "--drop-data against a non-local DATABASE_URL requires --allow-non-local-data.",
-      })
-    ),
-  (_target, _report, policy) =>
-    refuseWhen(policy.dataResourceDeclared && !policy.dataOwnershipProven, () =>
-      DeletePackageRefusal.cases.hard.make({
-        kind: "data-ownership",
-        detail:
-          "Declared postgres schema is not mechanically derived from the package; no database command was emitted.",
-      })
-    ),
 ];
 
 const refusalReasons = (
@@ -358,19 +342,8 @@ const dependentsCascadeLines = (report: DependentsReport): ReadonlyArray<string>
   ...A.map(report.hits, (hit) => `${hit.kind}: ${hit.owner} ${hit.file}`),
 ];
 
-const acceptedConsentObservation = (target: RegistrationTarget, item: RegistrationObservation): boolean =>
-  Str.equivalence(item.status, "consent-required") &&
-  Str.equivalence(item.surfaceId, "lab-postgres-schema") &&
-  isLabsWorkspacePath(target.packagePath);
-
-const doctorIsClean = (target: RegistrationTarget, observations: ReadonlyArray<RegistrationObservation>): boolean =>
-  A.every(
-    observations,
-    (item) =>
-      Str.equivalence(item.status, "clean") ||
-      Str.equivalence(item.status, "historical") ||
-      acceptedConsentObservation(target, item)
-  );
+const doctorIsClean = (observations: ReadonlyArray<RegistrationObservation>): boolean =>
+  A.every(observations, (item) => Str.equivalence(item.status, "clean") || Str.equivalence(item.status, "historical"));
 
 /**
  * Evaluate deletion refusals, doctor cleanliness, the dependency cascade, and
@@ -396,8 +369,6 @@ const doctorIsClean = (target: RegistrationTarget, observations: ReadonlyArray<R
  *   `package.json` still matches its entry.
  * - An acknowledged script's `package.json` line stays clean in the doctor after apply, while
  *   any other script naming the target is still residue.
- * - `doctorIsClean` accepts a `consent-required` observation only for the `lab-postgres-schema`
- *   surface on a labs-path target, so any other data resource still blocks the doctor.
  *
  * **Example** (Inspect available policy operations)
  *

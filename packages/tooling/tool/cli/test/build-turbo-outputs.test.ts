@@ -442,7 +442,7 @@ const additionsToBuildProgram = Effect.fn("BuildTurboOutputsTest.additionsToBuil
 });
 
 // Edge spellings a check dependsOn list can hold, for the resolution property below.
-const CHECK_EDGES = [UPSTREAM_BUILD_EDGE, OWN_BUILD_EDGE, TURBO_EXTENDS, "@beep/editor#check"] as const;
+const CHECK_EDGES = [UPSTREAM_BUILD_EDGE, OWN_BUILD_EDGE, TURBO_EXTENDS, "@beep/ui#check"] as const;
 
 it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check once", (it) => {
   it.prop(
@@ -482,7 +482,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
         "apps/extended/package.json",
         "next build",
         DECLARATION_CHECK_COMMAND,
-        O.some([TURBO_EXTENDS, "@beep/editor#check"])
+        O.some([TURBO_EXTENDS, "@beep/ui#check"])
       ),
       checkGraphMember("apps/upstream-only/package.json", "vite build", DECLARATION_CHECK_COMMAND, O.some([])),
       checkGraphMember("apps/overridden/package.json", "vite build", DECLARATION_CHECK_COMMAND, O.some(["^build"])),

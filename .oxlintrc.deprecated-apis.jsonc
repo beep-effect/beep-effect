@@ -22,8 +22,6 @@
     "dist/**",
     "**/dist/**",
     "**/docs/**",
-    "storybook-static/**",
-    "**/storybook-static/**",
     "node_modules/**",
     "**/node_modules/**",
     "apps/*/src/app/sw.ts",
@@ -34,7 +32,6 @@
     "**/*.gen.*",
     "**/*.d.ts",
     "**/typetests/**/*.tst.ts",
-    "**/src-tauri/target/**",
     "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
   ],
   "overrides": [

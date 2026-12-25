@@ -79,7 +79,7 @@ describe("codex findings reject-scan credential classes", () => {
 describe("codex findings reject-scan admits legitimate packet prose", () => {
   const benign: ReadonlyArray<readonly [string, string]> = [
     ["a finding title", "Unbounded source resolution enables sidecar memory DoS"],
-    ["a repo-relative path", "packages/workspace/server/src/SourceText/WorkspaceSourceTextResolver.ts"],
+    ["a repo-relative path", "packages/foundation/capability/file-processing/src/index.ts"],
     ["a verification command", "bunx --bun vitest run --root packages/tooling/tool/cli"],
     ["the dashboard url", "https://chatgpt.com/codex/cloud/security/findings/"],
     ["a source commit", "244529aa4f560421cd096c2a4a4cb3cd21923070"],

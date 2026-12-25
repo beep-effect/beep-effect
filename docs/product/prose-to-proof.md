@@ -1,7 +1,7 @@
 # Prose-to-Proof — Draft PRD
 
 > **Status:** Draft · **Codename:** Prose-to-Proof · **Architecture:** BeepGraph
-> **Product target:** `apps/professional-desktop` · **Owner:** @beep-team
+> **Product target:** apps/professional-desktop · **Owner:** @beep-team
 > **Scope of this PRD:** the **next buildable increment** — turning today's chat app into
 > the document portal — framed by the full [Vision](../PROSE_TO_PROOF_VISION.md).
 >
@@ -23,7 +23,7 @@ practice**. A document comes in; the system reads it, proposes structured claims
 to the exact source text, surfaces them in a document-portal editor, and admits nothing to
 the practice's memory until the attorney approves. This PRD specs the **MVP**: extend the
 existing runtime data loop from email to documents, so a real matter's documents become
-evidence-backed, approval-gated practice memory inside `apps/professional-desktop`.
+evidence-backed, approval-gated practice memory inside apps/professional-desktop.
 
 The product's first user is the builder's father, a solo IP attorney; the team **dogfoods**
 the product on his real practice. That loop — his 25-year corpus as seed, his daily use as
@@ -72,7 +72,7 @@ He is the first user *and* the corpus source *and* the standard of quality.
 
 ## 5. The MVP slice — chat app → document portal
 
-Today `apps/professional-desktop` (v0.0.3) is a local chat app (Tauri + React + Bun sidecar,
+Today apps/professional-desktop (v0.0.3) is a local chat app (Tauri + React + Bun sidecar,
 PGlite persistence, `ChatRpcs`, `AnthropicTurnKernel`/`FixtureTurnKernel`). The MVP turns it
 into the document portal by walking the **same runtime data loop** already locked as the
 first proof (goals/agentic-professional-runtime/docs/runtime-data-loop.md) — only the input changes from a normalized email

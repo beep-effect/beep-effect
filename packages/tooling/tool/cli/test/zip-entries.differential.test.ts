@@ -11,7 +11,7 @@ import type { Zippable } from "fflate";
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const archives: ReadonlyArray<readonly [string, Zippable]> = [
-  ["deflated entries", { "record.json": bytes('{"job":"Labs"}'), "logs/test.log": bytes(Str.repeat(4096)("log ")) }],
+  ["deflated entries", { "record.json": bytes('{"job":"SAST"}'), "logs/test.log": bytes(Str.repeat(4096)("log ")) }],
   [
     "stored and deflated entries side by side",
     {

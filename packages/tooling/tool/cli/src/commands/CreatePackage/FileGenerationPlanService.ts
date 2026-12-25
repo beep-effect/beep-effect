@@ -110,37 +110,6 @@ export class PlannedFile extends S.Opaque<PlannedFile, { readonly brand: unique 
 ) {}
 
 /**
- * **Details**
- *
- * `sourcePath` points outside the output directory, at the template asset on
- * disk; only `relativePath` is constrained to the generated tree. Assets exist
- * because not every generated file is text — see `StaticAssetSpec`.
- *
- * **Example** (Validate PlannedAsset candidate)
- *
- * ```ts
- * import { PlannedAsset } from "@beep/repo-cli/commands/CreatePackage"
- * import * as S from "effect/Schema"
- *
- * const candidate = { relativePath: "src-tauri/icons/icon.png", sourcePath: "/tmp/templates/assets/tauri-icon.png" }
- * console.log(S.is(PlannedAsset)(candidate)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PlannedAsset extends S.Opaque<PlannedAsset, { readonly brand: unique symbol }>()(
-  S.Struct({
-    relativePath: RelativePlanPath,
-    sourcePath: S.String,
-  }).pipe(
-    $I.annoteSchema("PlannedAsset", {
-      description: "A verbatim asset copy operation.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Validate PlannedSymlink candidate)
  *
  * ```ts
@@ -165,7 +134,6 @@ export class PlannedSymlink extends S.Opaque<PlannedSymlink, { readonly brand: u
   )
 ) {}
 
-const fileGenerationPlanInputAssetsDefault = A.empty<PlannedAsset>();
 const fileGenerationPlanInputSymlinksDefault = A.empty<PlannedSymlink>();
 /**
  * **Example** (Validate plan input payload)
@@ -186,11 +154,6 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
     outputDir: S.String,
     directories: S.Array(RelativePlanPath),
     files: S.Array(PlannedFile),
-    assets: PlannedAsset.pipe(
-      S.Array,
-      S.withConstructorDefault(Effect.succeed(fileGenerationPlanInputAssetsDefault)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(fileGenerationPlanInputAssetsDefault))
-    ),
     symlinks: PlannedSymlink.pipe(
       S.Array,
       S.withConstructorDefault(Effect.succeed(fileGenerationPlanInputSymlinksDefault)),
@@ -217,7 +180,7 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
  * @category models
  * @since 0.0.0
  */
-export const GenerationActionKind = LiteralKit(["mkdir", "write-file", "copy-asset", "symlink"]).pipe(
+export const GenerationActionKind = LiteralKit(["mkdir", "write-file", "symlink"]).pipe(
   $I.annoteSchema("GenerationActionKind", {
     description: "Planned action kinds for deterministic generation.",
   })
@@ -247,18 +210,6 @@ class GenerationActionWriteFile extends S.Opaque<GenerationActionWriteFile, { re
   }).pipe(
     $I.annoteSchema("GenerationActionWriteFile", {
       description: "File write action.",
-    })
-  )
-) {}
-
-class GenerationActionCopyAsset extends S.Opaque<GenerationActionCopyAsset, { readonly brand: unique symbol }>()(
-  S.Struct({
-    kind: S.tag("copy-asset"),
-    relativePath: RelativePlanPath,
-    sourcePath: S.String,
-  }).pipe(
-    $I.annoteSchema("GenerationActionCopyAsset", {
-      description: "Verbatim asset copy action.",
     })
   )
 ) {}
@@ -293,7 +244,6 @@ class GenerationActionSymlink extends S.Opaque<GenerationActionSymlink, { readon
 export const GenerationAction = S.Union([
   GenerationActionMkdir,
   GenerationActionWriteFile,
-  GenerationActionCopyAsset,
   GenerationActionSymlink,
 ]).pipe(
   $I.annoteSchema("GenerationAction", {
@@ -305,7 +255,6 @@ export const GenerationAction = S.Union([
       schema.match({
         mkdir: (action) => `mkdir ${action.relativePath}`,
         "write-file": (action) => `write ${action.relativePath}`,
-        "copy-asset": (action) => `copy ${action.relativePath}`,
         symlink: (action) => `symlink ${action.relativePath} -> ${action.target}`,
       })
     ),
@@ -603,12 +552,6 @@ const resolveContainedSymlinkDestinationPath: {
 /**
  * Construct the default generation plan service implementation.
  *
- * **Gotchas**
- *
- * Execution copies a `copy-asset` file without checking whether its destination exists, since
- * `create-package` refuses an existing output directory. Only an action's destination must stay
- * inside `outputDir`: a `copy-asset` `sourcePath` points at a template asset outside the tree.
- *
  * **Example** (Create default plan service)
  *
  * ```ts
@@ -630,7 +573,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       A.make(
         A.map(input.directories, toPosixPath),
         parentDirectoriesForEntries(input.files),
-        parentDirectoriesForEntries(input.assets),
         parentDirectoriesForEntries(symlinks)
       ),
       A.flatten,
@@ -655,17 +597,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       )
     );
 
-    const copyAssetActions = pipe(
-      input.assets,
-      sortedByRelativePath,
-      A.map((asset) =>
-        GenerationAction.cases["copy-asset"].make({
-          relativePath: toPosixPath(asset.relativePath),
-          sourcePath: asset.sourcePath,
-        })
-      )
-    );
-
     const symlinkActions = pipe(
       symlinks,
       sortedByRelativePath,
@@ -680,7 +611,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
     const actions: ReadonlyArray<GenerationAction> = pipe(
       mkdirActions,
       A.appendAll(writeActions),
-      A.appendAll(copyAssetActions),
       A.appendAll(symlinkActions)
     );
 
@@ -757,15 +687,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
             O.map(() => countSkippedFileWrite),
             O.getOrElse(() => writeFile(absolutePath, content))
           )
-        )
-      );
-
-    const copyAsset = (absolutePath: string, sourcePath: string) =>
-      ensureDirectoryFor(absolutePath).pipe(
-        Effect.andThen(() =>
-          fs
-            .copyFile(sourcePath, absolutePath)
-            .pipe(mapFsError(`Failed to copy asset "${sourcePath}" to "${absolutePath}"`), Effect.tap(countWrittenFile))
         )
       );
 
@@ -846,7 +767,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       GenerationAction.match(action, {
         mkdir: () => createDirectory(absolutePath),
         "write-file": (writeAction) => writeFileIfChanged(absolutePath, writeAction.content),
-        "copy-asset": (copyAction) => copyAsset(absolutePath, copyAction.sourcePath),
         symlink: (linkAction) => ensureSymlink(absolutePath, linkAction.target),
       })
     );
@@ -866,14 +786,12 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       const absolutePath = yield* GenerationAction.match(action, {
         mkdir: () => resolveContainedPath(plan.outputDir, action.relativePath),
         "write-file": () => resolveContainedPath(plan.outputDir, action.relativePath),
-        "copy-asset": () => resolveContainedPath(plan.outputDir, action.relativePath),
         symlink: () => resolveContainedSymlinkDestinationPath(plan.outputDir, action.relativePath),
       });
 
       yield* GenerationAction.match(action, {
         mkdir: thunkEffectVoid,
         "write-file": thunkEffectVoid,
-        "copy-asset": thunkEffectVoid,
         symlink: ({ target }) => validateSymlinkTarget(absolutePath, target),
       });
 

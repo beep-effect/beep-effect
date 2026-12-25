@@ -1,5 +1,5 @@
 {
-  "description": "What the job-name mappers answered before MEAS-05 slice 1 consolidated them (generated on origin/main a56516d6d30 from RouteCensus jobNameToLane, hostedJobAttribution and its join tables, LaneTimings effectiveLaneSpecForJobName and normalizeRequiredLaneName, HeavyAdmission heavyRouteLanes and the Certainty context constants; layoutCases are the lane-timings census rows for one run per recorded layout and per red shard, as the conservation test builds them). Job names come from the 2026-09-01..10-30 route corpus, every CI fixture, two live lane-timings reads of 2026-11-13, every workflow's declared job contexts, the mappers' own tables, the hosted partitions and edge probes.",
+  "description": "What the job-name mappers answered before MEAS-05 slice 1 consolidated them (generated on origin/main a56516d6d30 from RouteCensus jobNameToLane, hostedJobAttribution and its join tables, LaneTimings effectiveLaneSpecForJobName and normalizeRequiredLaneName, HeavyAdmission heavyRouteLanes and the Certainty context constants; layoutCases are the lane-timings census rows for one run per recorded layout and per red shard, as the conservation test builds them, except six rows corrected by decision timing-layout-covers-present-shards). Job names come from the 2026-09-01..10-30 route corpus, every CI fixture, two live lane-timings reads of 2026-11-13, every workflow's declared job contexts, the mappers' own tables, the hosted partitions and edge probes.",
   "heavyContextPrefix": "Heavy / ",
   "supportJobNames": [
     "Change Profile",
@@ -78,15 +78,6 @@
       "heavyRoute": false
     },
     {
-      "lane": "desktop-ipc",
-      "contextName": "Professional Desktop IPC Stdio",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Professional Desktop IPC Stdio"],
-      "shardFamilies": ["Professional Desktop IPC Stdio"],
-      "heavyRoute": false
-    },
-    {
       "lane": "docgen",
       "contextName": "Heavy / Docgen",
       "workflow": "heavy",
@@ -138,15 +129,6 @@
       "required": true,
       "reportingNames": ["JSDoc Ratchet"],
       "shardFamilies": ["JSDoc Ratchet"],
-      "heavyRoute": false
-    },
-    {
-      "lane": "labs",
-      "contextName": "Labs",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Labs"],
-      "shardFamilies": ["Labs"],
       "heavyRoute": false
     },
     {
@@ -982,9 +964,9 @@
       "red": "Test Unit (repo-cli-10)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -995,9 +977,9 @@
       "red": "Test Unit (repo-cli-11)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -1112,9 +1094,9 @@
       "red": "Test Unit (law-practice-9)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -1125,9 +1107,9 @@
       "red": "Test Unit (law-practice-10)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -1138,9 +1120,9 @@
       "red": "Test Unit (law-practice-11)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -1151,9 +1133,9 @@
       "red": "Test Unit (law-practice-12)",
       "rows": [
         {
-          "population": "duration",
-          "attribution": null,
-          "durationSeconds": 660,
+          "population": "attribution",
+          "attribution": "failure",
+          "durationSeconds": null,
           "jobName": "Test Unit"
         }
       ]
@@ -2273,13 +2255,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Desktop release draft ready",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Desktop release draft ready",
-      "timingsComponent": null
-    },
-    {
       "name": "Docgen",
       "routeLane": null,
       "routeClass": "unknown",
@@ -2770,27 +2745,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Labs",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs",
-      "timingsComponent": null
-    },
-    {
-      "name": "Labs (probe)",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Labs / Probe",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs / Probe",
-      "timingsComponent": null
-    },
-    {
       "name": "Lane Probe (${{ inputs.lane }})",
       "routeLane": null,
       "routeClass": "unknown",
@@ -2928,27 +2882,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Plan Vercel deploys",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio (probe)",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio / Probe",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio / Probe",
       "timingsComponent": null
     },
     {
@@ -3817,13 +3750,6 @@
       "routeLane": "test-unit",
       "routeClass": "lane",
       "timingsLane": "Test Unit / Probe",
-      "timingsComponent": null
-    },
-    {
-      "name": "Validate desktop release inputs",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Validate desktop release inputs",
       "timingsComponent": null
     },
     {

@@ -129,7 +129,7 @@ describe("ciPushLegs", () => {
         A.length(A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === lane)),
       ]),
       [
-        [21, 34],
+        [18, 31],
         [1, 1],
       ]
     );

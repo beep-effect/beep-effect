@@ -5,7 +5,7 @@
 > *Obsidian for lawyers — but it proves its sources.*
 
 - **Status:** Vision (north star) · **Working codename:** Prose-to-Proof · **Architecture:** the knowledge stack ([`standards/architecture/16-knowledge-stack.md`](../standards/architecture/16-knowledge-stack.md)); BeepGraph is Proposed
-- **Product target:** `apps/professional-desktop` (today a chat shell; tomorrow the workbench)
+- **Product target:** apps/professional-desktop (today a chat shell; tomorrow the workbench)
 - **Companion docs:** [For Tom](./PROSE_TO_PROOF_FOR_TOM.md) · [User Story](./PROSE_TO_PROOF_USER_STORY.md) · [Visualization](./PROSE_TO_PROOF_VISUALIZATION.html) · [Architecture Map](./PROSE_TO_PROOF_ARCHITECTURE_MAP.md) · [Draft PRD](./product/prose-to-proof.md) · [BeepGraph Architecture](./BEEPGRAPH_ARCHITECTURE.md) · [Workspace Substrate](./product/workspace-substrate.md)
 
 ---
@@ -45,7 +45,7 @@ Between them sits **the boundary**, and the boundary is admission with two witne
 
 One application with four faces, all over the same graph:
 
-1. **A document portal.** A rich editor (`@beep/lexical-schema` + `@beep/md`) where the file is the source of truth and every document is a *portal into a subgraph*. Hover over "Figure 1" and a card surfaces the linked CAD file; hover over a defined term and see its definition and every place it's used; hover over a party and see the matter, the client, the emails. This is already a built primitive — the `ArtifactRefNode` (`packages/foundation/modeling/lexical/src/Lexical.model.ts`).
+1. **A document portal.** A rich editor (`@beep/lexical-schema` + `@beep/md`) where the file is the source of truth and every document is a *portal into a subgraph*. Hover over "Figure 1" and a card surfaces the linked CAD file; hover over a defined term and see its definition and every place it's used; hover over a party and see the matter, the client, the emails. This is already a built primitive — the `ArtifactRefNode` (packages/foundation/modeling/lexical/src/Lexical.model.ts).
 2. **A document-management system (DMS).** Every file canonical on disk, synced to interchangeable backups (Box / S3 / local). Identity is *minted and stable*; storage locators (`box:fileId`, `s3:key`, `sha256`) are mere properties, never identity.
 3. **A knowledge graph.** Prose becomes structure: anchored text (`@beep/text`), annotations (`@beep/annotation`), typed claims and admissions (`@beep/epistemics`), and their RDF projection (`@beep/rdf`), as the knowledge-stack chapter's layer table names them. External vocabularies are the chapter's section 10: gUFO as the upper ontology (not BFO), LKIF and ELI as candidates with no commitment, and FOLIO aligned in the legal intake scheme. Every matter is **walled**: the wall is authorization checked at each of seven access paths (section 11), never a graph name.
 4. **Ask & check.** GraphRAG question-answering over the practice, and **conflict-of-interest checks across matters** — a cross-matter query that runs only under an explicit cross-matter authority grant checked by the section 11 port. Identical bytes in two matters never grant it.
@@ -83,7 +83,7 @@ Each turn of the wheel, the system knows more of what Tom knows, in a form it ca
 
 ## 8. Where it stands, and where it goes
 
-**Today.** `apps/professional-desktop` (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
+**Today.** apps/professional-desktop (v0.0.3) is honestly a desktop **chat app** — Tauri + React + a Bun sidecar, with chat turns persisted and cost tracked. The foundations beneath it are realer than the surface implies: anchored extraction, the artifact-ref portal node, typed claims and admissions (`@beep/epistemics`), the PROV projection (`@beep/rdf` `src/Prov.ts`), and the RDF substrate (`packages/foundation/modeling/rdf`) all exist as built primitives.
 
 **Next (MVP).** Turn the chat app into the **document portal**: ingest one matter's documents, extract claims and anchor them to occurrences, surface them in the Lexical editor with hover-card subgraph links, and gate everything behind attorney approval — the same **runtime data loop** already locked as the first proof (goals/agentic-professional-runtime/docs/runtime-data-loop.md), extended from email to documents. Detailed in [the PRD](./product/prose-to-proof.md).
 

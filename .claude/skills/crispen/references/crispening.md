@@ -2,7 +2,7 @@
 
 Two parts: **A. the toolkit** (what to reach for, with real signatures + the noise it
 kills + a live usage site), and **B. the moves** (before→after transforms distilled from
-the `@beep/md` / `@beep/lexical-schema` crispening). Import combinators as a namespace:
+the `@beep/md` crispening). Import combinators as a namespace:
 `import { LiteralKit, MappedLiteralKit, SchemaUtils } from "@beep/schema"`. Live sites
 name a file and a symbol; `rg` the symbol to find it.
 
@@ -16,9 +16,9 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 
 | Symbol | Signature (abridged) | Kills | Live site |
 |--------|----------------------|-------|-----------|
-| `S.withConstructorDefault(Effect.succeedNone)` | upstream; `Option` field defaults to `O.none()` at construction | explicit `O.none()` at every `make` call | `Lexical.model.ts` |
-| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `version: 1` / `format: ""` at construction (wire stays required) | `Lexical.model.ts` |
-| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `ScanState.ts` |
+| `S.withConstructorDefault(Effect.succeedNone)` | upstream; `Option` field defaults to `O.none()` at construction | explicit `O.none()` at every `make` call | `Md.model.ts` (`title`) |
+| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `seed: 1_337` / `nodeCount: 2_500` at construction (wire stays required) | `Graph3D.projection.ts` |
+| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `Md.model.ts` (`Ol.start`) |
 | `S.withConstructorDefault(Effect.succeed(empty))` + `S.withDecodingDefaultType(Effect.succeed(empty))` | upstream pair over one `const empty = A.empty<T>()` | repeated `[]` default wiring on array fields | `Md.model.ts` |
 | `SchemaUtils.BoolKeyDefaultFalse` / `BoolKeyDefaultTrue` | annotated boolean field defaulting make + missing key | `O.getOrElse(O.fromUndefinedOr(...), thunkFalse)` plumbing | `Md.model.ts` |
 | `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream decode-only default for a missing key; encode stays strict | a decode fallback that must NOT leak into the encoded shape; the v4 form of `S.optionalWith(s, { exact, default })` | `effect/Schema` |
@@ -48,7 +48,7 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 
 | Symbol | API | Kills | Live site |
 |--------|-----|-------|-----------|
-| `LiteralKit([...])` | `.Enum`, `.is`, `.match`, `.matchOrElse`, `.toTaggedUnion`; kit-returning `.pick(...)`, `.omit(...)`; inherited `S.Literals` `.literals`, `.mapMembers(...)` | duplicate literal arrays + enum-like objects + ad-hoc literal guards; N near-identical nodes | `Lexical.model.ts` (`HeadingTag`) |
+| `LiteralKit([...])` | `.Enum`, `.is`, `.match`, `.matchOrElse`, `.toTaggedUnion`; kit-returning `.pick(...)`, `.omit(...)`; inherited `S.Literals` `.literals`, `.mapMembers(...)` | duplicate literal arrays + enum-like objects + ad-hoc literal guards; N near-identical nodes | `Md.model.ts` (`HeadingLevel`) |
 | `MappedLiteralKit([[from,to]])` | `.From.Enum` (from→to), `.To.Enum` (to→from), `.Pairs`, `.is` | a hand-written bidirectional lookup table + its inverse | code/protocol maps (e.g. `level↔"h1".."h6"`, SQLSTATE) |
 
 > **Key-stringification gotcha.** Non-string literals become string helper keys:
@@ -110,13 +110,13 @@ Never pass a bare identifier equal to the tag.
 | `Effect.fn("Name")(function* …)` / `Effect.fnUntraced(...)` | production (traced) / tests + hot paths (untraced) — never `(a) => Effect.gen(...)`. |
 | `dual(2, impl)` | public 2–3-arg helpers get data-first + data-last for free (EF-18). |
 | `flow(...)` | passthrough `pipe` callbacks; direct helper refs over trivial lambdas. |
-| `Arbitrary.schema(Schema)` (`effect/Arbitrary`) + `it.prop` (`@effect/vitest`) | derive test data from the schema; delete hand fixtures. `Md.test.ts`, `Lexical.model.test.ts` |
+| `Arbitrary.schema(Schema)` (`effect/Arbitrary`) + `it.prop` (`@effect/vitest`) | derive test data from the schema; delete hand fixtures. `Md.test.ts` |
 
 ---
 
 ## Part B — before → after moves
 
-Distilled from `packages/foundation/modeling/md/src/` and `.../lexical/src/`.
+Distilled from `packages/foundation/modeling/md/src/`.
 
 **1. Six heading nodes → one `Heading{ level }`.** Kills ~20 repeated match arms + the
 `headingConstructors`/`headingMarkerCount` lookup tables.
@@ -142,13 +142,13 @@ export class Heading extends S.Opaque<Heading, { readonly brand: unique symbol }
 
 **3. `*Defaults` spreads → schema-field defaults.** ~30 construction sites collapse.
 ```ts skip-type-checking
-// before: new ParagraphNode({ ...ParagraphDefaults, children })  // version:1, direction:none, format:"", indent:0 …
+// before: Paragraph.make({ ...ParagraphDefaults, children })  // version:1, direction:none, format:"", indent:0 …
 // after (fields carry their own defaults):
-version: LexicalNodeVersion.pipe(S.withConstructorDefault(Effect.succeed(1))),
+version: NodeVersion.pipe(S.withConstructorDefault(Effect.succeed(1))),
 format:  ElementFormat.pipe(S.withConstructorDefault(Effect.succeed<ElementFormat>(""))),
-indent:  LexicalIndentDepth.pipe(S.withConstructorDefault(Effect.succeed<number>(0))),
+indent:  IndentDepth.pipe(S.withConstructorDefault(Effect.succeed<number>(0))),
 direction: SomeDirection.pipe(S.withConstructorDefault(Effect.succeedNone)),
-// call site: ParagraphNode.makeEffect({ children })
+// call site: Paragraph.make({ children })
 ```
 
 **4. Nullable field + null-ternary → `Option` field.**
@@ -185,7 +185,7 @@ const DocumentArbitrary = Arbitrary.schema(Document);
 it.prop("round-trips losslessly", [DocumentArbitrary], ([doc]) => {
   expect(decode(encode(doc))).toEqual(doc);
 }, { arbitrary: fcRuns(50) });
-// codec law: Md → Lexical → Md stabilizes after one pass (the lossiness profile IS the law).
+// lossy codec law: the round trip stabilizes after one pass (the lossiness profile IS the law).
 ```
 
 **7. Module role split.** Behavior that needs another module moves off the schema class;
@@ -198,8 +198,8 @@ Md.escape.ts   — escaping / URL sanitization (trust boundary — stays explici
 Md.render.ts   — render adapters (Match.tagsExhaustive matchers)
 Md.ts          — public builder namespace (Md.h1 … Md.table)
 ```
-`@beep/lexical-schema` specializes differently: `.model` / `.behavior` / `.codec` /
-`.normalize`. No package uses all five suffixes — pick per package.
+A package with a wire format may want `.codec` / `.normalize` instead. Pick the
+suffixes per package.
 
 **8. Lesson — a value→function schema is a breaking change.** A schema whose type
 arguments are phantom (`S.declare` can't runtime-check them) tempts a type-parameterized

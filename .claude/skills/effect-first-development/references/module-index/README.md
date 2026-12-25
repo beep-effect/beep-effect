@@ -21,7 +21,7 @@ A summary is the first sentence of the module's leading documentation comment in
 | comparison, hashing & identity | [comparison.md](comparison.md) | 17 |
 | streaming | [streaming.md](streaming.md) | 17 |
 | files, processes & terminal | [files-processes.md](files-processes.md) | 25 |
-| network, HTTP & RPC | [network.md](network.md) | 116 |
+| network, HTTP & RPC | [network.md](network.md) | 115 |
 | storage (sql, persistence, eventlog) | [storage.md](storage.md) | 47 |
 | config & secrets | [config.md](config.md) | 10 |
 | crypto | [crypto.md](crypto.md) | 26 |

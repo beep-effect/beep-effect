@@ -71,8 +71,8 @@ const isJsonEntry = Str.endsWith(".json");
  * ```ts
  * import { FeedArtifactRef } from "@beep/repo-cli/commands/Ci"
  *
- * const ref = FeedArtifactRef.make({ id: 1, name: "task-outcomes-9-1-labs-single", expired: false, size_in_bytes: 12 })
- * console.log(ref.name) // "task-outcomes-9-1-labs-single"
+ * const ref = FeedArtifactRef.make({ id: 1, name: "task-outcomes-9-1-check-single", expired: false, size_in_bytes: 12 })
+ * console.log(ref.name) // "task-outcomes-9-1-check-single"
  * ```
  *
  * @category models
@@ -164,12 +164,12 @@ export class FeedReport extends S.Opaque<FeedReport, { readonly brand: unique sy
  * import * as O from "effect/Option"
  *
  * const artifact = FeedArtifact.make({
- *   name: "task-outcomes-9-1-labs-single",
- *   record: TaskOutcomeRecord.make({ schemaVersion: "task-outcomes/v1", job: "Labs", runId: O.none(), runAttempt: O.none(), tasks: [] }),
+ *   name: "task-outcomes-9-1-check-single",
+ *   record: TaskOutcomeRecord.make({ schemaVersion: "task-outcomes/v1", job: "Check", runId: O.none(), runAttempt: O.none(), tasks: [] }),
  *   reports: [],
  *   unreadable: [],
  * })
- * console.log(artifact.record.job) // "Labs"
+ * console.log(artifact.record.job) // "Check"
  * ```
  *
  * @category models
@@ -225,7 +225,7 @@ const readReport =
  * import { readFeedArchive } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(readFeedArchive(new Uint8Array(), "task-outcomes-9-1-labs-single", () => true))) // true
+ * console.log(Effect.isEffect(readFeedArchive(new Uint8Array(), "task-outcomes-9-1-check-single", () => true))) // true
  * ```
  *
  * @param bytes - The zip as downloaded.
@@ -304,7 +304,7 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
  * import { downloadFeedArtifact, FeedArtifactRef } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
- * const ref = FeedArtifactRef.make({ id: 1, name: "task-outcomes-9-1-labs-single", expired: false, size_in_bytes: 12 })
+ * const ref = FeedArtifactRef.make({ id: 1, name: "task-outcomes-9-1-check-single", expired: false, size_in_bytes: 12 })
  * console.log(Effect.isEffect(downloadFeedArtifact(ref, () => true))) // true
  * ```
  *

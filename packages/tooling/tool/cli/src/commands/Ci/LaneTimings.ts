@@ -2062,6 +2062,7 @@ const CI_TEST_INTEGRATION_SHARDED_SINCE = DateTime.makeUnsafe("2026-11-09T17:15:
 // decision: docgen-splits-into-three-shards
 const CI_DOCGEN_SHARDED_BY = DateTime.makeUnsafe("2026-12-28T00:00:00Z");
 
+// decision: timing-layout-covers-present-shards
 const layoutsCoveringPresentShards = (jobs: ReadonlyArray<CiWorkflowAttemptOneJob>, spec: CiEffectiveLaneSpec) => {
   const present = A.filter(specShardNames(spec), (name) => A.some(jobs, (job) => isCiShardJobNamed(job.name, name)));
   return A.filter(spec.shardLayouts, (layout) => A.every(present, (name) => A.contains(layout, name)));
@@ -2257,9 +2258,6 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
         "unit-k",
         "unit-l",
         "unit-m",
-        "unit-n",
-        "unit-o",
-        "unit-p",
       ],
     ],
     { plannedBy: CI_TEST_PLAN_JOB_NAME }

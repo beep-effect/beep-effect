@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-import { isLabsWorkspacePath, LABS_PATH_IGNORE_GLOB } from "@beep/repo-cli-kit/cli/Labs/index";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { DomainError, FsUtils, findRepoRoot, GlobOptions } from "@beep/repo-utils";
 import {
@@ -35,7 +34,6 @@ const PRIVATE_DOCS_MODULES_SEGMENTS = [".jsdoc-loop", "generated-docs", "modules
 
 const DOCGEN_CONFIG_SCAN_GLOBS = ["apps/**/docgen.json", "packages/**/docgen.json"] as const;
 const DOCGEN_CONFIG_SCAN_IGNORES = [
-  LABS_PATH_IGNORE_GLOB,
   "**/.git/**",
   "**/.turbo/**",
   "**/build/**",
@@ -71,11 +69,6 @@ const formatOrphanDocgenConfigMessage = (paths: ReadonlyArray<string>): string =
 
 /**
  * Discover package-local docgen configs that do not belong to a current workspace.
- *
- * **Gotchas**
- *
- * Labs are ceremony-exempt: lab templates omit `docgen.json`, and a stray one below `apps/labs`
- * is never scanned or flagged as an orphan.
  *
  * @param rootDir - Optional repo root override.
  * @returns Repo-relative orphaned `docgen.json` paths sorted for stable diagnostics.
@@ -318,11 +311,6 @@ export const createDocgenConfigDocument: {
 /**
  * Discover all workspace packages relevant to docgen.
  *
- * **Gotchas**
- *
- * A lab workspace is never a docgen package: a stray `docgen.json` below `apps/labs` does not
- * make it a generation, aggregation or local-plan target.
- *
  * @param rootDir - Optional repo root override.
  * @returns Sorted workspace package descriptors with current docgen status.
  * **Example** (Discover docgen workspaces)
@@ -350,12 +338,8 @@ export const discoverDocgenWorkspacePackages: (
   const workspaceDirs = yield* workspaceDirectories(repoRoot).pipe(
     Effect.mapError(DomainError.newCause("Failed to discover workspace packages"))
   );
-  const docgenWorkspaceEntries = A.filter(
-    HashMap.toEntries(workspaceDirs),
-    ([, absolutePath]) => !isLabsWorkspacePath(path.relative(repoRoot, absolutePath))
-  );
   const packages = yield* Effect.forEach(
-    docgenWorkspaceEntries,
+    HashMap.toEntries(workspaceDirs),
     Effect.fnUntraced(function* ([name, absolutePath]) {
       const relativePath = normalizeSlashes(path.relative(repoRoot, absolutePath));
       const hasDocgenConfig = yield* packageHasDocgenConfig(absolutePath);

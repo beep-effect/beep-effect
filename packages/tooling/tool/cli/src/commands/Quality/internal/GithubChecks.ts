@@ -310,13 +310,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     ciLaneStep(repoRoot, "quality:commitlint", "commitlint")
   ),
   githubCheckLane(
-    "quality:desktop-ipc",
-    "pre-push",
-    "repo-quality",
-    "test",
-    ciLaneStep(repoRoot, "quality:desktop-ipc", "desktop-ipc")
-  ),
-  githubCheckLane(
     "quality:test-unit",
     "pre-push",
     "repo-quality",

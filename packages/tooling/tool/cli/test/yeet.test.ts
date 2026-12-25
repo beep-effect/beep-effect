@@ -865,7 +865,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "repo-sanity:sherif",
         "repo-sanity:config-typecheck",
         "quality:build",
-        "quality:desktop-ipc",
         "quality:jsdoc-ratchet",
         "quality:doctest",
         "quality:docgen",

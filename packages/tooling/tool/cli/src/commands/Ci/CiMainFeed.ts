@@ -152,7 +152,7 @@ export class MainFeedRequest extends S.Opaque<MainFeedRequest, { readonly brand:
  * ```ts
  * import { MainFeedJob } from "@beep/repo-cli/commands/Ci"
  *
- * const job = MainFeedJob.make({ job: "labs-single", artifact: "task-outcomes-9-1-labs-single", reports: [] })
+ * const job = MainFeedJob.make({ job: "check-single", artifact: "task-outcomes-9-1-check-single", reports: [] })
  * console.log(job.reports.length) // 0
  * ```
  *

@@ -262,7 +262,6 @@ export const DEFAULT_GATE_ORDER_SEED = GateOrderSeed.make({
     ),
     policyHostedRow("quality:codegen", 107, 6, 0),
     policyHostedRow("quality:commitlint", 63, 10, 0),
-    hostedRow("quality:desktop-ipc", 69, 15, 0),
     hostedRow("quality:test-unit", 495, 3, 0),
     hostedRow("quality:test-integration", 137, 4, 0),
     // taskIds: //#fallow:audit:check (+ its @beep/repo-cli#lint:policy-fingerprint:<key> seal).
@@ -405,7 +404,6 @@ export const DEFAULT_GATE_ORDER_COST_SOURCES: ReadonlyArray<GateOrderCostSource>
   laneRowCost("quality:coverage", "Heavy / Coverage Regression"),
   laneRowCost("quality:codegen", "Codegen Drift"),
   laneRowCost("quality:commitlint", "Commitlint"),
-  laneRowCost("quality:desktop-ipc", "Professional Desktop IPC Stdio"),
   laneRowCost("quality:test-unit", "Test Unit"),
   laneRowCost("quality:test-integration", "Heavy / Test Integration"),
   proxyRowCost("fallow:audit", "advisory:01-fallow-feedback"),

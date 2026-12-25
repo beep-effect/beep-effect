@@ -5,12 +5,7 @@ import {
   CiLanePartitionShard,
   CiLaneRunOptions,
 } from "@beep/repo-cli/commands/Ci";
-import {
-  ciCoveragePlan,
-  runCiCoverageComparison,
-  runCiCoveragePartition,
-  runCiLabsCoverage,
-} from "@beep/repo-cli/commands/Ci/CiCoverage";
+import { ciCoveragePlan, runCiCoverageComparison, runCiCoveragePartition } from "@beep/repo-cli/commands/Ci/CiCoverage";
 import * as Tasks from "@beep/repo-cli/commands/Quality/Tasks";
 import { CiCoverageArtifactPlan, QualityTaskStep } from "@beep/repo-cli/commands/Quality/Tasks";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
@@ -437,10 +432,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("compares all seventeen unit partitions and selected Labs without running a producer", () =>
+  it.effect("compares all seventeen unit partitions without running a producer", () =>
     Effect.gen(function* () {
-      const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
-      const { root, path } = yield* fixture(entries);
+      const { root, path } = yield* fixture([owner()]);
       yield* runCiCoverageComparison(root, options());
       const input = mocks.compare.mock.calls[0]?.[1];
       assertDefined(input);
@@ -477,19 +471,11 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "unit-k",
         "unit-l",
         "unit-m",
-        "unit-n",
-        "unit-o",
-        "unit-p",
-        "labs",
       ]);
       const shards = A.map(A.take(input.expectedPartitions, 17), (partition) => partition.packages[0]?.shard);
-      const lab = input.expectedPartitions[34]?.packages[0];
-      assertDefined(lab);
       expect(shards).toEqual(A.map(A.range(1, 17), (index) => ({ index, total: 17 })));
-      expect(lab.packageName).toBe("@beep/example-lab");
       expect(input.sourceCensus).toEqual({
         "@beep/repo-cli:0": [path.join(root, "packages/tool/src/v8.ts")],
-        "@beep/example-lab:0": [path.join(root, "apps/labs/example-lab/src/v8.ts")],
       });
       expect(mocks.run).not.toHaveBeenCalled();
       expect(mocks.write).not.toHaveBeenCalled();
@@ -531,37 +517,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("runs Labs checks separately and instruments only selected Labs tests", () =>
-    Effect.gen(function* () {
-      const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
-      const { root } = yield* fixture(entries);
-      const check = QualityTaskStep.make({ label: "checks", command: "bunx", args: ["check", "lint"], cwd: root });
-      yield* runCiLabsCoverage(root, options(), [check]);
-      expect(mocks.run).toHaveBeenNthCalledWith(1, "ci:labs:checks", [check]);
-      expect(mocks.run).toHaveBeenNthCalledWith(2, "ci:coverage:compound-prerequisites", [
-        expect.objectContaining({
-          args: expect.arrayContaining(["build", "--filter=@beep/example-lab^..."]),
-        }),
-      ]);
-      expect(mocks.run).toHaveBeenNthCalledWith(3, "ci:test:@beep/example-lab:0", [
-        expect.objectContaining({ args: expect.arrayContaining(["vitest", "run", "--coverage.provider=v8"]) }),
-      ]);
-      expect(mocks.write).toHaveBeenCalledWith(
-        root,
-        expect.objectContaining({
-          partitionId: "labs",
-          packages: [expect.objectContaining({ packageName: "@beep/example-lab" })],
-        })
-      );
-    })
-  );
-
-  it.effect("skips Labs checks when separately gated and still emits the empty Labs receipt", () =>
+  it.effect("plans an unaffected run without owners against the base", () =>
     Effect.gen(function* () {
       const { root } = yield* fixture([]);
-      yield* runCiLabsCoverage(root, options({ coverageOnly: true }), []);
-      expect(mocks.run).not.toHaveBeenCalled();
-      expect(mocks.write).toHaveBeenCalledWith(root, expect.objectContaining({ partitionId: "labs", packages: [] }));
       yield* ciCoveragePlan(root, options({ affected: false }));
       expect(mocks.plan).toHaveBeenLastCalledWith(root, [], "base-ref");
     })
@@ -871,7 +829,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           artifactRoot: ".beep/downloaded",
           expectedPartitions: expect.arrayContaining([
             expect.objectContaining({
-              partitionId: "unit-p",
+              partitionId: "unit-k",
               packages: [expect.objectContaining({ packageName: "@beep/mcpb-kit" })],
             }),
           ]),
@@ -1932,22 +1890,22 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("expands the Epistemic coverage glob into eight canonical tests with no Unit extras", () =>
+  it.effect("expands a mixed coverage glob into eight canonical tests with no Unit extras", () =>
     Effect.gen(function* () {
-      const entry = owner("@beep/epistemic-server", "packages/tool");
+      const entry = owner("@beep/ontology-server", "packages/tool");
       const { root, fs, path } = yield* fixture([entry]);
       const directory = path.join(root, entry.packagePath);
       const names = [
-        "BoundedShaclValidator",
-        "ContradictionTriage.observability",
-        "EpistemicRepositoryDriverFailure.pglite",
-        "EpistemicServer",
-        "GovernedEgress",
-        "GovernedTierGate",
-        "IdentityShaclProjection.e2e",
+        "Classification",
+        "ClassificationStore.observability",
+        "OntologyRepositoryDriverFailure.pglite",
+        "OntologyServer",
+        "ShaclValidator",
+        "TurtleImport",
+        "WorkspaceProjection.e2e",
       ];
       const files = A.map(names, (name) => `test/${name}.test.ts`);
-      const integration = "test/integration/ContradictionTriage.pglite.test.ts";
+      const integration = "test/integration/ClassificationStore.pglite.test.ts";
       yield* fs.makeDirectory(path.join(directory, "test/integration"), { recursive: true });
       for (const file of [...files, integration]) {
         yield* fs.writeFileString(path.join(directory, file), 'throw new Error("discovery must never execute tests");');

@@ -1,7 +1,7 @@
 /**
- * Chat wire contract: the rpc declarations the desktop chat surface speaks to
- * its app sidecar. These are declarations only — handler implementations live
- * in the sidecar (a later increment), and the streaming turns are produced by
+ * Chat wire contract: the rpc declarations the chat surface speaks to its
+ * server. These are declarations only — handler implementations live
+ * in the server, and the streaming turns are produced by
  * the assistant-turn kernel behind it.
  *
  * @packageDocumentation
@@ -237,7 +237,7 @@ export const EditMessageRpc = Rpc.make("EditMessage", {
 });
 
 /**
- * The chat protocol the desktop chat surface speaks to its app sidecar:
+ * The chat protocol the chat surface speaks to its server:
  * thread listing/creation, the timeline read-model, exact request-status
  * reconciliation via {@link GetTurnRequestStatusRpc}, and the two streaming
  * message turns ({@link SendMessageRpc}, {@link EditMessageRpc}).

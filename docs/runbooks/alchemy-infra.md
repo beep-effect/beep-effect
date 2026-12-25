@@ -249,8 +249,8 @@ variables and labels (GET, then PATCH; POST only on a 404). It does not hold for
 Ruleset 10240248 has 13 declared checks after the Nix and desktop IPC retirements.
 The pre-deploy guard also accepts the previous body with exactly two additional
 checks in positions 12 and 13, `Nix Shell` and `Professional Desktop IPC Stdio`, both bound to GitHub Actions
-(App 15368). Only the desktop IPC workflow job still runs. Remove this exception after the first
-successful update. The write-time comparison and post-deploy guard stay strict.
+(App 15368). Remove this exception after the first successful update. The write-time
+comparison and post-deploy guard stay strict.
 
 - The stack does not own the `beep-reviewer` check. It reads the live one from a capture
   of the ruleset taken right before the plan (`INFRA_GITHUB_LIVE_RULESET`) and writes it

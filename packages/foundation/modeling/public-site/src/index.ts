@@ -7,7 +7,7 @@
  */
 
 /**
- * Typed hosted URLs, nested site paths, and the lab route helper.
+ * Typed hosted URLs and nested site paths.
  *
  * @category constructors
  * @since 0.0.0

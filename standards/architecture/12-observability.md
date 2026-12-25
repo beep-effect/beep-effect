@@ -14,7 +14,7 @@ This mapping makes traces readable without per-codebase tribal knowledge: the tr
 
 ## 2. Span naming convention
 
-Format: `Concept(.Sub)*.action`, the domain-span form in every package family (slice, foundation, driver, tooling, ecosystem, app, lab).
+Format: `Concept(.Sub)*.action`, the domain-span form in every package family (slice, foundation, driver, tooling, ecosystem, app).
 
 - `MembershipService.revoke` — use-case command
 - `MembershipRepository.findById` — port operation, opened as a child span when the use-case invokes the port

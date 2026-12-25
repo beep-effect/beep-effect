@@ -548,7 +548,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         "heavy.yml:docgen-3:beep-fleet-heavy",
         "heavy.yml:doctest:beep-fleet-heavy",
         "heavy.yml:build:beep-fleet-heavy",
-        "release-desktop.yml:release-desktop:${{ matrix.os }}",
         `shard-overflow.yml:test-unit-shard:${OVERFLOW_RUNNER}`,
       ]);
     })

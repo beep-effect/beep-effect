@@ -590,8 +590,8 @@ The repo does not publish or maintain an `@beep/pglite` driver package. PGlite
 runtime composition uses upstream `@effect/sql-pglite` directly at the boundary
 that owns the runtime:
 
-- app-local runtime helpers may compose file-backed PGlite for an executable app
-  such as Professional Desktop;
+- app-local runtime helpers may compose file-backed PGlite for an executable
+  app;
 - `@beep/test-utils` may compose in-process PGlite for reusable SQL test
   harnesses;
 - any `@effect/sql-pg/PgClient` compatibility shim required by
@@ -609,7 +609,7 @@ Effect now ships `@effect/sql-pglite`, so a Beep wrapper around the same client
 would mostly preserve a compatibility cast and duplicate upstream lifecycle,
 transaction, SQL error, LISTEN/NOTIFY, and data-dir helpers. Keeping upstream
 PGlite composition at the consuming boundary preserves driver doctrine while
-allowing Professional Desktop to keep its local-first file-backed database.
+allowing an app to keep a local-first file-backed database.
 
 ## 2026-04-27: Keep Shared Entity Metadata In The Shared Kernel
 
@@ -1063,12 +1063,10 @@ Decision:
 1. A `foundation/ui-system` package may depend on a `drivers/*` package under
    two constraints, and only these:
    - it may import the driver's browser-safe **pure root** — pure helpers,
-     schemas, and service *tags* (e.g. `@beep/pretext` root:
-     `FontMetrics`, `naturalWidth`, the `PretextCapture` tag);
+     schemas, and service *tags*;
    - it may default the driver's browser-safe **`/browser` layer** as an
-     **overridable** dependency-injection default (e.g. a React adapter
-     defaulting `PretextCaptureLive` while accepting a host-supplied capture
-     layer).
+     **overridable** dependency-injection default (a React adapter that
+     defaults the live layer while accepting a host-supplied one).
    A ui-system package must never import or compose a driver's server-only or
    secret-bearing surfaces, must keep every live layer overridable by the
    consuming app, and must not re-export a driver's live layers as its own
@@ -1084,11 +1082,9 @@ Decision:
 
 Rationale:
 
-The dock workspace substrate (`@beep/dock`, landed with this decision, plus
-`@beep/dock-react`, its planned adapter — both graduating from
-`scratchpad/dockview*` per `docs/product/workspace-substrate.md`)
-computes title-width minima from `@beep/pretext` — a driver whose root is a
-browser-safe pure surface by its own ratified entrypoint law. Without this
+The dock workspace substrate that prompted this decision computed title-width
+minima from a text-measurement driver whose root was a browser-safe pure
+surface by its own ratified entrypoint law. Without this
 edge the kernel would have to hoist content-aware geometry out of the
 substrate into every consumer, splitting the computable-geometry canon across
 packages for no safety gain: the dangerous driver surfaces (server config,
@@ -1136,13 +1132,10 @@ Rationale:
 one slice's process invoking another's language — and names two mechanisms.
 Neither describes the case where a slice supplies a policy decision for another
 slice's surface through a product-neutral technical port. The first real
-instance is the agent-execution-authority work: `ontology/server` consumes
-`@beep/mcp-kit`'s `TierGate`, `epistemic/server` implements it, and the desktop
-entrypoint binds them. `ontology` cannot learn that `epistemic` exists, and
-`epistemic` cannot learn that `ontology` does.
-Since 2026-11-07 the implementer is `execution-authority/server`: the
-execution values left the epistemic slice for their own slice,
-and the binding site is unchanged.
+instance was the agent-execution-authority work: `ontology/server` consumes
+`@beep/mcp-kit`'s `TierGate`, the epistemic slice implemented it, and the app
+entrypoint bound them. `ontology` could not learn that `epistemic` existed, and
+`epistemic` could not learn that `ontology` did.
 
 This was already legal under the existing dependency rules — slice `server`
 packages may import `foundation/capability`, and app-entrypoint composition is
@@ -1385,7 +1378,7 @@ vertical adapter without claiming live product protection.
 
 ## 2026-08-13: Establish `apps/labs/*` And Zero-Root-Churn Lab Registration
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the labs, their registration and their CI lane are deleted)
 
 Decision:
 
@@ -1570,7 +1563,7 @@ adopted, which was true only of the unscoped writer.)
 Rationale:
 
 A direct-owners-only selection let `@beep/md` change go green in 110 s while
-the dependent `@beep/pandoc-ast` row dropped; the drop surfaced only in the
+the row of a dependent package dropped; the drop surfaced only in the
 full run on `main` after the merge and cost seven red `main` pushes plus three
 inherited pull-request reds before a hand fix (#780 → #783). The dependent's
 measurement is a consequence of the change under review, so it belongs on the
@@ -2127,7 +2120,6 @@ At the time of the reset, publication stayed dormant with its config, dependenci
 retained. Activation establishes release/versioning policy, audits external
 contracts, flips `private: false`, reconciles ignore exemptions and restores
 appropriate note requirements and publication workflow/hosted allowlist wiring.
-Desktop manual versioning and `professional-desktop-v*` releases stay separate.
 Reverse the reset with the baseline recovery commands and revert its policy PR.
 
 ## 2026-10-14: Plain Data Schemas Are Branded `S.Opaque`, And Every Schema Class Carries A Brand
@@ -2221,8 +2213,8 @@ migration, and removing the guards.
 
 - **Status:** Active
 
-Amended 2026-12-24: the Storybook app is deleted, so its route left the reserved
-table and `SiteRoute`. The table below lists the routes that remain.
+Amended 2026-12-24: the Storybook app and the labs are deleted, so their routes left
+the reserved table and `SiteRoute`. The table below lists the routes that remain.
 
 Decision:
 
@@ -2238,17 +2230,15 @@ proxy, anything authenticated. `www` will redirect to the apex (infra, a
 later deployment goal).
 
 The reserved v1 route table is `/ns`, `/taxonomy`, `/docs`, `/api`,
-`/llms.txt`, `/mcp`, `/labs/<name>`, `/goals`, `/explorations`,
+`/llms.txt`, `/mcp`, `/goals`, `/explorations`,
 `/research`, `/.well-known/*` and `/sitemap.xml`. Routes are reserved now and
 deployed later, one follow-on goal per surface. `/api` serves the Scalar docs
-for every HttpApi contract. `/labs/<name>` hosts `apps/labs/<name>`, where
-`<name>` is the portless name without `.labs.beep.localhost`; labs keep the
-segment so nothing lab-grade reads as official.
+for every HttpApi contract.
 
 The foundation package `@beep/public-site`
 (`packages/foundation/modeling/public-site`) owns the hosting map:
-`PublicOrigin`, `SiteRoute` (a `LiteralKit` of the route slugs), `hostedUrl`
-and `labRoute`. Hosting is schema-typed build-time or runtime config, never an
+`PublicOrigin`, `SiteRoute` (a `LiteralKit` of the route slugs) and
+`hostedUrl`. Hosting is schema-typed build-time or runtime config, never an
 environment read. The identity authority stays a type-level literal in
 `@beep/identity` (`IdentityAuthority`), which never depends on
 `@beep/public-site`; a test in `@beep/public-site` proves
@@ -2567,11 +2557,9 @@ the Platform driver persists it beside the event, never as payload fields
 unless the actor is business-meaningful. Stream ids are the existing branded
 public ids; unique-value reservations are org-qualified.
 
-The persistence Platform is a driver: `@beep/alchemy-postgres`
-(`packages/drivers/alchemy-postgres`) implements the alchemy `Platform` contract
-on Postgres and provides the workflow engine through `effect/cluster`.
-`Domain.InMemory` hosts tests and Stories. A conformance suite runs the same
-scenarios on both.
+The persistence Platform implements the alchemy `Platform` contract on Postgres
+and provides the workflow engine through `effect/cluster`. `Domain.InMemory`
+hosts tests and Stories. A conformance suite runs the same scenarios on both.
 
 The hand-rolled entity kit in `packages/shared/domain/src/entity/`
 (`EntityKit`, `BaseEntity`, `AuditEntity`, `OrgEntity`, `ProductEntity`,
@@ -2587,8 +2575,7 @@ Rationale:
 Operator ruling 2026-11-03 and the grilled decisions that followed it. The kit
 bakes SQL column metadata,
 inheritance and audit stamping into every model and is a weaker DDD substrate
-than alchemy's block set. The P0 spikes
-(`packages/drivers/alchemy-postgres/test/spikes`) showed field
+than alchemy's block set. The P0 spikes, since deleted, showed field
 annotations and `LiteralKit` survive alchemy constructors, that the kernel hands
 a driver the encoded request context with every command, and that the kernel
 envelope has no version or provenance slot, which fixes where each lives.
@@ -2687,8 +2674,10 @@ proof inventory lists every invariant with its checker, and semantic questions
 go to an independent reviewer.
 
 Effect Cluster on Postgres is the first host. The monorepo carries the library
-fixes it needs as root patches until an Alchemy release includes them, and
-`@beep/alchemy-postgres` remains until then.
+fixes it needs as root patches until an Alchemy release includes them.
+
+Amended 2026-12-24: the repo-owned Postgres platform driver is deleted together
+with the server packages that used it.
 
 Amended 2026-12-24: the root install carries no Effect Cluster patch, because no
 package depends on the library now. A host that adopts it adds the fixes first
@@ -2749,7 +2738,6 @@ Rejected:
 - Consumers following the producer's private events or internal streams, and a
   host-owned outbox table (D11, D33).
 - Rewriting stored events, or widen-only schemas (D22).
-- Retiring `@beep/alchemy-postgres` on fixes carried in the monorepo (D53, D61).
 - Migrating every slice in one change (D17).
 
 ## 2026-11-19: Text-Knowledge Stack Package Boundaries And Dependency DAG
@@ -2889,7 +2877,7 @@ The legal seeds in `@beep/ontology` (`Vocabulary.seed.ts`,
 directory) are product vocabulary. They move together to a manifested,
 digest-pinned data pack owned by
 the law-practice domain package and loaded through the manifested protocol in
-`packages/foundation/modeling/ontology/src/TaxonomyLoader.ts`, with seed IRIs
+packages/foundation/modeling/ontology/src/TaxonomyLoader.ts, with seed IRIs
 and approval metadata preserved. The FOLIO HTTP DTOs and their data have no
 consumer and are deleted in P5 rather than moved. Foundation keeps no legal
 semantics.
@@ -3190,7 +3178,7 @@ PR does all of:
 The named packages are `@beep/identity`, `@beep/provenance` and its successor
 `@beep/text`, `@beep/annotation`, `@beep/nlp`, `@beep/nlp-processing`,
 `@beep/epistemics`, `@beep/ontology`, `@beep/rdf`, `@beep/schema-org`,
-`@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema`, `@beep/html`,
+`@beep/md`, `@beep/html`,
 `@beep/langextract`, the semantica lab (`@beep/semantica`),
 `@beep/party-domain`, `@beep/agent-memory-store`, and
 `@beep/law-practice-domain`, `@beep/law-practice-use-cases` and

@@ -250,11 +250,11 @@ describe("proof shadow mode", () => {
               lane("quality:coverage", "passed", O.some("digest-a"), 600_000),
               lane("quality:check", "failed", O.some("digest-b")),
               QualityTaskLaneRun.make({
-                id: "quality:labs",
-                label: "labs",
+                id: "quality:sast",
+                label: "sast",
                 status: "passed",
                 inputDigest: O.none(),
-                commandText: O.some("bun run beep ci lane labs"),
+                commandText: O.some("bun run beep ci lane sast"),
               }),
             ]),
           ],
@@ -268,7 +268,7 @@ describe("proof shadow mode", () => {
         expect(
           A.map(rows, (row) => (row.decision.kind === "miss" ? row.decision.reason : row.decision.kind))
         ).toStrictEqual(["no-fact", "no-fact", "undeclared-inputs"]);
-        expect(A.map(rows, (row) => row.laneId)).toStrictEqual(["quality:coverage", "quality:check", "quality:labs"]);
+        expect(A.map(rows, (row) => row.laneId)).toStrictEqual(["quality:coverage", "quality:check", "quality:sast"]);
         expect(A.every(rows, (row) => row.branch === "feat/example" && row.stage === "pre-push")).toBe(true);
         expect(A.map(rows, (row) => row.durationMs)).toStrictEqual([600_000, 1_000, 0]);
         const facts2 = yield* ledger.facts;
@@ -346,7 +346,7 @@ describe("proof shadow mode", () => {
     it.effect("keeps a lane with undeclared inputs from ever becoming a hit", () =>
       Effect.gen(function* () {
         const root = yield* tempCheckout;
-        const undeclared = [lane("quality:labs", "passed", O.none())];
+        const undeclared = [lane("quality:sast", "passed", O.none())];
         yield* recordProofShadowForAttempt(root, facts(), [report(undeclared)], changedNone());
         const second = yield* recordProofShadowForAttempt(
           root,
@@ -587,7 +587,7 @@ describe("proof shadow mode", () => {
     it.effect("names an undeclared lane's own refusal rather than the tripwire", () =>
       Effect.gen(function* () {
         const root = yield* tempCheckout;
-        const lanes = [lane("quality:labs", "passed", O.none(), 1_000, ["@beep/x"])];
+        const lanes = [lane("quality:sast", "passed", O.none(), 1_000, ["@beep/x"])];
         yield* recordProofShadowForAttempt(root, facts(), [report(lanes)], changedKnown(["@beep/x"]));
         const second = yield* recordProofShadowForAttempt(
           root,

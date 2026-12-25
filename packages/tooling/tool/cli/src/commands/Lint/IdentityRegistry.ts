@@ -6,9 +6,7 @@
  * `$I.compose(...)` call and a dedicated `export const $XxxId` block in
  * `packages/foundation/modeling/identity/src/packages.ts`, every such export
  * is an independent pure `$I.create("<slug>")` leaf whose literal equals its
- * slug (so a bundle that uses one composer drops the rest), lab workspaces
- * under `apps/labs/` live exactly in the marker-fenced generated labs
- * segment (both directions, with misplacement detection), and no package
+ * slug (so a bundle that uses one composer drops the rest), and no package
  * outside `@beep/identity` constructs a local root composer via the
  * identity `make(...)` export.
  *
@@ -23,9 +21,8 @@
  *
  * A registration whose workspace the checkout pruned (a product leaf or a
  * package the checkout's prune declaration names, its directory gone) or owns
- * is not an orphan: the orphan and stale-labs rows for it are skipped and
- * counted on the summary line instead. Every other registration is checked
- * exactly as before.
+ * is not an orphan: the orphan row for it is skipped and counted on the
+ * summary line instead. Every other registration is checked exactly as before.
  *
  * The declared-term registry is gated twice (law L0-3): the generated
  * artifacts must match their source shards, and the snapshot regenerated from
@@ -81,7 +78,6 @@ import * as S from "effect/Schema";
 import { Node, Project } from "ts-morph";
 import { registerMissingWorkspaceIdentityPackages } from "../CreatePackage/internal/IdentityBulkRegistration.ts";
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts";
-import { LabIdentitySegment } from "../CreatePackage/internal/LabIdentitySegment.ts";
 import {
   BaseSnapshot,
   baseSnapshotIssues,
@@ -94,7 +90,6 @@ import {
 } from "../Identity/Registry.ts";
 import { baseFlag, readBaseSnapshot } from "../Identity/RegistryBase.ts";
 import type { CallExpression, ImportDeclaration, ImportSpecifier, SourceFile } from "ts-morph";
-import type { LabIdentitySegmentState } from "../CreatePackage/internal/LabIdentitySegment.ts";
 import type { RegistryLayout } from "../Identity/Registry.ts";
 
 const $I = $RepoCliId.create("commands/Lint/IdentityRegistry");
@@ -123,9 +118,6 @@ const IdentityRegistryViolationKind = LiteralKit([
   "root-composer-outside-leaf",
   "root-leaf-slug-mismatch",
   "leaf-package-registry-import",
-  "labs-segment-missing",
-  "labs-segment-extra",
-  "labs-segment-misplaced",
   "registry-shard-invalid",
   "registry-conflict",
   "registry-snapshot-break",
@@ -142,7 +134,7 @@ const IdentityRegistryViolationKind = LiteralKit([
 ]).pipe(
   $I.annoteSchema("IdentityRegistryViolationKind", {
     description:
-      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, registry imports in a leaf package, generated-labs-segment drift, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back).",
+      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, registry imports in a leaf package, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back).",
   })
 );
 
@@ -416,17 +408,6 @@ const collectLocalRootComposerUses = (
   return violations;
 };
 
-const staleGeneratedLabSlugs = (state: LabIdentitySegmentState): ReadonlyArray<string> =>
-  A.sort(
-    A.fromIterable(
-      HashSet.difference(
-        HashSet.union(HashSet.fromIterable(state.actualComposerSlugs), HashSet.fromIterable(state.actualExportSlugs)),
-        HashSet.fromIterable(state.expectedSlugs)
-      )
-    ),
-    Order.String
-  );
-
 const orphanSurfaces = (
   composerSlugs: HashSet.HashSet<string>,
   exportSlugs: HashSet.HashSet<string>,
@@ -487,68 +468,15 @@ const registryLeafViolations = (
     })
   );
 
-const labsSegmentViolations = (
-  labsState: LabIdentitySegmentState,
-  identityPackagesFilePath: string
-): ReadonlyArray<IdentityRegistryViolation> => {
-  const labComposerSet = HashSet.fromIterable(labsState.actualComposerSlugs);
-  const labExportSet = HashSet.fromIterable(labsState.actualExportSlugs);
-  const misplacedLabSet = HashSet.fromIterable(labsState.misplacedSlugs);
-  const labsMissingViolations = A.map(
-    A.filter(
-      labsState.expectedSlugs,
-      (slug) =>
-        (!HashSet.has(labComposerSet, slug) || !HashSet.has(labExportSet, slug)) && !HashSet.has(misplacedLabSet, slug)
-    ),
-    (slug) =>
-      IdentityRegistryViolation.make({
-        kind: "labs-segment-missing",
-        subject: `@beep/${slug}`,
-        detail: `Lab "@beep/${slug}" is not registered in the generated labs segment of ${identityPackagesFilePath}. ${FIX_HINT}`,
-      })
-  );
-  const labsExtraViolations = A.map(staleGeneratedLabSlugs(labsState), (slug) =>
-    IdentityRegistryViolation.make({
-      kind: "labs-segment-extra",
-      subject: `@beep/${slug}`,
-      detail: `The generated labs segment of ${identityPackagesFilePath} contains "${slug}" with no live lab under apps/labs. ${FIX_HINT}`,
-    })
-  );
-  const labsMisplacedViolations = A.map(labsState.misplacedSlugs, (slug) =>
-    IdentityRegistryViolation.make({
-      kind: "labs-segment-misplaced",
-      subject: `@beep/${slug}`,
-      detail: `Lab "${slug}" is registered outside the generated labs segment of ${identityPackagesFilePath}. ${FIX_HINT}`,
-    })
-  );
-  return A.appendAll(A.appendAll(labsMissingViolations, labsExtraViolations), labsMisplacedViolations);
-};
-
 const applyRegistryFixes = Effect.fn("IdentityRegistry.applyRegistryFixes")(function* (
   repoRoot: string,
-  identityPackagesFilePath: string,
-  labsState: LabIdentitySegmentState
+  identityPackagesFilePath: string
 ) {
-  for (const slug of labsState.misplacedSlugs) {
-    yield* CreatePackageIdentityRegistration.removeIdentityPackageRegistration(identityPackagesFilePath, slug);
-    yield* Console.log(
-      `[lint:identity-registry] removed misplaced lab "${slug}" from outside the generated labs segment in ${identityPackagesFilePath}`
-    );
-  }
-
   const registeredSlugs = yield* registerMissingWorkspaceIdentityPackages(repoRoot);
 
   for (const slug of registeredSlugs) {
     yield* Console.log(`[lint:identity-registry] registered "${slug}" in ${identityPackagesFilePath}`);
   }
-
-  for (const slug of staleGeneratedLabSlugs(labsState)) {
-    yield* Console.log(
-      `[lint:identity-registry] removed "${slug}" from the generated labs segment in ${identityPackagesFilePath}`
-    );
-  }
-
-  return yield* LabIdentitySegment.diffLabIdentitySegment(repoRoot);
 });
 
 const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootViolations")(function* (
@@ -664,15 +592,8 @@ const reportViolations = Effect.fn("IdentityRegistry.reportViolations")(function
   return yield* failWithReportedExit("lint identity-registry: violations found.");
 });
 
-const identityRegistryOkLine = (workspaceCount: number, labCount: number): string =>
-  `[lint:identity-registry] OK: ${workspaceCount} workspace packages registered; ${labCount} lab(s) in the generated labs segment; no orphan or local root composers.`;
-
-const OwnerlessViolationKind = LiteralKit(["orphan-registration", "labs-segment-extra"]).pipe(
-  $I.annoteSchema("OwnerlessViolationKind", {
-    description: "Identity-registry violation kinds that report a registration with no live workspace owner.",
-  })
-);
-const isOwnerlessViolationKind = S.is(OwnerlessViolationKind);
+const isOrphanRegistration = (violation: IdentityRegistryViolation): boolean =>
+  violation.kind === "orphan-registration";
 
 const skippedRegistrationsLine = (skipped: A.NonEmptyReadonlyArray<IdentityRegistryViolation>): string =>
   `[lint:identity-registry] skipped ${A.length(skipped)} registration row(s) whose workspace is ${prunedCheckoutSubjectsNote(
@@ -683,12 +604,12 @@ const withoutPrunedOwners = Effect.fn("IdentityRegistry.withoutPrunedOwners")(fu
   repoRoot: string,
   found: ReadonlyArray<IdentityRegistryViolation>
 ) {
-  if (!A.some(found, (violation) => isOwnerlessViolationKind(violation.kind))) {
+  if (!A.some(found, isOrphanRegistration)) {
     return { skipped: A.empty<IdentityRegistryViolation>(), violations: found };
   }
   const inventory = yield* loadCheckoutInventory(repoRoot, productLeaves);
   const isPrunedOwner = (violation: IdentityRegistryViolation): boolean =>
-    isOwnerlessViolationKind(violation.kind) && isCheckoutSubjectPruned(inventory, workspaceSubject(violation.subject));
+    isOrphanRegistration(violation) && isCheckoutSubjectPruned(inventory, workspaceSubject(violation.subject));
   return {
     skipped: A.filter(found, isPrunedOwner),
     violations: A.filter(found, (violation) => !isPrunedOwner(violation)),
@@ -706,24 +627,15 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
   const identityPackagesFilePath = yield* CreatePackageIdentityRegistration.resolveIdentityPackagesFilePath(repoRoot);
   const identityPackagesAbsolutePath = path.join(repoRoot, identityPackagesFilePath);
   const slugs = A.map(slugsToDirs, ([slug]) => slug);
-  const labsBefore = yield* Effect.result(LabIdentitySegment.diffLabIdentitySegment(repoRoot));
 
-  if (Result.isFailure(labsBefore)) {
-    yield* Console.error(`[lint:identity-registry] ${labsBefore.failure.message}`);
-    return yield* failWithReportedExit("lint identity-registry: generated labs segment markers are invalid.");
+  if (options.fix) {
+    yield* applyRegistryFixes(repoRoot, identityPackagesFilePath);
   }
-
-  const labsState = options.fix
-    ? yield* applyRegistryFixes(repoRoot, identityPackagesFilePath, labsBefore.success)
-    : labsBefore.success;
 
   const registryContent = yield* fs.readFileString(identityPackagesAbsolutePath);
   const argument = A.appendAll(
-    A.appendAll(
-      registrySlugViolations(registryContent, slugs, identityPackagesFilePath),
-      registryLeafViolations(registryContent, identityPackagesFilePath)
-    ),
-    labsSegmentViolations(labsState, identityPackagesFilePath)
+    registrySlugViolations(registryContent, slugs, identityPackagesFilePath),
+    registryLeafViolations(registryContent, identityPackagesFilePath)
   );
   const collectLocalRootViolations1 = yield* collectLocalRootViolations(repoRoot, slugsToDirs);
   const termRegistryViolations = yield* collectTermRegistryViolations(repoRoot, options.fix, options.base);
@@ -738,7 +650,9 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
     return yield* reportViolations(violations);
   }
 
-  yield* Console.log(identityRegistryOkLine(A.length(slugs), A.length(labsState.expectedSlugs)));
+  yield* Console.log(
+    `[lint:identity-registry] OK: ${A.length(slugs)} workspace packages registered; no orphan or local root composers.`
+  );
 });
 
 /**
@@ -752,8 +666,8 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
  *
  * The local-root-composer scan skips test sources and generated output directories. Each
  * registry export must be an independent pure `$I.create("<slug>")` leaf whose literal equals
- * its slug, so a one-composer bundle never keeps a slug it does not read. An orphan or stale
- * generated-lab row whose workspace the checkout pruned or owns is skipped and only counted.
+ * its slug, so a one-composer bundle never keeps a slug it does not read. An orphan row whose
+ * workspace the checkout pruned or owns is skipped and only counted.
  *
  * **Example** (Run the identity-registry lint command)
  *

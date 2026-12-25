@@ -7,13 +7,12 @@ is this package's `src/` (`packages/drivers/github/src/`, with `src/internal/` u
 upstream `packages/github/__test__/` is `packages/drivers/github/test/`. Upstream `pnpm` commands
 map to this repository's package scripts: `bun run test`, `bun run check` and
 `bun run beep quality package-verify @beep/github`. Upstream package names map the same way:
-upstream `@effected/github` is this package, `@beep/github`, upstream `@effected/github-references`
-is `@beep/github-references`, `@effected/semver` is `@beep/semver`, `@effected/git` is `@beep/git`
-and `@effected/commands` is `@beep/commands`. Two upstream facts below no longer hold here: the
-nonce hash is `blake2b` from `@noble/hashes` rather than `blakejs`, so the default-import interop
-rule for `blakejs` does not apply; and the issue-reference compat re-export described in
-`okf/decisions/github-compat-re-export-droppable.md` has been dropped, so import those names from
-`@beep/github-references`.
+upstream `@effected/github` is this package, `@beep/github`, `@effected/semver` is `@beep/semver`,
+`@effected/git` is `@beep/git` and `@effected/commands` is `@beep/commands`. Upstream
+`@effected/github-references` has no counterpart here. Two upstream facts below do not hold here:
+the nonce hash is `blake2b` from `@noble/hashes` rather than `blakejs`, so the default-import
+interop rule for `blakejs` does not apply; and this package has no issue-reference re-export, which
+`okf/decisions/github-compat-re-export-droppable.md` describes.
 
 ---
 <!-- packages/github/CLAUDE.md -->

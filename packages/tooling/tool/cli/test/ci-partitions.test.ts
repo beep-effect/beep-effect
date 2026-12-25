@@ -235,10 +235,10 @@ describe("partition table shape", () => {
     expect(A.length(unit)).toBe(17);
     assertSome(
       O.map(
-        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-p"),
+        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-m"),
         (partition) => partition.id
       ),
-      "unit-p"
+      "unit-m"
     );
   });
 });

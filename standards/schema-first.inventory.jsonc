@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedOn": "2026-12-24",
+  "generatedOn": "2026-12-25",
   "scope": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
   "entries": [
     {
@@ -12,44 +12,6 @@
       "line": 96,
       "owner": "@beep/oip-web",
       "reason": "Next.js Metadata twitter fields accept undefined for omitted handles, so this helper is a React framework boundary adapter that preserves the required shape."
-    },
-    {
-      "file": "apps/practice-identify/test/PracticeIdentify.runtime.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 23,
-      "owner": "@beep/practice-identify",
-      "reason": "Stage runtime test decodes the files each stage wrote to prove the private output contract (0600, explicit paths, no overwrite); schema-derived round-trip property coverage for IdentificationIndex, EvaluationReport and Resolution lives with the use-case schemas in packages/law-practice/use-cases/test/DocumentIdentification/Identification.test.ts."
-    },
-    {
-      "file": "apps/professional-desktop/src/intake/Intake.atoms.ts",
-      "symbol": "DocumentIntakeSurface",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/professional-desktop",
-      "reason": "Atom view model whose actions record carries runtime-bound closures (get.set dispatchers), which cannot be schema data; the data half (DocumentIntakeState) is already an annotated S.Class."
-    },
-    {
-      "file": "apps/professional-desktop/test/contradiction-sidecar-registration.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 63,
-      "owner": "@beep/professional-desktop",
-      "reason": "Sidecar registration regression decodes fixed contradiction RPC envelopes to prove handler wiring; schema-derived arbitrary coverage lives with the domain and use-case schemas."
-    },
-    {
-      "file": "apps/professional-desktop/test/ontology-sidecar-registration.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 28,
-      "owner": "@beep/professional-desktop",
-      "reason": "Sidecar registration regression decodes fixed RPC payload/result envelopes to prove wiring; schema-derived arbitrary coverage belongs with the use-case schemas."
     },
     {
       "file": "packages/_internal/db-admin/test/integration/DocumentsSyncMigration.pglite.test.ts",
@@ -80,46 +42,6 @@
       "line": 36,
       "owner": "@beep/db-admin",
       "reason": "Migration regression proof decodes fixed fixture rows through the table converters to prove the five-table DDL, the trigger catalog, and the append-only denials; schema-derived arbitrary coverage for these entities lives with the law-practice domain model tests."
-    },
-    {
-      "file": "packages/drivers/acp/src/AcpAgent.service.ts",
-      "symbol": "AcpAgentLayerOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/acp",
-      "reason": "Mixed agent layer wiring: stdio is a live Effect Stdio service, while the inherited options include an Effectful logger callback; the data-only logging flags are already schema-backed by AcpProtocolLoggingOptions."
-    },
-    {
-      "file": "packages/drivers/acp/src/AcpAgent.service.ts",
-      "symbol": "AcpAgentOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/acp",
-      "reason": "Mixed agent configuration: logIncoming/logOutgoing are inherited from schema-backed AcpProtocolLoggingOptions, while logger is an Effectful runtime callback."
-    },
-    {
-      "file": "packages/drivers/acp/src/AcpClient.service.ts",
-      "symbol": "AcpClientChildProcessOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/acp",
-      "reason": "Mixed child-process layer wiring: handle is a live ChildProcessHandle and the inherited options include an Effectful logger callback; the data-only logging flags are already schema-backed by AcpProtocolLoggingOptions."
-    },
-    {
-      "file": "packages/drivers/acp/src/AcpClient.service.ts",
-      "symbol": "AcpClientOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/acp",
-      "reason": "Mixed client configuration: logIncoming/logOutgoing are inherited from schema-backed AcpProtocolLoggingOptions, while logger, the onIncomingRequest/onOutgoingResponse/onOutgoingResponseFailure/onTermination lifecycle hooks, and the transformSessionUpdate/transformStdout callbacks are Effectful or functional runtime handles."
-    },
-    {
-      "file": "packages/drivers/acp/src/AcpProtocol.service.ts",
-      "symbol": "AcpPatchedProtocolOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/acp",
-      "reason": "Mixed protocol wiring: logging flags are modeled by AcpProtocolLoggingOptions and serverRequestMethods is in-memory routing data, while callbacks, Stdio, and Effects are live runtime handles."
     },
     {
       "file": "packages/drivers/box/src/Box.errors.ts",
@@ -228,26 +150,6 @@
       "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
     },
     {
-      "file": "packages/drivers/freshbooks/src/Freshbooks.models.ts",
-      "symbol": "FreshbooksClient.email",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-precision-audit",
-      "line": 335,
-      "owner": "@beep/freshbooks",
-      "reason": "FreshBooks client records carry free-text email addresses populated from the account holder client database; this decode boundary must accept whatever the API returns rather than reject a client on a malformed address."
-    },
-    {
-      "file": "packages/drivers/freshbooks/src/Freshbooks.models.ts",
-      "symbol": "FreshbooksIdentity.email",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-precision-audit",
-      "line": 283,
-      "owner": "@beep/freshbooks",
-      "reason": "The FreshBooks identity (/me) email is external free-text returned by the API; this decode boundary must accept it verbatim rather than fail identity resolution on a non-strict address."
-    },
-    {
       "file": "packages/drivers/graph-3d/src/Graph3D.react.ts",
       "symbol": "useGraph3DHandle",
       "kind": "schema-policy-advisory",
@@ -350,38 +252,6 @@
       "reason": "Internal kernel carrier of replicad WASM shape handles (one Shape3D plus its line style); not data, never encoded or persisted."
     },
     {
-      "file": "packages/drivers/playwright/src/Page.ts",
-      "symbol": "PageEventMap",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/playwright",
-      "reason": "Event payload map for Page.eventStream whose values are live Playwright handles (pages, frames, requests, workers, a WebSocket, an Error), not serializable data, so it cannot be an annotated schema."
-    },
-    {
-      "file": "packages/drivers/runpod/scripts/openapi.lowering.ts",
-      "symbol": "LoweringNode",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/runpod",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<LoweringNode, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
-      "file": "packages/drivers/runpod/scripts/operations.renderer.ts",
-      "symbol": "JsonSchema",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/runpod",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<JsonSchema, ...>) needs the class Self type (an Opaque cannot satisfy it without retyping ~15 renderer functions)."
-    },
-    {
-      "file": "packages/drivers/xstate/src/StatelyInspector.service.ts",
-      "symbol": "StatelyInspectorShape",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/xstate",
-      "reason": "Effect service contract: attach and ready are runtime handles (Effect, Scope) and inspectorUrl is the relay address the Stately SDK derives at connect time; the data half (StatelyInspectorConfig) is already an annotated S.Opaque schema."
-    },
-    {
       "file": "packages/epistemic/domain/src/entities/EdgeVersion/EdgeVersion.behavior.ts",
       "symbol": "EdgeVersionSourceColumns",
       "kind": "exported-type-literal",
@@ -396,92 +266,6 @@
       "status": "exception",
       "owner": "@beep/epistemic-domain",
       "reason": "Type-level projection of the schema-owned EdgeVersion endpoint quadruple consumed by the table converters; every field type is already an annotated schema (branded ids, EdgeEntityRef, EdgeObservationRef, EdgeEndpointKind), so re-modeling the projection would duplicate the entity schema."
-    },
-    {
-      "file": "packages/epistemic/server/test/BoundedShaclValidator.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 38,
-      "owner": "@beep/epistemic-server",
-      "reason": "Fixture-driven integration coverage of the bounded SHACL validator behind the claim gate; schema-derived property coverage for these request/dataset schemas already lives in packages/foundation/capability/semantic-web/test/ServicesAndSurface.test.ts."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/ContradictionTriage.p0.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 123,
-      "owner": "@beep/epistemic-server",
-      "reason": "P0 persistence spike decodes fixed commands and rows to prove duplicate suppression, visibility, ordering, and transactional boundaries against PGlite; schema law coverage lives in domain and use-case tests."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/ContradictionTriage.pg.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 52,
-      "owner": "@beep/epistemic-server",
-      "reason": "External-Postgres race regression uses deterministic candidate identifiers to prove concurrent repository behavior; arbitrary values would make the race non-reproducible, and schema-derived identifier laws live with the owning domain models."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/ContradictionTriage.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 96,
-      "owner": "@beep/epistemic-server",
-      "reason": "Repository integration suite uses fixed schema-decoded fixtures to prove atomic review, races, temporal queries, and restart behavior; schema-derived arbitrary round-trips live with the owning domain and use-case models."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/EdgeAuthority.pg.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 49,
-      "owner": "@beep/epistemic-server",
-      "reason": "External-Postgres race regression decodes fixed commands to drive two genuinely parallel repository writers; what is under test is database contention (row locks, the open-head index, the exclusion constraint), not schema laws, and arbitrary-driven commands would make the race non-reproducible."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/EdgeAuthority.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 59,
-      "owner": "@beep/epistemic-server",
-      "reason": "Bitemporal behavior regression decodes fixed commands to drive the real repository transaction and assert exact as-of answers at named instants; schema-derived arbitrary round-trips for LogicalEdgeIdentity, the EdgeAuthority commands, and the EdgeVersion entity live with the domain and use-cases model tests."
-    },
-    {
-      "file": "packages/epistemic/server/test/integration/EdgeAuthority.restart.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 48,
-      "owner": "@beep/epistemic-server",
-      "reason": "Restart regression decodes fixed commands to write history in one PGlite scope and re-read it in a second over the same dataDir; what is under test is that the data files carry history, lineage, dispositions, and live constraints across a process boundary, not schema laws."
-    },
-    {
-      "file": "packages/epistemic/use-cases/src/ContradictionTriage/ContradictionTriage.rpc.ts",
-      "symbol": "EvidenceSourceHighlightArbitrary",
-      "kind": "object-struct-schema",
-      "status": "exception",
-      "owner": "@beep/epistemic-use-cases",
-      "reason": "Native Arbitrary companion (Arbitrary.schema + combinators) for the RPC highlight protocol; it is a generator value, not an object schema."
-    },
-    {
-      "file": "packages/execution-authority/server/src/GovernedEgress/GovernedEgress.layer.ts",
-      "symbol": "GovernedEgressLiveOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/execution-authority-server",
-      "reason": "Mixed governed-egress layer wiring: baseFetch is a live transport function, while grant is already schema-backed by GovernedEgressOptions; the options are assembled in-process and never decoded or persisted."
     },
     {
       "file": "packages/execution-authority/tables/test/ExecutionRecordTables.test.ts",
@@ -578,38 +362,6 @@
       "reason": "Golden MCP dispatch regression verifies annotated scalar/union/template fragments against exact valid and invalid tool messages. Arbitrary payloads would not establish the named-fragment compiler failure. Owner: @beep/mcp-kit. Exit: retire when template-fragment compiler property tests cover this named annotation boundary independently."
     },
     {
-      "file": "packages/foundation/modeling/lexical/src/Lexical.model.ts",
-      "symbol": "BaseNode",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/lexical-schema",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Lexical node tree: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/lexical/src/Lexical.model.ts",
-      "symbol": "LexicalNodeWire",
-      "kind": "object-struct-schema",
-      "status": "exception",
-      "owner": "@beep/lexical-schema",
-      "reason": "Lossless persistence and migration wire schema. S.StructWithRest must retain every unknown future node field, version, opaque child, and NodeState key exactly; an S.Class has a closed field set and would discard required wire data. Exact decode/encode identity is property-tested."
-    },
-    {
-      "file": "packages/foundation/modeling/lexical/src/Lexical.model.ts",
-      "symbol": "SerializedEditorState",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/lexical-schema",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Lexical node tree: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/lexical/src/Lexical.model.ts",
-      "symbol": "SerializedEditorStateWire",
-      "kind": "object-struct-schema",
-      "status": "exception",
-      "owner": "@beep/lexical-schema",
-      "reason": "Lossless editor-state envelope whose root and nested nodes admit arbitrary future extension keys. S.StructWithRest preserves those keys exactly; an S.Class would close the envelope and violate the property-tested wire identity contract."
-    },
-    {
       "file": "packages/foundation/modeling/ontology/src/Fold.models.ts",
       "symbol": "OntologyFoldInput",
       "kind": "exported-type-literal",
@@ -624,358 +376,6 @@
       "status": "exception",
       "owner": "@beep/ontology",
       "reason": "Compile-time authoring grammar: datatype is the RegistryCurie | AbsoluteIri closed literal union, which a runtime schema cannot express without widening to string and losing the typo-is-a-compile-error property (D3). The runtime validation lives in the internal TypedLiteralValue schema inside TripleValue."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "CpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<CpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/internal/ClassificationXml.ts",
-      "symbol": "IpcEntry",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Self-recursive schema: S.suspend((): S.Codec<IpcEntry, Encoded>) needs the class Self type; Opaque's Rebuild type carries no brand (TS2322)."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "BlockQuote",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "BulletList",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Citation",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Cite",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Code",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "CodeBlock",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "DefinitionList",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Div",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Emph",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Figure",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Header",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "HorizontalRule",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Image",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "LineBlock",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "LineBreak",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Link",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Math",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Note",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "OrderedList",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "PandocAttr",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "PandocCaption",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "PandocDocument",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "PandocTarget",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "PandocUnknownConstructorWire",
-      "kind": "object-struct-schema",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "Exact future-constructor wire schema. S.StructWithRest preserves every unknown top-level Pandoc JSON field unchanged; an S.Class cannot retain arbitrary future keys and would break strict/lossless interchange identity."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Para",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Plain",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Quoted",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "RawBlock",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "RawInline",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "SmallCaps",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "SoftBreak",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Space",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Span",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Str",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Strikeout",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Strong",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Subscript",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Superscript",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Table",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "Underline",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "UnknownBlock",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
-    },
-    {
-      "file": "packages/foundation/modeling/pandoc-ast/src/Pandoc.model.ts",
-      "symbol": "UnknownInline",
-      "kind": "unbranded-schema-class",
-      "status": "exception",
-      "owner": "@beep/pandoc-ast",
-      "reason": "D4 structural-brand exception (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Recursive Pandoc AST: children are typed by hand-written namespace Types (S.suspend needs them to break the class/base-type cycle), which must stay structurally equal to the node classes. Follow-up: brand nominally once the blocker above is removed."
     },
     {
       "file": "packages/foundation/modeling/schema/src/SemanticVersion.ts",
@@ -1014,14 +414,6 @@
       "line": 10,
       "owner": "@beep/schema",
       "reason": "Exception: TerritoryCode/TerritoryName and their code<->name MappedLiteralKit codecs are finite literal-union schemas over the generated CLDR enumeration; representative decode/encode and reversible-mapping cases are covered by example assertions, and S.toArbitrary over the finite enumeration adds no coverage beyond the enumerated members."
-    },
-    {
-      "file": "packages/foundation/ui-system/editor/src/chat/chat-composer.tsx",
-      "symbol": "ChatComposerMountConfig",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/editor",
-      "reason": "React mount-time runtime contract containing non-serializable attachment and send callback ports. It is seeded into editor-scoped Atom state once per mount and is not persisted or admitted from an external data boundary."
     },
     {
       "file": "packages/foundation/ui-system/ui/src/components/knowledge-graph.tsx",
@@ -1937,7 +1329,7 @@
       "kind": "schema-policy-advisory",
       "status": "exception",
       "ruleId": "SFV4-arbitrary-tests",
-      "line": 103,
+      "line": 102,
       "owner": "@beep/repo-cli",
       "reason": "Golden regression file for the hosted lane inventory: it decodes committed snapshots (standards/branch-protection-contexts.json, the law-practice-server integration shard plan) and a shard literal to compare them with CiLanePartitions.ts and check.yml; CiLanePartitionShard's bound checks are exercised by the explicit accept/reject cases here, and schema-derived property coverage adds nothing to a snapshot comparison."
     },
