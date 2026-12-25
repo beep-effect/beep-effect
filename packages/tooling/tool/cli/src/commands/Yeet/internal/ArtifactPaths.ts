@@ -282,18 +282,17 @@ export const artifactDirForContext = Effect.fn("Yeet.artifactDirForContext")(fun
 });
 
 /**
- * Where one checkout's proof facts are read from and appended to (ruling 71).
+ * A checkout and the clone that owns it (ruling 71).
  *
  * **Details**
  *
- * `originRoot` is the checkout that ran — a primary clone or a linked
- * worktree — and stays the facts' `provenance.originKey`. `ledgerRoot` is the
- * owning clone, so every lane cut from one clone shares one sample and a
- * `yeet sweep --retire` of a lane never deletes it. `ledgerPath` is
- * `<ledgerRoot>/.beep/yeet/proof-ledger.ndjson`, and `ledgerRoot` is the
- * containment root the ledger reads and appends through.
+ * `originRoot` is the checkout that ran: a primary clone or a linked worktree.
+ * `ledgerRoot` is the owning clone, so every lane cut from one clone shares the
+ * ledgers under its `.beep/yeet` and a `yeet sweep --retire` of a lane never
+ * deletes them. It is also the containment root a ledger reads and appends
+ * through.
  *
- * **Example** (A lane's ledger lives in its clone)
+ * **Example** (A lane's ledgers live in its clone)
  *
  * ```ts
  * import { ProofLedgerLocation } from "@beep/repo-cli/test/Yeet"
@@ -301,7 +300,6 @@ export const artifactDirForContext = Effect.fn("Yeet.artifactDirForContext")(fun
  * const location = ProofLedgerLocation.make({
  *   originRoot: "/work/repo-worktrees/lane-a",
  *   ledgerRoot: "/work/repo",
- *   ledgerPath: "/work/repo/.beep/yeet/proof-ledger.ndjson",
  * })
  * console.log(location.ledgerRoot) // "/work/repo"
  * ```
@@ -313,11 +311,9 @@ export class ProofLedgerLocation extends S.Opaque<ProofLedgerLocation, { readonl
   S.Struct({
     originRoot: S.NonEmptyString,
     ledgerRoot: S.NonEmptyString,
-    ledgerPath: S.NonEmptyString,
   }).pipe(
     $I.annoteSchema("ProofLedgerLocation", {
-      description:
-        "The checkout that ran, the owning clone whose proof ledger it shares, and that ledger's path (ruling 71).",
+      description: "The checkout that ran and the owning clone whose ledgers it shares (ruling 71).",
     })
   )
 ) {}
@@ -407,7 +403,7 @@ const owningCloneRoot = Effect.fnUntraced(function* (
 });
 
 /**
- * Resolve where a checkout's proof ledger lives: in the owning clone (ruling 71).
+ * Resolve the clone that keeps a checkout's ledgers (ruling 71).
  *
  * **Details**
  *
@@ -416,24 +412,23 @@ const owningCloneRoot = Effect.fnUntraced(function* (
  * spawning git:
  *
  * - `<repoRoot>/.git` is a directory: the checkout is a primary clone and owns
- *   its ledger, at the same path as before ruling 71.
+ *   its ledgers.
  * - `<repoRoot>/.git` is a `gitdir: <path>` file (a linked worktree): the Git
  *   dir resolves against `repoRoot`, the common dir is that Git dir's
  *   `commondir` file resolved against the Git dir (or the Git dir itself when
  *   there is no such file), and the owning clone follows from the common dir (below).
- * - No `.git` at all: the checkout owns its ledger (test roots, non-git
+ * - No `.git` at all: the checkout owns its ledgers (test roots, non-git
  *   directories).
  *
  * When the common dir is `<clone>/.git`, the owning clone is its parent, the
  * clone's checkout. A bare or separated common dir (one not named `.git`, such
  * as `/srv/repo.git` or a `--separate-git-dir` target) is itself the ledger
- * root, so `/srv/repo.git` keeps its ledger under `/srv/repo.git/.beep/yeet`:
+ * root, so `/srv/repo.git` keeps its ledgers under `/srv/repo.git/.beep/yeet`:
  * the directory that holds a bare repository may hold others, and they must
- * not share one sample.
+ * not share one ledger.
  *
  * A `.git` file without a `gitdir:` line, or Git metadata that cannot be read,
- * fails with {@link YeetCommandError}; the verdict path logs that and skips the
- * shadow pass rather than splitting the sample silently.
+ * fails with {@link YeetCommandError} rather than splitting a ledger silently.
  *
  * **Example** (Resolve a checkout's ledger location)
  *
@@ -444,7 +439,7 @@ const owningCloneRoot = Effect.fnUntraced(function* (
  * ```
  *
  * @param repoRoot - Checkout that ran: a primary clone, a linked worktree, or a plain directory.
- * @returns The checkout, its owning clone, and the shared ledger path.
+ * @returns The checkout and its owning clone.
  * @category utilities
  * @since 0.0.0
  */
@@ -456,41 +451,7 @@ export const resolveProofLedgerLocation = Effect.fn("Yeet.resolveProofLedgerLoca
   return ProofLedgerLocation.make({
     originRoot: path.resolve(repoRoot),
     ledgerRoot,
-    ledgerPath: path.join(ledgerRoot, ".beep", "yeet", "proof-ledger.ndjson"),
   });
-});
-
-/**
- * Resolve the append-only proof ledger path a checkout reads and writes.
- *
- * **Details**
- *
- * The path projection of {@link resolveProofLedgerLocation}: the ledger lives
- * in the owning clone's `.beep/yeet` artifact root. When the Git common dir is
- * `<clone>/.git`, the owning clone is its parent, the clone's checkout, so a
- * linked worktree resolves to its clone's ledger and a primary clone to its
- * own; a bare or separated common dir (not named `.git`, such as
- * `/srv/repo.git`) keeps the ledger inside itself, under
- * `/srv/repo.git/.beep/yeet`. It is not scoped to a branch or run because
- * proof facts describe inputs and epochs, not Git refs.
- *
- * **Example** (Resolve a checkout ledger)
- *
- * ```ts
- * import { proofLedgerPathForCheckout } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(proofLedgerPathForCheckout("/repo"))) // true
- * ```
- *
- * @param repoRoot - Checkout that ran: a primary clone, a linked worktree, or a plain directory.
- * @returns Path to `.beep/yeet/proof-ledger.ndjson` in the owning clone.
- * @category utilities
- * @since 0.0.0
- */
-export const proofLedgerPathForCheckout = Effect.fn("Yeet.proofLedgerPathForCheckout")(function* (
-  repoRoot: string
-): Effect.fn.Return<string, YeetCommandError, FileSystem.FileSystem | Path.Path> {
-  return (yield* resolveProofLedgerLocation(repoRoot)).ledgerPath;
 });
 
 /**

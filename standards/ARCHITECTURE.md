@@ -182,10 +182,9 @@ the proxy, anything authenticated) use subdomains. Hosted URLs come from
 `@beep/public-site` (`hostedUrl`) and IRIs come from
 `@beep/identity` composers under the identity authority
 `https://beep-effect.com/ns/`; product code outside those two packages never
-writes either as a string literal (tests and the law's allowlist excepted),
-and `@beep/identity` never depends on `@beep/public-site`.
-`bun run beep laws retired-iri-authorities` enforces the rule (see
-`standards/architecture/DECISIONS.md`, 2026-10-20).
+writes either as a string literal (tests excepted), and `@beep/identity` never
+depends on `@beep/public-site` (see `standards/architecture/DECISIONS.md`,
+2026-10-20).
 
 ## Package Dependency Graph
 

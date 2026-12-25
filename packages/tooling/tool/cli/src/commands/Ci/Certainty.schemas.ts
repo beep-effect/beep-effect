@@ -535,7 +535,7 @@ export class CiCertaintyLocalProofMode extends S.Opaque<CiCertaintyLocalProofMod
 
 /**
  * The local publish and verify modes a `--fleet` capture read from the fleet
- * journals (`yeet economics --fleet`).
+ * attempt journals.
  *
  * **Example** (A fleet read with no attempts)
  *
@@ -1192,7 +1192,7 @@ export class CiCertaintyReplayInputs extends S.Opaque<CiCertaintyReplayInputs, {
  *
  * **Details**
  *
- * Each run is folded by the cost ledger (`foldCiLedgerRun`): its Test Unit
+ * Each run is folded by `foldCiLedgerRun`: its Test Unit
  * and Test Integration partition jobs are joined to its `Test Plan` output at
  * (lane, partition) grain, and an empty leg is a partition job the plan gave
  * no task. `minutes` is over the runs whose every leg was determined;

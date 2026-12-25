@@ -7,12 +7,6 @@ import {
   CI_SHARDED_PARTITION_SOURCES,
   CiLanePartition,
   CiLanePartitionShard,
-  CiMainReplayJob,
-  CiMainReplayRun,
-  CiMainReplayWorkload,
-  CiPushLeg,
-  ciMainReplayPushLegs,
-  ciMainReplayScenario,
   ciPushLegId,
   ciPushLegPartitionIds,
   ciPushLegs,
@@ -29,6 +23,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import repoCliUnitPlan from "../vitest.shards.json" with { type: "json" };
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
+import type { CiPushLeg } from "@beep/repo-cli/commands/Ci";
 
 const checkWorkflowText = O.getOrThrow(
   R.get(
@@ -265,92 +260,3 @@ describe("testUnitJobPartition", () => {
     assertNone(testUnitJobPartition("Test Unit (repo-cli-1+retired-9)"));
   });
 });
-
-describe("ciMainReplayPushLegs", () => {
-  const job = (
-    name: string,
-    durationMillis: number,
-    predecessor: O.Option<number>,
-    pool: CiMainReplayJob["pool"] = "hosted"
-  ) =>
-    CiMainReplayJob.make({
-      durationMillis,
-      lagMillis: name === "Test Unit (repo-cli-6)" ? 1_000 : 5_000,
-      name,
-      pool,
-      predecessor,
-    });
-  const run = (kind: CiMainReplayRun["kind"], jobs: ReadonlyArray<CiMainReplayJob>) =>
-    CiMainReplayRun.make({
-      arrivalMillis: 0,
-      codeHead: true,
-      docsOnly: false,
-      headSha: "5e09d90a6da0000000000000000000000000000",
-      inWindow: true,
-      jobs,
-      kind,
-      measured: false,
-      producer: "check.yml",
-    });
-  const leg = CiPushLeg.make({
-    id: "repo-cli-1+repo-cli-6",
-    lane: "test-unit",
-    partitions: ["repo-cli-1", "repo-cli-6"],
-    projectedSeconds: 944,
-  });
-  const testPlan = job("Test Plan", 60_000, O.none());
-  const first = job("Test Unit (repo-cli-1)", 300_000, O.some(0));
-  const aggregate = job("Test Unit", 10_000, O.some(2));
-  const jobs = [testPlan, first, job("Test Unit (repo-cli-6)", 400_000, O.some(0)), aggregate];
-  const workload = (runs: ReadonlyArray<CiMainReplayRun>) =>
-    CiMainReplayWorkload.make({ days: 1, mainTemplates: 1, runs, sinceMillis: 0, untilMillis: 86_400_000 });
-
-  it("merges a leg's shard jobs of a main run into its first member and releases their dependents from it", () => {
-    const rewritten = ciMainReplayPushLegs(workload([run("main", jobs)]), [leg], 86_000);
-    const merged = O.getOrThrow(A.get(rewritten.runs, 0)).jobs;
-    deepStrictEqual(
-      A.map(merged, (entry) => [
-        entry.name,
-        entry.durationMillis,
-        entry.lagMillis,
-        entry.pool,
-        O.getOrNull(entry.predecessor),
-      ]),
-      [
-        ["Test Plan", 60_000, 5_000, "hosted", null],
-        ["Test Unit (repo-cli-1)", 614_000, 1_000, "hosted", 0],
-        ["Test Unit (repo-cli-6)", 0, 1_000, "none", 0],
-        ["Test Unit", 10_000, 5_000, "hosted", 1],
-      ]
-    );
-    const floor = ciMainReplayPushLegs([leg], 1_000_000)(workload([run("main", jobs)]));
-    strictEqual(O.getOrThrow(A.get(O.getOrThrow(A.get(floor.runs, 0)).jobs, 1)).durationMillis, 400_000);
-  });
-
-  it("leaves pull-request runs and legs with fewer than two executed members as they were", () => {
-    const pullRequest = run("pull-request", jobs);
-    const skipped = run("main", [testPlan, first, job("Test Unit (repo-cli-6)", 0, O.some(0), "none"), aggregate]);
-    const rewritten = ciMainReplayPushLegs([leg], 86_000)(workload([pullRequest, skipped]));
-    deepStrictEqual(rewritten.runs[0]?.jobs, pullRequest.jobs);
-    deepStrictEqual(rewritten.runs[1]?.jobs, skipped.jobs);
-  });
-
-  it("offers the heavy pool exactly the heavy jobs it was offered", () => {
-    const heavy = job("Heavy / Check", 900_000, O.some(0), "heavy");
-    const main = run("main", [...jobs, heavy]);
-    const rewritten = ciMainReplayPushLegs([leg], 86_000)(workload([main]));
-    const heavyJobs = (entries: ReadonlyArray<CiMainReplayRun>) =>
-      A.flatMap(entries, (entry) => A.filter(entry.jobs, (candidate) => candidate.pool === "heavy"));
-    deepStrictEqual(heavyJobs(rewritten.runs), heavyJobs([main]));
-    strictEqual(A.length(heavyJobs(rewritten.runs)), 1);
-  });
-
-  it("is the throughput-layout scenario with the committed legs", () => {
-    const named = (id: string) => job(`Test Unit (${id})`, 300_000, O.some(0));
-    const main = workload([run("main", [job("Test Plan", 60_000, O.none()), ...A.map(partitionsOfFirstLeg(), named)])]);
-    deepStrictEqual(ciMainReplayScenario("throughput-layout")(main), ciMainReplayPushLegs(main, CI_PUSH_LEGS, 86_000));
-  });
-});
-
-const partitionsOfFirstLeg = (): ReadonlyArray<string> =>
-  O.getOrThrow(A.findFirst(CI_PUSH_LEGS, (leg) => A.length(leg.partitions) > 1)).partitions;

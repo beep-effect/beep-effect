@@ -8,7 +8,6 @@
 export * as CacheRuntimeFileGuards from "@beep/repo-cli-kit/cli/FsGuards";
 export * as CacheRuntimeProcess from "@beep/repo-cli-kit/process/StepExec";
 export { forwardsBiomeConfigPath, joinCacheCensusPlan } from "../commands/Cache/Cache.census.ts";
-export { runCacheProbeLaneForTesting } from "../commands/Cache/Cache.command.ts";
 export { inspectCacheDependencyTree } from "../commands/Cache/Cache.dependencies.ts";
 export { decodeCacheExperimentText, readCacheExperimentBytes } from "../commands/Cache/Cache.evidence.ts";
 export {

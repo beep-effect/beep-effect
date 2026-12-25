@@ -34,19 +34,12 @@ export const TurboSummaryCacheStatus = LiteralKit(["HIT", "MISS"]).pipe(
   $I.annoteSchema("TurboSummaryCacheStatus", { description: "Turbo run-summary cache status for one task." })
 );
 
-const TurboSummaryTaskDefinition = S.Struct({ cache: S.Boolean.pipe(S.optionalKey) }).pipe(
-  $I.annoteSchema("TurboSummaryTaskDefinition", {
-    description: "The slice of a task's resolved Turbo definition a lane digest reads: whether Turbo caches it.",
-  })
-);
-
 const TurboSummaryExecution = S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.optionalKey) }).pipe(
   $I.annoteSchema("TurboSummaryExecution", { description: "Exit code Turbo recorded for one executed task." })
 );
 
 /**
- * The slice of one `tasks[]` entry a lane digest needs: identity, hash, cache verdict, whether Turbo
- * caches the task at all, exit code.
+ * The slice of one `tasks[]` entry a lane digest needs: identity, hash, cache verdict, exit code.
  *
  * **Example** (Decode a task entry)
  *
@@ -72,11 +65,10 @@ export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly bran
     task: S.String,
     hash: S.String,
     cache: S.Struct({ status: TurboSummaryCacheStatus }),
-    resolvedTaskDefinition: TurboSummaryTaskDefinition.pipe(S.optionalKey),
     execution: TurboSummaryExecution.pipe(S.NullOr, S.optionalKey),
   }).pipe(
     $I.annoteSchema("TurboSummaryTask", {
-      description: "One Turbo run-summary task row: id, bare name, hash, cache status, cacheability, exit.",
+      description: "One Turbo run-summary task row: id, bare name, hash, cache status, exit.",
     })
   )
 ) {}
@@ -110,24 +102,8 @@ export class TurboRunSummary extends S.Opaque<TurboRunSummary, { readonly brand:
   )
 ) {}
 
-const taskCacheableDefault = false;
-const TurboLaneTaskCacheable = S.Boolean.pipe(
-  S.withConstructorDefault(Effect.succeed(taskCacheableDefault)),
-  S.withDecodingDefaultType(Effect.succeed(taskCacheableDefault))
-);
-
 /**
  * One task's contribution to a lane digest.
- *
- * **Details**
- *
- * `cacheable` is true when Turbo's resolved definition for the task leaves
- * caching on. Only a cacheable task's hash is a contract Turbo itself relies
- * on: Turbo replays a cached result on it, so a reused proof keyed on it claims
- * no more than a cache hit would. An uncacheable task's hash spans only the
- * inputs someone happened to declare (time-to-certainty ruling 69's lock). The
- * flag is observation data and never part of the digest text. A row built or
- * decoded without it is uncacheable, the conservative side of an unknown.
  *
  * **Example** (Describe a folded task)
  *
@@ -135,7 +111,7 @@ const TurboLaneTaskCacheable = S.Boolean.pipe(
  * import { TurboLaneTaskHash } from "@beep/repo-cli/test/Quality"
  *
  * const row = TurboLaneTaskHash.make({ taskId: "//#lint:typos", hash: "b2", cacheStatus: "HIT" })
- * console.log(row.cacheStatus, row.cacheable) // "HIT" false
+ * console.log(row.cacheStatus) // "HIT"
  * ```
  *
  * @category models
@@ -146,10 +122,9 @@ export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly br
     taskId: S.String,
     hash: S.String,
     cacheStatus: TurboSummaryCacheStatus,
-    cacheable: TurboLaneTaskCacheable,
   }).pipe(
     $I.annoteSchema("TurboLaneTaskHash", {
-      description: "Task id, Turbo hash, cache status and Turbo cacheability folded into a lane digest.",
+      description: "Task id, Turbo hash and cache status folded into a lane digest.",
     })
   )
 ) {}
@@ -161,9 +136,7 @@ export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly br
  * task ordering and changes whenever any folded task hash changes. It names the work, not the
  * result: every selected task folds in whatever its outcome, so a red run records the same
  * digest a green run of the same inputs would (time-to-certainty ruling 72). A red run's digest is
- * recorded as an observation — it is what lets the proof ledger see a lane fail on inputs it
- * would have reused — and is never a reuse source: the ledger answers an exact-match failed fact
- * with `prior-failed`. A red run folds the selected tasks its run summary lists — the fold reads
+ * an observation, never a reuse source. A red run folds the selected tasks its run summary lists — the fold reads
  * only each row's `taskId` and `hash`, never its `execution` — so when that set of rows differs
  * from a full pass's, the key differs too. A lane that ran several Turbo invocations (the Fallow CI lane writes one summary per sublane) folds
  * every summary it wrote.
@@ -197,106 +170,6 @@ const bareTaskName = (taskId: string): string =>
     O.getOrElse(() => taskId)
   );
 
-const ROOT_TASK_PACKAGE = "//";
-
-const taskIdPackage = (taskId: string): O.Option<string> =>
-  pipe(
-    Str.split(taskId, "#"),
-    O.liftPredicate((parts) => A.length(parts) > 1),
-    O.flatMap(A.head),
-    O.filter(Str.isNonEmpty),
-    O.filter(P.not(Str.equivalence(ROOT_TASK_PACKAGE)))
-  );
-
-/**
- * The workspace packages a lane digest's Turbo tasks belong to.
- *
- * **Details**
- *
- * A Turbo task id is `<package>#<task>`, and the root node spells itself `//`,
- * so a lane whose only tasks are root tasks (`//#lint:policy`) has an empty
- * package scope. The names are deduped and sorted so the scope is a stable set
- * rather than an echo of Turbo's task ordering. Time-to-certainty ruling 68
- * carries this onto the lane run as observation data: it is what the proof
- * ledger's changed-package tripwire intersects with the attempt's changed
- * packages, and it is never part of the reuse key.
- *
- * **Example** (Read the scope of a two-package lane)
- *
- * ```ts
- * import { TurboLaneDigest, TurboLaneTaskHash, turboLaneDigestPackages } from "@beep/repo-cli/test/Quality"
- *
- * const digest = TurboLaneDigest.make({
- *   digest: "ab12",
- *   summaryIds: ["run"],
- *   tasks: [
- *     TurboLaneTaskHash.make({ taskId: "@beep/x#check", hash: "h1", cacheStatus: "HIT" }),
- *     TurboLaneTaskHash.make({ taskId: "@beep/x#test", hash: "h2", cacheStatus: "MISS" }),
- *     TurboLaneTaskHash.make({ taskId: "//#lint:policy", hash: "h3", cacheStatus: "HIT" })
- *   ]
- * })
- * console.log(turboLaneDigestPackages(digest)) // [ '@beep/x' ]
- * ```
- *
- * @param digest - A lane digest folded from one or more Turbo run summaries.
- * @returns The sorted, deduped workspace names of the digest's non-root tasks.
- * @category utilities
- * @since 0.0.0
- */
-export const turboLaneDigestPackages = (digest: TurboLaneDigest): ReadonlyArray<string> =>
-  pipe(
-    digest.tasks,
-    A.map((task) => taskIdPackage(task.taskId)),
-    A.getSomes,
-    A.dedupe,
-    A.sort(Order.String)
-  );
-
-/**
- * Whether every Turbo task a lane digest folds is one Turbo caches.
- *
- * **Details**
- *
- * This is the precondition time-to-certainty ruling 69's lock places on a
- * lane decided by its digest alone. A changed path in no workspace — a
- * `standards/*.jsonc` baseline, the Biome configuration, a workflow file — is
- * covered for a cacheable lane: either a folded task declares it, so the digest
- * moved, or Turbo would replay the same result on the same hash anyway, and
- * input completeness is then the task definition's defect, not the ledger's.
- * An uncacheable task makes no such promise. A digest with no tasks is not
- * cacheable.
- *
- * **Example** (One uncacheable task decides the lane)
- *
- * ```ts
- * import { TurboLaneDigest, TurboLaneTaskHash, turboLaneDigestCacheable } from "@beep/repo-cli/test/Quality"
- *
- * const digest = TurboLaneDigest.make({
- *   digest: "ab12",
- *   summaryIds: ["run"],
- *   tasks: [
- *     TurboLaneTaskHash.make({ taskId: "@beep/x#check", hash: "h1", cacheStatus: "HIT", cacheable: true }),
- *     TurboLaneTaskHash.make({ taskId: "//#fallow:audit:check", hash: "h2", cacheStatus: "MISS", cacheable: false })
- *   ]
- * })
- * console.log(turboLaneDigestCacheable(digest)) // false
- * ```
- *
- * @param digest - A lane digest folded from one or more Turbo run summaries.
- * @returns True when the digest folds at least one task and Turbo caches every one.
- * @category predicates
- * @since 0.0.0
- */
-export const turboLaneDigestCacheable = (digest: TurboLaneDigest): boolean =>
-  A.isReadonlyArrayNonEmpty(digest.tasks) && A.every(digest.tasks, (task) => task.cacheable);
-
-const taskDefinitionCaches = (task: TurboSummaryTask): boolean =>
-  pipe(
-    O.fromUndefinedOr(task.resolvedTaskDefinition),
-    O.flatMap((definition) => O.fromUndefinedOr(definition.cache)),
-    O.getOrElse(() => taskCacheableDefault)
-  );
-
 const rowOrder = Order.mapInput(Order.String, (row: TurboLaneTaskHash) => row.taskId);
 
 const selectedRows = (tasks: ReadonlyArray<TurboSummaryTask>): ReadonlyArray<TurboLaneTaskHash> =>
@@ -305,7 +178,6 @@ const selectedRows = (tasks: ReadonlyArray<TurboSummaryTask>): ReadonlyArray<Tur
       taskId: task.taskId,
       hash: task.hash,
       cacheStatus: task.cache.status,
-      cacheable: taskDefinitionCaches(task),
     })
   );
 
@@ -355,8 +227,7 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  *
  * An empty task list selects every task in the summary. A selected task folds in whatever its
  * exit code (ruling 72): a failed task's hash is part of the digest, so a red run and a green run
- * of the same inputs share one key. A row whose resolved task definition has no `cache` flag is
- * read as uncacheable.
+ * of the same inputs share one key.
  *
  * @param summary - A decoded Turbo run summary.
  * @param taskNames - Bare task names (`lint:allowlist`, never `//#lint:allowlist`) to fold.

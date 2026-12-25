@@ -273,11 +273,10 @@ export const forceFlag = (description = "Overwrite existing output") =>
  *
  * **Details**
  *
- * Names {@link Text.splitCommaSeparatedTrimmed} for CLI adapters, which the
- * fallow-quality and yeet fallow-feedback adapters had each open-coded under
- * this name. Trailing and doubled commas are tolerated rather than rejected,
- * because a shell-assembled list such as `--only "$a,$b"` picks up empty
- * segments whenever one variable is unset.
+ * Names {@link Text.splitCommaSeparatedTrimmed} for CLI adapters. Trailing and
+ * doubled commas are tolerated rather than rejected, because a shell-assembled
+ * list such as `--only "$a,$b"` picks up empty segments whenever one variable
+ * is unset.
  *
  * **Gotchas**
  *

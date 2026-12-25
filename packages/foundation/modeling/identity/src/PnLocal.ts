@@ -316,11 +316,7 @@ const isFinalUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeF
 const acceptsEscapedUnits = (units: ReadonlyArray<LocalUnit>): boolean =>
   acceptsFirstMiddleFinal(units, isFirstUnit, isMiddleUnit, isFinalUnit);
 
-const acceptsEscapedLocalInternal = (local: string): boolean =>
-  O.match(tokenizeLocal(local), {
-    onNone: () => false,
-    onSome: acceptsEscapedUnits,
-  });
+const acceptsEscapedLocalInternal = (local: string): boolean => O.exists(tokenizeLocal(local), acceptsEscapedUnits);
 
 /**
  * Schema for escaped local names accepted by Turtle PN_LOCAL parsing.

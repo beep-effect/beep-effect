@@ -69,19 +69,16 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
   `verify --tier review-fix` remains the cheaper loop lane while a full proof
   is active (one token, never the origin lock); `--tier cheap-gates` takes
   neither admission nor the lock.
-- The cheap tier always collects every lane failure. The later full proof uses
-  its versioned economics seed to run short gates before expensive gates. Under
-  the default fail-fast policy, a precise red stops launching subsequent lanes;
-  imprecise reds remain diagnostic and do not stop the plan. Unlaunched lanes
+- The cheap tier always collects every lane failure. The later full proof runs
+  its lanes in declared order, one wave per kind: preflight, heavy, test,
+  documentation. Under the default fail-fast policy, a red stops launching
+  subsequent lanes. Unlaunched lanes
   are recorded as `not-run-early-stop`, and already-running work is never
   cancelled. `--no-fail-fast` (or the compatibility spelling `--collect-all`)
   requests the complete diagnostic picture. Fix every reported lane before
-  retrying. A lane added to `githubCheckPrePushLanes` (`GithubChecks.ts`),
-  directly or through a lane group it composes, needs a gate-order seed row and
-  a cost-source entry, or `gate-order-handoff.test.ts` fails. The runtime
-  pre-push check still assembles its own copy of that list in `Quality.command.ts` until a follow-up
-  PR adopts `githubCheckPrePushLanes`, so a lane group added only there escapes
-  the fixture and runs last.
+  retrying. The runtime pre-push check assembles its own copy of the
+  `githubCheckPrePushLanes` list (`GithubChecks.ts`) in `Quality.command.ts`,
+  so add a new lane group to both.
 - Failure packets are written for proof/commit/publish/monitor step failures,
   publish-intent refusals (untracked/unstaged/partially staged paths), and
   stale-base refusals. Intent refusals print a summarized path list on stderr;

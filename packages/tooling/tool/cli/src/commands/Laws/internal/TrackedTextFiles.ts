@@ -168,10 +168,10 @@ export const locateIndex: {
  * **Example** (Adapt a tagged error constructor)
  *
  * ```ts
- * import { RetiredEffectPathsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
+ * import { PrivateHomePathsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
  * import { messageGitErrorAdapter } from "@beep/repo-cli/test/Laws"
  *
- * const adapter = messageGitErrorAdapter(RetiredEffectPathsExecutionError.new)
+ * const adapter = messageGitErrorAdapter(PrivateHomePathsExecutionError.new)
  * console.log(adapter.onNonZeroExit({ commandLine: "git ls-files", exitCode: 128, output: "" }).message)
  * // "git ls-files failed with exit code 128."
  * ```
@@ -220,13 +220,13 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { RetiredEffectPathsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
+ * import { PrivateHomePathsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
  * import { messageGitErrorAdapter, scanTrackedTextFiles } from "@beep/repo-cli/test/Laws"
  *
  * const program = scanTrackedTextFiles({
  *   cwd: process.cwd(),
- *   gitErrors: messageGitErrorAdapter(RetiredEffectPathsExecutionError.new),
- *   mapError: RetiredEffectPathsExecutionError.mapError,
+ *   gitErrors: messageGitErrorAdapter(PrivateHomePathsExecutionError.new),
+ *   mapError: PrivateHomePathsExecutionError.mapError,
  *   isSkipped: (file) => file.startsWith("vendor/"),
  *   scan: (file, content) => (content.includes("TODO") ? [file] : []),
  * })

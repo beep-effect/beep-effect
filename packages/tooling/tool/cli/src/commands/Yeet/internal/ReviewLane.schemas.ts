@@ -1,6 +1,6 @@
 /**
- * Schemas for the review lane ledger: the facts `yeet economics` measures the
- * review lane with (time-to-certainty ruling 81).
+ * Schemas for the review lane ledger: the facts the review lane is measured
+ * with (time-to-certainty ruling 81).
  *
  * **Details**
  *

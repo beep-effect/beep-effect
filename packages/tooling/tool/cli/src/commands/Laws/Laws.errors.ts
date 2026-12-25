@@ -152,41 +152,6 @@ export class TerseEffectRulesPersistenceError extends S.TaggedError<
 }
 
 /**
- * Failure raised when the retired Effect path law cannot list or read the tracked files.
- *
- * **Example** (Read a retired Effect paths execution error)
- *
- * ```ts
- * import { RetiredEffectPathsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
- *
- * const error = RetiredEffectPathsExecutionError.new("Could not list tracked files.")
- * console.log(error.message)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class RetiredEffectPathsExecutionError extends S.TaggedError<
-  RetiredEffectPathsExecutionError,
-  { readonly brand: unique symbol }
->($I`RetiredEffectPathsExecutionError`)(
-  "RetiredEffectPathsExecutionError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<RetiredEffectPathsExecutionError>("RetiredEffectPathsExecutionError", {
-    description: "The retired Effect module path law could not list or read the git-tracked files.",
-  })
-) {
-  static readonly new = (message: string): RetiredEffectPathsExecutionError =>
-    RetiredEffectPathsExecutionError.make({ message });
-
-  static readonly mapError = Err.mapCauseError<RetiredEffectPathsExecutionError, [message: string]>((cause, message) =>
-    RetiredEffectPathsExecutionError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
  * Failure raised when the private home path law cannot list or read the tracked files.
  *
  * **Example** (Read a private home paths execution error)
@@ -218,76 +183,6 @@ export class PrivateHomePathsExecutionError extends S.TaggedError<
 
   static readonly mapError = Err.mapCauseError<PrivateHomePathsExecutionError, [message: string]>((cause, message) =>
     PrivateHomePathsExecutionError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
- * Failure raised when the retired IRI authority law cannot list or read the tracked files.
- *
- * **Example** (Read a retired IRI authorities execution error)
- *
- * ```ts
- * import { RetiredIriAuthoritiesExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
- *
- * const error = RetiredIriAuthoritiesExecutionError.new("Could not list tracked files.")
- * console.log(error.message) // "Could not list tracked files."
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class RetiredIriAuthoritiesExecutionError extends S.TaggedError<
-  RetiredIriAuthoritiesExecutionError,
-  { readonly brand: unique symbol }
->($I`RetiredIriAuthoritiesExecutionError`)(
-  "RetiredIriAuthoritiesExecutionError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<RetiredIriAuthoritiesExecutionError>("RetiredIriAuthoritiesExecutionError", {
-    description: "The retired IRI authority law could not list or read the git-tracked files.",
-  })
-) {
-  static readonly new = (message: string): RetiredIriAuthoritiesExecutionError =>
-    RetiredIriAuthoritiesExecutionError.make({ message });
-
-  static readonly mapError = Err.mapCauseError<RetiredIriAuthoritiesExecutionError, [message: string]>(
-    (cause, message) => RetiredIriAuthoritiesExecutionError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
- * Failure raised when the schema tag idiom law cannot list or read the tracked files.
- *
- * **Example** (Read a schema tag idioms execution error)
- *
- * ```ts
- * import { SchemaTagIdiomsExecutionError } from "@beep/repo-cli/commands/Laws/Laws.errors"
- *
- * const error = SchemaTagIdiomsExecutionError.new("Could not list tracked files.")
- * console.log(error.message)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class SchemaTagIdiomsExecutionError extends S.TaggedError<
-  SchemaTagIdiomsExecutionError,
-  { readonly brand: unique symbol }
->($I`SchemaTagIdiomsExecutionError`)(
-  "SchemaTagIdiomsExecutionError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<SchemaTagIdiomsExecutionError>("SchemaTagIdiomsExecutionError", {
-    description: "The schema tag idiom law could not list or read the git-tracked files.",
-  })
-) {
-  static readonly new = (message: string): SchemaTagIdiomsExecutionError =>
-    SchemaTagIdiomsExecutionError.make({ message });
-
-  static readonly mapError = Err.mapCauseError<SchemaTagIdiomsExecutionError, [message: string]>((cause, message) =>
-    SchemaTagIdiomsExecutionError.new(messageWithCause(message, cause))
   );
 }
 

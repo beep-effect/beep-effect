@@ -1353,8 +1353,7 @@ const UnknownToString = S.Unknown.pipe(
   with the producer recorded where the field is declared. Construction sites that hold a possibly-undefined value
   use `O.getSomesStruct({ k: O.fromUndefinedOr(v) })` (EF-2).
 - Enforced by the Biome GritQL rule `prefer-exact-optional-key`
-  (`@beep/lint-rules`); migrate mechanically with
-  `bun run beep lint schema-parity-codemod --rule exact-optional-keys --write`.
+  (`@beep/lint-rules`).
 
 Example:
 

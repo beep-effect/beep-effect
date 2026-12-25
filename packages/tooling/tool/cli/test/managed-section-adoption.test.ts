@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import { buildExplorationProjection } from "@beep/repo-cli/commands/Explore";
 import { extractGeneratedBlock, generatedBlockBegin, generatedBlockEnd } from "@beep/repo-cli/commands/Models";
 import { PacketEventStoreLive } from "@beep/repo-cli/test/Goals";
@@ -46,7 +47,8 @@ const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Resu
 const testLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
-  PacketEventStoreLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
+  PacketEventStoreLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
 );
 const STATUS_BEGIN = "<!-- BEGIN GENERATED: EXPLORATION STATUS -->";
 const STATUS_END = "<!-- END GENERATED: EXPLORATION STATUS -->";

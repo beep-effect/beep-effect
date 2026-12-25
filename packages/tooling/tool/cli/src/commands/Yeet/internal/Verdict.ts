@@ -801,9 +801,6 @@ const laneRunRepairCommand = (
       )
     : O.none<string>();
 
-// `parentLaneId` is the wrapper whose inner-lane report recorded this lane
-// (`QualityTaskLaneRunReport.parentLaneId`; `laneRunsForWrapper` keeps only the
-// reports naming it), so the economics surface can split the two populations.
 const laneFromQualityTaskRun = (
   lane: QualityTaskLaneRun,
   tier: O.Option<YeetProofTier>,

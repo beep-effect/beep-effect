@@ -123,24 +123,6 @@ const githubCheckLaneWaves = (lanes: ReadonlyArray<GithubCheckLaneSpec>): Readon
     A.getSomes
   );
 
-const githubCheckOrderedLaneWaves = (
-  lanes: ReadonlyArray<GithubCheckLaneSpec>
-): ReadonlyArray<GithubCheckLaneWaveSpec> => {
-  const waves: Array<GithubCheckLaneWaveSpec> = [];
-  for (const lane of lanes) {
-    const open = A.last(waves);
-    if (O.isSome(open) && open.value.wave === lane.wave) {
-      waves[A.length(waves) - 1] = GithubCheckLaneWaveSpec.make({
-        lanes: A.append(open.value.lanes, lane),
-        wave: lane.wave,
-      });
-    } else {
-      waves.push(GithubCheckLaneWaveSpec.make({ lanes: [lane], wave: lane.wave }));
-    }
-  }
-  return waves;
-};
-
 const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpec =>
   GithubCheckLaneSpec.make({ ...lane, isolation: GithubCheckLaneIsolation.Enum.exclusive });
 
@@ -152,13 +134,10 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
  * `githubCheckLaneWaves` gives the canonical local order: preflight, then heavy
  * (build, lint, check), then test, then documentation. The cheap policy gates
  * fail most often, and JSDoc and docgen are the slowest, rarely failing tail.
- * `githubCheckOrderedLaneWaves` keeps the evidence order, which interleaves
- * the static waves, and folds only consecutive lanes of one static wave into
- * one wave spec; a width of one reproduces the serial runner exactly.
  *
  * A lane id names the command the lane runs and doubles as its step label, so
- * the `[beep-cli] <label>` log prefix, the lane-proof ledger key, the
- * remediation hint needle and the wave-order seed key are one string. The tier
+ * the `[beep-cli] <label>` log prefix, the lane-proof store key and the
+ * remediation hint needle are one string. The tier
  * is metadata: both local proof tiers may schedule the same id. An exclusive
  * lane runs in a chunk of its own whatever the tier's width: the Turbo graph
  * lanes (`build`, `lint`, `lint-policy`, `check`) share `dist/` outputs and the
@@ -179,7 +158,6 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
 export const githubCheckLanePlan = {
   bunRunLane,
   exclusiveGithubCheckLane,
-  githubCheckOrderedLaneWaves,
   githubCheckLane,
   githubCheckLaneInTier,
   githubCheckLaneWaves,
@@ -527,8 +505,7 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  * **Details**
  *
  * The declaration order is repo-sanity, quality, promoted Fallow and the external
- * diagnostic lanes. The plan and the gate-order fixtures share this one
- * spelling; execution order comes from the gate-order seed.
+ * diagnostic lanes. `githubCheckLaneWaves` groups them into execution waves.
  *
  * A locally replayed hosted lane runs the pull-request shape: affected against
  * the `origin/main` the collector already refreshed, as `check.yml` passes its
@@ -639,20 +616,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     rootTaskLane(repoRoot, "lint:markdown-fences", "lint:markdown-fences")
   ),
   githubCheckLane(
-    "lint:retired-effect-paths",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:retired-effect-paths", "lint:retired-effect-paths")
-  ),
-  githubCheckLane(
-    "lint:retired-iri-authorities",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:retired-iri-authorities", "lint:retired-iri-authorities")
-  ),
-  githubCheckLane(
     "lint:private-home-paths",
     "cheap-gates",
     "repo-quality",
@@ -672,13 +635,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "lint:no-tracked-python", "lint:no-tracked-python")
-  ),
-  githubCheckLane(
-    "lint:schema-tag-idioms",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:schema-tag-idioms", "lint:schema-tag-idioms")
   ),
   githubCheckLane(
     "lint:holds",

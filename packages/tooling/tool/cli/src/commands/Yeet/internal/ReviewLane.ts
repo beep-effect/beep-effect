@@ -1,18 +1,18 @@
 /**
  * The review lane measured as a verification lane (time-to-certainty ruling
  * 81): the per-clone review lane ledger, its recorders, and the pure fold
- * that turns it into the `yeet economics` review lane section.
+ * that turns it into the review lane section.
  *
  * **Details**
  *
- * The ledger is append-only NDJSON in the owning clone, next to the proof
- * ledger (ruling 71's location rule), so retiring a lane never deletes the
- * sample and every lane cut from one clone writes one file. Writers are the
- * surfaces that observe the facts as they happen: `yeet ready` records the
- * flip, the monitor loop records heads and the merge-ready announcement, the
- * comment-stream collector records reviews, and `yeet reply` records thread
- * dispositions. Every writer is best effort: a failed append is one warning
- * line and a lost observation, never a failed command.
+ * The ledger is append-only NDJSON in the owning clone (ruling 71's location
+ * rule), so retiring a lane never deletes the sample and every lane cut from
+ * one clone writes one file. Writers are the surfaces that observe the facts as
+ * they happen: `yeet ready` records the flip, the monitor loop records heads
+ * and the merge-ready announcement, the comment-stream collector records
+ * reviews, and `yeet reply` records thread dispositions. Every writer is best
+ * effort: a failed append is one warning line and a lost observation, never a
+ * failed command.
  *
  * Idempotency is the fold's, not the writer's. Reviews deduplicate by review
  * id, heads by sha, and the first flip and the first merge-ready after it
@@ -171,8 +171,8 @@ export const yeetReviewerIdentity: {
 // ---------------------------------------------------------------------------
 
 /**
- * Where a checkout's review lane ledger lives: in the owning clone, beside
- * the proof ledger (ruling 71's location rule).
+ * Where a checkout's review lane ledger lives: in the owning clone (ruling
+ * 71's location rule).
  *
  * **Example** (A lane's ledger lives in its clone)
  *
@@ -205,7 +205,7 @@ export class ReviewLaneLedgerLocation extends S.Opaque<ReviewLaneLedgerLocation,
  *
  * **Details**
  *
- * The owning clone is found the way the proof ledger finds it (ruling 71):
+ * The owning clone is found with {@link resolveProofLedgerLocation} (ruling 71):
  * from the checkout's `.git` metadata, without spawning git. Sibling lanes of
  * one clone therefore share one ledger, and `yeet sweep --retire` of a lane
  * never removes the sample.
@@ -360,7 +360,7 @@ export interface YeetReviewLaneLedgerShape {
  *
  * `make(repoRoot)` resolves the owning clone once, then every operation reads
  * and appends through the clone's containment root with no symlink following.
- * Appends are `O_APPEND` writes with no lock, as the proof ledger's are: two
+ * Appends are `O_APPEND` writes with no lock: two
  * monitors on one clone may interleave rows, never tear a reader, because the
  * tolerant load counts a torn line as malformed and the fold deduplicates
  * what both wrote.
@@ -704,7 +704,7 @@ const precisionRow = (
 };
 
 /**
- * Fold review lane ledgers into the economics review lane section (ruling 81).
+ * Fold review lane ledgers into the review lane summary (ruling 81).
  *
  * **Details**
  *

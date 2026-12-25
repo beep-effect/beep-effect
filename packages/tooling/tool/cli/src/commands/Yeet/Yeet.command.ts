@@ -37,8 +37,6 @@ import { WorktreeRemovalServiceLive } from "../Worktree/Worktree.service.ts";
 import { yeetGhCommand } from "./Gh.command.ts";
 import { writeYeetAckReceipt, YeetAckObservedResolution, YeetAckReceipt } from "./internal/Ack.ts";
 import { readYeetComputeProfile } from "./internal/ComputeProfileRead.ts";
-import { runYeetEconomicsCommand } from "./internal/Economics.ts";
-import { runYeetFallowFeedback } from "./internal/FallowFeedback.ts";
 import { YeetFinalCheckOptions } from "./internal/FinalCheck.schemas.ts";
 import { runYeetFinalCheck } from "./internal/FinalCheck.ts";
 import { GateTableCommandOptions, runYeetGateTable } from "./internal/GateTable.ts";
@@ -93,7 +91,6 @@ import {
   reportProofJobCommand,
   submitProofJobReusingReadyMonitor,
 } from "./internal/ProofJobLauncher.ts";
-import { runYeetProofReportCommand } from "./internal/ProofShadow.ts";
 import { runYeetReady, yeetOpenReadyHooks } from "./internal/ReadyGate.ts";
 import { PositiveInt, ResumeOptions } from "./internal/Resume.schemas.ts";
 import { parsePrRef, runYeetResume } from "./internal/Resume.ts";
@@ -252,7 +249,7 @@ const collectAllFlag = Flag.Boolean("collect-all").pipe(
 
 const noFailFastFlag = Flag.Boolean("no-fail-fast").pipe(
   Flag.withDefault(false),
-  Flag.withDescription("Keep launching local gates after a precise red to collect the full diagnostic picture")
+  Flag.withDescription("Keep launching local gates after a red to collect the full diagnostic picture")
 );
 
 const amendFlag = Flag.Boolean("amend").pipe(
@@ -362,26 +359,6 @@ const resolveThreadsFlag = Flag.String("resolve-threads").pipe(
 const retriggerGreptileFlag = Flag.Boolean("retrigger-greptile").pipe(
   Flag.withDefault(false),
   Flag.withDescription("Post the explicit Greptile retrigger comment after reading current PR state")
-);
-
-const fallowFromFlag = Flag.String("from").pipe(
-  Flag.withDescription("Directory containing Fallow advisory envelopes"),
-  Flag.withDefault(".beep/fallow")
-);
-
-const fallowEmitFlag = Flag.String("emit").pipe(
-  Flag.withDescription("QualityIssueIndex output path for Fallow advisory feedback"),
-  Flag.withDefault(".beep/yeet/fallow-quality-issues.json")
-);
-
-const fallowAdvisoryFlag = Flag.Boolean("advisory").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Keep every Fallow-derived Yeet issue nonblocking")
-);
-
-const fallowRunStartedAtFlag = Flag.String("run-started-at").pipe(
-  Flag.withDescription("Reject advisory envelopes generated before this Yeet run timestamp"),
-  Flag.withDefault("")
 );
 
 const inboxUnackedFlag = Flag.Boolean("unacked").pipe(
@@ -1612,17 +1589,6 @@ const yeetResumeCommand = Command.make(
     )
 ).pipe(Command.withDescription("Resume an agent session recorded for a pull request"));
 
-const yeetFallowFeedbackCommand = Command.make(
-  "fallow-feedback",
-  {
-    advisory: fallowAdvisoryFlag,
-    emit: fallowEmitFlag,
-    from: fallowFromFlag,
-    runStartedAt: fallowRunStartedAtFlag,
-  },
-  ({ advisory, emit, from, runStartedAt }) => runYeetFallowFeedback({ advisory, emit, from, runStartedAt })
-).pipe(Command.withDescription("Convert Fallow advisory envelopes into a Yeet QualityIssueIndex"));
-
 const yeetInboxListCommand = Command.make("list", inboxListFlags, runYeetInboxList).pipe(
   Command.withDescription("List the checkout's failure inbox rows joined with ack state and wave liveness")
 );
@@ -1656,61 +1622,6 @@ const yeetInboxAppendCommand = Command.make("append", { fromStdin: inboxRowStdin
 const yeetInboxCommand = Command.make("inbox", inboxListFlags, runYeetInboxList).pipe(
   Command.withDescription("Read and acknowledge the checkout's typed failure inbox"),
   Command.withSubcommands([yeetInboxListCommand, yeetInboxAckCommand, yeetInboxAppendCommand])
-);
-
-const proofReportJsonFlag = Flag.Boolean("json").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Render the proof shadow report as JSON (proof-shadow-report/v1)")
-);
-
-const proofReportSinceFlag = Flag.String("since").pipe(
-  Flag.withSchema(S.DateTimeUtcFromString),
-  Flag.optional,
-  Flag.withDescription(
-    "Count only shadow rows recorded at or after this ISO timestamp toward the enforcement bar (ruling 80)"
-  )
-);
-
-const yeetProofReportCommand = Command.make(
-  "proof-report",
-  { json: proofReportJsonFlag, since: proofReportSinceFlag },
-  runYeetProofReportCommand
-).pipe(
-  Command.withDescription(
-    "Print the proof-ledger shadow report: sample size, would-have-reused lanes, disagreements, and the enforcement bar"
-  )
-);
-
-const yeetEconomicsCommand = Command.make(
-  "economics",
-  {
-    json: Flag.Boolean("json").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Render the economics report as JSON (yeet-economics/v4)")
-    ),
-    branch: Flag.String("branch").pipe(
-      Flag.optional,
-      Flag.withDescription("Read only this branch's run directory instead of every run in the checkout")
-    ),
-    fleet: Flag.Boolean("fleet").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Add every sibling beep-effect* checkout, beep-effect*-worktrees lane, and clone .claude/worktrees lane under the projects root"
-      )
-    ),
-    fleetHosts: Flag.Boolean("fleet-hosts").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Also read the fleet hosts in the fleet's hosts.json, read-only over their existing SSH wrappers, one at a time (implies --fleet; each may ask for a YubiKey touch)"
-      )
-    ),
-    packetDir: packetDirFlag,
-  },
-  runYeetEconomicsCommand
-).pipe(
-  Command.withDescription(
-    "Print where the checkout's proof minutes went: attempt mixes, wrapper and inner lanes, the review lane (rounds to ready, reviewer precision), first failure, red-to-green episodes, and terminations"
-  )
 );
 
 /**
@@ -1753,9 +1664,6 @@ export const yeetCommand = Command.make("yeet", publishFlags, ({ stateRoot, ...o
     yeetFinalCheckCommand,
     yeetInboxCommand,
     yeetJobCommand,
-    yeetProofReportCommand,
-    yeetEconomicsCommand,
-    yeetFallowFeedbackCommand,
     yeetGhCommand,
   ])
 );

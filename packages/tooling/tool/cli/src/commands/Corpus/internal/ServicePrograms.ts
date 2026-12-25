@@ -3082,10 +3082,10 @@ const planOrganizeRow = (
       ? A.map(A.filter(Str.split(parentDirOf(record.relativePath), "/"), Str.isNonEmpty), sanitizeSegment)
       : windowsPathDirectories(restoration.original.originalPath);
   const docket = pipeDocket(`${effectiveName} ${record.relativePath}`);
-  const isRecycleMetadata = O.match(classifyRecycleBinName(basenameOf(record.relativePath)), {
-    onNone: () => false,
-    onSome: (entry) => entry.kind === "metadata",
-  });
+  const isRecycleMetadata = O.exists(
+    classifyRecycleBinName(basenameOf(record.relativePath)),
+    (entry) => entry.kind === "metadata"
+  );
 
   return {
     category: organizeCategoryFor({

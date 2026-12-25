@@ -55,23 +55,6 @@ export const CI_PUSH_LEG_TIMEOUT_SECONDS = 1200;
 export const CI_PUSH_LEG_SETUP_SECONDS = 160;
 
 /**
- * Median seconds one shard job spends outside its test step, over the same 105 push runs; a leg of `n`
- * partitions saves `n - 1` of them.
- *
- * **Example** (Read the per-job setup a leg shares)
- *
- * ```ts
- * import { CI_PUSH_LEG_SHARED_SETUP_SECONDS } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(CI_PUSH_LEG_SHARED_SETUP_SECONDS) // 86
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const CI_PUSH_LEG_SHARED_SETUP_SECONDS = 86;
-
-/**
  * Projected seconds a push leg may take: 80% of the shard timeout, so the slowest runner still reports its
  * own failure before the job is cancelled.
  *

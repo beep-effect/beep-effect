@@ -75,7 +75,6 @@ import {
   YeetAttemptTerminated,
 } from "./AttemptJournal.ts";
 import { PrCloseoutOptions, runPrCloseout, writePrCloseoutReport } from "./Closeout.ts";
-import { printYeetEconomicsCloseoutSummary, YeetEconomicsSource, YeetReviewLaneSource } from "./Economics.ts";
 import { provideYeetGhLogin, recordMonitoredPrSessionAsGhLogin } from "./GhOps.ts";
 import {
   collectStagedPublishPaths,
@@ -117,7 +116,6 @@ import {
   clearProofEnvironments,
   collectProofEnvironment,
   decideParityLaneReuse,
-  proofEnvironmentDigests,
   provenLanesForAttempt,
   readProofEnvironments,
   recordProofEnvironment,
@@ -148,13 +146,6 @@ import {
   readyMonitorRunnerStatus,
   updateProofJobBookkeeping,
 } from "./ProofJobLauncher.ts";
-import {
-  changedPackagesForAttempt,
-  proofShadowAttemptFacts,
-  recordProofShadowForAttempt,
-  renderProofChangedPackages,
-  renderProofShadowAttemptSummary,
-} from "./ProofShadow.ts";
 import {
   acquireFullProofFallbackLockOrObserveAtPath,
   assertReusableVerifiedState,
@@ -188,11 +179,11 @@ import { classifyYeetCheckOutcome, YeetCheckSignal } from "./WatchStream.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { AdmissionOriginGate, MemoryStats, RepoRunPlan } from "../../../internal/repo-run/index.ts";
+import type { ProofEnvProfile, ProofStage } from "../../../internal/repo-run/QualityScheduler.schemas.ts";
 import type { FlakeQuarantineIncident } from "../../Quality/internal/FlakeQuarantine.ts";
 import type { QualityTaskLaneRunReport } from "../../Quality/Quality.schemas.ts";
 import type { YeetPublishIntent, YeetRunOptions, YeetRunResult } from "../Yeet.schemas.ts";
-import type { ParityLaneDecision, ProofEnvironment } from "./ParityReuse.ts";
-import type { ProofEnvProfile, ProofStage } from "./ProofFact.ts";
+import type { ParityLaneDecision } from "./ParityReuse.ts";
 import type { ProofJobLauncherShape, ReadyMonitorRunnerProbe } from "./ProofJobLauncher.ts";
 import type { YeetStackLayerDecision } from "./StackPublish.ts";
 import type { YeetStatusReviewThread } from "./Status.schemas.ts";
@@ -502,9 +493,6 @@ const runCiParityStep = Effect.fn("Yeet.runCiParityStep")(function* (
   );
 });
 
-// Record the environment each non-parity proof step runs its lanes under, so
-// the parity battery and the proof ledger can compare like with like. One
-// virtual-tree hash serves every step: proof steps never change the tree.
 const recordProofStepEnvironments = Effect.fn("Yeet.recordProofStepEnvironments")(function* (
   context: RepoRunContext,
   steps: ReadonlyArray<RepoPlanStep>
@@ -2363,8 +2351,7 @@ export const writePrCloseoutReportForTesting = writePrCloseoutReport;
 
 const runCloseoutMode = Effect.fn("Yeet.runCloseoutMode")(function* (
   context: RepoRunContext,
-  options: YeetRunOptions,
-  attemptId: YeetAttemptId
+  options: YeetRunOptions
 ): Effect.fn.Return<
   YeetRunResult,
   YeetCommandError,
@@ -2390,13 +2377,6 @@ const runCloseoutMode = Effect.fn("Yeet.runCloseoutMode")(function* (
   );
   const reportPath = yield* writePrCloseoutReport(context, report);
   yield* Console.log(`[yeet] PR closeout report written to ${reportPath}`);
-  // Where the branch's minutes went (A3); a failed read is one log line and
-  // never fails the closeout. This closeout's own start is already journaled,
-  // so it is passed as in flight rather than counted as a death.
-  yield* printYeetEconomicsCloseoutSummary(context.repoRoot, context.branch, context.packetDir, O.some(attemptId)).pipe(
-    Effect.provideServiceEffect(YeetEconomicsSource, YeetEconomicsSource.make),
-    Effect.provideServiceEffect(YeetReviewLaneSource, YeetReviewLaneSource.make)
-  );
   // The closeout is the read-first surface an agent runs after a gap, so it is
   // where a comment posted while nothing was attached has to surface.
   yield* replayYeetMonitorCommentsAsGhLogin(context, report.prNumber);
@@ -2431,10 +2411,6 @@ type YeetVerdictExtras = {
   readonly committedHeadSha: YeetVerdict["publishedHeadSha"];
 };
 
-// A publish that commits proves and pushes the commit it created, so every fact
-// written after that commit (scheduler tickets, the proof shadow, the verdict and
-// the terminal journal row) resolves to it. The started row, `head` and the diff
-// fingerprint keep the state the attempt began from.
 const attemptAtCommittedHead = (attempt: YeetAttemptStarted, extras: YeetVerdictExtras): YeetAttemptStarted =>
   O.match(extras.committedHeadSha, {
     onNone: () => attempt,
@@ -2576,26 +2552,6 @@ const writeRunVerdict = Effect.fn("Yeet.writeRunVerdict")(function* (
       onSome: (summary) =>
         Console.log(`[yeet] pre-push first red: ${summary.firstRed}; skipped after red: ${summary.skippedAfterRed}`),
     })
-  );
-  // Shadow mode (ruling 63): observe what the proof ledger would have reused,
-  // never change what ran, and never let a ledger fault fail the attempt. The
-  // attempt's changed package set is read once here and feeds the ledger's
-  // changed-package tripwire (rulings 69, 70); it never fails.
-  const changedPackages = yield* changedPackagesForAttempt(plan.context);
-  yield* Console.log(`[yeet] ${renderProofChangedPackages(changedPackages)}`);
-  const proofEnvironments = yield* readProofEnvironments(plan.context).pipe(
-    Effect.orElseSucceed(A.empty<ProofEnvironment>)
-  );
-  const environmentDigests = proofEnvironmentDigests(proofEnvironments);
-  yield* recordProofShadowForAttempt(
-    plan.context.repoRoot,
-    proofShadowAttemptFacts(reached),
-    innerLaneReports,
-    changedPackages,
-    environmentDigests
-  ).pipe(
-    Effect.flatMap((summary) => Console.log(`[yeet] ${renderProofShadowAttemptSummary(summary)}`)),
-    Effect.catch((error) => Console.error(`[yeet] proof shadow skipped: ${error.message}`))
   );
   const endedAtEpochMillis = yield* Clock.currentTimeMillis;
   const endedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
@@ -2971,14 +2927,7 @@ const runPlanExecution = Effect.fn("Yeet.runPlanExecution")(function* (
   const githubCheckReportPath = yield* runOutputPathForContext(plan.context, GITHUB_CHECK_RUN_REPORT_FILE_NAME);
   yield* fs.remove(githubCheckReportPath, { force: true }).pipe(Effect.ignore);
   yield* clearProofEnvironments(plan.context);
-  const executionSteps = A.map(plan.steps, (originalStep) =>
-    attachInnerLaneReportSideChannel(
-      originalStep.id === "advisory:01-fallow-feedback"
-        ? RepoPlanStep.make({ ...originalStep, args: [...originalStep.args, "--run-started-at", attempt.startedAt] })
-        : originalStep,
-      innerLaneReportPath
-    )
-  );
+  const executionSteps = A.map(plan.steps, (step) => attachInnerLaneReportSideChannel(step, innerLaneReportPath));
   const prepareSteps = A.filter(executionSteps, (step) => step.phase === "prepare");
   const feedbackSteps = A.filter(executionSteps, (step) => step.phase === "feedback");
   const commitSteps = A.filter(executionSteps, (step) => step.phase === "commit");
@@ -3023,7 +2972,7 @@ const runPlanExecution = Effect.fn("Yeet.runPlanExecution")(function* (
           attempt
         ),
       monitor: () => runMonitorMode(plan.context, monitorSteps, recorder, extras),
-      closeout: () => runCloseoutMode(plan.context, options, attempt.attemptId),
+      closeout: () => runCloseoutMode(plan.context, options),
       status: () => runStatusMode(plan.context, options),
     });
   });

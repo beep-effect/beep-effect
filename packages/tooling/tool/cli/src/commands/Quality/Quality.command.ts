@@ -73,7 +73,6 @@ import {
 } from "../../internal/repo-run/index.ts";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
-import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
 import { checkCensusCommand } from "./CheckCensus.ts";
 import { checkPackageReferencesBuilt } from "./CheckProbe.ts";
@@ -351,7 +350,7 @@ export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
 export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl;
 
 const $I = $RepoCliId.create("commands/Quality/ScriptCommands");
-const { githubCheckLaneWaves, githubCheckOrderedLaneWaves } = githubCheckLanePlan;
+const { githubCheckLaneWaves } = githubCheckLanePlan;
 
 const moduleTagScannedRoots = [".patterns", "apps", "packages", "tooling"] as const;
 const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
@@ -515,6 +514,9 @@ const TsgoDisabledRuleName = LiteralKit([
   "unstableApiUsage",
   "preferNamespaceImport",
   "preferBarrelImport",
+  "missedPipeableOpportunity",
+  "noStaticLayerOnService",
+  "preferEffectNumber",
 ]);
 
 /**
@@ -570,6 +572,14 @@ export class TsgoDisabledRule extends S.Opaque<TsgoDisabledRule, { readonly bran
  * reports in 1998 files, 5125 of them from `effect/Function`); enabling it needs either an
  * upstream allowlist option or a change to that law.
  *
+ * `missedPipeableOpportunity` is off until existing calls are converted. `@effect/tsgo` 0.75
+ * widened it to nested data-first and data-last calls, and 0.79.0 reported 2,108 of them on
+ * 2026-12-21. Remove the entry once the call sites use pipe style.
+ *
+ * `noStaticLayerOnService` and `preferEffectNumber` arrived with 0.79.0 and are off upstream by
+ * default. The first contradicts the static service layers the architecture standard shows. The
+ * second suggests `effect/Number` helpers whose `NaN` results differ from the code they replace.
+ *
  * **Example** (Read the disabled rule names)
  *
  * ```ts
@@ -577,13 +587,16 @@ export class TsgoDisabledRule extends S.Opaque<TsgoDisabledRule, { readonly bran
  * import * as A from "effect/Array"
  *
  * console.log(A.map(tsgoDisabledRules, (disabled) => disabled.rule))
- * // => ["apiStabilityLeak", "experimentalApiUsage", "unstableApiUsage", "preferNamespaceImport", "preferBarrelImport"]
+ * // => ["apiStabilityLeak", "experimentalApiUsage", "unstableApiUsage", "preferNamespaceImport", "preferBarrelImport", "missedPipeableOpportunity", "noStaticLayerOnService", "preferEffectNumber"]
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const tsgoDisabledRules: readonly [
+  TsgoDisabledRule,
+  TsgoDisabledRule,
+  TsgoDisabledRule,
   TsgoDisabledRule,
   TsgoDisabledRule,
   TsgoDisabledRule,
@@ -611,6 +624,20 @@ export const tsgoDisabledRules: readonly [
   TsgoDisabledRule.make({
     rule: "preferBarrelImport",
     reason: "The code law requires dedicated Effect module paths rather than root barrel imports.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "missedPipeableOpportunity",
+    reason:
+      "Since @effect/tsgo 0.75 the rule also reports nested data-first and data-last calls, 2,108 of them at 0.79.0; it returns to error once the call sites use pipe style.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "noStaticLayerOnService",
+    reason: "The architecture standard places layers as static members of the service class, which this rule reports.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "preferEffectNumber",
+    reason:
+      "Its clamp and between suggestions change results for NaN, so every existing site needs its own review before the rule can be an error.",
   }),
 ];
 
@@ -939,28 +966,6 @@ const runGithubCheckLaneGroup = Effect.fn("QualityScriptCommands.runGithubCheckL
   yield* runQualityTaskGithubCheckLaneWaves(label, githubCheckLaneWaves(lanes), failurePolicy, width);
 });
 
-const runEvidenceOrderedGithubCheckLaneGroup = Effect.fn(
-  "QualityScriptCommands.runEvidenceOrderedGithubCheckLaneGroup"
-)(function* (
-  label: string,
-  lanes: ReadonlyArray<GithubCheckLaneSpec>,
-  failurePolicy: GithubCheckFailurePolicyType
-): Effect.fn.Return<
-  void,
-  QualityTaskConfigurationError | QualityTaskGroupFailed,
-  QualityScriptEnvironment | WaveOrder | Digest.Digest
-> {
-  const waveOrder = yield* WaveOrder;
-  const qualityConcurrencyPlan1 = yield* qualityConcurrencyPlan;
-  const width = githubCheckTierConcurrency("pre-push", qualityConcurrencyPlan1);
-  yield* runQualityTaskGithubCheckLaneWaves(
-    label,
-    githubCheckOrderedLaneWaves(waveOrder.order(lanes)),
-    failurePolicy,
-    width
-  );
-});
-
 const collectOutput = Effect.fn("QualityScriptCommands.collectOutput")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<
@@ -1277,7 +1282,7 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  yield* runEvidenceOrderedGithubCheckLaneGroup(
+  yield* runGithubCheckLaneGroup(
     "github-checks:pre-push",
     [
       ...githubCheckRepoSanityLanes(repoRoot),
@@ -1286,7 +1291,7 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
       ...githubCheckPrePushExternalLanes(repoRoot),
     ],
     failurePolicy
-  ).pipe(Effect.provide(WaveOrder.Default));
+  );
 });
 
 const runCheapGates = Effect.fn("QualityScriptCommands.runCheapGates")(function* (
@@ -3505,7 +3510,7 @@ const githubChecksCommand = Command.make(
     ),
     noFailFast: Flag.Boolean("no-fail-fast").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Keep launching local gates after a precise red to collect the full diagnostic picture")
+      Flag.withDescription("Keep launching local gates after a red to collect the full diagnostic picture")
     ),
     mode: Argument.Literals("mode", GITHUB_CHECK_MODE_VALUES).pipe(
       Argument.withDescription("GitHub check mode to run")

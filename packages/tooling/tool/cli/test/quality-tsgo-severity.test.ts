@@ -15,13 +15,16 @@ const pluginWith = (diagnosticSeverity: Readonly<Record<string, unknown>>, overr
 });
 
 describe("quality tsgo rule severities", () => {
-  it("declares stability and import-style exceptions explicitly", () => {
+  it("declares every disabled rule explicitly", () => {
     expect(A.map(tsgoDisabledRules, (disabled) => disabled.rule)).toEqual([
       "apiStabilityLeak",
       "experimentalApiUsage",
       "unstableApiUsage",
       "preferNamespaceImport",
       "preferBarrelImport",
+      "missedPipeableOpportunity",
+      "noStaticLayerOnService",
+      "preferEffectNumber",
     ]);
     expect(TsgoDisabledRule.make({ rule: "unstableApiUsage", reason: "by design" }).rule).toBe("unstableApiUsage");
   });
@@ -34,6 +37,9 @@ describe("quality tsgo rule severities", () => {
       unstableApiUsage: "off",
       preferNamespaceImport: "off",
       preferBarrelImport: "off",
+      missedPipeableOpportunity: "off",
+      noStaticLayerOnService: "off",
+      preferEffectNumber: "off",
       schemaClassMissingBrand: "error",
     };
     expect(

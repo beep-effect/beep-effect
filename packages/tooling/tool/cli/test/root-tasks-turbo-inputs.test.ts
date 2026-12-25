@@ -190,14 +190,11 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "lint:opaque-roundtrips",
-  "lint:retired-effect-paths",
-  "lint:retired-iri-authorities",
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
   "lint:decisions",
   "lint:markdown-fences",
-  "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
   "lint:effect-imports-markdown",
 ]);
@@ -227,14 +224,11 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-imports": "apps/fixture/c3-probe.mts",
   "lint:effect-imports-markdown": ".patterns/c3-probe.md",
   "lint:markdown-fences": "packages/fixture/README.md",
-  "lint:retired-effect-paths": "explorations/fixture/c3-probe.json",
-  "lint:retired-iri-authorities": "goals/fixture/c3-probe.ttl",
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
-  "lint:schema-tag-idioms": "packages/fixture/c3-probe.cts",
   "lint:holds": "hold-ledger/claims.jsonl",
   "lint:tsgo-rules": "tooling/c3-probe.cts",
   "lint:oxlint": "scripts/c3-probe.ts",
@@ -866,7 +860,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#lint:jsdoc-module-tags",
           "//#lint:jsdoc:root",
           "//#lint:schema-first",
-          "//#lint:schema-tag-idioms",
           "//#lint:tsgo-rules",
         ];
         // `lint:markdown-fences` keeps hashing the residue (uncached, `**/*.ts` with no residue

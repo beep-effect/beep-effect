@@ -218,7 +218,6 @@ describe("lint policy plan stages", () => {
       expect.arrayContaining(["lint:jsdoc:root", "jsdoc:inventory:check", "jsdoc:ratchet:check"])
     );
     expect(turboTaskNames(medium)).not.toContain("lint:jsdoc-module-tags");
-    expect(turboTaskNames(medium)).not.toContain("lint:schema-tag-idioms");
     expect(turboTaskNames(medium)).not.toContain("lint:effect-imports-markdown");
     expect(state.args).toContain("--concurrency=2");
     expect(state.args).not.toContain("--affected");
@@ -233,14 +232,11 @@ describe("lint policy plan stages", () => {
       "lint:identity-registry",
       "lint:typos",
       "lint:markdown-fences",
-      "lint:retired-effect-paths",
-      "lint:retired-iri-authorities",
       "lint:private-home-paths",
       "lint:tracked-shell-allowlist",
       "lint:no-tracked-python",
       "lint:decisions",
       "lint:opaque-roundtrips",
-      "lint:schema-tag-idioms",
       "lint:jsdoc-module-tags",
       "lint:effect-imports-markdown",
     ]);

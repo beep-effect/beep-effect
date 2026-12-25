@@ -9,10 +9,10 @@ binary; the Effect-patched tsrs is the build/check gate.
 
 | Package (catalog) | Version | Role |
 | --- | --- | --- |
-| `typescript` | `^7.0.2` | Native TypeScript 7 package; no classic `lib/typescript.js` API. |
-| `@typescript/native` | `npm:typescript@^7.0.2` | The same TypeScript 7 package under the retained alias, used by patching and unstable API consumers. Alias consolidation is a separate follow-up. |
-| `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.74.4` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
-| `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0-beta.tsrs8` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); the version tag names the TypeScript it ports (`7.1.0-beta`). `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.74.4 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and docgen's example compile. Framework apps retain their own build commands. |
+| `typescript` | `7.1.2` | Native TypeScript 7 package; no classic `lib/typescript.js` API. |
+| `@typescript/native` | `npm:typescript@7.1.2` | The same TypeScript 7 package under the retained alias, used by patching and native API consumers. Alias consolidation is a separate follow-up. |
+| `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.79.0` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
+| `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and docgen's example compile. Framework apps retain their own build commands. |
 
 The root `prepare` script runs `effect-tsgo unpatch --tsrs`, then
 `bun run beep toolchain prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
@@ -20,7 +20,7 @@ Only the prune may fail: it prints a warning and the patch still runs. The patch
 copies the Effect binaries over the native package's Go binary and over the
 `@tsrs/<platform>` binary, keeping the stock ones beside them as `tsc.original`
 and `tsrs.original`. After install, both of these print
-`Version 7.0.2+effect-tsgo.0.74.4`:
+`Version 7.1.2+effect-tsgo.0.79.0`:
 
 ```text
 node_modules/.bin/tsc      -> @typescript/native/bin/tsc  (patched Go binary)
@@ -35,7 +35,7 @@ The shim bypasses the patch on purpose: a preserved
 the current one (`tools/tsgo-shim/tsgo.js`).
 
 The typecheck and build gates run on the Effect-patched `tsrs`, which
-prints `Version 7.1.0-beta+effect-tsgo.0.74.4 (tsrs 7.1.0-beta.tsrs8, …)`:
+prints `Version 7.1.2+effect-tsgo.0.79.0 (tsrs 7.1.0, …)`:
 
 ```text
 node_modules/.bin/tsrs     -> tsrs/bin/tsrs  (tsrs's JS launcher; execs the patched @tsrs/<platform>/tsrs)
@@ -67,7 +67,7 @@ compiler at half the RSS. Rules of the road:
 - A failing `tsrs` exits 2, not 1. Yeet's issue parser keys on the
   diagnostic text, so the code does not matter to the gates.
 - `tsrs --version` prints the `+effect-tsgo.<version>` suffix and the installed
-  tsrs version; a stock `Version 7.1.0-beta (tsrs …)` means the patcher found no
+  tsrs version; a stock `Version 7.1.2 (tsrs …)` means the patcher found no
   Effect build for that tsrs version, or that `prepare` never ran, as after an
   `--ignore-scripts` install. `bun run check` and `beep quality package-verify`
   refuse on that mismatch and name the repair, and
@@ -339,9 +339,9 @@ days); 10% moves it to about every twelve and still catches a single real step
 change.
 
 On Heavy / Check the census runs inside the lane step that hosted CI names
-`Run verification lane`, which the route census classes as a task step, so its
-red is charged to the Check lane. It starts only after the lane's Turbo run is
-green, because it needs the declarations that run builds and a tree that
+`Run verification lane`. That is a task step, so a red census counts as a red
+of the Check lane. The census starts only after the lane's Turbo run is green,
+because it needs the declarations that run builds and a tree that
 type-checks. A push run (no `--affected`) gates every row. An affected run
 replays the lane's own Turbo selection as
 `turbo run check --filter=<row package>... --affected --only --dry-run=json`
@@ -616,10 +616,16 @@ canary proves the root map produces no unknown-rule warnings, and
 the copied profiles match the root map exactly, and that the documented plugin
 options are explicit.
 
-The root map in `tsconfig.base.json` holds all 154 active rules of the installed
-`@effect/tsgo` (149 errors, five declared off: `apiStabilityLeak`,
+The root map in `tsconfig.base.json` holds all 159 active rules of the installed
+`@effect/tsgo` (151 errors, eight declared off: `apiStabilityLeak`,
 `experimentalApiUsage`, `unstableApiUsage`, `preferBarrelImport`,
-`preferNamespaceImport`). `preferBarrelImport` stays off because Effect barrel
+`preferNamespaceImport`, `missedPipeableOpportunity`,
+`noStaticLayerOnService`, `preferEffectNumber`).
+`missedPipeableOpportunity` went off on 2026-12-25: since 0.75.0 it also reports
+nested data-first and data-last calls, 2,108 of them at 0.79.0. It returns to
+error once those call sites use pipe style. `noStaticLayerOnService` and
+`preferEffectNumber` arrived with 0.79.0. The first contradicts the static service
+layers in `standards/ARCHITECTURE.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
 imports violate the module-path law. `preferNamespaceImport` stays off because
 the rule has no named-import allowlist: with `effect` in
 `namespaceImportPackages` it reports every `pipe`, `flow`, `identity`, `dual`
@@ -695,9 +701,9 @@ Call `program(tsconfig)` or `sourceFile(path)` inside `Effect.scoped`; native
 handles remain valid only within that scope. `parseSource(fileName, text)` uses
 a distinct virtual path per parse for syntax controls and research walkers.
 Walk nodes with `node.forEachChild` and guards from
-`@typescript/native/unstable/ast`. `diagnostics(tsconfig)` returns detached,
+`@typescript/native/ast`. `diagnostics(tsconfig)` returns detached,
 schema-decoded diagnostics. Binary resolution, protocol and missing-file
-failures have typed errors. These unstable API calls are validated against the
+failures have typed errors. These native API calls are validated against the
 installed package declarations and require review when upgrading TypeScript.
 The programmatic API uses the Go compiler; check/build gates remain on the
 Effect-patched tsrs.

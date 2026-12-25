@@ -8,7 +8,6 @@
 import { Git, GitOptions } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc, JsoncParseOptions } from "@beep/jsonc/Jsonc";
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
 import { runCapturedStreams } from "@beep/repo-cli-kit/process/index";
 import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
@@ -31,7 +30,6 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { ts } from "ts-morph";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import {
   ensureFallowAuditCacheRoot,
@@ -40,7 +38,6 @@ import {
   resolveFallowAuditCacheSettings,
 } from "../../internal/repo-run/index.ts";
 import { PATIENT_GIT_OPTIONS } from "../../internal/repo-run/PatientGit.ts";
-import { SchemaParityCodemodReport } from "../Lint/internal/SchemaParityCodemod.schemas.ts";
 import { fallowCiContractDiagnostics } from "./internal/FallowCiContract.ts";
 import {
   FallowAttributionKinds,
@@ -70,9 +67,6 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { GitKitError } from "../../internal/repo-run/GitExec.ts";
 import type { FallowFeature, FindingAttributionKind } from "./internal/FallowEnvelope.schema.ts";
-
-// jsonc-parser's default reading: comments allowed, trailing commas rejected.
-const strictJson = JsoncParseOptions.make({ allowTrailingComma: false });
 
 const $I = $RepoCliId.create("commands/Quality/FallowQuality");
 
@@ -640,181 +634,7 @@ const introducedTestOnlyDuplicationCount = (document: unknown): number =>
     O.getOrElse(() => 0)
   );
 
-const CodemodCloneGroups = S.Struct({
-  clone_groups: S.Array(
-    S.Struct({
-      introduced: S.Boolean,
-      instances: S.Array(S.Struct({ file: S.String, start_line: S.Int, end_line: S.Int })),
-    })
-  ),
-}).pipe(
-  $I.annoteSchema("CodemodCloneGroups", {
-    description: "Clone instances and introduced attribution used to verify codemod inheritance.",
-  })
-);
-
-const CodemodDiffHunk = S.Struct({
-  file: S.String,
-  oldStart: S.Int,
-  newStart: S.Int,
-  oldCount: S.Int,
-  newCount: S.Int,
-  removed: S.Array(S.String),
-  added: S.Array(S.String),
-}).pipe(
-  $I.annoteSchema("CodemodDiffHunk", {
-    description: "Zero-context diff hunk with the original and current line ranges.",
-  })
-);
-
-type CodemodDiffHunk = typeof CodemodDiffHunk.Type;
-
-const codemodDiffHeader = (file: string, line: string): O.Option<CodemodDiffHunk> =>
-  pipe(
-    O.fromNullishOr(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line)),
-    O.map((match) => ({
-      file,
-      oldStart: Number(match[1]),
-      newStart: Number(match[3]),
-      oldCount: Number(match[2] ?? "1"),
-      newCount: Number(match[4] ?? "1"),
-      removed: [],
-      added: [],
-    }))
-  );
-
-const appendCodemodDiffLine = (hunk: CodemodDiffHunk, line: string): CodemodDiffHunk => {
-  if (Str.startsWith("-")(line)) {
-    return { ...hunk, removed: A.append(hunk.removed, Str.slice(1)(line)) };
-  }
-  if (Str.startsWith("+")(line)) {
-    return { ...hunk, added: A.append(hunk.added, Str.slice(1)(line)) };
-  }
-  return hunk;
-};
-
-const codemodDiffHunks = (diff: string): ReadonlyArray<CodemodDiffHunk> => {
-  let file = "";
-  let hunks = A.empty<CodemodDiffHunk>();
-  let current = O.none<CodemodDiffHunk>();
-  for (const line of Str.split(diff, "\n")) {
-    if (Str.startsWith("diff --git ")(line)) {
-      hunks = A.appendAll(hunks, O.toArray(current));
-      current = O.none();
-      file = "";
-    } else if (Str.startsWith("+++ b/")(line)) {
-      file = Str.slice(6)(line);
-    } else if (Str.startsWith("@@ ")(line)) {
-      hunks = A.appendAll(hunks, O.toArray(current));
-      current = codemodDiffHeader(file, line);
-    } else {
-      current = O.map(current, (hunk) => appendCodemodDiffLine(hunk, line));
-    }
-  }
-  return A.appendAll(hunks, O.toArray(current));
-};
-
-const isIdentifierRenameSite = (site: (typeof SchemaParityCodemodReport.Type.sites)[number]): boolean =>
-  /^[A-Za-z_$][\w$]*$/.test(site.before) && /^[A-Za-z_$][\w$]*$/.test(site.after) && site.before !== site.after;
-
-const renameCodemodLine = (line: string, sites: typeof SchemaParityCodemodReport.Type.sites): string => {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, line);
-  let offset = 0;
-  let rewritten = "";
-  let token = scanner.scan();
-  while (token !== ts.SyntaxKind.EndOfFileToken) {
-    const start = scanner.getTokenStart();
-    const end = scanner.getTokenEnd();
-    const site = A.findFirst(sites, (site) => site.column === start + 1 && site.before === scanner.getTokenText());
-    rewritten += Str.slice(offset, start)(line);
-    rewritten += token === ts.SyntaxKind.Identifier && O.isSome(site) ? site.value.after : Str.slice(start, end)(line);
-    offset = end;
-    token = scanner.scan();
-  }
-  return rewritten + Str.slice(offset)(line);
-};
-
-const hunkIsRegisteredRenames = (hunk: CodemodDiffHunk, sites: typeof SchemaParityCodemodReport.Type.sites): boolean =>
-  hunk.file !== "" &&
-  hunk.oldCount === hunk.newCount &&
-  hunk.oldCount > 0 &&
-  hunk.removed.length === hunk.oldCount &&
-  hunk.added.length === hunk.newCount &&
-  A.every(hunk.removed, (line, index) => {
-    const rewritten = renameCodemodLine(
-      line,
-      A.filter(
-        sites,
-        (site) => site.filePath === hunk.file && site.line === hunk.oldStart + index && isIdentifierRenameSite(site)
-      )
-    );
-    return rewritten !== line && O.contains(rewritten)(A.get(hunk.added, index));
-  });
-
-/**
- * Positions of the source clone groups whose overlapping changes are registered
- * identifier renames, retaining unknown or mixed changes as introduced findings.
- *
- * **Example** (Missing evidence never demotes a clone)
- *
- * ```ts import.meta.vitest name="Missing evidence never demotes a clone"
- * import { inheritedCodemodClonesForTesting } from "@beep/repo-cli/test/Quality"
- *
- * inheritedCodemodClonesForTesting({}, "", []) // => []
- * ```
- *
- * @category testing
- * @since 0.0.0
- */
-export const inheritedCodemodClonesForTesting: {
-  (document: unknown, diff: string, reports: ReadonlyArray<unknown>): ReadonlyArray<number>;
-  (diff: string, reports: ReadonlyArray<unknown>): (document: unknown) => ReadonlyArray<number>;
-} = dual(3, (document: unknown, diff: string, reports: ReadonlyArray<unknown>): ReadonlyArray<number> => {
-  const groups = pipe(
-    unknownRecordProperty(document, "duplication"),
-    O.flatMap(S.decodeUnknownOption(CodemodCloneGroups))
-  );
-  const sites = A.flatMap(reports, (report) =>
-    pipe(
-      S.decodeUnknownOption(SchemaParityCodemodReport)(report),
-      O.filter((report) => report.mode === "write" && A.isReadonlyArrayEmpty(report.quarantines)),
-      O.map((report) =>
-        A.filter(
-          report.sites,
-          (site) => A.contains(report.rules, site.ruleId) && A.contains(report.filesChanged, site.filePath)
-        )
-      ),
-      O.getOrElse(A.empty<(typeof SchemaParityCodemodReport.Type.sites)[number]>)
-    )
-  );
-  const hunks = codemodDiffHunks(diff);
-  return pipe(
-    groups,
-    O.map((groups) =>
-      A.getSomes(
-        A.map(groups.clone_groups, (group, position) => {
-          if (!group.introduced || !cloneTouchesSource(group)) return O.none<number>();
-          const overlapping = A.filter(hunks, (hunk) =>
-            A.some(
-              group.instances,
-              (instance) =>
-                normalizePath(instance.file) === hunk.file &&
-                hunk.newStart <= instance.end_line &&
-                hunk.newStart + Math.max(hunk.newCount, 1) - 1 >= instance.start_line
-            )
-          );
-          return A.isReadonlyArrayNonEmpty(overlapping) &&
-            A.every(overlapping, (hunk) => hunkIsRegisteredRenames(hunk, sites))
-            ? O.some(position)
-            : O.none<number>();
-        })
-      )
-    ),
-    O.getOrElse(A.empty<number>)
-  );
-});
-
-const normalizeAuditFindings = (document: unknown, codemodInherited = 0): ReadonlyArray<FallowFinding> => {
+const normalizeAuditFindings = (document: unknown): ReadonlyArray<FallowFinding> => {
   const attribution = pipe(unknownRecordProperty(document, "attribution"), O.getOrUndefined);
   if (attribution === undefined) {
     return A.empty();
@@ -828,8 +648,7 @@ const normalizeAuditFindings = (document: unknown, codemodInherited = 0): Readon
 
   const duplicationIntroduced = countOf("duplication_introduced");
   const duplicationTestOnly = Math.min(duplicationIntroduced, introducedTestOnlyDuplicationCount(document));
-  const duplicationRenameOnly = Math.min(duplicationIntroduced - duplicationTestOnly, codemodInherited);
-  const duplicationSourceIntroduced = duplicationIntroduced - duplicationTestOnly - duplicationRenameOnly;
+  const duplicationSourceIntroduced = duplicationIntroduced - duplicationTestOnly;
 
   const candidates = [
     ["dead-code", "introduced", countOf("dead_code_introduced")],
@@ -837,11 +656,7 @@ const normalizeAuditFindings = (document: unknown, codemodInherited = 0): Readon
     ["complexity", "introduced", countOf("complexity_introduced")],
     ["complexity", "inherited-adjacent", countOf("complexity_inherited")],
     ["duplication", "introduced", duplicationSourceIntroduced],
-    [
-      "duplication",
-      "inherited-adjacent",
-      countOf("duplication_inherited") + duplicationTestOnly + duplicationRenameOnly,
-    ],
+    ["duplication", "inherited-adjacent", countOf("duplication_inherited") + duplicationTestOnly],
   ] as const;
 
   return pipe(
@@ -1413,11 +1228,9 @@ const makeOkEnvelope = (
   toolVersion: string,
   dirtyWorktree: boolean,
   exitStatus: number,
-  decoded: unknown,
-  codemodInherited = 0
+  decoded: unknown
 ): FallowReportOk => {
-  const findings =
-    feature === "audit" ? normalizeAuditFindings(decoded, codemodInherited) : normalizeFindings(feature, decoded);
+  const findings = normalizeFindings(feature, decoded);
 
   return FallowReportOk.make({
     ...baseEnvelope(feature, options, paths, generatedAt, toolVersion, dirtyWorktree, findings),
@@ -1641,17 +1454,13 @@ const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
  *
  * @param repoRoot - Absolute repository root used as the Git working directory.
  * @param base - Base revision for tracked changes.
- * @param context - Number of context lines in each diff hunk.
- * @param noRenames - Disable rename detection for exact codemod-site attribution.
  * @returns A successful combined binary diff, or the first failed Git process result.
  * @category testing
  * @since 0.0.0
  */
 export const collectAuditDiffInputForTesting = Effect.fn("FallowQuality.collectAuditDiffInput")(function* (
   repoRoot: string,
-  base: string,
-  context = 3,
-  noRenames?: boolean
+  base: string
 ): Effect.fn.Return<
   ProcessResult,
   QualityScriptCommandError,
@@ -1659,13 +1468,7 @@ export const collectAuditDiffInputForTesting = Effect.fn("FallowQuality.collectA
 > {
   const git = yield* Git;
   const diffGit = yield* Git.makeWith(FALLOW_DIFF_GIT_OPTIONS);
-  const tracked = {
-    base,
-    binary: true,
-    unified: context,
-    pathspec: ["."],
-    ...(noRenames === true ? { noRenames: true } : {}),
-  } as const;
+  const tracked = { base, binary: true, unified: 3, pathspec: ["."] } as const;
   const trackedDiff = yield* diffGit.diffPatch(repoRoot, tracked).pipe(kitProcessResult(GitCommand.diffPatch(tracked)));
   if (trackedDiff.exitCode !== 0) {
     return trackedDiff;
@@ -1679,7 +1482,7 @@ export const collectAuditDiffInputForTesting = Effect.fn("FallowQuality.collectA
   const untrackedDiffs = yield* Effect.forEach(
     untrackedFiles.success,
     (filePath) => {
-      const untracked = { noIndex: ["/dev/null", filePath], binary: true, unified: context } as const;
+      const untracked = { noIndex: ["/dev/null", filePath], binary: true, unified: 3 } as const;
       return diffGit.diffPatch(repoRoot, untracked).pipe(kitProcessResult(GitCommand.diffPatch(untracked)));
     },
     { concurrency: 1 }
@@ -1735,10 +1538,7 @@ const collectAuditDiffFallbackOutput = Effect.fn("FallowQuality.collectAuditDiff
 const hasPromotedBlockingFindings = (envelope: FallowReportEnvelope): boolean =>
   pipe(
     decodeFallowReportOkOption(envelope),
-    O.match({
-      onNone: () => false,
-      onSome: (okEnvelope) => A.some(okEnvelope.report.findings, (finding) => finding.blocking),
-    })
+    O.exists((okEnvelope) => A.some(okEnvelope.report.findings, (finding) => finding.blocking))
   );
 
 const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCommandOptions): boolean => {
@@ -1751,41 +1551,6 @@ const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCom
   return options.advisory ? false : envelope.exitStatus !== 0;
 };
 
-const CODEMOD_WRITE_REPORTS = ["goals/*/research/codemod-write.jsonc"];
-
-const collectCodemodInheritance = Effect.fn("FallowQuality.collectCodemodInheritance")(function* (
-  repoRoot: string,
-  base: string,
-  document: unknown
-) {
-  const groups = pipe(
-    unknownRecordProperty(document, "duplication"),
-    O.flatMap(S.decodeUnknownOption(CodemodCloneGroups))
-  );
-  if (
-    !O.exists(groups, (groups) => A.some(groups.clone_groups, (group) => group.introduced && cloneTouchesSource(group)))
-  )
-    return A.empty<number>();
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const git = yield* Git;
-  const files = yield* git
-    .lsFiles(repoRoot, { pathspec: CODEMOD_WRITE_REPORTS })
-    .pipe(kitOutcome(GitCommand.lsFiles(CODEMOD_WRITE_REPORTS)));
-  const diff = yield* collectAuditDiffInputForTesting(repoRoot, base, 0, true);
-  if (Result.isFailure(files) || diff.exitCode !== 0) return A.empty<number>();
-  const reports = yield* Effect.forEach(
-    A.map(files.success, (entry) => entry.path),
-    (file) =>
-      fs.readFileString(path.join(repoRoot, file)).pipe(
-        Effect.map((text) => Result.getOrUndefined(Jsonc.parseResult(text, strictJson))),
-        Effect.orElseSucceed(() => undefined)
-      ),
-    { concurrency: 1 }
-  );
-  return inheritedCodemodClonesForTesting(document, diff.stdout, reports);
-});
-
 const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessResult")(function* (
   feature: FallowFeature,
   options: FallowCommandOptions,
@@ -1793,21 +1558,14 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
   generatedAt: string,
   toolVersion: string,
   dirty: boolean,
-  result: ProcessResult,
-  repoRoot: string
+  result: ProcessResult
 ) {
   const jsonText = pipe(extractJsonDocumentText(result.stdout), O.getOrUndefined);
   const decoded = P.isUndefined(jsonText) ? O.none() : yield* decodeJsonText(jsonText).pipe(Effect.option);
 
-  const inheritedClones =
-    feature === "audit" && O.isSome(decoded)
-      ? yield* collectCodemodInheritance(repoRoot, options.base, decoded.value).pipe(
-          Effect.orElseSucceed(A.empty<number>)
-        )
-      : A.empty<number>();
   const locations = O.match(decoded, {
     onNone: A.empty<string>,
-    onSome: fallowFindingLocations(feature, inheritedClones),
+    onSome: fallowFindingLocations(feature),
   });
   const envelope = pipe(
     decoded,
@@ -1828,17 +1586,7 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
         ),
       onSome: (document) =>
         hasFallowReportShape(feature, document)
-          ? makeOkEnvelope(
-              feature,
-              options,
-              paths,
-              generatedAt,
-              toolVersion,
-              dirty,
-              result.exitCode,
-              document,
-              A.length(inheritedClones)
-            )
+          ? makeOkEnvelope(feature, options, paths, generatedAt, toolVersion, dirty, result.exitCode, document)
           : makeFailureEnvelope(
               feature,
               options,
@@ -1930,8 +1678,7 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
     generatedAt,
     toolVersion,
     isDirty,
-    result,
-    repoRoot
+    result
   );
 
   yield* writeEnvelope(paths, result.output, envelope);
@@ -2492,8 +2239,7 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
     generatedAt,
     "fallow contract-probe",
     isDirty,
-    result,
-    repoRoot
+    result
   );
 
   yield* fs

@@ -14,8 +14,7 @@
  * differ; the posture keys are exactly those overrides.
  *
  * Each proof step's identity is written to the run's
- * `proof-environments.json`, and the proof ledger records its digest on every
- * fact beside the command digest.
+ * `proof-environments.json`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -30,7 +29,6 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -507,16 +505,3 @@ export const clearProofEnvironments = Effect.fn("Yeet.clearProofEnvironments")(f
   const environmentsPathForContext3 = yield* environmentsPathForContext(context);
   yield* fs.remove(environmentsPathForContext3, { force: true }).pipe(Effect.ignore);
 });
-
-/**
- * Index recorded environments by step id, for the proof ledger's facts.
- *
- * @param environments - Recorded proof-step environments.
- * @returns Environment digest per proof step id.
- * @category utilities
- * @since 0.0.0
- */
-export const proofEnvironmentDigests = (
-  environments: ReadonlyArray<ProofEnvironment>
-): HashMap.HashMap<string, string> =>
-  HashMap.fromIterable(A.map(environments, (environment) => [environment.stepId, environment.digest] as const));

@@ -3,8 +3,7 @@
 Import every Effect module from its dedicated public leaf path, including nested
 modules such as `effect/cli/Command` and `effect/http/HttpClient`. This file is the
 canonical mapping from retired `unstable` paths to current public leaves.
-The enforcement exceptions below preserve vendor patches, historical
-fingerprints, and the retirement law's own implementation and fixtures.
+The exceptions below preserve vendor patches and historical fingerprints.
 
 ## The move
 
@@ -41,17 +40,11 @@ Effect module or feature wherever it fits, instead of hand-rolling what it
 provides. It warns that the API may change on an Effect bump, not that the
 module is unfit for production (Code Laws in `AGENTS.md`).
 
-## Enforcement
+## Exceptions
 
-`bun run beep laws retired-effect-paths --check` (`lint:retired-effect-paths`)
-fails on any retired path in a git-tracked text file and prints the
-replacement. It also fails on a Markdown link fragment (`](#…)`, `](file.md#…)`,
-or a `]: #…` reference definition) that holds a retired path's heading slug,
-such as `#atom-effectunstablereactivityatom`, and prints the current slug
-(`effectreactivityatom`; `effecthttp-api` for `httpapi`). Allowlisted: this
-file, `patches/`, `.gitleaksignore`, the retirement law's
-`RetiredEffectPaths.model.ts` and `RetiredEffectPaths.ts`, and its
-`laws-retired-effect-paths.test.ts` regression fixtures. A
+Write no retired path in a tracked text file, and no Markdown link fragment
+that holds a retired path's heading slug. Three places keep them: this file,
+`patches/` and `.gitleaksignore`. A
 patch's removed and context lines are the vendor's published bytes and must
 match upstream for the patch to apply; a `.gitleaksignore` entry is a
 `commit:path:rule:line` fingerprint of a historical commit, where the old path
@@ -68,12 +61,9 @@ copies).
 | D2 | Research packets are rewritten despite the immutability law in `research/README.md`; that README records the exception. | Operator ruling D1 overrides packet immutability for retired module paths. | Remove the exception line. |
 | D3 | Quoted upstream text is rewritten too. Effect URLs that pointed at a retired path are re-pinned to the new path at commit `74d19304da`. | Re-pinning keeps the links resolvable after the path rewrite. | Restore URLs from git history. |
 | D4 | `patches/` is exempt. | Removed and context lines must match the vendor's bytes. | None needed; a patch goes away when its vendor publishes against the new paths. |
-| D5 | This file is the single canonical record of the mapping. | One allowlisted file keeps the gate simple and gives searchers one landing page. | Move the table, update the allowlist. |
-| D6 | The regression gate is a new law over all git-tracked text, not an extension of `laws effect-imports`. | Most stale references live in prose and JSON, which the import law does not read. | Delete the law and its lint script. |
+| D5 | This file is the single canonical record of the mapping. | One file gives searchers one landing page. | Move the table. |
 | D7 | Agent memory and rule files outside the repo are rewritten too; session transcripts are not. | Memory is read as current guidance; transcripts are logs. | Not applicable (outside the repo). |
-| D8 | Rewrite, record, and gate ship in one PR. | The gate lands green against a clean tree. | Revert the PR. |
 | D9 | `.gitleaksignore` is exempt, like `patches/`. | Its fingerprints name the path as it was in the fingerprinted commit; rewriting them un-ignores those findings. | None needed. |
-| D10 | The law also flags heading-anchor slugs of retired paths in Markdown link fragments (2026-10-20). | Renaming a heading's path leaves its table-of-contents anchor dead; PR #1751 fixed four such anchors by hand. Only fragments are scanned, so the slug in prose stays free. | Remove the `anchor-slug` rule and its mapping rows. |
 
 ## Per-module enforcement
 

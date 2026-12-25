@@ -482,10 +482,7 @@ const cloneMatchesOrigin = Effect.fn("Fleet.cloneMatchesOrigin")(function* (
   const git = yield* Git;
   const gitProbe1 = yield* gitProbe(git.remoteUrl(candidate));
   const originOutput = O.flatten(gitProbe1);
-  return O.match(originOutput, {
-    onNone: () => false,
-    onSome: (output) => normalizeOriginUrl(output) === normalizedOrigin,
-  });
+  return O.exists(originOutput, (output) => normalizeOriginUrl(output) === normalizedOrigin);
 });
 
 // A linked worktree directly under a configured root (a `beep/lanes` lane) brings in the clone owning its `.git`.
@@ -913,10 +910,7 @@ const ensureScanner = Effect.fn("Fleet.ensureScanner")(function* (
   }
   // KEEP (D-20): the scanner mirror is plumbing on the scanner's own runner; the kit has no `init` member.
   const init = yield* runGitProbe(scannerDir, ["init", "--bare", "--quiet"]);
-  const initialized = O.match(init, {
-    onNone: () => false,
-    onSome: (result) => result.exitCode === 0,
-  });
+  const initialized = O.exists(init, (result) => result.exitCode === 0);
   return { scannerDir, available: initialized, env };
 });
 
@@ -950,7 +944,7 @@ const materializeTarget = Effect.fn("Fleet.materializeTarget")(function* (
   > {
     // KEEP (D-20): the kit reads its environment once at make, and the scanner passes its own env per call.
     const probe = yield* runGitProbe(scanner.scannerDir, ["cat-file", "-e", `${sha.value}^{commit}`], scanner.env);
-    return O.match(probe, { onNone: () => false, onSome: (result) => result.exitCode === 0 });
+    return O.exists(probe, (result) => result.exitCode === 0);
   });
   if (yield* hasObject()) {
     return FleetEpochTarget.make({ ref: targetRef, sha: sha.value, materialized: true });

@@ -56,7 +56,7 @@ export class AttemptJournalExported extends S.Opaque<AttemptJournalExported, { r
  * **Details**
  *
  * The store is partitioned by the checkout repository the owning clone's
- * `origin` names, the key `yeet economics --fleet` reads it by. A clone with no
+ * `origin` names, the key the fleet journal reader takes it by. A clone with no
  * such origin has no partition and no fleet reader, so its journals stay in
  * the checkout and are removed with it.
  *

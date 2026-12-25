@@ -12,47 +12,6 @@
  */
 export * from "./EffectVitest.ts";
 /**
- * Schema-parity codemod data model and rule contract.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemod.schemas.ts";
-/**
- * Schema-parity codemod text-edit rendering.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodEdits.ts";
-/**
- * Schema-parity codemod engine, rule registry, service and layer.
- *
- * @category use-cases
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodEngine.ts";
-/**
- * @category policies
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodExactOptionalKeysRule.ts";
-/**
- * @category utilities
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodImports.ts";
-/**
- * @category policies
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodLiteralKitMatchRule.ts";
-/**
- * @category policies
- * @since 0.0.0
- */
-export * from "./internal/SchemaParityCodemodLiteralKitRule.ts";
-/**
  * Judge-rubric lens drift lint utilities.
  *
  * @category cli-commands
@@ -234,11 +193,6 @@ export {
   sourceTextHasSchemaArbitraryPropertyCoverage,
   toSchemaFirstBacklog,
 } from "./SchemaFirst.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./SchemaParityCodemod.ts";
 /**
  * Schema topology lint utilities.
  *

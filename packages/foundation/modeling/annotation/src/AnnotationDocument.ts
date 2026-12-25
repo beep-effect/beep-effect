@@ -22,7 +22,6 @@ import { SourceTextIdentity } from "@beep/text/SourceTextIdentity";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
-import { constFalse } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -185,15 +184,11 @@ export const referencesResolve =
   (kinds: KindRegistry) =>
   (document: AnnotationDocumentView): boolean =>
     HashMap.every(document.annotations, (annotation) =>
-      O.match(R.get(kinds, annotation._tag), {
-        onNone: constFalse,
-        onSome: (kind) =>
-          A.every(A.fromIterable(kind.referencedIds(annotation.body)), (id) =>
-            O.exists(HashMap.get(document.annotations, id), (referenced) =>
-              A.contains(kind.references, referenced._tag)
-            )
-          ),
-      })
+      O.exists(R.get(kinds, annotation._tag), (kind) =>
+        A.every(A.fromIterable(kind.referencedIds(annotation.body)), (id) =>
+          O.exists(HashMap.get(document.annotations, id), (referenced) => A.contains(kind.references, referenced._tag))
+        )
+      )
     );
 
 const referencesResolveCheck = (kinds: KindRegistry) =>

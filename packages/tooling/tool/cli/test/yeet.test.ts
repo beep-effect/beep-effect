@@ -1,13 +1,5 @@
 import { Git } from "@beep/git/Git";
-import {
-  FallowReportFinding,
-  FallowReportOk,
-  FallowReportPayload,
-  FindingAttributionSummary,
-  githubCheckPrePushLanes,
-  QualityTaskLaneRun,
-  QualityTaskLaneRunReport,
-} from "@beep/repo-cli/test/Quality";
+import { QualityTaskLaneRun, QualityTaskLaneRunReport } from "@beep/repo-cli/test/Quality";
 import {
   acquireJournalFileLock,
   admissionStatus,
@@ -47,14 +39,12 @@ import {
   collectDiffFingerprintForTesting,
   collectPublishIntent,
   commandTextForStep,
-  DEFAULT_GATE_ORDER_SEED,
   decodeTurboPlanTasksFromQueryJsonForTesting,
   decodeYeetAttemptJournalEvent,
   defaultYeetRunOptions,
   emptyTurboPlanSnapshot,
   ensureAttemptTerminatedForTesting,
   executeStepWithArtifacts,
-  FallowFeedbackAllowedRoot,
   findOpenPullRequest,
   GhActor,
   GhInlineReviewCommentConnection,
@@ -77,7 +67,6 @@ import {
   loadVerifiedStateForTesting,
   normalizeYeetMonitorIssueCommentForTesting,
   normalizeYeetMonitorReviewCommentForTesting,
-  orderWaveLanes,
   overlappingBasePathsForTesting,
   PrCloseoutOptions,
   PrCloseoutReport,
@@ -88,7 +77,6 @@ import {
   publishPathsOutsideIntentForTesting,
   publishRestagePathsForTesting,
   publishUpstreamMismatchWarningForTesting,
-  QualityIssueIndex,
   qualityIssuesFromStepResult,
   RepoPlanStep,
   RepoRunContext,
@@ -105,7 +93,6 @@ import {
   reviewFollowUpThreadIssue,
   runGhPullRequestView,
   runWithFullProofCoordinatorForTesting,
-  runYeetFallowFeedbackForTesting,
   safeOriginBranchFromBaseForTesting,
   shouldSkipCommitForReusablePublishForTesting,
   stageReviewedPublishIntent,
@@ -180,7 +167,6 @@ import { recordedGithub } from "./support/YeetGithub.ts";
 
 const decodePrCloseoutReport = S.decodeEffect(PrCloseoutReport);
 const decodeRepoStepRunResult = S.decodeEffect(RepoStepRunResult);
-const decodeQualityIssueIndexJson = S.decodeEffect(S.fromJsonString(QualityIssueIndex));
 const decodeYeetPublishIntent = S.decodeEffect(YeetPublishIntent);
 const decodeYeetStatusRemote = S.decodeEffect(YeetStatusRemote);
 const decodeYeetVerdict = S.decodeEffect(YeetVerdict);
@@ -496,49 +482,6 @@ const prePushFailureIssues = (runContext: RepoRunContext, output: string) =>
     })
   );
 
-const fallowOkEnvelope = (options: {
-  readonly advisory: boolean;
-  readonly blocking: boolean;
-  readonly feature: "audit" | "health";
-  readonly findingId: string;
-}): FallowReportOk => {
-  const attribution = options.blocking ? "introduced" : "inherited-adjacent";
-  const finding = FallowReportFinding.make({
-    attribution,
-    blocking: options.blocking,
-    featureFamily: options.feature,
-    id: options.findingId,
-    parser: `fallow/${options.feature}/v1`,
-    sourceRef: `packages/example/src/${options.feature}.ts`,
-    subCategory: `fallow:${options.feature}:fixture`,
-  });
-
-  return FallowReportOk.make({
-    schemaVersion: "fallow-report-envelope/v1",
-    toolVersion: "fallow-test",
-    command: `beep quality fallow ${options.feature}`,
-    subcommand: options.feature,
-    baseRef: "origin/main",
-    generatedAt: "2026-06-15T00:00:00.000Z",
-    advisory: options.advisory,
-    dirtyWorktree: false,
-    reportPath: `.beep/fallow/${options.feature}.json`,
-    rawOutputRef: `.beep/fallow/raw/${options.feature}.json`,
-    attributionKinds: [attribution],
-    findingAttributionSummary: FindingAttributionSummary.make({
-      introduced: S.Natural.make(options.blocking ? 1 : 0),
-      inheritedAdjacent: S.Natural.make(options.blocking ? 0 : 1),
-      notApplicable: S.Natural.make(0),
-    }),
-    status: "ok",
-    exitStatus: S.Natural.make(options.blocking ? 1 : 0),
-    report: FallowReportPayload.make({
-      findingCount: S.Natural.make(1),
-      findings: [finding],
-    }),
-  });
-};
-
 const repoScopedFeedbackStep = (label: string, task: string, filters: ReadonlyArray<string>): RepoPlanStep =>
   RepoPlanStep.make({
     id: `feedback:test-${task}`,
@@ -614,7 +557,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
   });
 
   describe("yeet planner", () => {
-    it("shares ProofFact stage and environment vocabularies with attempt facts", () => {
+    it("names the attempt's stage and environment profile from the run mode", () => {
       expect(attemptStageForTesting(defaultYeetRunOptions({ mode: "repair" }))).toBe("repair-loop");
       expect(attemptStageForTesting(defaultYeetRunOptions())).toBe("pre-push");
       expect(attemptStageForTesting(defaultYeetRunOptions({ merged: true }))).toBe("merged-preview");
@@ -785,7 +728,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       expect(detailedError.file).toBe(".beep/yeet/status.json");
     });
 
-    it("builds publish --prove-first as advisory feedback, commit, pre-push proof, then push", () => {
+    it("builds publish --prove-first as commit, pre-push proof, then push", () => {
       const plan = buildYeetRunPlanForTesting({
         context,
         message: O.some("feat(repo-cli): add yeet"),
@@ -798,7 +741,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.label)
         )
       ).toEqual([
-        "fallow-advisory-feedback",
         "commit:git:commit",
         "full:cheap-gates",
         "full:pre-push",
@@ -812,7 +754,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.phase),
           A.dedupe
         )
-      ).toEqual(["feedback", "commit", "full", "publish"]);
+      ).toEqual(["commit", "full", "publish"]);
 
       const commit = findStep(plan.steps, "commit:git:commit");
       const proof = findStep(plan.steps, "full:pre-push");
@@ -831,7 +773,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       ).not.toContainEqual(["add", "-A"]);
     });
 
-    it("builds verify as advisory feedback plus the canonical pre-push proof", () => {
+    it("builds verify as the canonical pre-push proof in declared wave order", () => {
       const plan = buildYeetRunPlanForTesting({ context, message: O.none(), mode: "verify" });
 
       expect(
@@ -839,47 +781,40 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           plan.steps,
           A.map((step) => step.label)
         )
-      ).toEqual(["publish:head-install-preflight", "fallow-advisory-feedback", "full:cheap-gates", "full:pre-push"]);
+      ).toEqual(["publish:head-install-preflight", "full:cheap-gates", "full:pre-push"]);
       expect(
         pipe(
           plan.steps,
           A.map((step) => step.mutability),
           A.dedupe
         )
-      ).toEqual(["readonly", "write"]);
-      const prePushLaneIds = A.flatMap(findStep(plan.steps, "full:pre-push").waves ?? [], (wave) => wave.laneIds);
-      expect(prePushLaneIds).toEqual([
-        "fallow:audit",
-        "fallow:dead-code",
-        "fallow:health",
-        "quality:security",
-        "quality:secrets",
-        "quality:commitlint",
-        "quality:sast",
-        "quality:codegen",
-        "repo-sanity:fallow-boundaries-config",
-        "repo-sanity:bun-audit",
-        "repo-sanity:tsconfig-sync",
-        "repo-sanity:versions",
-        "repo-sanity:syncpack",
-        "repo-sanity:sherif",
-        "repo-sanity:config-typecheck",
-        "quality:build",
-        "quality:jsdoc-ratchet",
-        "quality:doctest",
-        "quality:docgen",
-        "quality:test-integration",
-        "quality:lint",
-        "quality:lint-policy",
-        "quality:check",
-        "quality:test-unit",
-        "quality:coverage",
+      ).toEqual(["readonly"]);
+      const prePushWaves = findStep(plan.steps, "full:pre-push").waves ?? [];
+      expect(A.map(prePushWaves, (wave) => [wave.id, wave.laneIds])).toEqual([
+        [
+          "preflight",
+          [
+            "repo-sanity:tsconfig-sync",
+            "repo-sanity:fallow-boundaries-config",
+            "repo-sanity:versions",
+            "repo-sanity:syncpack",
+            "repo-sanity:sherif",
+            "repo-sanity:config-typecheck",
+            "repo-sanity:bun-audit",
+            "quality:codegen",
+            "quality:commitlint",
+            "fallow:audit",
+            "fallow:dead-code",
+            "fallow:health",
+            "quality:secrets",
+            "quality:security",
+            "quality:sast",
+          ],
+        ],
+        ["heavy", ["quality:build", "quality:lint", "quality:lint-policy", "quality:check"]],
+        ["test", ["quality:doctest", "quality:coverage", "quality:test-unit", "quality:test-integration"]],
+        ["documentation", ["quality:jsdoc-ratchet", "quality:docgen"]],
       ]);
-      // Plan half of the gate-order handoff fixture 5 (TTC ruling 78): the rendered plan and
-      // the committed handoff both come from the same pure orderWaveLanes over the same lanes.
-      expect(prePushLaneIds).toEqual(
-        A.map(orderWaveLanes(DEFAULT_GATE_ORDER_SEED, githubCheckPrePushLanes(context.repoRoot)), (lane) => lane.id)
-      );
       expect(findStep(plan.steps, "full:cheap-gates").waves).toEqual([
         expect.objectContaining({
           id: "preflight",
@@ -912,7 +847,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
     it("builds explicit CI parity as the installed merge-preview CI battery", () => {
       const plan = buildYeetRunPlanForTesting({ ciParity: true, context, message: O.none(), mode: "verify" });
 
-      expect(A.map(plan.steps, (step) => step.label)).toEqual(["fallow-advisory-feedback", "full:ci-parity"]);
+      expect(A.map(plan.steps, (step) => step.label)).toEqual(["full:ci-parity"]);
       const parity = findStep(plan.steps, "full:ci-parity");
       expect(parity.args).toEqual(["run", "beep", "ci", "local", "--affected", "--base", "origin/main"]);
       expect(parity.verification).toBe("installed-merge-preview-pr-posture");
@@ -932,7 +867,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           plan.steps,
           A.map((step) => step.label)
         )
-      ).toEqual(["fallow-advisory-feedback", "full:review-fix"]);
+      ).toEqual(["full:review-fix"]);
       expect(findStep(plan.steps, "full:review-fix").args).toEqual([
         "run",
         "beep",
@@ -949,7 +884,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
     it("builds cheap-gates verify without any heavyweight proof lane", () => {
       const plan = buildYeetRunPlanForTesting({ context, message: O.none(), mode: "verify", tier: "cheap-gates" });
 
-      expect(A.map(plan.steps, (step) => step.label)).toEqual(["fallow-advisory-feedback", "full:cheap-gates"]);
+      expect(A.map(plan.steps, (step) => step.label)).toEqual(["full:cheap-gates"]);
       expect(findStep(plan.steps, "full:cheap-gates").args).toEqual([
         "run",
         "beep",
@@ -1099,7 +1034,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.label)
         )
       ).toEqual([
-        "fallow-advisory-feedback",
         "commit:git:commit",
         "full:cheap-gates",
         "publish:head-install-preflight",
@@ -1148,7 +1082,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.phase),
           A.dedupe
         )
-      ).toEqual(["feedback", "commit", "full", "publish", "monitor"]);
+      ).toEqual(["commit", "full", "publish", "monitor"]);
 
       const commit = findStep(plan.steps, "commit:git:commit");
       const push = findStep(plan.steps, "publish:git:push");
@@ -1564,7 +1498,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.label)
         )
       ).toEqual([
-        "fallow-advisory-feedback",
         "commit:git:commit",
         "full:cheap-gates",
         "full:pre-push",
@@ -2371,98 +2304,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
   });
 
   describe("yeet quality issue index", () => {
-    it.effect("ignores strict Fallow envelopes when advisory feedback reads a mixed output directory", () =>
-      Effect.gen(function* () {
-        const tmpDir = yield* temporaryDirectory;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const fromDir = path.join(tmpDir, ".beep", "fallow");
-        const emitPath = path.join(tmpDir, ".beep", "yeet", "fallow-quality-issues.json");
-        const auditText = yield* encodeJson(
-          fallowOkEnvelope({
-            advisory: false,
-            blocking: true,
-            feature: "audit",
-            findingId: "audit-promoted",
-          })
-        );
-        const healthText = yield* encodeJson(
-          fallowOkEnvelope({
-            advisory: true,
-            blocking: false,
-            feature: "health",
-            findingId: "health-advisory",
-          })
-        );
-
-        yield* fs.makeDirectory(fromDir, { recursive: true });
-        yield* fs.writeFileString(path.join(fromDir, "audit.check.json"), `${auditText}\n`);
-        yield* fs.writeFileString(path.join(fromDir, "health.advisory.json"), `${healthText}\n`);
-        // CSF-011: the Fallow feedback reader/writer is constrained to its
-        // configured allowed root. Point the guard at this temp dir so the
-        // mixed-output directory is exercised under the symlink/traversal
-        // protection without hardcoding the repository root.
-        yield* runYeetFallowFeedbackForTesting({ advisory: true, emit: emitPath, from: fromDir }).pipe(
-          Effect.provideService(FallowFeedbackAllowedRoot, O.some(tmpDir))
-        );
-
-        const emittedText = yield* fs.readFileString(emitPath);
-        const index = yield* decodeQualityIssueIndexJson(emittedText);
-
-        expect(index.issues).toHaveLength(1);
-        expect(index.issues[0]).toMatchObject({
-          id: "fallow:health:health-advisory",
-          blocking: false,
-          subCategory: "fallow:health:fixture",
-          tool: "fallow",
-        });
-        expect(index.packages).toEqual([
-          expect.objectContaining({
-            blockingCount: 0,
-            issueCount: 1,
-            packageName: "@beep/root",
-          }),
-        ]);
-      })
-    );
-
-    // Ledger #55 / decision 25: advisory Fallow envelopes older than the Yeet run
-    // start are gitignored leftovers, so the phase purges them and skips instead of
-    // failing the publish. Behavioral detail lives in yeet-fallow-self-heal.test.ts.
-    it.effect("purges advisory Fallow envelopes older than the Yeet run start", () =>
-      Effect.gen(function* () {
-        const tmpDir = yield* temporaryDirectory;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const fromDir = path.join(tmpDir, ".beep", "fallow");
-        const emitPath = path.join(tmpDir, ".beep", "yeet", "fallow-quality-issues.json");
-        const envelopePath = path.join(fromDir, "health.advisory.json");
-        const healthText = yield* encodeJson(
-          fallowOkEnvelope({
-            advisory: true,
-            blocking: false,
-            feature: "health",
-            findingId: "health-stale",
-          })
-        );
-        yield* fs.makeDirectory(fromDir, { recursive: true });
-        yield* fs.writeFileString(envelopePath, `${healthText}\n`);
-        yield* runYeetFallowFeedbackForTesting({
-          advisory: true,
-          emit: emitPath,
-          from: fromDir,
-          runStartedAt: "2026-06-16T00:00:00.000Z",
-        }).pipe(Effect.provideService(FallowFeedbackAllowedRoot, O.some(tmpDir)));
-
-        const exists12 = yield* fs.exists(envelopePath);
-        expect(exists12).toBe(false);
-
-        const emittedText = yield* fs.readFileString(emitPath);
-        const index = yield* decodeQualityIssueIndexJson(emittedText);
-        expect(index.issues).toEqual([]);
-      })
-    );
-
     it("parses known TypeScript diagnostics and falls back to raw command failures", () => {
       const checkStep = feedbackStep("feedback:check", "check");
       const testStep = feedbackStep("feedback:test", "test");
@@ -4485,7 +4326,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         A.map((step) => step.label)
       );
       expect(labels).toEqual([
-        "fallow-advisory-feedback",
         "commit:git:commit",
         "full:cheap-gates",
         "full:pre-push",
@@ -5003,8 +4843,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       });
       const proof = findStep(forced.steps, "full:pre-push");
       expect(proof.env).toMatchObject({ TURBO_FORCE: "true" });
-      const advisory = findStep(forced.steps, "fallow-advisory-feedback");
-      expect(advisory.env?.TURBO_FORCE).toBeUndefined();
 
       // The push-first default forces its cheap-gates tier the same way.
       const pushFirst = buildYeetRunPlanForTesting({

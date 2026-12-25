@@ -1,7 +1,0 @@
-{
-  "tasks": {
-    "check": {
-      "dependsOn": ["^check"]
-    }
-  }
-}

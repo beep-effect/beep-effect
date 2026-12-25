@@ -385,27 +385,6 @@ const scanSourceFile = (sourceFile: ts.SourceFile): SchemaClassSourceScan => {
   return SchemaClassSourceScan.make({ declarations, referencedNames });
 };
 
-/**
- * True when the leading comment block of a source text marks it as generated.
- *
- * **Details**
- *
- * Mirrors the codemod's generated-file rule: only the comments before the
- * first statement, within the first 800 characters, are inspected.
- *
- * **Example** (Detect a generated header)
- *
- * ```ts
- * import { SchemaFirstSchemaClass } from "@beep/repo-cli/test/Lint"
- *
- * console.log(SchemaFirstSchemaClass.isGeneratedSourceText("// @generated\nexport {}\n")) // true
- * ```
- *
- * @param text - Full source text.
- * @returns `true` when the leading comments carry a generated-file marker.
- * @category predicates
- * @since 0.0.0
- */
 const isGeneratedSourceText = (text: string): boolean =>
   pipe(
     O.fromNullishOr(LEADING_COMMENT_BLOCK_PATTERN.exec(Str.slice(0, 800)(text))),
@@ -483,8 +462,8 @@ const missingIdentityAnnotationOffsets = (fileName: string, content: string): Re
  * `plainDataEntry` turns an `S.Class` / `S.TaggedClass` with no instance
  * members, no class-level `to*` Declaration hooks and no `.extend` /
  * subclass / `instanceof` / `new` / `S.instanceOf` reference anywhere in the
- * project into a `plain-data-schema-class` candidate (D1, D3); the codemod's
- * keep-class reasons the scan cannot see are inventory exceptions.
+ * project into a `plain-data-schema-class` candidate (D1, D3); reasons
+ * to keep a class that the scan cannot see are inventory exceptions.
  * `missingIdentityAnnotationOffsets` finds tooling schema classes without
  * `$I.annote(...)` / `$I.annoteSchema(...)` metadata, parsing type arguments
  * so brands and nested generics never hide a class.

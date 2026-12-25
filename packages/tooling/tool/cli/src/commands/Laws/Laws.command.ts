@@ -40,12 +40,6 @@ import { NoTrackedPythonOptions } from "./NoTrackedPython.model.ts";
 import { formatNoTrackedPythonFinding, runNoTrackedPython } from "./NoTrackedPython.ts";
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts";
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts";
-import { RetiredEffectPathsOptions } from "./RetiredEffectPaths.model.ts";
-import { formatRetiredEffectPathFinding, runRetiredEffectPaths } from "./RetiredEffectPaths.ts";
-import { RetiredIriAuthoritiesOptions } from "./RetiredIriAuthorities.model.ts";
-import { formatRetiredIriAuthorityFinding, runRetiredIriAuthorities } from "./RetiredIriAuthorities.ts";
-import { SchemaTagIdiomsOptions } from "./SchemaTagIdioms.model.ts";
-import { formatSchemaTagIdiomFinding, runSchemaTagIdioms } from "./SchemaTagIdioms.ts";
 import { runTerseEffectRules, TerseEffectRulesOptions } from "./TerseEffect.ts";
 import { TrackedShellAllowlistOptions } from "./TrackedShellAllowlist.model.ts";
 import { formatTrackedShellFinding, runTrackedShellAllowlist } from "./TrackedShellAllowlist.ts";
@@ -436,33 +430,6 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
   yield* Effect.forEach(options.findings, (line) => Console.log(line), { concurrency: 1, discard: true });
 });
 
-const lawsRetiredEffectPathsCommand = Command.make(
-  "retired-effect-paths",
-  lawCheckFlags("Fail when any git-tracked text file contains a retired Effect module path"),
-  Effect.fn(function* ({ check, json }) {
-    const summary = yield* runRetiredEffectPaths(
-      RetiredEffectPathsOptions.make({ cwd: process.cwd(), strictCheck: check })
-    );
-
-    yield* reportLawSummary({
-      prefix: "effect-governance-retired-effect-paths",
-      check,
-      json,
-      summary,
-      counters: [
-        ["scanned_files", summary.scannedFiles],
-        ["skipped_binary_files", summary.skippedBinaryFiles],
-        ["allowlisted_files", summary.allowlistedFiles],
-      ],
-      findings: A.map(summary.findings, formatRetiredEffectPathFinding),
-    });
-
-    if (summary.strictFailure) {
-      return yield* failWithReportedExit("effect-governance-retired-effect-paths: check failed.");
-    }
-  })
-).pipe(Command.withDescription("Check git-tracked text files for retired Effect module paths"));
-
 const lawsMarkdownFencesCommand = Command.make(
   "markdown-fences",
   {
@@ -516,35 +483,6 @@ const lawsMarkdownFencesCommand = Command.make(
   Command.provide(MarkdownFenceTypechecker.layer)
 );
 
-const lawsRetiredIriAuthoritiesCommand = Command.make(
-  "retired-iri-authorities",
-  lawCheckFlags(
-    "Fail on a retired IRI authority in any git-tracked text file, or a public-origin literal in code outside @beep/identity and @beep/public-site"
-  ),
-  Effect.fn(function* ({ check, json }) {
-    const summary = yield* runRetiredIriAuthorities(
-      RetiredIriAuthoritiesOptions.make({ cwd: process.cwd(), strictCheck: check })
-    );
-
-    yield* reportLawSummary({
-      prefix: "effect-governance-retired-iri-authorities",
-      check,
-      json,
-      summary,
-      counters: [
-        ["scanned_files", summary.scannedFiles],
-        ["skipped_binary_files", summary.skippedBinaryFiles],
-        ["exempt_files", summary.exemptFiles],
-      ],
-      findings: A.map(summary.findings, formatRetiredIriAuthorityFinding),
-    });
-
-    if (summary.strictFailure) {
-      return yield* failWithReportedExit("effect-governance-retired-iri-authorities: check failed.");
-    }
-  })
-).pipe(Command.withDescription("Check git-tracked files for retired IRI authorities and public-origin literals"));
-
 const lawsPrivateHomePathsCommand = Command.make(
   "private-home-paths",
   lawCheckFlags("Fail when any git-tracked text file records an absolute home path of a non-placeholder user"),
@@ -582,30 +520,6 @@ const lawsPrivateHomePathsCommand = Command.make(
     }
   })
 ).pipe(Command.withDescription("Check git-tracked text files for absolute home paths; record them relative to ~"));
-
-const lawsSchemaTagIdiomsCommand = Command.make(
-  "schema-tag-idioms",
-  lawCheckFlags("Fail when any git-tracked file spells a fixed schema tag by hand"),
-  Effect.fn(function* ({ check, json }) {
-    const summary = yield* runSchemaTagIdioms(SchemaTagIdiomsOptions.make({ cwd: process.cwd(), strictCheck: check }));
-
-    yield* reportLawSummary({
-      prefix: "effect-governance-schema-tag-idioms",
-      check,
-      json,
-      summary,
-      counters: [
-        ["scanned_files", summary.scannedFiles],
-        ["scanned_fences", summary.scannedFences],
-      ],
-      findings: A.map(summary.findings, formatSchemaTagIdiomFinding),
-    });
-
-    if (summary.strictFailure) {
-      return yield* failWithReportedExit("effect-governance-schema-tag-idioms: check failed.");
-    }
-  })
-).pipe(Command.withDescription("Check git-tracked TypeScript and Markdown for hand-spelled fixed schema tags"));
 
 const lawsTrackedShellAllowlistCommand = Command.make(
   "tracked-shell-allowlist",
@@ -968,9 +882,6 @@ export const lawsCommand = Command.make("laws", {}, () =>
     "- bun run beep laws markdown-fences --check",
     "- bun run beep laws no-tracked-python --check",
     "- bun run beep laws private-home-paths --check",
-    "- bun run beep laws retired-effect-paths --check",
-    "- bun run beep laws retired-iri-authorities --check",
-    "- bun run beep laws schema-tag-idioms --check",
     "- bun run beep laws tracked-shell-allowlist --check",
     "- bun run beep laws terse-effect --check",
     "- bun run beep laws terse-effect --write",
@@ -989,9 +900,6 @@ export const lawsCommand = Command.make("laws", {}, () =>
     lawsMarkdownFencesCommand,
     lawsNoTrackedPythonCommand,
     lawsPrivateHomePathsCommand,
-    lawsRetiredEffectPathsCommand,
-    lawsRetiredIriAuthoritiesCommand,
-    lawsSchemaTagIdiomsCommand,
     lawsTrackedShellAllowlistCommand,
     lawsTerseEffectCommand,
     lawsAllowlistCheckCommand,
