@@ -1,9 +1,16 @@
 # one-round-loop P1 (D3): nightly full property-law sweep. Runs EVERY
-# test:property suite (no --affected) at a 1000-run floor so
+# property test file (no --affected) at a 1000-run floor so
 # seed-dependent law failures surface here instead of detonating on
 # unrelated PRs. Failures open/update ONE tracking issue (stable title,
 # label property-laws-nightly); triage owner is the packet operator
 # until P4, then the repo default.
+#
+# One job per slice since 2026-12-24: as a single job the sweep ran for 26 to
+# 42 minutes. `cli-*` are Vitest shards of @beep/repo-cli, `deep-*` share the
+# runs of the packages whose slowest property outlasts a job (250 runs each,
+# every slice from its own seed) and `rest-*` share out every other package.
+# The packages of a slice come from the checkout, not from a table here
+# (packages/tooling/tool/cli/decisions/2026-12-24-property-sweep-runs-as-slices.md).
 #
 # Verify after merging via manual dispatch (workflow_dispatch) — do not
 # wait for cron.
@@ -29,17 +36,40 @@ permissions:
 
 jobs:
   property-sweep:
-    name: Property Laws Sweep
+    name: Property Laws Sweep (${{ matrix.slice }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 15
     permissions:
       contents: read
-      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        slice:
+          - cli-1
+          - cli-2
+          - cli-3
+          - deep-1
+          - deep-2
+          - deep-3
+          - deep-4
+          - rest-1
+          - rest-2
+          - rest-3
+          - rest-4
+          - rest-5
+          - rest-6
+          - rest-7
+          - rest-8
+          - rest-9
+          - rest-10
+          - rest-11
+          - rest-12
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Setup monorepo CI
@@ -51,10 +81,11 @@ jobs:
           turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
           turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
 
-      - name: Run full property sweep
+      - name: Run one slice of the full property sweep
         shell: bash
         env:
           BEEP_PROPERTY_RUNS: ${{ inputs.runs || '1000' }}
+          BEEP_PROPERTY_SLICE: ${{ matrix.slice }}
         run: |
           set -euo pipefail
 
@@ -68,6 +99,7 @@ jobs:
           bun run beep ci lane property \
             --runs "${BEEP_PROPERTY_RUNS}" \
             --seed "${BEEP_PROPERTY_SEED}" \
+            --sweep-slice "${BEEP_PROPERTY_SLICE}" \
             --summarize
 
       - name: Append Turbo summary
@@ -82,19 +114,51 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: Property Laws Sweep
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          job-name: Property Laws Sweep (${{ matrix.slice }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.slice }}
 
       - name: Upload gate reports and task outcomes
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.slice }}
           path: ${{ runner.temp }}/gate-reports/
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: warn
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  # The one verdict of the night. It is red when any slice failed, timed out,
+  # was cancelled or did not run, and it alone files the tracking issue, once.
+  property-sweep-verdict:
+    name: Property Laws Sweep
+    needs: [property-sweep]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Require every slice of the sweep
+        shell: bash
+        env:
+          BEEP_PROPERTY_SWEEP_RESULT: ${{ needs.property-sweep.result }}
+        run: |
+          set -euo pipefail
+          if [[ "${BEEP_PROPERTY_SWEEP_RESULT}" != "success" ]]; then
+            echo "::error::The slices of the property sweep ended with: ${BEEP_PROPERTY_SWEEP_RESULT}."
+            exit 1
+          fi
+          echo "Every slice of the property sweep passed."
 
       - name: Open or update the tracking issue
         if: failure()
@@ -106,6 +170,9 @@ jobs:
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const body = [
               `Nightly sweep failed on ${context.sha} (run: ${runUrl}).`,
+              "",
+              "Each red `Property Laws Sweep (<slice>)` job of that run prints",
+              "its own seed, run count and replay command.",
               "",
               "Seed-dependent property-law failures belong to the PR that",
               "introduced the schema, not to unrelated later PRs — triage the",
@@ -135,11 +202,3 @@ jobs:
                 body,
               });
             }
-
-      - name: Stop R2 cache adapter
-        if: always()
-        shell: bash
-        run: |
-          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
-            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
-          fi
