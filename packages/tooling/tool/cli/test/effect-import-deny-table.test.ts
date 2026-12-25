@@ -45,6 +45,14 @@ const NESTED_CONFIGS = ["packages/foundation/modeling/toml/biome.jsonc"];
 
 const OWNED_FORMAT_MODULES = ["effect/encoding/Csv"] as const;
 
+const OPEN_PARSER_MODULES = [
+  "effect/encoding/Jsonc",
+  "effect/encoding/Toml",
+  "effect/encoding/Yaml",
+  "jsonc-parser",
+  "yaml",
+] as const;
+
 const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   readonly config: string;
   readonly includes: ReadonlyArray<string>;
@@ -170,6 +178,20 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
             expect(namedModules(table.options.paths[module] ?? ""), module).toEqual([home, module]);
           }
         })
+    );
+
+    it.effect("leaves the parsers that replace the in-house formats free to import", () =>
+      Effect.gen(function* () {
+        const root = yield* readConfig("biome.jsonc");
+        const table = yield* Effect.fromOption(tableOf(root.linter));
+        for (const module of OPEN_PARSER_MODULES) {
+          expect(R.has(table.options.paths, module), module).toBe(false);
+          expect(
+            A.some(table.options.patterns, (pattern) => A.contains(pattern.group, `${module}/**`)),
+            module
+          ).toBe(false);
+        }
+      })
     );
   });
 });
