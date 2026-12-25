@@ -29,12 +29,15 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.ts";
 
 const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.meta.url));
+
+const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
 
 const docsPluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/docs.index.ts", import.meta.url));
 
@@ -122,6 +125,7 @@ export const OxlintReport = S.Struct({
   diagnostics: S.Array(
     S.Struct({
       code: S.String.pipe(S.optionalKey),
+      severity: S.String.pipe(S.optionalKey),
       filename: S.String.pipe(S.optionalKey),
       labels: S.Array(
         S.Struct({
@@ -164,6 +168,22 @@ const writeFixture = Effect.fnUntraced(function* (tempDir: string, fixture: Oxli
   return sourcePath;
 });
 
+const spawnOxlint = Effect.fnUntraced(function* (
+  mode: "--fix" | "--format=json",
+  configPath: string,
+  sourcePaths: ReadonlyArray<string>
+) {
+  const result = yield* Effect.sync(() =>
+    Bun.spawnSync(["bunx", "oxlint", "--threads=2", mode, `--config=${configPath}`, ...sourcePaths], {
+      cwd: pluginModuleResolutionRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+  );
+  yield* validateLinterProcess(result);
+  return result.stdout.toString();
+});
+
 const runOxlint = Effect.fn("oxlintHarness.runOxlint")(function* (
   fixtures: ReadonlyArray<OxlintFixture>,
   mode: "--fix" | "--format=json"
@@ -176,15 +196,7 @@ const runOxlint = Effect.fn("oxlintHarness.runOxlint")(function* (
   const sourcePaths = yield* Effect.forEach(fixtures, (fixture, index) => writeFixture(tempDir, fixture, index), {
     concurrency: 1,
   });
-  const result = yield* Effect.sync(() =>
-    Bun.spawnSync(["bunx", "oxlint", "--threads=2", mode, `--config=${configPath}`, ...sourcePaths], {
-      cwd: pluginModuleResolutionRoot,
-      stdout: "pipe",
-      stderr: "pipe",
-    })
-  );
-  yield* validateLinterProcess(result);
-  return { sourcePaths, stdout: result.stdout.toString() };
+  return { sourcePaths, stdout: yield* spawnOxlint(mode, configPath, sourcePaths) };
 });
 
 const ruleIdOf = (code: string | undefined): O.Option<string> =>
@@ -248,4 +260,33 @@ export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function
     { concurrency: 1 }
   );
   return HashMap.fromIterable(fixedSources);
+}, Effect.scoped);
+
+/**
+ * Lint planted files with the repository's own `.oxlintrc.json`, overrides and severities included.
+ *
+ * @param files - Each file's path under a throwaway root, and its source.
+ * @returns The sorted `<path>:<line> <rule> <severity>` rows oxlint reported.
+ * @category utilities
+ * @since 0.1.0
+ */
+export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(function* (
+  files: ReadonlyArray<readonly [path: string, source: string]>
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-oxlint-root-" });
+  yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { discard: true });
+  const sourcePaths = A.map(files, ([filename]) => path.join(tempDir, filename));
+  const report = yield* spawnOxlint("--format=json", rootConfigPath, sourcePaths).pipe(Effect.flatMap(parseReport));
+  if (report.number_of_files !== A.length(files))
+    return yield* Effect.die(`oxlint did not lint exactly the ${A.length(files)} planted files`);
+  return A.sort(
+    A.map(
+      report.diagnostics ?? [],
+      ({ code, filename, labels, severity }) =>
+        `${path.relative(tempDir, filename ?? "")}:${labels?.[0]?.span?.line ?? -1} ${code} ${severity}`
+    ),
+    Order.String
+  );
 }, Effect.scoped);

@@ -4,14 +4,13 @@
 // beep: each concurrent case has its own store id (upstream reused test_store_2).
 import { DuckDbTestLayer } from "@beep/duckdb";
 import { it } from "@beep/test-runner";
-import { assert, expect } from "@effect/vitest";
+import { assert, describe, expect } from "@effect/vitest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Persistence from "effect/persistence/Persistence";
 import * as TestClock from "effect/testing/TestClock";
-import { describe } from "vitest";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 // beep: dual forms satisfy the repository's missingPipeableSignature rule.

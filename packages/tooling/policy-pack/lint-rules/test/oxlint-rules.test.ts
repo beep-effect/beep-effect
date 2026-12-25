@@ -12,7 +12,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { fixOxlintFixtures, lintOxlintFixtures, OXLINT_RULES } from "./oxlint-harness.ts";
+import { fixOxlintFixtures, lintOxlintFixtures, lintWithRootConfig, OXLINT_RULES } from "./oxlint-harness.ts";
 import { OXLINT_SOURCES } from "./oxlint-sources.ts";
 import type { OxlintRule } from "./oxlint-harness.ts";
 
@@ -198,6 +198,36 @@ describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
             `${repoPath} live count, linted under its bare basename where no row matches: a row above it admits new violations`
           ).toBe(count);
         }
+      })
+    )
+  );
+});
+
+describe("root oxlint config", () => {
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("refuses plain vitest, fast-check and manual runtimes in tests and nowhere else", () =>
+      Effect.gen(function* () {
+        const imports = 'import { describe, vi } from "vitest";\nimport fc from "fast-check";';
+        const runtime = 'import * as Effect from "effect/Effect";\nEffect.runSync(Effect.void);';
+        const rows = yield* lintWithRootConfig([
+          ["pkg/test/planted.test.ts", `${imports}\n${runtime}`],
+          ["pkg/test/support/planted.ts", imports],
+          ["pkg/src/planted.test.tsx", imports],
+          ["pkg/src/planted.ts", imports],
+          [
+            "pkg/test/allowed.test.ts",
+            'import { it } from "@effect/vitest";\nimport * as fc from "effect/testing/FastCheck";\nimport { vi } from "vitest";',
+          ],
+        ]);
+        expect(rows).toEqual([
+          "pkg/src/planted.test.tsx:1 eslint(no-restricted-imports) error",
+          "pkg/src/planted.test.tsx:2 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:2 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:4 beep(no-manual-effect-runtime-in-tests) error",
+          "pkg/test/support/planted.ts:1 eslint(no-restricted-imports) error",
+          "pkg/test/support/planted.ts:2 eslint(no-restricted-imports) error",
+        ]);
       })
     )
   );

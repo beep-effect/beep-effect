@@ -1,4 +1,4 @@
-import { describe, expectTypeOf, it } from "vitest";
+import { describe, expectTypeOf, it } from "@effect/vitest";
 import type { TString } from "@beep/types";
 
 describe("TString", () => {
