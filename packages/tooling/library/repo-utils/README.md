@@ -46,7 +46,7 @@ const program = Effect.gen(function* () {
 | **Root** | `findRepoRoot` | Walk upward for `.git`/`bun.lock` markers |
 | **Graph** | `topologicalSort`, `detectCycles`, `computeTransitiveClosure` | Dependency graph analysis |
 | **TsConfig** | `collectTsConfigPaths` | Find all tsconfig files for the root and the workspace directories the caller names |
-| **PackageJson** | `PackageJson`, `decodePackageJson` | Strict repo package.json model extending `@beep/package-json` `PackageManifest` |
+| **PackageJson** | `PackageJson`, `decodePackageJsonEffect` | Strict repo package.json model extending `@beep/package-json` `PackageManifest` |
 | **TSMorphService** | `TSMorphService`, `TSMorphServiceLive` | Scoped ts-morph graph extraction, deterministic JSDoc derivation, symbol query/search, and JSDoc validate/plan/apply/drift flows |
 
 ## Installation

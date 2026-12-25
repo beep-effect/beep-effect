@@ -1,76 +1,31 @@
 /**
- * Canonicalization, artifact export, diff/patch, and diagnostics helpers for package.json schemas.
+ * Canonical ordering and pretty encoding for repo package.json manifests.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { $RepoUtilsId } from "@beep/identity/packages";
 import { BrowserField, TypesVersionsField } from "@beep/package-json/ManifestFields";
 import { PeerDependenciesMetaField } from "@beep/package-json/Package";
 import { A } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Effect from "effect/Effect";
-import { dual, flow, identity, pipe } from "effect/Function";
-import * as JsonPointer from "effect/JsonPointer";
+import { identity, pipe } from "effect/Function";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
-import { DomainError } from "../errors/index.ts";
 import { jsonStringifyPretty } from "../JsonUtils.ts";
-import {
-  decodePackageJsonEffect,
-  encodePackageJsonEffect,
-  PackageExports,
-  PackageImports,
-  PackageJson,
-  PublishConfig,
-} from "./PackageJson.ts";
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type * as JsonPatch from "effect/JsonPatch";
-import type * as JsonSchema from "effect/JsonSchema";
-
-const $I = $RepoUtilsId.create("schemas/PackageJsonTools");
-
-const packageJsonDiffer = S.toDifferJsonPatch(PackageJson);
+import { encodePackageJsonEffect, PackageExports, PackageImports, PublishConfig } from "./PackageJson.ts";
+import type { DomainError } from "../errors/index.ts";
+import type { PackageJson } from "./PackageJson.ts";
 
 const publishConfigKeyOrder = A.make("access", "tag", "registry", "provenance", "bin", "exports");
 
 const isStringRecord = (value: unknown): value is Readonly<Record<string, unknown>> => P.isObject(value);
-
-type IssuePathSegment = NonNullable<StandardSchemaV1.Issue["path"]>[number];
-
-const JsonPointerText = S.String.check(S.isPattern(/^$|^\//u)).pipe(
-  $I.annoteSchema("JsonPointerText", {
-    title: "JSON Pointer Text",
-    description: "A JSON Pointer string, including the empty root pointer.",
-  })
-);
-
-const isIssuePathSegmentObject = (value: IssuePathSegment): value is StandardSchemaV1.PathSegment =>
-  P.isObject(value) &&
-  P.hasProperty(value, "key") &&
-  (P.isString(value.key) || P.isNumber(value.key) || P.isSymbol(value.key));
-
-const toIssuePathPropertyKey = (segment: IssuePathSegment): PropertyKey =>
-  isIssuePathSegmentObject(segment) ? segment.key : segment;
-
-const toPathSegment = (value: PropertyKey): string => {
-  if (P.isString(value)) {
-    return value;
-  }
-  if (P.isNumber(value)) {
-    return `${value}`;
-  }
-  return value.description === undefined ? "Symbol()" : `Symbol(${value.description})`;
-};
-
-const renderIssuePathSegment = (segment: IssuePathSegment): string => toPathSegment(toIssuePathPropertyKey(segment));
 
 const sortStringRecord = <Value>(
   record: Readonly<Record<string, Value>>,
@@ -292,103 +247,13 @@ const canonicalizePackageJsonEncoded = (encoded: PackageJson.Encoded): PackageJs
     }),
   }) satisfies PackageJson.Encoded;
 
-const toPointer = (path: ReadonlyArray<string>): string =>
-  A.isReadonlyArrayEmpty(path) ? "" : `/${pipe(path, A.map(JsonPointer.escapeToken), A.join("/"))}`;
-
-const renderIssuePath = (path: StandardSchemaV1.Issue["path"]): ReadonlyArray<string> =>
-  pipe(O.fromNullishOr(path), O.map(flow(A.map(renderIssuePathSegment))), O.getOrElse(A.empty<string>));
-
-/**
- * **Example** (Create validation issue)
- *
- * ```ts
- * import { PackageJsonValidationIssue } from "@beep/repo-utils/schemas/PackageJsonTools"
- * const issue = PackageJsonValidationIssue.make({
- *   message: "Expected string",
- *   path: ["name"],
- *   pointer: "/name"
- * })
- * console.log(issue.pointer)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PackageJsonValidationIssue extends S.Opaque<
-  PackageJsonValidationIssue,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    path: S.Array(S.String).annotateKey({
-      description: "Path segments identifying the invalid package.json location.",
-    }),
-    pointer: JsonPointerText.annotateKey({
-      description: "JSON Pointer for the invalid package.json location; the empty string points at the root.",
-    }),
-    message: S.NonEmptyString.annotateKey({
-      description: "Human-readable validation message returned by Effect Schema.",
-    }),
-  }).pipe(
-    $I.annoteSchema("PackageJsonValidationIssue", {
-      description: "A formatted package.json validation issue with both path segments and a JSON Pointer.",
-    })
-  )
-) {}
-
-const withoutClosedRest = (document: JsonSchema.Document<"draft-2020-12">): JsonSchema.Document<"draft-2020-12"> => {
-  const rootName = pipe(
-    O.liftPredicate(document.schema.$ref, P.isString),
-    O.flatMap(O.liftPredicate(Str.startsWith("#/$defs/"))),
-    O.map(flow(Str.slice("#/$defs/".length), JsonPointer.unescapeToken))
-  );
-  return O.match(rootName, {
-    onNone: () => document,
-    onSome: (name) =>
-      O.match(
-        R.modify(document.definitions, name, (definition) =>
-          P.isObject(definition.properties)
-            ? {
-                ...definition,
-                properties: R.remove(definition.properties as Readonly<Record<string, unknown>>, "rest"),
-              }
-            : definition
-        ),
-        { onNone: () => document, onSome: (definitions) => ({ ...document, definitions }) }
-      ),
-  });
-};
-
-/**
- * Draft 2020-12 JSON Schema document for the repo-aware package.json schema.
- *
- * **Details**
- *
- * The closed `rest` key of the model is left out of the root definition: it
- * guards against a literal `rest` key and is not a field a manifest carries.
- * `additionalProperties: false` still rejects it.
- *
- * **Example** (Access package JSON schema)
- *
- * ```ts
- * import { packageJsonJsonSchema } from "@beep/repo-utils/schemas/PackageJsonTools"
- * const schema = packageJsonJsonSchema
- * console.log(schema)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const packageJsonJsonSchema: JsonSchema.Document<"draft-2020-12"> = withoutClosedRest(
-  S.toJsonSchemaDocument(PackageJson, { onExcessProperty: "error" })
-);
-
 /**
  * Normalize an unknown package.json value into a canonical encoded object.
  *
  * **Details**
  *
  * Known record fields such as scripts and dependencies are sorted by key, while
- * unsupported package.json shapes still fail through {@link decodePackageJsonEffect}.
+ * unsupported package.json shapes still fail through {@link encodePackageJsonEffect}.
  * Unknown-but-schema-supported nested JSON is canonicalized recursively.
  *
  * Order that carries meaning is kept. Node matches `exports` and `imports`
@@ -452,96 +317,3 @@ export const encodePackageJsonCanonicalPrettyEffect: (
   const normalized = yield* normalizePackageJsonEffect(input);
   return yield* jsonStringifyPretty(normalized);
 });
-
-/**
- * Compute a typed JSON Patch diff between two package.json values.
- *
- * **Example** (Diff package versions)
- *
- * ```ts
- * import { diffPackageJsonEffect } from "@beep/repo-utils/schemas/PackageJsonTools"
- * const program = diffPackageJsonEffect(
- *   { name: "@beep/example", version: "0.0.0" },
- *   { name: "@beep/example", version: "0.0.1" }
- * )
- * console.log(program)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const diffPackageJsonEffect: {
-  (after: unknown): (before: unknown) => Effect.Effect<JsonPatch.JsonPatch, S.SchemaError>;
-  (before: unknown, after: unknown): Effect.Effect<JsonPatch.JsonPatch, S.SchemaError>;
-} = dual(
-  2,
-  Effect.fn("RepoUtils.PackageJsonTools.diffPackageJson")(function* (before, after) {
-    const decodedBefore = yield* decodePackageJsonEffect(before);
-    const decodedAfter = yield* decodePackageJsonEffect(after);
-    return packageJsonDiffer.diff(decodedBefore, decodedAfter);
-  })
-);
-
-/**
- * Apply a typed JSON Patch document to a package.json value.
- *
- * **Example** (Apply empty patch document)
- *
- * ```ts
- * import { applyPackageJsonPatchEffect } from "@beep/repo-utils/schemas/PackageJsonTools"
- * const program = applyPackageJsonPatchEffect(
- *   { name: "@beep/example", version: "0.0.0" },
- *   []
- * )
- * console.log(program)
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const applyPackageJsonPatchEffect: {
-  (patch: JsonPatch.JsonPatch): (base: unknown) => Effect.Effect<PackageJson.Type, S.SchemaError | DomainError>;
-  (base: unknown, patch: JsonPatch.JsonPatch): Effect.Effect<PackageJson.Type, S.SchemaError | DomainError>;
-} = dual(
-  2,
-  Effect.fn("RepoUtils.PackageJsonTools.applyPackageJsonPatch")(function* (base, patch) {
-    const decodedBase = yield* decodePackageJsonEffect(base);
-    return yield* Effect.try({
-      try: () => packageJsonDiffer.patch(decodedBase, patch),
-      catch: (cause) => DomainError.make({ cause, message: "Failed to apply package.json JSON Patch" }),
-    });
-  })
-);
-
-/**
- * Format a SchemaError into package.json validation issues with JSON Pointers.
- *
- * **Example** (Map schema error to issues)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- * import { getPackageJsonSchemaIssues } from "@beep/repo-utils/schemas/PackageJsonTools"
- * const program = S.decodeUnknownEffect(S.String)(1).pipe(
- *   Effect.mapError(getPackageJsonSchemaIssues)
- * )
- * console.log(program)
- * ```
- *
- * @param error - Schema decoding or encoding error to render as structured validation issues.
- * @returns Structured validation issues derived from the schema error.
- * @category utilities
- * @since 0.0.0
- */
-export const getPackageJsonSchemaIssues = (error: S.SchemaError): ReadonlyArray<PackageJsonValidationIssue> =>
-  pipe(
-    SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues,
-    A.map(({ path, message }) => {
-      const renderedPath = renderIssuePath(path);
-      return PackageJsonValidationIssue.make({
-        path: renderedPath,
-        pointer: toPointer(renderedPath),
-        message,
-      });
-    })
-  );

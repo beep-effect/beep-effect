@@ -11,11 +11,11 @@
  *
  * This module provides two complementary mitigations:
  *
- * 1. {@link insertEndOfOptions} / {@link toLiteralArgs} — insert the POSIX
+ * 1. {@link insertEndOfOptions} — insert the POSIX
  *    end-of-options separator (`--`) before positional/data arguments so every
  *    following token is consumed literally. Pure and total: option-like values
  *    are safely passed through as literals.
- * 2. {@link guardLiteralArg} / {@link guardLiteralArgs} — validate a value and
+ * 2. {@link guardLiteralArg} — validate a value and
  *    fail closed with {@link OptionInjectionError} when it is option-like, for
  *    callers that must reject rather than neutralize such values.
  *
@@ -26,16 +26,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
 import { A, Str } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
 import { OptionInjectionError } from "./errors/OptionInjectionError.ts";
-
-const $I = $RepoUtilsId.create("ProcessArgs");
 
 /**
  * @category errors
@@ -92,8 +87,6 @@ export const END_OF_OPTIONS = "--" as const;
  */
 export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) && Str.startsWith(value, "-");
 
-const isNotOptionLike = (value: unknown): boolean => P.isString(value) && !isOptionLike(value);
-
 /**
  * Insert the end-of-options separator (`--`) between option-position arguments
  * and data-derived positional arguments, guaranteeing every data argument is
@@ -106,7 +99,7 @@ const isNotOptionLike = (value: unknown): boolean => P.isString(value) && !isOpt
  * input is returned unchanged (an empty vector never needs a separator).
  *
  * Pure and total: option-like data values are not rejected here — they are made
- * safe by position. Use {@link guardLiteralArgs} instead when option-like data
+ * safe by position. Use {@link guardLiteralArg} instead when option-like data
  * must be rejected.
  *
  * **Example** (Protect data args with separator)
@@ -143,33 +136,6 @@ export const insertEndOfOptions: {
 });
 
 /**
- * Prefix a list of data-derived positional arguments with the end-of-options
- * separator so the spawned process consumes every value literally.
- *
- * **Details**
- *
- * This is the convenience form of {@link insertEndOfOptions} for the common
- * case where the entire argument vector is data and no preceding options exist.
- * Pure and total.
- *
- * **Example** (Prefix data args with separator)
- *
- * ```ts
- * import { toLiteralArgs } from "@beep/repo-utils/ProcessArgs"
- * // rm -- <userSuppliedPath>
- * const args = toLiteralArgs(["-rf"])
- * console.log(args)
- * ```
- *
- * @param dataArgs - Data-derived positional arguments to protect.
- * @returns The argument vector prefixed with `--`, or an empty vector unchanged.
- * @category combinators
- * @since 0.0.0
- */
-export const toLiteralArgs = (dataArgs: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.isReadonlyArrayEmpty(dataArgs) ? dataArgs : pipe(dataArgs, A.prepend(END_OF_OPTIONS));
-
-/**
  * Validate a single data-derived argument value, failing closed when it is
  * shaped like a command-line option.
  *
@@ -178,7 +144,7 @@ export const toLiteralArgs = (dataArgs: ReadonlyArray<string>): ReadonlyArray<st
  * Use this when an option-like data value indicates a programming error or an
  * injection attempt that must be surfaced rather than neutralized. For callers
  * that prefer to safely pass option-like values through as literals, use
- * {@link toLiteralArgs} / {@link insertEndOfOptions} instead.
+ * {@link insertEndOfOptions} instead.
  *
  * **Example** (Reject option-like single arg)
  *
@@ -208,72 +174,3 @@ export const guardLiteralArg: (value: string) => Effect.Effect<string, OptionInj
   }
   return value;
 });
-
-/**
- * Validate a list of data-derived argument values, failing closed on the first
- * value that is shaped like a command-line option.
- *
- * **Details**
- *
- * On success the original vector is returned unchanged, ready to be appended to
- * a child-process argument vector. On failure the returned
- * {@link OptionInjectionError} names the offending value.
- *
- * **Example** (Reject option-like arg list)
- *
- * ```ts
- * import { guardLiteralArgs } from "@beep/repo-utils/ProcessArgs"
- * const program = guardLiteralArgs(["src/index.ts", "src/ProcessArgs.ts"])
- * console.log(program)
- * ```
- *
- * @param values - Candidate argument values.
- * @returns An Effect that succeeds with the validated vector, or fails with
- *   {@link OptionInjectionError} for the first option-like value.
- * @category guards
- * @since 0.0.0
- */
-export const guardLiteralArgs: (
-  values: ReadonlyArray<string>
-) => Effect.Effect<ReadonlyArray<string>, OptionInjectionError> = Effect.fn("ProcessArgs.guardLiteralArgs")(function* (
-  values: ReadonlyArray<string>
-) {
-  yield* Effect.forEach(values, guardLiteralArg, { concurrency: 1, discard: true });
-  return values;
-});
-
-/**
- * **Details**
- *
- * Decoding rejects option-like inputs (non-empty values beginning with `-`),
- * making it suitable for validating data-derived argument values at a boundary
- * before they are forwarded into a spawned argument vector. The decoded value
- * is the input string unchanged.
- *
- * **Example** (Decode safe literal argument)
- *
- * ```ts
- * import { LiteralArg } from "@beep/repo-utils/ProcessArgs"
- * import * as S from "effect/Schema"
- * const decode = S.decodeUnknownSync(LiteralArg)
- * console.log(decode("graphiti-mcp-falkordb-1"))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const LiteralArg = S.String.check(
-  S.makeFilter(
-    isNotOptionLike,
-    $I.annote("LiteralArgNotOptionLikeCheck", {
-      title: "Literal Arg Not Option Like",
-      description: "A child-process argument value that is not shaped like a command-line option/flag.",
-      message: "Child-process argument must not be shaped like a command-line option",
-    })
-  )
-).pipe(
-  $I.annoteSchema("LiteralArg", {
-    description:
-      "A child-process argument value that is not shaped like a command-line option, safe to forward into a spawned argument vector.",
-  })
-);
