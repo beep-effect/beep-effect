@@ -219,9 +219,12 @@ describe("policy sources over a checkout on disk", () => {
       Effect.fnUntraced(function* () {
         const root = yield* temporaryCheckout({ "package.json": "{}", "src/a.ts": "export {};\n" });
         const tree = yield* livePolicySourceTree(root);
-        assertSome(yield* tree.read("src/a.ts"), "export {};\n");
-        assertNone(yield* tree.read("src/missing.ts"));
-        assertNone(yield* tree.read("src"));
+        const file = yield* tree.read("src/a.ts");
+        const missing = yield* tree.read("src/missing.ts");
+        const directory = yield* tree.read("src");
+        assertSome(file, "export {};\n");
+        assertNone(missing);
+        assertNone(directory);
         const error = yield* Effect.flip(tree.read("package.json/child"));
         expect(error.message).toBe("Cannot read package.json/child");
       })
@@ -237,10 +240,13 @@ describe("policy sources over a checkout on disk", () => {
           "src/node_modules/x/index.js": "",
         });
         const tree = yield* livePolicySourceTree(root);
-        expect(yield* tree.files("missing")).toStrictEqual([]);
-        expect(yield* tree.files("src")).toStrictEqual(["src/a.ts", "src/b.ts"]);
+        const missing = yield* tree.files("missing");
+        const listed = yield* tree.files("src");
         yield* writeFixtureFiles(root, { "src/c.ts": "" });
-        expect(yield* tree.files("src")).toStrictEqual(["src/a.ts", "src/b.ts"]);
+        const listedAgain = yield* tree.files("src");
+        expect(missing).toStrictEqual([]);
+        expect(listed).toStrictEqual(["src/a.ts", "src/b.ts"]);
+        expect(listedAgain).toStrictEqual(["src/a.ts", "src/b.ts"]);
         const error = yield* Effect.flip(tree.files("package.json/child"));
         expect(error.message).toBe("Cannot list package.json/child");
       })
@@ -267,12 +273,15 @@ describe("policy sources over a checkout on disk", () => {
       Effect.fnUntraced(function* () {
         const root = yield* temporaryCheckout({});
         const read = yield* rootFileReader(root);
-        const errors = yield* Effect.all([
-          Effect.flip(read("absent.json")),
-          Effect.flip(parseJsonc("package.json")("{")),
-          Effect.flip(decodeManifest({ name: 5 }).pipe(Effect.mapError(decodeFailure("package.json")))),
-          Effect.flip(readPolicyWorkspaces(root)),
-        ]);
+        const errors = yield* Effect.all(
+          [
+            Effect.flip(read("absent.json")),
+            parseJsonc("package.json")("{").pipe(Effect.asVoid, Effect.flip),
+            Effect.flip(decodeManifest({ name: 5 }).pipe(Effect.mapError(decodeFailure("package.json")))),
+            Effect.flip(readPolicyWorkspaces(root)),
+          ],
+          { concurrency: 1 }
+        );
         expect(A.map(errors, (error) => error.message)).toStrictEqual([
           "Cannot read absent.json",
           "Cannot parse package.json",
