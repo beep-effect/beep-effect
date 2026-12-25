@@ -1,3 +1,4 @@
+import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Attestation } from "@beep/github/Attestation";
 import { GitHubError } from "@beep/github/GitHubError";
 import { GitHubIssue } from "@beep/github/GitHubIssue";
@@ -8,6 +9,7 @@ import { PageOptions } from "@beep/github/Rest";
 import { WorkflowDispatch } from "@beep/github/WorkflowDispatch";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -23,6 +25,10 @@ import type {} from "./support/fixtures.ts";
 const JsonObject = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const JsonComment = Schema.fromJsonString(Schema.Struct({ body: Schema.String }));
 const JsonGraphQL = Schema.fromJsonString(Schema.Struct({ query: Schema.String, variables: Schema.Unknown }));
+const NearbyMarkerParts = Schema.Struct({
+  namespace: Schema.Literals(["a", "ab", "b", "ba"]),
+  key: Schema.Literals(["a", "ab", "b", "ba"]),
+});
 
 describe("CommentMarker", () => {
   it("renders an HTML comment nobody sees", () => {
@@ -34,6 +40,15 @@ describe("CommentMarker", () => {
     assert.isTrue(marker.matches("hello\n\n<!-- acme:release -->"));
     assert.isFalse(marker.matches("hello\n\n<!-- acme:other -->"));
   });
+
+  it.prop(
+    "recognizes another marker only when namespace and key are both the same",
+    [Arbitrary.schema(NearbyMarkerParts), Arbitrary.schema(NearbyMarkerParts)],
+    ([left, right]) =>
+      CommentMarker.make(left).matches(CommentMarker.make(right).html) ===
+      (left.namespace === right.namespace && left.key === right.key),
+    { arbitrary: fcRuns(100) }
+  );
 
   it("needs no client, no layer and no vendor name baked into the library", () => {
     assert.strictEqual(CommentMarker.make({ namespace: "anyone", key: "k" }).html, "<!-- anyone:k -->");

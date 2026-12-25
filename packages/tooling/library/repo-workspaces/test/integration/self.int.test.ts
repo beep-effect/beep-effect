@@ -1,6 +1,5 @@
 import { DependencyGraph, WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces";
 import { resolve } from "@beep/utils/Path";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, layer } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -8,13 +7,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
+import { nodeHost } from "./utils/nodeFixture.ts";
 
 const cwd = resolve(import.meta.dirname, "..", "..");
 
-const Live = WorkspaceDiscovery.layer({ cwd }).pipe(
-  Layer.provide(WorkspaceRoot.layer),
-  Layer.provide(NodeServices.layer)
-);
+const Live = WorkspaceDiscovery.layer({ cwd }).pipe(Layer.provide(WorkspaceRoot.layer), Layer.provide(nodeHost));
 
 describe("the lab Bun workspace on the real disk through @effect/platform-node, discovered by the package that lives in it", () => {
   layer(Live, { timeout: "30 seconds" })((it) => {
