@@ -1,8 +1,9 @@
-# Nightly full property-law sweep. Runs EVERY
+# one-round-loop P1 (D3): nightly full property-law sweep. Runs EVERY
 # test:property suite (no --affected) at a 1000-run floor so
 # seed-dependent law failures surface here instead of detonating on
 # unrelated PRs. Failures open/update ONE tracking issue (stable title,
-# label property-laws-nightly); triage owner is the repo default.
+# label property-laws-nightly); triage owner is the packet operator
+# until P4, then the repo default.
 #
 # Verify after merging via manual dispatch (workflow_dispatch) — do not
 # wait for cron.
