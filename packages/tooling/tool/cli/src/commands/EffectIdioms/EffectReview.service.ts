@@ -27,8 +27,8 @@ import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import { flow, identity, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -91,6 +91,10 @@ type Problems = ReadonlyArray<EffectProblem>;
 
 type Texts = { readonly before: string; readonly after: string };
 
+type EditedPart = Texts & { readonly kept: string };
+
+type EditedFile = { readonly texts: Texts; readonly parts: ReadonlyArray<EditedPart> };
+
 type AdviceServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | Digest.Digest
@@ -99,7 +103,7 @@ type AdviceServices =
   | Path.Path
   | SecureRandom.SecureRandom;
 
-const applyEdits = (text: string, edits: EffectSuggestion["edits"]): Result.Result<string, string> => {
+const applyEdits = (text: string, edits: EffectSuggestion["edits"]): Result.Result<EditedFile, string> => {
   const located = A.sortWith(
     A.getSomes(
       A.map(edits, ({ oldText, newText }) =>
@@ -121,28 +125,43 @@ const applyEdits = (text: string, edits: EffectSuggestion["edits"]): Result.Resu
   }
   const [end, parts] = A.mapAccum(located, 0, (from, { start, oldText, newText }) => [
     start + Str.length(oldText),
-    { overlaps: start < from, text: `${Str.slice(from, start)(text)}${newText}` },
+    { overlaps: start < from, kept: Str.slice(from, start)(text), before: oldText, after: newText },
   ]);
   if (A.some(parts, ({ overlaps }) => overlaps)) {
     return Result.fail("two edits overlap");
   }
-  const edited = A.join([...A.map(parts, (part) => part.text), Str.slice(end)(text)], "");
-  return edited === text ? Result.fail("the edits change nothing") : Result.succeed(edited);
+  const edited = A.join([...A.map(parts, ({ kept, after }) => `${kept}${after}`), Str.slice(end)(text)], "");
+  return edited === text
+    ? Result.fail("the edits change nothing")
+    : Result.succeed({ texts: { before: text, after: edited }, parts });
 };
 
-const problemKey = ({ rule, message }: EffectProblem): string => `${rule} ${message}`;
+const lineBreaksIn = (text: string): number => A.length(Str.split(text, "\n")) - 1;
 
-const newProblems = (texts: Texts, before: Problems, after: Problems): Problems => {
-  const known = A.groupBy(before, problemKey);
-  const oldLines = HashSet.fromIterable(Str.split(texts.before, "\n"));
-  const newLines = Str.split(texts.after, "\n");
-  const standsOnOldLine = ({ line }: EffectProblem): boolean =>
-    O.exists(A.get(newLines, line - 1), (text) => HashSet.has(oldLines, text));
-  return A.flatMap(R.toEntries(A.groupBy(after, problemKey)), ([key, found]) =>
-    A.drop(
-      A.sortWith(found, (problem) => !standsOnOldLine(problem), Order.Boolean),
-      A.length(O.getOrElse(R.get(known, key), A.empty<EffectProblem>))
-    )
+const placesIn = (parts: ReadonlyArray<EditedPart>, tree: keyof Texts): ((line: number) => string) => {
+  const start = { edit: 0, first: 1, last: 1 };
+  const spans = A.scan(parts, start, (previous, part) => {
+    const first = previous.last + lineBreaksIn(part.kept);
+    return {
+      edit: first > previous.last ? previous.edit + 1 : previous.edit,
+      first,
+      last: first + lineBreaksIn(part[tree]),
+    };
+  });
+  return (line) => {
+    const { edit, last } = A.reduce(spans, start, (found, span) => (span.first <= line ? span : found));
+    return `${edit}:${Num.max(0, line - last)}`;
+  };
+};
+
+const newProblems = ({ parts }: EditedFile, before: Problems, after: Problems): Problems => {
+  const byPlace = (tree: keyof Texts) => {
+    const placeOf = placesIn(parts, tree);
+    return A.groupBy(({ rule, line, message }: EffectProblem) => `${placeOf(line)} ${rule} ${message}`);
+  };
+  const known = byPlace("before")(before);
+  return A.flatMap(R.toEntries(byPlace("after")(after)), ([key, found]) =>
+    A.drop(found, A.length(O.getOrElse(R.get(known, key), A.empty<EffectProblem>)))
   );
 };
 
@@ -160,7 +179,7 @@ const nearestConfig: (
 );
 
 const typeProblems = Effect.fn("EffectReview.typeProblems")(
-  function* (repoRoot: string, file: string, texts: Texts) {
+  function* (repoRoot: string, file: string, edited: EditedFile) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const staging = path.join(repoRoot, ".beep");
@@ -168,7 +187,7 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
     const directory = yield* fs.makeTempDirectoryScoped({ directory: staging, prefix: "effect-try-" });
     const config = yield* nearestConfig(repoRoot, path.dirname(path.join(repoRoot, file)));
     yield* Effect.forEach(
-      R.toEntries(texts),
+      R.toEntries(edited.texts),
       ([tree, text]) =>
         fs
           .makeDirectory(path.dirname(path.join(directory, tree, file)), { recursive: true })
@@ -225,7 +244,7 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
         A.filter(found, ({ tree }) => tree === wanted),
         ({ problem }) => problem
       );
-    return newProblems(texts, problemsIn("before"), problemsIn("after"));
+    return newProblems(edited, problemsIn("before"), problemsIn("after"));
   },
   Effect.scoped,
   EffectIdiomsError.mapError("could not type-check the copy")
@@ -264,11 +283,11 @@ const lawProblems = Effect.fn("EffectReview.lawProblems")(function* (repoRoot: s
 }, EffectIdiomsError.mapError("could not run the package laws"));
 
 const judge = Effect.fn("EffectReview.judge")(
-  function* (repoRoot: string, file: string, texts: Texts) {
-    const types = yield* typeProblems(repoRoot, file, texts);
-    const lawsBefore = yield* lawProblems(repoRoot, file, texts.before);
-    const lawsAfter = yield* lawProblems(repoRoot, file, texts.after);
-    const problems = A.appendAll(types, newProblems(texts, lawsBefore, lawsAfter));
+  function* (repoRoot: string, file: string, edited: EditedFile) {
+    const types = yield* typeProblems(repoRoot, file, edited);
+    const lawsBefore = yield* lawProblems(repoRoot, file, edited.texts.before);
+    const lawsAfter = yield* lawProblems(repoRoot, file, edited.texts.after);
+    const problems = A.appendAll(types, newProblems(edited, lawsBefore, lawsAfter));
     return A.isReadonlyArrayNonEmpty(problems)
       ? EffectOutcome.cases.dropped.make({ problems })
       : EffectOutcome.cases.kept.make({});
@@ -285,27 +304,25 @@ const judge = Effect.fn("EffectReview.judge")(
 const tryOnCopy = Effect.fn("EffectReview.tryOnCopy")(function* (repoRoot: string, suggestion: EffectSuggestion) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const unread = EffectIdiomsError.mapError(`could not read ${suggestion.file}`);
-  const root = yield* fs.realPath(repoRoot).pipe(unread);
+  const root = yield* fs.realPath(repoRoot).pipe(EffectIdiomsError.mapError("could not read the repository root"));
   const absolute = path.resolve(root, suggestion.file);
-  const exists = yield* fs.exists(absolute).pipe(unread);
-  const real = exists ? yield* fs.realPath(absolute).pipe(unread) : absolute;
+  const real = yield* fs.realPath(absolute).pipe(Effect.orElseSucceed(() => absolute));
   const file = path.relative(root, real);
   if (O.isNone(path.resolveWithin(root, file))) {
     return yield* EffectIdiomsError.new(`${suggestion.file} is outside the repository`);
   }
   const notTried = (reason: string) => ({ file, outcome: EffectOutcome.cases["not-tried"].make({ reason }) });
-  if (!exists) {
-    return notTried("there is no such file");
-  }
   if (!TYPESCRIPT_FILE.test(file)) {
     return notTried("the file is not TypeScript");
   }
-  const before = yield* fs.readFileString(real).pipe(unread);
-  const edited = applyEdits(before, suggestion.edits);
+  const before = yield* Effect.result(fs.readFileString(real));
+  if (Result.isFailure(before)) {
+    return notTried(before.failure.reason._tag === "NotFound" ? "there is no such file" : "the file could not be read");
+  }
+  const edited = applyEdits(before.success, suggestion.edits);
   return Result.isFailure(edited)
     ? notTried(edited.failure)
-    : { file, outcome: yield* judge(root, file, { before, after: edited.success }) };
+    : { file, outcome: yield* judge(root, file, edited.success) };
 });
 
 const openRecord = Effect.fn("EffectReview.openRecord")(function* (repoRoot: string) {

@@ -109,6 +109,12 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         ['from "effect/Array";', 'from "effect/Array";\nimport * as O from "effect/Option";']
       );
       expect(imported).toEqual({ _tag: "kept" });
+      const moved = yield* outcomeOf(
+        ["export const seen = new Map<string, number>();", "export const seen = MutableHashMap.empty();"],
+        ["=> xs[0];", "=>\n  new Map([[0, xs[0]]]).get(0);"],
+        ['from "effect/Array";', 'from "effect/Array";\nimport * as MutableHashMap from "effect/MutableHashMap";']
+      );
+      expect(moved).toMatchObject({ _tag: "dropped", problems: [{ rule: "native-runtime", line: 9 }] });
       const left = yield* copies;
       expect(left).toEqual([]);
     })
@@ -153,10 +159,28 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     })
   );
 
+  it.effect("keeps a suggestion that shifts old problems or edits the lines they stand on", () =>
+    Effect.gen(function* () {
+      const { root, advice } = yield* fixture;
+      const service = yield* EffectReview;
+      const outcomeOf = (...edits: Parameters<typeof suggest>[0]["edits"]) =>
+        service.tryOut(root, suggest({ edits })).pipe(
+          Effect.map((line) => line.outcome),
+          withAdviceRecord({ advice })
+        );
+      const inPlace = yield* outcomeOf(
+        ["export const wrong", "\nexport const one = 1;\nexport const stillWrong"],
+        ["string = 1;", "string = 2;"]
+      );
+      expect(inPlace).toEqual({ _tag: "kept" });
+    })
+  );
+
   it.effect("does not try a missing, repeated or overlapping oldText, or a file it cannot check", () =>
     Effect.gen(function* () {
       const { root, advice, recordLines } = yield* fixture;
       const service = yield* EffectReview;
+      yield* writeFixtureFile(root, "packages/demo/src/Folder.ts/note.txt", "a directory with the name of a file");
       const outcomes = yield* Effect.forEach(
         [
           suggest({ edits: [["nowhere", "A"]] }),
@@ -169,6 +193,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
           }),
           suggest({ edits: [["xs.length", "xs.length"]] }),
           suggest({ edits: [["a", "b"]], file: "packages/demo/src/Gone.ts" }),
+          suggest({ edits: [["a", "b"]], file: "packages/demo/src/Folder.ts" }),
           suggest({ edits: [["{}", "[]"]], file: "bun.lock" }),
         ],
         (suggestion) => Effect.map(service.tryOut(root, suggestion), (line) => line.outcome),
@@ -180,10 +205,11 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         { _tag: "not-tried", reason: "two edits overlap" },
         { _tag: "not-tried", reason: "the edits change nothing" },
         { _tag: "not-tried", reason: "there is no such file" },
+        { _tag: "not-tried", reason: "the file could not be read" },
         { _tag: "not-tried", reason: "the file is not TypeScript" },
       ]);
       const recorded = yield* recordLines;
-      expect(recorded).toHaveLength(6);
+      expect(recorded).toHaveLength(7);
     })
   );
 
@@ -305,6 +331,9 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       const unstaged = yield* added;
       yield* runFixtureGit(root, ["add", "-A"]);
       const staged = yield* added;
+      yield* runFixtureGit(root, ["config", "diff.noprefix", "true"]);
+      const unprefixed = yield* added;
+      expect(unprefixed).toEqual(staged);
       expect(unstaged).toEqual([
         [quoted, 12],
         [DEMO_FILE, 1],
