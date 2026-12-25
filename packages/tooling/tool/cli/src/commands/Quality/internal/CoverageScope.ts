@@ -219,7 +219,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/palantiri": 3.2,
   "@beep/pdf-tools": 2.5,
   "@beep/pglite": 4.5,
-  "@beep/practice-claude-mod": 6.6,
   "@beep/practice-kg-mcp": 19.1,
   "@beep/practice-service": 14.6,
   "@beep/public-site": 1.2,
