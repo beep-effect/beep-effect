@@ -42,17 +42,14 @@
     "lint:laws": "beep-cli lint laws --package .",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:integration": "bun run beep:test:integration",
     "test:property": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --exclude=test/integration/**",
-    "beep:test:integration": "TESTCONTAINERS_RYUK_DISABLED=true bunx --bun vitest run test/integration",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    "test:integration:serial": "bun run beep:test:integration"
+    "beep:test": "bunx --bun vitest run",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
     "@beep/fc-runs": "workspace:^",
@@ -62,19 +59,12 @@
     "@beep/utils": "workspace:^",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/sql-pg": "catalog:",
-    "@effect/sql-pglite": "catalog:",
-    "@effect/sql-sqlite-bun": "catalog:",
-    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "effect": "catalog:",
-    "pg": "^8.23.1",
-    "testcontainers": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "@types/node": "catalog:",
-    "@types/pg": "^8.20.0"
+    "@types/node": "catalog:"
   },
   "private": true,
   "publishConfig": {

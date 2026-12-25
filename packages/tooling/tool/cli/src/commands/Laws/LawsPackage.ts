@@ -16,7 +16,6 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import { inspectPackageTestImports, makePackageTestImportInspector } from "../Lint/PackageTestImports.ts";
 import { EffectFnRulesOptions, runEffectFnRules } from "./EffectFn.ts";
-import { FrozenGrantSetRulesOptions, runFrozenGrantSetRules } from "./FrozenGrantSet.ts";
 import { LawScanProject } from "./internal/LawScan.ts";
 import { LawsPackageFinding, LawsPackageLaw, LawsPackageReport, LawsPackageScope } from "./LawsPackage.model.ts";
 import { NoNativeRuntimeRulesOptions, runNoNativeRuntimeRules } from "./NoNativeRuntime.ts";
@@ -56,7 +55,7 @@ export const resolveLawsPackageScope = Effect.fn("LawsPackage.resolveScope")(fun
     overlayPath,
     laws: Str.startsWith("packages/")(packageDir)
       ? LawsPackageLaw.literals
-      : LawsPackageLaw.pick(["terse-effect", "native-runtime", "frozen-grant-set", "effect-fn"]).literals,
+      : LawsPackageLaw.pick(["terse-effect", "native-runtime", "effect-fn"]).literals,
   });
 });
 
@@ -83,7 +82,7 @@ const scanPackageLaws = Effect.fnUntraced(function* (scope: LawsPackageScope, in
   );
   const files = A.sort(globFiles1, Order.String);
   if (A.isReadonlyArrayEmpty(files)) {
-    yield* Console.log(`lint laws: skipping four laws for ${scope.packageDir}; no TypeScript source files.`);
+    yield* Console.log(`lint laws: skipping three laws for ${scope.packageDir}; no TypeScript source files.`);
     const findings = A.empty<LawsPackageFinding>();
     if (A.contains(scope.laws, "package-test-imports")) {
       return LawsPackageReport.make({
@@ -135,18 +134,6 @@ const scanPackageLaws = Effect.fnUntraced(function* (scope: LawsPackageScope, in
                   result.diagnostics,
                   (d) => `[${d.severity}] ${d.file}:${d.line}:${d.column} ${d.message}`
                 ),
-              })
-            )
-          ),
-        "frozen-grant-set": () =>
-          runFrozenGrantSetRules(FrozenGrantSetRulesOptions.make({ strictCheck: true, includePaths: files })).pipe(
-            Effect.map((result) =>
-              LawsPackageFinding.make({
-                law,
-                findingCount: result.violationCount,
-                advisory: false,
-                strictFailure: result.strictFailure,
-                diagnostics: A.map(result.diagnostics, (d) => `${d.file}:${d.line}:${d.column} ${d.message}`),
               })
             )
           ),

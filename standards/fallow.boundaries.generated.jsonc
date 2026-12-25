@@ -6,30 +6,6 @@
   "boundaries": {
     "zones": [
       {
-        "name": "@beep/agents-client",
-        "patterns": [
-          "packages/agents/client/src/**"
-        ]
-      },
-      {
-        "name": "@beep/agents-domain",
-        "patterns": [
-          "packages/agents/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/agents-tables",
-        "patterns": [
-          "packages/agents/tables/src/**"
-        ]
-      },
-      {
-        "name": "@beep/agents-use-cases",
-        "patterns": [
-          "packages/agents/use-cases/src/**"
-        ]
-      },
-      {
         "name": "@beep/ai-sync",
         "patterns": [
           "packages/tooling/library/ai-sync/src/**"
@@ -63,60 +39,6 @@
         "name": "@beep/anthropic",
         "patterns": [
           "packages/drivers/anthropic/src/**"
-        ]
-      },
-      {
-        "name": "@beep/api-transport",
-        "patterns": [
-          "packages/foundation/capability/api-transport/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-client",
-        "patterns": [
-          "packages/architecture-lab/client/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-config",
-        "patterns": [
-          "packages/architecture-lab/config/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-domain",
-        "patterns": [
-          "packages/architecture-lab/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-proof",
-        "patterns": [
-          "apps/architecture-lab-proof/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-server",
-        "patterns": [
-          "packages/architecture-lab/server/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-tables",
-        "patterns": [
-          "packages/architecture-lab/tables/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-ui",
-        "patterns": [
-          "packages/architecture-lab/ui/src/**"
-        ]
-      },
-      {
-        "name": "@beep/architecture-lab-use-cases",
-        "patterns": [
-          "packages/architecture-lab/use-cases/src/**"
         ]
       },
       {
@@ -168,21 +90,9 @@
         ]
       },
       {
-        "name": "@beep/contract-kit",
-        "patterns": [
-          "packages/foundation/modeling/contract-kit/src/**"
-        ]
-      },
-      {
         "name": "@beep/corpus-restore",
         "patterns": [
           "packages/tooling/tool/corpus-restore/src/**"
-        ]
-      },
-      {
-        "name": "@beep/cosmos",
-        "patterns": [
-          "packages/drivers/cosmos/src/**"
         ]
       },
       {
@@ -198,27 +108,9 @@
         ]
       },
       {
-        "name": "@beep/db-admin",
-        "patterns": [
-          "packages/_internal/db-admin/src/**"
-        ]
-      },
-      {
         "name": "@beep/docket-intake",
         "patterns": [
           "apps/docket-intake/src/**"
-        ]
-      },
-      {
-        "name": "@beep/documents-domain",
-        "patterns": [
-          "packages/documents/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/documents-tables",
-        "patterns": [
-          "packages/documents/tables/src/**"
         ]
       },
       {
@@ -228,39 +120,9 @@
         ]
       },
       {
-        "name": "@beep/effect-drizzle",
-        "patterns": [
-          "packages/ecosystem/effect-drizzle/src/**"
-        ]
-      },
-      {
-        "name": "@beep/epistemic-domain",
-        "patterns": [
-          "packages/epistemic/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/epistemic-tables",
-        "patterns": [
-          "packages/epistemic/tables/src/**"
-        ]
-      },
-      {
         "name": "@beep/epistemics",
         "patterns": [
           "packages/foundation/modeling/epistemics/src/**"
-        ]
-      },
-      {
-        "name": "@beep/execution-authority-domain",
-        "patterns": [
-          "packages/execution-authority/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/execution-authority-tables",
-        "patterns": [
-          "packages/execution-authority/tables/src/**"
         ]
       },
       {
@@ -336,12 +198,6 @@
         ]
       },
       {
-        "name": "@beep/graph-3d",
-        "patterns": [
-          "packages/drivers/graph-3d/src/**"
-        ]
-      },
-      {
         "name": "@beep/html",
         "patterns": [
           "packages/foundation/modeling/html/src/**"
@@ -405,12 +261,6 @@
         "name": "@beep/law-practice-server",
         "patterns": [
           "packages/law-practice/server/src/**"
-        ]
-      },
-      {
-        "name": "@beep/law-practice-tables",
-        "patterns": [
-          "packages/law-practice/tables/src/**"
         ]
       },
       {
@@ -534,42 +384,6 @@
         ]
       },
       {
-        "name": "@beep/ontology-client",
-        "patterns": [
-          "packages/ontology/client/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology-config",
-        "patterns": [
-          "packages/ontology/config/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology-domain",
-        "patterns": [
-          "packages/ontology/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology-server",
-        "patterns": [
-          "packages/ontology/server/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology-ui",
-        "patterns": [
-          "packages/ontology/ui/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology-use-cases",
-        "patterns": [
-          "packages/ontology/use-cases/src/**"
-        ]
-      },
-      {
         "name": "@beep/oxigraph",
         "patterns": [
           "packages/drivers/oxigraph/src/**"
@@ -588,24 +402,6 @@
         ]
       },
       {
-        "name": "@beep/party-domain",
-        "patterns": [
-          "packages/party/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/party-server",
-        "patterns": [
-          "packages/party/server/src/**"
-        ]
-      },
-      {
-        "name": "@beep/party-use-cases",
-        "patterns": [
-          "packages/party/use-cases/src/**"
-        ]
-      },
-      {
         "name": "@beep/pdf-tools",
         "patterns": [
           "packages/drivers/pdf-tools/src/**"
@@ -621,12 +417,6 @@
         "name": "@beep/poppler",
         "patterns": [
           "packages/drivers/poppler/src/**"
-        ]
-      },
-      {
-        "name": "@beep/postgres",
-        "patterns": [
-          "packages/drivers/postgres/src/**"
         ]
       },
       {
@@ -663,12 +453,6 @@
         "name": "@beep/rdf",
         "patterns": [
           "packages/foundation/modeling/rdf/src/**"
-        ]
-      },
-      {
-        "name": "@beep/rdf-canonize",
-        "patterns": [
-          "packages/drivers/rdf-canonize/src/**"
         ]
       },
       {
@@ -780,18 +564,6 @@
         ]
       },
       {
-        "name": "@beep/shared-tables",
-        "patterns": [
-          "packages/shared/tables/src/**"
-        ]
-      },
-      {
-        "name": "@beep/shared-use-cases",
-        "patterns": [
-          "packages/shared/use-cases/src/**"
-        ]
-      },
-      {
         "name": "@beep/skill-contract",
         "patterns": [
           "packages/foundation/modeling/skill-contract/src/**"
@@ -900,24 +672,6 @@
         ]
       },
       {
-        "name": "@beep/workspace-domain",
-        "patterns": [
-          "packages/workspace/domain/src/**"
-        ]
-      },
-      {
-        "name": "@beep/workspace-tables",
-        "patterns": [
-          "packages/workspace/tables/src/**"
-        ]
-      },
-      {
-        "name": "@beep/workspace-use-cases",
-        "patterns": [
-          "packages/workspace/use-cases/src/**"
-        ]
-      },
-      {
         "name": "@beep/xdg",
         "patterns": [
           "packages/foundation/capability/xdg/src/**"
@@ -931,106 +685,6 @@
       }
     ],
     "rules": [
-      {
-        "from": "@beep/agents-client",
-        "allow": [
-          "@beep/agents-client",
-          "@beep/agents-domain",
-          "@beep/agents-use-cases",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-use-cases"
-        ],
-        "allowTypeOnly": [
-          "@beep/agents-client",
-          "@beep/agents-domain",
-          "@beep/agents-use-cases",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-use-cases"
-        ]
-      },
-      {
-        "from": "@beep/agents-domain",
-        "allow": [
-          "@beep/agents-domain",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/agents-domain",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/agents-tables",
-        "allow": [
-          "@beep/agents-domain",
-          "@beep/agents-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/agents-domain",
-          "@beep/agents-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/test-runner"
-        ]
-      },
-      {
-        "from": "@beep/agents-use-cases",
-        "allow": [
-          "@beep/agents-domain",
-          "@beep/agents-use-cases",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/shared-use-cases",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-use-cases"
-        ],
-        "allowTypeOnly": [
-          "@beep/agents-domain",
-          "@beep/agents-use-cases",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/shared-use-cases",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-use-cases"
-        ]
-      },
       {
         "from": "@beep/ai-sync",
         "allow": [
@@ -1137,197 +791,6 @@
           "@beep/identity",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/api-transport",
-        "allow": [
-          "@beep/api-transport",
-          "@beep/identity",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/api-transport",
-          "@beep/identity",
-          "@beep/test-runner"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-client",
-        "allow": [
-          "@beep/architecture-lab-client",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-client",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/test-runner"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-config",
-        "allow": [
-          "@beep/architecture-lab-config",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-config",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-domain",
-        "allow": [
-          "@beep/architecture-lab-domain",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-domain",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-proof",
-        "allow": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-proof",
-          "@beep/architecture-lab-server",
-          "@beep/architecture-lab-ui",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-proof",
-          "@beep/architecture-lab-server",
-          "@beep/architecture-lab-ui",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-server",
-        "allow": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-server",
-          "@beep/architecture-lab-tables",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/postgres",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-server",
-          "@beep/architecture-lab-tables",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/postgres",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-tables",
-        "allow": [
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-ui",
-        "allow": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-ui",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-config",
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-ui",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/architecture-lab-use-cases",
-        "allow": [
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-domain",
-          "@beep/architecture-lab-use-cases",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -1493,17 +956,6 @@
         ]
       },
       {
-        "from": "@beep/contract-kit",
-        "allow": [
-          "@beep/contract-kit",
-          "@beep/identity"
-        ],
-        "allowTypeOnly": [
-          "@beep/contract-kit",
-          "@beep/identity"
-        ]
-      },
-      {
         "from": "@beep/corpus-restore",
         "allow": [
           "@beep/cli-kit",
@@ -1533,25 +985,6 @@
         ]
       },
       {
-        "from": "@beep/cosmos",
-        "allow": [
-          "@beep/cosmos",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/cosmos",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/csv",
         "allow": [
           "@beep/csv",
@@ -1577,47 +1010,6 @@
           "@beep/data",
           "@beep/test-runner",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/db-admin",
-        "allow": [
-          "@beep/architecture-lab-tables",
-          "@beep/db-admin",
-          "@beep/documents-domain",
-          "@beep/documents-tables",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/execution-authority-domain",
-          "@beep/execution-authority-tables",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-tables",
-          "@beep/postgres",
-          "@beep/shared-tables",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-tables"
-        ],
-        "allowTypeOnly": [
-          "@beep/architecture-lab-tables",
-          "@beep/db-admin",
-          "@beep/documents-domain",
-          "@beep/documents-tables",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/execution-authority-domain",
-          "@beep/execution-authority-tables",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-tables",
-          "@beep/postgres",
-          "@beep/shared-tables",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/workspace-tables"
         ]
       },
       {
@@ -1652,50 +1044,6 @@
         ]
       },
       {
-        "from": "@beep/documents-domain",
-        "allow": [
-          "@beep/documents-domain",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/documents-domain",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/documents-tables",
-        "allow": [
-          "@beep/documents-domain",
-          "@beep/documents-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/documents-domain",
-          "@beep/documents-tables",
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
         "from": "@beep/duckdb",
         "allow": [
           "@beep/duckdb",
@@ -1715,79 +1063,6 @@
         ]
       },
       {
-        "from": "@beep/effect-drizzle",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/fc-runs",
-          "@beep/markdown",
-          "@beep/pglite",
-          "@beep/repo-utils",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/fc-runs",
-          "@beep/markdown",
-          "@beep/pglite",
-          "@beep/repo-utils",
-          "@beep/test-runner"
-        ]
-      },
-      {
-        "from": "@beep/epistemic-domain",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/epistemic-tables",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
-        ]
-      },
-      {
         "from": "@beep/epistemics",
         "allow": [
           "@beep/annotation",
@@ -1798,8 +1073,7 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ],
         "allowTypeOnly": [
           "@beep/annotation",
@@ -1810,48 +1084,7 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/execution-authority-domain",
-        "allow": [
-          "@beep/execution-authority-domain",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/execution-authority-domain",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/execution-authority-tables",
-        "allow": [
-          "@beep/execution-authority-domain",
-          "@beep/execution-authority-tables",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/execution-authority-domain",
-          "@beep/execution-authority-tables",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner"
+          "@beep/text"
         ]
       },
       {
@@ -1915,7 +1148,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -1924,7 +1156,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
         ]
       },
@@ -2077,23 +1308,6 @@
           "@beep/glob",
           "@beep/identity",
           "@beep/schema",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/graph-3d",
-        "allow": [
-          "@beep/graph-3d",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/graph-3d",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ]
       },
@@ -2283,20 +1497,16 @@
           "@beep/jsonl",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
-          "@beep/law-practice-tables",
           "@beep/law-practice-use-cases",
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/memfs",
           "@beep/pglite",
-          "@beep/postgres",
           "@beep/schema",
           "@beep/shared-domain",
-          "@beep/shared-use-cases",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -2307,46 +1517,22 @@
           "@beep/jsonl",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
-          "@beep/law-practice-tables",
           "@beep/law-practice-use-cases",
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/memfs",
           "@beep/pglite",
-          "@beep/postgres",
           "@beep/schema",
           "@beep/shared-domain",
-          "@beep/shared-use-cases",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/law-practice-tables",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-tables",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-tables",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils"
         ]
       },
       {
         "from": "@beep/law-practice-use-cases",
         "allow": [
-          "@beep/file-processing",
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
@@ -2354,11 +1540,9 @@
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
+          "@beep/test-utils"
         ],
         "allowTypeOnly": [
-          "@beep/file-processing",
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
@@ -2366,8 +1550,7 @@
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text"
+          "@beep/test-utils"
         ]
       },
       {
@@ -2749,7 +1932,6 @@
           "@beep/identity",
           "@beep/onepassword-cli",
           "@beep/schema",
-          "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
@@ -2758,7 +1940,6 @@
           "@beep/identity",
           "@beep/onepassword-cli",
           "@beep/schema",
-          "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
@@ -2785,172 +1966,6 @@
           "@beep/spdx",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology-client",
-        "allow": [
-          "@beep/agents-client",
-          "@beep/cosmos",
-          "@beep/graph-3d",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/ontology-client",
-          "@beep/ontology-domain",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/agents-client",
-          "@beep/cosmos",
-          "@beep/graph-3d",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/ontology-client",
-          "@beep/ontology-domain",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology-config",
-        "allow": [
-          "@beep/identity",
-          "@beep/ontology-config",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/ontology-config",
-          "@beep/test-runner"
-        ]
-      },
-      {
-        "from": "@beep/ontology-domain",
-        "allow": [
-          "@beep/identity",
-          "@beep/ontology-domain",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/ontology-domain",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology-server",
-        "allow": [
-          "@beep/api-transport",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/ontology",
-          "@beep/ontology-config",
-          "@beep/ontology-domain",
-          "@beep/ontology-server",
-          "@beep/ontology-use-cases",
-          "@beep/oxigraph",
-          "@beep/rdf",
-          "@beep/rdf-canonize",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/api-transport",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/ontology",
-          "@beep/ontology-config",
-          "@beep/ontology-domain",
-          "@beep/ontology-server",
-          "@beep/ontology-use-cases",
-          "@beep/oxigraph",
-          "@beep/rdf",
-          "@beep/rdf-canonize",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology-ui",
-        "allow": [
-          "@beep/ontology-client",
-          "@beep/ontology-domain",
-          "@beep/ontology-ui",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/test-runner",
-          "@beep/ui",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/ontology-client",
-          "@beep/ontology-domain",
-          "@beep/ontology-ui",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/test-runner",
-          "@beep/ui",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology-use-cases",
-        "allow": [
-          "@beep/identity",
-          "@beep/mcp-kit",
-          "@beep/ontology",
-          "@beep/ontology-domain",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/mcp-kit",
-          "@beep/ontology",
-          "@beep/ontology-domain",
-          "@beep/ontology-use-cases",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -3017,71 +2032,6 @@
         ]
       },
       {
-        "from": "@beep/party-domain",
-        "allow": [
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/party-domain",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/party-domain",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/text",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/party-server",
-        "allow": [
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/m365",
-          "@beep/party-domain",
-          "@beep/party-server",
-          "@beep/party-use-cases",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/m365",
-          "@beep/party-domain",
-          "@beep/party-server",
-          "@beep/party-use-cases",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/party-use-cases",
-        "allow": [
-          "@beep/identity",
-          "@beep/party-domain",
-          "@beep/party-use-cases",
-          "@beep/shared-domain"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/party-domain",
-          "@beep/party-use-cases",
-          "@beep/shared-domain"
-        ]
-      },
-      {
         "from": "@beep/pdf-tools",
         "allow": [
           "@beep/commands",
@@ -3137,27 +2087,6 @@
           "@beep/poppler",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/postgres",
-        "allow": [
-          "@beep/colors",
-          "@beep/identity",
-          "@beep/postgres",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/colors",
-          "@beep/identity",
-          "@beep/postgres",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ]
       },
@@ -3298,27 +2227,6 @@
         ]
       },
       {
-        "from": "@beep/rdf-canonize",
-        "allow": [
-          "@beep/rdf",
-          "@beep/rdf-canonize",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/rdf",
-          "@beep/rdf-canonize",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
@@ -3328,7 +2236,6 @@
           "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/contract-kit",
           "@beep/corpus-restore",
           "@beep/csv",
           "@beep/duckdb",
@@ -3406,7 +2313,6 @@
           "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/contract-kit",
           "@beep/corpus-restore",
           "@beep/csv",
           "@beep/duckdb",
@@ -3870,7 +2776,6 @@
       {
         "from": "@beep/shared-domain",
         "allow": [
-          "@beep/effect-drizzle",
           "@beep/identity",
           "@beep/schema",
           "@beep/shared-domain",
@@ -3879,45 +2784,12 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/effect-drizzle",
           "@beep/identity",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/shared-tables",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/shared-domain",
-          "@beep/shared-tables",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/shared-domain",
-          "@beep/shared-tables",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/shared-use-cases",
-        "allow": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-use-cases",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/shared-use-cases",
-          "@beep/test-utils"
         ]
       },
       {
@@ -4214,69 +3086,6 @@
           "@beep/memfs",
           "@beep/schema",
           "@beep/walker"
-        ]
-      },
-      {
-        "from": "@beep/workspace-domain",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain"
-        ]
-      },
-      {
-        "from": "@beep/workspace-tables",
-        "allow": [
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-tables"
-        ],
-        "allowTypeOnly": [
-          "@beep/effect-drizzle",
-          "@beep/identity",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-tables"
-        ]
-      },
-      {
-        "from": "@beep/workspace-use-cases",
-        "allow": [
-          "@beep/identity",
-          "@beep/md",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-use-cases"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/md",
-          "@beep/shared-domain",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/workspace-domain",
-          "@beep/workspace-use-cases"
         ]
       },
       {

@@ -26,6 +26,7 @@ import { drainProcessStreams, ProcessStreamName, writeBestEffortLine } from "./S
  * ```
  *
  * @param options - The entry point `label` and the teardown's exit `code`, both printed in the dropped-line report, and `onDrained`, called once the streams have drained.
+ * @returns Nothing; `onDrained` runs after the streams have drained or have failed.
  * @category services
  * @since 0.0.0
  */

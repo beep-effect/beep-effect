@@ -1,10 +1,9 @@
 # @beep/mcp-kit
 
 Reusable MCP host-construction kit: credential-keyed toolkit composition, the
-`api_key_required` envelope, tier-gate dispatch, progressive field-tier
-projection, span hygiene, and the in-repo MCP `2026-07-28` client — built
-natively on `effect/ai` (`Tool`, `Toolkit`, `McpServer`, `McpSchema`)
-at `effect@4.0.0-rc.117`. The kit targets one protocol revision, the stateless
+`api_key_required` envelope, progressive field-tier projection, span hygiene,
+and the in-repo MCP `2026-07-28` client — built natively on `effect/ai`
+(`Tool`, `Toolkit`, `McpServer`, `McpSchema`) at `effect@4.0.0-rc.117`. The kit targets one protocol revision, the stateless
 `2026-07-28` adapter, and owns the two protocol lists a host chooses from:
 `statelessMcpProtocols` for a host only stateless clients reach, and
 `handshakeMcpProtocols` (stateless first, then the handshake-era adapters) for
@@ -21,13 +20,9 @@ protocol its host serves (`rg -n '"@beep/mcp-kit' --glob package.json`):
 | `packages/drivers/m365-mcp` | `sanitizedToolkit` (`OutboxServer.ts`), `annotateFourHints` (`OutboxTools.ts`); `conformance2026` and a kit-client-framed stdio test | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/server` (+ `apps/practice-kg-mcp`) | `handshakeMcpProtocols` (as `practiceKgMcpProtocols`), `composeGatedLayers`, `SourceAuthRegistration`, `sanitizedToolkit`, `CurrentMcpCaller` in tool handlers; `conformance2026` over a fixture bundle, compiled `.mcpb` smoke speaks `server/discover` and `initialize` | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/use-cases` | `annotateFourHints` on the practice-kg toolkit | n/a (toolkit definitions) |
-| `packages/ontology/use-cases` | `annotateFourHints` on the ontology toolkit | n/a (toolkit definitions) |
-| `packages/ontology/server` | `TierGate`, `dispatchWithTierGate`, `CurrentMcpCaller` in tool handlers | n/a (no host serves it) |
 
-`TierGate` is a port: `ontology/server` consumes it and the application that
-serves the tools provides an implementation. The dispatch anchor
-(`CurrentMcpDispatchAnchor`) follows the same pattern: the application provides
-it, `ontology/server` reads it, the kit never interprets it.
+The dispatch anchor (`CurrentMcpDispatchAnchor`) is a port: the application
+provides it, tool handlers read it, the kit never interprets it.
 
 ## Deliverables
 
@@ -45,42 +40,36 @@ it, `ontology/server` reads it, the kit never interprets it.
    that match the advertised `outputSchema`). Every other
    failure follows rc.117 upstream: declared failures are tool errors,
    invalid arguments are JSON-RPC `InvalidParams`.
-4. **`TierGate`** — the fail-closed, refusal-as-value `tools/call` dispatch
-   wrapper (the real security boundary), its sanitized audit record schema,
-   the `recordOutcome` settlement hook (a bounded `TierGateSettlement`
-   literal, never an `Exit`, reported by `dispatchWithTierGate` once an
-   approved dispatch settles), and the `EnabledWhen` list-filter helper
-   (list-visibility only).
-5. **`FieldTier`** — named `minimal`/`balanced`/`complete` Schema projection
+4. **`FieldTier`** — named `minimal`/`balanced`/`complete` Schema projection
    tiers, null-stripping, columnar reshaping, and fetchable handles for
    oversized payloads.
-6. **`SanitizedSpan`** — suppresses raw tool `parameters` from span
+5. **`SanitizedSpan`** — suppresses raw tool `parameters` from span
    attributes; `sanitizedToolkit` mirrors rc.117 `McpServer.registerToolkit`
    (strict decode, `inputSchema`/`outputSchema`, upstream failure
    classification) with dispatch wrapped in `withSanitizedToolSpan`, the
    caller dual-read below, and the `api_key_required` translation.
-7. **`McpCaller`** — `McpCallerIdentity` (transport facts: the per-exchange
+6. **`McpCaller`** — `McpCallerIdentity` (transport facts: the per-exchange
    `clientId`, an optional `mcp-session-id` echoed only by stateful
    transports) on `CurrentMcpCaller`, dual-read from `McpRequestContext`
    (every rc.117 dispatch) or `McpServerClient` (initialized legacy
    sessions); on a stateless dispatch the identity is `clientId` plus
    `sessionId: None`. `CurrentMcpDispatchAnchor` is the product-neutral,
    absent-by-default dispatch anchor app composition may provide.
-8. **`ToolAnnotations`** — the four-hint (`readOnly`/`destructive`/
+7. **`ToolAnnotations`** — the four-hint (`readOnly`/`destructive`/
    `idempotent`/`openWorld`) annotation helper.
-9. **`Version`** — `VERSION`, `MCP_PROTOCOL_VERSION` (`2026-07-28`) and the
+8. **`Version`** — `VERSION`, `MCP_PROTOCOL_VERSION` (`2026-07-28`) and the
    two protocol lists a kit host passes to `McpServer.layerStdio` /
    `McpServer.layerHttp`: `statelessMcpProtocols` (stateless clients only) and
    `handshakeMcpProtocols` (also answers the classic `initialize` a client
    such as Claude Desktop opens with).
-10. **`@beep/mcp-kit/client`** — the kit-owned `2026-07-28` client:
+9. **`@beep/mcp-kit/client`** — the kit-owned `2026-07-28` client:
     `McpClientRpcs` (`server/discover`, `tools/list`, `tools/call`,
     `prompts/list`, `prompts/get`, `resources/read`), the `_meta` keys and
     `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` injector, the
     `text/event-stream` unwrap, `layerProtocolHttp`, `layerProtocolNdjson`
     and `connect` (sends `server/discover` first). `@beep/mcp-kit/client.node`
     binds the NDJSON protocol to a spawned host process.
-11. **`@beep/mcp-kit/test/Conformance`** (test-only) — `conformance2026(host)`,
+10. **`@beep/mcp-kit/test/Conformance`** (test-only) — `conformance2026(host)`,
     the port of Effect's `2026-07-28` conformance arms a host is responsible
     for, run over HTTP and stdio through the kit client; plus the raw
     `ConformanceHttp` / `withStdioHost` harnesses.

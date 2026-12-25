@@ -102,16 +102,19 @@ projection traffic from product ledgers into Cognee crosses neither line.
 
 ## 2026-07-25: Bitemporal Port Landed — Graphiti Retirement Trigger Fires
 
+> **Amended (2026-12-24):** the epistemic slice and its tables are deleted, so no
+> package holds a bitemporal edge store. Graphiti stays retired, and the
+> operator/product boundary below still binds.
+
 **Context:** The 2026-07-08 entry below conditioned graphiti-memory's
-decommissioning on the `@beep/epistemic-tables` bitemporal port landing. That
+decommissioning on the epistemic tables bitemporal port landing. That
 milestone ships with goals/epistemic-bitemporal-edge-core: the epistemic
 slice now owns the Postgres bitemporal claim/edge authority (immutable
 `epistemic_edge_version` history with half-open `[valid_from, valid_to)` /
 `[recorded_at, expired_at)` axes, durable `epistemic_claim_disposition`,
 atomic close-and-insert supersession, canonical `asOf(validAt, knownAt)`
 reads, and restart/migration proof), reimplementing the Graphiti temporal-edge
-contract repo-natively under Apache-2.0 attribution
-(`THIRD_PARTY_NOTICES.md`, `licenses/Apache-2.0.txt`).
+contract repo-natively under Apache-2.0 attribution.
 
 **Decision:** The write-frozen operator-level Graphiti deployment is retired.
 Its sole surviving differentiator (the bitemporal edge model) is now owned
@@ -124,7 +127,7 @@ memory remains the fallback.
 **Boundary restated (binding):** product tables are the professional
 runtime's authority and NEVER become an operator-memory backend. Retiring
 Graphiti transfers no operator-memory traffic onto
-`@beep/epistemic-tables`; operator memory stays in operator-level tooling
+the epistemic tables; operator memory stays in operator-level tooling
 (Cognee + file memory), and the product authority stays product-only.
 
 **Consequences:**
@@ -163,7 +166,7 @@ annotations) and its drafted durable records were applied on 2026-07-11.
 - **(B) Dev-tooling memory:** Cognee (bounded: embedded/local or all-Postgres
   profile, never the full compose stack) is the sole always-on dev-memory
   incumbent. graphiti-memory is decommissioned only AFTER the
-  `@beep/epistemic-tables` bitemporal port lands; until then it is
+  epistemic tables bitemporal port lands; until then it is
   read-available but no longer written to. A 2–4 week recall bakeoff gate
   applies; the fallback on failure is Layer-1 file memory alone, not a return
   to Graphiti. File memory (CLAUDE.md / MEMORY.md) remains Layer 1.

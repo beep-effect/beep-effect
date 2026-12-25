@@ -49,7 +49,7 @@ product language it implements. Use-cases are the correct application boundary.
 
 ## 2026-04-21: Keep `tables` Canonical
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the tables packages are deleted)
 
 Decision:
 
@@ -287,7 +287,7 @@ and keep `shared` focused on cross-slice product semantics.
 Decision:
 
 Driver packages use short public names such as `@beep/drizzle`,
-`@beep/postgres`, and `@beep/<driver>`.
+@beep/postgres, and `@beep/<driver>`.
 
 Rationale:
 
@@ -463,7 +463,7 @@ Decision:
 
 Foundation packages use semantic public names such as `@beep/schema`,
 `@beep/identity`, and `@beep/ui`. Driver packages use short capability names
-such as `@beep/drizzle` and `@beep/postgres`. Tooling packages use repo-scoped
+such as `@beep/drizzle` and @beep/postgres. Tooling packages use repo-scoped
 public names such as `@beep/repo-cli` and `@beep/repo-configs`.
 
 Rationale:
@@ -513,14 +513,14 @@ single `package.json` full of scripts.
 
 ## 2026-04-27: Split Postgres And Drizzle Drivers From Product Repositories
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the Postgres and Drizzle drivers and the product repositories are deleted)
 
 Decision:
 
 Production database capability is composed from specific driver packages, not a
 generic shared-server database bucket:
 
-- `packages/drivers/postgres` publishes `@beep/postgres` with
+- packages/drivers/postgres publishes @beep/postgres with
   `PostgresClient.makeLayer`, `PostgresError`, SQLSTATE diagnostics, SQL
   formatting, Drizzle Effect Postgres composition, and migrations;
 - packages/drivers/drizzle publishes `@beep/drizzle` with
@@ -602,6 +602,8 @@ This narrows the earlier "PGLite remains only as a test-harness implementation"
 wording. PGlite may be a concrete app-local runtime dependency when an app owns
 the storage contract, but it still must not become a repo-level `drivers/*`
 package or a reusable production database abstraction.
+
+Amended 2026-12-24: the shared test harness and its `PgClient` shim are deleted.
 
 Rationale:
 
@@ -718,8 +720,8 @@ orchestration, and public action failures die in protocol handlers. Port errors
 may be declared in use-case packages, but they are server-only and do not cross
 the public use-case API.
 
-The executable proof target is `packages/architecture-lab/*` with
-`apps/architecture-lab-proof`. It must remain the first place we prove boundary
+The executable proof target is packages/architecture-lab/* with
+apps/architecture-lab-proof. It must remain the first place we prove boundary
 subpaths, package shape, and port-to-action error translation before broad repo
 automation or generator work expands the pattern.
 
@@ -733,6 +735,9 @@ The refinement also locks:
 - Protocol spans may be request trace roots; use-case spans are architectural
   roots inside them. Observability attributes must stay bounded and avoid PII,
   secrets, raw input, and large payloads.
+
+Amended 2026-12-24: the architecture lab and its proof app are deleted, so no
+package is the proof target. The error rules stand.
 
 Rationale:
 
@@ -780,7 +785,7 @@ should stay minimal, runtime-native, and easy to delete.
 
 ## 2026-05-12: Supersede Fixture-Lab With Architecture-Lab WorkItem Proof
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the architecture lab, its proof app and the generator command are deleted)
 - **Supersedes:**
   - [2026-05-01: Lock Strict Action Errors And Fixture-First Proof](#2026-05-01-lock-strict-action-errors-and-fixture-first-proof)
     only for the executable proof target.
@@ -788,7 +793,7 @@ should stay minimal, runtime-native, and easy to delete.
 Decision:
 
 The canonical executable proof target is now the normal
-`packages/architecture-lab/*` slice family with the `apps/architecture-lab-proof`
+packages/architecture-lab/* slice family with the apps/architecture-lab-proof
 contract harness. `WorkItem` is the full aggregate proof at
 `aggregates/WorkItem`, `Worker` is the persisted entity archetype at
 `entities/Worker`, and `WorkPriority` is the domain-only value archetype at
@@ -801,7 +806,7 @@ available only through git history.
 The strict action-error doctrine from 2026-05-01 remains active: driver/internal
 failures die in adapters, port failures die in use-case orchestration, and
 public action failures die in protocol handlers. The new proof target exists to
-make that doctrine reproducible through the `beep architecture` operation-plan
+make that doctrine reproducible through the beep architecture operation-plan
 factory instead of a drifted fixture.
 
 Rationale:
@@ -977,6 +982,9 @@ ownership). A consuming vertical (e.g.
   a `shared/use-cases` contract (or emitted event) per
   `01-hexagonal-vertical-slices.md:71-74`.
 
+Amended 2026-12-24: the epistemic slice is deleted. The routing by tier stands,
+and `ClaimLifecycle` stays in `shared/domain`.
+
 Rationale:
 
 This is the architecture's predicted "first contact" with cross-slice boundaries
@@ -1004,6 +1012,9 @@ Placeholder shared-kernel package directories are removed. The current
 `shared/client`, `shared/server`, and `shared/ui` remain reserved role names, not
 package directories. `shared/use-cases` in particular does not exist yet because
 no contract-only cross-slice surface has met the promotion bar.
+
+Amended 2026-12-24: `shared/tables` is deleted too, so `shared/domain` is the
+only package with a real surface.
 
 Rationale:
 
@@ -1125,6 +1136,9 @@ general rule.
 
 If any condition fails, the coupling is a slice-boundary breach and must go
 through events or contract promotion instead.
+
+Amended 2026-12-24: the two slices and the port of the first instance below are
+deleted. The mechanism stays legal.
 
 Rationale:
 
@@ -1249,7 +1263,7 @@ autonomous research routine: dated immutable packets
 single-writer cross-run state under `research/ledger/`. The routine extends
 the existing `beep research` CLI family under a `nightly` sub-namespace
 (schemas co-located with the family in v1; claim tuples promote to
-`@beep/epistemic-domain` in v2 behind a backfill go/no-go experiment).
+@beep/epistemic-domain in v2 behind a backfill go/no-go experiment).
 Governing rules: per-packet truth with derived-only rebuildable indexes;
 sanitize-at-write for scraped content with gitleaks fail-closed and a
 `research/**` typos exemption; process-separation blinding (search/synthesis
@@ -1300,12 +1314,15 @@ and a type-level regression is a user-facing break. This supersedes the
 "now only" three-family clause of the 2026-05-01 "Retire Assistant Bundles
 From Architecture" entry: the canonical non-slice families are now
 `foundation`, `drivers`, `tooling`, and `ecosystem`. First member:
-`@beep/effect-drizzle`, graduating from `scratchpad/bsl` — the exploration
+@beep/effect-drizzle, graduating from `scratchpad/bsl` — the exploration
 was proven and merged in PR #651; the package move itself lands in a later
 pull request. It owns schema-derived
 projection/DDL/repositories, while `@beep/drizzle` (drivers) keeps
 execution — the shared-tables projection contract now points at
-`@beep/effect-drizzle`.
+@beep/effect-drizzle.
+
+Amended 2026-12-24: the first member is deleted, so the family has no member
+today. Its charter stands for the next one.
 
 Rationale:
 
@@ -1323,13 +1340,13 @@ were authored in the P0 docs PR and ratified through its review.
 
 ## 2026-08-13: Consolidate Persisted Entities On ProductEntity And Effect Drizzle
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the entity kit, its library and every tables package are deleted)
 
 Decision:
 
 The persisted-entity stack swaps `BaseEntity`, `EntitySchema`, the
 hand-maintained `Model` and `VariantSchema` modules, and the `EntityTable`
-projector for `@beep/effect-drizzle` plus the shared-domain `ProductEntity` kit.
+projector for @beep/effect-drizzle plus the shared-domain `ProductEntity` kit.
 Consolidated identity modules remain in `@beep/shared-domain/identity`; product
 `.model.ts` files own their entity schema and SQL metadata, `.values.ts` files
 own reusable supporting schemas, and `.behavior.ts` files own pure behavior.
@@ -1350,11 +1367,11 @@ belongs to PostgreSQL rather than the portable entity declaration.
 
 ## 2026-08-13: Promote The First Contract-Only `shared/use-cases` Surface
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the package and both slices that used the port are deleted)
 
 Decision:
 
-Create `@beep/shared-use-cases` with one promoted product contract,
+Create @beep/shared-use-cases with one promoted product contract,
 `PromotionGate`. Client-safe request, subject, tenant, reason, and verdict
 schemas publish through `/public` and the concept subpath; the Context service
 tag publishes only through `/server`. The package exports no placeholder
@@ -1992,7 +2009,7 @@ contract is unchanged; only the remedy moved from the operator to the check.
 
 ## 2026-09-22: The Minimum Slice Count Is the Drawing Plus the Lab Census
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the architecture lab is deleted)
 
 Decision:
 
@@ -2087,14 +2104,14 @@ lines against 2,048 for its covered facets, construction included).
 Areas the doctrine does not yet cover and which the authors expect to revise as the architecture is load-tested:
 
 - **Testing strategy.** Doc `08-testing.md` codifies slice-isolation testing, port stubs via `Layer.mock`, fixture ownership, and contract tests between use-cases and server adapters. The doctrine has not yet been load-tested against a real refactor; first contact with a non-trivial slice may surface gaps in the fixture-ownership and contract-test rules.
-- **Cross-slice coordination.** Doc `10-cross-slice-coordination.md` codifies workflow / saga / process-manager governance, promoted event contracts in `shared/use-cases`, and the God Process Manager anti-pattern. `PromotionGate` is the first synchronous product port; the open question is how the rules hold up when a real workflow spans three or more slices with partial-failure semantics.
+- **Cross-slice coordination.** Doc `10-cross-slice-coordination.md` codifies workflow / saga / process-manager governance, promoted event contracts in `shared/use-cases`, and the God Process Manager anti-pattern. The open question is how the rules hold up when a real workflow spans three or more slices with partial-failure semantics.
 - **Evolution and deprecation.** Doc `11-evolution-and-deprecation.md` codifies slice retirement,
   `shared/use-cases` versioning, port deprecation, and feature-flag lifetime. The window question
   for unreleased in-repo symbols was resolved by the 2026-09-02 entry. The five-step slice
   retirement procedure remains unproven; the first real slice retirement will tell us whether
   the procedure creates useful pressure or just paperwork.
 - **Observability conventions.** Doc `12-observability.md` codifies span naming, attribute conventions, the logging-vs-tracing-vs-Console split, and slice boundaries as span boundaries. The open question is whether the span/attribute namespacing survives contact with a real distributed trace across three or more slices, and whether the conventions need adjustment once a tracer backend is wired up end-to-end.
-- **Error translation across boundaries.** Doc `09-errors-across-boundaries.md` codifies who translates, where translation lives, and the canonical translator function shape. The fixture proves port-to-action translation; the doctrine has not yet been exercised against a real driver-to-port adapter path. The first non-trivial adapter will tell us whether the translator placement rules are precise enough or need a worked example per boundary kind.
+- **Error translation across boundaries.** Doc `09-errors-across-boundaries.md` codifies who translates, where translation lives, and the canonical translator function shape. The doctrine has not yet been exercised against a real driver-to-port adapter path. The first non-trivial adapter will tell us whether the translator placement rules are precise enough or need a worked example per boundary kind.
 - **Promotion record enforcement.** Records are required by doctrine; lint enforcement (`lint:promotion-records`) is planned but not yet implemented.
 
 Pull requests revising these areas should append entries here documenting the decision and removing the corresponding "planned" line.
@@ -2140,7 +2157,7 @@ no `.extend`, and annotations go on the Struct inside the pipe because
 `X.annotate(...)` returns a plain schema without the statics.
 
 `S.Class`, `S.TaggedClass`, `S.Error`, and `S.TaggedError` stay for errors,
-persisted entities (built on `@beep/effect-drizzle`), schemas with instance
+persisted entities (built on @beep/effect-drizzle), schemas with instance
 members, and `.extend` chain roots and subclasses. Every `S.Class`,
 `S.TaggedClass`, `S.Error`, `S.TaggedError`, and `S.Opaque` declaration carries
 `{ readonly brand: unique symbol }`; a structural `{}` brand needs a documented
@@ -2149,6 +2166,9 @@ exception in `standards/schema-first.inventory.jsonc`.
 `schemaClassMissingBrand` becomes an error at the `@effect/tsgo` 0.52 bump.
 The migration, its codemod, and the decisions behind each case are in
 [goals/schema-opaque-default/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/schema-opaque-default/SPEC.md), D1 to D8.
+
+Amended 2026-12-24: the entity library is deleted and no persisted entity class
+is left.
 
 Rationale:
 
@@ -2169,13 +2189,13 @@ rejects exported object structs). Consequences: runtime values of converted
 schemas change from class instances to plain objects, so `Equal.equals`
 between a decoded value and a plain literal now holds; error, entity,
 behavior, and `.extend` classes are unchanged apart from the brand; moving
-plain-`S.Class` persisted rows onto the `@beep/effect-drizzle` kit is a
+plain-`S.Class` persisted rows onto the @beep/effect-drizzle kit is a
 tracked follow-up. Reverse by running the codemod in Opaque-to-Class mode or
 reverting its PR.
 
 ## 2026-10-20: Every Entity Row Write Compares And Increments `rowVersion`
 
-- **Status:** Active
+- **Status:** Retired 2026-12-24 (the entity rows and their repositories are deleted)
 
 Decision:
 
@@ -2190,7 +2210,7 @@ Read-modify-write methods expect the version they read. Predicate-guarded and
 single-column writes keep their predicates and still add
 `row_version = row_version + 1`. The only exemption is an UPDATE of a row the
 same transaction inserted. In-memory adapters implement the same contract.
-Repositories stay on the Drizzle query builder; `@beep/effect-drizzle`
+Repositories stay on the Drizzle query builder; @beep/effect-drizzle
 `makeRepository` is not adopted, and upstream `SqlModel` soft delete is not
 used. Decision log and write-path inventory: [goals/entity-optimistic-concurrency/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/entity-optimistic-concurrency/SPEC.md)
 (D1 to D4) and its `PLAN.md`.
@@ -2278,7 +2298,7 @@ re-flag.
 
 Decision:
 
-`@beep/epistemic-domain` splits along the line it already has. Its tenant-free
+@beep/epistemic-domain splits along the line it already has. Its tenant-free
 value vocabulary (claim gate verdict, evidence spans, edge
 relation and logical edge identity, bitemporal valid/knowledge intervals,
 evidence-signal envelopes, and a generic `Claim<P>` / edge-version envelope
@@ -2300,7 +2320,7 @@ separate change.
 
 Parties (persons, organizations, collective agents), their identifiers,
 accounts, voices, identity resolution, and the reviewer loop graduate from
-`scratchpad/party` into a new product slice, `packages/party/*`, created with
+`scratchpad/party` into a new product slice, packages/party/*, created with
 `bun run beep create-package`. `PartyId` moves from
 `shared/domain` `identity/LawPractice` to a neutral `identity/Party` kit; other
 slices refer to parties by id and attach their own role vocabularies
@@ -2311,6 +2331,10 @@ slices refer to parties by id and attach their own role vocabularies
 central proposition union exists in `shared`. Order: the `@beep/epistemics`
 extraction lands first, then the party slice builds on it instead of the
 scratchpad mirror.
+
+Amended 2026-12-24: the epistemic and party slices are deleted. The vocabulary
+stays in `@beep/epistemics`, and a proposition union still belongs to the slice
+that uses it.
 
 Rationale:
 
@@ -2326,7 +2350,7 @@ defeats the domain-agnostic runtime goal. Slice-owned proposition unions keep
 compile-time role checking without making every new relation a shared-kernel
 change. Evidence for the model: [party model](https://github.com/beep-effect/beep-effect/blob/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/party/PARTY-DATA-MODEL.md)
 (49 tests; run over a real 241,501-message index). Reverse by keeping the
-vocabulary in `@beep/epistemic-domain` (delete `@beep/epistemics` and repoint
+vocabulary in @beep/epistemic-domain (delete `@beep/epistemics` and repoint
 imports) and, for party, by leaving the model in scratchpad.
 
 Amendment (2026-10-22, operator ruling during the extraction): "tenant-free"
@@ -2564,11 +2588,14 @@ hosts tests and Stories. A conformance suite runs the same scenarios on both.
 The hand-rolled entity kit in `packages/shared/domain/src/entity/`
 (`EntityKit`, `BaseEntity`, `AuditEntity`, `OrgEntity`, `ProductEntity`,
 `primitives`, and the `entity` barrel) is frozen: forbidden in new work and
-enforced by `bun run beep laws entity-kit-freeze --check` against the committed
-baseline `standards/entity-kit-freeze.baseline.jsonc`, which only shrinks. Each
+enforced by bun run beep laws entity-kit-freeze --check against the committed
+baseline standards/entity-kit-freeze.baseline.jsonc, which only shrinks. Each
 slice migration removes its own importers; the kit is deleted with its last
 consumer. `Principal`, `SourceKind`, `PublicEntityId`, `EntityId` and
 `EntityRef` survive as explicit value schemas and are not frozen.
+
+Amended 2026-12-24: the entity kit, its baseline and its check are deleted
+together with every tables package.
 
 Rationale:
 
@@ -2589,7 +2616,7 @@ Rejected:
 - Deleting the kit in the first migration. 64 files across seven packages
   (agents, architecture-lab, documents, epistemic, law-practice, shared and
   workspace) import the frozen modules, per the
-  `standards/entity-kit-freeze.baseline.jsonc` census; a strangler keeps each
+  standards/entity-kit-freeze.baseline.jsonc census; a strangler keeps each
   slice's PR bounded.
 - Tracking alchemy betas continuously. 84 betas in 203 days with breaking
   changes; each bump is a named task with a migration note.
@@ -2645,7 +2672,7 @@ Rejected:
 - **Amends:** 2026-04-21 "Adopt Hexagonal Vertical Slice Architecture" and
   2026-11-06 "Slices Adopt `@alchemy.run/domain`; The Entity Kit Is Frozen"
 - **Amends:** "North Star", "Slice Package Topology" (now "Model-First Slice
-  Topology" and "Legacy Seven-Package Slice Topology"), "Slice Consumption
+  Topology" and "Legacy Slice Topology"), "Slice Consumption
   Rules", "CQRS, Events, Workflows, Cluster, And Read Models" and "Enforcement
   And Migration Posture" in `standards/ARCHITECTURE.md`
 
@@ -2677,7 +2704,9 @@ Effect Cluster on Postgres is the first host. The monorepo carries the library
 fixes it needs as root patches until an Alchemy release includes them.
 
 Amended 2026-12-24: the repo-owned Postgres platform driver is deleted together
-with the server packages that used it.
+with the server packages that used it. The tables packages are deleted, so a
+legacy slice has no tables role, and the architecture lab is deleted, so the two
+lab rows below bind nothing.
 
 Amended 2026-12-24: the root install carries no Effect Cluster patch, because no
 package depends on the library now. A host that adopts it adds the fixes first
@@ -2843,6 +2872,9 @@ non-canonical anchor encodings are deleted in the phase that owns each: the
 `@beep/nlp` Handoff and Graph spans in P3, and `EvidenceSpan` in P4. The cli
 knowledge-base `Selector` is repo tooling with no consumer in the stack and is
 kept; P7 re-checks it. The name `OccurrenceId` is reserved for `@beep/text`.
+
+Amended 2026-12-24: the epistemic and party packages are deleted, so no
+persisted anchor column is left.
 
 Rationale:
 
@@ -3068,6 +3100,9 @@ promotion or the verdict law: `ClaimLifecycle` stays in `shared/domain` with
 its transitions in the epistemic slice, and the fold follows the law's rule
 that structural verification lives with the structure it verifies.
 
+Amended 2026-12-24: the epistemic slice and its two statuses are deleted. The
+coordinates left are `ReviewState` and `ClaimLifecycle`.
+
 Rationale:
 
 Eight overlapping vocabularies described one claim's position along several
@@ -3180,7 +3215,7 @@ The named packages are `@beep/identity`, `@beep/provenance` and its successor
 `@beep/epistemics`, `@beep/ontology`, `@beep/rdf`, `@beep/schema-org`,
 `@beep/md`, `@beep/html`,
 `@beep/langextract`, the semantica lab (`@beep/semantica`),
-`@beep/party-domain`, `@beep/agent-memory-store`, and
+@beep/party-domain, `@beep/agent-memory-store`, and
 `@beep/law-practice-domain`, `@beep/law-practice-use-cases` and
 `@beep/law-practice-server`. This covers the citation mention and authority
 identifiers (no table stores them), the RDF `Dataset` and `Literal` shapes,
@@ -3295,6 +3330,9 @@ law-practice server, where its legal kinds belong, and v3 citation document
 receipts convert to v4 on read. `@beep/md` is the one AST package with a source
 map over `@beep/text`. `GLOSSARY.md` gains Anchored, Locator Map, Quote Key and
 Re-anchoring.
+
+Amended 2026-12-24: the party union and the three stored anchor columns are
+deleted with their packages.
 
 Rationale:
 

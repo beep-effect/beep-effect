@@ -14,36 +14,6 @@
       "reason": "Next.js Metadata twitter fields accept undefined for omitted handles, so this helper is a React framework boundary adapter that preserves the required shape."
     },
     {
-      "file": "packages/_internal/db-admin/test/integration/DocumentsSyncMigration.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 38,
-      "owner": "@beep/db-admin",
-      "reason": "Migration regression decodes fixed fixture rows to prove the documents-sync target SQL and unique-index enforcement; schema-derived arbitrary round-trips for the Sync* entities live with the domain model tests (packages/documents/domain/test/Sync*.test.ts)."
-    },
-    {
-      "file": "packages/_internal/db-admin/test/integration/EpistemicEdgeMigration.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 41,
-      "owner": "@beep/db-admin",
-      "reason": "Migration regression decodes fixed fixture rows to prove the epistemic-edge target SQL, the constraint/index name catalog, and the open-head backstop; schema-derived arbitrary round-trips for the EdgeVersion entity live with the domain model tests."
-    },
-    {
-      "file": "packages/_internal/db-admin/test/integration/LawPracticeLegalPositionMigration.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 36,
-      "owner": "@beep/db-admin",
-      "reason": "Migration regression proof decodes fixed fixture rows through the table converters to prove the five-table DDL, the trigger catalog, and the append-only denials; schema-derived arbitrary coverage for these entities lives with the law-practice domain model tests."
-    },
-    {
       "file": "packages/drivers/box/src/Box.errors.ts",
       "symbol": "BoxApiFailureConflict",
       "kind": "plain-data-schema-class",
@@ -150,16 +120,6 @@
       "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
     },
     {
-      "file": "packages/drivers/graph-3d/src/Graph3D.react.ts",
-      "symbol": "useGraph3DHandle",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-null-return",
-      "line": 46,
-      "owner": "@beep/graph-3d",
-      "reason": "React hook boundary: the result carries React's RefObject (null until attached) and the not-yet-mounted handle/error as undefined, matching React ref and state conventions for the Storybook/spike consumers."
-    },
-    {
       "file": "packages/drivers/hubspot/src/HubSpot.errors.ts",
       "symbol": "HubSpotError.email",
       "kind": "schema-policy-advisory",
@@ -252,32 +212,6 @@
       "reason": "Internal kernel carrier of replicad WASM shape handles (one Shape3D plus its line style); not data, never encoded or persisted."
     },
     {
-      "file": "packages/epistemic/domain/src/entities/EdgeVersion/EdgeVersion.behavior.ts",
-      "symbol": "EdgeVersionSourceColumns",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/epistemic-domain",
-      "reason": "Type-level projection of the schema-owned EdgeVersion endpoint quadruple consumed by the table converters; every field type is already an annotated schema (branded ids, EdgeEntityRef, EdgeObservationRef, EdgeEndpointKind), so re-modeling the projection would duplicate the entity schema."
-    },
-    {
-      "file": "packages/epistemic/domain/src/entities/EdgeVersion/EdgeVersion.behavior.ts",
-      "symbol": "EdgeVersionTargetColumns",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/epistemic-domain",
-      "reason": "Type-level projection of the schema-owned EdgeVersion endpoint quadruple consumed by the table converters; every field type is already an annotated schema (branded ids, EdgeEntityRef, EdgeObservationRef, EdgeEndpointKind), so re-modeling the projection would duplicate the entity schema."
-    },
-    {
-      "file": "packages/execution-authority/tables/test/ExecutionRecordTables.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 50,
-      "owner": "@beep/execution-authority-tables",
-      "reason": "Fixed-fixture suite: physical table and column pins, insert/select round-trips of an allowed decision, a denied decision, an outcome and a sealed pair, plus the converter failure paths (an unencodable record, a corrupted row on each ledger boundary, and the empty-message fromSchema fallback). Schema-derived property coverage for ExecutionDecisionRecord and ExecutionOutcomeRecord lives with the owning @beep/execution-authority-domain entity models; the table converters only project them across the persistence boundary."
-    },
-    {
       "file": "packages/foundation/capability/chalk/src/Chalk.browser.ts",
       "symbol": "ChalkInstance",
       "kind": "exported-interface",
@@ -326,14 +260,6 @@
       "status": "exception",
       "owner": "@beep/file-processing",
       "reason": "Mixed service contract: FileProcessingEngineDescriptor is already schema-backed, while the remaining members are Effectful driver operations."
-    },
-    {
-      "file": "packages/foundation/capability/mcp-kit/src/TierGate.ts",
-      "symbol": "ToolCallRequest",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/mcp-kit",
-      "reason": "Mixed dispatch request: tool is a live Effect AI Tool handle, while toolCallId is already modeled by TierGateAuditRecord."
     },
     {
       "file": "packages/foundation/capability/mcp-kit/src/client.ts",
@@ -411,7 +337,7 @@
       "kind": "schema-policy-advisory",
       "status": "exception",
       "ruleId": "SFV4-arbitrary-tests",
-      "line": 10,
+      "line": 9,
       "owner": "@beep/schema",
       "reason": "Exception: TerritoryCode/TerritoryName and their code<->name MappedLiteralKit codecs are finite literal-union schemas over the generated CLDR enumeration; representative decode/encode and reversible-mapping cases are covered by example assertions, and S.toArbitrary over the finite enumeration adds no coverage beyond the enumerated members."
     },
@@ -438,152 +364,6 @@
       "status": "exception",
       "owner": "@beep/ui",
       "reason": "Mixed React render configuration: id is data, while each Step carries ReactNode content and Popover component-prop values consumed directly by TourProvider."
-    },
-    {
-      "file": "packages/law-practice/server/test/CandorRecord.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 42,
-      "owner": "@beep/law-practice-server",
-      "reason": "In-memory repository proof decodes fixed fixture wires to assert append/read-back, filing scope isolation and id ordering; schema-derived Arbitrary round-trips for PatentCitationEvent, CandorDisposition and IdsSubmissionFact live in packages/law-practice/domain/test/LawPracticeDomain.test.ts."
-    },
-    {
-      "file": "packages/law-practice/server/test/LegalPositionRecord.pglite.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 62,
-      "owner": "@beep/law-practice-server",
-      "reason": "PGlite-backed drizzle repository proof decodes fixed fixture rows through the real migration bundle to prove read-back with database-assigned ids, tenant isolation, id-ascending order, and typed driver failures; schema-derived arbitrary coverage for these entities lives with the law-practice domain model tests (same posture as the candor sibling and the migration proof entries above)."
-    },
-    {
-      "file": "packages/law-practice/use-cases/test/CandorPolicy.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 42,
-      "owner": "@beep/law-practice-use-cases",
-      "reason": "Deterministic policy fixtures decode exact anchored event and disposition wires so lineage, source-resolution, supersession, and fail-closed semantics remain observable; schema-derived round-trip coverage for these law-practice domain schemas lives in packages/law-practice/domain/test/LawPracticeDomain.test.ts."
-    },
-    {
-      "file": "packages/party/domain/src/entities/Hierarchy/Hierarchy.model.ts",
-      "symbol": "assessOperational",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 212,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"assessOperational\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/entities/Hierarchy/Hierarchy.model.ts",
-      "symbol": "divergences",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 367,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"divergences\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Admission/Admission.model.ts",
-      "symbol": "depositionOutlineEntry",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 581,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"depositionOutlineEntry\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "attributeEvents",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 164,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"attributeEvents\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "chainOfCommand",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 332,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"chainOfCommand\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "declaredLines",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 200,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"declaredLines\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "identityView",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 101,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"identityView\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "orgGraph",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 264,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"orgGraph\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "orgMermaid",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 384,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"orgMermaid\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/party/domain/src/policies/Projection/Projection.behavior.ts",
-      "symbol": "selectorReach",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 487,
-      "owner": "@beep/party-domain",
-      "reason": "Exported function \"selectorReach\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "packages/shared/domain/src/entity/Principal.ts",
-      "symbol": "PrincipalSchema",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/shared-domain",
-      "reason": "Not a data model: a named surface interface extending the annotated Principal schema's own type, exported so declaration emit references the name instead of serializing the derived tagged union structurally at every consumer position (typecheck-cost mitigation, goals/ci-fleet-endgame research/ci-graph-check-baseline.md)."
-    },
-    {
-      "file": "packages/shared/domain/src/entity/SourceKind.ts",
-      "symbol": "SourceKindSchema",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/shared-domain",
-      "reason": "Not a data model: a named surface interface extending the annotated SourceKind schema's own type, exported so declaration emit references the name instead of serializing the literal-kit statics structurally at every consumer position (typecheck-cost mitigation, goals/ci-fleet-endgame research/ci-graph-check-baseline.md)."
     },
     {
       "file": "packages/tooling/library/alchemy-vercel/src/Domain.ts",
@@ -730,14 +510,6 @@
       "status": "exception",
       "owner": "@beep/repo-gate-vitest",
       "reason": "Structural view of an object Vitest hands the reporter (reported-task class instances with private fields, methods and getters that may throw, or the console log record), typed by shape so Vitest's own classes satisfy the Reporter interface; every field is read through a guarded accessor and never decoded, so it cannot be schema data. The adapter's own data (items, events, stray output) is the gate-report schemas."
-    },
-    {
-      "file": "packages/tooling/test-kit/test-utils/src/SqlTest.ts",
-      "symbol": "PgliteTestcontainerResource",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/test-utils",
-      "reason": "Scoped test resource intentionally couples a live StartedTestContainer with its connection metadata for use and teardown."
     },
     {
       "file": "packages/tooling/test-kit/test-utils/test/Vitest.runtime.test.ts",

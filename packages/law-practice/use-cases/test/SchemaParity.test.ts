@@ -30,8 +30,6 @@ import {
   ReviewHub,
   SearchTextParams,
 } from "@beep/law-practice-use-cases/server";
-import { EffectOutput } from "@beep/law-practice-use-cases/test";
-import { Fn } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
@@ -43,13 +41,6 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type * as Tool from "effect/ai/Tool";
-
-const CountOutput = EffectOutput<number, string>();
-const isCountOutput = S.is(CountOutput);
-const decodeUnknownCountOutput = S.decodeUnknownEffect(CountOutput);
-const encodeCountOutput = S.encodeEffect(CountOutput);
-const IncrementPort = Fn({ input: S.Finite, output: EffectOutput<number>() });
-const increment = IncrementPort.implementSync((count) => Effect.succeed(count + 1));
 
 const declaredSchemas: ReadonlyArray<readonly [Tool.Any, S.Top, S.Top]> = [
   [KgClientsTool, BudgetParams, PracticeKgToolResult],
@@ -129,33 +120,4 @@ describe("@beep/law-practice-use-cases schema parity", () => {
       expect(S.toJsonSchemaDocument(tool.successSchema)).toEqual(S.toJsonSchemaDocument(success));
     }
   });
-
-  it("accepts only Effect values as a port output", () => {
-    Effect.succeed(1).pipe(isCountOutput, assertTrue);
-    Effect.fail("unavailable").pipe(isCountOutput, assertTrue);
-    expect(isCountOutput(1), "the guard checks the runtime value and never runs it, so a non-effect is rejected").toBe(
-      false
-    );
-    expect(isCountOutput(globalThis.Promise.resolve(1))).toBe(false);
-    expect(isCountOutput(undefined)).toBe(false);
-  });
-
-  it.effect("decodes and encodes a port output by reference", () =>
-    Effect.gen(function* () {
-      const program = Effect.succeed(1);
-      const decodedUnknownCountOutput = yield* decodeUnknownCountOutput(program);
-      expect(decodedUnknownCountOutput).toBe(program);
-      const encodedCountOutput = yield* encodeCountOutput(program);
-      expect(encodedCountOutput).toBe(program);
-      const rejected = yield* Effect.exit(decodeUnknownCountOutput("not-an-effect"));
-      expect(rejected._tag).toBe("Failure");
-    })
-  );
-
-  it.effect("validates a port implementation's Effect output", () =>
-    Effect.gen(function* () {
-      const increment3 = yield* increment(1);
-      expect(increment3).toBe(2);
-    })
-  );
 });

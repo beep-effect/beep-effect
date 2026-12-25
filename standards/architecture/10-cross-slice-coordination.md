@@ -6,7 +6,7 @@ synchronous call through a port the consumer declares over the provider's
 gateway contract, and an asynchronous integration fact the provider publishes
 and the consumer reads into an inbox. Nothing else crosses. Decision numbers
 name rulings of the 2026-11-18 record in `DECISIONS.md`; the rules are in
-`standards/ARCHITECTURE.md`, "Model-First Slice Topology". Legacy seven-package
+`standards/ARCHITECTURE.md`, "Model-First Slice Topology". Legacy
 slices keep the shared-contract promotion described in the second half of this
 chapter until their own migration.
 
@@ -101,10 +101,9 @@ of them would naturally own is the God Process Manager of §L5 below; the same
 resolutions apply, with "promote to shared" read as "publish a fact from the
 owner".
 
-## Legacy seven-package slices
+## Legacy slices
 
-The rest of this chapter governs legacy seven-package slices until their own
-migration. A model-first context does not use `shared/use-cases`; its
+The rest of this chapter governs legacy slices until their own migration. A model-first context does not use `shared/use-cases`; its
 synchronous contracts live in the provider's contract package and its facts in
 the provider's published stream.
 
@@ -129,14 +128,14 @@ Diagnostic: if an `iam` slice's `packages/iam/server/src/Membership/Membership.p
 
 ### L2. Cross-slice promotion of event contracts
 
-Cross-slice event flow goes through shared contracts only after promotion. The
-`shared/use-cases` package (`@beep/shared-use-cases`, with its `./public` subpath
-and the `$SharedUseCasesId` identity composer) already exists; a promotion PR adds
-the contract to it when a real contract clears the bar. Concretely:
+Cross-slice event flow goes through shared contracts only after promotion. No
+`shared/use-cases` package exists today; the first promotion PR creates it with
+`bun run beep create-package`, with a `./public` subpath, when a real contract
+clears the bar. Concretely:
 
 - The **event contract** (tag, payload schema, error schema, primary-key derivation, metadata) lives in `shared/use-cases/src/<owning-slice>/events/` once it is promoted.
 - The owning slice (`iam`) emits using the shared contract.
-- Consuming slices (`billing`) import the same contract from the `@beep/shared-use-cases/public` subpath and never from the `iam` use-cases package.
+- Consuming slices (`billing`) import the same contract from its `/public` subpath and never from the `iam` use-cases package.
 
 Promotion bar is the same as any other `shared/*` export: a promotion record per `02-shared-kernel.md` Appendix. The record lists known consumers — `billing` shows up as a consumer of `MembershipRevoked`, not as a dependency of `iam`.
 
@@ -212,13 +211,15 @@ Setup (illustrative slices; neither `iam` nor `billing` exists in the tree today
 
 **1. Promote the `MembershipRevoked` event contract to shared.**
 
-The promotion PR adds `packages/shared/use-cases/src/iam/events/MembershipRevoked.ts` to the existing package and exports it from `./public`. The event contract is defined there using the v4 EventLog `Event.make` constructor (see `effect/eventlog/Event`), with a payload schema annotated per the repo's schema-annotation rules. The package and its `$SharedUseCasesId` composer already exist, so nothing else is generated:
+The promotion PR adds `packages/shared/use-cases/src/iam/events/MembershipRevoked.ts` to the shared use-cases package and exports it from `./public`. The event contract is defined there using the v4 EventLog `Event.make` constructor (see `effect/eventlog/Event`), with a payload schema annotated per the repo's schema-annotation rules.
 
 ````ts
-import { $SharedUseCasesId } from "@beep/identity"
+import * as Identity from "@beep/identity"
 import * as Event from "effect/eventlog/Event"
 import * as S from "effect/Schema"
 
+// Illustrative package composer; no registered workspace package is assumed.
+const { $SharedUseCasesId } = Identity.make("shared-use-cases")
 const $I = $SharedUseCasesId.create("iam.events.MembershipRevoked")
 
 /**
@@ -261,17 +262,17 @@ export const MembershipRevoked = Event.make({
 })
 ````
 
-Add a promotion record to the existing `packages/shared/use-cases/README.md` listing `iam` as the producer and `billing` as a known consumer, per `02-shared-kernel.md` Appendix.
+Add a promotion record to that package's README listing `iam` as the producer and `billing` as a known consumer, per `02-shared-kernel.md` Appendix.
 
 **2. `iam/server` emits using the shared contract.**
 
-The `RevokeMembership` command handler in `iam/server` writes `MembershipRevoked` to the event log using the promoted contract imported from the `@beep/shared-use-cases/public` subpath. The event group it registers under (via `EventGroup` + `EventLog.group` from `effect/eventlog`) lives in `iam/server` because iam owns the write side. The contract is shared; the *writing* of it is not.
+The `RevokeMembership` command handler in `iam/server` writes `MembershipRevoked` to the event log using the promoted contract imported from the shared `/public` subpath. The event group it registers under (via `EventGroup` + `EventLog.group` from `effect/eventlog`) lives in `iam/server` because iam owns the write side. The contract is shared; the *writing* of it is not.
 
 (Exact handler/group wiring is left to the slice's server package — `EventGroup` accumulates event handlers and `EventLog.group` binds them; refer to `effect/eventlog/EventLog` for current shapes. Code shape elided here to avoid drift against in-flight v4 EventLog APIs.)
 
 **3. `billing/server` subscribes via a thin handler.**
 
-New file: `packages/billing/server/src/Subscription/Subscription.event-handlers.ts`. It imports `MembershipRevoked` from the `@beep/shared-use-cases/public` subpath after promotion, registers a handler that decodes the payload, and calls billing's own internal `cancelInvoicesFor` use-case. The handler returns an `Effect.Effect<A, E, R>` and is built with `Effect.fn` per repo convention; failures decode into a class extending `S.TaggedError` directly from `effect/Schema`, defined in `billing/use-cases`.
+New file: `packages/billing/server/src/Subscription/Subscription.event-handlers.ts`. It imports `MembershipRevoked` from the shared `/public` subpath after promotion, registers a handler that decodes the payload, and calls billing's own internal `cancelInvoicesFor` use-case. The handler returns an `Effect.Effect<A, E, R>` and is built with `Effect.fn` per repo convention; failures decode into a class extending `S.TaggedError` directly from `effect/Schema`, defined in `billing/use-cases`.
 
 Result:
 

@@ -90,10 +90,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "topo-sort", description: "Output workspace packages in topological dependency order" }, [
     "fs-utils",
   ])(() => import("../../commands/TopoSort/index.ts").then((module) => module.topoSortCommand)),
-  groupRoute({ name: "architecture", description: "Schema-versioned architecture operation-plan utilities" }, [
-    "fs-utils",
-    "ts-morph",
-  ])(() => import("../../commands/Architecture/index.ts").then((module) => module.architectureCommand)),
   groupRoute({ name: "cache", description: "Turbo cache recovery and evidence operations" }, ["fs-utils"])(() =>
     import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)
   ),
@@ -265,7 +261,8 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     {
       name: "effect-idioms",
-      description: "The generated index of installed Effect modules grouped by need (index, lookup)",
+      description:
+        "The generated index of installed Effect modules grouped by need, and a second look at a finished change (index, lookup, review, try, answer, changes)",
     },
     []
   )(() => import("../../commands/EffectIdioms/index.ts").then((module) => module.effectIdiomsCommand)),

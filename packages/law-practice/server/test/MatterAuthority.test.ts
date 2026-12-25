@@ -1,4 +1,3 @@
-import { ResolvedSourceText, ResolveSourceTextRequest, SourceTextResolver } from "@beep/file-processing/SourceText";
 import {
   LawPrincipalId,
   MatterGrant,
@@ -6,22 +5,17 @@ import {
   PracticeKgFamilyKey,
 } from "@beep/law-practice-domain/values/MatterScope";
 import {
-  AuthorizedSourceTextResolver,
   EmptyMatterAuthorityConfig,
   MatterAccessKindAttribute,
   MatterAccessOutcomeAttribute,
   MatterAuthorityConfig,
-  MatterAuthorityLayer,
-  MatterAuthorityLive,
   MatterDenialReasonAttribute,
   MatterWallLive,
 } from "@beep/law-practice-server/MatterAuthority";
 import { GrantedScopes, LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
-import { PosixPath } from "@beep/schema";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
-import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "@beep/text/SourceTextIdentity";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -78,17 +72,6 @@ const recordingTracer = () => {
   });
   return { captured, tracer };
 };
-
-const identityIn = (scopeRef: string) =>
-  SourceTextIdentity.make({
-    scopeRef,
-    sourceRef: "office-action.txt",
-    locator: PosixPath.make("office-action.txt"),
-    sourceDigest: SourceTextDigest.make(`sha256:${Str.repeat(64)("a")}`),
-    textDigest: SourceTextDigest.make(`sha256:${Str.repeat(64)("b")}`),
-    extractor: SourceTextExtractor.make({ name: "utf8", version: "1" }),
-    normalizationVersion: "1",
-  });
 
 describe("MatterAuthority", () => {
   it.effect("grants a staffed scope and denies an unbound scope and an unstaffed matter", () =>
@@ -186,41 +169,35 @@ describe("MatterAuthority", () => {
     })
   );
 
-  it.effect("denies every path under the empty default and reads a configured authority from the environment", () =>
+  it.effect("denies every path under the empty configuration", () =>
     Effect.gen(function* () {
-      const askOver = <E>(layer: Layer.Layer<MatterAuthority, E>) =>
-        Effect.flatMap(serviceOf(MatterAuthority)(layer), (authority) =>
-          authority.authorize({ principal: fixturePrincipal, scope: "matter:a", access: "search" })
-        );
-      const fromEnv = (env: Record<string, string>) =>
-        askOver(MatterAuthorityLive.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env)))));
-      const unset = yield* fromEnv({});
-      expect(unset).toEqual({ _tag: "Denied", reason: "unbound-scope" });
-      const encoded = yield* encodeConfigJson(twoMatters);
-      const configured = yield* fromEnv({ BEEP_LAW_PRACTICE_MATTER_AUTHORITY: encoded });
-      expect(configured).toEqual({ _tag: "Granted", matter: matterA });
-      const empty = yield* askOver(MatterAuthorityLayer(EmptyMatterAuthorityConfig));
-      expect(empty).toEqual({ _tag: "Denied", reason: "unbound-scope" });
-    })
+      const authority = yield* MatterAuthority;
+      const access = yield* authority.authorize({ principal: fixturePrincipal, scope: "matter:a", access: "search" });
+      expect(access).toEqual({ _tag: "Denied", reason: "unbound-scope" });
+    }).pipe(provideMatterAuthority(EmptyMatterAuthorityConfig))
   );
 
-  it.effect("walls a host by its configured principal and denies every path without one", () =>
-    Effect.gen(function* () {
-      const encoded = yield* encodeConfigJson(twoMatters);
-      const hostWall = Effect.fn("MatterAuthorityTest.hostWall")(function* (env: Record<string, string>) {
-        const built = MatterWallLive.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))));
-        const authority = yield* serviceOf(MatterAuthority)(built);
-        const host = yield* serviceOf(LawPrincipal)(built);
-        return yield* authority.authorize({ principal: host.principal, scope: "matter:a", access: "search" });
-      });
-      const configured = yield* hostWall({
-        BEEP_LAW_PRACTICE_PRINCIPAL: `${fixturePrincipal}`,
-        BEEP_LAW_PRACTICE_MATTER_AUTHORITY: encoded,
-      });
-      const unconfigured = yield* hostWall({ BEEP_LAW_PRACTICE_MATTER_AUTHORITY: encoded });
-      expect(configured).toEqual({ _tag: "Granted", matter: matterA });
-      expect(unconfigured).toEqual({ _tag: "Denied", reason: "unbound-scope" });
-    })
+  it.effect(
+    "walls a host by its configured principal and denies every path without a principal or a configured authority",
+    () =>
+      Effect.gen(function* () {
+        const encoded = yield* encodeConfigJson(twoMatters);
+        const hostWall = Effect.fn("MatterAuthorityTest.hostWall")(function* (env: Record<string, string>) {
+          const built = MatterWallLive.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))));
+          const authority = yield* serviceOf(MatterAuthority)(built);
+          const host = yield* serviceOf(LawPrincipal)(built);
+          return yield* authority.authorize({ principal: host.principal, scope: "matter:a", access: "search" });
+        });
+        const configured = yield* hostWall({
+          BEEP_LAW_PRACTICE_PRINCIPAL: `${fixturePrincipal}`,
+          BEEP_LAW_PRACTICE_MATTER_AUTHORITY: encoded,
+        });
+        const unconfigured = yield* hostWall({ BEEP_LAW_PRACTICE_MATTER_AUTHORITY: encoded });
+        const withoutAuthority = yield* hostWall({ BEEP_LAW_PRACTICE_PRINCIPAL: `${fixturePrincipal}` });
+        expect(configured).toEqual({ _tag: "Granted", matter: matterA });
+        expect(withoutAuthority).toEqual({ _tag: "Denied", reason: "unbound-scope" });
+        expect(unconfigured).toEqual({ _tag: "Denied", reason: "unbound-scope" });
+      })
   );
 
   it.effect("annotates the access kind and denial reason on the span, never the scope", () =>
@@ -239,34 +216,6 @@ describe("MatterAuthority", () => {
       expect(attributes.get(MatterDenialReasonAttribute)).toBe("not-staffed");
       expect(A.some(A.fromIterable(attributes.values()), (value) => value === "matter:b")).toBe(false);
     }).pipe(provideMatterAuthority(twoMatters))
-  );
-
-  it.effect("delegates a granted source retrieval and fails a denied one as an unavailable scope", () =>
-    Effect.gen(function* () {
-      let calls = 0;
-      const inner = SourceTextResolver.of({
-        resolve: Effect.fn("MatterAuthorityTest.innerResolve")(function* (request) {
-          calls++;
-          return ResolvedSourceText.make({ identity: request.identity, text: "text" });
-        }),
-      });
-      const resolver = yield* serviceOf(SourceTextResolver)(
-        AuthorizedSourceTextResolver.pipe(
-          Layer.provide(Layer.succeed(SourceTextResolver, inner)),
-          Layer.provide(MatterAuthorityLayer(twoMatters)),
-          Layer.provide(Layer.succeed(LawPrincipal, { principal: fixturePrincipal }))
-        )
-      );
-      const granted = yield* resolver.resolve(ResolveSourceTextRequest.make({ identity: identityIn("matter:a") }));
-      expect(granted.text).toBe("text");
-      for (const scopeRef of ["matter:b", "matter:none"]) {
-        const denied = yield* resolver
-          .resolve(ResolveSourceTextRequest.make({ identity: identityIn(scopeRef) }))
-          .pipe(Effect.flip);
-        expect(denied.reason).toBe("scope-unavailable");
-      }
-      expect(calls).toBe(1);
-    })
   );
 });
 

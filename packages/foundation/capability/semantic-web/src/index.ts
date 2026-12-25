@@ -1,8 +1,7 @@
 /**
- * RDF capability service contracts: SPARQL query, SHACL validation, and RDF
- * dataset canonicalization. Value models, vocabularies, and interop DTOs live
- * in `@beep/rdf`; live implementations live in the driver packages and their
- * consumers.
+ * RDF capability service contracts: SPARQL query and SHACL validation. Value
+ * models, vocabularies, and interop DTOs live in `@beep/rdf`; live
+ * implementations live in the driver packages and their consumers.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -15,13 +14,6 @@
  * @since 0.0.0
  */
 export * from "./identity/index.ts";
-/**
- * RDF dataset canonicalization service contract exports.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./services/canonicalization.ts";
 /**
  * @category services
  * @since 0.0.0

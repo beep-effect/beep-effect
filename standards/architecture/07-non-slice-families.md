@@ -115,19 +115,6 @@ fact from metadata.
 records family metadata, omits `kind` in manifest metadata, and does not add a
 second `<kind>` segment.
 
-## Internal Admin Packages
-
-`packages/_internal/db-admin` is the durable internal migration aggregation home
-for repository-owned database administration proof and generated migration SQL.
-It is not a product slice, shared kernel, foundation package, driver, or public
-runtime API. Product apps and product slice packages must not depend on it.
-
-The package may import slice table packages to aggregate Drizzle schema and may
-own generated migration artifacts, migration target metadata, and live migration
-tests. That exception is intentionally narrower than a general `_internal`
-package family: new durable internal packages still need an explicit
-architecture decision or a canonical `tooling`/`drivers`/`foundation` home.
-
 ## `shared` Is Not `foundation`
 
 `shared` remains the DDD shared kernel.
@@ -157,7 +144,7 @@ drivers    = external engines, SDKs, and service boundaries
 foundation = repo-owned substrate the repo increasingly owns
 ```
 
-If the code wraps Drizzle, Postgres, Tika, browser APIs, or another
+If the code wraps SQLite, Tika, browser APIs, or another
 third-party engine behind a dev-safe boundary, it belongs in `drivers`.
 
 If the repo owns the implementation as internal substrate, it belongs in

@@ -50,8 +50,7 @@ reviewing; never review from generic taste:
 - inventories/allowlists: `standards/schema-first.inventory.jsonc`,
   `standards/effect-laws.allowlist.jsonc`, and the JSDoc inventory report that
   `bun run beep quality jsdoc-inventory` writes under the ignored .beep/ci/ directory
-- package READMEs; `packages/architecture-lab/*` and
-  `apps/architecture-lab-proof/test/` as executable proof
+- package READMEs
 
 Architecture docs are target doctrine. Classify code/doctrine disagreements as
 `target-doctrine-violation` | `transitional-compatibility` |

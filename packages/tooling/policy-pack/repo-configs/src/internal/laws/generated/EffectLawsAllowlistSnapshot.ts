@@ -118,14 +118,6 @@ export const ALLOWLIST_SNAPSHOT = {
     },
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/ontology/domain/src/aggregates/Session/Session.model.ts",
-      "kind": "object-method",
-      "reason": "ChangeOperation must keep the tagged-union match statics across a schema pipe; Object.assign merges the piped schema with the base statics and no Effect helper performs a static-preserving schema merge.",
-      "owner": "@beep/ontology-domain",
-      "issue": "ONTOLOGY-CHANGE-OPERATION-STATICS-MERGE"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/tooling/test-kit/test-runner/src/internal/VitestInstrumentation.ts",
       "kind": "weak-collection",
       "reason": "The public Vitest adapter associates live TestContext objects with execution state using weak identity keys so finished tests are not retained. Suite registration uses a WeakSet for the same reason. Property registrations now live in an insertion-ordered identity list, so no strong native collection remains. These are foreign runtime handles, not domain values. The Node/Bun lifecycle, overlapping-property and repeat/retry regressions verify the adapter contract.",

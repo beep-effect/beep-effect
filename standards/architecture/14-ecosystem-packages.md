@@ -2,9 +2,8 @@
 
 `ecosystem` is the package family for repo-authored libraries built for the
 wider TypeScript/effect ecosystem: packages this repo intends to publish to
-npm and then consume like any external dependency. The family was chartered
-2026-08-10 for the graduation of the `bsl` experiment into
-`@beep/effect-drizzle`; see the matching `DECISIONS.md` entry.
+npm and then consume like any external dependency. The family has no member
+today. Its charter is the 2026-08-10 entry in `DECISIONS.md`.
 
 Every other family exists to serve this repo's product. An ecosystem package
 exists to serve strangers, and the repo is merely its first consumer. That
@@ -39,17 +38,12 @@ The contract is **"publishable from the monorepo,"** not "extractable
 repo-free." A member is allowed to depend on repo tooling to be built, tested,
 and proven — it is not allowed to make its consumers depend on any of it.
 
-The gate belongs in two places: a package-local boundary test inside the
-member, and a repo lint lane so a violating import fails repo-wide checks, not
-just the member's own suite. `packages/ecosystem/effect-drizzle` is an existing
-member, and the repo lint command is `bun run beep lint ecosystem-polarity`.
-Each member still requires its package-local boundary test and configured CI
-proof; the existence of the lint command alone does not establish that those
-obligations ran.
+The gate is a package-local boundary test inside the member. Each member needs
+that test and a CI lane that runs it.
 
 ## Style-Law Scoping
 
-Inside `packages/ecosystem/*`, published-package standards supersede the
+Inside the ecosystem family, published-package standards supersede the
 repo's effect-first style laws where they conflict. The member is read by
 outsiders, bundled by consumers, and type-checked in projects that never see
 this repo's conventions:
@@ -69,27 +63,20 @@ this repo's conventions:
 Repo law scripts, lint lanes, and review tooling must scope themselves so
 members are not flagged for following these standards. The exception also
 needs an agent-guide carrier: a scoped `AGENTS.md` at the family root
-(under `packages/ecosystem/**`) ships with the first member (P1) so coding
+ships with the first member so coding
 agents inside the family read these standards instead of the root guide's
-effect-first defaults. Outside
-`packages/ecosystem/*`, the repo's laws are untouched by this doc.
+effect-first defaults. Outside the family, the repo's laws are untouched by
+this doc.
 
 ## Ecosystem Is Not Drivers
 
-The two families are easy to confuse because both sit at the repo's edge, and
-the first member wraps the same engine an existing driver wraps. The split is
-by direction:
+The two families are easy to confuse because both sit at the repo's edge. The
+split is by direction:
 
 ```txt
 drivers    = external engines wrapped for THIS repo's consumption
 ecosystem  = repo-authored libraries built for EXTERNAL consumption
 ```
-
-For example, `@beep/effect-drizzle` (ecosystem) owns schema-derived projection, deriving
-drizzle tables, DDL, and repositories from effect/Schema models — and the
-repo consumes it exactly as any outside project would. Generic table
-projection therefore lives in `@beep/effect-drizzle`; the shared-tables
-contract points there.
 
 A capability belongs in `ecosystem` only when the repo would build and
 maintain it even if the repo were not its consumer. Anything whose design is
@@ -119,8 +106,7 @@ Members publish a deliberately strict artifact:
 ## Release Lane
 
 Members remain `private: true` until their upstream peers are stable enough
-that the published artifact needs no compatibility shims (for the first member:
-Effect v4 stable AND drizzle 1.0 final). `publishConfig.access: "public"` and
+that the published artifact needs no compatibility shims. `publishConfig.access: "public"` and
 provenance are dormant template settings, not a publication promise.
 
 Activation is a deliberate release-policy change: establish versioning,
@@ -135,8 +121,8 @@ unrelated work.
 Members run the standard workspace lanes (check, test, lint, docgen) plus
 family additions:
 
-- the inverted-import gate in repo lint (see above);
-- a member-scoped tstyche type-test lane, created with the member itself.
+- the inverted-import boundary test (see above);
+- a member-scoped type-test lane, created with the member itself.
   This is a deliberate exception to the 2026-08 repo-wide type-test removal
   (see `DECISIONS.md`): for an ecosystem member the published `.d.ts` IS the
   product, and a type-level regression is a user-facing break, so members pay
@@ -145,8 +131,8 @@ family additions:
 - instantiation budgets only after repeated sampling on a pinned machine —
   a noisy budget is worse than none.
 
-A new member gets the boundary test, the repo lint gate and its tstyche lane
-when the package is created. CI wiring for the family lanes and the bundle
+A new member gets the boundary test and its type-test lane when the package is
+created. CI wiring for the family lanes and the bundle
 probe follow in a quality-integration phase.
 
 ## Promotion And Demotion
@@ -154,7 +140,7 @@ probe follow in a quality-integration phase.
 A package enters the family through the front door: a proven exploration
 in `explorations/`, an operator grill locking the decisions, and
 a goals packet executing them — never by moving code first and asking
-questions later. `@beep/effect-drizzle` entered the family this way.
+questions later.
 
 Demotion is symmetric. If a member stops being ecosystem-worthy before it is
 published, it moves back into a normal family and loses this doc's

@@ -1,6 +1,6 @@
 import {
   applyPracticeKgPathEvidence,
-  attributeDocuments,
+  attributeCatalogRows,
   buildMatterTables,
   isRecycleStubPath,
   PRACTICE_KG_ANCHOR_DOMINANCE,
@@ -68,7 +68,7 @@ const attribute = (
   references: ReadonlyArray<PracticeKgDocketReferenceRow>,
   registerRows: ReadonlyArray<PracticeKgDocketRegisterRow> = []
 ) =>
-  attributeDocuments(
+  attributeCatalogRows(
     PracticeKgAttributeDocumentsInput.make({ catalogRows: rows, docketReferences: references, registerRows })
   );
 
@@ -113,12 +113,12 @@ describe("practice KG family attribution", () => {
       ]
     );
     expect(A.map(attributions, (row) => [row.digest, row.attributionSource, row.familyKey])).toStrictEqual([
-      ["consensus", "family-consensus", "11111.20001"],
-      ["family-level", "text-reference", "11111.20001"],
-      ["lonely", "filename", "30002"],
-      ["mapped", "client-map", "mapped-client.20001"],
       ["own", "text-reference", "11111.20001"],
+      ["family-level", "text-reference", "11111.20001"],
+      ["mapped", "client-map", "mapped-client.20001"],
+      ["consensus", "family-consensus", "11111.20001"],
       ["restored", "family-consensus", "11111.20001"],
+      ["lonely", "filename", "30002"],
     ]);
   });
 
@@ -204,14 +204,14 @@ describe("practice KG family attribution", () => {
       A.map(attributions, (row) => [row.digest, row.attributionSource, row.familyKey]),
       "a docket listed under two clients leaves the register unable to decide"
     ).toStrictEqual([
-      ["consensus", "family-consensus", "44444.40004"],
-      ["consensus-voter", "folder-path", "44444.40004"],
-      ["family-level-no-docket-for-register", "filename", "50005"],
       ["folder-wins", "folder-path", "22222.20001"],
       ["register-applies-no-folder-or-text-client", "docket-register", "11111.30002"],
       ["register-national-stage", "docket-register", "66666.30002"],
       ["register-shared", "filename", "30002"],
       ["register-unlisted", "filename", "30002"],
+      ["family-level-no-docket-for-register", "filename", "50005"],
+      ["consensus", "family-consensus", "44444.40004"],
+      ["consensus-voter", "folder-path", "44444.40004"],
     ]);
   });
 
@@ -231,9 +231,9 @@ describe("practice KG family attribution", () => {
       A.map(attributions, (row) => [row.digest, row.attributionSource, row.familyKey]),
       "the family's one vote is 33333, so its other documents follow that vote, never the register"
     ).toStrictEqual([
-      ["other-docket-no-evidence", "family-consensus", "33333.20001"],
       ["own-text", "text-reference", "33333.20001"],
       ["same-docket-no-evidence", "family-consensus", "33333.20001"],
+      ["other-docket-no-evidence", "family-consensus", "33333.20001"],
     ]);
 
     const twoClientVotesNoConsensusStillNoRegister = attribute(
@@ -249,8 +249,8 @@ describe("practice KG family attribution", () => {
       A.map(twoClientVotesNoConsensusStillNoRegister, (row) => [row.digest, row.attributionSource, row.familyKey])
     ).toStrictEqual([
       ["own-text", "text-reference", "33333.20001"],
-      ["same-docket-no-evidence", "filename", "20001"],
       ["second-client", "text-reference", "44444.20001"],
+      ["same-docket-no-evidence", "filename", "20001"],
     ]);
   });
 

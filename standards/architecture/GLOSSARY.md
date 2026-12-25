@@ -62,7 +62,7 @@ Three different things. A `prov:Agent` is whatever a provenance record says
 produced or asserted something: a software agent with its model or engine pin,
 a person or an organization. A principal is who an action runs under, which the
 [authority context](#authority-context) owns. A party is a person, organization
-or collective agent as a product record in the party slice. A claim names its
+or collective agent as a product record. A claim names its
 asserting `prov:Agent`; an admission names its actor as a principal; neither
 makes the other a party.
 
@@ -140,8 +140,7 @@ one owner holds the data and the invariants. A slice is a bounded context. One
 An extractor's reading recorded as an annotation, such as a
 `RelationCandidate` or `CorefCandidate`, with attribution and no claim status.
 A candidate is not a claim: the consuming slice promotes it into its own
-proposition union with stance `proposed`. It is not the epistemic slice's
-`CandidateClaim` entity, which is a product record.
+proposition union with stance `proposed`.
 
 ## Catalog (contract)
 
@@ -167,7 +166,7 @@ sense.
 
 ## Client Package
 
-Legacy seven-package slices only; a model-first slice has a [Web Package](#web-package).
+Legacy slices only; a model-first slice has a [Web Package](#web-package).
 
 The slice package that owns browser/client adapters, remote command/query
 clients, client services, atoms, form models, and client state machines.
@@ -247,7 +246,7 @@ or application entrypoint composition.
 
 ## Config Package
 
-Legacy seven-package slices only; in a model-first slice each runtime (the host or the app) owns its configuration.
+Legacy slices only; in a model-first slice each runtime (the host or the app) owns its configuration.
 
 The slice package that owns typed config contracts for a slice:
 `@beep/<slice>-config`. It may define public config, server config, redacted
@@ -276,7 +275,7 @@ the fact-version retirement check reads.
 
 ## Domain-Kind Folder
 
-Legacy seven-package slices only; a model-first slice uses [Module](#module) folders.
+Legacy slices only; a model-first slice uses [Module](#module) folders.
 
 A folder that classifies the kind of domain concept. The canonical domain-kind
 folders are `aggregates/`, `entities/`, and `values/`. `policies/` and
@@ -284,7 +283,7 @@ folders are `aggregates/`, `entities/`, and `values/`. `policies/` and
 
 ## Domain Package
 
-Legacy seven-package slices only; a model-first slice splits it into its [Contract Package](#contract-package) and [Model Package](#model-package).
+Legacy slices only; a model-first slice splits it into its [Contract Package](#contract-package) and [Model Package](#model-package).
 
 The driver-neutral package that owns rich models, values, aggregates,
 contracts, domain events, pure policies, access vocabulary, and pure lifecycle
@@ -293,10 +292,10 @@ state machines.
 ## Driver
 
 A technical capability package under `packages/drivers/<name>`. Drivers wrap
-third-party or infrastructure concerns such as Drizzle, Postgres, SQLite,
+third-party or infrastructure concerns such as SQLite,
 EventLog, workflow engines, queues, sharding, transactions, retries, browser
 APIs, and driver-local configuration. Driver packages use short public names
-such as `@beep/postgres`. When a driver exposes browser-safe functionality, it
+such as `@beep/sqlite`. When a driver exposes browser-safe functionality, it
 must do so from `@beep/<driver>/browser`; the package root is not browser-safe
 by default.
 
@@ -322,15 +321,6 @@ effect-first style laws inside members. Charter:
 The non-slice family for domain-agnostic reusable substrate. Canonical kinds
 are `primitive`, `modeling`, `capability`, and `ui-system`. Foundation packages
 do not depend on product slices or the shared kernel.
-
-## Entity Kit (frozen)
-
-The hand-rolled entity substrate in `packages/shared/domain/src/entity/`
-(`EntityKit`, `BaseEntity`, `AuditEntity`, `OrgEntity`, `ProductEntity`,
-`primitives`). Frozen since 2026-11-06: forbidden in new work, enforced by the
-`entity-kit-freeze` law and its shrinking baseline, deleted with its last
-consumer. `Principal`, `SourceKind`, `PublicEntityId`, `EntityId` and
-`EntityRef` are value schemas, not part of the frozen kit.
 
 ## Entity
 
@@ -424,7 +414,7 @@ A slice that combines vertical product modularity with hexagonal boundaries.
 In a model-first slice the model declares its ports and the host implements
 them; contexts meet only through contracts. In a legacy slice, domain and
 use-cases sit inside every slice. Config sits inside the slice when
-meaningful config contracts exist. Server, client, tables, and UI are adapters
+meaningful config contracts exist. Server, client, and UI are adapters
 around that core, while repo-level drivers stay outside the slice as shared
 technical boundaries.
 
@@ -508,12 +498,12 @@ not a linear order; the dependency DAG is the constraint.
 value that [God Layer](#god-layer) and [App Layer Helper](#app-layer-helper)
 refer to.
 
-## Legacy Seven-Package Shape
+## Legacy Slice Shape
 
 The slice package family before the model-first shape: domain, use-cases,
-config, server, client, tables and UI. Existing slices keep it until their own
-migration under the checkers' baselines; no new slice and no new migration to
-`@alchemy.run/domain` starts on it.
+config, server, client and UI. Existing slices keep it until their own
+migration; no new slice and no new migration to `@alchemy.run/domain` starts on
+it.
 
 ## Locator Map
 
@@ -591,8 +581,7 @@ never an identity.
 
 ## Ontology (OWL) Versus Taxonomy (SKOS)
 
-An ontology states classes, properties and axioms a reasoner can check (OWL);
-authoring one with a reasoner is the ontology slice (`packages/ontology`). A taxonomy
+An ontology states classes, properties and axioms a reasoner can check (OWL). A taxonomy
 organizes concepts by broader and narrower links for navigation and
 classification (SKOS); concept schemes, editions and mapping sets are
 `@beep/ontology` in foundation, whose fold also emits RDFS and OWL
@@ -607,8 +596,7 @@ a reviewer that did not write the change.
 
 ## Proposition
 
-The content of a claim, as a value of a slice-owned union (the party slice's
-`IdentifierOf` and `SameParty`, for example). No central proposition
+The content of a claim, as a value of a slice-owned union. No central proposition
 union exists in `shared`, per the 2026-10-21 ruling; the foundation claim core
 is generic over the proposition schema.
 
@@ -635,9 +623,8 @@ character range `[startChar, endChar)` into a source document plus the exact
 quoted substring, re-sliceable as `text.slice(startChar, endChar)`. It is pure
 provenance substrate — no confidence, claim, or domain semantics — and lives in
 `foundation/modeling` so any slice's `domain` can ground knowledge in a source
-span without depending on another slice. Consuming slices wrap it (e.g.
-epistemics `EvidencePosition` = a `TextAnchor` + an extractor-confidence
-signal). Beside it,
+span without depending on another slice. Consuming slices wrap it, for example
+with an extractor-confidence signal. Beside it,
 `@beep/text` holds the [`Selector`](#selector) union and
 [`OccurrenceId`](#occurrence), the one text-occurrence identity.
 
@@ -708,7 +695,7 @@ Anything not exported through a canonical subpath (`/public`, `/server`, `/secre
 
 A server-side implementation of a use-case port. Example:
 `server/src/entities/Membership/Membership.repo.ts` implements
-`MembershipRepository` using tables and drivers.
+`MembershipRepository` using drivers.
 
 ## Promotion Record
 
@@ -771,14 +758,11 @@ model-first slice it is a `.projection.ts` in the model with its `.handler.ts`
 beside it, writing a store port or a stream; a projection that feeds a
 [Published Stream](#published-stream) reads aggregate events directly and is
 never rebuilt in place. In a legacy event-sourced slice it is a `Domain.Projection` declaration in `use-cases` with
-its `toLayer` implementation in `server`; legacy drizzle tables are rebuilt by
-projections after a single-writer cutover. Read-model table declarations belong
-in `tables`.
+its `toLayer` implementation in `server`.
 
 ## Read Model
 
-A persistence shape optimized for queries, UI, reporting, or projections. Read
-model tables use `.read-model-table.ts` and are composed by `ReadModels.ts`.
+A persistence shape optimized for queries, UI, reporting, or projections.
 
 ## Re-admission
 
@@ -865,9 +849,9 @@ The DDD meaning of the `shared` package family: deliberately shared
 cross-cutting language, value objects, schemas, config contracts, and a small
 number of high-bar cross-slice adapters. `shared/domain` is the active normal
 home today; `shared/config` is a reserved normal role. `shared/client`,
-`shared/server`, and `shared/ui` are reserved high-bar roles, not package
-directories today. `shared/tables` exists but remains exceptional.
-`shared/use-cases` exists as a high-bar contract-only package: it may hold cross-slice
+`shared/server`, `shared/ui`, and `shared/use-cases` are reserved high-bar
+roles, not package directories today. `shared/use-cases` is contract-only: it
+may hold cross-slice
 commands, queries, driver-neutral DTOs, driver-neutral boundary contracts,
 client-safe application errors, facade interfaces, and ultra-high-bar product
 ports, but not workflows, process managers, schedulers, handlers, concrete
@@ -907,8 +891,8 @@ a subdomain and not a slice or package name.
 A bounded context: it owns a language, its data and its invariants, with one
 `Domain.Model` by default. A model-first slice ships as four packages,
 `contract`, `model`, `host` and `web`, one per dependency closure. A legacy
-slice is the seven-package family (domain, use-cases, config, server, client,
-tables, UI). Drivers stay repo-level instead of being slice package kinds.
+slice has one package per role (domain, use-cases, config, server, client,
+UI). Drivers stay repo-level instead of being slice package kinds.
 
 ## Saga (event-sourced)
 
@@ -923,10 +907,9 @@ is a new saga version.
 
 ## Temporary Experiments
 
-A temporary experiment in `explorations/` or an explicitly temporary
-`packages/_internal/*` package. Product
-slices and public package exports must not import it. Promotion re-enters
-through the smallest legal slice shape.
+A temporary experiment in `explorations/`. Product slices and public package
+exports must not import it. Promotion re-enters through the smallest legal slice
+shape.
 
 ## Stance
 
@@ -948,14 +931,6 @@ One writer's span of a published stream. A change to the projection behind a
 stream closes the generation and opens a new one. A closed generation stops
 being served only when the next holds every fact it held, every consumer has
 read past it and positions keep their meaning.
-
-## Tables Package
-
-Legacy seven-package slices only; in a model-first slice a table is a projection store or an inbox store in the host.
-
-The slice package that owns product-specific persistence schema and mapping.
-Tables are the slice-local persistence adapter surface for product schema and
-mappings. They are not domain and they are not generic driver wrappers.
 
 ## Term
 
@@ -1010,7 +985,7 @@ authority. It replaces any default algebra over evidence signals.
 
 ## Use-Case Package
 
-Legacy seven-package slices only; in a model-first slice commands live in the contract and their decisions in the model's aggregates.
+Legacy slices only; in a model-first slice commands live in the contract and their decisions in the model's aggregates.
 
 The slice package that owns application intent: commands, queries,
 driver-neutral boundary/protocol contracts, authorization, ports,
@@ -1066,7 +1041,7 @@ canonical stems for evaluation outcomes, and the ownership law binding them:
 | --- | --- | --- |
 | Shape validity | `ShapeValidationResult` | the schema-owning domain |
 | Anchor fidelity | `AnchorVerificationResult` | `@beep/text` |
-| Semantic stance | `SemanticStance` | epistemic domain |
+| Semantic stance | `SemanticStance` | the domain owning the claim |
 | Source authority | `SourceAuthorityAssessment` | the consuming legal/domain slice |
 | Human decision | `HumanDisposition` stem; domain-qualified concretes (e.g. `ClaimDisposition`) | the domain owning the reviewed subject |
 | Action authorization | `ExecutionVerdict` | governed-execution boundary |

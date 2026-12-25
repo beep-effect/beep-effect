@@ -18,12 +18,10 @@ The slice's tests, fixtures, and lint exemptions are removed alongside the packa
 
 ## `shared/use-cases` versioning
 
-`packages/shared/use-cases` exists as a contract-only package. Its
-[PromotionGate promotion record](../../packages/shared/use-cases/README.md)
-records the accepted coupling; every additional promoted export still needs
-its own record under `02-shared-kernel.md`. A promoted export can have multiple
-consumer slices, so a
-breaking change breaks them all simultaneously. The discipline below preserves
+`shared/use-cases` is a contract-only role that no package fills today. Every
+promoted export needs its own record under `02-shared-kernel.md`. A promoted
+export can have multiple consumer slices, so a breaking change breaks them all
+simultaneously. The discipline below preserves
 the contract that consumers should never be forced to redeploy because a
 producer made a non-additive change without coordination.
 

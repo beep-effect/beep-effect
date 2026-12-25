@@ -18,8 +18,8 @@
                           RETRIEVAL FAMILY                BOUNDARY               LOGIC FAMILY
                           (proposes, fallibly)         (confidence→proof)        (proves, soundly)
  documents ─► read+ground ──► candidates ──────────►  SHACL gate · consistency ──► proven graph ──► ask & check
-   files       @beep/md         @beep/epistemic-domain    @beep/semantic-web        @beep/rdf +          GraphRAG +
-   (canon)     @beep/pandoc-ast  CandidateClaim/Evidence   prov.ts · shacl-engine    FalkorDB (proj.)     conflict checks
+   files       @beep/md         @beep/epistemics          @beep/semantic-web        @beep/rdf +          GraphRAG +
+   (canon)     @beep/pandoc-ast  claims + assertions       bounded SHACL             FalkorDB (proj.)     conflict checks
                @beep/text                                 (the approval gate)        + reasoner
                @beep/annotation                                                       (specced)
                     │                                                                     ▲
@@ -38,12 +38,12 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 | **Canonical documents** | The file is the truth; format is per-document | `@beep/md` is the canonical AST; `@beep/pandoc-ast` keeps a lossless interchange wire beside its strict semantic profile; `@beep/html` owns conformant and policy-approved projections | **Have** (core slice; Pandoc tables remain an explicit mapping gap) |
 | **Editor as portal** | Hover Figure 1 → CAD; term → definition; party → matter | `@beep/lexical-schema` keeps a lossless compatibility wire beside the strict runtime grammar; `@beep/editor` consumes only the strict state and renders incompatible wire read-only | **Have** (primitive) |
 | **Read & ground to the exact line** | "Show me the source," highlighted | `@beep/text` `VerifiedTextAnchor` and the `@beep/annotation` extraction kinds; the extractor is to be built | **Partial** (modeling) |
-| **Typed claims + evidence + provenance** | Every fact knows what justifies it and who approved it | `@beep/epistemic-domain` — `CandidateClaim`, `Evidence`, `Activity`, `UsageRecord` (`packages/epistemic/domain/src/entities`) | **Have** (domain) |
-| **The approval gate (shape + consistency)** | A guess can't become a fact on its own | `@beep/semantic-web` — `prov.ts` (PROV-O), `adapters/shacl-engine.ts` (bounded SHACL) | **Have** (capability) |
+| **Typed claims + evidence + provenance** | Every fact knows what justifies it and who approved it | `@beep/epistemics` — claims, assertions and admissions (`packages/foundation/modeling/epistemics`); the product records are to be built | **Partial** (modeling) |
+| **The approval gate (shape + consistency)** | A guess can't become a fact on its own | `@beep/semantic-web` (the SHACL validation contract), `@beep/shacl` (bounded SHACL), `@beep/rdf` `Prov.ts` (PROV-O) | **Have** (capability) |
 | **RDF substrate** | The triples the graph is made of | `@beep/rdf` — `Rdf.ts` (Quad/Dataset), `Vocab/Owl.ts` (`packages/foundation/modeling/rdf`) | **Have** (modeling) |
-| **Persisted epistemic store** | Claims/evidence survive restarts | `@beep/epistemic-tables` (Drizzle), local **PGlite** in the desktop app | **Have** (tables) |
-| **Chat / agent turns** | Ask the workbench in natural language | `@beep/agents-{domain,client,server,use-cases}`; `ChatRpcs`, `AnthropicTurnKernel`, `FixtureTurnKernel` | **Have** (today's app) |
-| **Workspace / threads / tasks / approvals** | The practice's containers and work items | `@beep/workspace-{domain,server,use-cases}`; `@beep/shared-domain` | **Have** (slices) |
+| **Persisted epistemic store** | Claims/evidence survive restarts | no package today | **Build** |
+| **Chat / agent turns** | Ask the workbench in natural language | no package today | **Build** |
+| **Workspace / threads / tasks / approvals** | The practice's containers and work items | no package today | **Build** |
 | **Law-specific overlays** | Clients, matters, IP assets, filings, docket | `@beep/law-practice-domain` (domain; thin) + the deleted `ip-law-knowledge-graph` packet (git history) | **Specced / partial** |
 | **Graph projection (Cypher traversal)** | Walk the practice graph fast | FalkorDB, fed from accepted claims — the deleted `ip-law-knowledge-graph` (ADR-002) and `trustgraph-port` packets (git history) | **Specced** |
 | **Ask & check (GraphRAG + conflicts)** | Q&A and cross-matter conflict checks | BeepGraph retrieval shell — `docs/BEEPGRAPH_ARCHITECTURE.md` | **Specced** |
@@ -56,7 +56,7 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 
 1. **Document portal** — `@beep/md` is the canonical document AST; `@beep/pandoc-ast` is the strict/lossless interchange boundary; `@beep/lexical-schema` is the strict/lossless editor wire; and the app's `@beep/editor` is the runtime projection. Links are subgraph edges; the editor is the window.
 2. **DMS** — canonical files on disk + sync to interchangeable backends; **identity is minted and stable**, locators (`box:fileId`, `s3:key`, `sha256`) are properties. (Sync engine = build.)
-3. **Knowledge graph** — authority in `@beep/epistemic-domain` + `@beep/semantic-web` + `@beep/rdf`; projection in FalkorDB; governed by the ontology TBox.
+3. **Knowledge graph** — authority on the `@beep/epistemics` + `@beep/semantic-web` + `@beep/rdf` vocabulary; projection in FalkorDB; governed by the ontology TBox.
 4. **Ask & check** — GraphRAG over the corpus + conflict checks across walled matters; a query only one unified graph can answer.
 
 ## 4. The ontology TBox (the schema that governs the graph)
@@ -94,7 +94,7 @@ The discipline that keeps the graph trustworthy at scale (full argument in
 
 | Tier | What lives here | Carrier |
 |---|---|---|
-| **Authority** | Typed claims + evidence + provenance + lifecycle — the only source of truth | `@beep/epistemic-domain`, `@beep/semantic-web`, `@beep/rdf`; the EventLog/`Activity` record |
+| **Authority** | Typed claims + evidence + provenance + lifecycle — the only source of truth | the `@beep/epistemics`, `@beep/semantic-web` and `@beep/rdf` vocabulary; the store and its event log are to be built |
 | **Projection** | Rebuildable views for traversal/search/timeline | FalkorDB (Cypher), search index, GraphRAG packets — **rebuilt from authority, never a second source** |
 | **Cache** | Candidates and similarity | vectors / embeddings (from the configured provider), the unasserted corpus |
 
@@ -117,9 +117,9 @@ extraction, and emits candidate claims into the authority spine.
 
 | Status | Items |
 |---|---|
-| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/text` + `@beep/annotation` (verified anchors, extraction kinds), `@beep/epistemic-domain` (claims/evidence/provenance/usage) + `@beep/epistemic-tables`, `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, `@beep/agents-*` chat kernel, `@beep/workspace-*`, the Tauri+React+Bun desktop chat app with local PGlite |
+| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/text` + `@beep/annotation` (verified anchors, extraction kinds), `@beep/epistemics` (claims, assertions, admissions), `@beep/semantic-web` and `@beep/shacl` (bounded SHACL), `@beep/rdf` (PROV-O) |
 | **Specced** | `ip-law-knowledge-graph` (7-ontology TBox, typed entities, FalkorDB projection, seed pipeline), the document-portal product slice, the runtime data loop (`runtime-data-loop.md`), approval policy, `trustgraph-port` extraction kernel, GraphRAG ask-and-check |
-| **Build (net-new)** | the span-grounded extractor, OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
+| **Build (net-new)** | the claim, evidence and approval records and their store, the chat kernel, the workspace containers, the span-grounded extractor, OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
 
 ## 8. Non-negotiable boundaries (inherited)
 
@@ -133,8 +133,7 @@ From goals/agentic-professional-runtime/SPEC.md and `standards/ARCHITECTURE.md`:
   Desktop / native app are adapters over it.
 - **Slice isolation.** No direct slice-to-slice imports; cross-slice language is promoted only
   through `shared/*`. Drivers hold no product language.
-- **Storage-neutral domain.** First local adapter is a Postgres-compatible Drizzle path (PGlite);
-  domain language must not depend on it.
+- **Storage-neutral domain.** Domain language must not depend on a storage adapter.
 
 ---
 

@@ -905,13 +905,13 @@ it.layer(Layer.provideMerge(TSMorphServiceLive, NodeTestLayer), { timeout: "60 s
         );
         yield* checkout.write(
           "packages/a/src/A.ts",
-          'import * as Effect from "effect/Effect";\nexport const load = () => Effect.gen(function* () { return 1; });\ndeclare const FrozenGrantSet: { make: (input: object) => unknown };\nexport const grants = FrozenGrantSet.make({});\n'
+          'import * as Effect from "effect/Effect";\nexport const load = () => Effect.gen(function* () { return 1; });\n'
         );
         yield* enterDirectory(checkout.root);
-        const cases = A.flatMap(["effect-fn", "frozen-grant-set"], (law) => [
-          { args: [law], fails: false },
-          { args: [law, "--check"], fails: true },
-        ]);
+        const cases = [
+          { args: ["effect-fn"], fails: false },
+          { args: ["effect-fn", "--check"], fails: true },
+        ];
         for (const { args, fails } of cases) {
           const exit = yield* runLaws([
             ...args,

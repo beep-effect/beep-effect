@@ -32,7 +32,6 @@ export const CI_LANE_ID_VALUES = [
   "docgen",
   "docs-policy",
   "doctest",
-  "ecosystem",
   "fallow",
   "jsdoc-ratchet",
   "lint",

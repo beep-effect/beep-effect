@@ -54,7 +54,7 @@ const CorpusPaths = S.Struct({
 });
 const decodePaths = S.decodeUnknownEffect(S.fromJsonString(CorpusPaths));
 const decodeOperationalPatterns = S.decodeUnknownEffect(S.fromJsonString(CiOperationalPatterns));
-const decodeLaneShellPatterns = S.decodeUnknownEffect(S.Struct({ codegen: S.String, ecosystem: S.String }));
+const decodeLaneShellPatterns = S.decodeUnknownEffect(S.Struct({ codegen: S.String }));
 const ProfilePathSet = S.Array(
   S.Tuple([
     S.Literals(["docs", "goals/example", "packages/example", "apps/example", ".github/workflows", "scripts"]),
@@ -195,14 +195,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           );
         });
         const verifyGate = yield* readLaneGate("verify");
-        expect(verifyGate).toContain("codegen|ecosystem)");
+        expect(verifyGate).toContain("codegen)");
         expect(verifyGate).toContain(".lanes[$lane] // empty");
         const shellPatterns = yield* fs
           .readFileString(path.join(root, "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"))
           .pipe(Effect.flatMap(decodeOperationalPatterns));
         const laneShellPatterns = yield* decodeLaneShellPatterns(shellPatterns.lanes);
         const workflowCodegen = yield* grepMatches(laneShellPatterns.codegen, files);
-        const workflowEcosystem = yield* grepMatches(laneShellPatterns.ecosystem, files);
         const docsPolicyIf = yield* decodeString(yamlAt(workflow, ["jobs", "docs-policy", "if"]));
         expect(docsPolicyIf).toContain("needs.change-profile.outputs.docs_only == 'true'");
         const testPlan = yield* decodeSteps(yamlAt(workflow, ["jobs", "test-plan", "steps"]));
@@ -317,10 +316,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
                 plannedCiLanePartitions("test-integration", integrationNames, direct(integration)),
               ] as const);
           const codeRoute = (relevant: boolean) => !profile.docsOnly && relevant;
-          const workflowLanes = [
-            ["codegen", profile.lanes.codegen, workflowCodegen],
-            ["ecosystem", profile.lanes.ecosystem, workflowEcosystem],
-          ] as const;
+          const workflowLanes = [["codegen", profile.lanes.codegen, workflowCodegen]] as const;
           const profileLanes = [
             ["sast", profile.lanes.sast],
             ["security", profile.lanes.security],

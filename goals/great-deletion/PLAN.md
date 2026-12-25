@@ -11,7 +11,7 @@ Status: `in-progress`
 | P1 Prepare | complete | Make deletion safe. | Fork sync paused with its packages marked owned; recovery tag exists; the desktop check is out of the ruleset; the Storybook deployment is gone; both research timers are off. |
 | P2 Bulk files | complete | Delete finished packets and generated ledgers. | Live inputs moved; only surviving packets and templates remain; the dead ledgers and their writers are gone. |
 | P3 Easy code | complete | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
-| P4 Database packages | pending | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
+| P4 Database packages | complete | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
 | P5 Legal engines | in-progress | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
 | P6 CLI first cut | in-progress | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
 | P7 CLI core | pending | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; every ledger left under standards is deleted or moved to a ledgers folder. |
@@ -42,14 +42,10 @@ Status: `in-progress`
   Clear hard-coded package paths in CLI tables and fixtures first.
 - `delete-package` removes the tree before its writers run. Start from a green
   `main` and commit per group.
-- Five files in shared domain extend effect-drizzle base classes. After P5, delete
-  what has no user left and rewrite the rest before P4.
 - `runtime-env` has six surviving users. Trim it instead of deleting it.
 - The review hub imports the docket-intake module for one date function.
 - The desktop extension cannot ship an update until its bundle is rebuilt at
   format 5 (issue 3555).
-- `Lint/ModelFirst.ts` and `ModelFirstTemplates.ts` encode the old package
-  shape. Change them first in P9.
 
 ## Closeout Checklist
 
@@ -127,6 +123,32 @@ P2 runs in three lanes at once: the cache qualification ledger, the generated ca
 
 Reverse: None needed, this records state
 
+### The database layer is gone, 2026-12-24
+
+P4 is one pull request, the one that carries this note. It deletes 41 workspaces:
+the architecture-lab proof app and its seven packages, the agents, documents,
+epistemic, execution-authority, ontology, party and workspace families, every
+Postgres table package, the database admin package and the in-house Drizzle layer.
+
+No kept app used one of those tables. The lane wrote no migration and connected to
+no database. Whether a hosted Postgres still holds rows was not checked.
+
+The command that generated packages in the old shape goes too, with the checks that
+enforced it. A new package comes from `beep create-package`.
+
+Two things stay with a reason. Shared domain keeps the id schemas its users import,
+and the claim lifecycle by ruling. The Practice KG keeps its own PGlite and DuckDB
+files, and every stored name it reads or writes is unchanged.
+
+The repository goes from about 15,040 tracked files to about 13,370, and from 153
+workspaces to 112.
+
+Next in order: the corpus restore tool, the CI and cache machinery that decides
+nothing (both P6), then the merged practice service (P5). The restore tool is
+prepared on a branch.
+
+Reverse: None needed, this records state
+
 ### The easy code is gone, 2026-12-24
 
 P3 ends with the pull request that carries this note. Before it, 3857 deleted the
@@ -142,6 +164,23 @@ go with the command groups of P6.
 
 Next in order: mail tagging (P5), the dead command groups (P6), then the database
 packages (P4). All three are prepared on branches.
+
+Reverse: None needed, this records state
+
+### The restore tool stands alone, 2026-12-25
+
+The corpus restore tool has its own package, `packages/tooling/tool/corpus-restore`,
+with its command, its tests and its decision. The paused corpus goal needs it to
+bring files back, so it left the Corpus command group before that group goes. The
+move changed no restore rule. Its proof uses made-up files only; no restore ran on
+real data.
+
+The review of the move found faults the old command had too. A launch now refuses a
+second launch that races it, a relative path to a restore engine is refused, and the
+command drains its output before it exits.
+
+Next in order: the CI and cache machinery that decides nothing, then the research,
+files, image, corpus and QA command groups, then the one practice service.
 
 Reverse: None needed, this records state
 

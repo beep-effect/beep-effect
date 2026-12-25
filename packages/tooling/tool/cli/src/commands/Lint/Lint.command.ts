@@ -11,7 +11,6 @@ import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import { lintCoverageOwnersCommand } from "./CoverageOwners.ts";
-import { lintEcosystemPolarityCommand } from "./EcosystemPolarity.ts";
 import { lintEffectVitestCommand } from "./EffectVitest.ts";
 import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts";
 import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
@@ -20,7 +19,6 @@ import { lintDeprecatedApisCommand } from "./LintDeprecatedApis.command.ts";
 import { lintJsdocCommand } from "./LintJsdoc.command.ts";
 import { lintLawsCommand } from "./LintLaws.command.ts";
 import { lintPolicyCommand } from "./LintPolicy.command.ts";
-import { lintModelFirstCommand } from "./ModelFirst.ts";
 import { lintOpaqueRoundtripsCommand } from "./OpaqueRoundtrips.ts";
 import { lintPackageScriptsCommand } from "./PackageScripts.command.ts";
 import { lintPackageTestImportsCommand } from "./PackageTestImports.ts";
@@ -35,7 +33,6 @@ import { lintToolingSchemaFirstCommand } from "./ToolingSchemaFirst.command.ts";
 import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts";
 
 const lintSubcommands = [
-  lintModelFirstCommand,
   lintPackageScriptsCommand,
   lintPolicyFingerprintCommand,
   lintCircularCommand,
@@ -43,7 +40,6 @@ const lintSubcommands = [
   lintDeprecatedApisCommand,
   lintJsdocCommand,
   lintLawsCommand,
-  lintEcosystemPolarityCommand,
   lintEffectVitestCommand,
   lintOpaqueRoundtripsCommand,
   lintIdentityRegistryCommand,

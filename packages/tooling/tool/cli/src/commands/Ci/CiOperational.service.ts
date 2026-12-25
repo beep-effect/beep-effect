@@ -51,8 +51,6 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.service");
 const text = (name: string) => Config.String(name).pipe(Config.withDefault(""));
 const secret = (name: string) => Config.Redacted(`BEEP_CI_SECRET_${name}`).pipe(Config.withDefault(Redacted.make("")));
 const appNames = [
-  "DATABASE_URL",
-  "DATABASE_URL_UNPOOLED",
   "EMAIL_RESEND_API_KEY",
   "AUTH_SECRET",
   "BETTER_AUTH_SECRET",
@@ -84,7 +82,6 @@ const fullProfile = CiChangeProfile.make({
   docsOnly: false,
   lanes: CiLaneRelevance.make({
     codegen: true,
-    ecosystem: true,
     sast: true,
     security: true,
   }),

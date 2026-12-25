@@ -111,9 +111,6 @@
       "path": "../../../foundation/capability/xdg/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/contract-kit/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/csv/tsconfig.json"
     },
     {

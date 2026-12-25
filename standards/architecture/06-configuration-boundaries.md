@@ -121,8 +121,8 @@ live Layers.
 
 Config must not import drivers. Drivers keep technical driver config in driver
 `.config.ts` files. Slice config can expose application-facing settings that
-influence driver wiring, but it should not own Drizzle, Postgres, EventLog,
-queue, or workflow-engine internals.
+influence driver wiring, but it should not own database, EventLog, queue,
+or workflow-engine internals.
 
 For a worked example showing how a feature flag splits across the boundary
 (driver owns the values, slice owns the flag selecting them), see

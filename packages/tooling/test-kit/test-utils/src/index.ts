@@ -1,5 +1,5 @@
 /**
- * Shared testing helpers for Effect layers, SQL test drivers, and package-local test setup.
+ * Shared testing helpers for Effect layers, schema properties and test registration.
  *
  * @packageDocumentation
  * \@beep/test-utils
@@ -7,13 +7,6 @@
  * @since 0.0.0
  */
 
-/**
- * Entity fixture helper exports.
- *
- * @category testing
- * @since 0.0.0
- */
-export * from "./Entity.ts";
 /**
  * Fast-check run-count helper exports.
  *
@@ -42,8 +35,3 @@ export * from "./Registration.ts";
  * @since 0.0.0
  */
 export * from "./Schema.ts";
-/**
- * @category testing
- * @since 0.0.0
- */
-export * from "./SqlTest.ts";

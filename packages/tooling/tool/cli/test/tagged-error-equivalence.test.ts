@@ -34,7 +34,6 @@ import {
   NoNativeRuntimeRulesExecutionError,
   TerseEffectRulesPersistenceError,
 } from "@beep/repo-cli/commands/Laws/Laws.errors";
-import { EcosystemPolarityError } from "@beep/repo-cli/commands/Lint/EcosystemPolarity";
 import {
   LintCircularAnalysisError,
   LintFileDiscoveryError,
@@ -557,19 +556,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(TerseEffectRulesPersistenceError, first, second, different);
-  });
-  it("compares EcosystemPolarityError by declared fields", () => {
-    const first = EcosystemPolarityError.make({
-      message: "same",
-    });
-    const second = EcosystemPolarityError.make({
-      message: "same",
-    });
-    const different = EcosystemPolarityError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(EcosystemPolarityError, first, second, different);
   });
   it("compares LintCircularAnalysisError by declared fields", () => {
     const first = LintCircularAnalysisError.make({

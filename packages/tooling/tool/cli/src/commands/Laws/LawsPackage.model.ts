@@ -21,13 +21,9 @@ const $I = $RepoCliId.create("commands/Laws/LawsPackage.model");
  * @category schemas
  * @since 0.0.0
  */
-export const LawsPackageLaw = LiteralKit([
-  "terse-effect",
-  "native-runtime",
-  "frozen-grant-set",
-  "effect-fn",
-  "package-test-imports",
-]).pipe($I.annoteSchema("LawsPackageLaw", { description: "Laws evaluated by the package worker." }));
+export const LawsPackageLaw = LiteralKit(["terse-effect", "native-runtime", "effect-fn", "package-test-imports"]).pipe(
+  $I.annoteSchema("LawsPackageLaw", { description: "Laws evaluated by the package worker." })
+);
 /**
  * Law identity decoded from the literal domain.
  *

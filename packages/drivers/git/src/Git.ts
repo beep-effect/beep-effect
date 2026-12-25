@@ -2749,8 +2749,8 @@ export interface GitShape {
     }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
   };
   /**
-   * `git diff --no-color --no-ext-diff [--binary] [--unified=<n>] [--no-renames | --find-renames=<n>%] [--cached] [<base> [<head>]] -- [<pathspec>...]`,
-   * or `git diff --no-color --no-ext-diff [...] --no-index -- <a> <b>` — the
+   * `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [--binary] [--unified=<n>] [--no-renames | --find-renames=<n>%] [--cached] [<base> [<head>]] -- [<pathspec>...]`,
+   * or `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [...] --no-index -- <a> <b>` — the
    * patch text, decoded and untrimmed. The full argv is on `GitCommand.diffPatch`.
    *
    * **Details**

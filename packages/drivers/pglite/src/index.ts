@@ -3,9 +3,8 @@
  *
  * **Details**
  *
- * Wraps `@effect/sql-pglite` and aliases its client under the `@effect/sql-pg`
- * PgClient tag so Drizzle-backed repositories run unchanged against an
- * in-process database.
+ * Wraps `@effect/sql-pglite` and reports connection failures as one tagged
+ * driver error.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -27,21 +26,6 @@
  * @since 0.0.0
  */
 export * from "./Pglite.errors.ts";
-/**
- * Public PGlite in-memory test layer exports.
- *
- * **Example** (Import test layer)
- *
- * ```ts
- * import { PgliteTestLayer } from "@beep/pglite"
- *
- * console.log(PgliteTestLayer)
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export * from "./Pglite.test-layer.ts";
 /**
  * Public PGlite client service and layer exports.
  *
