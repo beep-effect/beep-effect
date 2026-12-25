@@ -9,9 +9,9 @@
 import { $AnthropicId } from "@beep/identity";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { PosInt } from "./internal/PosInt.ts";
 
 const $I = $AnthropicId.create("Anthropic.config");
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 const AnthropicTokenPriceUsd = S.Finite.check(S.isGreaterThanOrEqualTo(0));
 
 /**

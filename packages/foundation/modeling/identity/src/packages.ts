@@ -104,7 +104,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "occt",
   "pdf-tools",
   "technical-drawing",
-  "practice-claude-mod",
   "mcpb-kit",
   "palantiri",
   "jsonc",
@@ -987,24 +986,6 @@ export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-dra
   "technical-drawing"
 );
 
-/**
- * Identity composer for `@beep/practice-claude-mod`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PracticeClaudeModId } from "@beep/identity/packages"
- *
- * const id = $PracticeClaudeModId.make("PracticeClaudeMod")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PracticeClaudeModId: Identity.IdentityComposer<"@beep/practice-claude-mod"> = /*#__PURE__*/ $I.create(
-  "practice-claude-mod"
-);
 /**
  * Identity composer for `@beep/palantiri`.
  *

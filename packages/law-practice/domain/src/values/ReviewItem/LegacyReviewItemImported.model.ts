@@ -9,7 +9,6 @@
 import { $LawPracticeDomainId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
-import { PosInt } from "../../internal/PosInt.ts";
 import { BoxFileId, PageCrop } from "../SourceRef/index.ts";
 import { ReviewItem, ReviewItemId, ReviewItemKind } from "./ReviewItem.model.ts";
 
@@ -57,7 +56,9 @@ export type LegacyQuoteUnresolvedReason = typeof LegacyQuoteUnresolvedReason.Typ
 export class LegacySourceLocator extends S.Opaque<LegacySourceLocator, { readonly brand: unique symbol }>()(
   S.Struct({
     boxFileId: BoxFileId.annotateKey({ description: "Box file the legacy reference named." }),
-    page: S.OptionFromOptionalKey(PosInt).annotateKey({
+    page: S.OptionFromOptionalKey(
+      S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
+    ).annotateKey({
       description: "One-based page the legacy reference named, when it named one.",
     }),
     crop: S.OptionFromOptionalKey(PageCrop).annotateKey({
