@@ -62,21 +62,6 @@ export * as Bool from "./Bool.ts";
  */
 export * as Data from "./Data.ts";
 /**
- * DateTime utilities extending `effect/DateTime`.
- *
- * **Example** (Import DateTime utilities)
- *
- * ```ts
- * import * as DateTime from "@beep/utils/DateTime"
- *
- * console.log(DateTime)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export * as DateTime from "./DateTime.ts";
-/**
  * DrainableWorker - A queue-based worker that exposes a `drain()` effect.
  *
  * Wraps the common `Queue.unbounded` + `Effect.forever` pattern and adds

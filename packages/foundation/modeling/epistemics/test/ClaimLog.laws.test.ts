@@ -1,10 +1,9 @@
 import { ValidTime } from "@beep/epistemics/Claim";
 import { ClaimId } from "@beep/epistemics/ClaimCore.schema";
-import { appendProjection, checkClaimLog, claimsAt, knowledgeInterval } from "@beep/epistemics/ClaimLog";
+import { appendProjection, checkClaimLog, claimsAt } from "@beep/epistemics/ClaimLog";
 import { AppendResult, ClaimLogEntry } from "@beep/epistemics/ClaimLog.schema";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -139,8 +138,6 @@ it.layer(Digest.layerWebCrypto, { timeout: "20 seconds" })("claim append prefixe
     const unrelated = entry("2", 20, 2);
     const successor = ClaimLogEntry.make({ ...entry("3", 30), supersedes: O.some(first.claim) });
     const log = [first, unrelated, successor];
-    assertNone(knowledgeInterval([], first.claim));
-    assertSome(O.getOrThrow(knowledgeInterval(first.claim)(log)).end, at(30));
     expect(A.map(claimsAt(log, at(10)), (r) => r.claim)).toEqual([first.claim]);
     expect(A.map(claimsAt(at(30))(log), (r) => r.claim)).toEqual([unrelated.claim, successor.claim]);
     const equal = ClaimLogEntry.make({ ...entry("4", 10), supersedes: O.some(first.claim) });

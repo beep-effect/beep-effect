@@ -2,7 +2,6 @@ import { RegistryVocab } from "@beep/identity/Registry";
 import { CITO_NAMESPACE, CITO_TERMS } from "@beep/rdf/Vocab/Cito";
 import * as Dcat from "@beep/rdf/Vocab/Dcat";
 import { DCAT_NAMESPACE, DCAT_TERMS } from "@beep/rdf/Vocab/Dcat";
-import { DCTERMS_NAMESPACE, DCTERMS_TERMS } from "@beep/rdf/Vocab/Dcterms";
 import { DEO_NAMESPACE, DEO_TERMS } from "@beep/rdf/Vocab/Deo";
 import { DOCO_NAMESPACE, DOCO_TERMS } from "@beep/rdf/Vocab/Doco";
 import { FABIO_NAMESPACE, FABIO_TERMS } from "@beep/rdf/Vocab/Fabio";
@@ -14,7 +13,6 @@ import { RDFS_NAMESPACE, RDFS_TERMS } from "@beep/rdf/Vocab/Rdfs";
 import { SCHEMA_ORG_NAMESPACE, SCHEMA_ORG_TERMS } from "@beep/rdf/Vocab/SchemaOrg";
 import { SHACL_NAMESPACE, SHACL_TERMS } from "@beep/rdf/Vocab/Shacl";
 import { SKOS_NAMESPACE, SKOS_TERMS } from "@beep/rdf/Vocab/Skos";
-import { VOID_NAMESPACE, VOID_TERMS } from "@beep/rdf/Vocab/Void";
 import { XSD_NAMESPACE, XSD_TERMS } from "@beep/rdf/Vocab/Xsd";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -31,7 +29,6 @@ const vocabCases = [
   { moduleName: "Oa", namespace: OA_NAMESPACE, prefix: "oa", terms: OA_TERMS },
   { moduleName: "Xsd", namespace: XSD_NAMESPACE, prefix: "xsd", terms: XSD_TERMS },
   { moduleName: "Shacl", namespace: SHACL_NAMESPACE, prefix: "sh", terms: SHACL_TERMS },
-  { moduleName: "Void", namespace: VOID_NAMESPACE, prefix: "void", terms: VOID_TERMS },
 
   {
     moduleName: "Rdf",
@@ -56,12 +53,6 @@ const vocabCases = [
     namespace: OWL_NAMESPACE,
     prefix: "owl",
     terms: OWL_TERMS,
-  },
-  {
-    moduleName: "Dcterms",
-    namespace: DCTERMS_NAMESPACE,
-    prefix: "dcterms",
-    terms: DCTERMS_TERMS,
   },
   {
     moduleName: "SchemaOrg",

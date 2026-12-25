@@ -33,7 +33,7 @@ export * from "./Fold.models.ts";
  */
 export * from "./Fold.projections.ts";
 /**
- * gUFO typing of registry terms and the audit of a typed specialization hierarchy.
+ * gUFO typing of registry terms and their typed specialization hierarchy.
  *
  * @category models
  * @since 0.0.0

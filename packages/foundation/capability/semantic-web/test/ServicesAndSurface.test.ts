@@ -3,8 +3,6 @@ import { Dataset, makeDataset, makeLiteral, makeNamedNode, makeQuad, Quad } from
 import { getSemanticSchemaMetadata } from "@beep/rdf/SemanticSchemaMetadata";
 import { RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
 import * as SemanticWeb from "@beep/semantic-web";
-import * as CanonicalizationServiceModule from "@beep/semantic-web/services/canonicalization";
-import { CanonicalizeDatasetRequest, FingerprintDatasetRequest } from "@beep/semantic-web/services/canonicalization";
 import * as ShaclValidationServiceModule from "@beep/semantic-web/services/shacl-validation";
 import {
   ShaclNodeShape,
@@ -34,19 +32,13 @@ import * as S from "effect/Schema";
 const decodeDataset = S.decodeEffect(Dataset);
 const decodeSparqlQueryRequest = S.decodeEffect(SparqlQueryRequest);
 const decodeWebAnnotation = S.decodeEffect(WebAnnotation);
-const decodeCanonicalizeDatasetRequestResult = S.decodeResult(CanonicalizeDatasetRequest);
 const decodeDatasetResult = S.decodeResult(Dataset);
-const decodeFingerprintDatasetRequestResult = S.decodeResult(FingerprintDatasetRequest);
-const encodeCanonicalizeDatasetRequest = S.encodeEffect(CanonicalizeDatasetRequest);
 const encodeDataset = S.encodeEffect(Dataset);
-const encodeFingerprintDatasetRequest = S.encodeEffect(FingerprintDatasetRequest);
 const encodeShaclNodeShape = S.encodeEffect(ShaclNodeShape);
 const encodeShaclPropertyShape = S.encodeEffect(ShaclPropertyShape);
 const encodeShaclValidationRequest = S.encodeEffect(ShaclValidationRequest);
 const encodeSparqlQueryRequest = S.encodeEffect(SparqlQueryRequest);
-const encodeCanonicalizeDatasetRequestResult = S.encodeResult(CanonicalizeDatasetRequest);
 const encodeDatasetResult = S.encodeResult(Dataset);
-const encodeFingerprintDatasetRequestResult = S.encodeResult(FingerprintDatasetRequest);
 const isShaclSeverity = S.is(ShaclSeverity);
 
 const dataset = makeDataset([
@@ -60,21 +52,6 @@ const dataset = makeDataset([
 
 const BoundedDataset = S.Struct({ quads: S.Array(Quad).check(S.isMaxLength(3)) });
 const DatasetArbitrary = Arbitrary.schema(BoundedDataset).pipe(Arbitrary.map(({ quads }) => makeDataset(quads)));
-const CanonicalizeDatasetRequestArbitrary = Arbitrary.schema(
-  S.Struct({ ...CanonicalizeDatasetRequest.fields, dataset: BoundedDataset })
-).pipe(
-  Arbitrary.map((request) =>
-    CanonicalizeDatasetRequest.make({ ...request, dataset: makeDataset(request.dataset.quads) })
-  )
-);
-const FingerprintDatasetRequestArbitrary = Arbitrary.schema(
-  S.Struct({ ...FingerprintDatasetRequest.fields, dataset: BoundedDataset })
-).pipe(
-  Arbitrary.map((request) =>
-    FingerprintDatasetRequest.make({ ...request, dataset: makeDataset(request.dataset.quads) })
-  )
-);
-
 const ServiceTestLayer = UnsupportedSparqlQueryServiceLive;
 
 describe("Services and Surface", () => {
@@ -98,9 +75,7 @@ describe("Services and Surface", () => {
 
   it("keeps the package root surface curated to the service contracts", () => {
     const surface = pipe(R.keys(SemanticWeb), A.sort(Order.String));
-    expect(surface).toEqual(
-      expect.arrayContaining(["CanonicalizationService", "ShaclValidationService", "SparqlQueryService"])
-    );
+    expect(surface).toEqual(expect.arrayContaining(["ShaclValidationService", "SparqlQueryService"]));
     expect(surface, "model families live in @beep/rdf; the legacy re-exports must not return").not.toEqual(
       expect.arrayContaining(["IRI"])
     );
@@ -114,11 +89,6 @@ describe("Services and Surface", () => {
       readonly exports: R.ReadonlyRecord<string, unknown>;
       readonly name: string;
     }> = [
-      {
-        exclude: ["CanonicalizationAlgorithm"],
-        exports: CanonicalizationServiceModule,
-        name: "services/canonicalization",
-      },
       {
         exclude: ["ShaclSeverity"],
         exports: ShaclValidationServiceModule,
@@ -150,9 +120,9 @@ describe("Services and Surface", () => {
   });
 
   it.prop(
-    "round-trips schema-derived RDF datasets and canonicalization DTOs through boundary encoders",
-    [DatasetArbitrary, CanonicalizeDatasetRequestArbitrary, FingerprintDatasetRequestArbitrary],
-    ([generatedDataset, canonicalizeRequest, fingerprintRequest]) => {
+    "round-trips schema-derived RDF datasets through boundary encoders",
+    [DatasetArbitrary],
+    ([generatedDataset]) => {
       const encodedDataset = encodeDatasetResult(generatedDataset);
       const reencodedDataset = pipe(
         encodedDataset,
@@ -160,26 +130,8 @@ describe("Services and Surface", () => {
         Result.flatMap(encodeDatasetResult)
       );
 
-      const encodedCanonicalizeRequest = encodeCanonicalizeDatasetRequestResult(canonicalizeRequest);
-      const reencodedCanonicalizeRequest = pipe(
-        encodedCanonicalizeRequest,
-        Result.flatMap(decodeCanonicalizeDatasetRequestResult),
-        Result.flatMap(encodeCanonicalizeDatasetRequestResult)
-      );
-
-      const encodedFingerprintRequest = encodeFingerprintDatasetRequestResult(fingerprintRequest);
-      const reencodedFingerprintRequest = pipe(
-        encodedFingerprintRequest,
-        Result.flatMap(decodeFingerprintDatasetRequestResult),
-        Result.flatMap(encodeFingerprintDatasetRequestResult)
-      );
-
       pipe(encodedDataset, Result.isSuccess, assertTrue);
-      pipe(encodedCanonicalizeRequest, Result.isSuccess, assertTrue);
-      pipe(encodedFingerprintRequest, Result.isSuccess, assertTrue);
       expect(reencodedDataset).toEqual(encodedDataset);
-      expect(reencodedCanonicalizeRequest).toEqual(encodedCanonicalizeRequest);
-      expect(reencodedFingerprintRequest).toEqual(encodedFingerprintRequest);
 
       return true;
     },
@@ -192,18 +144,6 @@ describe("Services and Surface", () => {
       const emptyDataset = yield* decodeDataset({ quads: [] });
       const namedNode = makeNamedNode("https://schema.org/name");
 
-      const encodedCanonicalizeRequest = yield* encodeCanonicalizeDatasetRequest(
-        CanonicalizeDatasetRequest.make({
-          algorithm: "rdfc-1.0",
-          dataset: emptyDataset,
-        })
-      );
-      const encodedFingerprintRequest = yield* encodeFingerprintDatasetRequest(
-        FingerprintDatasetRequest.make({
-          algorithm: "rdfc-1.0",
-          dataset: emptyDataset,
-        })
-      );
       const encodedPropertyShape = yield* encodeShaclPropertyShape(
         ShaclPropertyShape.make({
           path: namedNode,
@@ -228,8 +168,6 @@ describe("Services and Surface", () => {
         })
       );
 
-      expect(encodedCanonicalizeRequest).not.toHaveProperty("workLimit");
-      expect(encodedFingerprintRequest).not.toHaveProperty("workLimit");
       expect(encodedPropertyShape).not.toHaveProperty("minCount");
       expect(encodedPropertyShape).not.toHaveProperty("maxCount");
       expect(encodedPropertyShape).not.toHaveProperty("datatype");

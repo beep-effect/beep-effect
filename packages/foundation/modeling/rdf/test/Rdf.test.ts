@@ -59,7 +59,7 @@ import {
   URIReference,
 } from "@beep/rdf/Uri";
 import { OA_ANNOTATION, OA_HAS_SELECTOR, OA_HAS_TARGET, OA_NAMESPACE } from "@beep/rdf/Vocab/Oa";
-import { OWL_CLASS, OWL_DATATYPE_PROPERTY, OWL_NAMESPACE, OWL_OBJECT_PROPERTY } from "@beep/rdf/Vocab/Owl";
+import { OWL_NAMESPACE } from "@beep/rdf/Vocab/Owl";
 import {
   PROV_ACTIVITY,
   PROV_AGENT,
@@ -69,7 +69,7 @@ import {
   PROV_WAS_GENERATED_BY,
 } from "@beep/rdf/Vocab/Prov";
 import { RDF_FIRST, RDF_NAMESPACE, RDF_NIL, RDF_REST, RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
-import { RDFS_CLASS, RDFS_COMMENT, RDFS_LABEL, RDFS_NAMESPACE } from "@beep/rdf/Vocab/Rdfs";
+import { RDFS_COMMENT, RDFS_LABEL, RDFS_NAMESPACE } from "@beep/rdf/Vocab/Rdfs";
 import {
   SKOS_ALT_LABEL,
   SKOS_BROAD_MATCH,
@@ -668,9 +668,6 @@ describe("@beep/rdf package and vocabulary exports", () => {
     expect(OA_HAS_TARGET.value).toBe(`${OA_NAMESPACE}hasTarget`);
     expect(OA_HAS_SELECTOR.value).toBe(`${OA_NAMESPACE}hasSelector`);
     expect(OWL_NAMESPACE).toBe("http://www.w3.org/2002/07/owl#");
-    expect(OWL_CLASS.value).toBe(`${OWL_NAMESPACE}Class`);
-    expect(OWL_OBJECT_PROPERTY.value).toBe(`${OWL_NAMESPACE}ObjectProperty`);
-    expect(OWL_DATATYPE_PROPERTY.value).toBe(`${OWL_NAMESPACE}DatatypeProperty`);
     expect(PROV_NAMESPACE).toBe("http://www.w3.org/ns/prov#");
     expect(PROV_ENTITY.value).toBe(`${PROV_NAMESPACE}Entity`);
     expect(PROV_ACTIVITY.value).toBe(`${PROV_NAMESPACE}Activity`);
@@ -685,7 +682,6 @@ describe("@beep/rdf package and vocabulary exports", () => {
     expect(RDFS_NAMESPACE).toBe("http://www.w3.org/2000/01/rdf-schema#");
     expect(RDFS_LABEL.value).toBe(`${RDFS_NAMESPACE}label`);
     expect(RDFS_COMMENT.value).toBe(`${RDFS_NAMESPACE}comment`);
-    expect(RDFS_CLASS.value).toBe(`${RDFS_NAMESPACE}Class`);
     expect(SKOS_NAMESPACE).toBe("http://www.w3.org/2004/02/skos/core#");
     expect(SKOS_CONCEPT.value).toBe(`${SKOS_NAMESPACE}Concept`);
     expect(SKOS_CONCEPT_SCHEME.value).toBe(`${SKOS_NAMESPACE}ConceptScheme`);

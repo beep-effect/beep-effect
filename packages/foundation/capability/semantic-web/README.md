@@ -6,15 +6,13 @@ the driver packages that implement the contracts.
 
 Canonical RDF value models, URI schemas, vocabularies, PROV-O models,
 evidence anchors, and Web Annotation DTOs live in `@beep/rdf`. The RFC 3987
-IRI schemas live in `@beep/identity` (`@beep/identity/Iri`). RDF Dataset
-Canonicalization lives in the driver package `@beep/rdf-canonize`; the
+IRI schemas live in `@beep/identity` (`@beep/identity/Iri`). The
 `shacl-engine`-backed validator lives in `@beep/shacl`.
 
 ## Surface
 
 - `@beep/semantic-web` (root: service contracts plus identity RDF binding and
   dataset registry layer)
-- `@beep/semantic-web/services/canonicalization`
 - `@beep/semantic-web/services/shacl-validation`
 - `@beep/semantic-web/services/sparql-query`
 
@@ -23,7 +21,6 @@ Canonicalization lives in the driver package `@beep/rdf-canonize`; the
 ```ts
 import { SparqlQueryService } from "@beep/semantic-web/services/sparql-query"
 import { ShaclValidationService } from "@beep/semantic-web/services/shacl-validation"
-import { CanonicalizationService } from "@beep/semantic-web/services/canonicalization"
 import { entriesToDataset } from "@beep/semantic-web"
 import { IRI } from "@beep/identity/Iri"
 import { ProvBundle, makeQuad } from "@beep/rdf"
@@ -33,11 +30,9 @@ import { ProvBundle, makeQuad } from "@beep/rdf"
 
 Named importers (the `foundation/capability` gate requires this list):
 
-- `@beep/ontology-use-cases` — session validation and SPARQL aggregates over the contracts.
-- `@beep/ontology-server` — wires the `@beep/shacl` and `@beep/oxigraph` drivers to the contracts.
+- `@beep/repo-cli` — `beep research library` runs its SPARQL and SHACL checks over the contracts.
 - `@beep/shacl` — driver implementing `ShaclValidationService` over `shacl-engine`.
 - `@beep/oxigraph` — driver implementing `SparqlQueryService` over Oxigraph.
-- `@beep/rdf-canonize` — driver implementing `CanonicalizationService` over `rdf-canonize`.
 
 ## Development
 

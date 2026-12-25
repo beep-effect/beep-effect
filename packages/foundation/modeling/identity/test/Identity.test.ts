@@ -1,15 +1,6 @@
 import { fcRuns } from "@beep/fc-runs";
 import { BaseIdentityInput, make } from "@beep/identity";
-import {
-  $AgentsDomainId,
-  $AgentsUseCasesId,
-  $EpistemicDomainId,
-  $I,
-  $LawPracticeDomainId,
-  $OntologyId,
-  $SchemaId,
-  $WorkspaceDomainId,
-} from "@beep/identity/packages";
+import { $EpistemicDomainId, $I, $LawPracticeDomainId, $OntologyId, $SchemaId } from "@beep/identity/packages";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -394,10 +385,7 @@ describe("@beep/identity", () => {
   });
 
   it("exports professional runtime package composers", () => {
-    expect($WorkspaceDomainId.make("ContextPacket")).toBe("@beep/workspace-domain/ContextPacket");
     expect($EpistemicDomainId.make("Evidence")).toBe("@beep/epistemic-domain/Evidence");
-    expect($AgentsDomainId.make("Agent")).toBe("@beep/agents-domain/Agent");
-    expect($AgentsUseCasesId.make("RuntimeScope")).toBe("@beep/agents-use-cases/RuntimeScope");
     expect($LawPracticeDomainId.make("Matter")).toBe("@beep/law-practice-domain/Matter");
   });
 });
