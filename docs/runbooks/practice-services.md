@@ -117,3 +117,39 @@ systemctl --user daemon-reload
 
 Keep the state directory: it holds the journal and ledger that undo
 needs. Remove the deploy checkout with `git -C <clone> worktree remove <path>`.
+
+## 7. Retired: mail tagging
+
+The mail tagging job is deleted. A host that still has its unit must drop the
+unit before it upgrades the deploy checkout, because the program it starts is
+gone afterwards:
+
+```bash
+systemctl --user disable --now practice-mail-tagging.service
+rm ~/.config/systemd/user/practice-mail-tagging.service
+rm -r ~/.config/systemd/user/practice-mail-tagging.service.d # only if it exists
+systemctl --user daemon-reload
+```
+
+Keep these three directories. The first two hold the only record of which Outlook
+categories the job added. The third holds the settings that an undo needs:
+
+- `~/.local/state/beep/practice-mail-tagging`
+- `~/.local/state/beep/practice-mail-tagging-backfill`, where the backfill ran
+- `~/.config/beep-practice-mail-tagging`
+
+The categories stay on the messages. To take back one run, work from a checkout of
+the tag `pre-great-deletion-2026-12-24`. Name the state directory whose
+`tag-ledger.jsonl` lists the run. Set it after the `--`, because the environment
+file sets one too. Start with a dry run:
+
+```bash
+op run --env-file=$HOME/.config/beep-practice-mail-tagging/service.env.refs -- \
+  env PRACTICE_MAIL_TAGGING_STATE_DIRECTORY=<state directory> \
+  bun run apps/practice-mail-tagging/src/bin.ts undo --run <runId> --dry-run
+```
+
+The command needs the whole environment file, Graph and Box credentials included,
+and stops on a missing setting before it reads the ledger. A run that is not in
+that ledger gives an empty report, not an error. Sections 1 and 4 of
+`docs/runbooks/practice-mail-tagging.md` at the tag have the details.
