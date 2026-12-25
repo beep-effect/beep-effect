@@ -530,11 +530,11 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocRatchet.ts",
-            "06c67c7233e50afbe5cf5cfd772555c6b6c07cdbbc010196e425061f70bca79f"
+            "26ee723b7f9af10d6a616dda8c9908760b4cd64b296b96ddde2263556289db94"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "002f82836d9c6d10e74b3853142c0ed196c1d23341fffcc3943a6c9f6e6d3da8"
+            "7865a1950f2b74420c8a9b696e57cb55db600c204d93076058d330170faf5c2a"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
@@ -693,7 +693,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("7640d43d4c597ccfaaa8c7ec0e3fe7329b9791f3d4f12564e249740fef7db834");
+        expect(Hex.encode(bytes)).toBe("fc970fa44ba838bffd832928048c6967b838694a52263ac2782dcabca3347316");
       })
     );
   });

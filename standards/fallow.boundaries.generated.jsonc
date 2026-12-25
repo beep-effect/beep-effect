@@ -48,12 +48,6 @@
         ]
       },
       {
-        "name": "@beep/box",
-        "patterns": [
-          "packages/drivers/box/src/**"
-        ]
-      },
-      {
         "name": "@beep/chalk",
         "patterns": [
           "packages/foundation/capability/chalk/src/**"
@@ -126,33 +120,15 @@
         ]
       },
       {
-        "name": "@beep/exiftool",
-        "patterns": [
-          "packages/drivers/exiftool/src/**"
-        ]
-      },
-      {
         "name": "@beep/fc-runs",
         "patterns": [
           "packages/tooling/test-kit/fc-runs/src/**"
         ]
       },
       {
-        "name": "@beep/ffmpeg",
-        "patterns": [
-          "packages/drivers/ffmpeg/src/**"
-        ]
-      },
-      {
         "name": "@beep/file-processing",
         "patterns": [
           "packages/foundation/capability/file-processing/src/**"
-        ]
-      },
-      {
-        "name": "@beep/firecrawl",
-        "patterns": [
-          "packages/drivers/firecrawl/src/**"
         ]
       },
       {
@@ -336,21 +312,9 @@
         ]
       },
       {
-        "name": "@beep/n3",
-        "patterns": [
-          "packages/drivers/n3/src/**"
-        ]
-      },
-      {
         "name": "@beep/npm-spec",
         "patterns": [
           "packages/foundation/modeling/npm-spec/src/**"
-        ]
-      },
-      {
-        "name": "@beep/obs",
-        "patterns": [
-          "packages/drivers/obs/src/**"
         ]
       },
       {
@@ -369,24 +333,6 @@
         "name": "@beep/oip-web",
         "patterns": [
           "apps/oip-web/src/**"
-        ]
-      },
-      {
-        "name": "@beep/onepassword-cli",
-        "patterns": [
-          "packages/drivers/onepassword-cli/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ontology",
-        "patterns": [
-          "packages/foundation/modeling/ontology/src/**"
-        ]
-      },
-      {
-        "name": "@beep/oxigraph",
-        "patterns": [
-          "packages/drivers/oxigraph/src/**"
         ]
       },
       {
@@ -414,12 +360,6 @@
         ]
       },
       {
-        "name": "@beep/poppler",
-        "patterns": [
-          "packages/drivers/poppler/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-claude-mod",
         "patterns": [
           "apps/practice-claude-mod/src/**"
@@ -441,12 +381,6 @@
         "name": "@beep/public-site",
         "patterns": [
           "packages/foundation/modeling/public-site/src/**"
-        ]
-      },
-      {
-        "name": "@beep/qa-capture",
-        "patterns": [
-          "packages/tooling/library/qa-capture/src/**"
         ]
       },
       {
@@ -540,21 +474,9 @@
         ]
       },
       {
-        "name": "@beep/semantic-web",
-        "patterns": [
-          "packages/foundation/capability/semantic-web/src/**"
-        ]
-      },
-      {
         "name": "@beep/semver",
         "patterns": [
           "packages/foundation/modeling/semver/src/**"
-        ]
-      },
-      {
-        "name": "@beep/shacl",
-        "patterns": [
-          "packages/drivers/shacl/src/**"
         ]
       },
       {
@@ -588,12 +510,6 @@
         ]
       },
       {
-        "name": "@beep/tesseract",
-        "patterns": [
-          "packages/drivers/tesseract/src/**"
-        ]
-      },
-      {
         "name": "@beep/test-runner",
         "patterns": [
           "packages/tooling/test-kit/test-runner/src/**"
@@ -615,12 +531,6 @@
         "name": "@beep/text",
         "patterns": [
           "packages/foundation/modeling/text/src/**"
-        ]
-      },
-      {
-        "name": "@beep/tika",
-        "patterns": [
-          "packages/drivers/tika/src/**"
         ]
       },
       {
@@ -802,25 +712,6 @@
         "allowTypeOnly": [
           "@beep/beep-effect-web",
           "@beep/public-site"
-        ]
-      },
-      {
-        "from": "@beep/box",
-        "allow": [
-          "@beep/box",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/box",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -1088,56 +979,12 @@
         ]
       },
       {
-        "from": "@beep/exiftool",
-        "allow": [
-          "@beep/commands",
-          "@beep/exiftool",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/commands",
-          "@beep/exiftool",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/fc-runs",
         "allow": [
           "@beep/fc-runs"
         ],
         "allowTypeOnly": [
           "@beep/fc-runs"
-        ]
-      },
-      {
-        "from": "@beep/ffmpeg",
-        "allow": [
-          "@beep/ffmpeg",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/ffmpeg",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -1157,19 +1004,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/firecrawl",
-        "allow": [
-          "@beep/firecrawl",
-          "@beep/identity",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/firecrawl",
-          "@beep/identity",
-          "@beep/schema"
         ]
       },
       {
@@ -1795,25 +1629,6 @@
         ]
       },
       {
-        "from": "@beep/n3",
-        "allow": [
-          "@beep/identity",
-          "@beep/n3",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/n3",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/npm-spec",
         "allow": [
           "@beep/fc-runs",
@@ -1829,25 +1644,6 @@
           "@beep/npm-spec",
           "@beep/schema",
           "@beep/semver",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/obs",
-        "allow": [
-          "@beep/commands",
-          "@beep/identity",
-          "@beep/obs",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/commands",
-          "@beep/identity",
-          "@beep/obs",
-          "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ]
       },
@@ -1923,69 +1719,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/ui",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/onepassword-cli",
-        "allow": [
-          "@beep/identity",
-          "@beep/onepassword-cli",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/onepassword-cli",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ontology",
-        "allow": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/ontology",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/spdx",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/ontology",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/spdx",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/oxigraph",
-        "allow": [
-          "@beep/identity",
-          "@beep/oxigraph",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/oxigraph",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
           "@beep/utils"
         ]
       },
@@ -2066,25 +1799,6 @@
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/pglite",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/poppler",
-        "allow": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/poppler",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/poppler",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
@@ -2181,29 +1895,6 @@
         ]
       },
       {
-        "from": "@beep/qa-capture",
-        "allow": [
-          "@beep/ffmpeg",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/qa-capture",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/ffmpeg",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/qa-capture",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/rdf",
         "allow": [
           "@beep/identity",
@@ -2230,21 +1921,14 @@
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
-          "@beep/box",
           "@beep/chalk",
           "@beep/cli-kit",
-          "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/corpus-restore",
           "@beep/csv",
-          "@beep/duckdb",
           "@beep/epistemics",
-          "@beep/exiftool",
           "@beep/fc-runs",
-          "@beep/ffmpeg",
           "@beep/file-processing",
-          "@beep/firecrawl",
           "@beep/gate-report",
           "@beep/git",
           "@beep/github",
@@ -2255,7 +1939,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/libpff",
           "@beep/lint-rules",
           "@beep/lockfiles",
           "@beep/m365",
@@ -2264,18 +1947,11 @@
           "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/n3",
-          "@beep/obs",
           "@beep/observability",
           "@beep/occt",
-          "@beep/onepassword-cli",
-          "@beep/ontology",
-          "@beep/oxigraph",
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/poppler",
-          "@beep/qa-capture",
           "@beep/rdf",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
@@ -2288,18 +1964,13 @@
           "@beep/repo-workspaces",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/semantic-web",
           "@beep/semver",
-          "@beep/shacl",
           "@beep/skill-contract",
           "@beep/spdx",
           "@beep/technical-drawing",
-          "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/tika",
           "@beep/tsconfig",
-          "@beep/uspto",
           "@beep/utils",
           "@beep/walker",
           "@beep/xdg",
@@ -2307,21 +1978,14 @@
         ],
         "allowTypeOnly": [
           "@beep/ai-sync",
-          "@beep/box",
           "@beep/chalk",
           "@beep/cli-kit",
-          "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
-          "@beep/corpus-restore",
           "@beep/csv",
-          "@beep/duckdb",
           "@beep/epistemics",
-          "@beep/exiftool",
           "@beep/fc-runs",
-          "@beep/ffmpeg",
           "@beep/file-processing",
-          "@beep/firecrawl",
           "@beep/gate-report",
           "@beep/git",
           "@beep/github",
@@ -2332,7 +1996,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/libpff",
           "@beep/lint-rules",
           "@beep/lockfiles",
           "@beep/m365",
@@ -2341,18 +2004,11 @@
           "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/n3",
-          "@beep/obs",
           "@beep/observability",
           "@beep/occt",
-          "@beep/onepassword-cli",
-          "@beep/ontology",
-          "@beep/oxigraph",
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/poppler",
-          "@beep/qa-capture",
           "@beep/rdf",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
@@ -2365,18 +2021,13 @@
           "@beep/repo-workspaces",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/semantic-web",
           "@beep/semver",
-          "@beep/shacl",
           "@beep/skill-contract",
           "@beep/spdx",
           "@beep/technical-drawing",
-          "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/tika",
           "@beep/tsconfig",
-          "@beep/uspto",
           "@beep/utils",
           "@beep/walker",
           "@beep/xdg",
@@ -2388,7 +2039,6 @@
         "allow": [
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/duckdb",
           "@beep/file-processing",
           "@beep/git",
           "@beep/glob",
@@ -2411,7 +2061,6 @@
         "allowTypeOnly": [
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/duckdb",
           "@beep/file-processing",
           "@beep/git",
           "@beep/glob",
@@ -2715,29 +2364,6 @@
         ]
       },
       {
-        "from": "@beep/semantic-web",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/semver",
         "allow": [
           "@beep/fc-runs",
@@ -2750,27 +2376,6 @@
           "@beep/identity",
           "@beep/schema",
           "@beep/semver"
-        ]
-      },
-      {
-        "from": "@beep/shacl",
-        "allow": [
-          "@beep/identity",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-runner",
-          "@beep/utils"
         ]
       },
       {
@@ -2796,18 +2401,12 @@
         "from": "@beep/skill-contract",
         "allow": [
           "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/schema",
           "@beep/skill-contract",
           "@beep/test-runner",
           "@beep/test-utils"
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/schema",
           "@beep/skill-contract",
           "@beep/test-runner",
           "@beep/test-utils"
@@ -2856,25 +2455,6 @@
           "@beep/identity",
           "@beep/schema",
           "@beep/technical-drawing",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/tesseract",
-        "allow": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/tesseract",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/tesseract",
           "@beep/test-runner",
           "@beep/utils"
         ]
@@ -2935,27 +2515,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/tika",
-        "allow": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tika",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tika",
-          "@beep/utils"
         ]
       },
       {

@@ -1,7 +1,10 @@
 {
   "version": 1,
   "generatedOn": "2026-12-25",
-  "scope": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
+  "scope": [
+    "apps/**/*.{ts,tsx}",
+    "packages/**/*.{ts,tsx}"
+  ],
   "entries": [
     {
       "file": "apps/oip-web/src/content/OipSeo.ts",
@@ -12,22 +15,6 @@
       "line": 96,
       "owner": "@beep/oip-web",
       "reason": "Next.js Metadata twitter fields accept undefined for omitted handles, so this helper is a React framework boundary adapter that preserves the required shape."
-    },
-    {
-      "file": "packages/drivers/box/src/Box.errors.ts",
-      "symbol": "BoxApiFailureConflict",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/box",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Kept as a class: as S.Opaque its struct type is expanded inside BoxError, whose type then exceeds tsgo 0.51.1 declaration-mode instantiation depth (location-less TS2589 plus unknown BoxError fields in Box.errors.ts during box#build); as a class its instance type stays a named reference. Measured: 9 errors as Opaque, 0 as class (4 runs)."
-    },
-    {
-      "file": "packages/drivers/box/src/Box.errors.ts",
-      "symbol": "BoxApiFailureContext",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/box",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Kept as a class: as S.Opaque its struct type is expanded inside BoxError, whose type then exceeds tsgo 0.51.1 declaration-mode instantiation depth (location-less TS2589 plus unknown BoxError fields in Box.errors.ts during box#build); as a class its instance type stays a named reference. Measured: 9 errors as Opaque, 0 as class (4 runs)."
     },
     {
       "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
@@ -140,14 +127,6 @@
       "reason": "Diagnostic error options intentionally preserve raw submitted email text from request-encoding failures, including values rejected before contact email normalization."
     },
     {
-      "file": "packages/drivers/obs/src/ObsProtocol.service.ts",
-      "symbol": "ObsProtocolShape",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/obs",
-      "reason": "Live obs-websocket connection handle, not data: events is a Stream, subscribeEvents is a scoped Effect, and request is an Effectful call. Only the hello and identified payloads are schema-backed (ObsHello, ObsIdentified); the handle itself has no decode or persistence boundary."
-    },
-    {
       "file": "packages/drivers/occt/src/internal/claim.ts",
       "symbol": "ClaimedPart",
       "kind": "exported-interface",
@@ -238,30 +217,6 @@
       "reason": "Deterministic file-sink integration regressions verify exact NDJSON parity, explicit-path precedence, scope-close flushing, injected filesystem failures, and workflow-command sanitization. Codec calls construct and inspect those fixed boundary cases rather than define schema laws. Owner: @beep/cli-kit. Exit: retire when the detector distinguishes consumer integration codec checks or generated file-sink configuration coverage preserves these fault and byte-parity controls."
     },
     {
-      "file": "packages/foundation/capability/file-processing/src/PageOcr/PageOcr.service.ts",
-      "symbol": "PageOcrEngineShape",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/file-processing",
-      "reason": "Mixed driver contract: PageOcrEngineIdentity is already schema-backed, while recognizePage is an Effectful driver operation."
-    },
-    {
-      "file": "packages/foundation/capability/file-processing/src/PageOcr/PageOcr.service.ts",
-      "symbol": "PageOcrServiceShape",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/file-processing",
-      "reason": "Mixed service contract: the engine identities are already schema-backed, while recognizePage is an Effectful service operation."
-    },
-    {
-      "file": "packages/foundation/capability/file-processing/src/Service/FileProcessing.service.ts",
-      "symbol": "FileProcessingEngineShape",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/file-processing",
-      "reason": "Mixed service contract: FileProcessingEngineDescriptor is already schema-backed, while the remaining members are Effectful driver operations."
-    },
-    {
       "file": "packages/foundation/capability/mcp-kit/src/client.ts",
       "symbol": "McpClientConnection",
       "kind": "exported-interface",
@@ -286,30 +241,6 @@
       "line": 48,
       "owner": "@beep/mcp-kit",
       "reason": "Golden MCP dispatch regression verifies annotated scalar/union/template fragments against exact valid and invalid tool messages. Arbitrary payloads would not establish the named-fragment compiler failure. Owner: @beep/mcp-kit. Exit: retire when template-fragment compiler property tests cover this named annotation boundary independently."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/Fold.models.ts",
-      "symbol": "OntologyFoldInput",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Compile-time authoring grammar, not wire data: schemas holds live S.Top handles and triples carries the Predicate<typeof RegistryVocab> closed literal type, both unrepresentable as runtime codecs. The runtime halves are schema-validated separately (TripleValue tuple schema; handles resolve through identity annotations during assembly)."
-    },
-    {
-      "file": "packages/foundation/modeling/ontology/src/Fold.models.ts",
-      "symbol": "TypedLiteral",
-      "kind": "exported-type-literal",
-      "status": "exception",
-      "owner": "@beep/ontology",
-      "reason": "Compile-time authoring grammar: datatype is the RegistryCurie | AbsoluteIri closed literal union, which a runtime schema cannot express without widening to string and losing the typo-is-a-compile-error property (D3). The runtime validation lives in the internal TypedLiteralValue schema inside TripleValue."
-    },
-    {
-      "file": "packages/foundation/modeling/schema/src/SemanticVersion.ts",
-      "symbol": "SemanticVersionSchema",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/schema",
-      "reason": "Declaration-emit name for the SemanticVersion template-literal schema (it extends typeof the schema, not a data shape); the schema itself is the model. Surfaced when P5 removed the schema's codec static."
     },
     {
       "file": "packages/foundation/modeling/schema/test/CurrencyCode.test.ts",
@@ -430,22 +361,6 @@
       "reason": "Alchemy resource props are structural: stacks pass plain object literals whose fields may be Input<> outputs, and the engine round-trips them through state as JSON, so a branded S.Opaque would force every caller through .make and break Alchemy's provider convention (D14). The annotated struct is the schema of record."
     },
     {
-      "file": "packages/tooling/library/qa-capture/src/Collector.service.ts",
-      "symbol": "CollectorRunning",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/qa-capture",
-      "reason": "Live collector handle scoped to one recording round: awaitStop, eventsWritten, and rejectedCount are Effects reading server-local Refs and a Deferred. The persisted part is already modeled by CollectorHandle, which this interface carries; the running server itself never crosses a decode boundary."
-    },
-    {
-      "file": "packages/tooling/library/repo-cli-kit/src/cli/Progress.ts",
-      "symbol": "ProgressBarOptions",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/repo-cli-kit",
-      "reason": "One-call formatting contract intentionally couples runtime colorizer functions with their glyph and fraction operands; it has no decode or persistence boundary."
-    },
-    {
       "file": "packages/tooling/library/repo-utils/src/JSDoc/models/JSDocTagDefinition.model.ts",
       "symbol": "JSDocTagDefinition",
       "kind": "plain-data-schema-class",
@@ -536,14 +451,6 @@
       "status": "exception",
       "owner": "repository-simplification-confidence",
       "reason": "Lane C reviewed exception at source line 68: AccountsSecretsItem must preserve unknown vault-item metadata across decode/encode. Reconsider when lane B's census lands."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Files/internal/MatchPerson.inference.ts",
-      "symbol": "FaceSession",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Runtime-bound contract over a native onnxruntime-node InferenceSession: run() is a Promise-returning method taking native tensor feeds, which cannot be schema data. It exists so model-free tests can inject fake sessions; the report data it produces is already modeled in MatchPerson.schemas.ts."
     },
     {
       "file": "packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.refs.ts",

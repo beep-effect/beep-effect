@@ -28,22 +28,10 @@
       "path": "packages/drivers/anthropic"
     },
     {
-      "path": "packages/drivers/box"
-    },
-    {
       "path": "packages/drivers/commands"
     },
     {
       "path": "packages/drivers/duckdb"
-    },
-    {
-      "path": "packages/drivers/exiftool"
-    },
-    {
-      "path": "packages/drivers/ffmpeg"
-    },
-    {
-      "path": "packages/drivers/firecrawl"
     },
     {
       "path": "packages/drivers/git"
@@ -67,19 +55,7 @@
       "path": "packages/drivers/m365-mcp"
     },
     {
-      "path": "packages/drivers/n3"
-    },
-    {
-      "path": "packages/drivers/obs"
-    },
-    {
       "path": "packages/drivers/occt"
-    },
-    {
-      "path": "packages/drivers/onepassword-cli"
-    },
-    {
-      "path": "packages/drivers/oxigraph"
     },
     {
       "path": "packages/drivers/pdf-tools"
@@ -88,22 +64,10 @@
       "path": "packages/drivers/pglite"
     },
     {
-      "path": "packages/drivers/poppler"
-    },
-    {
       "path": "packages/drivers/sanity"
     },
     {
-      "path": "packages/drivers/shacl"
-    },
-    {
       "path": "packages/drivers/sqlite"
-    },
-    {
-      "path": "packages/drivers/tesseract"
-    },
-    {
-      "path": "packages/drivers/tika"
     },
     {
       "path": "packages/drivers/uspto"
@@ -131,9 +95,6 @@
     },
     {
       "path": "packages/foundation/capability/runtime-env"
-    },
-    {
-      "path": "packages/foundation/capability/semantic-web"
     },
     {
       "path": "packages/foundation/capability/technical-drawing"
@@ -191,9 +152,6 @@
     },
     {
       "path": "packages/foundation/modeling/npm-spec"
-    },
-    {
-      "path": "packages/foundation/modeling/ontology"
     },
     {
       "path": "packages/foundation/modeling/package-json"
@@ -287,9 +245,6 @@
     },
     {
       "path": "packages/tooling/library/palantiri"
-    },
-    {
-      "path": "packages/tooling/library/qa-capture"
     },
     {
       "path": "packages/tooling/library/repo-cli-kit"
