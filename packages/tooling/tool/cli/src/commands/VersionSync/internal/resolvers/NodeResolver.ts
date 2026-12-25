@@ -21,13 +21,13 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { coverageNodeVersion } from "../../../Quality/internal/CoverageEnvironment.ts";
 import {
   VersionCategoryReport,
   VersionDriftItem,
   VersionSyncError,
   versionCategoryStatusFromDrift,
 } from "../../VersionSync.schemas.ts";
+import { coverageNodeVersion } from "../CoverageEnvironment.ts";
 
 const $I = $RepoCliId.create("commands/VersionSync/internal/resolvers/NodeResolver");
 // ── Types ───────────────────────────────────────────────────────────────────

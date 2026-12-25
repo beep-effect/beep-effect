@@ -74,7 +74,6 @@ export * as CoverageCensus from "../commands/Quality/internal/CoverageCensus.ts"
 export * as CoverageConfig from "../commands/Quality/internal/CoverageConfig.runtime.ts";
 export * from "../commands/Quality/internal/CoverageDiagnostic.schemas.ts";
 export * from "../commands/Quality/internal/CoverageDiagnostics.service.ts";
-export { coverageNodeVersion } from "../commands/Quality/internal/CoverageEnvironment.ts";
 export * from "../commands/Quality/internal/CoverageRegression.ts";
 export * from "../commands/Quality/internal/CoverageScope.ts";
 export * from "../commands/Quality/internal/CoverageScopeReaders.ts";
@@ -109,3 +108,4 @@ export * from "../commands/Quality/internal/TurboConfigProof.ts";
 export * from "../commands/Quality/internal/TurboLaneDigest.ts";
 export { renderAdmissionSnapshotLinesForTesting } from "../commands/Quality/Quality.command.ts";
 export { joinQualityHostRuns } from "../commands/Quality/QualityHostRuns.service.ts";
+export { coverageNodeVersion } from "../commands/VersionSync/internal/CoverageEnvironment.ts";

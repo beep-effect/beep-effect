@@ -24,12 +24,8 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import {
-  classifyNormalizedLog,
-  KnownFailedJobStepConclusion,
-  YeetMonitorFlakeClass,
-} from "../../internal/github/FlakeClass.ts";
-import { detectGithubJobShapeClass, githubConclusion } from "../../internal/github/index.ts";
+import { classifyNormalizedLog, KnownFailedJobStepConclusion, YeetMonitorFlakeClass } from "./FlakeClass.ts";
+import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts";
 import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");

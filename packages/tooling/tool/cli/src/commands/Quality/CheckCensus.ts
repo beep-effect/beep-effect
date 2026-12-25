@@ -37,6 +37,7 @@ import * as S from "effect/Schema";
 import * as Struct from "effect/Struct";
 import { adaptGitKitError, resolveGitCommit } from "../../internal/repo-run/GitExec.ts";
 import { CiRunnerOutputsLive } from "../Ci/CiRunnerOutputs.ts";
+import { makeDeclarationIndexCache, missingReferenceOutputs, readTsconfigReferences } from "../Gate/CheckProbe.ts";
 import {
   BuildEquivalenceCliOptions,
   BuildEquivalenceInitialState,
@@ -66,7 +67,6 @@ import {
   runCheckCensusGate,
   writeCheckCensusBaseline,
 } from "./CheckCensusGate.ts";
-import { makeDeclarationIndexCache, missingReferenceOutputs, readTsconfigReferences } from "./CheckProbe.ts";
 import {
   compilerOutputLines,
   isCompilerDiagnosticLine,
@@ -78,8 +78,8 @@ import { QualityScriptCommandError } from "./Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type { CheckProbeReadError, MissingReferenceOutput } from "../Gate/CheckProbe.ts";
 import type { CheckCensusBaseline } from "./CheckCensusGate.ts";
-import type { CheckProbeReadError, MissingReferenceOutput } from "./CheckProbe.ts";
 
 const $I = $RepoCliId.create("commands/Quality/CheckCensus");
 

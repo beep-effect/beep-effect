@@ -5,7 +5,7 @@
  *
  * Every Turbo task that runs a `beep` policy command depends on a generated
  * seal task, `@beep/repo-cli#lint:policy-fingerprint:<key>`, whose inputs are
- * the modules that command reaches (see `internal/PolicyFingerprintGraph.ts`)
+ * the modules that command reaches (see `../Ci/PolicyFingerprintGraph.ts`)
  * and the root files those modules read (see `internal/PolicyRootFiles.ts`).
  * The seals depend on `@beep/repo-cli#lint:policy-fingerprint:shared`, which
  * holds what every command loads: the CLI shell, the root manifest and the
@@ -34,7 +34,6 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   isCheckoutPathPruned,
   isCheckoutSubjectPruned,
@@ -44,9 +43,7 @@ import {
 import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
-import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { FsUtils, findRepoRoot, GlobOptions } from "@beep/repo-utils";
-import { normalizePath } from "@beep/schema";
+import { FsUtils, findRepoRoot } from "@beep/repo-utils";
 import { A, O, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
@@ -56,27 +53,34 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { QualityTaskName } from "../Quality/Quality.schemas.ts";
-import { makePolicyGraph, renderClosureInputs } from "./internal/PolicyFingerprintGraph.ts";
-import { insertAfterOwned, modifyJson, renderJsonDocument } from "./internal/PolicyFingerprintJson.ts";
-import { makeRootFileReader, POLICY_SHARED_ROOT_FILES } from "./internal/PolicyRootFiles.ts";
 import {
   PolicyCliLayout,
   PolicyClosure,
   PolicyCommandNode,
-  PolicyFingerprintEntry,
   PolicyFingerprintError,
-  PolicyToolsFingerprint,
-  PolicyWorkspace,
-} from "./PolicyFingerprint.schemas.ts";
+} from "../Ci/PolicyFingerprintGraph.schemas.ts";
+import { makePolicyGraph, renderClosureInputs } from "../Ci/PolicyFingerprintGraph.ts";
+import {
+  byEntryKey,
+  decodeFailure,
+  decodeManifest,
+  livePolicySourceTree,
+  parseJsonc,
+  readWorkspaceEntries,
+  rootFileReader,
+} from "../Ci/PolicySources.ts";
+import { QualityTaskName } from "../Quality/Quality.schemas.ts";
+import { insertAfterOwned, modifyJson, renderJsonDocument } from "./internal/PolicyFingerprintJson.ts";
+import { makeRootFileReader, POLICY_SHARED_ROOT_FILES } from "./internal/PolicyRootFiles.ts";
+import { PolicyFingerprintEntry, PolicyToolsFingerprint } from "./PolicyFingerprint.schemas.ts";
 import type { CheckoutInventory } from "@beep/repo-cli-kit/CheckoutSubject";
-import type { PolicyGraph, PolicySourceTree } from "./internal/PolicyFingerprintGraph.ts";
+import type { PolicyWorkspace } from "../Ci/PolicyFingerprintGraph.schemas.ts";
+import type { PolicyGraph, PolicySourceTree } from "../Ci/PolicyFingerprintGraph.ts";
 
 const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint");
 
@@ -106,27 +110,7 @@ class TurboConfiguration extends S.Opaque<TurboConfiguration, { readonly brand: 
   )
 ) {}
 
-class WorkspaceManifest extends S.Opaque<WorkspaceManifest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    name: S.String.pipe(S.optionalKey),
-    scripts: S.Record(S.String, S.String).pipe(S.optionalKey),
-    exports: S.Unknown.pipe(S.optionalKey),
-    imports: S.Unknown.pipe(S.optionalKey),
-  }).pipe($I.annoteSchema("WorkspaceManifest", { description: "The manifest fields the fingerprint reads." }))
-) {}
-
-const parseJsonc = (file: string, text: string) =>
-  Jsonc.parse(text).pipe(
-    Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot parse ${file}`, cause }))
-  );
-
 const decodeTurbo = S.decodeUnknownEffect(TurboConfiguration);
-const decodeManifest = S.decodeUnknownEffect(WorkspaceManifest);
-const decodeFailure = (file: string) => (cause: unknown) =>
-  PolicyFingerprintError.make({ message: `Cannot decode ${file}`, cause });
-
-const byEntryKey = <V>(): Order.Order<readonly [string, V]> =>
-  Order.mapInput(Order.String, (entry: readonly [string, V]) => entry[0]);
 
 const decodeDeclaration = S.decodeEffect(S.fromJsonString(PolicyToolsFingerprint));
 const encodeDeclaration = S.encodeEffect(PolicyToolsFingerprint);
@@ -195,51 +179,13 @@ interface FingerprintSources {
   }>;
 }
 
-const rootFileReader = Effect.fnUntraced(function* (root: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return (file: string) =>
-    fs
-      .readFileString(path.join(root, file))
-      .pipe(Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot read ${file}`, cause })));
-});
-
-const readWorkspaceEntries = Effect.fnUntraced(function* (root: string) {
-  const path = yield* Path.Path;
-  const read = yield* rootFileReader(root);
-  const directories = yield* workspaceDirectories(root).pipe(
-    Effect.mapError((cause) => PolicyFingerprintError.make({ message: "Cannot resolve workspaces", cause }))
-  );
-  const workspaces = yield* Effect.forEach(
-    A.sort(HashMap.toEntries(directories), byEntryKey<string>()),
-    Effect.fnUntraced(function* ([name, directory]) {
-      const relative: string = normalizePath(path.relative(root, directory));
-      const file = `${relative}/package.json`;
-      const read6 = yield* read(file);
-      const parsedJsonc2 = yield* parseJsonc(file, read6);
-      const manifest = yield* decodeManifest(parsedJsonc2).pipe(Effect.mapError(decodeFailure(file)));
-      return {
-        workspace: PolicyWorkspace.make({
-          name,
-          directory: relative,
-          exports: manifest.exports,
-          imports: manifest.imports,
-        }),
-        scripts: manifest.scripts ?? {},
-      };
-    }),
-    { concurrency: 1 }
-  );
-  return workspaces;
-});
-
 const readSources = Effect.fnUntraced(function* (root: string) {
   const read = yield* rootFileReader(root);
   const turboText = yield* read("turbo.json");
-  const parsedJsonc = yield* parseJsonc("turbo.json", turboText);
+  const parsedJsonc = yield* parseJsonc("turbo.json")(turboText);
   const turbo = yield* decodeTurbo(parsedJsonc).pipe(Effect.mapError(decodeFailure("turbo.json")));
   const rootManifestText = yield* read("package.json");
-  const parsedJsonc1 = yield* parseJsonc("package.json", rootManifestText);
+  const parsedJsonc1 = yield* parseJsonc("package.json")(rootManifestText);
   const rootManifest = yield* decodeManifest(parsedJsonc1).pipe(Effect.mapError(decodeFailure("package.json")));
   const workspaces = yield* readWorkspaceEntries(root);
   const cli = A.findFirst(workspaces, (entry) => entry.workspace.name === CLI_WORKSPACE);
@@ -254,100 +200,6 @@ const readSources = Effect.fnUntraced(function* (root: string) {
     workspaces,
     cliDirectory: cli.value.workspace.directory,
   } satisfies FingerprintSources;
-});
-
-const liveTree = Effect.fnUntraced(function* (root: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const fsUtils = yield* FsUtils;
-  const listings = MutableHashMap.empty<string, ReadonlyArray<string>>();
-  const read = Effect.fnUntraced(
-    function* (file: string) {
-      const absolute = path.join(root, file);
-      if (!(yield* fs.exists(absolute))) return O.none<string>();
-      const info = yield* fs.stat(absolute);
-      return info.type === "File" ? yield* Effect.asSome(fs.readFileString(absolute)) : O.none<string>();
-    },
-    (effect, file) =>
-      effect.pipe(Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot read ${file}`, cause })))
-  );
-  const glob = Effect.fnUntraced(
-    function* (directory: string) {
-      const absolute = path.join(root, directory);
-      if (!(yield* fs.exists(absolute))) return A.empty<string>();
-      const files = yield* fsUtils.globFiles(
-        "**/*",
-        GlobOptions.make({ cwd: absolute, dot: true, ignore: ["**/node_modules/**"] })
-      );
-      const listed = A.sort(
-        A.map(files, (file) => `${directory}/${normalizePath(file)}`),
-        Order.String
-      );
-      MutableHashMap.set(listings, directory, listed);
-      return listed;
-    },
-    (effect, directory) =>
-      effect.pipe(
-        Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot list ${directory}`, cause }))
-      )
-  );
-  const tree: PolicySourceTree = {
-    read,
-    files: (directory) =>
-      O.match(MutableHashMap.get(listings, directory), {
-        onSome: Effect.succeed,
-        onNone: () => glob(directory),
-      }),
-  };
-  return tree;
-});
-
-/**
- * The live checkout under `root` as a policy source tree.
- *
- * **Details**
- *
- * Reads files and lists directories (ignoring `node_modules`) relative to the
- * root, caching each directory listing. Other import-graph consumers, such as
- * the CI binary closure digest, walk the same tree the fingerprint walks.
- *
- * **Example** (Read the live source tree)
- *
- * ```ts
- * import { livePolicySourceTree } from "@beep/repo-cli/commands/Lint"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(livePolicySourceTree("/repo"))) // true
- * ```
- *
- * @param root - The repository root.
- * @returns A source tree reading the live checkout.
- * @category constructors
- * @since 0.0.0
- */
-export const livePolicySourceTree = liveTree;
-
-/**
- * Every workspace package under `root`: name, repo-relative directory and the
- * raw `exports` and `imports` maps an import walk resolves specifiers through.
- *
- * **Example** (Read the workspaces)
- *
- * ```ts
- * import { readPolicyWorkspaces } from "@beep/repo-cli/commands/Lint"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readPolicyWorkspaces("/repo"))) // true
- * ```
- *
- * @param root - The repository root.
- * @returns The workspaces, sorted by package name.
- * @category workflows
- * @since 0.0.0
- */
-export const readPolicyWorkspaces = Effect.fn("readPolicyWorkspaces")(function* (root: string) {
-  const entries = yield* readWorkspaceEntries(root);
-  return A.map(entries, (entry) => entry.workspace);
 });
 
 /**
@@ -384,7 +236,7 @@ export const readPolicyWorkspaces = Effect.fn("readPolicyWorkspaces")(function* 
  */
 export const computePolicyFingerprint = Effect.fn("computePolicyFingerprint")(function* (root: string) {
   const sources = yield* readSources(root);
-  const tree = yield* liveTree(root);
+  const tree = yield* livePolicySourceTree(root);
   return yield* fingerprintFromSources(sources, tree);
 });
 
@@ -892,7 +744,7 @@ export class PolicyToolsFingerprintPolicy extends Context.Service<
     const compute = provide(
       Effect.gen(function* () {
         const sources = yield* readSources(root);
-        const tree = yield* liveTree(root);
+        const tree = yield* livePolicySourceTree(root);
         return { sources, fingerprint: yield* fingerprintFromSources(sources, tree) } as const;
       })
     );

@@ -18,7 +18,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import { adaptGitKitError } from "../../internal/repo-run/index.ts";
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { HoldsError } from "./Holds.errors.ts";
 import {
   HoldsProbeInput,
@@ -31,7 +31,7 @@ import {
 } from "./Holds.program.ts";
 import { HoldLedger, HoldProbe, makeHoldLedger, makeHoldProbe } from "./Holds.service.ts";
 import { HoldSites, makeHoldSites } from "./Holds.sites.ts";
-import type { GitCommandErrorAdapter } from "../../internal/repo-run/index.ts";
+import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 
 const gitAdapter: GitCommandErrorAdapter<HoldsError> = {
   onSpawnFailure: (commandLine) => (cause) =>

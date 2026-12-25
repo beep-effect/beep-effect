@@ -19,6 +19,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
@@ -61,7 +62,6 @@ import {
   canonicalJsonText,
   canonicalJsonTextPretty,
   canonicalJsonTextResult,
-  sha256Hex,
   sha256HexBytes,
 } from "../Goals/PacketCore/PacketDigest.ts";
 import { foldUnambiguousStream, PacketEventStore, PacketStreamLocator } from "../Goals/PacketCore/PacketEventStore.ts";

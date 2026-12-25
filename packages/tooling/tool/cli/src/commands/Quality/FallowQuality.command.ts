@@ -30,13 +30,13 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import {
   ensureFallowAuditCacheRoot,
   fallowAuditCacheEnv,
   fallowAuditCacheRemoveArgs,
   resolveFallowAuditCacheSettings,
-} from "../../internal/repo-run/index.ts";
+} from "../../internal/repo-run/FallowAuditCache.ts";
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { PATIENT_GIT_OPTIONS } from "../../internal/repo-run/PatientGit.ts";
 import { fallowCiContractDiagnostics } from "./internal/FallowCiContract.ts";
 import {

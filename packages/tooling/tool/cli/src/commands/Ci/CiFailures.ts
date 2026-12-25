@@ -53,9 +53,7 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { stripGithubLogEscapes } from "../../internal/github/FlakeClass.ts";
-import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/index.ts";
-import { GITHUB_JOB_LOG_MAX_CHARS } from "../../internal/github/JobLog.ts";
+import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/GithubIdentity.ts";
 import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
 import { readYeetFailedJobLog, YeetJobLogRead } from "../Yeet/internal/MonitorLoop.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
@@ -72,6 +70,8 @@ import {
   ciRunGateReport,
 } from "./CiJobAdapter.ts";
 import { taskOutcomeArtifactPrefix } from "./CiTaskOutcomes.ts";
+import { stripGithubLogEscapes } from "./FlakeClass.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS } from "./JobLog.ts";
 import type { Item } from "@beep/gate-report/Item";
 import type { RunOutcome } from "@beep/gate-report/Vocabulary";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";

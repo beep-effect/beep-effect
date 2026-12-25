@@ -15,6 +15,7 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { JsoncCanonicalizeOptions, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { A, O, pipe, Str } from "@beep/utils";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -208,27 +209,6 @@ export const canonicalJsonTextResult = (value: unknown): Result.Result<string, S
  * @since 0.0.0
  */
 export const canonicalJsonTextPretty = (value: unknown): string => `${canonicalAtDepth(value, 2, 0)}\n`;
-
-/**
- * Compute the lowercase sha-256 hex digest of a text.
- *
- * **Example** (Build the digest effect for empty text)
- *
- * ```ts
- * import { sha256Hex } from "@beep/repo-cli/test/Goals"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(sha256Hex(""))) // true
- * ```
- *
- * @param text - Text to digest.
- * @returns Effect yielding a lowercase 64-character hex digest.
- * @category encoding
- * @since 0.0.0
- */
-export const sha256Hex = Effect.fn("PacketDigest.sha256Hex")(function* (text: string) {
-  return yield* sha256HexBytes(new TextEncoder().encode(text));
-});
 
 /**
  * Compute the lowercase sha-256 hex digest of exact bytes.

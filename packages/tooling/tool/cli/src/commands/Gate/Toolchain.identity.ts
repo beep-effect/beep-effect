@@ -13,7 +13,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { captureRun } from "../Gate/GateRuntime.ts";
+import { captureRun } from "./GateRuntime.ts";
 
 const $I = $RepoCliId.create("commands/Toolchain/Toolchain.identity");
 
@@ -30,7 +30,7 @@ const decodeCompilerPins = S.decodeUnknownOption(S.fromJsonString(CompilerPins))
  * **Example** (Explain an unpatched compiler)
  *
  * ```ts
- * import { CompilerIdentityMismatch } from "@beep/repo-cli/commands/Toolchain"
+ * import { CompilerIdentityMismatch } from "@beep/repo-cli/commands/Gate"
  *
  * const error = CompilerIdentityMismatch.make({
  *   expected: "+effect-tsgo.0.74.4 (tsrs 7.1.0-beta.tsrs8,",
@@ -71,7 +71,7 @@ export class CompilerIdentityMismatch extends S.TaggedError<
  * **Example** (Guard a checkout)
  *
  * ```ts
- * import { requirePinnedCompiler } from "@beep/repo-cli/commands/Toolchain"
+ * import { requirePinnedCompiler } from "@beep/repo-cli/commands/Gate"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(requirePinnedCompiler("/checkout"))) // true

@@ -45,8 +45,7 @@ import {
   missingReferenceOutputs,
   packageBuildClosureCommand,
   unbuiltReferenceLine,
-} from "../Quality/CheckProbe.ts";
-import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
+} from "./CheckProbe.ts";
 import {
   captureRun,
   consoleSettings,
@@ -57,9 +56,10 @@ import {
   GateToolExit,
   recordEventRun,
 } from "./GateRuntime.ts";
+import { requirePinnedCompiler } from "./Toolchain.identity.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
 import type { PackageLocation } from "@beep/repo-gate-record/PackageLocation";
-import type { MissingReferenceOutput } from "../Quality/CheckProbe.ts";
+import type { MissingReferenceOutput } from "./CheckProbe.ts";
 
 type ToolOutcome = {
   readonly exitCode: number;

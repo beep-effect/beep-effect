@@ -2,7 +2,7 @@ import {
   CheckProbeReadError,
   checkPackageReferencesBuilt,
   UnbuiltReferenceOutputs,
-} from "@beep/repo-cli/commands/Quality/CheckProbe";
+} from "@beep/repo-cli/commands/Gate/CheckProbe";
 import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { findRepoRoot } from "@beep/repo-utils/Root";

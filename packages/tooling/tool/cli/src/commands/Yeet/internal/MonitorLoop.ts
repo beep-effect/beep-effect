@@ -33,14 +33,17 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { GithubRateLimitSampler } from "../../../internal/github/GithubRateLimitSampler.ts";
+import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import {
   classifyNormalizedLog,
   isolateYeetMonitorJobLogFailure,
   monitorRerunWorkflowSupported,
   stripYeetMonitorLogDecoration,
   YeetMonitorFlakeClass,
-} from "../../../internal/github/FlakeClass.ts";
-import { GithubRateLimitSampler } from "../../../internal/github/GithubRateLimitSampler.ts";
+} from "../../Ci/FlakeClass.ts";
+import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../Ci/JobLog.ts";
 import {
   detectGithubJobShapeClass,
   GithubJobRecord,
@@ -48,17 +51,14 @@ import {
   GithubJobStepRecord,
   githubConclusion,
   githubJobShapeEvidence,
-} from "../../../internal/github/index.ts";
-import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../../internal/github/JobLog.ts";
-import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
-import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
+} from "../../Ci/JobShape.ts";
 
 export {
   detectYeetMonitorFlakeClass,
   isolateYeetMonitorJobLogFailure,
   stripYeetMonitorLogDecoration,
   YeetMonitorFlakeClass,
-} from "../../../internal/github/FlakeClass.ts";
+} from "../../Ci/FlakeClass.ts";
 
 import { YeetCommandError } from "../Yeet.errors.ts";
 import {

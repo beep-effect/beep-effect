@@ -26,7 +26,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import { Node, SyntaxKind } from "ts-morph";
-import { adaptGitKitError } from "../../../internal/repo-run/index.ts";
+import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
 import { DoctestAnalysisError, DoctestRewriteError } from "../Doctest.errors.ts";
 import {
   ConsoleRewrite,
@@ -45,7 +45,7 @@ import { DoctestFenceAnalyzer, DoctestFenceRewriter } from "../Doctest.service.t
 import type { RawJSDocSpan } from "@beep/repo-utils/JSDoc/JSDocSections";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitCommandErrorAdapter } from "../../../internal/repo-run/index.ts";
+import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
 import type { DoctestCliConfig, ImpurityReason, PurityVerdict } from "../Doctest.schemas.ts";
 import type { DoctestFenceAnalyzerShape, DoctestFenceRewriterShape } from "../Doctest.service.ts";
 

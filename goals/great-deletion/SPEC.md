@@ -475,6 +475,28 @@ Rejected: one dedicated library per format; choosing per format later.
 
 Reverse: Name another library per format in a new decision before P8 moves that format
 
+### Goals are plain folders, 2026-12-25
+
+A goal is a plan, its decisions and a status line. One check of about 150 lines
+refuses dead links and commands that do not exist. A small `goals done` refuses a
+goal that still has open pull requests.
+
+About 50,000 lines go, with `/explore` and the duty to write a reflection. The
+session log and its start message go too. T3 threads hold that information.
+
+Reverse: Restore the packet commands from git history
+
+### Machine tools move out of this repository, 2026-12-25
+
+The account and quota overview, the list of AI models and the cleaners for
+temporary files and reference copies move to the operations repository of the
+workstation. They serve machines, not the practice.
+
+Both copies run side by side for a week. `beep accounts status` keeps working
+through a small link. The other callers are pointed to the new place first.
+
+Reverse: Point the callers back to the commands here while both copies run
+
 ### Markdown is read with the mdast packages, 2026-12-25
 
 Question: what reads Markdown once the in-house parser is gone?
@@ -498,6 +520,19 @@ Rejected: keeping P7 and P8 separate; moving the parsers before P7.
 
 Reverse: Let P7 import the in-house parsers again and move those imports in P8
 
+### No local check before a push, 2026-12-25
+
+Agents push without a local check, for good. The local check command, its receipt
+and the code that shares out local compute go, about 17,000 lines. An agent can
+still check a single package.
+
+A pull request opens as ready for review, so all its checks run at once. While the
+work goes on, the label `owner-merge-hold` stops the merge. This replaces the rule
+of 2026-11-13. A draft gets the light checks only. No label starts the heavy checks
+for an outside contributor.
+
+Reverse: Revert the pull request that deletes the local check command
+
 ### npm-spec is decided after P7, 2026-12-25
 
 Question: what happens to `@beep/npm-spec`? `npm-package-arg` sorted only 13 of
@@ -515,6 +550,27 @@ Today three packages depend on it: `github-actions`, `lockfiles` and
 Rejected: `npm-package-arg` with our own additions; keeping the package whole.
 
 Reverse: Rule on npm-spec before P7 ends
+
+### One Gate check stands for the merge rules, 2026-12-25
+
+One check named `Gate` stands for the eleven quality checks that `main` requires
+today. The secret scan and the security scan stay required under their own names.
+The checks that GitHub does not require yet join `Gate` too, so each of them blocks
+a merge.
+
+An agent may change the live merge rules, under these conditions:
+
+- `Gate` has agreed with the eleven checks on at least ten pull requests.
+- The old rules are saved first and can be put back in a minute.
+- Auto-merge is switched off.
+- Every open pull request takes in `main` once afterwards.
+
+From then on nobody merges over a failed required check, and nobody skips the 20
+minutes for review. If the checks themselves are broken, only the operator merges,
+on the GitHub page. The bypass right of the merge App ends. Only administrators
+keep one.
+
+Reverse: Restore the saved merge rules and the old required check names
 
 ### Only the fingerprint code of the parsers stays, 2026-12-25
 
@@ -543,6 +599,26 @@ Rejected: matching every fixture; checking the digests only.
 
 Reverse: Add the fixture suites back to the exit criterion of P8 before the old parsers are deleted
 
+### Standard lint rules replace our own checkers, 2026-12-25
+
+A rule of about 120 lines refuses an exported plain type for data in the domain
+packages. It replaces the schema checker of 5,300 lines and its ledger. "Schemas
+first" stays in the instructions.
+
+Rules of oxlint replace the other checkers, about 16,000 lines. Lost on purpose:
+
+- some rules on how Effect tests are written
+- import rules inside documentation examples
+- the bans on `typeof` and `switch`
+- the limit on new comments in packages that are not cleaned yet
+- small checks on Markdown code blocks, opaque types, tracked shell scripts and
+  compiler settings
+
+Both change the ruling d08 of `goals/ci-under-five-minutes`. The pull requests that
+make the change add a decision file there.
+
+Reverse: Restore a checker and its ledger from git history
+
 ### The md package goes with the parsers, 2026-12-25
 
 Question: what happens to `@beep/md`? The earlier parser ruling does not name it.
@@ -555,6 +631,38 @@ with the library instead. One CLI test imports it too and changes with them.
 Rejected: keeping it on the library's tree; leaving it to P7.
 
 Reverse: Restore packages/foundation/modeling/md from the recovery tag or from the parent of the deleting commit
+
+### Three documentation checks end, 2026-12-25
+
+Three checks end: the count of faults in source comments (JSDoc Ratchet), the
+generated interface pages (Docgen) and the limit on type check work per package.
+
+Code examples are still compiled and run before each merge, and every package keeps
+its type check.
+
+This changes the ruling d08 of `goals/ci-under-five-minutes` for these three. The
+pull request that ends them adds a decision file there with the name of each check.
+
+Reverse: Restore the jobs and their baselines from git history
+
+### What else the core phase keeps and drops, 2026-12-25
+
+Kept: the coverage count, the property tests, semgrep and Fallow all run before each
+merge, as today.
+
+Dropped:
+
+- The merge of stacked pull requests. A pull request goes straight to `main`.
+- The import of Codex Cloud findings and the paid local scan.
+- The reviewer command. The App stays registered at GitHub.
+- The weekly update of 49 copied skills. The ten changed ones become our own files.
+  A fingerprint still shows changes, and licence notices stay.
+- The long merge text. The commit on `main` carries the title and the co-authors.
+
+The type check and the code rules may move to GitHub's free machines where a trial
+shows that the memory is enough. A trial that needs more than 53 free jobs stops.
+
+Reverse: Restore the part in question from git history
 
 <!-- beep:decisions:end -->
 

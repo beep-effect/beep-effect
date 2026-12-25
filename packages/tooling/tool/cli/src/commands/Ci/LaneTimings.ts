@@ -66,14 +66,11 @@ import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import {
-  detectGithubJobShapeClass,
   GithubClientRequest,
-  GithubJobRecord,
-  GithubJobStepRecord,
   layerGithubClientFor,
   layerGithubRepoFor,
   selectGithubIdentity,
-} from "../../internal/github/index.ts";
+} from "../../internal/github/GithubIdentity.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import {
   CiSupportJobName,
@@ -82,6 +79,7 @@ import {
   HEAVY_CONTEXT_PREFIX,
   isCiShardJobNamed,
 } from "./CiLaneJobs.ts";
+import { detectGithubJobShapeClass, GithubJobRecord, GithubJobStepRecord } from "./JobShape.ts";
 import type { GitHubError } from "@beep/github/GitHubError";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as SchemaAST from "effect/SchemaAST";

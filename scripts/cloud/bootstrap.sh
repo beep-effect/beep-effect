@@ -242,7 +242,7 @@ die() { printf '[beep-cloud:%s] ERROR: %s\n' "${VENDOR}" "$*" >&2; exit 1; }
 
 BUN_VERSION="$(tr -d '[:space:]' < .bun-version)"
 NODE_VERSION="$(tr -d '[:space:]' < .nvmrc 2>/dev/null || echo 24.22.1)"
-COVERAGE_NODE_VERSION="$(sed -nE 's/^export const coverageNodeVersion = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts 2>/dev/null || true)"
+COVERAGE_NODE_VERSION="$(sed -nE 's/^export const coverageNodeVersion = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts 2>/dev/null || true)"
 if ! [[ "${COVERAGE_NODE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   warn "Invalid coverage Node pin; skipping coverage runtime provisioning."
   COVERAGE_NODE_VERSION=""

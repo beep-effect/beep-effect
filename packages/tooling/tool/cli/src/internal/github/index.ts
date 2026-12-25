@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-export * from "./FlakeClass.ts";
 export * from "./GhCommand.ts";
 export * from "./GhSchema.ts";
 export * from "./GithubGraphql.ts";
@@ -22,6 +21,3 @@ export * from "./GithubLedgerSwitch.ts";
 export * from "./GithubRateLimitSampler.ts";
 export * from "./GithubRest.ts";
 export * from "./GraphqlBudget.ts";
-export * from "./JobLog.ts";
-export * from "./JobShape.ts";
-export * from "./TestRunLog.ts";
