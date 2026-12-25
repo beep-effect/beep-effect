@@ -29,7 +29,7 @@ environment holds `op://` references.
 | `runs` | Prints one line per run in the write journal, newest first. Calls no provider. |
 | `undo --run <runId> [--dry-run] [--yes]` | Takes back one run's writes. Needs `--yes` unless `--dry-run`. `--run latest` picks the newest run. |
 | `smoke [--write]` | Read-only check of the mailbox connection. With `--write` it also creates, finds and deletes one test event. |
-| `notice --data-dir <dir> --time-zone <zone> [--claude-folder <folder>]` | Sends the notice of today and prints `sent`, `already-sent` or `nothing-waiting`. The flags fall back to the variables below. |
+| `notice --data-dir <dir> --time-zone <zone> [--claude-folder <folder>]` | Sends the notice of today and prints one JSON line whose `status` is `sent`, `already-sent` or `nothing-waiting`. The flags fall back to the variables below. |
 
 - `--since <instant>` (UTC ISO-8601) is where a first run starts reading. It
   overrides `DOCKET_INTAKE_START_AT`. Both only seed the cursor when none is
@@ -77,7 +77,8 @@ environment holds `op://` references.
 - A message that fails is tried again in the next cycles. After 3 failed attempts
   about the mail itself, or 72 about a provider, it gets an entry that says it
   could not be processed. At most ten such entries are written a day, so an outage
-  cannot flood the calendar. A message whose calendar entry cannot be written is
+  cannot flood the calendar. The other messages are tried once a day until one
+  succeeds or gets its entry. A message whose calendar entry cannot be written is
   tried again without a limit.
 - The notice goes out at 08:30 in `PRACTICE_REVIEW_HUB_TIME_ZONE`. A service that
   starts after 08:30 sends the notice of that day if it was not sent yet. The day
@@ -106,7 +107,7 @@ environment holds `op://` references.
 | `DOCKET_INTAKE_CERT_PRIVATE_KEY` | docket | Private key of that certificate, in PEM form. Never printed. |
 | `DOCKET_INTAKE_MAILBOX` | docket | User id or address of the watched mailbox. |
 | `DOCKET_INTAKE_TIME_ZONE` | docket | IANA time zone of the practice, for example `America/Chicago`. |
-| `DOCKET_INTAKE_START_AT` | no | UTC ISO-8601 time a first run starts reading from. Defaults to the time of the first run. |
+| `DOCKET_INTAKE_START_AT` | no | UTC ISO-8601 time a first run starts reading from. Defaults to the time of the first start that has every setting. |
 | `DOCKET_INTAKE_STATE_DIR` | no | State directory. Defaults to `$XDG_STATE_HOME/beep/docket-intake`, else `~/.local/state/beep/docket-intake`. |
 | `DOCKET_INTAKE_REVIEW_NEGATIVES` | no | Whether the secretary also reviews messages the paralegal found nothing in. Defaults to `true`. |
 | `DOCKET_INTAKE_REVIEW_MAX_ROUNDS` | no | Review rounds, `1` to `10`, after which an item that was not accepted is flagged. Defaults to `3`. |
@@ -121,9 +122,9 @@ the service under `op run`.
 
 ## Output and exit codes
 
-`poll`, `dry-run`, `runs` and `undo` print JSON lines on standard output. Logs go
-to standard error. Neither carries the text, sender or subject of a mail message.
-A `dry-run` entry carries the subject the service would write on the calendar.
+`poll`, `dry-run`, `runs`, `undo` and `notice` print JSON lines on standard output.
+Logs go to standard error. Neither carries the text, sender or subject of a mail
+message. A `dry-run` entry carries the subject the service would write on the calendar.
 
 | Command | Line |
 | --- | --- |
@@ -131,6 +132,7 @@ A `dry-run` entry carries the subject the service would write on the calendar.
 | `dry-run` | The same counts, `dryRun: true`, and `entries`: one `{ messageId, kind, category, date, flags, subject }` per entry it would create. |
 | `runs` | `runId`, `startedAt`, `eventsCreated`, `eventsAdopted`, `messagesMarked`, and what undos did: `eventsDeleted`, `eventsKept`, `eventsGone`, `messagesUnmarked`, `messagesGone`. |
 | `undo` | `runId`, `dryRun`, `deleted`, `kept`, `gone`, `unmarked`, `messagesGone`, `ledgerCleared`, `messagesKept`, `alreadyUndone`. |
+| `notice` | `status`, and with `sent` or `already-sent` the day in `sentOn`. `sent` adds the `message` with its count. |
 
 | Code | Meaning |
 | --- | --- |

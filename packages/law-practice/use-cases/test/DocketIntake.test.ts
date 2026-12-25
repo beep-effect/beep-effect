@@ -2898,6 +2898,7 @@ describe("the retry budget of a docket message", () => {
 });
 
 const elevenFailing = A.makeBy(11, (index) => message(`f${index + 1}`, index + 1));
+const olderFailing = A.makeBy(21, (index) => message(`f${index + 1}`, index + 1));
 const reviewFailsForF: Script["review"] = (messageId) =>
   Str.startsWith("f")(messageId) ? failing("message") : Effect.succeed(agreeingReview);
 
@@ -2947,6 +2948,37 @@ describe("the daily limit of processing-failed entries", () => {
     );
   });
 
+  it.layer(testLayer({ messages: [...olderFailing, message("m22", 22)], review: reviewFailsForF }), {
+    timeout: "5 seconds",
+  })((it) => {
+    it.effect(
+      "tries every waiting message once on a new practice day, so older failing mail never hides one that would succeed",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom(A.map([...olderFailing, message("m22", 22)], (waiting) => stillFailing(waiting, 3)));
+
+        const first = yield* intake.pollOnce(TODAY);
+        const second = yield* intake.pollOnce(TODAY);
+        const tenth = yield* rowOf("f10");
+        const lastOlder = yield* rowOf("f21");
+        const newer = yield* rowOf("m22");
+        const entries = yield* entriesOf;
+        const digest = yield* intake.writeDigest(YESTERDAY);
+
+        expect([first.processed, first.entered, first.needsReview, first.failed]).toStrictEqual([22, 1, 10, 11]);
+        expect([second.processed, second.failed], "none is tried twice on a full day").toStrictEqual([0, 11]);
+        assertSome(tenth, "DocketNeedsReview after 4");
+        assertSome(lastOlder, "IntakeFailed after 4");
+        assertSome(newer, "DocketEntered after 4");
+        expect(kinds(entries, "needs-review")).toHaveLength(10);
+        expect(
+          [digest.entered, digest.needsReview, digest.failed],
+          "the digest of the day before still lists the waiting messages, although they were tried again since"
+        ).toStrictEqual([0, 0, 11]);
+      })
+    );
+  });
+
   it.layer(
     testLayer({
       messages: [message("f1", 1), message("f2", 2), message("m3", 3), message("m4", 4)],
@@ -2960,7 +2992,7 @@ describe("the daily limit of processing-failed entries", () => {
         const intake = yield* DocketIntake;
         yield* startFrom([
           ...tenReviewEntries(),
-          stillFailing(message("f1", 1), 3),
+          stillFailing(message("f1", 1), 3, { processedOn: TODAY }),
           stillFailing(message("f2", 2), 1),
           stillFailing(message("m3", 3), 3, { stage: "calendar" }),
         ]);
@@ -3018,7 +3050,7 @@ describe("the daily limit of processing-failed entries", () => {
         const intake = yield* DocketIntake;
         yield* startFrom([
           ...tenReviewEntries(),
-          stillFailing(message("f1", 1), 3),
+          stillFailing(message("f1", 1), 3, { processedOn: TODAY }),
           stillFailing(message("f2", 2), 1),
           stillFailing(message("f3", 3), 1),
         ]);
@@ -3038,7 +3070,7 @@ describe("the daily limit of processing-failed entries", () => {
 
   it.layer(testLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
-      "lists a message that waits since an earlier day in the digest, and no other row of another day",
+      "lists every message that has used up its attempts in the digest, and no other row of another day",
       Effect.fnUntraced(function* () {
         const intake = yield* DocketIntake;
         yield* startFrom([
@@ -3051,8 +3083,8 @@ describe("the daily limit of processing-failed entries", () => {
 
         const digest = yield* intake.writeDigest(TODAY);
 
-        expect([digest.entered, digest.needsReview, digest.failed]).toStrictEqual([0, 10, 1]);
-        assertTrue(Str.includes("Still failing: 1.")(digest.bodyText));
+        expect([digest.entered, digest.needsReview, digest.failed]).toStrictEqual([0, 10, 2]);
+        assertTrue(Str.includes("Still failing: 2.")(digest.bodyText));
         assertTrue(Str.includes("- still failing at stage review; will be retried")(digest.bodyText));
       })
     );

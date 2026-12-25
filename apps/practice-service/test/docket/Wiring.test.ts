@@ -3,9 +3,11 @@
  * connects until a layer is launched, so this only proves the wiring composes
  * from a configuration.
  */
-import { DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
+import { readDocketStateFile } from "@beep/law-practice-server/DocketIntake";
+import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
+import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -14,13 +16,13 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import { DocketIntakeAppConfig } from "@/docket/Config";
-import { makeMatterLookupLayer } from "@/docket/Layer";
+import { makeDocketStateLayer, makeMatterLookupLayer } from "@/docket/Layer";
 import { ReviewHubConfig } from "@/hub/Config";
 import { main } from "@/Main";
 import { liveWiring } from "@/Wiring";
 import { CapturedLogs, CapturedLogsLayer } from "../support/Logs.ts";
 import { fixtureConfig } from "./support/Config.ts";
-import { FilesLayer } from "./support/Pipeline.ts";
+import { FilesLayer, STATE_DIRECTORY } from "./support/Pipeline.ts";
 
 describe("@beep/practice-service docket live wiring", () => {
   it("composes the pipeline, dry-run and mailbox layers from a configuration", () => {
@@ -57,6 +59,29 @@ describe("@beep/practice-service docket live wiring", () => {
 
   it("exposes the command line as one program", () => {
     expect(Effect.isEffect(main)).toBe(true);
+  });
+
+  it.layer(FilesLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "keeps the start time of a first start that fails at the mailbox, so a later start does not skip the mail since",
+      Effect.fnUntraced(function* () {
+        const graphDown = DocketIntakeError.make({ cause: "transport", scope: "service", stage: "mailbox" });
+        const failedStart = (initialSince: string) =>
+          Layer.effectDiscard(Effect.fail(graphDown)).pipe(
+            Layer.provide(makeDocketStateLayer({ config: fixtureConfig, initialSince })),
+            Layer.launch,
+            Effect.flip
+          );
+
+        const failures = yield* Effect.forEach(["2030-01-01T06:00:00.000Z", "2030-01-02T06:00:00.000Z"], failedStart, {
+          concurrency: 1,
+        });
+        const state = yield* readDocketStateFile(STATE_DIRECTORY);
+
+        expect(failures).toStrictEqual([graphDown, graphDown]);
+        assertSome(state.cursor, "2030-01-01T06:00:00.000Z");
+      })
+    );
   });
 
   it.layer(Layer.merge(FilesLayer, CapturedLogsLayer), { timeout: "10 seconds" })((it) => {

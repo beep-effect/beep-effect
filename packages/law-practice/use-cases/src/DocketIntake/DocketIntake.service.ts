@@ -307,8 +307,8 @@ export interface DocketIntakeShape {
    * cycle to the oldest pending messages; without them every pending message is processed.
    *
    * A message that keeps failing gets a needs-review entry, at most ten of them in one practice day.
-   * After the tenth, a message that has used up its attempts waits for the next practice day. Other
-   * messages go on.
+   * After the tenth, a message that has used up its attempts is tried once a practice day, until it
+   * succeeds or a day has room for its entry. Other messages go on.
    */
   readonly pollOnce: (
     today: LocalDate,
@@ -321,7 +321,11 @@ export interface DocketIntakeShape {
    * the current source text before any gate, so a stored result is never taken as a fresh verification.
    */
   readonly processMessage: (message: DocketMessage, today: LocalDate) => Effect.Effect<DocketIntakeOutcome>;
-  /** Write the digest entry for one day and record that the day is digested. */
+  /**
+   * Write the digest entry for one day and record that the day is digested. A message that has used up its
+   * attempts and still fails is listed whatever day it was last tried on, because the cycle that writes
+   * the digest of a day has tried it again before.
+   */
   readonly writeDigest: (day: LocalDate) => Effect.Effect<DocketDigest, DocketIntakeError>;
 }
 
@@ -1514,7 +1518,11 @@ const makeService = (ports: Ports): DocketIntakeShape => {
           const dayFull = isReviewDayFull(accumulator.state, today);
           if (
             O.exists(options.maxMessages, (max) => A.length(accumulator.outcomes) >= max) ||
-            (dayFull && O.exists(known, waitsForReviewDay(ports.config)))
+            (dayFull &&
+              O.exists(
+                known,
+                (record) => waitsForReviewDay(ports.config)(record) && sameDate(record.processedOn, today)
+              ))
           ) {
             return accumulator;
           }
@@ -1591,11 +1599,7 @@ const makeService = (ports: Ports): DocketIntakeShape => {
       const state = yield* ports.store.load;
       const outcomes = pipe(
         R.values(state.ledger),
-        A.filter(
-          (record) =>
-            sameDate(record.processedOn, day) ||
-            (waitsForReviewDay(ports.config)(record) && isBefore(record.processedOn, day))
-        ),
+        A.filter((record) => sameDate(record.processedOn, day) || waitsForReviewDay(ports.config)(record)),
         A.map((record) => record.outcome)
       );
       const entered = count(outcomes, "DocketEntered");

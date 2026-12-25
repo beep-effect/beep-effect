@@ -31,6 +31,7 @@ import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import { seedCursor } from "./Cycle.ts";
 import { DocketDryRunPortsLive } from "./DryRun.ts";
 import type { DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
 import type * as FileSystem from "effect/FileSystem";
@@ -117,6 +118,35 @@ const pipelineOver = <ROut, E, R>(config: DocketIntakeAppConfig, ports: Layer.La
   );
 
 /**
+ * The store and the write journal in the state directory, with the start time
+ * of a first run saved.
+ *
+ * **Details**
+ *
+ * The live pipeline asks the mailbox only after this layer is built. A first
+ * start that then fails there has saved its start time, so a later start reads
+ * the mail that arrived in between.
+ *
+ * **Example** (Reference the layer builder)
+ *
+ * ```ts
+ * import { makeDocketStateLayer } from "@/docket/Layer"
+ *
+ * console.log(makeDocketStateLayer.length) // 1
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const makeDocketStateLayer = (options: IntakeOptions) => {
+  const storeOptions = DocketFileStoreOptions.make({ directory: options.config.stateDirectory });
+  return Layer.effectDiscard(seedCursor(options.initialSince)).pipe(
+    Layer.provideMerge(makeDocketFileJournalLayer(storeOptions)),
+    Layer.provideMerge(makeDocketFileStoreLayer(storeOptions))
+  );
+};
+
+/**
  * The pipeline, its store, its write journal and its model check, over the
  * mailbox and the agents in the settings.
  *
@@ -138,16 +168,12 @@ const pipelineOver = <ROut, E, R>(config: DocketIntakeAppConfig, ports: Layer.La
  * @since 0.0.0
  */
 export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
-  const storeOptions = DocketFileStoreOptions.make({ directory: options.config.stateDirectory });
-  const journal = makeDocketFileJournalLayer(storeOptions).pipe(
-    Layer.provideMerge(makeDocketFileStoreLayer(storeOptions))
-  );
   const graph = makeDocketGraphLayer(graphConfig(options)).pipe(
     Layer.provide(M365.makeAppOnlyLiveLayer(options.config.appOnly))
   );
   return pipelineOver(
     options.config,
-    DocketJournalingPortsLive.pipe(Layer.provide(graph), Layer.provideMerge(journal))
+    DocketJournalingPortsLive.pipe(Layer.provide(graph), Layer.provideMerge(makeDocketStateLayer(options)))
   );
 };
 

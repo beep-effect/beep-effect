@@ -176,8 +176,8 @@ Fill in the notice lines of the environment file and set `PRACTICE_SERVICE_NOTIC
 08:30 in `PRACTICE_REVIEW_HUB_TIME_ZONE`. A service that starts after 08:30 sends the notice of that
 day if it was not sent yet.
 
-To send it by hand, run `practice notice`. It prints `sent`, `already-sent` or `nothing-waiting`, and
-works while the service runs.
+To send it by hand, run `practice notice`. It prints one JSON line whose `status` is `sent`,
+`already-sent` or `nothing-waiting`, and works while the service runs.
 
 The notice claims the day in `notice-sent/<YYYY-MM-DD>` before it sends, so a day never gets two
 emails. A send that fails keeps the claim, because Microsoft Graph can fail after the message went
@@ -343,8 +343,9 @@ check on another machine can notice that, and this repository has none.
 
 **Entries that say "could not be processed".** A message gets one after three failed attempts about
 the mail itself, or after 72 about a provider (six hours at the default interval). At most ten are
-written a day, and the other messages wait for the next day. A message whose calendar entry cannot be
-written is tried again without a limit.
+written a day. The other messages are tried once a day until they succeed or get their entry, and the
+digest lists them as still failing. A message whose calendar entry cannot be written is tried again
+without a limit.
 
 ## 10. Upgrade
 
@@ -367,7 +368,8 @@ systemctl --user daemon-reload
 systemctl --user start practice-service.service
 ```
 
-To roll back, run the second block with the noted commit in place of `origin/main`.
+To roll back, undo the changes you made by hand in the unit and the environment file, then run the
+second block with the noted commit in place of `origin/main`.
 
 ## 11. Switch over from the older units
 
@@ -446,8 +448,10 @@ cd /PATH/OF/THE/OLD/CHECKOUT
 op run --env-file="$HOME/.config/beep-docket-intake/service.env" -- bun run apps/docket-intake/src/bin.ts dry-run --max-messages 10
 ```
 
-Only when `processed` is above 0 and `failed` is 0, run
-`systemctl --user enable --now docket-intake.service` and watch the first cycle.
+Only when `processed` is above 0, `failed` is 0 and no `subject` in `entries` contains `Message could
+not be processed`, run `systemctl --user enable --now docket-intake.service` and watch the first
+cycle. The old program counts a message that already failed twice under `needsReview`, not `failed`,
+so `failed` 0 alone does not prove the key.
 
 When the way back is no longer needed, do section 14 if the machine ran mail tagging. Then remove the
 old checkout, units and environment files.
