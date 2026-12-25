@@ -323,9 +323,10 @@ const foldRunJournal = (
         attemptFromTerminal(attemptId, terminal, HashMap.get(starts, attemptId))
       ),
     }),
-    attemptIds: HashSet.union(
-      HashSet.fromIterable(HashMap.keys(starts)),
-      HashSet.fromIterable(HashMap.keys(terminals))
+    attemptIds: starts.pipe(
+      HashMap.keys,
+      HashSet.fromIterable,
+      HashSet.union(terminals.pipe(HashMap.keys, HashSet.fromIterable))
     ),
   };
 };
