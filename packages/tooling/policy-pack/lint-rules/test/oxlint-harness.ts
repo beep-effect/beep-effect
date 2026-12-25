@@ -50,6 +50,7 @@ export const OXLINT_RULES = [
   "no-direct-process-io",
   "namespace-node-imports",
   "no-comments",
+  "no-exported-data-type-in-domain",
 ] as const;
 
 /**
