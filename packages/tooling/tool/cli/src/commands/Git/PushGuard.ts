@@ -749,7 +749,9 @@ const pushesToPrivateOnly = Effect.fn("Git.pushesToPrivateOnly")(
       ? pushUrls
       : yield* git.configGetAll(directory, "remote.origin.url");
     const resolved = yield* git.remoteUrl(directory, { remote: "origin", push: true });
-    const widened = yield* Effect.forEach(settingsThatWidenAPush, (key) => git.configGetAll(directory, key));
+    const widened = yield* Effect.forEach(settingsThatWidenAPush, (key) => git.configGetAll(directory, key), {
+      concurrency: 1,
+    });
     return (
       O.exists(resolved, isPrivateRepository) &&
       A.every(urls, isPrivateRepository) &&
