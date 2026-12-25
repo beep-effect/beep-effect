@@ -121,7 +121,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         const replanned = yield* TsconfigSyncPlan.planRootPackageProjectionSync(root);
         assertNone(replanned);
       }),
-    { arbitrary: fcRuns(12) }
+    { arbitrary: { ...fcRuns(12), concurrency: 4 } }
   );
 
   it.effect.skipIf(!fullProofEnabled)(
