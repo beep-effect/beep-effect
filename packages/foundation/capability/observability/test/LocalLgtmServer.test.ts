@@ -113,9 +113,7 @@ describe("layerLocalLgtmServer", () => {
       const http = makeCapturingHttpClient();
       const config = ServerObservabilityConfig.make({ ...makeConfig(false), minLogLevel: "Error" });
       const minimumLevel = yield* runThenFlushExporters(
-        Effect.gen(function* () {
-          return yield* References.MinimumLogLevel;
-        }),
+        References.MinimumLogLevel,
         layerLocalLgtmServer(config).pipe(Layer.provide(http.layer))
       );
 

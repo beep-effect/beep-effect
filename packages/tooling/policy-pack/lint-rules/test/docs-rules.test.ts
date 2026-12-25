@@ -5,11 +5,13 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { runOxlintRule } from "./oxlint-harness.ts";
+import { lintOxlintFixtures } from "./oxlint-harness.ts";
 
 const valid =
   "/** Build a normalized result.\n * @param value - Input value to normalize.\n * @returns Normalized value.\n * @category utilities\n */\nexport function normalize(value: string): string { return value; }";
@@ -183,21 +185,34 @@ const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string
   },
   { args: ["require-jsdoc", "/** Build a result container. */\nexport const Store = class { read() {} };"], count: 1 },
 ];
-const filesystem = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
+const fixtureId = (index: number): string => `fixture ${index}`;
+
+class DocsFindings extends Context.Service<DocsFindings, Effect.Success<ReturnType<typeof lintOxlintFixtures>>>()(
+  "@beep/lint-rules/test/docs-rules.test/DocsFindings"
+) {
+  static readonly layer = Layer.effect(
+    DocsFindings,
+    lintOxlintFixtures(
+      A.map(cases, ({ args: [rule, source, filename] }, index) => ({ id: fixtureId(index), rule, source, filename }))
+    )
+  ).pipe(Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)));
+}
+
 describe("documentation rules through oxlint", { concurrent: false }, () => {
   it("models finite identifiers and rejects invalid rule-set input", () => {
     expect(S.is(DocsRuleId)("check-param-names")).toBe(true);
     expect(S.is(DocsRuleId)("unknown-rule")).toBe(false);
     S.decodeUnknownResult(DocsRuleSet)({ rules: { "require-jsdoc": "invalid" } }).pipe(Result.isFailure, assertTrue);
   });
-  it.layer(filesystem, { timeout: "20 seconds" })((it) => {
+  it.layer(DocsFindings.layer, { timeout: "60 seconds" })((it) => {
     for (const [index, fixture] of A.map(cases, (fixture, index): readonly [number, (typeof cases)[number]] => [
       index,
       fixture,
     ])) {
       it.effect(`${fixture.args[0]} fixture ${index}: ${fixture.count} findings`, () =>
         Effect.gen(function* () {
-          const findings = yield* runOxlintRule(...fixture.args);
+          const docsFindings = yield* DocsFindings;
+          const findings = yield* Effect.fromOption(HashMap.get(docsFindings, fixtureId(index)));
           expect(findings).toHaveLength(fixture.count);
         })
       );

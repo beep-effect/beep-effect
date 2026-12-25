@@ -3,17 +3,46 @@ import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as HashMap from "effect/HashMap";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { OXLINT_RULES, runOxlintRule, runOxlintRuleFix } from "./oxlint-harness.ts";
+import { fixOxlintFixtures, lintOxlintFixtures, OXLINT_RULES } from "./oxlint-harness.ts";
 import { OXLINT_SOURCES } from "./oxlint-sources.ts";
+import type { OxlintRule } from "./oxlint-harness.ts";
 
 const ReportedNode = S.Struct({ node: S.Unknown });
 const decodeReportedNode = S.decodeUnknownResult(ReportedNode);
+
+const fixtureId = (rule: OxlintRule, kind: "invalid" | "valid", index: number): string => `${rule}/${kind}/${index}`;
+
+const fixturesOf = (rule: (typeof OXLINT_RULES)[number], kind: "invalid" | "valid") =>
+  A.map(OXLINT_SOURCES[rule][kind], (testCase, index) => ({ ...testCase, id: fixtureId(rule, kind, index), rule }));
+
+class OxlintRuns extends Context.Service<
+  OxlintRuns,
+  {
+    readonly findings: Effect.Success<ReturnType<typeof lintOxlintFixtures>>;
+    readonly fixedSources: Effect.Success<ReturnType<typeof fixOxlintFixtures>>;
+  }
+>()("@beep/lint-rules/test/oxlint-rules.test/OxlintRuns") {
+  static readonly layer = Layer.effect(
+    OxlintRuns,
+    Effect.gen(function* () {
+      const invalid = A.flatMap(OXLINT_RULES, (rule) => fixturesOf(rule, "invalid"));
+      const valid = A.flatMap(OXLINT_RULES, (rule) => fixturesOf(rule, "valid"));
+      return {
+        findings: yield* lintOxlintFixtures([...invalid, ...valid]),
+        fixedSources: yield* fixOxlintFixtures(A.filter(invalid, ({ fixedSource }) => fixedSource !== undefined)),
+      };
+    })
+  ).pipe(Layer.provide(NodeServices.layer));
+}
 
 describe("oxlint rules", () => {
   it("runs the global process rule in-process", () => {
@@ -112,44 +141,40 @@ describe("oxlint rules", () => {
     expect(Result.getOrThrow(decodeReportedNode(reports[0])).node).toBe(staticArray.callee);
   });
 
-  for (const rule of OXLINT_RULES) {
-    const { invalid, valid } = OXLINT_SOURCES[rule];
+  it.layer(OxlintRuns.layer, { timeout: "60 seconds" })((it) => {
+    for (const rule of OXLINT_RULES) {
+      const { invalid, valid } = OXLINT_SOURCES[rule];
 
-    describe(rule, () => {
-      A.forEach(invalid, (testCase, index) => {
-        it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
+      describe(rule, () => {
+        A.forEach(invalid, (testCase, index) => {
           it.effect(`flags invalid case #${index} (${testCase.count} finding(s))`, () =>
             Effect.gen(function* () {
-              const findings = yield* runOxlintRule(rule, testCase.source, testCase.filename, testCase.supportingFiles);
-              expect(findings.length, testCase.scenario).toBe(testCase.count);
-              expect(A.every(findings, (finding) => finding.ruleId === rule)).toBe(true);
+              const { findings, fixedSources } = yield* OxlintRuns;
+              const id = fixtureId(rule, "invalid", index);
+              const found = yield* Effect.fromOption(HashMap.get(findings, id));
+              expect(found.length, testCase.scenario).toBe(testCase.count);
+              expect(A.every(found, (finding) => finding.ruleId === rule)).toBe(true);
 
               if (testCase.fixedSource !== undefined) {
-                const fixedSource = yield* runOxlintRuleFix(
-                  rule,
-                  testCase.source,
-                  testCase.filename,
-                  testCase.supportingFiles
-                );
+                const fixedSource = yield* Effect.fromOption(HashMap.get(fixedSources, id));
                 expect(fixedSource).toBe(`${testCase.fixedSource}\n`);
               }
             })
-          )
-        );
-      });
+          );
+        });
 
-      A.forEach(valid, (testCase, index) => {
-        it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
+        A.forEach(valid, (testCase, index) => {
           it.effect(`ignores valid case #${index}`, () =>
             Effect.gen(function* () {
-              const findings = yield* runOxlintRule(rule, testCase.source, testCase.filename, testCase.supportingFiles);
-              expect(findings.length, testCase.scenario).toBe(0);
+              const { findings } = yield* OxlintRuns;
+              const found = yield* Effect.fromOption(HashMap.get(findings, fixtureId(rule, "valid", index)));
+              expect(found.length, testCase.scenario).toBe(0);
             })
-          )
-        );
+          );
+        });
       });
-    });
-  }
+    }
+  });
 });
 
 describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
@@ -164,7 +189,10 @@ describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
           const exists = yield* fs.exists(absolutePath);
           expect(exists, `${repoPath} is listed but missing`).toBe(true);
           const source = yield* fs.readFileString(absolutePath);
-          const findings = yield* runOxlintRule("no-manual-effect-runtime-in-tests", source, path.basename(repoPath));
+          const linted = yield* lintOxlintFixtures([
+            { id: repoPath, rule: "no-manual-effect-runtime-in-tests", source, filename: path.basename(repoPath) },
+          ]);
+          const findings = yield* Effect.fromOption(HashMap.get(linted, repoPath));
           expect(
             findings.length,
             `${repoPath} live count, linted under its bare basename where no row matches: a row above it admits new violations`

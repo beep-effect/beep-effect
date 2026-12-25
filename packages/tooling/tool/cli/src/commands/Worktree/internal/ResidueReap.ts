@@ -77,6 +77,7 @@ import {
   ResidueReapHomeRoot,
   ResidueReapKeepCount,
   ResidueReapReport,
+  ResidueReapSessionAgeDays,
   ResidueRetentionRuling,
 } from "./ResidueReap.schemas.ts";
 import {
@@ -99,12 +100,14 @@ import type { ResidueTerminalLaneProbeShape } from "./ResidueTerminalLane.ts";
 const $I = $RepoCliId.create("commands/Worktree/internal/ResidueReap");
 
 const decodeResidueReapAgeDays = S.decodeEffect(ResidueReapAgeDays);
+const decodeResidueReapSessionAgeDays = S.decodeEffect(ResidueReapSessionAgeDays);
 const decodeResidueReapHomeRoot = S.decodeEffect(ResidueReapHomeRoot);
 const decodeResidueReapByteCap = S.decodeEffect(ResidueReapByteCap);
 const decodeResidueReapKeepCount = S.decodeEffect(ResidueReapKeepCount);
 const decodeQualificationViewReceiptJson = S.decodeEffect(S.fromJsonString(QualificationViewReceipt));
 
 const DEFAULT_MAX_AGE_DAYS = 30;
+const DEFAULT_SESSION_MAX_AGE_DAYS = 36_500;
 const DEFAULT_TURBO_MAX_AGE_DAYS = 14;
 const DEFAULT_TURBO_RUNS_MAX_AGE_DAYS = 1;
 const DEFAULT_SHARED_TURBO_MAX_AGE_DAYS = 14;
@@ -184,6 +187,7 @@ type ReapPolicy = {
   readonly pidProbe: PidProbe;
   readonly terminalLane: ResidueTerminalLaneProbeShape["verify"];
   readonly qualificationViewsKeep: number;
+  readonly sessionMaxAgeDays: number;
   readonly turboMaxAgeDays: number;
   readonly turboRunsMaxAgeDays: number;
 };
@@ -1336,7 +1340,7 @@ const reassessCandidate = Effect.fnUntraced(function* (
   }
   const rechecked = yield* Match.value(assessed.reapClass).pipe(
     Match.when(isCheckoutResidueClass, () => assessCheckoutResidue(assessed, policy)),
-    Match.when("codex-sessions", () => reassessSessionFile(assessed, policy.nowMillis, policy.maxAgeDays)),
+    Match.when("codex-sessions", () => reassessSessionFile(assessed, policy.nowMillis, policy.sessionMaxAgeDays)),
     Match.when("turbo-cache", () =>
       reassessTurboEntry(assessed, policy.nowMillis, policy.turboMaxAgeDays, policy.entryCap, policy.cwdProbe)
     ),
@@ -2459,6 +2463,7 @@ type ResidueReapOptions = {
   readonly probePidAlive?: PidProbe;
   readonly qualificationViewsKeep?: number;
   readonly repoRoot?: string;
+  readonly sessionMaxAgeDays?: number;
   readonly sharedTurboCacheRoot?: string;
   readonly sharedTurboMaxAgeDays?: number;
   readonly sharedTurboMaxBytes?: number;
@@ -2544,6 +2549,9 @@ const resolveSettings = Effect.fnUntraced(function* (options: ResidueReapOptions
     qualificationViewsKeep: yield* decodeResidueReapKeepCount(
       optionOr(options.qualificationViewsKeep, DEFAULT_QUALIFICATION_VIEWS_KEEP)
     ),
+    sessionMaxAgeDays: yield* decodeResidueReapSessionAgeDays(
+      optionOr(options.sessionMaxAgeDays, DEFAULT_SESSION_MAX_AGE_DAYS)
+    ),
     turboMaxAgeDays: yield* decodeResidueReapAgeDays(optionOr(options.turboMaxAgeDays, DEFAULT_TURBO_MAX_AGE_DAYS)),
     turboRunsMaxAgeDays: yield* decodeResidueReapAgeDays(
       optionOr(options.turboRunsMaxAgeDays, DEFAULT_TURBO_RUNS_MAX_AGE_DAYS)
@@ -2607,7 +2615,7 @@ const sessionCandidates = Effect.fnUntraced(function* (settings: ResidueReapSett
           remaining: scan.remaining,
         };
       }
-      const nested = yield* discoverSessionTree(root, root, policy.nowMillis, policy.maxAgeDays, scan.remaining);
+      const nested = yield* discoverSessionTree(root, root, policy.nowMillis, policy.sessionMaxAgeDays, scan.remaining);
       return { candidates: A.appendAll(scan.candidates, nested.candidates), remaining: nested.remaining };
     })
   );
@@ -3318,6 +3326,7 @@ const executeResidueReap = Effect.fnUntraced(function* (settings: ResidueReapSet
       homeRoot: settings.homeRoot,
       repoRoot: settings.repoRoot,
       maxAgeDays: settings.policy.maxAgeDays,
+      sessionMaxAgeDays: settings.policy.sessionMaxAgeDays,
       turboMaxAgeDays: settings.policy.turboMaxAgeDays,
       turboRunsMaxAgeDays: settings.policy.turboRunsMaxAgeDays,
       sharedTurboCacheRoot: settings.sharedTurboCacheRoot,
@@ -3394,6 +3403,10 @@ const executeResidueReap = Effect.fnUntraced(function* (settings: ResidueReapSet
  * `journal-export-failed` and a warning. Checkout classes move `.beep`
  * entries, and of the `yeet` entry only `.beep/yeet/jobs/*`, so they never
  * move attempt journals.
+ *
+ * `codex-sessions` has its own limit, `sessionMaxAgeDays`: 36500 days by
+ * default, and a value below 180 fails the run before discovery. `maxAgeDays`
+ * never applies to it.
  *
  * Repository-scoped classes (`turbo-cache`, `turbo-runs`, `merged-preview`)
  * are discovered in every checkout named by `checkoutRoots` (deduplicated by

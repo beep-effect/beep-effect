@@ -10215,7 +10215,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     );
 
     it.effect(
-      "keeps scoped unsplit integration owners without duplicating split owners or widening caller filters",
+      "keeps scoped unsplit integration owners without split or test-free owners and without widening caller filters",
       () =>
         Effect.andThen(
           temporaryRepository,
@@ -10256,6 +10256,40 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             ]) {
               const selected = yield* unsplitIntegrationTaskArgsForTesting(root, args);
               expect(selected).toEqual(["--filter=!@beep/split", ...args]);
+            }
+            const generated = {
+              "test:integration": "bun run beep:test:integration",
+              "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
+            };
+            const addPackage = Effect.fnUntraced(function* (
+              name: string,
+              scripts: Readonly<Record<string, string>>,
+              testFile?: string
+            ) {
+              const packageDirectory = path.join(root, "packages", name);
+              const file = path.join(packageDirectory, testFile ?? "test/unit.test.ts");
+              yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+              yield* fs.writeFileString(file, "");
+              const packageManifest = yield* encodeJson({ name: `@beep/${name}`, private: true, scripts });
+              yield* fs.writeFileString(path.join(packageDirectory, "package.json"), packageManifest);
+            });
+            yield* addPackage("empty", generated);
+            yield* addPackage("cased", generated, "test/Integration/one.test.ts");
+            yield* addPackage("folder", generated, "test/integration/one.test.ts");
+            yield* addPackage("nested", generated, "test/other/test/integration-two.test.ts");
+            yield* addPackage("strict", { ...generated, "beep:test:integration": "vitest run test/integration" });
+            const everyOwner = yield* unsplitIntegrationTaskArgsForTesting(root, []);
+            expect(everyOwner).toEqual([
+              "--filter=@beep/cased",
+              "--filter=@beep/folder",
+              "--filter=@beep/nested",
+              "--filter=@beep/strict",
+              "--filter=@beep/unsplit",
+            ]);
+            const affectedOwners = yield* unsplitIntegrationTaskArgsForTesting(root, ["--affected"]);
+            expect(affectedOwners).toEqual(["--filter=!@beep/split", "--filter=!@beep/empty", "--affected"]);
+            for (const name of ["cased", "folder", "nested", "strict"]) {
+              yield* fs.remove(path.join(root, "packages", name), { recursive: true });
             }
             const noIntegration = yield* encodeJson({ name: "@beep/unsplit", private: true, scripts: {} });
             yield* fs.writeFileString(path.join(root, "packages/unsplit/package.json"), noIntegration);
