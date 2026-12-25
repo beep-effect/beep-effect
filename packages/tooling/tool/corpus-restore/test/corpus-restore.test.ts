@@ -260,13 +260,6 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus evidence schemas", (it) =
   });
 });
 
-// Qualification applies only to the existing completed real fixtures.
-// Before adoption, assert the fixture role inventory (five engine children, one PDF
-// derivative, one Tika derivative; no interruption/warning/mail-exception rows).
-// Any new fixture role requires an explicit semantic oracle extension.
-// Paste after the existing hoisted schema guards. Add LiteralKit to @beep/schema imports.
-// This oracle describes structural reconciliation of the unchanged original summary.
-// It deliberately does not claim schema validity or sealed-ledger acceptance.
 const rejectsRunStartField = S.is(
   LiteralKit(["expectedCount", "maxTotalElapsedMillis", "maxTotalOutputBytes", "recordType"])
 );
@@ -292,7 +285,6 @@ const rejectsLegacyPassField = S.is(LiteralKit(["attemptId", "originalSha256", "
 const copiedDerivativeField = S.is(LiteralKit(["childRelativePath", "sha256", "sizeBytes", "sourceObjectId"]));
 const tikaDerivativeField = S.is(LiteralKit(["childRelativePath", "sourceObjectId"]));
 
-// Spreading copies the same own enumerable fields `Object.entries` read, as a plain record.
 const ledgerRecordEntries = (record: TransformationLedgerRecord): ReadonlyArray<readonly [string, unknown]> =>
   R.toEntries<string, unknown>({ ...record });
 
@@ -313,9 +305,6 @@ const expectedStructuralMutation = (record: TransformationLedgerRecord, field: s
     }),
     Match.when({ recordType: "mail-child-pass" }, (child) => {
       if (rejectsChildField(field)) return false;
-      // The real fixture's controlled converter emits five engine rows, one PDF copy,
-      // and one Tika text derivative. Classify fixture roles by promised output shape,
-      // rather than reimplementing production repair-to-child matching conditions.
       const copied =
         !child.engineReported &&
         Str.startsWith("derived/attachment-repairs/")(child.childRelativePath) &&
@@ -326,8 +315,6 @@ const expectedStructuralMutation = (record: TransformationLedgerRecord, field: s
         Str.endsWith(".tika.txt")(child.childRelativePath);
       return !(copied && copiedDerivativeField(field)) && !(tika && tikaDerivativeField(field));
     }),
-    // These completed fixtures contain no interruption, mail-warning or mail-exception rows.
-    // Summary/acceptance rows are outside the segment predicate's inputs: summary is captured separately.
     Match.orElse(() => true)
   );
 
@@ -341,8 +328,6 @@ const expectedSystematicStructuralVerdicts = (records: ReadonlyArray<Transformat
     )
   );
 
-// Independent fixture-event matrix: change the expected claims associated with a
-// field role, never run a production reconciliation predicate to obtain expectations.
 const isLedgerRecord = S.is(TransformationLedgerRecord);
 const decodeUnknownLedgerRecordResult = S.decodeUnknownResult(TransformationLedgerRecord);
 const rejectsSchemaStringMutation = S.is(
@@ -464,7 +449,6 @@ const fixtureVerdictBaseline = (family: TransformationLedgerRecord["family"]): E
     transformationSegmentReconciles: true,
   });
 
-// Partial verdict patches are test oracle composition, not unvalidated domain inputs.
 type EvidenceVerdictPatch = Partial<EvidenceVerdicts>;
 
 const fixtureSourceClaimChanged = ({ original: record, field }: FixtureMutation): boolean =>
@@ -871,8 +855,6 @@ const assertDecodedMutations = (
   summary: FamilySummary,
   variants: ReadonlyArray<ReadonlyArray<TransformationLedgerRecord>>
 ): void => {
-  // Restore classes through the unchanged production decoder, adding meaningful
-  // typed mutations beside the original whole-ledger-clone exercise.
   let typedIndex = 6;
   A.forEach(records, (record) =>
     A.forEach(ledgerRecordEntries(record), ([field, value]) =>
@@ -887,8 +869,10 @@ const assertDecodedMutations = (
             !rejectsSchemaStringMutation(field) &&
             !(record.recordType === "family-acceptance-pass" && field === "unapprovedCount");
           expect(A.every(decoded, Result.isSuccess), `${summary.family}:${index}:${field}:decode`).toBe(expectedDecode);
-          // Assert the original clone boundary, including the untouched rows.
-          expect(A.every(variant, (row) => !isLedgerRecord(row))).toBe(true);
+          expect(
+            A.every(variant, (row) => !isLedgerRecord(row)),
+            "a cloned row is no longer a class instance"
+          ).toBe(true);
           if (expectedDecode) {
             const typed = A.map(decoded, Result.getOrThrow);
             expect(A.every(typed, isLedgerRecord)).toBe(true);
@@ -911,8 +895,6 @@ const exerciseEvidenceMutations = (records: ReadonlyArray<TransformationLedgerRe
   O.match(A.findFirst(records, isTransformationLedgerRecordCasesFamilyRunSummary), {
     onNone: () => assertTrue(false),
     onSome: (summary) => {
-      // A completed family's declared evidence must reconcile. Missing/duplicated
-      // run starts and nonzero unapproved evidence cannot certify completion.
       expect(RT.transformationSegmentReconciles(summary.family, summary, records)).toBe(true);
       expect(
         RT.transformationSegmentReconciles(
@@ -1512,7 +1494,6 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus restoration preservation"
           expectedCollectorUniqueSuccessfulDestinationCount: S.Natural.make(collectorRowCount),
           expectedMissingRecyclePayloadCount: S.Natural.make(0),
           expectedMutatedDestinationCount: S.Natural.make(0),
-          // The optional fifth inherited-loss class is written beside the four ratified ones.
           expectedOperatorDeletedDestinationCount: S.Natural.make(1),
         });
         const summary = yield* preserveWithArchiveCopyMutation(options, partialPath, (racingFs) =>
@@ -1982,8 +1963,6 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus restoration preservation"
         { concurrency: 1, discard: true }
       );
 
-      // The optional fifth class (operator-deleted-noise) beside the four
-      // ratified classes verifies; the verifier checks classes by name.
       const encodedFifth = yield* Effect.forEach(withOperatorDeletedClass, encodeArchiveLedgerRecordJson, {
         concurrency: 1,
       });
@@ -1994,7 +1973,10 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus restoration preservation"
           runLabel: "synthetic-restoration",
         })
       );
-      expect(verifiedWithFifth.unapprovedCount).toBe(0);
+      expect(
+        verifiedWithFifth.unapprovedCount,
+        "inherited-loss classes are checked by name, so a fifth class beside the ratified four passes"
+      ).toBe(0);
     })
   );
 

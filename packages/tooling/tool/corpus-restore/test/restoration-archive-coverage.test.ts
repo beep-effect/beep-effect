@@ -481,8 +481,6 @@ describe("restoration archive boundary helpers", () => {
             )
           )
         );
-        // Name the late-appearance refusal: without the late write the same row fails
-        // earlier, on the present-row denominator, so a bare failure check proves nothing.
         const error = yield* preserveRestorationArchive(options).pipe(
           Effect.provideServiceEffect(
             CorpusRestoreService,
@@ -490,7 +488,7 @@ describe("restoration archive boundary helpers", () => {
           ),
           Effect.flip
         );
-        expect(error.message).toContain(
+        expect(error.message, "without the late file the row fails earlier, on the present-row denominator").toContain(
           "Inherited collector present destinations are not a subset of preservation files"
         );
       })
@@ -1230,9 +1228,6 @@ describe("streaming hasher", () => {
   it.effect("uses Bun's native CryptoHasher when the runtime exposes one", () =>
     Effect.sync(() => {
       const bun = Reflect.get(globalThis, "Bun");
-      // Both lanes have a Bun global: the real runtime, or the Node shim in
-      // vitest.setup.ts (which now provides a CryptoHasher). Swap in a fake and
-      // restore whatever was there, so the native branch is always exercised.
       if (!P.isObject(bun)) return;
       const original = Reflect.get(bun, "CryptoHasher");
       const seen: Array<number> = [];
@@ -1259,8 +1254,6 @@ describe("streaming hasher", () => {
 
   it.effect("falls back to the portable hasher when the runtime has no native CryptoHasher", () =>
     Effect.sync(() => {
-      // Hide the native hasher unconditionally (both lanes now have one) and
-      // restore it afterwards, so the portable branch is always exercised.
       const bun = Reflect.get(globalThis, "Bun");
       const original = P.isObject(bun) ? Reflect.get(bun, "CryptoHasher") : undefined;
       if (P.isObject(bun)) Reflect.set(bun, "CryptoHasher", undefined);
