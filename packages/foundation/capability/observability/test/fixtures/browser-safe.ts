@@ -1,6 +1,5 @@
-import { statusClass, summarizeCause, summarizeExit } from "@beep/observability";
+import { statusClass, summarizeCause } from "@beep/observability";
 import * as Cause from "effect/Cause";
-import * as Exit from "effect/Exit";
 import type { ObservabilityCoreConfig } from "@beep/observability";
 
 const coreConfig = {
@@ -13,4 +12,3 @@ const coreConfig = {
 void coreConfig;
 void statusClass(200);
 void summarizeCause(Cause.fail(new Error("fixture")));
-void summarizeExit(Exit.succeed("ok"));
