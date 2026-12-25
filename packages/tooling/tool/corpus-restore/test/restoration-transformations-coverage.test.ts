@@ -43,6 +43,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
@@ -1280,6 +1281,24 @@ layer(testLayer, { timeout: 30_000 })("restoration transformation semantic helpe
       exhausted.pipe(assertNone);
       const maximumPageRmse20 = yield* RT.maximumPageRmse([], [], legacyOptions, legacyBudget);
       expect(maximumPageRmse20).toBe(0);
+    })
+  );
+
+  it.effect("measures the retained output again after a measurement below the ceiling", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "legacy-watchdog-" });
+      const outputRoot = path.join(root, "output");
+      const growingFileSystem: FileSystem.FileSystem = {
+        ...fs,
+        exists: (filePath) => fs.exists(filePath).pipe(Effect.tap(() => fs.writeFileString(filePath, "over"))),
+      };
+      const crossed = yield* RT.legacyOutputWatchdog(
+        { ...context, corpusRoot: root, outputRoot, runRoot: root },
+        RestorationLegacyWordOptions.make({ ...legacyOptions, maxTotalOutputBytes: PosInt.make(1) })
+      ).pipe(Effect.provideService(FileSystem.FileSystem, growingFileSystem), TestClock.withLive, Effect.flip);
+      expect(crossed.message).toContain("crossed the approved cumulative retained-output ceiling");
     })
   );
 
