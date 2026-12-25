@@ -38,7 +38,37 @@ const onFeature = (command: string) => refusalIn(ON_FEATURE, command);
 const onMain = (command: string) => refusalIn("/work/on-main", command);
 const refusalText = (refusal: O.Option<string>) => O.getOrElse(refusal, () => "");
 
+const PUBLIC_URL = "https://github.com/beep-effect/beep-effect.git";
+const PRIVATE_URL = "git@github.com:beep-effect/beep-effect-private.git";
+const PRIVATE_MIRROR = "git@git.example.net:elpresidank/beep-effect-private.git";
+
+const originConfig: Record<string, Record<string, ReadonlyArray<string>>> = {
+  "/work/private": { "remote.origin.url": [PRIVATE_URL] },
+  "/work/private-twice": {
+    "remote.origin.url": [PUBLIC_URL],
+    "remote.origin.pushurl": [PRIVATE_MIRROR, PRIVATE_URL],
+  },
+  "/work/private-and-public": { "remote.origin.pushurl": [PRIVATE_URL, PUBLIC_URL] },
+  "/work/reads-private": { "remote.origin.url": [PRIVATE_URL], "remote.origin.pushurl": [PUBLIC_URL] },
+  "/work/rewritten": { "remote.origin.url": [PRIVATE_URL] },
+  "/work/fork": { "remote.origin.url": ["https://github.com/someone/beep-effect-private.git"] },
+  "/work/lookalike": { "remote.origin.url": ["https://github.com/beep-effect/beep-effect-private-copy.git"] },
+};
+
+const originValues = (directory: string, key: string): ReadonlyArray<string> =>
+  originConfig[directory]?.[key] ?? (key === "remote.origin.url" ? [PUBLIC_URL] : []);
+
 const GitByFolder = Git.layerTest({
+  configGetAll: (directory, key) =>
+    directory === BROKEN
+      ? Effect.fail(NotARepositoryError.make({ cwd: directory }))
+      : Effect.succeed(originValues(directory, key)),
+  remoteUrl: (directory) =>
+    Effect.succeed(
+      directory === "/work/rewritten"
+        ? O.some(PUBLIC_URL)
+        : A.head([...originValues(directory, "remote.origin.pushurl"), ...originValues(directory, "remote.origin.url")])
+    ),
   currentBranch: (directory) =>
     directory === BROKEN
       ? Effect.fail(NotARepositoryError.make({ cwd: directory }))
@@ -560,6 +590,68 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       Effect.gen(function* () {
         const refusal = yield* onFeature("node - <<'EOF'\nrun('git'); xs.push(1)\nEOF");
         expect(refusalText(refusal)).toContain("write its text or script to a file with the file tools");
+      })
+    );
+  });
+
+  describe("a push to main of the private repository", () => {
+    it.effect.each([
+      ["/work/private", "git push origin main"],
+      ["/work/private", "git push --no-verify origin main\n"],
+      ["/work/private-twice", "git push -u origin main"],
+      [ON_FEATURE, "git -C /work/private push --no-verify origin main"],
+      [ON_FEATURE, "cd /work/private && git push origin main"],
+    ] as const)("from %s, lets %s through", ([cwd, command]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalIn(cwd, command);
+        assertNone(refusal);
+      })
+    );
+
+    it.effect.each([
+      "git push --force origin main",
+      "git push -f origin main",
+      "git push --force-with-lease origin main",
+      "git push origin +main",
+      "git push origin :main",
+      "git push --delete origin main",
+      "git push --mirror origin",
+      "git push --all origin",
+      "git push --tags origin main",
+      "git push origin tag v1.0.0",
+      "git push origin feat/x:main",
+      "git push origin main refs/tags/v1",
+      "git push upstream main",
+      `git push ${PUBLIC_URL} main`,
+      "git push --repo=upstream origin main",
+      "git -c remote.origin.pushurl=x push origin main",
+      "git --git-dir /work/repo/.git push origin main",
+      "GIT_DIR=/work/repo/.git git push origin main",
+      "git remote set-url origin x && git push origin main",
+      "git push origin main; git push upstream main",
+      "cd $OLDPWD && git push origin main",
+      "cd /work/repo && git push origin main",
+      "cd /work/private/link/../../repo && git push origin main",
+      "git -C /work/repo push origin main",
+    ])("from a private checkout, still refuses %s", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalIn("/work/private", command);
+        expect(refusalText(refusal)).toMatch(/^Refused: /);
+      })
+    );
+
+    it.effect.each([
+      ON_FEATURE,
+      BROKEN,
+      "/work/private-and-public",
+      "/work/reads-private",
+      "/work/rewritten",
+      "/work/fork",
+      "/work/lookalike",
+    ])("refuses it from %s, whose origin is not the private repository alone", (cwd) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalIn(cwd, "git push origin main");
+        expect(refusalText(refusal)).toContain("a push to `main`");
       })
     );
   });
