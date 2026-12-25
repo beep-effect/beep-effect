@@ -1,4 +1,4 @@
-<!-- BEGIN asking-benjamin (rulings R14 and R15, 2026-12-04). Projected by beep; edit the source in beep-effect
+<!-- BEGIN asking-benjamin (rulings R14, R15 and R18, 2026-12-24). Projected by beep; edit the source in beep-effect
      goals/agent-pool-doctrine, not this copy. -->
 ## Asking Benjamin (every harness)
 
@@ -28,6 +28,15 @@ tool in that same turn. Never end a turn with his decision left in prose ("Decis
   batch, Workflow children, sub-agents), stop and put the question in your hand-back under a heading
   **Needs Benjamin**: the question, then 2 to 4 options, the recommended one first with its reason. The
   orchestrator asks him with its own tool, in its next round. Never choose for him and carry on.
+- **No answer after one hour.** If every option is easy to undo, take your recommended one, write down that you chose
+  it, and tell him. Spending, deleting, production, access and anything hard to undo always wait for him. Never mix
+  the two kinds in one round. An open ask tool does not time out, so in T3, just before you ask, schedule a one-time
+  task 60 minutes ahead (`schedule_task`, `bindToCurrentThread: false`). Its prompt gives this thread's id and the
+  question, and says: find that question with `t3_pending_request`; if it is still open, answer it with "No answer
+  after one hour. A timed job sent this, not Benjamin. Take your recommended option."; then settle your own thread.
+  Delete the task when he answers. Outside T3, keep waiting.
+- **More than 50 helpers.** Ask before one job starts more than 50 helpers (sub-agents, Workflow children and
+  delegated threads, at every level together). This question always waits for him.
 - **A hand-back with nothing for him** says "Nothing needs Benjamin."
 
 ### Sign-ins and credentials

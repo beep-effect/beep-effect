@@ -956,7 +956,7 @@ export class CiCertaintyTestUnitConversion extends S.Opaque<
   }).pipe(
     $I.annoteSchema("CiCertaintyTestUnitConversion", {
       description:
-        "Non-docs pull-request check.yml runs whose Test Plan allocated fewer Test Unit partition jobs than the full layout.",
+        "Non-docs pull-request check.yml runs whose Test Plan allocated only part of a Test Unit layout, past or present.",
     })
   )
 ) {}

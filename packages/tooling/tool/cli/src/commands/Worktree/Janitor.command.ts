@@ -28,7 +28,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { AttemptJournalStore } from "../Yeet/internal/AttemptJournalStore.ts";
 import { FleetMirrorService, FleetMirrorServiceLive } from "./Fleet.service.ts";
-import { ResidueReapClass, ResidueReapReport } from "./internal/ResidueReap.schemas.ts";
+import { ResidueReapClass, ResidueReapReport, ResidueReapSessionAgeDays } from "./internal/ResidueReap.schemas.ts";
 import { runResidueReap } from "./internal/ResidueReap.ts";
 import { ResidueDrainProbeLive } from "./internal/ResidueReapDrainLive.ts";
 import { ResidueTerminalLaneProbeLive } from "./internal/ResidueTerminalLaneLive.ts";
@@ -227,6 +227,12 @@ const renderResidueSection = ([label, candidates]: ResidueSection): ReadonlyArra
   ),
 ];
 
+const sessionThreshold = (report: ResidueReapReport): string =>
+  O.match(O.fromUndefinedOr(report.sessionMaxAgeDays), {
+    onNone: () => "",
+    onSome: (days) => ` codex-sessions=${days}d`,
+  });
+
 const renderResidueReportLines = (report: ResidueReapReport): ReadonlyArray<string> => [
   O.match(O.fromUndefinedOr(report.mode), {
     onSome: (mode) => `RESIDUE REAP ${Str.toUpperCase(Str.replaceAll("-", " ")(mode))}`,
@@ -239,7 +245,7 @@ const renderResidueReportLines = (report: ResidueReapReport): ReadonlyArray<stri
   `repo root: ${report.repoRoot}`,
   `checkouts: ${A.length(report.checkoutRoots)}${report.fleet ? " (fleet)" : ""}`,
   `shared turbo cache: ${report.sharedTurboCacheRoot}`,
-  `thresholds: default=${report.maxAgeDays}d turbo=${report.turboMaxAgeDays}d turbo-runs=${report.turboRunsMaxAgeDays}d shared-turbo=${report.sharedTurboMaxAgeDays}d shared-turbo-budget=${report.sharedTurboMaxBytes}B views-keep=${report.qualificationViewsKeep}`,
+  `thresholds: default=${report.maxAgeDays}d${sessionThreshold(report)} turbo=${report.turboMaxAgeDays}d turbo-runs=${report.turboRunsMaxAgeDays}d shared-turbo=${report.sharedTurboMaxAgeDays}d shared-turbo-budget=${report.sharedTurboMaxBytes}B views-keep=${report.qualificationViewsKeep}`,
   `classes: ${A.join(report.classes, ", ")}`,
   ...pipe(
     A.groupBy(report.candidates, residueSectionLabel),
@@ -269,7 +275,7 @@ const renderResidueReportLines = (report: ResidueReapReport): ReadonlyArray<stri
  *
  * const report = ResidueReapReport.make({
  *   scannedAt: "2026-09-03T12:00:00.000Z", homeRoot: "/home/me", repoRoot: "/repo",
- *   maxAgeDays: 30, turboMaxAgeDays: 14, turboRunsMaxAgeDays: 1,
+ *   maxAgeDays: 30, sessionMaxAgeDays: 36500, turboMaxAgeDays: 14, turboRunsMaxAgeDays: 1,
  *   sharedTurboCacheRoot: "/home/me/.cache/beep/turbo", sharedTurboMaxAgeDays: 14,
  *   sharedTurboMaxBytes: 21474836480, qualificationViewsKeep: 2, fleet: false,
  *   checkoutRoots: ["/repo"], applied: false, classes: ["codex-sessions"],
@@ -337,7 +343,14 @@ export const residueReapCommand = Command.make(
     ),
     maxAgeDays: Flag.Finite("max-age-days").pipe(
       Flag.withDefault(30),
-      Flag.withDescription("Minimum age or idleness in days for Codex and beep-cache entries")
+      Flag.withDescription(
+        "Minimum age or idleness in days for Codex worktrees, beep-cache entries and checkout residue"
+      )
+    ),
+    sessionMaxAgeDays: Flag.Finite("session-max-age-days").pipe(
+      Flag.withSchema(ResidueReapSessionAgeDays),
+      Flag.withDefault(36500),
+      Flag.withDescription("Minimum age in days for Codex session history; values below 180 are refused")
     ),
     turboMaxAgeDays: Flag.Finite("turbo-max-age-days").pipe(
       Flag.withDefault(14),
@@ -380,6 +393,7 @@ export const residueReapCommand = Command.make(
     json,
     maxAgeDays,
     qualificationViewsKeep,
+    sessionMaxAgeDays,
     sharedTurboMaxAgeDays,
     sharedTurboMaxBytes,
     turboMaxAgeDays,
@@ -395,6 +409,7 @@ export const residueReapCommand = Command.make(
       fleet,
       maxAgeDays,
       qualificationViewsKeep,
+      sessionMaxAgeDays,
       sharedTurboMaxAgeDays,
       sharedTurboMaxBytes,
       turboMaxAgeDays,

@@ -26,6 +26,11 @@ const PackageJson = S.Struct({
   version: S.String,
 });
 const decodePackageJson = S.decodeUnknownEffect(S.fromJsonString(PackageJson));
+const FixtureTsconfig = S.Struct({
+  compilerOptions: S.Struct({ types: S.Array(S.String) }),
+  include: S.Array(S.String),
+});
+const decodeFixtureTsconfig = S.decodeUnknownEffect(S.fromJsonString(FixtureTsconfig));
 const readText = (relativePath: string) => Effect.promise(() => Bun.file(joinPath(packageRoot, relativePath)).text());
 const compilerOutputLimit = 4_096;
 const collectCompilerOutput = Stream.runFold(
@@ -63,11 +68,10 @@ const runTypecheck = Effect.fn("BoundaryTest.runTypecheck")(function* (tscPath: 
 
 describe("Boundary", () => {
   it.effect(
-    "keeps package exports explicit and removes root node ambient types",
+    "keeps package exports explicit",
     () =>
       Effect.gen(function* () {
         const packageJson = yield* readText("package.json").pipe(Effect.flatMap(decodePackageJson));
-        const tsconfigSource = yield* readText("tsconfig.json");
 
         expect(packageJson.exports).toMatchObject({
           ".": "./src/index.ts",
@@ -76,7 +80,20 @@ describe("Boundary", () => {
           "./strict": "./src/strict/index.ts",
         });
         expect(packageJson.exports).not.toHaveProperty("./*");
-        expect(tsconfigSource).not.toMatch(/"types"\s*:\s*\[[^\]]*"node"/m);
+      }),
+    { timeout: 60_000 }
+  );
+
+  it.effect(
+    "checks the root entrypoint in a program without Node or Bun types",
+    () =>
+      Effect.gen(function* () {
+        const browserTsconfig = yield* readText("test/fixtures/tsconfig.browser.json").pipe(
+          Effect.flatMap(decodeFixtureTsconfig)
+        );
+
+        expect(browserTsconfig.compilerOptions.types).toStrictEqual([]);
+        expect(browserTsconfig.include).toStrictEqual(["./browser-safe.ts", "./browser/optional-node.d.ts"]);
       }),
     { timeout: 60_000 }
   );

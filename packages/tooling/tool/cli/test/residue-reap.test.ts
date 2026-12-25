@@ -193,6 +193,37 @@ const makeFixture = Effect.fn("ResidueReapTest.makeFixture")(function* (root: st
   };
 });
 
+const makeSessionFixture = Effect.fn("ResidueReapTest.makeSessionFixture")(function* (root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const homeRoot = path.join(root, "home");
+  const repoRoot = path.join(root, "repo");
+  const roots = [
+    path.join(homeRoot, ".codex", "sessions", "2026", "01"),
+    path.join(homeRoot, ".codex", "archived_sessions"),
+  ];
+  const sessionsAged = Effect.fnUntraced(function* (daysAgo: number) {
+    const files = A.flatMap(roots, (directory) =>
+      A.map([".jsonl", ".jsonl.zst"], (extension) => path.join(directory, `rollout-${daysAgo}${extension}`))
+    );
+    for (const file of files) {
+      yield* fs.writeFileString(file, "synthetic session\n");
+      yield* touchDaysAgo(root, file, daysAgo);
+    }
+    return files;
+  });
+  yield* fs.makeDirectory(repoRoot, { recursive: true });
+  for (const directory of roots) yield* fs.makeDirectory(directory, { recursive: true });
+  const younger = yield* sessionsAged(45);
+  const nearLimit = yield* sessionsAged(179);
+  const expired = yield* sessionsAged(181);
+  return {
+    expired,
+    kept: A.appendAll(younger, nearLimit),
+    options: { homeRoot, nowMillis: FIXTURE_NOW_MILLIS, probeLiveCwd: noLiveCwd, repoRoot },
+  };
+});
+
 it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) => {
   it.effect("classifies age, protects durable names, and keeps file and directory actions distinct", () =>
     Effect.acquireUseRelease(
@@ -207,10 +238,10 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
             repoRoot: fixture.repoRoot,
           });
 
-          expect(candidateByPath(report, fixture.oldSession).action).toBe("remove-file");
+          expect(candidateByPath(report, fixture.oldSession).skipReason).toBe("too-young");
           expect(candidateByPath(report, fixture.youngSession).skipReason).toBe("too-young");
           expect(candidateByPath(report, fixture.protectedSession).skipReason).toBe("protected-name");
-          expect(candidateByPath(report, fixture.archivedSession).action).toBe("remove-file");
+          expect(candidateByPath(report, fixture.archivedSession).skipReason).toBe("too-young");
           expect(candidateByPath(report, fixture.oldWorktree).action).toBe("remove-dir");
           expect(candidateByPath(report, fixture.disposable).action).toBe("remove-dir");
           expect(A.some(report.candidates, (candidate) => Str.Equivalence(candidate.path, fixture.durable))).toBe(
@@ -266,11 +297,11 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
           expect(exists2).toBe(true);
 
           const applied = yield* runResidueReap({ ...options, apply: true });
-          expect(applied.reapedCount).toBe(5);
+          expect(applied.reapedCount).toBe(3);
           const exists3 = yield* fs.exists(fixture.oldSession);
-          expect(exists3).toBe(false);
+          expect(exists3).toBe(true);
           const exists4 = yield* fs.exists(fixture.archivedSession);
-          expect(exists4).toBe(false);
+          expect(exists4).toBe(true);
           const exists5 = yield* fs.exists(fixture.oldWorktree);
           expect(exists5).toBe(false);
           const exists6 = yield* fs.exists(fixture.disposable);
@@ -285,6 +316,103 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
           expect(exists10).toBe(true);
           const exists11 = yield* fs.exists(fixture.youngSession);
           expect(exists11).toBe(true);
+        }),
+      removeTempDirectory
+    )
+  );
+
+  it.effect("keeps sessions younger than 180 days by default and whatever maxAgeDays says", () =>
+    Effect.acquireUseRelease(
+      makeTempDirectory,
+      (root) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const fixture = yield* makeSessionFixture(root);
+          for (const thresholds of [{}, { maxAgeDays: 1 }]) {
+            const report = yield* runResidueReap({ ...fixture.options, ...thresholds, apply: true });
+            expect(report.sessionMaxAgeDays).toBe(36500);
+            expect(report.reapedCount).toBe(0);
+            for (const session of [...fixture.kept, ...fixture.expired]) {
+              expect(candidateByPath(report, session).skipReason).toBe("too-young");
+              const kept = yield* fs.exists(session);
+              expect(kept).toBe(true);
+            }
+          }
+        }),
+      removeTempDirectory
+    )
+  );
+
+  it.effect("removes only sessions past an explicit limit at discovery and apply, whatever maxAgeDays says", () =>
+    Effect.acquireUseRelease(
+      makeTempDirectory,
+      (root) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const fixture = yield* makeSessionFixture(root);
+          const report = yield* runResidueReap({
+            ...fixture.options,
+            apply: true,
+            maxAgeDays: 1000,
+            sessionMaxAgeDays: 180,
+          });
+          expect(report.reapedCount).toBe(A.length(fixture.expired));
+          for (const session of fixture.expired) {
+            const remains = yield* fs.exists(session);
+            expect(remains).toBe(false);
+          }
+          for (const session of fixture.kept) {
+            const remains = yield* fs.exists(session);
+            expect(remains).toBe(true);
+          }
+        }),
+      removeTempDirectory
+    )
+  );
+
+  it.effect("refuses a session limit below 180 days before scanning or removing anything", () =>
+    Effect.acquireUseRelease(
+      makeTempDirectory,
+      (root) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = yield* makeSessionFixture(root);
+          const refused = yield* runResidueReap({
+            ...fixture.options,
+            apply: true,
+            sessionMaxAgeDays: 179,
+          }).pipe(Effect.flip);
+          expect(S.isSchemaError(refused)).toBe(true);
+          expect(refused.message).toContain("The Codex session age limit must be at least 180 days");
+          for (const session of [...fixture.kept, ...fixture.expired]) {
+            const remains = yield* fs.exists(session);
+            expect(remains).toBe(true);
+          }
+          const runs = yield* fs.exists(path.join(fixture.options.repoRoot, ".beep", "residue-reap"));
+          expect(runs).toBe(false);
+        }),
+      removeTempDirectory
+    )
+  );
+
+  it.effect("still ages codex-worktrees by maxAgeDays", () =>
+    Effect.acquireUseRelease(
+      makeTempDirectory,
+      (root) =>
+        Effect.gen(function* () {
+          const fixture = yield* makeFixture(root);
+          const options = {
+            classes: ["codex-worktrees"],
+            homeRoot: fixture.homeRoot,
+            nowMillis: FIXTURE_NOW_MILLIS,
+            probeLiveCwd: noLiveCwd,
+            repoRoot: fixture.repoRoot,
+          } as const;
+          const younger = yield* runResidueReap({ ...options, maxAgeDays: 46 });
+          expect(candidateByPath(younger, fixture.oldWorktree).skipReason).toBe("too-young");
+          const older = yield* runResidueReap({ ...options, maxAgeDays: 44 });
+          expect(candidateByPath(older, fixture.oldWorktree).action).toBe("remove-dir");
         }),
       removeTempDirectory
     )
@@ -749,6 +877,7 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
       homeRoot: "/home/me",
       repoRoot: "/repo",
       maxAgeDays: 30,
+      sessionMaxAgeDays: 36500,
       turboMaxAgeDays: 14,
       turboRunsMaxAgeDays: 1,
       sharedTurboCacheRoot: "/home/me/.cache/beep/turbo",
@@ -787,7 +916,7 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("residue reap", (it) =
     const rendered = A.join(renderResidueReportLinesForTesting(applied), "\n");
     expect(rendered).toContain("RESIDUE REAP APPLY");
     expect(rendered).toContain("home root: /home/me");
-    expect(rendered).toContain("thresholds: default=30d turbo=14d");
+    expect(rendered).toContain("thresholds: default=30d codex-sessions=36500d turbo=14d");
     expect(rendered).toContain("classes: codex-sessions, codex-worktrees");
     expect(rendered).toContain(
       "- remove-file class=codex-sessions age=45.3d bytes=4096 /home/me/.codex/sessions/old.jsonl"
@@ -1680,6 +1809,38 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("checkout retention ar
             })
           )
         ),
+      removeTempDirectory
+    )
+  );
+
+  it.effect("decodes and resumes a persisted plan that predates the session limit", () =>
+    Effect.acquireUseRelease(
+      makeTempDirectory,
+      (root) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = yield* retentionFixture(root);
+          const plan = yield* runResidueReap(fixture);
+          const runId = O.getOrThrow(O.fromUndefinedOr(plan.runId));
+          const planPath = path.join(fixture.repoRoot, ".beep", "residue-reap", runId, "plan.json");
+          const { sessionMaxAgeDays, ...older } = plan;
+          expect(sessionMaxAgeDays).toBe(36500);
+          const encoded = yield* encodeResidueReapReportJson(ResidueReapReport.make(older));
+          expect(encoded).not.toContain("sessionMaxAgeDays");
+          yield* fs.writeFileString(planPath, encoded);
+
+          const resumed = yield* runResidueReap({ ...fixture, resume: runId });
+          expect(resumed.reapedCount).toBe(1);
+          expect(resumed.sessionMaxAgeDays).toBeUndefined();
+          expect(A.join(renderResidueReportLinesForTesting(resumed), "\n")).toContain(
+            "thresholds: default=30d turbo=14d"
+          );
+          const restored = yield* runResidueReap({ ...fixture, restore: runId });
+          expect(restored.mode).toBe("restore");
+          const payload = yield* fs.readFileString(path.join(fixture.target, "payload.txt"));
+          expect(payload).toBe("preserve these bytes");
+        }),
       removeTempDirectory
     )
   );

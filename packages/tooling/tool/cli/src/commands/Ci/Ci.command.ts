@@ -38,6 +38,7 @@ import { ciShardOverflowPreflightCommand } from "./CiShardOverflowPreflight.ts";
 import { ciUnitTimingsCommand } from "./CiUnitTimings.ts";
 import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
 import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts";
+import { ciJobBudgetCommand } from "./JobBudget.command.ts";
 import { ciLaneTimingsCommand } from "./LaneTimings.ts";
 import type { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 
@@ -365,6 +366,7 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci ruleset [--capture|--check]",
     "- bun run beep ci fleet-missed-event-check [--repository owner/name] [--workflow-file file] [--guard|--first-read]",
     "- bun run beep ci held-group",
+    "- bun run beep ci job-budget",
     "- bun run beep ci job-env",
     "- bun run beep ci partitions rebalance [--check] [--write --run <id> [--run <id>...]] [--prune]",
     "- bun run beep ci patterns [--write]",
@@ -395,6 +397,7 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciDependencyReviewCommand,
     ciFailuresCommand,
     ciFleetMissedEventCheckCommand,
+    ciJobBudgetCommand,
     ciLaneCommand,
     ciLaneTimingsCommand,
     ciCertaintyCommand,

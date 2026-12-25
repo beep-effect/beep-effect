@@ -9,6 +9,13 @@ btrfs exclusive bytes when available, retention reason, and proposed archive
 address for checkout residue. Missing exclusive-byte measurements are unknown.
 
 The existing Codex/Turbo/cache classes retain their removal policies.
+
+Codex conversation history (`codex-sessions`: `~/.codex/sessions` and
+`~/.codex/archived_sessions`, compressed files included) is kept by default.
+Every coding agent keeps its history for at least 6 months, so only
+`--session-max-age-days` (default 36500) can age it out, and a value below 180
+fails the run before anything is scanned. `--max-age-days` never applies to it.
+
 Checkout QA, qualification, generated output, terminal jobs, legacy worktree
 ledgers and stale PID records use recoverable archives. Research, corpus and
 unclassified runtime material remain owner-required and cannot be archived by

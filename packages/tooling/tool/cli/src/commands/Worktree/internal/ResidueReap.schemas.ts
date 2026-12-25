@@ -202,6 +202,37 @@ export const ResidueReapAgeDays = S.Finite.check(S.isGreaterThanOrEqualTo(0)).pi
 export type ResidueReapAgeDays = typeof ResidueReapAgeDays.Type;
 
 /**
+ * **Example** (Refuse a limit below the retention floor)
+ *
+ * ```ts
+ * import { ResidueReapSessionAgeDays } from "@beep/repo-cli/test/Worktree"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(ResidueReapSessionAgeDays)(180)) // true
+ * console.log(S.is(ResidueReapSessionAgeDays)(179)) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const ResidueReapSessionAgeDays = ResidueReapAgeDays.check(
+  S.isGreaterThanOrEqualTo(180, {
+    message: "The Codex session age limit must be at least 180 days: agent history is kept for at least 6 months",
+  })
+).pipe(
+  $I.annoteSchema("ResidueReapSessionAgeDays", {
+    description:
+      "Codex session age limit in days, never below 180 because agent conversation history is kept for at least 6 months.",
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type ResidueReapSessionAgeDays = typeof ResidueReapSessionAgeDays.Type;
+
+/**
  * Non-negative finite byte budget for size-based eviction.
  *
  * **Example** (Validate a byte cap)
@@ -403,6 +434,9 @@ export class ResidueReapCandidate extends S.Opaque<ResidueReapCandidate, { reado
  * `drainDiskAfter`: the apparent bytes across registered legacy clones on
  * either side of the wave.
  *
+ * `sessionMaxAgeDays` is absent only from plans persisted before Codex sessions
+ * had their own limit.
+ *
  * **Example** (Construct an empty dry-run report)
  *
  * ```ts
@@ -413,6 +447,7 @@ export class ResidueReapCandidate extends S.Opaque<ResidueReapCandidate, { reado
  *   homeRoot: "/home/me",
  *   repoRoot: "/repo",
  *   maxAgeDays: 30,
+ *   sessionMaxAgeDays: 36500,
  *   turboMaxAgeDays: 14,
  *   turboRunsMaxAgeDays: 1,
  *   sharedTurboCacheRoot: "/home/me/.cache/beep/turbo",
@@ -443,6 +478,7 @@ export class ResidueReapReport extends S.Opaque<ResidueReapReport, { readonly br
     homeRoot: S.String,
     repoRoot: S.String,
     maxAgeDays: ResidueReapAgeDays,
+    sessionMaxAgeDays: S.optionalKey(ResidueReapSessionAgeDays),
     turboMaxAgeDays: ResidueReapAgeDays,
     turboRunsMaxAgeDays: ResidueReapAgeDays,
     sharedTurboCacheRoot: S.String,
