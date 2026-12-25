@@ -7,7 +7,6 @@
  * @since 0.0.0
  */
 
-import { SkillsLockDocument } from "@beep/ai-sync/SkillsLock.schemas";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
@@ -41,7 +40,6 @@ import {
   parseGoalManifestText,
   TEMPLATE_SLUG,
 } from "../Goals/Inventory.ts";
-import { SkillLockFile } from "../Skills/Skills.command.ts";
 import { KnowledgeOperationalError } from "./Knowledge.errors.ts";
 import { deriveKnowledgePackages, knowledgeTreeFacts } from "./Knowledge.packages.ts";
 import { knowledgeLineMatches } from "./Knowledge.refs.ts";
@@ -51,6 +49,7 @@ import {
   KnowledgePacketFacts,
   KnowledgeSkillLockFacts,
   KnowledgeSkillsFacts,
+  KnowledgeSkillsLock,
   KnowledgeWorkspacePackage,
 } from "./KnowledgeDoctor.schemas.ts";
 import type { CheckoutInventory } from "@beep/repo-cli-kit/CheckoutSubject";
@@ -623,8 +622,7 @@ const deriveFileExports = (oracle: KnowledgeTreeOracle, paths: HashSet.HashSet<s
     })
   );
 
-const decodeLockV2 = S.decodeUnknownEffect(S.fromJsonString(SkillsLockDocument));
-const decodeLockV1 = S.decodeUnknownEffect(S.fromJsonString(SkillLockFile));
+const decodeSkillsLock = S.decodeUnknownEffect(S.fromJsonString(KnowledgeSkillsLock));
 
 const installedSkill = (repoPath: string): O.Option<string> => {
   const segments = Str.split("/")(repoPath);
@@ -639,58 +637,16 @@ const lockLine = (lockText: string, skill: string) =>
     O.map((index) => S.Natural.make(index + 1))
   );
 
-const defaultTargets = (skill: string): ReadonlyArray<string> => [`${KNOWLEDGE_SKILLS_DIR}/${skill}`];
-
-const v1Facts = (lock: SkillLockFile, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
+const lockFacts = (lock: KnowledgeSkillsLock, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
   A.map(R.toEntries(lock.skills), ([skill, entry]) =>
     KnowledgeSkillLockFacts.make({
       skill,
-      sourceType: entry.sourceType,
-      source: entry.sourceType === "local" ? O.none() : O.some(entry.source),
-      revision: O.fromUndefinedOr(entry.ref),
-      licensed: false,
-      installedTargets: defaultTargets(skill),
+      sourceType: entry._tag,
+      source: O.fromUndefinedOr(entry.upstream?.repository ?? entry.repository),
+      revision: O.fromUndefinedOr(entry.upstream?.sourceRevision ?? entry.commit),
+      licensed: entry.license !== undefined,
       line: lockLine(lockText, skill),
     })
-  );
-
-const v2Facts = (lock: SkillsLockDocument, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
-  A.map(R.toEntries(lock.skills), ([skill, entry]) =>
-    P.isTagged(entry, "vendored")
-      ? KnowledgeSkillLockFacts.make({
-          skill,
-          sourceType: entry.sourceType,
-          source: O.some(entry.upstream.repository),
-          revision: O.some(entry.upstream.sourceRevision),
-          licensed: true,
-          installedTargets: entry.effective.installedTargets,
-          line: lockLine(lockText, skill),
-        })
-      : KnowledgeSkillLockFacts.make({
-          skill,
-          sourceType: "local",
-          source: O.none(),
-          revision: O.none(),
-          licensed: false,
-          installedTargets: entry.installedTargets,
-          line: lockLine(lockText, skill),
-        })
-  );
-
-const DECLARES_LOCK_V1 = /"version"\s*:\s*1\b/u;
-
-const decodeLockFacts = (lockText: string) =>
-  decodeLockV2(lockText).pipe(
-    Effect.map((lock) => ({ version: 2 as const, entries: v2Facts(lock, lockText) })),
-    Effect.catch((v2Error) =>
-      Effect.mapBoth(decodeLockV1(lockText), {
-        onFailure: (v1Error) => (DECLARES_LOCK_V1.test(lockText) ? v1Error : v2Error),
-        onSuccess: (lock) => ({ version: 1 as const, entries: v1Facts(lock, lockText) }),
-      })
-    ),
-    KnowledgeOperationalError.mapError(
-      `${KNOWLEDGE_SKILLS_LOCK_PATH} decodes as neither skills-lock v2 nor the v1 lock file.`
-    )
   );
 
 const deriveSkills = Effect.fn("KnowledgeDoctorDomain.skills")(function* (
@@ -705,8 +661,14 @@ const deriveSkills = Effect.fn("KnowledgeDoctorDomain.skills")(function* (
   if (O.isNone(lockText)) {
     return KnowledgeSkillsFacts.make({ lockVersion: O.none(), entries: [], installed });
   }
-  const lock = yield* decodeLockFacts(lockText.value);
-  return KnowledgeSkillsFacts.make({ lockVersion: O.some(lock.version), entries: lock.entries, installed });
+  const lock = yield* decodeSkillsLock(lockText.value).pipe(
+    KnowledgeOperationalError.mapError(`${KNOWLEDGE_SKILLS_LOCK_PATH} is not a version 2 or 3 skills lock.`)
+  );
+  return KnowledgeSkillsFacts.make({
+    lockVersion: O.some(lock.version),
+    entries: lockFacts(lock, lockText.value),
+    installed,
+  });
 });
 
 const trackedDirectories = (paths: HashSet.HashSet<string>): HashSet.HashSet<string> =>

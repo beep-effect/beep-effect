@@ -14,7 +14,6 @@ import { errorMessage } from "@beep/repo-cli-kit/cli/Timing";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
@@ -41,8 +40,6 @@ const blockIssue = (skill: string, block: FrontmatterSourceBlock): Effect.Effect
     Effect.catchTags({
       FrontmatterFormatMismatchError: (error) =>
         Effect.succeedSome(`SKILL.md frontmatter is ${error.actual}; the Agent Skills format requires a YAML block.`),
-      // The YAML engine's own failure (a `YamlParseError`, or a `FrontmatterKeyError` for a duplicate,
-      // complex or set key) carries the diagnostic text; the decode error's own message names only the format.
       FrontmatterDecodeError: (error) =>
         Effect.succeedSome(`Invalid YAML frontmatter (${errorMessage(error.cause, String(error.cause))}).`),
       SchemaError: (error) => Effect.succeedSome(error.message),
@@ -58,40 +55,34 @@ const blockIssue = (skill: string, block: FrontmatterSourceBlock): Effect.Effect
  * block fenced as JSON or TOML instead of YAML, a frontmatter block that fails
  * strict decoding (unknown keys, bad name
  * grammar, over-long fields, non-string metadata), or a `name` that differs
- * from its directory. A finding on a repo-authored skill is an issue and fails
- * the check. A finding on a skill named in `upstreamNames` (lock-managed
- * upstream mirrors that `skills update` rewrites byte-for-byte) is reported
- * under `upstreamIssues` and never fails: editing the mirror would only drift
- * it, so the fix is upstream or a skills-lock patch. Files longer than
+ * from its directory. Vendored and repo-authored skills are held to the same
+ * format. An unreadable YAML block is named by the engine's own diagnostic,
+ * because the decode error names only the format. Files longer than
  * {@link SKILL_BODY_LINE_LIMIT} lines contribute an advisory.
  *
- * **Example** (Check two installed skills, one of them an upstream mirror)
+ * **Example** (Check two installed skills)
  *
  * ```ts
  * import { checkInstalledSkills } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
- * import * as HashSet from "effect/HashSet"
  *
- * const program = checkInstalledSkills("/repo/.claude/skills", ["yeet", "grill-me"], HashSet.make("grill-me"))
+ * const program = checkInstalledSkills("/repo/.claude/skills", ["yeet", "grill-me"])
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
  * @param skillsDir - Absolute path of the installed skills root.
  * @param names - Installed skill directory names to check.
- * @param upstreamNames - Names of lock-managed upstream mirrors whose findings stay advisory.
- * @returns The issues, upstream issues, and advisories collected across every named skill.
+ * @returns The issues and advisories collected across every named skill.
  * @category validation
  * @since 0.0.0
  */
 export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(function* (
   skillsDir: string,
-  names: ReadonlyArray<string>,
-  upstreamNames: HashSet.HashSet<string>
+  names: ReadonlyArray<string>
 ): Effect.fn.Return<SkillFrontmatterReport, SkillsCommandError, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const issues: Array<SkillFrontmatterIssue> = [];
-  const upstreamIssues: Array<SkillFrontmatterIssue> = [];
   const advisories: Array<SkillBodyAdvisory> = [];
 
   for (const skill of names) {
@@ -108,10 +99,9 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
       onSome: (block) => blockIssue(skill, block),
     });
     if (O.isSome(issue)) {
-      const bucket = HashSet.has(upstreamNames, skill) ? upstreamIssues : issues;
-      bucket.push(SkillFrontmatterIssue.make({ skill, message: issue.value }));
+      issues.push(SkillFrontmatterIssue.make({ skill, message: issue.value }));
     }
   }
 
-  return SkillFrontmatterReport.make({ issues, upstreamIssues, advisories });
+  return SkillFrontmatterReport.make({ issues, advisories });
 });

@@ -1,0 +1,177 @@
+/**
+ * The `[skills]` rows of `.codex/config.toml`, one per installed skill.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import { $RepoCliId } from "@beep/identity/packages";
+import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
+import { A, O, Str } from "@beep/utils";
+import { dual } from "effect/Function";
+import * as HashSet from "effect/HashSet";
+import * as Result from "effect/Result";
+import * as S from "effect/Schema";
+
+const $I = $RepoCliId.create("commands/Skills/CodexSkillsConfig");
+
+const encodeUnknownJsonResult = S.encodeUnknownResult(S.fromJsonString(S.Unknown));
+
+class CodexSkillEntry extends S.Opaque<CodexSkillEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.String,
+    enabled: S.Boolean,
+  }).pipe(
+    $I.annoteSchema("CodexSkillEntry", {
+      title: "Codex Skill Entry",
+      description: "Minimal Codex skill entry read by the skills check.",
+    })
+  )
+) {}
+
+class CodexSkillsSection extends S.Opaque<CodexSkillsSection, { readonly brand: unique symbol }>()(
+  S.Struct({
+    include_instructions: S.Boolean,
+    config: S.Array(CodexSkillEntry),
+  }).pipe(
+    $I.annoteSchema("CodexSkillsSection", {
+      title: "Codex Skills Section",
+      description: "The .codex/config.toml skills table kept by `beep skills check --write`.",
+    })
+  )
+) {}
+
+class CodexSkillsConfig extends S.Opaque<CodexSkillsConfig, { readonly brand: unique symbol }>()(
+  S.Struct({
+    skills: CodexSkillsSection,
+  }).pipe(
+    $I.annoteSchema("CodexSkillsConfig", {
+      title: "Codex Skills Config",
+      description: "Minimal .codex/config.toml shape required by the skills check.",
+    })
+  )
+) {}
+
+/**
+ * Decodes the `[skills]` table from Codex config text, failing on invalid TOML or a missing table.
+ *
+ * @internal
+ * @category decoding
+ * @since 0.0.0
+ */
+export const decodeCodexSkillsConfig = decodeTomlTextWith(S.decodeUnknownEffect(CodexSkillsConfig));
+
+const tomlString = (value: string): string => Result.getOrThrow(encodeUnknownJsonResult(value));
+
+const renderSkillsBlock = (names: ReadonlyArray<string>): string =>
+  A.join(
+    [
+      "[skills]",
+      "  include_instructions = true",
+      ...A.flatMap(names, (name) => ["  [[skills.config]]", `    name = ${tomlString(name)}`, "    enabled = true"]),
+      "",
+    ],
+    "\n"
+  );
+
+const renderEnabledSkillRow = (row: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const rendered = A.map(row, Str.replace(/^(\s*enabled\s*=\s*)(?:true|false)/, "$1true"));
+  return A.some(row, (entry) => /^\s*enabled\s*=/.test(entry)) ? rendered : A.append(rendered, "    enabled = true");
+};
+
+/**
+ * Render `.codex/config.toml` with skills sourced from `.claude/skills`.
+ *
+ * **Details**
+ *
+ * Owns `include_instructions` and the generated rows. Every other key and
+ * subtable of `[skills]`, and a row with fields this command does not know,
+ * stays as its owner wrote it.
+ *
+ * **Example** (Render managed Codex skills configuration)
+ *
+ * ```ts
+ * import { renderCodexConfigWithSkills } from "@beep/repo-cli/commands/Skills"
+ *
+ * const rendered = renderCodexConfigWithSkills("", ["grill-me"])
+ * console.log(rendered.includes("[skills]")) // true
+ * ```
+ *
+ * @param configText - Existing Codex config text.
+ * @param names - Skill names to render into the managed skills table.
+ * @returns Codex config text with the managed skills table replaced or appended.
+ * @category commands
+ * @since 0.0.0
+ */
+export const renderCodexConfigWithSkills: {
+  (configText: string, names: ReadonlyArray<string>): string;
+  (names: ReadonlyArray<string>): (configText: string) => string;
+} = dual(2, (configText: string, names: ReadonlyArray<string>): string => {
+  const lines = Str.split(configText, "\n");
+  const start = A.findFirstIndex(lines, (line) => /^\s*\[skills\]\s*$/.test(line));
+  const skillsBlock = renderSkillsBlock(names);
+
+  if (O.isNone(start)) {
+    const trimmed = Str.trimEnd(configText);
+    return `${trimmed}\n\n${skillsBlock}`;
+  }
+
+  const parentEndRelative = A.findFirstIndex(A.drop(lines, start.value + 1), (line) => /^\s*\[/.test(line));
+  const parentEnd = O.match(parentEndRelative, {
+    onNone: () => lines.length,
+    onSome: (index) => start.value + 1 + index,
+  });
+  const parentLines = A.filter(
+    A.slice(lines, { start: start.value + 1, end: parentEnd }),
+    (line) => !/^\s*include_instructions\s*=/.test(line)
+  );
+  const remainder = A.drop(lines, parentEnd);
+  let kept: ReadonlyArray<string> = [];
+  let seen = HashSet.empty<string>();
+  let cursor = 0;
+  let inManagedBlock = true;
+  while (cursor < remainder.length) {
+    const line = O.getOrElse(A.get(remainder, cursor), () => "");
+    if (!/^\s*\[\[skills\.config\]\]\s*$/.test(line)) {
+      if (/^\s*\[/.test(line)) inManagedBlock = false;
+      kept = A.append(kept, line);
+      cursor += 1;
+      continue;
+    }
+    const next = A.findFirstIndex(A.drop(remainder, cursor + 1), (entry) => /^\s*\[/.test(entry));
+    const end = O.match(next, { onNone: () => remainder.length, onSome: (index) => cursor + 1 + index });
+    const row = A.slice(remainder, { start: cursor, end });
+    const name = O.flatMap(
+      A.findFirst(row, (entry) => /^\s*name\s*=/.test(entry)),
+      (entry) =>
+        O.flatMap(O.fromNullishOr(/^\s*name\s*=\s*["']([^"']*)["']/.exec(entry)), (match) =>
+          O.fromUndefinedOr(match[1])
+        )
+    );
+    const unknown = A.some(A.drop(row, 1), (entry) => !/^\s*(?:(?:name|enabled)\s*=|#|$)/.test(entry));
+    const nextHeader = O.getOrElse(A.get(remainder, end), () => "");
+    const hasNested = /^\s*\[skills\.config\./.test(nextHeader);
+    const managed = O.filter(name, (value) => A.contains(names, value));
+    const rendered = O.match(managed, {
+      onSome: (value) => {
+        seen = HashSet.add(seen, value);
+        return renderEnabledSkillRow(row);
+      },
+      onNone: () => (!inManagedBlock || unknown || hasNested || O.isNone(name) ? row : []),
+    });
+    kept = A.appendAll(kept, rendered);
+    cursor = end;
+  }
+  const missing = A.filter(names, (name) => !HashSet.has(seen, name));
+  return A.join(
+    [
+      ...A.take(lines, start.value),
+      "[skills]",
+      "  include_instructions = true",
+      ...parentLines,
+      ...(A.isReadonlyArrayEmpty(missing) ? [] : A.drop(Str.split(renderSkillsBlock(missing), "\n"), 2)),
+      ...kept,
+    ],
+    "\n"
+  );
+});

@@ -1,6 +1,6 @@
 /**
  * Report models for the Agent Skills frontmatter check that
- * `beep skills update` runs over every installed `.claude/skills/<name>/SKILL.md`.
+ * `beep skills check` runs over every installed `.claude/skills/<name>/SKILL.md`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -91,16 +91,15 @@ export class SkillBodyAdvisory extends S.Opaque<SkillBodyAdvisory, { readonly br
 ) {}
 
 /**
- * Outcome of checking every installed skill: blocking issues on repo-authored
- * skills, advisory issues on lock-managed upstream mirrors, and body-length
- * advisories.
+ * Outcome of checking every installed skill: blocking frontmatter issues and
+ * body-length advisories.
  *
  * **Example** (An empty report is a clean tree)
  *
  * ```ts
  * import { SkillFrontmatterReport } from "@beep/repo-cli/commands/Skills"
  *
- * const report = SkillFrontmatterReport.make({ issues: [], upstreamIssues: [], advisories: [] })
+ * const report = SkillFrontmatterReport.make({ issues: [], advisories: [] })
  * console.log(report.issues.length) // 0
  * ```
  *
@@ -110,13 +109,11 @@ export class SkillBodyAdvisory extends S.Opaque<SkillBodyAdvisory, { readonly br
 export class SkillFrontmatterReport extends S.Opaque<SkillFrontmatterReport, { readonly brand: unique symbol }>()(
   S.Struct({
     issues: S.Array(SkillFrontmatterIssue),
-    upstreamIssues: S.Array(SkillFrontmatterIssue),
     advisories: S.Array(SkillBodyAdvisory),
   }).pipe(
     $I.annoteSchema("SkillFrontmatterReport", {
       title: "Skill Frontmatter Report",
-      description:
-        "Frontmatter issues that fail the skills check (repo-authored skills), the same findings on upstream mirrors (advisory), and body-length advisories.",
+      description: "Frontmatter issues that fail the skills check, and body-length advisories.",
     })
   )
 ) {}

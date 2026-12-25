@@ -2,8 +2,8 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    103688, 103688, 103688, 103688, 103687, 103688, 103687, 103687, 103686,
-    103686, 103686, 103686, 103686, 103686, 103686, 103686, 103686
+    103134, 103688, 103313, 60875, 103687, 103688, 103687, 102299, 103686,
+    103686, 103362, 103686, 103686, 103686, 103686, 103686, 103686
   ],
   "shards": [
     [
@@ -27,7 +27,6 @@
       "test/regex-escape-parity.test.ts",
       "test/residue-reap-drain-live.test.ts",
       "test/root-tasks-turbo-inputs.test.ts",
-      "test/skills-review.test.ts",
       "test/test-typecheck-coverage.test.ts",
       "test/workstation-state-xdg.test.ts",
       "test/yeet-attempt-journal-store.test.ts",
@@ -89,7 +88,6 @@
       "test/runners-bake.test.ts",
       "test/session-rehome.test.ts",
       "test/skills-command.test.ts",
-      "test/skills-relock.test.ts",
       "test/tmpfs-reap.test.ts",
       "test/tsconfig-sync.test.ts",
       "test/worktree-fleet-scan.test.ts",
@@ -123,7 +121,6 @@
       "test/repo-run-models.test.ts",
       "test/schema-first-inventory-merge.test.ts",
       "test/session-route-resolver.test.ts",
-      "test/skills-publication-recovery.test.ts",
       "test/toolchain-prune-tsgo-backups.test.ts",
       "test/yeet-final-check.test.ts",
       "test/yeet-inbox-porcelain.test.ts",
@@ -249,7 +246,6 @@
       "test/process-attachment.test.ts",
       "test/quality-tsgo-profile.test.ts",
       "test/schema-first-parity.test.ts",
-      "test/skills-provenance.test.ts",
       "test/test-tsgo-owning-package.test.ts",
       "test/verification-layer1-turbo.test.ts",
       "test/version-sync-effect.test.ts",
@@ -346,7 +342,6 @@
       "test/package-role-turbo-inputs.test.ts",
       "test/palantiri-parcels-command.test.ts",
       "test/setup-effect-ref.test.ts",
-      "test/skills-materialize.test.ts",
       "test/vitest-bun-spawn.test.ts",
       "test/yeet-final-check-refresh.test.ts",
       "test/yeet-inbox-view.test.ts",
@@ -915,11 +910,6 @@
     "test/shared-internals.test.ts": 15,
     "test/single-project-emit.test.ts": 2070,
     "test/skills-command.test.ts": 2146,
-    "test/skills-materialize.test.ts": 324,
-    "test/skills-provenance.test.ts": 1388,
-    "test/skills-publication-recovery.test.ts": 42813,
-    "test/skills-relock.test.ts": 375,
-    "test/skills-review.test.ts": 554,
     "test/step-git-exec.test.ts": 619,
     "test/tagged-error-equivalence.test.ts": 24,
     "test/terse-effect.test.ts": 4002,
