@@ -6,8 +6,6 @@
  */
 
 import { $AgentsUseCasesId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
 import * as S from "effect/Schema";
 
 const $I = $AgentsUseCasesId.create("processes/Chat/Chat.errors");
@@ -41,6 +39,4 @@ export class ChatActionError extends S.TaggedError<ChatActionError, { readonly b
   })
 ) {
   static readonly new = (message: string) => ChatActionError.make({ message });
-
-  static readonly failEffect = flow(this.new, Effect.fail);
 }

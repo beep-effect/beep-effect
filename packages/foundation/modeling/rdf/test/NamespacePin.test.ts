@@ -10,6 +10,7 @@ import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
+import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -49,8 +50,8 @@ describe("namespace pins", () => {
     for (const pin of NamespacePinRows) {
       const namespace = O.getOrThrow(namespaceOf(pin.prefix));
       expect(namespace.iri, pin.prefix).toBe(pin.namespace);
-      assertTrue(Result.isSuccess(decodeLicense(pin.license)));
-      assertTrue(Result.isSuccess(decodeRevision(pin.source.revision)));
+      assertTrue(pipe(pin.license, decodeLicense, Result.isSuccess));
+      assertTrue(pipe(pin.source.revision, decodeRevision, Result.isSuccess));
       expect(pin.digest, pin.prefix).toMatch(/^sha256:[a-f0-9]{64}$/u);
     }
   });
