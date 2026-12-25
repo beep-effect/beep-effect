@@ -45,6 +45,14 @@ jobs:
       security_relevant: ${{ steps.profile.outputs.security_relevant }}
     steps:
       - name: Checkout repository
+        id: checkout
+        # A checkout takes 10 seconds, but about one in 140 sat on a slow
+        # connection for minutes. Git drops a connection that stays under
+        # 1 MB/s for 20 seconds; the next step then checks out on a new one.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -54,6 +62,16 @@ jobs:
           sparse-checkout: |
             /.github/actions/fetch-beep-ci/action.yml
             /packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json
+
+      - &checkout-again
+        name: Checkout repository again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
       - name: Fetch beep CI binary
         uses: ./.github/actions/fetch-beep-ci
       - name: Classify pinned pull request diff
@@ -71,9 +89,17 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - *checkout-again
+
       - name: Setup monorepo CI
         uses: ./.github/actions/setup-monorepo-ci
       - name: Replace PR size label
@@ -114,12 +140,24 @@ jobs:
       # Heavy lanes that skip for a reason other than the route.
       lane_skips: ${{ steps.decide.outputs.lane_skips }}
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
+        id: checkout
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Blobless partial clone (quality audit G12): full history for the
+          # range arithmetic, blobs only for HEAD's checkout. The Gitleaks step
+          # prefetches the blobs its `git log -p` range needs; everything else
+          # (1.4 GiB of blobs at HEAD vs 48 MiB blobless) stays on the server.
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+
+      - *checkout-again
 
       - name: Setup monorepo CI
         uses: ./.github/actions/setup-monorepo-ci
@@ -238,12 +276,8 @@ jobs:
       BEEP_CI_LANE_ID: repo-sanity
       BEEP_CI_LANE_NAME: Repo Sanity
     steps: &verification-steps
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine lane execution
         id: lane-gate
@@ -460,12 +494,8 @@ jobs:
       BEEP_CI_LANE_ID: docs-policy
       BEEP_CI_LANE_NAME: Docs Policy
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       # Tracked files and git history only: no disk cleanup, no application secrets.
       - name: Setup monorepo CI
@@ -532,12 +562,8 @@ jobs:
       matrix:
         partition: [lint-a, lint-b]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine lane execution
         id: lane-gate
@@ -719,12 +745,19 @@ jobs:
       test_integration_legs: ${{ steps.legs.outputs.test_integration_legs }}
     steps:
       - name: Checkout repository
+        id: checkout
         if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+
+      - *checkout-again
 
       - name: Fetch beep CI binary
         if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
@@ -951,12 +984,8 @@ jobs:
       matrix:
         leg: ${{ fromJSON(needs.test-plan.outputs.test_unit_legs) }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine lane execution
         id: lane-gate
@@ -1228,12 +1257,8 @@ jobs:
       matrix:
         leg: ${{ fromJSON(needs.test-plan.outputs.test_integration_legs) }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine lane execution
         id: lane-gate
@@ -1394,12 +1419,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Fetch beep CI binary
         uses: ./.github/actions/fetch-beep-ci
@@ -1562,12 +1583,8 @@ jobs:
       matrix:
         partition: [repo-cli-1, repo-cli-2, foundation, drivers-tooling, rest]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine lane execution
         id: lane-gate
@@ -1701,10 +1718,17 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
+        id: checkout
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 100
           persist-credentials: false
+
+      - *checkout-again
 
       - name: Determine audit base
         id: base
@@ -1885,12 +1909,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Fetch beep CI binary
         uses: ./.github/actions/fetch-beep-ci
@@ -1974,12 +1994,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Determine commit range
         id: range
@@ -2089,16 +2105,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Blobless partial clone (quality audit G12): full history for the
-          # range arithmetic, blobs only for HEAD's checkout. The Gitleaks step
-          # prefetches the blobs its `git log -p` range needs; everything else
-          # (1.4 GiB of blobs at HEAD vs 48 MiB blobless) stays on the server.
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       - name: Authenticate Docker Hub when configured
         shell: bash
@@ -2221,12 +2229,8 @@ jobs:
       contents: read
       actions: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       # The hosted settings policy step below runs `bun run beep ci ...`.
       - name: Setup Bun for hosted settings policy
@@ -2281,12 +2285,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
       # The repo CLI only dispatches Docker Semgrep, so it needs Bun and a
       # script-free install: no Node, lifecycle scripts, Turbo or secrets.

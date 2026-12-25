@@ -204,7 +204,21 @@ jobs:
           echo "admitted=false" >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
+        id: checkout
         if: env.ADMISSION_LABEL_EVENT == 'true'
+        # A stalled connection is dropped after 20 seconds: heavy.yml says why.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Checkout repository again
+        if: env.ADMISSION_LABEL_EVENT == 'true' && steps.checkout.outcome == 'failure'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
