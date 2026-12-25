@@ -136,7 +136,7 @@ identification app, the contacts app and every package that only they or nothing
 reached: 37 workspaces in all.
 
 Three groups of unused code stay on purpose. The four named exceptions wait for the
-decisions that own them. `apps/architecture-lab-proof` and the architecture-lab,
+decisions that own them. The architecture-lab proof app and the architecture-lab,
 ontology and party packages go with the database packages in P4. The metrics drivers
 go with the command groups of P6.
 
