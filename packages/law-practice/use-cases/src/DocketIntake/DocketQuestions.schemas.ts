@@ -10,7 +10,7 @@ import { $LawPracticeUseCasesId } from "@beep/identity/packages";
 import { CalendarDate, SourceRef } from "@beep/law-practice-domain";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { DocketCandidateDate, DocketIntakeOutcome, DocketNeedsReviewReason } from "./DocketIntake.schemas.ts";
+import { DocketCandidateDate, DocketIntakeOutcome } from "./DocketIntake.schemas.ts";
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketQuestions.schemas");
 
@@ -101,60 +101,3 @@ export class DocketQuestionInput extends S.Opaque<DocketQuestionInput, { readonl
     })
   )
 ) {}
-
-/**
- * The part of a docket question's item id that identifies the message: the
- * first 32 hex digits of the SHA-256 of its provider id.
- *
- * **Example** (Check a message digest)
- *
- * ```ts
- * import { DocketMessageDigest } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(DocketMessageDigest)("0123456789abcdef0123456789abcdef")) // true
- * console.log(S.is(DocketMessageDigest)("message-1")) // false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const DocketMessageDigest = S.String.check(S.isPattern(/^[0-9a-f]{32}$/)).pipe(
-  $I.annoteSchema("DocketMessageDigest", {
-    description: "First 32 hex digits of the SHA-256 of a message's provider id.",
-  })
-);
-
-/**
- * **Details**
- *
- * The decoded value is the tuple `["docket-intake:", reason, ":", digest]`.
- * The id names the needs-review reason and the message digest, never the
- * message id itself.
- *
- * **Example** (Parse a docket question id)
- *
- * ```ts
- * import { DocketQuestionItemId } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const parts = S.decodeUnknownOption(DocketQuestionItemId)(
- *   "docket-intake:agents-disagree:0123456789abcdef0123456789abcdef"
- * )
- * console.log(O.map(parts, ([, reason]) => reason)) // Some("agents-disagree")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const DocketQuestionItemId = S.TemplateLiteralParser([
-  "docket-intake:",
-  DocketNeedsReviewReason,
-  ":",
-  DocketMessageDigest,
-]).pipe(
-  $I.annoteSchema("DocketQuestionItemId", {
-    description: "Item id of a docket intake question: `docket-intake:<reason>:<digest>`.",
-  })
-);

@@ -1123,8 +1123,8 @@
     },
     {
       // no-replaced-archive-xml-imports: production source only;
-      // tests keep fflate, saxes and fast-xml-validator as fixture builders and oracles. Two repo-cli
-      // files below keep fast-xml-validator by decision, and DocText.service keeps fflate and saxes by decision.
+      // tests keep fflate and fast-xml-validator as fixture builders and oracles. Two repo-cli
+      // files below keep fast-xml-validator by decision.
       "includes": [
         "packages/**/src/**",
         "apps/**/src/**",
@@ -1132,8 +1132,7 @@
         "!**/*.test.*",
         "!**/*.test-kit.*",
         "!packages/tooling/tool/cli/src/commands/Models/Models.locator.service.ts",
-        "!packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts",
-        "!packages/drivers/doc-text/src/DocText.service.ts"
+        "!packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts"
       ],
       "plugins": [
         "./packages/tooling/policy-pack/lint-rules/rules/no-replaced-archive-xml-imports.grit"

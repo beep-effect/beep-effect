@@ -47,24 +47,16 @@ import {
   GraphBodyContentType,
   GraphCategoryColor,
   GraphCollection,
-  GraphContact,
-  GraphContactFolder,
-  GraphContactProperty,
-  GraphDrive,
-  GraphDriveItem,
-  GraphDriveItemVersion,
   GraphEvent,
   GraphEventShowAs,
-  GraphListItem,
   GraphMailFolder,
   GraphMessage,
   GraphMessageAuthoredText,
   GraphOutlookCategory,
-  GraphSite,
 } from "./M365.schemas.ts";
 import type { LocalDate } from "@beep/schema/LocalDate";
 import type * as HttpClientResponse from "effect/http/HttpClientResponse";
-import type { M365AuthShape, M365DelegatedAuthOptions } from "./M365.auth.ts";
+import type { M365AuthShape } from "./M365.auth.ts";
 import type { M365AppOnlyConfigInput } from "./M365.config.ts";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotate({
@@ -152,30 +144,7 @@ class M365Runtime extends S.Opaque<M365Runtime, { readonly brand: unique symbol 
 ) {}
 
 const REQUEST_ACCEPT = "application/json";
-const ALL_SITES_SEARCH = "*";
-const GRAPH_DRIVE_ITEM_SELECT = "id,name,size,file,folder,@microsoft.graph.downloadUrl";
 const DEFAULT_THROTTLE_RETRY_AFTER_SECONDS = 1;
-const ENCRYPTED_SKIP_REASON =
-  "Graph v1.0 exposes protected/sensitivity-labeled files as encrypted bytes; v1 skips content by protected extension heuristic and never requests tenant-wide decrypt grants.";
-const PROTECTED_EXTENSIONS: ReadonlyArray<string> = [
-  ".pfile",
-  ".pdoc",
-  ".pdocx",
-  ".ppdf",
-  ".pppt",
-  ".ppptx",
-  ".pxls",
-  ".pxlsx",
-  ".ptxt",
-  ".pjpg",
-  ".pjpeg",
-  ".ppng",
-  ".ptif",
-  ".ptiff",
-  ".pbmp",
-  ".pgif",
-];
-
 const isGraphPathSegment = (value: string): boolean =>
   !Str.isEmpty(value) &&
   !Str.includes("/")(value) &&
@@ -238,142 +207,6 @@ export const GraphPathSegment = S.String.check(
  * @since 0.0.0
  */
 export type GraphPathSegment = typeof GraphPathSegment.Type;
-
-/**
- * **Example** (Make empty drive collection)
- *
- * ```ts
- * import { M365DriveCollection } from "@beep/m365"
- *
- * const collection = M365DriveCollection.make({ value: [] })
- * console.log(collection.value.length)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const M365DriveCollection = GraphCollection(GraphDrive).pipe(
-  $I.annoteSchema("M365DriveCollection", {
-    description: "Decoded Microsoft Graph drive collection envelope.",
-  })
-);
-
-/**
- * **Example** (Count collection value length)
- *
- * ```ts
- * import type { M365DriveCollection } from "@beep/m365"
- *
- * const count = (collection: M365DriveCollection) => collection.value.length
- * console.log(count)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365DriveCollection = typeof M365DriveCollection.Type;
-
-/**
- * **Example** (Make empty site collection)
- *
- * ```ts
- * import { M365SiteCollection } from "@beep/m365"
- *
- * const collection = M365SiteCollection.make({ value: [] })
- * console.log(collection.value.length)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const M365SiteCollection = GraphCollection(GraphSite).pipe(
-  $I.annoteSchema("M365SiteCollection", {
-    description: "Decoded Microsoft Graph site collection envelope.",
-  })
-);
-
-/**
- * **Example** (Count site collection length)
- *
- * ```ts
- * import type { M365SiteCollection } from "@beep/m365"
- *
- * const count = (collection: M365SiteCollection) => collection.value.length
- * console.log(count)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365SiteCollection = typeof M365SiteCollection.Type;
-
-/**
- * **Example** (Make empty item collection)
- *
- * ```ts
- * import { M365DriveItemCollection } from "@beep/m365"
- *
- * const collection = M365DriveItemCollection.make({ value: [] })
- * console.log(collection.value.length)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const M365DriveItemCollection = GraphCollection(GraphDriveItem).pipe(
-  $I.annoteSchema("M365DriveItemCollection", {
-    description: "Decoded Microsoft Graph driveItem collection or delta envelope.",
-  })
-);
-
-/**
- * **Example** (Count drive item length)
- *
- * ```ts
- * import type { M365DriveItemCollection } from "@beep/m365"
- *
- * const count = (collection: M365DriveItemCollection) => collection.value.length
- * console.log(count)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365DriveItemCollection = typeof M365DriveItemCollection.Type;
-
-/**
- * **Example** (Make empty version collection)
- *
- * ```ts
- * import { M365DriveItemVersionCollection } from "@beep/m365"
- *
- * const collection = M365DriveItemVersionCollection.make({ value: [] })
- * console.log(collection.value.length)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const M365DriveItemVersionCollection = GraphCollection(GraphDriveItemVersion).pipe(
-  $I.annoteSchema("M365DriveItemVersionCollection", {
-    description: "Decoded Microsoft Graph driveItem version collection envelope.",
-  })
-);
-
-/**
- * **Example** (Count version collection length)
- *
- * ```ts
- * import type { M365DriveItemVersionCollection } from "@beep/m365"
- *
- * const count = (collection: M365DriveItemVersionCollection) => collection.value.length
- * console.log(count)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365DriveItemVersionCollection = typeof M365DriveItemVersionCollection.Type;
 
 /**
  * **Example** (Make empty message collection)
@@ -442,194 +275,6 @@ export const M365EventCollection = GraphCollection(GraphEvent).pipe(
  * @since 0.0.0
  */
 export type M365EventCollection = typeof M365EventCollection.Type;
-
-/**
- * **Example** (Request drives for site)
- *
- * ```ts
- * import { M365ListDrivesRequest } from "@beep/m365"
- * import * as O from "effect/Option"
- *
- * const request = M365ListDrivesRequest.make({ siteId: O.some("contoso,site,web") })
- * console.log(request.siteId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365ListDrivesRequest extends S.Opaque<M365ListDrivesRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    siteId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional SharePoint composite site id; omitted to list the signed-in user's drives.",
-    }),
-  }).pipe(
-    $I.annoteSchema("M365ListDrivesRequest", {
-      description: "Request for listing drives visible to the signed-in user or a specific site.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Search sites by keyword)
- *
- * ```ts
- * import { M365ListSitesRequest } from "@beep/m365"
- *
- * const request = M365ListSitesRequest.make({ search: "legal" })
- * console.log(request.search)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365ListSitesRequest extends S.Opaque<M365ListSitesRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    search: S.String.pipe(
-      S.withConstructorDefault(Effect.succeed(ALL_SITES_SEARCH)),
-      S.annotateKey({
-        description: "Optional search text; defaults to `*` because Graph v1.0 site listing is search-based.",
-      }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(ALL_SITES_SEARCH))
-    ),
-  }).pipe(
-    $I.annoteSchema("M365ListSitesRequest", {
-      description: "Request for searching SharePoint sites.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Get site by id)
- *
- * ```ts
- * import { M365GetSiteRequest } from "@beep/m365"
- *
- * const request = M365GetSiteRequest.make({ siteId: "contoso,site,web" })
- * console.log(request.siteId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365GetSiteRequest extends S.Opaque<M365GetSiteRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    siteId: GraphPathSegment.annotateKey({ description: "SharePoint composite site id." }),
-  }).pipe(
-    $I.annoteSchema("M365GetSiteRequest", {
-      description: "Request for reading one SharePoint site by id.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Delta request by drive id)
- *
- * ```ts
- * import { M365DeltaDriveItemsRequest } from "@beep/m365"
- *
- * const request = M365DeltaDriveItemsRequest.make({ driveId: "drive-id" })
- * console.log(request.driveId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365DeltaDriveItemsRequest extends S.Opaque<
-  M365DeltaDriveItemsRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    deltaLink: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional Graph-provided delta continuation URL; must target the configured Graph v1.0 origin.",
-    }),
-    driveId: GraphPathSegment.annotateKey({
-      description: "Drive id whose root delta feed is read when deltaLink is absent.",
-    }),
-  }).pipe(
-    $I.annoteSchema("M365DeltaDriveItemsRequest", {
-      description: "Request for drive item delta enumeration.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Download content request)
- *
- * ```ts
- * import { M365DownloadDriveItemContentRequest } from "@beep/m365"
- *
- * const request = M365DownloadDriveItemContentRequest.make({ driveId: "drive-id", itemId: "item-id" })
- * console.log(request.itemId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365DownloadDriveItemContentRequest extends S.Opaque<
-  M365DownloadDriveItemContentRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    driveId: GraphPathSegment.annotateKey({ description: "Drive id containing the item." }),
-    itemId: GraphPathSegment.annotateKey({ description: "Drive item id whose content should be downloaded." }),
-  }).pipe(
-    $I.annoteSchema("M365DownloadDriveItemContentRequest", {
-      description: "Request for downloading a drive item's content.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Get expanded list item)
- *
- * ```ts
- * import { M365GetListItemRequest } from "@beep/m365"
- *
- * const request = M365GetListItemRequest.make({ itemId: "7", listId: "list-id", siteId: "site-id" })
- * console.log(request.itemId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365GetListItemRequest extends S.Opaque<M365GetListItemRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    itemId: GraphPathSegment.annotateKey({ description: "List item id." }),
-    listId: GraphPathSegment.annotateKey({ description: "SharePoint list id." }),
-    siteId: GraphPathSegment.annotateKey({ description: "SharePoint composite site id." }),
-  }).pipe(
-    $I.annoteSchema("M365GetListItemRequest", {
-      description: "Request for reading a SharePoint list item with expanded fields.",
-    })
-  )
-) {}
-
-/**
- * **Example** (List item versions request)
- *
- * ```ts
- * import { M365ListDriveItemVersionsRequest } from "@beep/m365"
- *
- * const request = M365ListDriveItemVersionsRequest.make({ driveId: "drive-id", itemId: "item-id" })
- * console.log(request.driveId)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365ListDriveItemVersionsRequest extends S.Opaque<
-  M365ListDriveItemVersionsRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    driveId: GraphPathSegment.annotateKey({ description: "Drive id containing the item." }),
-    itemId: GraphPathSegment.annotateKey({ description: "Drive item id whose versions should be listed." }),
-  }).pipe(
-    $I.annoteSchema("M365ListDriveItemVersionsRequest", {
-      description: "Request for listing a drive item's immutable versions.",
-    })
-  )
-) {}
 
 /**
  * **Example** (List messages with top)
@@ -756,38 +401,6 @@ export class M365GetMessageRequest extends S.Opaque<M365GetMessageRequest, { rea
   }).pipe(
     $I.annoteSchema("M365GetMessageRequest", {
       description: "Request for reading one Outlook mail message.",
-    })
-  )
-) {}
-
-/**
- * **Example** (List events with top)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { M365ListEventsRequest } from "@beep/m365"
- * import * as O from "effect/Option"
- *
- * const PosInt = S.Int.check(S.isGreaterThan(0))
- *
- * const request = M365ListEventsRequest.make({ top: PosInt.makeOption(10) })
- * console.log(request.top)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365ListEventsRequest extends S.Opaque<M365ListEventsRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    top: S.OptionFromOptionalKey(PosInt)
-      .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "Optional Graph `$top` page size." }),
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional user id/mailbox; omitted to read the signed-in user's calendar events.",
-    }),
-  }).pipe(
-    $I.annoteSchema("M365ListEventsRequest", {
-      description: "Request for listing Outlook calendar events.",
     })
   )
 ) {}
@@ -1990,324 +1603,6 @@ export class M365UpdateDraftMessageRequest extends S.Opaque<
 ) {}
 
 /**
- * **Example** (Construct downloaded content)
- *
- * ```ts
- * import { GraphDriveItem, M365DownloadedContent } from "@beep/m365"
- *
- * const result = M365DownloadedContent.make({
- *   bytes: new Uint8Array([1, 2, 3]),
- *   item: GraphDriveItem.make({ id: "item-id" })
- * })
- * console.log(result.bytes.byteLength)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365DownloadedContent extends S.Opaque<M365DownloadedContent, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("M365DownloadedContent", {
-    bytes: S.Uint8Array.annotateKey({ description: "Downloaded file bytes." }),
-    item: GraphDriveItem.annotateKey({ description: "Graph driveItem metadata for the downloaded content." }),
-  }).pipe(
-    $I.annoteSchema("M365DownloadedContent", {
-      description: "Successfully downloaded drive item content.",
-    })
-  )
-) {}
-
-/**
- * **Details**
- *
- * Graph `v1.0` does not expose a complete Purview/RMS decrypted-content signal.
- * v1 uses protected file extension heuristics (`.pfile`, `.ppdf`, `.pdocx`,
- * etc.) and intentionally avoids tenant-wide decrypt grants.
- *
- * **Example** (Skipped encrypted item result)
- *
- * ```ts
- * import { GraphDriveItem, M365SkippedEncryptedItem } from "@beep/m365"
- *
- * const result = M365SkippedEncryptedItem.make({
- *   item: GraphDriveItem.make({ id: "item-id" }),
- *   reason: "protected extension"
- * })
- * console.log(result.reason)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class M365SkippedEncryptedItem extends S.Opaque<M365SkippedEncryptedItem, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("M365SkippedEncryptedItem", {
-    item: GraphDriveItem.annotateKey({ description: "Graph driveItem metadata for the skipped item." }),
-    reason: S.String.annotateKey({ description: "Sanitized skip reason; never file content." }),
-  }).pipe(
-    $I.annoteSchema("M365SkippedEncryptedItem", {
-      description: "Drive item content skipped because it appears protected or encrypted.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Read download result tag)
- *
- * ```ts
- * import { M365DriveItemDownload, M365DownloadedContent } from "@beep/m365"
- *
- * const tag = (download: M365DriveItemDownload) => download._tag
- * console.log(tag)
- * console.log(M365DownloadedContent)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const M365DriveItemDownload = S.Union([M365DownloadedContent, M365SkippedEncryptedItem]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("M365DriveItemDownload", {
-    description: "Download result for a drive item, including protected/encrypted skips.",
-  })
-);
-
-/**
- * **Example** (Type download result tag)
- *
- * ```ts
- * import type { M365DriveItemDownload } from "@beep/m365"
- *
- * const tag = (download: M365DriveItemDownload) => download._tag
- * console.log(tag)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type M365DriveItemDownload = typeof M365DriveItemDownload.Type;
-
-/**
- * **Example** (Construct M365ContactDraft)
- *
- * ```ts
- * import { M365ContactDraft } from "@beep/m365"
- * console.log(M365ContactDraft.make({ displayName: "Fixture", emailAddresses: [], businessPhones: [], categories: [], singleValueExtendedProperties: [] }))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365ContactDraft extends S.Opaque<M365ContactDraft, { readonly brand: unique symbol }>()(
-  S.Struct({
-    displayName: S.NonEmptyString,
-    givenName: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    surname: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    companyName: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    emailAddresses: S.Array(S.Struct({ address: S.NonEmptyString, name: S.String })),
-    businessPhones: S.Array(S.String),
-    categories: S.Array(S.NonEmptyString),
-    singleValueExtendedProperties: S.Array(GraphContactProperty),
-  }).pipe(
-    $I.annoteSchema("M365ContactDraft", {
-      description: "A contact create body; no mailbox contact update is provided.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Construct M365CreateContactRequest)
- *
- * ```ts
- * import { M365CreateContactRequest, M365ContactDraft } from "@beep/m365"
- * console.log(M365CreateContactRequest.make({ contact: M365ContactDraft.make({ displayName: "Fixture", emailAddresses: [], businessPhones: [], categories: [], singleValueExtendedProperties: [] }) }))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365CreateContactRequest extends S.Opaque<M365CreateContactRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    contact: M365ContactDraft,
-    folderId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  }).pipe(
-    $I.annoteSchema("M365CreateContactRequest", {
-      description: "Create a contact in the default or an explicit folder.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Construct M365ListContactsRequest)
- *
- * ```ts
- * import { M365ListContactsRequest } from "@beep/m365"
- * console.log(M365ListContactsRequest.make({}))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365ListContactsRequest extends S.Opaque<M365ListContactsRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    folderId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    nextLink: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    expandMarker: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-  }).pipe(
-    $I.annoteSchema("M365ListContactsRequest", {
-      description: "List a page of personal contacts with optional marker expansion.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Construct M365CreateContactFolderRequest)
- *
- * ```ts
- * import { M365CreateContactFolderRequest } from "@beep/m365"
- * console.log(M365CreateContactFolderRequest.make({ displayName: "Fixture" }))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365CreateContactFolderRequest extends S.Opaque<
-  M365CreateContactFolderRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    displayName: S.NonEmptyString,
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  }).pipe($I.annoteSchema("M365CreateContactFolderRequest", { description: "Create a dedicated contact folder." }))
-) {}
-
-/**
- * **Example** (Construct M365ListContactFoldersRequest)
- *
- * ```ts
- * import { M365ListContactFoldersRequest } from "@beep/m365"
- * console.log(M365ListContactFoldersRequest.make({}))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365ListContactFoldersRequest extends S.Opaque<
-  M365ListContactFoldersRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    parentFolderId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    nextLink: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  }).pipe(
-    $I.annoteSchema("M365ListContactFoldersRequest", {
-      description: "List root folders or one folder’s children, with pagination.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Construct M365DeleteContactRequest)
- *
- * ```ts
- * import { M365DeleteContactRequest } from "@beep/m365"
- * console.log(M365DeleteContactRequest.make({ contactId: "fixture-contact" }))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365DeleteContactRequest extends S.Opaque<M365DeleteContactRequest, { readonly brand: unique symbol }>()(
-  S.Struct({
-    folderId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    contactId: GraphPathSegment,
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    changeKey: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  }).pipe(
-    $I.annoteSchema("M365DeleteContactRequest", {
-      description: "Delete a contact, optionally conditional on its change key.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Construct M365DeleteContactFolderRequest)
- *
- * ```ts
- * import { M365DeleteContactFolderRequest } from "@beep/m365"
- * console.log(M365DeleteContactFolderRequest.make({ folderId: "fixture-folder" }))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class M365DeleteContactFolderRequest extends S.Opaque<
-  M365DeleteContactFolderRequest,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    folderId: GraphPathSegment,
-    userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)),
-  }).pipe(
-    $I.annoteSchema("M365DeleteContactFolderRequest", {
-      description: "Remove a journal-owned folder after the job proves it empty.",
-    })
-  )
-) {}
-
-/** A page of GraphContact records.
- * **Example** (Inspect the collection codec)
- * ```ts
- * import { M365ContactCollection } from "@beep/m365"
- * console.log(M365ContactCollection.fields.value)
- * ```
- * @category schemas
- * @since 0.0.0
- */
-export const M365ContactCollection = GraphCollection(GraphContact).pipe(
-  $I.annoteSchema("M365ContactCollection", { description: "Paged GraphContact records." })
-);
-/**
- * A decoded contact page with its optional Graph continuation link.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type M365ContactCollection = typeof M365ContactCollection.Type;
-
-/** A page of GraphContactFolder records.
- * **Example** (Inspect the collection codec)
- * ```ts
- * import { M365ContactFolderCollection } from "@beep/m365"
- * console.log(M365ContactFolderCollection.fields.value)
- * ```
- * @category schemas
- * @since 0.0.0
- */
-export const M365ContactFolderCollection = GraphCollection(GraphContactFolder).pipe(
-  $I.annoteSchema("M365ContactFolderCollection", { description: "Paged GraphContactFolder records." })
-);
-/**
- * A decoded contact-folder page with its optional Graph continuation link.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type M365ContactFolderCollection = typeof M365ContactFolderCollection.Type;
-
-/** Fixed extended-property identifier for contact seeding runs.
- * **Example** (Inspect the marker name)
- * ```ts
- * import { M365_CONTACT_SEED_PROPERTY_ID } from "@beep/m365"
- * console.log(M365_CONTACT_SEED_PROPERTY_ID)
- * ```
- * @category constants
- * @since 0.0.0
- */
-export const M365_CONTACT_SEED_PROPERTY_ID = "String {5e778cb1-783b-4dd6-a042-b85a873a1f18} Name beepSeedRun";
-
-/**
  * Public Microsoft 365 driver service shape.
  *
  * **Example** (Keyof service method names)
@@ -2316,7 +1611,7 @@ export const M365_CONTACT_SEED_PROPERTY_ID = "String {5e778cb1-783b-4dd6-a042-b8
  * import type { M365Shape } from "@beep/m365"
  *
  * type MethodName = keyof M365Shape
- * const method: MethodName = "listDrives"
+ * const method: MethodName = "listMessages"
  * console.log(method)
  * ```
  *
@@ -2324,17 +1619,6 @@ export const M365_CONTACT_SEED_PROPERTY_ID = "String {5e778cb1-783b-4dd6-a042-b8
  * @since 0.0.0
  */
 export type M365Shape = {
-  readonly createContact: (request: M365CreateContactRequest) => Effect.Effect<GraphContact, M365Error>;
-  readonly createContactFolder: (
-    request: M365CreateContactFolderRequest
-  ) => Effect.Effect<GraphContactFolder, M365Error>;
-  readonly listContacts: (request: M365ListContactsRequest) => Effect.Effect<M365ContactCollection, M365Error>;
-  readonly listContactFolders: (
-    request: M365ListContactFoldersRequest
-  ) => Effect.Effect<M365ContactFolderCollection, M365Error>;
-  readonly deleteContact: (request: M365DeleteContactRequest) => Effect.Effect<void, M365Error>;
-  readonly deleteContactFolder: (request: M365DeleteContactFolderRequest) => Effect.Effect<void, M365Error>;
-
   readonly addMessageAttachment: (
     request: M365AddMessageAttachmentRequest
   ) => Effect.Effect<GraphAttachment, M365Error>;
@@ -2346,10 +1630,6 @@ export type M365Shape = {
   readonly createResponseDraft: (request: M365CreateResponseDraftRequest) => Effect.Effect<GraphMessage, M365Error>;
   readonly deleteDraftMessage: (request: M365DeleteDraftMessageRequest) => Effect.Effect<void, M365Error>;
   readonly deleteEvent: (request: M365DeleteEventRequest) => Effect.Effect<void, M365Error>;
-  readonly deltaDriveItems: (request: M365DeltaDriveItemsRequest) => Effect.Effect<M365DriveItemCollection, M365Error>;
-  readonly downloadDriveItemContent: (
-    request: M365DownloadDriveItemContentRequest
-  ) => Effect.Effect<M365DriveItemDownload, M365Error>;
   readonly downloadMessageAttachment: (
     request: M365DownloadMessageAttachmentRequest
   ) => Effect.Effect<M365AttachmentContent, M365Error>;
@@ -2360,18 +1640,11 @@ export type M365Shape = {
     request: M365FindEventsByIdempotencyKeyRequest
   ) => Effect.Effect<M365EventCollection, M365Error>;
   readonly getEvent: (request: M365GetEventRequest) => Effect.Effect<GraphEvent, M365Error>;
-  readonly getListItem: (request: M365GetListItemRequest) => Effect.Effect<GraphListItem, M365Error>;
   readonly getMailFolder: (request: M365GetMailFolderRequest) => Effect.Effect<GraphMailFolder, M365Error>;
   readonly getMessage: (request: M365GetMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
   readonly getMessageAuthoredText: (
     request: M365GetMessageRequest
   ) => Effect.Effect<GraphMessageAuthoredText, M365Error>;
-  readonly getSite: (request: M365GetSiteRequest) => Effect.Effect<GraphSite, M365Error>;
-  readonly listDriveItemVersions: (
-    request: M365ListDriveItemVersionsRequest
-  ) => Effect.Effect<M365DriveItemVersionCollection, M365Error>;
-  readonly listDrives: (request: M365ListDrivesRequest) => Effect.Effect<M365DriveCollection, M365Error>;
-  readonly listEvents: (request: M365ListEventsRequest) => Effect.Effect<M365EventCollection, M365Error>;
   readonly listMasterCategories: (
     request: M365ListMasterCategoriesRequest
   ) => Effect.Effect<M365OutlookCategoryCollection, M365Error>;
@@ -2379,7 +1652,6 @@ export type M365Shape = {
     request: M365ListMessageAttachmentsRequest
   ) => Effect.Effect<M365AttachmentCollection, M365Error>;
   readonly listMessages: (request: M365ListMessagesRequest) => Effect.Effect<M365MessageCollection, M365Error>;
-  readonly listSites: (request: M365ListSitesRequest) => Effect.Effect<M365SiteCollection, M365Error>;
   readonly sendDraftMessage: (request: M365SendDraftMessageRequest) => Effect.Effect<void, M365Error>;
   readonly updateDraftMessage: (request: M365UpdateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
   readonly updateEvent: (request: M365UpdateEventRequest) => Effect.Effect<GraphEvent, M365Error>;
@@ -2491,9 +1763,6 @@ const signedWrite = Effect.fnUntraced(function* (
 
 const AUTHORED_TEXT_SELECT = "id,internetMessageId,receivedDateTime,from,sender,uniqueBody";
 const PREFER_TEXT_BODY = { Prefer: 'outlook.body-content-type="text"' };
-
-const unsignedGet = (url: string): Effect.Effect<HttpClientRequest.HttpClientRequest, M365Error> =>
-  Effect.succeed(HttpClientRequest.get(url));
 
 const retryAfterSeconds = (response: HttpClientResponse.HttpClientResponse): O.Option<number> =>
   pipe(
@@ -2670,7 +1939,7 @@ const executeBytes = Effect.fnUntraced(function* (
   runtime: M365Runtime,
   url: string,
   resource: string,
-  makeRequest: Effect.Effect<HttpClientRequest.HttpClientRequest, M365Error> = unsignedGet(url)
+  makeRequest: Effect.Effect<HttpClientRequest.HttpClientRequest, M365Error>
 ): Effect.fn.Return<Uint8Array, M365Error> {
   const response = yield* executeWithRetry(runtime.client, makeRequest, resource, url, runtime.config.maxRetries);
   const buffer = yield* response.arrayBuffer.pipe(
@@ -2693,29 +1962,6 @@ const annotateCollectionCount = Effect.fnUntraced(function* <
   });
   return collection;
 });
-
-const protectedByExtension = (item: GraphDriveItem): boolean =>
-  pipe(
-    item.name,
-    O.exists((name) => {
-      const lower = Str.toLowerCase(name);
-      return A.some(PROTECTED_EXTENSIONS, (extension) => Str.endsWith(extension)(lower));
-    })
-  );
-
-const driveItemDownloadUrl = (item: GraphDriveItem, resource: string, url: string): Effect.Effect<string, M365Error> =>
-  pipe(
-    item["@microsoft.graph.downloadUrl"],
-    O.match({
-      onNone: () =>
-        M365Error.failEffectFromReason("response decoding", {
-          itemId: item.id,
-          resource,
-          url,
-        }),
-      onSome: Effect.succeed,
-    })
-  );
 
 const isTrustedGraphLink = (
   config: M365ServiceConfig,
@@ -2746,15 +1992,6 @@ const trustedGraphLink = (
     Effect.flatMap((isTrusted) =>
       isTrusted ? Effect.succeed(link) : M365Error.failEffectFromReason("request encoding", { resource, url: link })
     )
-  );
-
-const deltaUrl = (config: M365ServiceConfig, request: M365DeltaDriveItemsRequest): Effect.Effect<string, M365Error> =>
-  pipe(
-    request.deltaLink,
-    O.match({
-      onNone: () => Effect.succeed(graphUrl(config, `/drives/${request.driveId}/root/delta`)),
-      onSome: (link) => trustedGraphLink(config, link, "driveItems"),
-    })
   );
 
 const signedInUserPath = (
@@ -3013,7 +2250,6 @@ const loadEnvConfig = Effect.fn("M365.loadEnvConfig")(function* () {
   const authority = yield* Config.String("M365_AUTHORITY").pipe(Config.option);
   const graphBaseUrl = yield* Config.String("M365_GRAPH_BASE_URL").pipe(Config.option);
   const maxRetries = yield* Config.Int("M365_MAX_RETRIES").pipe(Config.option);
-  const redirectUri = yield* Config.String("M365_REDIRECT_URI").pipe(Config.option);
   const scopesText = yield* Config.String("M365_SCOPES").pipe(Config.option);
   const tokenCachePath = yield* Config.String("M365_TOKEN_CACHE_PATH").pipe(Config.option);
   const scopes = yield* pipe(
@@ -3035,7 +2271,6 @@ const loadEnvConfig = Effect.fn("M365.loadEnvConfig")(function* () {
       authority,
       graphBaseUrl,
       maxRetries,
-      redirectUri,
       scopes,
       tokenCachePath,
     }),
@@ -3083,142 +2318,7 @@ const createMasterCategoryUnlessPresent = (
     )
   );
 
-const ContactFromWire = S.Record(S.String, S.Unknown).pipe(
-  S.decodeTo(S.toType(GraphContact), {
-    decode: SchemaGetter.transformEffect((wire) =>
-      S.decodeUnknownEffect(GraphContact)(wire).pipe(
-        Effect.mapBoth({
-          onFailure: (error) => error.issue,
-          onSuccess: (contact) => GraphContact.make({ ...contact, rawJson: O.some(wire) }),
-        })
-      )
-    ),
-    encode: SchemaGetter.transformEffect((contact) =>
-      O.match(contact.rawJson, {
-        onSome: Effect.succeed,
-        onNone: () => S.encodeEffect(GraphContact)(contact).pipe(Effect.mapError((error) => error.issue)),
-      })
-    ),
-  }),
-  $I.annoteSchema("ContactFromWire", {
-    description:
-      "Full-fidelity private contact export paired with the typed read model: the complete Graph wire object is kept for the private pre-seed backup.",
-  })
-);
-const ContactPageFromWire = GraphCollection(ContactFromWire);
-
-const contactSuffix = (folderId: O.Option<string>): string =>
-  O.match(folderId, {
-    onNone: () => "contacts",
-    onSome: (id) => `contactFolders/${id}/contacts`,
-  });
-
-const contactPageUrl = Effect.fnUntraced(function* (
-  runtime: M365Runtime,
-  userId: O.Option<string>,
-  suffix: string,
-  nextLink: O.Option<string>,
-  params: ReadonlyArray<QueryParam> = []
-) {
-  const base = yield* mailboxUrl(runtime.config, userId, suffix, "contacts", params);
-  if (O.isNone(nextLink)) return base;
-  const link = yield* trustedGraphLink(runtime.config, nextLink.value, "contacts");
-  const staysInThisMailboxCollection = yield* Effect.try({
-    try: () => {
-      const candidate = new URL(link);
-      const expected = new URL(base);
-      return (
-        decodeURIComponent(candidate.pathname) === decodeURIComponent(expected.pathname) &&
-        candidate.username === "" &&
-        candidate.password === ""
-      );
-    },
-    catch: () => M365Error.fromReason("request encoding", { resource: "contacts" }),
-  });
-  return yield* staysInThisMailboxCollection
-    ? Effect.succeed(link)
-    : M365Error.failEffectFromReason("request encoding", { resource: "contacts" });
-});
-
-const createContactResource = Effect.fnUntraced(function* <Sch extends S.Top>(
-  runtime: M365Runtime,
-  url: string,
-  body: unknown,
-  schema: Sch
-): Effect.fn.Return<Sch["Type"], M365Error, Sch["DecodingServices"]> {
-  const noReplay = M365Runtime.make({
-    ...runtime,
-    config: M365ServiceConfig.make({ ...runtime.config, maxRetries: S.Natural.make(0) }),
-  });
-  return yield* executeUnrepeatableJsonWrite(
-    noReplay,
-    M365WriteCall.make({ body: O.some(body), headers: NO_HEADERS, method: "POST", resource: "contacts", url }),
-    schema
-  );
-});
-
 const makeService = (runtime: M365Runtime): M365Shape => ({
-  createContact: Effect.fn("M365.createContact")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateContactRequest, "contacts")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, contactSuffix(request.folderId), "contacts");
-    const body = yield* encodeWriteBody(M365ContactDraft, "contacts")(request.contact);
-    return yield* createContactResource(runtime, url, body, ContactFromWire);
-  }),
-  createContactFolder: Effect.fn("M365.createContactFolder")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateContactFolderRequest, "contactFolders")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, "contactFolders", "contactFolders");
-    return yield* createContactResource(runtime, url, { displayName: request.displayName }, GraphContactFolder);
-  }),
-  listContacts: Effect.fn("M365.listContacts")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListContactsRequest, "contacts")(rawRequest);
-    const url = yield* contactPageUrl(runtime, request.userId, contactSuffix(request.folderId), request.nextLink, [
-      [
-        "$expand",
-        request.expandMarker
-          ? O.some(`singleValueExtendedProperties($filter=id eq '${M365_CONTACT_SEED_PROPERTY_ID}')`)
-          : O.none(),
-      ],
-    ]);
-    return yield* executeJson(runtime, url, ContactPageFromWire, "contacts");
-  }),
-  listContactFolders: Effect.fn("M365.listContactFolders")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListContactFoldersRequest, "contactFolders")(rawRequest);
-    const suffix = O.match(request.parentFolderId, {
-      onNone: () => "contactFolders",
-      onSome: (id) => `contactFolders/${id}/childFolders`,
-    });
-    const url = yield* contactPageUrl(runtime, request.userId, suffix, request.nextLink);
-    return yield* executeJson(runtime, url, M365ContactFolderCollection, "contactFolders");
-  }),
-  deleteContact: Effect.fn("M365.deleteContact")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DeleteContactRequest, "contacts")(rawRequest);
-    const url = yield* mailboxUrl(
-      runtime.config,
-      request.userId,
-      `${contactSuffix(request.folderId)}/${request.contactId}`,
-      "contacts"
-    );
-    yield* executeWrite(
-      runtime,
-      M365WriteCall.make({
-        body: O.none(),
-        headers: changeKeyHeaders(request.changeKey),
-        method: "DELETE",
-        resource: "contacts",
-        url,
-      })
-    );
-  }),
-  deleteContactFolder: Effect.fn("M365.deleteContactFolder")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DeleteContactFolderRequest, "contactFolders")(rawRequest);
-    const url = yield* mailboxUrl(
-      runtime.config,
-      request.userId,
-      `contactFolders/${request.folderId}`,
-      "contactFolders"
-    );
-    yield* executeBodilessWrite(runtime, "DELETE", "contactFolders", url);
-  }),
   addMessageAttachment: Effect.fn("M365.addMessageAttachment")(function* (rawRequest) {
     const request = yield* decodeRequest(M365AddMessageAttachmentRequest, "attachments")(rawRequest);
     const size = request.content.byteLength;
@@ -3339,30 +2439,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
       })
     );
   }),
-  deltaDriveItems: Effect.fn("M365.deltaDriveItems")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DeltaDriveItemsRequest, "driveItems")(rawRequest);
-    const url = yield* deltaUrl(runtime.config, request);
-    const collection = yield* executeJson(runtime, url, M365DriveItemCollection, "driveItems");
-    return yield* annotateCollectionCount(collection);
-  }),
-  downloadDriveItemContent: Effect.fn("M365.downloadDriveItemContent")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DownloadDriveItemContentRequest, "driveItems")(rawRequest);
-    const url = graphUrl(runtime.config, `/drives/${request.driveId}/items/${request.itemId}`, [
-      ["$select", O.some(GRAPH_DRIVE_ITEM_SELECT)],
-    ]);
-    const item = yield* executeJson(runtime, url, GraphDriveItem, "driveItems");
-    yield* Effect.annotateCurrentSpan({
-      m365_item_size_bytes: O.getOrUndefined(item.size),
-    });
-
-    if (protectedByExtension(item)) {
-      return M365SkippedEncryptedItem.make({ item, reason: ENCRYPTED_SKIP_REASON });
-    }
-
-    const downloadUrl = yield* driveItemDownloadUrl(item, "driveItems", url);
-    const bytes = yield* executeBytes(runtime, downloadUrl, "driveItemContent");
-    return M365DownloadedContent.make({ bytes, item });
-  }),
   downloadMessageAttachment: Effect.fn("M365.downloadMessageAttachment")(function* (rawRequest) {
     const request = yield* decodeRequest(M365DownloadMessageAttachmentRequest, "attachments")(rawRequest);
     const url = yield* mailboxUrl(
@@ -3415,13 +2491,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
     const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events");
     return yield* executeJson(runtime, url, GraphEvent, "events");
   }),
-  getListItem: Effect.fn("M365.getListItem")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetListItemRequest, "listItems")(rawRequest);
-    const url = graphUrl(runtime.config, `/sites/${request.siteId}/lists/${request.listId}/items/${request.itemId}`, [
-      ["$expand", O.some("fields")],
-    ]);
-    return yield* executeJson(runtime, url, GraphListItem, "listItems");
-  }),
   getMailFolder: Effect.fn("M365.getMailFolder")(function* (rawRequest) {
     const request = yield* decodeRequest(M365GetMailFolderRequest, "mailFolders")(rawRequest);
     const url = yield* mailboxUrl(runtime.config, request.userId, `mailFolders/${request.folder}`, "mailFolders");
@@ -3440,35 +2509,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
       ["$select", O.some(AUTHORED_TEXT_SELECT)],
     ]);
     return yield* executeJson(runtime, url, GraphMessageAuthoredText, "messages", PREFER_TEXT_BODY);
-  }),
-  getSite: Effect.fn("M365.getSite")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetSiteRequest, "sites")(rawRequest);
-    const url = graphUrl(runtime.config, `/sites/${request.siteId}`);
-    return yield* executeJson(runtime, url, GraphSite, "sites");
-  }),
-  listDriveItemVersions: Effect.fn("M365.listDriveItemVersions")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListDriveItemVersionsRequest, "driveItemVersions")(rawRequest);
-    const url = graphUrl(runtime.config, `/drives/${request.driveId}/items/${request.itemId}/versions`);
-    const collection = yield* executeJson(runtime, url, M365DriveItemVersionCollection, "driveItemVersions");
-    return yield* annotateCollectionCount(collection);
-  }),
-  listDrives: Effect.fn("M365.listDrives")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListDrivesRequest, "drives")(rawRequest);
-    const path = yield* pipe(
-      request.siteId,
-      O.match({
-        onNone: () => signedInUserPath(runtime.config, "/me/drives", "drives"),
-        onSome: (siteId) => Effect.succeed(`/sites/${siteId}/drives`),
-      })
-    );
-    const collection = yield* executeJson(runtime, graphUrl(runtime.config, path), M365DriveCollection, "drives");
-    return yield* annotateCollectionCount(collection);
-  }),
-  listEvents: Effect.fn("M365.listEvents")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListEventsRequest, "events")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, "events", "events", [["$top", request.top]]);
-    const collection = yield* executeJson(runtime, url, M365EventCollection, "events");
-    return yield* annotateCollectionCount(collection);
   }),
   listMasterCategories: Effect.fn("M365.listMasterCategories")(function* (rawRequest) {
     const request = yield* decodeRequest(M365ListMasterCategoriesRequest, "masterCategories")(rawRequest);
@@ -3508,16 +2548,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
       M365MessageCollection,
       "messages",
       bodyContentTypeHeaders(request.bodyContentType)
-    );
-    return yield* annotateCollectionCount(collection);
-  }),
-  listSites: Effect.fn("M365.listSites")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListSitesRequest, "sites")(rawRequest);
-    const collection = yield* executeJson(
-      runtime,
-      graphUrl(runtime.config, "/sites", [["search", O.some(request.search)]]),
-      M365SiteCollection,
-      "sites"
     );
     return yield* annotateCollectionCount(collection);
   }),
@@ -3588,53 +2618,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
  * @since 0.0.0
  */
 export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
-  /**
-   * Construct an injected implementation while retaining older read/write test doubles.
-   * Missing contact capabilities fail explicitly; live layers supply every verb.
-   *
-   * **Example** (Inspect the implementation constructor)
-   * ```ts
-   * import { M365 } from "@beep/m365"
-   * console.log(M365.of)
-   * ```
-   * @category constructors
-   * @since 0.0.0
-   */
-  static override of(
-    this: void,
-    self: Omit<
-      M365Shape,
-      | "createContact"
-      | "createContactFolder"
-      | "listContacts"
-      | "listContactFolders"
-      | "deleteContact"
-      | "deleteContactFolder"
-    > &
-      Partial<
-        Pick<
-          M365Shape,
-          | "createContact"
-          | "createContactFolder"
-          | "listContacts"
-          | "listContactFolders"
-          | "deleteContact"
-          | "deleteContactFolder"
-        >
-      >
-  ): M365Shape {
-    const unavailable = () => M365Error.failEffectFromReason("request encoding", { resource: "contacts" });
-    return {
-      createContact: unavailable,
-      createContactFolder: unavailable,
-      listContacts: unavailable,
-      listContactFolders: unavailable,
-      deleteContact: unavailable,
-      deleteContactFolder: unavailable,
-      ...self,
-    };
-  }
-
   /**
    * Build a testable Microsoft Graph service layer from explicit configuration.
    *
@@ -3778,14 +2761,8 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * @category layers
    * @since 0.0.0
    */
-  static readonly makeLiveLayer = (
-    config: M365ConfigInput,
-    options: M365DelegatedAuthOptions = {}
-  ): Layer.Layer<M365, M365Error> =>
-    M365.makeLayer(config).pipe(
-      Layer.provide(M365Auth.makeLayer(config, options)),
-      Layer.provide(FetchHttpClient.layer)
-    );
+  static readonly makeLiveLayer = (config: M365ConfigInput): Layer.Layer<M365, M365Error> =>
+    M365.makeLayer(config).pipe(Layer.provide(M365Auth.makeLayer(config)), Layer.provide(FetchHttpClient.layer));
 
   /**
    * Live Microsoft Graph layer backed by ambient Effect Config values.
@@ -3794,7 +2771,7 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    *
    * Required: `M365_TENANT_ID`, `M365_CLIENT_ID`. Optional:
    * `M365_AUTHORITY`, `M365_GRAPH_BASE_URL`, `M365_MAX_RETRIES`,
-   * `M365_REDIRECT_URI`, `M365_SCOPES`, and `M365_TOKEN_CACHE_PATH`.
+   * `M365_SCOPES`, and `M365_TOKEN_CACHE_PATH`.
    *
    * **Example** (Ambient config live layer)
    *

@@ -20,7 +20,7 @@ The driver has two token lanes behind one `M365` service.
 
 | Lane | Layer | Token | Reach |
 | --- | --- | --- | --- |
-| Delegated | `M365.makeLayer` / `M365.makeLiveLayer` | Auth-code + PKCE for a signed-in user | Read verbs only; write scopes are rejected in configuration. |
+| Delegated | `M365.makeLayer` / `M365.makeLiveLayer` | Silent refresh for the one account in the MSAL token cache | Read verbs only; write scopes are rejected in configuration. |
 | App-only | `M365.makeAppOnlyLayer` / `M365.makeAppOnlyLiveLayer` | Client credentials against Graph `/.default`, certificate first | Read verbs plus mailbox writes, for whatever mailboxes the service principal has been assigned. |
 
 On the app-only lane:
@@ -32,7 +32,7 @@ On the app-only lane:
   application permission beside it: the two add up, and the unscoped one wins.
 - A create (`POST`) is replayed only after an explicit 429. After a transport
   failure or a 503 its outcome is unknown, so it fails as `"ambiguous write"`.
-  A draft, response draft, event or contact create whose response cannot be
+  A draft, response draft or event create whose response cannot be
   read fails the same way, and so does `updateDraftMessage`: Graph accepted
   the write.
   Give `createEvent` an `idempotencyKey` and look it up with
@@ -95,12 +95,14 @@ draft back is the existing `getMessage`, which returns `bccRecipients` too.
   leaves the draft in place; delete it with `deleteDraftMessage` if it should
   not stay.
 
-The write verbs are not exposed through the read-only `beep-m365` MCP server.
 The `beep-m365-outbox` server in `@beep/m365-mcp` exposes the draft create,
-attachment, delete and send verbs and the event create and update verbs.
-`createResponseDraft` and `updateDraftMessage` are driver-only for now.
+response draft, update, attachment, delete and send verbs and the event create
+and update verbs.
 
 ## Token Cache Persistence
+
+The delegated lane never signs a user in. It needs a token cache that already
+holds exactly one account and fails with an `auth` `M365Error` otherwise.
 
 The live auth layer uses the in-memory MSAL token cache by default. Supplying
 `tokenCachePath` opts into encrypted persistence through

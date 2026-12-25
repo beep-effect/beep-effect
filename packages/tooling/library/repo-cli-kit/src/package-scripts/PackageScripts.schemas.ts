@@ -1578,8 +1578,8 @@ const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel";
  * `@beep/repo-configs`, so no `beep:build` still calls the retired `babel`
  * script. A package listed in `javaScriptBuildOverrides` keeps its `beep:build`
  * as written.
- * Apps generate a no-emit build, but a few apps (`architecture-lab-proof`,
- * `practice-gateway`, `practice-kg-mcp`) carry the library build, so the
+ * Apps generate a no-emit build, but two apps (`architecture-lab-proof`,
+ * `practice-kg-mcp`) carry the library build, so the
  * retirements cover every kind except `exempt`.
  *
  * **Example** (Find the replacement for the Babel build)

@@ -1,18 +1,11 @@
 import {
-  GraphContactProperty,
   M365,
-  M365_CONTACT_SEED_PROPERTY_ID,
   M365AppOnlyConfigInput,
   M365CertificateCredential,
-  M365ContactDraft,
-  M365CreateContactRequest,
   M365CreateEventRequest,
-  M365DeleteContactRequest,
   M365DeleteEventRequest,
   M365EventDraft,
   M365FindEventsByIdempotencyKeyRequest,
-  M365ListContactFoldersRequest,
-  M365ListContactsRequest,
   M365ListMasterCategoriesRequest,
   M365ListMessagesRequest,
   m365AllDayWindow,
@@ -29,7 +22,6 @@ import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import * as TestClock from "effect/testing/TestClock";
 
 const resolvedEnvText = (name: string): O.Option<string> =>
   pipe(
@@ -46,7 +38,6 @@ const liveEnv = O.all({
   thumbprintSha256: resolvedEnvText("M365_APP_ONLY_CERT_THUMBPRINT_SHA256"),
 });
 
-const liveContactsWrite = O.exists(resolvedEnvText("M365_LIVE_CONTACTS_WRITE"), (value) => value === "1");
 const calendarWriteOptIn = O.exists(resolvedEnvText("M365_LIVE_WRITE"), (value) => value === "1");
 
 pipe(
@@ -74,67 +65,6 @@ pipe(
         );
 
         it.layer(LiveLayer, { timeout: "60 seconds" })((it) => {
-          it.effect(
-            "contacts smoke: lists the contact folders of the scoped mailbox",
-            Effect.fnUntraced(function* () {
-              const m365 = yield* M365;
-              const page = yield* m365.listContactFolders(M365ListContactFoldersRequest.make({ userId }));
-              yield* Effect.logInfo("Contacts folder probe passed", { count: A.length(page.value) });
-              expect(A.length(page.value)).toBeGreaterThanOrEqual(0);
-            })
-          );
-          (liveContactsWrite ? it.effect : it.effect.skip)(
-            "contacts smoke: creates one marked synthetic contact, reads it back, and deletes it (M365_LIVE_CONTACTS_WRITE=1)",
-            Effect.fnUntraced(function* () {
-              const m365 = yield* M365;
-              const marker = `smoke-${yield* TestClock.withLive(Clock.currentTimeMillis)}`;
-              const created = yield* m365.createContact(
-                M365CreateContactRequest.make({
-                  userId,
-                  contact: M365ContactDraft.make({
-                    displayName: "[beep contacts smoke] safe to delete",
-                    emailAddresses: [],
-                    businessPhones: [],
-                    categories: ["beep-practice-contacts-seed"],
-                    singleValueExtendedProperties: [
-                      GraphContactProperty.make({ id: M365_CONTACT_SEED_PROPERTY_ID, value: marker }),
-                    ],
-                  }),
-                })
-              );
-              yield* Effect.gen(function* () {
-                let nextLink: O.Option<string> = O.none();
-                let found = false;
-                do {
-                  const page = yield* m365.listContacts(
-                    M365ListContactsRequest.make({ userId, nextLink, expandMarker: true })
-                  );
-                  found ||= A.some(
-                    page.value,
-                    (contact) =>
-                      contact.id === created.id &&
-                      O.exists(contact.singleValueExtendedProperties, (properties) =>
-                        A.some(
-                          properties,
-                          (property) => property.id === M365_CONTACT_SEED_PROPERTY_ID && property.value === marker
-                        )
-                      ) &&
-                      O.exists(contact.categories, A.contains("beep-practice-contacts-seed"))
-                  );
-                  nextLink = page["@odata.nextLink"];
-                } while (O.isSome(nextLink) && !found);
-                expect(found).toBe(true);
-              }).pipe(
-                Effect.ensuring(
-                  m365
-                    .deleteContact(M365DeleteContactRequest.make({ userId, contactId: created.id }))
-                    .pipe(Effect.orDie)
-                )
-              );
-              yield* Effect.logInfo("Contacts smoke completed", { created: 1, deleted: 1 });
-            })
-          );
-
           it.effect(
             "reads one page of messages and the master categories of the scoped mailbox",
             Effect.fnUntraced(function* () {

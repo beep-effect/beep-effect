@@ -1,5 +1,5 @@
 /**
- * MCP protocol versions both Microsoft 365 hosts answer.
+ * MCP protocol versions the Microsoft 365 outbox host answers.
  *
  * @internal
  * @since 0.0.0

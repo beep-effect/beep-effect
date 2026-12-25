@@ -50,7 +50,6 @@
     "./values/CitingApplicationIdentity": "./src/values/CitingApplicationIdentity/index.ts",
     "./values/DocketDeadline": "./src/values/DocketDeadline/index.ts",
     "./values/KindCode": "./src/values/KindCode/index.ts",
-    "./values/MailTagging": "./src/values/MailTagging/index.ts",
     "./values/ObservationVersionRef": "./src/values/ObservationVersionRef/index.ts",
     "./values/OfficeCode": "./src/values/OfficeCode/index.ts",
     "./values/PatentNumber": "./src/values/PatentNumber/index.ts",
@@ -59,8 +58,6 @@
     "./values/VerdictRow": "./src/values/VerdictRow/index.ts",
     "./values/AnswerRow": "./src/values/AnswerRow/index.ts",
     "./values/Question": "./src/values/Question/index.ts",
-    "./values/PracticeProfile": "./src/values/PracticeProfile/index.ts",
-    "./values/SetupRequirement": "./src/values/SetupRequirement/index.ts",
     "./values/MatterScope": "./src/values/MatterScope/index.ts",
     "./package.json": "./package.json"
   },

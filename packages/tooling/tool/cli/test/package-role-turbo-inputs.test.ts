@@ -34,9 +34,7 @@ const TEST_COMPILING_WORKSPACES = [
   "@beep/docket-intake",
   "@beep/oip-web",
   "@beep/practice-claude-mod",
-  "@beep/practice-mail-tagging",
   "@beep/practice-review-hub",
-  "@beep/practice-setup",
 ];
 const EXTENDS = "$TURBO_EXTENDS$";
 const Strings = S.Array(S.String);

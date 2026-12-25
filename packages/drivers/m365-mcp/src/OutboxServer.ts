@@ -3,20 +3,21 @@
  *
  * **Details**
  *
- * A second server beside the read-only one. It has its own toolkit, its own
- * instructions and its own Entra registration, and it runs on the driver's
- * app-only lane for one configured mailbox.
+ * It has its own Entra registration and runs on the driver's app-only lane for
+ * one configured mailbox.
  *
  * @category layers
  * @since 0.0.0
  */
 
+import { $M365McpId } from "@beep/identity/packages";
 import { M365 } from "@beep/m365";
 import { M365AppOnlyConfigInput } from "@beep/m365/M365.config";
 import { sanitizedToolkit } from "@beep/mcp-kit";
 import * as McpServer from "effect/ai/McpServer";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as S from "effect/Schema";
 import { m365McpProtocols } from "./internal/McpProtocols.ts";
 import { OutboxAttachmentPolicy, OutboxAttachmentSource } from "./OutboxAttachmentSource.ts";
 import { OutboxAuditIds, OutboxAuditLog } from "./OutboxAuditLog.ts";
@@ -32,7 +33,39 @@ import type { Stdio } from "effect/Stdio";
 import type { OutboxAttachmentError } from "./OutboxAttachmentSource.ts";
 import type { OutboxAuditError } from "./OutboxAuditLog.ts";
 import type { OutboxConfig } from "./OutboxConfig.ts";
-import type { M365McpServerConfig } from "./Server.ts";
+
+const $I = $M365McpId.create("OutboxServer");
+
+/**
+ * Configuration for the Microsoft 365 MCP server.
+ *
+ * **Example** (Creating server configuration)
+ *
+ * ```ts
+ * import { M365McpServerConfig } from "@beep/m365-mcp"
+ *
+ * const config = M365McpServerConfig.make({ name: "beep-m365-outbox", version: "0.1.0" })
+ * console.log(config.name)
+ * // "beep-m365-outbox"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.NonEmptyString.annotateKey({
+      description: "Human-readable MCP server name advertised during stdio initialization.",
+    }),
+    version: S.NonEmptyString.annotateKey({
+      description: "Protocol-facing version advertised to MCP clients.",
+    }),
+  }).pipe(
+    $I.annoteSchema("M365McpServerConfig", {
+      description: "Configuration for the MCP server identity advertised to clients.",
+    })
+  )
+) {}
 
 /**
  * Instructions the outbox host advertises through `server/discover`.

@@ -5,7 +5,7 @@ lane: "feat/m365-agent-outbox-finish"
 reversal: "Restore src/bin.ts, Server.ts, M365Tools.ts, M365Handlers.ts and their two tests from the parent of the great-deletion P5C merge commit, and restore the acceptance line"
 ---
 
-The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes `apps/practice-gateway`. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
+The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes the practice gateway app. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
 
 What changes in this SPEC:
 

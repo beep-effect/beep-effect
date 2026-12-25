@@ -16,7 +16,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
-import { makeM365Stub } from "./MailTagging.adapters.fixture.ts";
+import { makeM365Stub } from "./ServerAdapters.fixture.ts";
 
 export const DIRECTORY = "/fixture/state/docket-intake";
 export const MAILBOX = "docket@fixture.invalid";
