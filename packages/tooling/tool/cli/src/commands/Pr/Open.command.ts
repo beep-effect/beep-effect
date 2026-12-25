@@ -16,7 +16,7 @@ import * as Effect from "effect/Effect";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { checkedOutBranch } from "./Checkout.ts";
+import { checkedOutBranch, remoteShows } from "./Checkout.ts";
 import { gh } from "./Gh.ts";
 import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts";
 import { PrError } from "./Pr.errors.ts";
@@ -39,8 +39,7 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
   });
   const ref = `refs/heads/${branch}`;
   const head = yield* git.revParse(cwd, "HEAD");
-  const entries = yield* git.lsRemote(cwd, "origin", { patterns: [ref] });
-  if (!A.some(entries, (entry) => entry.ref === ref && entry.sha === head)) {
+  if (!(yield* remoteShows(cwd, "origin", ref, head))) {
     return yield* PrError.make({
       message: `origin does not show ${head} on ${branch}. Push the branch first: bun run beep push`,
     });

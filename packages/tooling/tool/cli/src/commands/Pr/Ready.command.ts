@@ -98,13 +98,7 @@ const admitHeavy = Effect.fnUntraced(function* (cwd: string, number: number, lab
   );
 });
 
-const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: number, inherited: Reasons) {
-  const before = yield* readPullRequest(cwd, number);
-  if (before.state !== "OPEN") return yield* PrError.make({ message: `#${number} is not open: ${before.state}.` });
-  if (!before.isDraft) {
-    yield* admitHeavy(cwd, number, before.labels);
-    return yield* Console.log(`#${number} is ready for review already.`);
-  }
+const readReasonsInUse = Effect.fnUntraced(function* (cwd: string, number: number, inherited: Reasons) {
   const threads = yield* readReviewThreads(cwd, number);
   if (A.some(threads, (thread) => thread.waiting)) {
     return yield* PrError.make({
@@ -123,20 +117,35 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
     (check) => Console.log(`${check} is not a red required check. Its reason is not used.`),
     { concurrency: 1, discard: true }
   );
-  const reasons = R.filter(inherited, (_reason, check) => A.contains(red, check));
-  const body = yield* withInheritedReds(before.body, reasons, before.headRefOid);
-  if (body !== before.body) yield* gh(cwd, ["pr", "edit", `${number}`, "--body-file", "-"], body);
+  return R.filter(inherited, (_reason, check) => A.contains(red, check));
+});
+
+const flipAt = Effect.fnUntraced(function* (cwd: string, number: number, head: string) {
   const latest = yield* readPullRequest(cwd, number);
-  if (latest.headRefOid !== before.headRefOid) {
+  if (latest.headRefOid !== head) {
     return yield* PrError.make({ message: `#${number} has a new head. Nothing is flipped. Run the command again.` });
   }
   yield* gh(cwd, ["pr", "ready", `${number}`], "");
   const after = yield* readPullRequest(cwd, number);
-  if (after.isDraft || after.headRefOid !== before.headRefOid) {
+  if (after.isDraft || after.headRefOid !== head) {
     return yield* PrError.make({
-      message: `#${number} was to be ready at ${before.headRefOid}. GitHub shows ${after.isDraft ? "a draft" : "it ready"} at ${after.headRefOid}. Look at it before you go on.`,
+      message: `#${number} was to be ready at ${head}. GitHub shows ${after.isDraft ? "a draft" : "it ready"} at ${after.headRefOid}. Look at it before you go on.`,
     });
   }
+  return after;
+});
+
+const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: number, inherited: Reasons) {
+  const before = yield* readPullRequest(cwd, number);
+  if (before.state !== "OPEN") return yield* PrError.make({ message: `#${number} is not open: ${before.state}.` });
+  if (!before.isDraft) {
+    yield* admitHeavy(cwd, number, before.labels);
+    return yield* Console.log(`#${number} is ready for review already.`);
+  }
+  const reasons = yield* readReasonsInUse(cwd, number, inherited);
+  const body = yield* withInheritedReds(before.body, reasons, before.headRefOid);
+  if (body !== before.body) yield* gh(cwd, ["pr", "edit", `${number}`, "--body-file", "-"], body);
+  const after = yield* flipAt(cwd, number, before.headRefOid);
   yield* admitHeavy(cwd, number, after.labels);
   return yield* Console.log(`#${number} is ready for review at ${Str.takeLeft(before.headRefOid, 10)}.`);
 });

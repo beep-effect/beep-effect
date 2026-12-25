@@ -32,6 +32,8 @@ Opened with \`bun run beep pr open\`.
  * Joins the parts of a body that hold text, with one empty line between them.
  *
  * @internal
+ * @param blocks - The parts, in order. A part without text is left out.
+ * @returns The joined text.
  * @category formatting
  * @since 0.0.0
  */
@@ -42,6 +44,8 @@ export const joinBlocks = (...blocks: ReadonlyArray<string>): string =>
  * Ends a text with the footer of the live body, in place of any footer of its own.
  *
  * @internal
+ * @param live - The body that GitHub shows now.
+ * @returns A function that takes the new text and answers with it and the footer.
  * @category formatting
  * @since 0.0.0
  */

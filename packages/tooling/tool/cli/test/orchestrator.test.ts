@@ -68,7 +68,12 @@ const writingOnceBothHaveRead = Effect.gen(function* () {
   });
   return FileSystem.FileSystem.of({
     ...fs,
-    writeFileString: (...write) => Effect.andThen(meet, fs.writeFileString(...write)),
+    writeFileString: Effect.fn("FileSystem.writeFileString")(function* (
+      ...write: Parameters<FileSystem.FileSystem["writeFileString"]>
+    ) {
+      yield* meet;
+      return yield* fs.writeFileString(...write);
+    }),
   });
 });
 

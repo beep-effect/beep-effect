@@ -13,7 +13,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
-import { checkedOutBranch, originUrl } from "./Checkout.ts";
+import { checkedOutBranch, originUrl, remoteShows } from "./Checkout.ts";
 import { PrError } from "./Pr.errors.ts";
 
 const gitFalseSpellings = ["false", "no", "off", "0"];
@@ -46,8 +46,7 @@ const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
         ),
     })
   );
-  const entries = yield* git.lsRemote(cwd, url, { patterns: [ref] });
-  if (!A.some(entries, (entry) => entry.ref === ref && entry.sha === head)) {
+  if (!(yield* remoteShows(cwd, url, ref, head))) {
     return yield* PrError.make({
       message: `The push ran, but origin does not show ${head} on ${branch}. Read the remote branch before you push again.`,
     });
