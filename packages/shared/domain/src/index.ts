@@ -6,7 +6,7 @@
  */
 
 /**
- * Entity identifier constructor namespace.
+ * Entity identifier value namespace.
  *
  * **Example** (Log EntityIdValue export)
  *
@@ -16,19 +16,19 @@
  * console.log(EntityId.EntityIdValue)
  * ```
  *
- * @category constructors
+ * @category entity-ids
  * @since 0.0.0
  */
 export * as EntityId from "./entity/EntityId.ts";
 /**
  * Epistemic entity-id registry namespace.
  *
- * **Example** (Log CandidateClaimId resource)
+ * **Example** (Make a candidate claim id)
  *
  * ```ts
  * import { Epistemic } from "@beep/shared-domain"
  *
- * console.log(Epistemic.CandidateClaimId.resource)
+ * console.log(Epistemic.CandidateClaimId.make(1))
  * ```
  *
  * @category entity-ids
@@ -38,12 +38,12 @@ export * as Epistemic from "./identity/Epistemic/index.ts";
 /**
  * Law-practice entity-id registry namespace.
  *
- * **Example** (Log MatterId resource)
+ * **Example** (Make a matter id)
  *
  * ```ts
  * import { LawPractice } from "@beep/shared-domain"
  *
- * console.log(LawPractice.MatterId.resource)
+ * console.log(LawPractice.MatterId.make(1))
  * ```
  *
  * @category entity-ids
@@ -53,12 +53,12 @@ export * as LawPractice from "./identity/LawPractice/index.ts";
 /**
  * Shared entity-id registry namespace.
  *
- * **Example** (Log UserId resource)
+ * **Example** (Make a user id)
  *
  * ```ts
  * import { Shared } from "@beep/shared-domain"
  *
- * console.log(Shared.UserId.resource)
+ * console.log(Shared.UserId.make(1))
  * ```
  *
  * @category entity-ids

@@ -207,7 +207,6 @@
         "_typos.toml",
         "apps/beep-effect-web/package.json",
         "apps/oip-web/package.json",
-        "apps/practice-claude-mod/package.json",
         "apps/practice-kg-mcp/package.json",
         "apps/practice-service/package.json",
         "biome.jsonc",

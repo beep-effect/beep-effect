@@ -5,7 +5,6 @@ import {
   PracticeKgCorrespondentContact,
   PracticeKgCorrespondentEvidence,
   PracticeKgCorrespondentLink,
-  PracticeKgInferredLinkSource,
   resolvePracticeKgCorrespondent,
 } from "@beep/law-practice-use-cases/server";
 import { describe, expect, it } from "@effect/vitest";
@@ -50,11 +49,11 @@ const decide = (fields: Partial<PracticeKgCorrespondentEvidence>) => {
 };
 
 describe("practice KG correspondent lookup contract", () => {
-  it("splits the link sources into the attorney's own and the inferred, covering every source once", () => {
-    expect(A.length(PracticeKgAttorneyLinkSource.literals) + A.length(PracticeKgInferredLinkSource.literals)).toBe(
-      A.length(PracticeKgContactLinkSource.literals)
-    );
-    expect(PracticeKgInferredLinkSource.literals).toStrictEqual(["org-name-match", "email-subject-ref"]);
+  it("counts every link source as the attorney's own except the two inferred ones", () => {
+    expect(A.difference(PracticeKgContactLinkSource.literals, PracticeKgAttorneyLinkSource.literals)).toStrictEqual([
+      "org-name-match",
+      "email-subject-ref",
+    ]);
   });
 
   it("resolves uniquely only from the attorney's own links naming one matter", () => {

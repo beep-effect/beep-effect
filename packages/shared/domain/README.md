@@ -1,7 +1,7 @@
 # @beep/shared-domain
 
 Shared-kernel domain language for cross-slice product concepts. The package holds
-the entity-id constructor, the shared entity ids and the claim lifecycle.
+the shared entity ids and the claim lifecycle.
 
 Add an export only when multiple slices deliberately agree on the same
 driver-neutral product meaning. The full bar is in `packages/shared/README.md`.
@@ -24,15 +24,14 @@ driver-neutral product meaning. The full bar is in `packages/shared/README.md`.
 | Import | Contents |
 | --- | --- |
 | `@beep/shared-domain` | The namespaces `EntityId`, `Epistemic`, `LawPractice`, `Shared` and `ClaimLifecycle`. |
-| `@beep/shared-domain/entity/EntityId` | `factory`, `EntityIdValue`, `Options`, `Definition` and their types. |
+| `@beep/shared-domain/entity/EntityId` | `EntityIdValue`, the integer every shared id is built on. |
 | `@beep/shared-domain/identity/Epistemic` | `CandidateClaimId` |
 | `@beep/shared-domain/identity/LawPractice` | `MatterId` |
 | `@beep/shared-domain/identity/Shared` | `UserId` |
 | `@beep/shared-domain/values/ClaimLifecycle` | `ClaimLifecycle`, `ClaimLifecycleTransition` |
 
-An entity id is a branded positive integer schema. Its metadata (`slice`,
-`entityType`, `resource`, `tableName`, `brand`) sits on the schema as statics.
-Decode it with the `effect/Schema` free functions:
+An entity id is a branded positive integer schema. Decode it with the
+`effect/Schema` free functions:
 
 ```ts
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
@@ -57,7 +56,7 @@ console.log(program)
     define another slice's ids.
   - Foundation - the ids name product concepts, not domain-agnostic schema
     substrate.
-- **Surface:** `EntityId.factory` and `EntityIdValue` from
+- **Surface:** `EntityIdValue` from
   `@beep/shared-domain/entity/EntityId`; the ids from
   `@beep/shared-domain/identity/*`.
 - **Runtime limits:** no live Layers.

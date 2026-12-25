@@ -538,7 +538,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/github-reporting",
       "@beep/hubspot",
       "@beep/infra-github",
-      "@beep/practice-claude-mod",
       "@beep/rdf",
       "@beep/repo-cli-kit",
       "@beep/repo-docgen",
