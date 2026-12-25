@@ -51,6 +51,13 @@ const originConfig: Record<string, Record<string, ReadonlyArray<string>>> = {
   "/work/private-and-public": { "remote.origin.pushurl": [PRIVATE_URL, PUBLIC_URL] },
   "/work/reads-private": { "remote.origin.url": [PRIVATE_URL], "remote.origin.pushurl": [PUBLIC_URL] },
   "/work/rewritten": { "remote.origin.url": [PRIVATE_URL] },
+  "/work/private/./sub": { "remote.origin.url": [PRIVATE_URL] },
+  "/work/tags-off": { "remote.origin.url": [PRIVATE_URL], "push.followTags": ["false"] },
+  "/work/follows-tags": { "remote.origin.url": [PRIVATE_URL], "push.followTags": ["true"] },
+  "/work/bare-setting": { "remote.origin.url": [PRIVATE_URL], "push.followTags": [""] },
+  "/work/pushes-submodules": { "remote.origin.url": [PRIVATE_URL], "push.recurseSubmodules": ["on-demand"] },
+  "/work/recurses": { "remote.origin.url": [PRIVATE_URL], "submodule.recurse": ["true"] },
+  "/work/remapped": { "remote.origin.url": [PRIVATE_URL], "remote.origin.push": ["refs/heads/main:refs/tags/v1"] },
   "/work/fork": { "remote.origin.url": ["https://github.com/someone/beep-effect-private.git"] },
   "/work/lookalike": { "remote.origin.url": ["https://github.com/beep-effect/beep-effect-private-copy.git"] },
 };
@@ -601,6 +608,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       ["/work/private-twice", "git push -u origin main"],
       [ON_FEATURE, "git -C /work/private push --no-verify origin main"],
       [ON_FEATURE, "cd /work/private && git push origin main"],
+      ["/work/private", "cd ./sub && git push origin main"],
+      ["/work/tags-off", "git push origin main"],
     ] as const)("from %s, lets %s through", ([cwd, command]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn(cwd, command);
@@ -631,6 +640,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin main; git push upstream main",
       "cd $OLDPWD && git push origin main",
       "cd /work/repo && git push origin main",
+      "cd sub && git push origin main",
+      "cd . && git push origin main",
+      "cd ~someone/x && git push origin main",
       "cd /work/private/link/../../repo && git push origin main",
       "git -C /work/repo push origin main",
     ])("from a private checkout, still refuses %s", (command) =>
@@ -648,7 +660,12 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "/work/rewritten",
       "/work/fork",
       "/work/lookalike",
-    ])("refuses it from %s, whose origin is not the private repository alone", (cwd) =>
+      "/work/follows-tags",
+      "/work/bare-setting",
+      "/work/pushes-submodules",
+      "/work/recurses",
+      "/work/remapped",
+    ])("refuses it from %s, whose settings send it elsewhere or push more than main", (cwd) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn(cwd, "git push origin main");
         expect(refusalText(refusal)).toContain("a push to `main`");

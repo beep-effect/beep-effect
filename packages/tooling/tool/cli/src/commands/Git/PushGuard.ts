@@ -734,9 +734,11 @@ const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> 
 };
 
 const plainPushToMain =
-  /^\s*(?:cd[ \t]+(?!\S*\.\.)[\w./~-]+[ \t]+&&[ \t]+)?git(?:[ \t]+-C[ \t]+(?!\S*\.\.)[\w./~-]+)?[ \t]+push(?:[ \t]+(?:--no-verify|--quiet|-q|--verbose|-v|--set-upstream|-u))*[ \t]+origin[ \t]+main\s*$/;
+  /^\s*(?:cd[ \t]+(?!\S*\.\.)(?:~|\.)?\/[\w./~-]*[ \t]+&&[ \t]+)?git(?:[ \t]+-C[ \t]+(?!\S*\.\.)[\w./~-]+)?[ \t]+push(?:[ \t]+(?:--no-verify|--quiet|-q|--verbose|-v|--set-upstream|-u))*[ \t]+origin[ \t]+main\s*$/;
 
 const isPrivateRepository = matches(/[/:](?:beep-effect|elpresidank)\/beep-effect-private(?:\.git)?\/?$/);
+
+const settingsThatWidenAPush = ["push.followTags", "push.recurseSubmodules", "submodule.recurse", "remote.origin.push"];
 
 // decision: push-guard-private-main
 const pushesToPrivateOnly = Effect.fn("Git.pushesToPrivateOnly")(
@@ -747,10 +749,28 @@ const pushesToPrivateOnly = Effect.fn("Git.pushesToPrivateOnly")(
       ? pushUrls
       : yield* git.configGetAll(directory, "remote.origin.url");
     const resolved = yield* git.remoteUrl(directory, { remote: "origin", push: true });
-    return O.exists(resolved, isPrivateRepository) && A.every(urls, isPrivateRepository);
+    const widened = yield* Effect.forEach(settingsThatWidenAPush, (key) => git.configGetAll(directory, key));
+    return (
+      O.exists(resolved, isPrivateRepository) &&
+      A.every(urls, isPrivateRepository) &&
+      A.every(A.flatten(widened), (value) => value === "false")
+    );
   },
   Effect.orElseSucceed(() => false)
 );
+
+const unlessPrivateMain = Effect.fn("Git.unlessPrivateMain")(function* (
+  refusal: O.Option<string>,
+  command: string,
+  pushes: ReadonlyArray<GitPush>
+) {
+  if (O.isNone(refusal) || !matches(plainPushToMain)(command)) return refusal;
+  const allowed = yield* O.match(
+    O.flatMap(A.head(pushes), ({ directory }) => directory),
+    { onNone: () => Effect.succeed(false), onSome: pushesToPrivateOnly }
+  );
+  return allowed ? O.none<string>() : refusal;
+});
 
 const plainly =
   "Run the push as its own plain command (`git push -u origin <branch>`), with no here-document, substitution, `eval`, `sh -c`, line continuation, alias or wrapper program around it.";
@@ -788,8 +808,9 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
  * is refused before it is parsed, unless every program in it is proven harmless
  * or the mention sits in a quoted script or here-document body that pushes
  * nothing. Each push of a readable command is read in its folder; the `Git` driver is asked for the checked-out branch only when
- * a push names no destination, and for the addresses of `origin` only when
- * the whole command is a plain push to `main`. A payload that does not decode, or a Bash
+ * a push names no destination, and for the addresses of `origin` and the
+ * settings that widen a push only when the whole command is a plain push to
+ * `main`. A payload that does not decode, or a Bash
  * call with no push, gives none.
  *
  * **Example** (Refuse a push to main)
@@ -849,10 +870,7 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
       ),
     { concurrency: 1 }
   );
-  const refusal = A.head(A.getSomes(refusals));
-  const folder = O.flatMap(A.head(reading.pushes), ({ directory }) => directory);
-  if (O.isNone(refusal) || O.isNone(folder) || !matches(plainPushToMain)(command)) return refusal;
-  return (yield* pushesToPrivateOnly(folder.value)) ? O.none<string>() : refusal;
+  return yield* unlessPrivateMain(A.head(A.getSomes(refusals)), command, reading.pushes);
 });
 
 /**
