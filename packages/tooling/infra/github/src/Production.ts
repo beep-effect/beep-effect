@@ -58,6 +58,8 @@ const label = (name: string, color: string, description: O.Option<string>) =>
 
 const stateRoleVariable = VariableSpec.make({ name: "ALCHEMY_STATE_ROLE_ARN", value: sharedAlchemyStateRoleArn });
 
+const minutesBetweenFleetRunnerReads = 5;
+
 const mainOnly = (name: string, variables: ReadonlyArray<VariableSpec>) =>
   EnvironmentSpec.make({ name, branches: ["main"], variables });
 
@@ -166,6 +168,12 @@ export const productionConfig: StackConfig = StackConfig.make({
     mainOnly("turbo-cache-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-write", []),
     mainOnly("fleet-watch", [VariableSpec.make({ name: "FLEET_WATCH_APP_CLIENT_ID", value: "Iv23libfygPGvZKKcDb4" })]),
+    EnvironmentSpec.make({
+      name: "fleet-watch-gap",
+      branches: ["main"],
+      variables: [],
+      waitTimerMinutes: O.some(minutesBetweenFleetRunnerReads),
+    }),
   ],
   variables: [
     VariableSpec.make({ name: "KNOWLEDGE_MINT_APP_CLIENT_ID", value: "Iv23liz4xPSwPCH0qfJR" }),
@@ -270,7 +278,7 @@ export const productionConfig: StackConfig = StackConfig.make({
     )("BEEP_SHARD_OVERFLOW"),
     ...A.map(
       ["TURBO_R2_BUCKET", "TURBO_R2_ENABLED", "TURBO_R2_ENDPOINT"],
-      unmanaged("variable", "The R2 pilot's enrollment; @beep/infra-turbo-cache's r2-pilot reads these.")
+      unmanaged("variable", "The R2 pilot's CI enrollment; no workflow has read these since 2026-12-24.")
     ),
     ...A.map(
       ["TURBO_CACHE_API", "TURBO_CACHE_TEAM"],
@@ -353,6 +361,7 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
     "Environment-turbo-cache-write",
     "Environment-fleet-watch",
     "EnvironmentVariable-fleet-watch-FLEET_WATCH_APP_CLIENT_ID",
+    "Environment-fleet-watch-gap",
     "Variable-KNOWLEDGE_MINT_APP_CLIENT_ID",
     "Variable-KNOWLEDGE_MINT_APP_SLUG",
     "Label-aardvark",

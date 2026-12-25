@@ -2674,7 +2674,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        "cache-warm.yml:Warm Turbo cache",
         "certainty-nightly.yml:Certainty Nightly Report",
         // Post-merge publisher of the commit-message overlay ref; it proves the
         // ref with `beep history notes --check` and grants no quality verdict.
@@ -2691,6 +2690,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
+        "fleet-missed-event-check.yml:Fleet Missed-Event First Read",
+        "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",

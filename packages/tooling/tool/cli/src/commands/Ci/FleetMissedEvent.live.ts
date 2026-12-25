@@ -30,6 +30,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import {
   FLEET_CHECK_JOB_NAME,
+  FLEET_FIRST_READ_JOB_NAME,
+  FLEET_FIRST_READ_REUSED_STEP_NAME,
   FleetCheckJob,
   FleetDeliveryDetail,
   FleetDeliveryId,
@@ -98,6 +100,11 @@ const CheckJobsWire = S.Struct({
       status: S.String,
       conclusion: S.String.pipe(S.NullOr, S.optionalKey),
       started_at: S.NullOr(IsoTime),
+      steps: S.Struct({ name: S.String, conclusion: S.String.pipe(S.NullOr, S.optionalKey) }).pipe(
+        S.Array,
+        S.NullOr,
+        S.optionalKey
+      ),
     })
   ),
 }).pipe(
@@ -127,6 +134,45 @@ const DeliveryDetailWire = S.Struct({
 
 const millis = DateTime.toEpochMillis;
 const nullable = <A>(value: A | null | undefined): O.Option<A> => O.fromNullishOr(value);
+
+type CheckRunJobs = (typeof CheckJobsWire.Type)["jobs"];
+
+const jobStart = (job: CheckRunJobs[number]): O.Option<number> => O.map(nullable(job.started_at), millis);
+
+const firstReadStart = (jobs: CheckRunJobs): O.Option<number> =>
+  O.flatMap(
+    A.findFirst(jobs, (job) => job.name === FLEET_FIRST_READ_JOB_NAME),
+    jobStart
+  );
+
+const recordedReuse = (job: CheckRunJobs[number]): boolean =>
+  O.exists(
+    nullable(job.steps),
+    A.some(
+      (step) => step.name === FLEET_FIRST_READ_REUSED_STEP_NAME && O.contains(nullable(step.conclusion), "success")
+    )
+  );
+
+const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
+  pipe(
+    A.findFirst(
+      jobs,
+      (job) =>
+        job.name === FLEET_CHECK_JOB_NAME &&
+        HashSet.has(RAN_STATUSES, job.status) &&
+        !O.exists(nullable(job.conclusion), (conclusion) => HashSet.has(NOT_RAN_CONCLUSIONS, conclusion))
+    ),
+    O.flatMap((job) =>
+      O.map(jobStart(job), (startedAt) =>
+        FleetCheckJob.cases.Ran.make({
+          startedAt,
+          firstReadStartedAt: firstReadStart(jobs),
+          reusedFirstRead: recordedReuse(job),
+        })
+      )
+    ),
+    O.getOrElse(() => FleetCheckJob.cases.NotRan.make({}))
+  );
 
 /**
  * Quote every `"id"` integer of a JSON text, so a parse keeps ids above
@@ -319,22 +365,7 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
     ),
     checkJob: Effect.fn("FleetGithubReads.checkJob")((runId: number) =>
       read(`repos/${repository}/actions/runs/${runId}/jobs?filter=latest&per_page=${PER_PAGE}`, CheckJobsWire).pipe(
-        Effect.map((wire) =>
-          pipe(
-            A.findFirst(
-              wire.jobs,
-              (job) =>
-                job.name === FLEET_CHECK_JOB_NAME &&
-                HashSet.has(RAN_STATUSES, job.status) &&
-                !O.exists(nullable(job.conclusion), (conclusion) => HashSet.has(NOT_RAN_CONCLUSIONS, conclusion))
-            ),
-            O.flatMap((job) => nullable(job.started_at)),
-            O.match({
-              onNone: () => FleetCheckJob.cases.NotRan.make({}),
-              onSome: (startedAt) => FleetCheckJob.cases.Ran.make({ startedAt: millis(startedAt) }),
-            })
-          )
-        )
+        Effect.map(({ jobs }) => checkJobState(jobs))
       )
     ),
   });
