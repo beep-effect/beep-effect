@@ -402,7 +402,7 @@ const requireDescription = (context: Context): Visitor => {
       );
     },
     ...declarationVisitor((node) => {
-      if (!exported(node) || Str.includes("/tag-values/")(context.filename)) return;
+      if (!exported(node)) return;
       const comments = node.type === "VariableDeclaration" ? commentsBefore(context, node) : docsFor(context, node);
       if (A.isReadonlyArrayNonEmpty(comments) && !A.some(comments, hasDescription)) missing = A.append(missing, node);
     }),
@@ -434,7 +434,7 @@ const checkShortTag = (context: Context, comment: ESTree.Comment, tag: Spec): vo
     reportComment(context, comment, `${tag.tag} description must be at least 5 characters.`);
 };
 const checkMatchDescription: CommentCheck = (context, comment, block, node) => {
-  if (O.isNone(O.flatMap(node, functionOf)) || Str.includes("/tag-values/")(context.filename)) return;
+  if (O.isNone(O.flatMap(node, functionOf))) return;
   if (!blank(block.description) && Str.trim(block.description).length < 20)
     reportComment(context, comment, "JSDoc description must be at least 20 characters.");
   for (const tag of block.tags) checkShortTag(context, comment, tag);

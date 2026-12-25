@@ -1,6 +1,7 @@
 import { cwdOf, findLayerRoot } from "@beep/repo-workspaces/internal/layerRoot";
-import { assert, it } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
+import { assert, it, vi } from "@effect/vitest";
+import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
@@ -42,3 +43,29 @@ it("reads a host directory and reports a host without one as None, never a / fal
   assertNone(cwdOf({}));
   assertNone(cwdOf(undefined));
 });
+
+it.effect("a runtime without an ambient cwd dies instead of searching from /", () =>
+  Effect.gen(function* () {
+    const calls: Array<string> = [];
+    const roots: WorkspaceRootShape = {
+      find: dual(
+        (args) => P.isString(args[0]),
+        (cwd: string) => {
+          calls.push(cwd);
+          return Effect.succeed(cwd);
+        }
+      ),
+    };
+    const process = globalThis.process;
+    const noAmbientCwd = Cause.die("repo-workspaces: no ambient current directory; pass an explicit cwd");
+    yield* Effect.gen(function* () {
+      vi.stubGlobal("process", {});
+      const withoutCwd = yield* Effect.exit(findLayerRoot(roots, undefined));
+      assertExitFailure(withoutCwd, noAmbientCwd);
+      vi.stubGlobal("process", undefined);
+      const withoutProcess = yield* Effect.exit(findLayerRoot(roots, undefined));
+      assertExitFailure(withoutProcess, noAmbientCwd);
+    }).pipe(Effect.ensuring(Effect.sync(() => vi.stubGlobal("process", process))));
+    assert.deepStrictEqual(calls, []);
+  })
+);

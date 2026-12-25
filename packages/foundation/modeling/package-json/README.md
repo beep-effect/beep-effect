@@ -128,7 +128,7 @@ console.log(Effect.runSync(program));
 
 ### Resolving catalog: and workspace: specifiers
 
-`Package.resolve` expands `catalog:` and `workspace:` specifiers across all four dependency maps, using the `CatalogResolver` and `WorkspaceResolver` contracts from `@beep/npm-spec`. This package deliberately cannot implement them — it has no view of the workspace — so the implementation arrives from context. The lab `workspaces` module (wave 4, `@beep/repo-workspaces`) provides the real ones; a fixed record does fine for a test.
+`Package.resolve` expands `catalog:` and `workspace:` specifiers across all four dependency maps, using the `CatalogResolver` and `WorkspaceResolver` contracts from `@beep/npm-spec`. This package deliberately cannot implement them — it has no view of the workspace — so the implementation arrives from context. A fixed record does fine for a test.
 
 Specifiers the resolvers answer `None` for are left exactly as they were.
 

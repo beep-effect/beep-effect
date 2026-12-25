@@ -637,7 +637,7 @@ export class DependencyReviewUnavailableError extends S.TaggedError<
  * const counts = DependencyReviewCounts.make({
  *   rows: 3,
  *   excludedRows: 1,
- *   excludedManifests: ["packages/tooling/library/repo-workspaces/test/fixtures/peers/npm/package-lock.json"],
+ *   excludedManifests: ["packages/tooling/library/repo-utils/test/fixtures/mock-monorepo/package.json"],
  *   reviewedRows: 2,
  *   unlicensedRows: 0,
  * })

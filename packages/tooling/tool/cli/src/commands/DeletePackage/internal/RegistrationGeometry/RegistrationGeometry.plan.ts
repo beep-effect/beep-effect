@@ -125,10 +125,7 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
     DerivedRebuildSurface.make({
       id: "fallow-boundaries",
       writer: "fallow-boundaries",
-      outputs: A.map(
-        ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.provenance.jsonc"],
-        (value) => PosixPath.make(value)
-      ),
+      outputs: [PosixPath.make("standards/fallow.boundaries.generated.jsonc")],
     }),
     GeneratedInventorySurface.make({
       id: "coverage-baseline",

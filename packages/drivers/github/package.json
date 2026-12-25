@@ -1,7 +1,7 @@
 {
   "name": "@beep/github",
   "version": "0.0.0",
-  "description": "Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request, check run and release operations",
+  "description": "Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request and release operations",
   "license": "MIT",
   "private": true,
   "type": "module",

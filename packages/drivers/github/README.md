@@ -1,6 +1,6 @@
 # @beep/github
 
-Typed GitHub REST and GraphQL for [Effect](https://effect.website) v4. `client.request("GET /repos/{owner}/{repo}", { owner, repo })` types both the parameters and the returned `data` from the route literal alone — no `operation: string`, no callback, no cast. One `GitHubError` covers every REST failure with a `kind` you branch on instead of grepping a message, one pagination engine backs every paginating route and `client.request`'s `Stream` form, and a set of resource services (`GitBranch`, `GitTag`, `CheckRun`, `PullRequest`, `PullRequestComment`, `GitHubRelease`, `Attestation`) turn multi-call dances — "does this branch already exist?", "conclude this check run no matter how the program exits" — into one call. A second tier writes the configuration half: secrets, variables, rulesets, deployment environments, the security toggles and CodeQL default setup. `GitHubApp` mints and revokes installation tokens for App auth.
+Typed GitHub REST and GraphQL for [Effect](https://effect.website) v4. `client.request("GET /repos/{owner}/{repo}", { owner, repo })` types both the parameters and the returned `data` from the route literal alone — no `operation: string`, no callback, no cast. One `GitHubError` covers every REST failure with a `kind` you branch on instead of grepping a message, one pagination engine backs every paginating route and `client.request`'s `Stream` form, and a set of resource services (`GitBranch`, `GitTag`, `PullRequest`, `PullRequestComment`, `GitHubRelease`, `Attestation`) turn multi-call dances — "does this branch already exist?", "find the sticky comment and edit it" — into one call. A second tier writes the configuration half: secrets, variables, rulesets, deployment environments, the security toggles and CodeQL default setup. `GitHubApp` mints and revokes installation tokens for App auth.
 
 ## Why @beep/github
 
@@ -50,27 +50,6 @@ const program = Effect.gen(function* () {
 });
 // Effect<"created" | "reset", GitHubError, GitBranch | Repo>
 // one round trip in the common case, two in the raced one — never four
-```
-
-`CheckRun.withCheckRun` runs a program inside a check run and concludes it on every exit path — success, typed failure, defect or interrupt — so a run never gets stuck `in_progress`:
-
-```ts
-import { CheckRun } from "@beep/github/CheckRun";
-import * as Effect from "effect/Effect";
-
-declare const lint: () => Effect.Effect<ReadonlyArray<string>>;
-declare const deriveConclusion: (findings: ReadonlyArray<string>) => "success" | "neutral" | "failure";
-
-const program = Effect.gen(function* () {
-  const check = yield* CheckRun;
-  return yield* check.withCheckRun("lint", "abc123", (_id, conclude) =>
-    Effect.gen(function* () {
-      const findings = yield* lint();
-      yield* conclude(deriveConclusion(findings));
-      return findings;
-    }),
-  );
-});
 ```
 
 `GitTag.latestSemver` walks tags and picks the newest version-shaped one in a single pass, over `@beep/semver`'s synchronous comparator — no round trip per candidate. `PullRequest.upsert` and `PullRequestComment.upsert` (a marker-tagged sticky comment) follow the same one-call-one-intent shape.
@@ -320,7 +299,6 @@ const TestClient = GitHubClient.layerFixture(fixtures);
 - `RetryPolicy` — the client's one retry policy: full-jitter backoff, server-advised delays honored up to a ceiling.
 - `GitHubApp` — App JWT signing, installation token minting/revocation, app and installation identity, and `clientLayer` for an App-authenticated `GitHubClient`.
 - `GitBranch` / `GitTag` — Git Database API refs, with `upsert` collapsing the create-or-reset dance to one call and `GitTag.latestSemver` picking the newest version-shaped tag in one pass.
-- `CheckRun` — `withCheckRun` concludes on every exit path; `CheckRunOutput.truncated()` cuts rendered output to GitHub's byte limits.
 - `PullRequest` / `PullRequestComment` — upserts for both, `listFiles` answering with the same full `CommitFile` records a commit read returns, `headSha`/`baseSha` on `PullRequestInfo`, plus `CommentMarker` for finding a sticky comment again.
 - `ReviewThread` — pull request review threads over GraphQL: every page of threads with their first 100 comments and a `commentsTruncated` flag, `reply`, `resolve` and `unresolve`, plus `outstanding`, the merge-gate count.
 - `GitHubIssue` — issues and their comments, including `commentOnce` for a marked comment that is posted exactly once and never edited, and `linkedIssues` for what a pull request closes.
@@ -386,18 +364,16 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 - **native-runtime** — Native sets, Object helpers and Date timestamps become HashSet, Record and DateTime, with Effect-clock check timestamps and a public HashSet field set. (packages/drivers/github/test/GitHubRepository.test.ts; packages/drivers/github/test/GitHubClient.test.ts; packages/drivers/github/test/resources2.test.ts; module suite packages/drivers/github/test/**)
 - **tagged-errors** — Native stub/fixture errors and raw transport failures acquire schema-tagged carriers while retaining messages and original classified causes. (packages/drivers/github/test/GitHubClient.test.ts:557; packages/drivers/github/test/GitHubClient.test.ts:646; packages/drivers/github/test/transport.test.ts:93; module suite packages/drivers/github/test/**)
-- **schema-first** — Erased models and handwritten domains gain schemas, LiteralKit and JSON codecs, preserving open plain-object contracts while the status guard rejects arrays. (packages/drivers/github/test/CodeScanning.test.ts:112; packages/drivers/github/test/GitHubRepository.test.ts:334; packages/drivers/github/test/Ruleset.test.ts:233; packages/drivers/github/test/resources2.test.ts:635; module suite packages/drivers/github/test/**)
+- **schema-first** — Erased models and handwritten domains gain schemas, LiteralKit and JSON codecs, preserving open plain-object contracts while the status guard rejects arrays. (packages/drivers/github/test/CodeScanning.test.ts:112; packages/drivers/github/test/GitHubRepository.test.ts:334; packages/drivers/github/test/Ruleset.test.ts:233; packages/drivers/github/test/resources2.test.ts:255; module suite packages/drivers/github/test/**)
 - **numeric-domains** — RulesetInfo and WorkflowInfo gain finite-number validation for their formerly type-only numeric IDs. (packages/drivers/github/test/Ruleset.test.ts:246; packages/drivers/github/test/WorkflowDispatch.test.ts:196; module suite packages/drivers/github/test/**)
 - **type-safety** — Cast-based fixtures and transport boundaries become route-typed Results and safe narrowing, with notFound for empty single requests and no snapshots from thrown header arrays. (packages/drivers/github/test/GitHubClient.test.ts:631; packages/drivers/github/test/GitHubClient.test.ts:759; packages/drivers/github/test/Ruleset.test.ts:205; packages/drivers/github/test/GitHubRepository.test.ts:159; packages/drivers/github/test/transport.test.ts:84)
 - **tsgo-diagnostics** — Tsgo diagnostics force Effect-valued read members, dual helper overloads and schema make/decoding forms, with adjusted suite call shapes. (module suite packages/drivers/github/test/**)
-- **effect-first** — Effect-native functions, helpers and scoped layer composition replace wrappers, and malformed commit files become typed operation-specific decode failures. (packages/drivers/github/test/resources.test.ts:446; packages/drivers/github/test/resources.test.ts:463; packages/drivers/github/test/resources2.test.ts:589; packages/drivers/github/test/GitHubRepository.test.ts:39; module suite packages/drivers/github/test/**)
+- **effect-first** — Effect-native functions, helpers and scoped layer composition replace wrappers, and malformed commit files become typed operation-specific decode failures. (packages/drivers/github/test/resources.test.ts:446; packages/drivers/github/test/resources.test.ts:463; packages/drivers/github/test/resources2.test.ts:209; packages/drivers/github/test/GitHubRepository.test.ts:39; module suite packages/drivers/github/test/**)
 - **effect-imports** — Root Effect barrel imports become per-module effect/* imports throughout source, tests and examples. (module suite packages/drivers/github/test/**)
 - **identity-annotations** — Local schema names and upstream service keys become composed @beep/identity identifiers with owning schema and field metadata. (module suite packages/drivers/github/test/**)
-- **test-environment** — Manifest reads and workflow fixtures target the lab layout and the repaired endpoints while preserving their original assertions. (packages/drivers/github/test/reachability.test.ts:176; packages/drivers/github/test/reachability.test.ts:227; packages/drivers/github/test/resources2.test.ts:1076; packages/drivers/github/test/resources2.test.ts:1105)
+- **test-environment** — Manifest reads and workflow fixtures target the lab layout and the repaired endpoints while preserving their original assertions. (packages/drivers/github/test/reachability.test.ts:176; packages/drivers/github/test/reachability.test.ts:227; packages/drivers/github/test/resources2.test.ts:696; packages/drivers/github/test/resources2.test.ts:725)
 - **reachability** — Reachability follows lab source paths, .ts exports and the per-module Effect/Beep import graph while retaining dependency and side-effect checks. (packages/drivers/github/test/reachability.test.ts:29; packages/drivers/github/test/reachability.test.ts:164; packages/drivers/github/test/reachability.test.ts:168; packages/drivers/github/test/reachability.test.ts:222)
 - **upstream-bug** — Concurrent token refresh shares one replacement and cleans up every minted token instead of overwriting and leaking a replacement. (packages/drivers/github/test/GitHubApp.test.ts:352)
-- **upstream-bug** — Synchronous check-run callback defects now trigger conclusion and retain the original defect instead of leaving the run in progress. (packages/drivers/github/test/resources2.test.ts:343)
-- **upstream-bug** — UTF-8 truncation preserves complete replacement characters instead of mistaking them for split sequences. (packages/drivers/github/test/resources2.test.ts:74; packages/drivers/github/test/resources2.test.ts:82)
 - **upstream-bug** — Invalid decoded public-key lengths produce typed encoding/decode failures instead of synchronous encryption defects. (packages/drivers/github/test/crypto.test.ts:134; packages/drivers/github/test/RepositorySecret.test.ts:189; packages/drivers/github/test/RepositorySecret.test.ts:206)
 - **upstream-bug** — Permission construction preserves __proto__ as an own grant instead of dropping it. (packages/drivers/github/test/TokenPermissions.test.ts:26)
 - **upstream-bug** — Missing permission checks reject inherited prototype properties instead of accepting them as grants. (packages/drivers/github/test/TokenPermissions.test.ts:40; packages/drivers/github/test/TokenPermissions.test.ts:73)

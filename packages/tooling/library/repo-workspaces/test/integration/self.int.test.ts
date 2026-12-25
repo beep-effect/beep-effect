@@ -1,14 +1,4 @@
-import {
-  DependencyGraph,
-  findWorkspaceRootSync,
-  getWorkspacePackagesSync,
-  LockfileReader,
-  PackageManagerDetector,
-  WorkspaceCatalogs,
-  WorkspaceDiscovery,
-  Workspaces,
-} from "@beep/repo-workspaces";
-import { nodeSyncOps } from "@beep/repo-workspaces/node-sync";
+import { DependencyGraph, WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces";
 import { resolve } from "@beep/utils/Path";
 import { assert, describe, layer } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -20,9 +10,8 @@ import * as Str from "effect/String";
 import { nodeHost } from "./utils/nodeFixture.ts";
 
 const cwd = resolve(import.meta.dirname, "..", "..");
-const syncOps = nodeSyncOps;
 
-const Live = Workspaces.layer({ cwd }).pipe(Layer.provideMerge(nodeHost));
+const Live = WorkspaceDiscovery.layer({ cwd }).pipe(Layer.provide(WorkspaceRoot.layer), Layer.provide(nodeHost));
 
 describe("the lab Bun workspace on the real disk through @effect/platform-node, discovered by the package that lives in it", () => {
   layer(Live, { timeout: "30 seconds" })((it) => {
@@ -59,16 +48,6 @@ describe("the lab Bun workspace on the real disk through @effect/platform-node, 
       })
     );
 
-    it.effect("detects bun", () =>
-      Effect.gen(function* () {
-        const discovery = yield* WorkspaceDiscovery;
-        const detector = yield* PackageManagerDetector;
-        const info = yield* discovery.info;
-        const detected = yield* detector.detect(info.root);
-        assert.strictEqual(detected.name, "bun");
-      })
-    );
-
     it.effect("builds an acyclic graph and orders workspaces before their dependents", () =>
       Effect.gen(function* () {
         const discovery = yield* WorkspaceDiscovery;
@@ -82,83 +61,6 @@ describe("the lab Bun workspace on the real disk through @effect/platform-node, 
           assert.include(order, dependency);
           assert.isBelow(order.indexOf(dependency), self, `${dependency} must build before workspaces`);
         }
-      })
-    );
-
-    it.effect("resolves the repo's own effect catalog entry", () =>
-      Effect.gen(function* () {
-        const catalogs = yield* WorkspaceCatalogs;
-        const set = yield* catalogs.set;
-        const range = set.rangeOf("effect", O.none());
-        assertSome(
-          O.map(range, () => undefined),
-          undefined
-        );
-        assert.match(
-          O.getOrThrow(range),
-          /^\^?4\./,
-          "the lab pins Effect 4 in Bun's default catalog, consumed as catalog:"
-        );
-      })
-    );
-
-    it.effect("reads the real bun.lock with importer paths resolved to real names", () =>
-      Effect.gen(function* () {
-        const reader = yield* LockfileReader;
-        const lockfile = yield* reader.read;
-        assert.strictEqual(lockfile.format, "bun");
-
-        const workspaceNames = A.map(
-          A.filter(lockfile.packages, (pkg) => pkg.isWorkspace),
-          (pkg) => pkg.name
-        );
-        assert.include(workspaceNames, "@beep/utils");
-        assert.notInclude(
-          workspaceNames,
-          "packages/foundation/modeling/utils",
-          "workspace entries are exposed by their manifest names, not the paths of the lab workspace members"
-        );
-      })
-    );
-  });
-});
-
-describe("the sync escape hatch agrees with the Effect surface", () => {
-  layer(Live, { timeout: "30 seconds" })((it) => {
-    it.effect("findWorkspaceRootSync finds the same root", () =>
-      Effect.gen(function* () {
-        const discovery = yield* WorkspaceDiscovery;
-        const info = yield* discovery.info;
-        assert.strictEqual(findWorkspaceRootSync(cwd, syncOps), info.root);
-      })
-    );
-
-    it.effect("getWorkspacePackagesSync finds the same packages", () =>
-      Effect.gen(function* () {
-        const discovery = yield* WorkspaceDiscovery;
-        const info = yield* discovery.info;
-        const listPackages2 = yield* discovery.listPackages;
-        const async = A.map(listPackages2, (pkg) => pkg.name).sort();
-        const sync = A.map(getWorkspacePackagesSync(info.root, syncOps), (pkg) => pkg.name).sort();
-        assert.deepStrictEqual(
-          sync,
-          async,
-          "vitest-agent calls the sync pair through the node-sync preset, and its project list silently diverges if the two disagree; both route through one GlobSet, so a private pattern semantic regrown in the sync enumerator shows here"
-        );
-      })
-    );
-
-    it.effect("getWorkspacePackagesSync agrees on the dependency maps too", () =>
-      Effect.gen(function* () {
-        const discovery = yield* WorkspaceDiscovery;
-        const info = yield* discovery.info;
-        const async = yield* discovery.getPackage("@beep/repo-workspaces");
-        const sync = O.getOrUndefined(
-          A.findFirst(getWorkspacePackagesSync(info.root, syncOps), (pkg) => pkg.name === "@beep/repo-workspaces")
-        );
-        assert.isDefined(sync);
-        assert.deepStrictEqual(sync?.dependencies, async.dependencies);
-        assert.strictEqual(sync?.relativePath, async.relativePath);
       })
     );
   });

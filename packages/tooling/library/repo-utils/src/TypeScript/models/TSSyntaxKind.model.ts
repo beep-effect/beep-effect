@@ -490,35 +490,3 @@ export declare namespace TSSyntaxKind {
    */
   export type Encoded = typeof TSSyntaxKind.Encoded;
 }
-
-/**
- * Literal union of all canonical TypeScript SyntaxKind string names.
- *
- * **Example** (Inspect SyntaxKind literal union)
- *
- * ```ts
- * import { TSSyntaxKindLiteral } from "@beep/repo-utils/TypeScript/models/TSSyntaxKind.model"
- * const syntaxKind = TSSyntaxKindLiteral
- * console.log(syntaxKind)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const TSSyntaxKindLiteral = TSSyntaxKind.From;
-
-/**
- * Inferred type for {@link TSSyntaxKindLiteral}.
- *
- * **Example** (Annotate SyntaxKind literal type)
- *
- * ```ts
- * import type { TSSyntaxKindLiteral } from "@beep/repo-utils/TypeScript/models/TSSyntaxKind.model"
- * const kind: TSSyntaxKindLiteral = "SourceFile"
- * console.log(kind)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type TSSyntaxKindLiteral = typeof TSSyntaxKindLiteral.Type;
