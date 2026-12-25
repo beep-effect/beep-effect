@@ -1515,7 +1515,7 @@ export const renderOpenClawPreflightScript = ({
     )}-byte UNIX socket cap: \${candidate}"`,
     "done",
     `/usr/bin/sudo -n -v 2>/dev/null || fail ${shellQuote(
-      "no armed sudo ticket; re-run alchemy deploy inside an armed pty (ops/handoffs/sudo-session.sh) so privileged steps stay non-interactive"
+      "no armed sudo ticket; run yubi-sudo -v in this terminal, then re-run alchemy deploy (docs/runbooks/alchemy-infra.md, Session setup, step 3)"
     )}`,
     `printf 'PREFLIGHT-OK generation=${generation.generationId} machine=%s host=%s uid=%s home=%s runtime=%s linger=%s units_load=%s manager=%s\\n' "\${actual_expected_machine_id}" "\${actual_expected_hostname}" "\${actual_expected_uid}" "\${actual_expected_home}" "\${XDG_RUNTIME_DIR}" "\${linger}" "\${units_load_timestamp}" "\${manager_state}"`,
   ]);
