@@ -56,21 +56,33 @@ const fixture = Effect.fnUntraced(function* () {
   return { fs, path, repoRoot, root, sources };
 });
 
+const instrumentation = (file: CoverageRawFile) => ({
+  statementMap: file.statementMap,
+  fnMap: file.fnMap,
+  branchMap: file.branchMap,
+  counters: { s: R.keys(file.s), f: R.keys(file.f), b: R.map(file.b, A.length) },
+});
+
 const mergedHits = (reports: ReadonlyArray<Readonly<Record<string, CoverageRawFile>>>) =>
   A.reduce(
     reports,
-    R.empty<string, { readonly maps: unknown; readonly hits: ReadonlyArray<number> }>(),
+    R.empty<
+      string,
+      { readonly instrumentation: ReturnType<typeof instrumentation>; readonly hits: ReadonlyArray<number> }
+    >(),
     (merged, report) =>
       R.union(
         merged,
         R.map(report, (file) => ({
-          maps: { statementMap: file.statementMap, fnMap: file.fnMap, branchMap: file.branchMap },
+          instrumentation: instrumentation(file),
           hits: [...R.values(file.s), ...R.values(file.f), ...A.flatten(R.values(file.b))],
         })),
-        (left, right) => ({
-          maps: left.maps,
-          hits: A.zipWith(left.hits, right.hits, (first, second) => first + second),
-        })
+        (left, right) => {
+          expect(right.instrumentation, "every shard instruments a shared source the same way").toEqual(
+            left.instrumentation
+          );
+          return { ...left, hits: A.zipWith(left.hits, right.hits, (first, second) => first + second) };
+        }
       )
   );
 
