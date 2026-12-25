@@ -102,16 +102,16 @@ New packets start from [`_template/`](./_template/).
 | --- | --- |
 | `active` | Being worked; appears in the generated Atlas active group. |
 | `parked` | Deliberately shelved with a dated reason in `DECISIONS.md`; revisit later. |
-| `graduated` | Spawned its promised-now goal packet(s). It reopens at `decompose` when a MAP gate fires, and it is deleted with the goal it became. |
+| `graduated` | Spawned its promised-now goal packet(s). It reopens at `decompose` when a MAP gate fires, and it is deleted with the last of its goals to close. |
 | `killed` | Explicitly rejected, with a one-line reason in `DECISIONS.md`. The folder is then deleted. Killing an idea is a successful outcome, not a failure. |
 
 ## Deletion
 
-An exploration that graduated is deleted with the goal it became, and git history
-keeps it. When it produced several goals, it goes with the last one to close. A
-killed exploration is deleted once its reason is on `main`. The steps are in
-[`goals/README.md`](../goals/README.md#deletion): a durable decision moves to the
-owning package's `decisions/` first, and nothing is left in the folder's place.
+An exploration that graduated is deleted with the last of its goals to close, and
+git history keeps it. A killed exploration is deleted once its reason is on
+`main`. The steps are in [`goals/README.md`](../goals/README.md#deletion): a
+durable decision moves to the owning package's `decisions/` first, and nothing is
+left in the folder's place.
 
 A gated candidate that still matters when the folder goes becomes one bullet in
 [`INBOX.md`](./INBOX.md).
