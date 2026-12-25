@@ -337,10 +337,17 @@ it.layer(LiveSource, { timeout: "30 seconds" })("yeet economics loader", (layerI
       ]);
       const journals = yield* readScope(root);
       const factsOf = (attemptId: string) =>
-        O.map(attemptOf(journals, attemptId), (entry) => [entry.mode, entry.outcome, entry.elapsedMs, entry.lanes]);
-      deepStrictEqual(factsOf(id("86")), O.some([O.some("verify"), O.none(), elapsedMinutes(4), []]));
-      deepStrictEqual(factsOf(id("87")), O.some([O.some("verify"), O.some("success"), elapsedMinutes(3), []]));
-      deepStrictEqual(factsOf(id("88")), O.some([O.none(), O.some("success"), O.none(), []]));
+        A.map(O.toArray(attemptOf(journals, attemptId)), (entry) => [
+          O.getOrNull(entry.mode),
+          O.getOrNull(entry.outcome),
+          O.getOrNull(entry.elapsedMs),
+          entry.lanes,
+        ]);
+      expect(A.flatMap([id("86"), id("87"), id("88")], factsOf)).toStrictEqual([
+        ["verify", null, 4 * MINUTE, []],
+        ["verify", "success", 3 * MINUTE, []],
+        [null, "success", null, []],
+      ]);
     })
   );
 
@@ -563,7 +570,7 @@ it.layer(Platform, { timeout: "30 seconds" })("yeet economics report", (layerIt)
         collectYeetEconomicsReport(options(false), Effect.succeed(root))
       );
       expect(empty.modeDurations).toEqual([]);
-      const failure = yield* Effect.flip(provideYeetEconomicsSources(collectYeetEconomicsReport(options(false))));
+      const failure = yield* collectYeetEconomicsReport(options(false)).pipe(provideYeetEconomicsSources, Effect.flip);
       expect(failure.reason).toBe("repo-root");
     })
   );

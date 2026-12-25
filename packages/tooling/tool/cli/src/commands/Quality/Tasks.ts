@@ -3168,7 +3168,7 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  * @param waves - Static lane waves in execution order.
  * @param failurePolicy - Whether a red stops subsequent scheduling.
  * @param concurrency - Lanes run at once inside one wave (D9: 4 for the cheap tier, 1 for pre-push).
- * @category execution
+ * @category workflows
  * @since 0.0.0
  */
 export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGithubCheckLaneWaves")(function* (

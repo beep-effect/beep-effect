@@ -2,6 +2,7 @@ import {
   FallowReportOk,
   FallowReportToolFailed,
   failedFallowInvocationMessage,
+  fallowEnvelopeFileName,
   fallowFeatureArgsForTesting,
   PositiveExitStatus,
   reportInvariantDiagnosticsForTesting,
@@ -88,6 +89,11 @@ it("prints what Fallow wrote to stderr when it gave no report", () => {
   expect(failedFallowInvocationMessage(envelope, [])).toBe(
     "Fallow health failed with status tool-failed (exit 2): no config"
   );
+});
+
+it("names the envelope files the workflow reads by feature and mode", () => {
+  expect(fallowEnvelopeFileName("audit", false)).toBe("audit.check.json");
+  expect(fallowEnvelopeFileName("health", true)).toBe("health.advisory.json");
 });
 
 it("reports malformed Fallow failure attribution and exit invariants", () => {
