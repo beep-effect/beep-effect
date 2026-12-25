@@ -73,6 +73,19 @@ same day, in 59 groups of five or more:
 | Property Laws Nightly | 170 package tasks in one job. | Jobs 159570147380, 158760421865. |
 | Fleet Missed-Event Check | It sleeps 300 s between two reads, by design. | `FleetMissedEvent.schemas.ts`. |
 
+## After the merges
+
+One hosted run each, so these are single readings, not percentiles.
+
+| Job | Before, p95 | After | Source |
+| --- | ---: | ---: | --- |
+| Property Laws, pull request | 5:05 to 6:38 | 2:14 to 3:32 | #3895 |
+| Property Laws Nightly, slowest job | 34:55 | 3:41 | Run 51697207835 |
+| Heavy / Docgen, pull request, slowest of three | 12:52 | 3:05 | #3890 |
+| Heavy / Docgen, main, slowest of three | not measured | 2:07 | Run 51692708324 |
+| Heavy / Coverage Regression | 7:44 | 1:36 to 1:39 | #3887 |
+| Fleet Missed-Event Check, longest job | 6:25 | 1:34 | Run 51692466781 |
+
 ## Refuted on the way
 
 - The slow heavy-pool install did not come with the new fleet. It started on the

@@ -56,3 +56,11 @@
     lanes with a `merge: ...` subject. Evidence: Commitlint failed on #3873 and #3878, and as
     pushed history may not be rewritten, both PRs had to be replaced by #3885 and #3884.
     Prevention: run commitlint over the unpublished commits before `yeet` publishes a branch.
+12. **A documentation example that runs also needs a package script.** Doing: marking pure examples
+    as runnable so that new branches count as covered (#3897). Evidence: the examples passed, but
+    Lint Policy failed because the package had no doctest script. Prevention: name the missing
+    script in the same local check that accepts the runnable fence.
+13. **"All required checks passed" is not "all checks passed".** Doing: calling a pull request final
+    from its required checks. Evidence: Lint Policy and Coverage Regression are not required, and
+    both turned red on `main` with #3895. Prevention: have the merge gate and the watcher name the
+    checks that are still running, required or not.
