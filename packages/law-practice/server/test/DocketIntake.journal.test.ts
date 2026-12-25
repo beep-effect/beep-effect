@@ -10,6 +10,7 @@ import {
   DocketIntakeJournal,
   DocketJournalEntry,
   DocketJournalingPortsLive,
+  DocketJournalKind,
   DocketRunId,
   latestDocketRun,
   makeDocketFileJournalLayer,
@@ -129,6 +130,21 @@ const journalLines = readDocketJournal(DIRECTORY);
 
 const encodeJournalLine = S.encodeEffect(S.fromJsonString(DocketJournalEntry));
 
+const parseJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
+
+const LINES_WRITTEN_BY_AN_EARLIER_RELEASE = [
+  '{"runId":"run-20300109T100000000Z","kind":"event-created","at":"2030-01-09T10:00:01.000Z","eventId":"event-1","idempotencyKey":"docket:0f3a","category":"Docket - unverified"}',
+  '{"runId":"run-20300109T100000000Z","kind":"event-adopted","at":"2030-01-09T10:00:02.000Z","eventId":"event-2","idempotencyKey":"docket:0f3b"}',
+  '{"runId":"run-20300109T100000000Z","kind":"event-reused","at":"2030-01-09T10:00:03.000Z","eventId":"event-3","idempotencyKey":"docket:0f3c"}',
+  '{"runId":"run-20300109T100000000Z","kind":"message-marked","at":"2030-01-09T10:00:04.000Z","messageId":"m1","receivedAt":"2030-01-09T09:59:00.000Z"}',
+  '{"runId":"run-20300109T100000000Z","kind":"undo-event-deleted","at":"2030-01-09T11:00:00.000Z","eventId":"event-1"}',
+  '{"runId":"run-20300109T100000000Z","kind":"undo-event-kept","at":"2030-01-09T11:00:01.000Z","eventId":"event-2"}',
+  '{"runId":"run-20300109T100000000Z","kind":"undo-event-gone","at":"2030-01-09T11:00:02.000Z","eventId":"event-4"}',
+  '{"runId":"run-20300109T100000000Z","kind":"undo-message-unmarked","at":"2030-01-09T11:00:03.000Z","messageId":"m1"}',
+  '{"runId":"run-20300109T100000000Z","kind":"undo-message-gone","at":"2030-01-09T11:00:04.000Z","messageId":"m2"}',
+  '{"runId":"run-20300109T100000000Z","kind":"run-completed","at":"2030-01-09T10:00:05.000Z","counts":{"entered":1,"failed":0,"needsReview":0,"notDocket":2,"processed":3,"seen":4}}',
+];
+
 const kinds = (lines: ReadonlyArray<DocketJournalEntry>) => A.map(lines, (line) => line.kind);
 
 const failureOf = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<O.Option<E>, never, R> =>
@@ -199,6 +215,27 @@ describe("@beep/law-practice-server DocketIntake journal", () => {
           A.head(Str.split("\n")(text)),
           '{"runId":"run-19700101T000000000Z","kind":"event-created","at":"1970-01-01T00:00:00.000Z","eventId":"event-0"}'
         );
+      })
+    );
+  });
+
+  it.layer(StoreLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "reads journal lines in the format on disk, of every kind, and encodes them to the same content",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.makeDirectory(DIRECTORY, { recursive: true });
+        yield* fs.writeFileString(JOURNAL, `${A.join(LINES_WRITTEN_BY_AN_EARLIER_RELEASE, "\n")}\n`);
+
+        const lines = yield* journalLines;
+        const encoded = yield* Effect.forEach(lines, (entryLine) => encodeJournalLine(entryLine), { concurrency: 1 });
+        const before = yield* Effect.forEach(LINES_WRITTEN_BY_AN_EARLIER_RELEASE, (text) => parseJson(text), {
+          concurrency: 1,
+        });
+        const after = yield* Effect.forEach(encoded, (text) => parseJson(text), { concurrency: 1 });
+
+        expect(kinds(lines)).toStrictEqual(DocketJournalKind.literals);
+        expect(after).toStrictEqual(before);
       })
     );
   });

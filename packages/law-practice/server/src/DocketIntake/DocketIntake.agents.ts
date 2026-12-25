@@ -1,7 +1,8 @@
 /**
  * Language-model adapters for the two docket intake agents: the paralegal who
  * enters a message and revises its entry, and the secretary who reads the
- * source for itself, criticises the entry and re-reads disputed fields.
+ * source for itself, criticises the entry and re-reads disputed fields. The
+ * check whether the model answers at all runs over the same language model.
  *
  * **Details**
  *
@@ -17,6 +18,8 @@
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import {
   DocketIntakeError,
+  DocketModelAccess,
+  DocketModelAccessError,
   DocketParalegal,
   DocketSecretary,
   ParalegalEntry,
@@ -49,6 +52,7 @@ const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.agents");
 
 const PositiveCount = S.Int.check(S.isGreaterThan(0));
 
+const docketAgentsOptionsCheckTimeoutDefault = Duration.seconds(30);
 const docketAgentsOptionsParalegalTimeoutDefault = Duration.seconds(60);
 const docketAgentsOptionsSecretaryTimeoutDefault = Duration.seconds(120);
 const docketAgentsOptionsMaxBodyCharsDefault = 60_000;
@@ -70,6 +74,11 @@ const RETRY_FACTOR = 2;
  */
 export class DocketAgentsOptions extends S.Opaque<DocketAgentsOptions, { readonly brand: unique symbol }>()(
   S.Struct({
+    checkTimeout: S.Duration.pipe(
+      S.withConstructorDefault(Effect.succeed(docketAgentsOptionsCheckTimeoutDefault)),
+      S.annotateKey({ description: "Time limit of the check whether the model answers; 30 seconds by default." }),
+      S.withDecodingDefaultTypeKey(Effect.succeed(docketAgentsOptionsCheckTimeoutDefault))
+    ),
     maxBodyChars: PositiveCount.pipe(
       S.withConstructorDefault(Effect.succeed(docketAgentsOptionsMaxBodyCharsDefault)),
       S.annotateKey({ description: "Most characters of a message body sent to either agent." }),
@@ -390,10 +399,12 @@ const stated = (value: string | null): O.Option<string> =>
 
 const failure = (stage: DocketIntakeStage, cause: string) => DocketIntakeError.make({ cause, stage });
 
+const modelLabel = (error: AiError.AiError): string => `model:${error.reason._tag}`;
+
 const modelFailure =
   (stage: DocketIntakeStage) =>
   (error: AiError.AiError): DocketIntakeError =>
-    failure(stage, `model:${error.reason._tag}`);
+    failure(stage, modelLabel(error));
 
 // decision: docket-agent-wire-schemas-stay-flat
 const decodeEntry = S.decodeUnknownEffect(ParalegalEntry);
@@ -526,6 +537,28 @@ const askSecretary = <Wire extends Record<string, unknown>>(
   );
 };
 
+const CHECK_PROMPT = "Reply with the single word OK.";
+
+const unavailable = (cause: string) => () =>
+  Effect.fail(DocketModelAccessError.make({ cause, problem: "unavailable" }));
+
+const checkModelAccess = (
+  languageModel: LanguageModel.LanguageModel,
+  timeout: Duration.Duration
+): Effect.Effect<void, DocketModelAccessError> =>
+  languageModel.generateText({ prompt: CHECK_PROMPT }).pipe(
+    Effect.asVoid,
+    Effect.mapError((error) =>
+      DocketModelAccessError.make({
+        cause: modelLabel(error),
+        problem: error.reason._tag === "AuthenticationError" ? "rejected" : "unavailable",
+      })
+    ),
+    Effect.catchDefect(unavailable("model-defect")),
+    Effect.timeoutOrElse({ duration: timeout, orElse: unavailable("timeout") }),
+    Effect.withSpan("DocketAgents.check")
+  );
+
 const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.Effect<void> =>
   Effect.annotateCurrentSpan({
     docket_attachment_count: attachmentCount,
@@ -534,7 +567,7 @@ const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.E
   });
 
 /**
- * Build the language-model-backed paralegal and secretary ports.
+ * Build the language-model-backed paralegal, secretary and model-check ports.
  *
  * **Details**
  *
@@ -558,6 +591,10 @@ const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.E
  * `review` and `reread` the secretary also reports a due date the source
  * states outright, and the text it read its dates from.
  *
+ * The model check sends one fixed prompt of a few words, once and without a
+ * retry. A refused key is reported as `rejected`; every other failure, the
+ * time limit included, as `unavailable`.
+ *
  * **Example** (Make the agents layer)
  *
  * ```ts
@@ -572,7 +609,7 @@ const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.E
  */
 export const makeDocketAgentsLayer = (
   options: DocketAgentsOptions = DocketAgentsOptions.make({})
-): Layer.Layer<DocketParalegal | DocketSecretary, never, LanguageModel.LanguageModel> =>
+): Layer.Layer<DocketModelAccess | DocketParalegal | DocketSecretary, never, LanguageModel.LanguageModel> =>
   Layer.unwrap(
     Effect.gen(function* () {
       const languageModel = yield* LanguageModel.LanguageModel;
@@ -699,6 +736,12 @@ export const makeDocketAgentsLayer = (
         }),
       });
 
-      return Layer.merge(Layer.succeed(DocketParalegal, paralegal), Layer.succeed(DocketSecretary, secretary));
+      const access = DocketModelAccess.of({ check: checkModelAccess(languageModel, options.checkTimeout) });
+
+      return Layer.mergeAll(
+        Layer.succeed(DocketModelAccess, access),
+        Layer.succeed(DocketParalegal, paralegal),
+        Layer.succeed(DocketSecretary, secretary)
+      );
     })
   );

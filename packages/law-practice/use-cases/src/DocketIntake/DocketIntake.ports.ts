@@ -8,6 +8,7 @@
  */
 
 import { $LawPracticeUseCasesId } from "@beep/identity/packages";
+import { LiteralKit } from "@beep/schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
@@ -62,6 +63,82 @@ export class DocketIntakeError extends S.TaggedError<DocketIntakeError, { readon
     stage: DocketIntakeStage.annotateKey({ description: "Stage whose port failed." }),
   },
   $I.annote("DocketIntakeError", { description: "Failure of one docket intake port call." })
+) {}
+
+const DocketModelAccessProblem = LiteralKit(["rejected", "unavailable"]).pipe(
+  $I.annoteSchema("DocketModelAccessProblem", {
+    description: "Whether the provider refused the model key, or the model did not answer for any other reason.",
+  })
+);
+
+/**
+ * **Details**
+ *
+ * `rejected` needs a person: the key is wrong, expired or not allowed to use
+ * the model. `unavailable` may pass by itself, so the check is worth making
+ * again. `cause` is the same short label the agents report, never prompt or
+ * response text.
+ *
+ * **Example** (Make a rejected-key error)
+ *
+ * ```ts
+ * import { DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake";
+ *
+ * const error = DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" });
+ * console.log(error.problem); // "rejected"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class DocketModelAccessError extends S.TaggedError<DocketModelAccessError, { readonly brand: unique symbol }>(
+  $I`DocketModelAccessError`
+)(
+  "DocketModelAccessError",
+  {
+    cause: S.String.annotateKey({ description: "Short technical label of the failure; never content." }),
+    problem: DocketModelAccessProblem.annotateKey({ description: "Whether the key was refused or the model is out." }),
+  },
+  $I.annote("DocketModelAccessError", { description: "The language model behind the docket agents does not answer." })
+) {}
+
+/**
+ * Port shape: whether the language model behind the agents answers at all.
+ *
+ * **Example** (Name the check)
+ *
+ * ```ts
+ * import type { DocketModelAccessShape } from "@beep/law-practice-use-cases/DocketIntake";
+ *
+ * const method: keyof DocketModelAccessShape = "check";
+ * console.log(method);
+ * ```
+ *
+ * @category ports
+ * @since 0.0.0
+ */
+export interface DocketModelAccessShape {
+  /** Ask the model one very small question, once and within a time limit. The answer itself is ignored. */
+  readonly check: Effect.Effect<void, DocketModelAccessError>;
+}
+
+/**
+ * Port: whether the language model behind the agents answers at all.
+ *
+ * **Example** (Check before the first message)
+ *
+ * ```ts
+ * import { DocketModelAccess } from "@beep/law-practice-use-cases/DocketIntake";
+ *
+ * const checked = DocketModelAccess.use((access) => access.check);
+ * console.log(checked);
+ * ```
+ *
+ * @category ports
+ * @since 0.0.0
+ */
+export class DocketModelAccess extends Context.Service<DocketModelAccess, DocketModelAccessShape>()(
+  $I`DocketModelAccess`
 ) {}
 
 /**

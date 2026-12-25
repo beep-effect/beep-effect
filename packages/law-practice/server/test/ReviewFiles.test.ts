@@ -64,6 +64,29 @@ const lineCount = Effect.fnUntraced(function* (file: string) {
   return A.length(A.filter(Str.split(text, "\n"), Str.isNonEmpty));
 });
 
+const parseJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
+
+const ANSWERS_WRITTEN_BY_AN_EARLIER_RELEASE = [
+  '{"state":"decided","itemId":"question:1","revision":1,"recordedAt":1760400000000,"note":"Synthetic note","optionId":"keep-date"}',
+  '{"state":"pending-on-client","itemId":"question:1","revision":2,"recordedAt":1760400001000,"resurfaceOn":"2030-01-09"}',
+  '{"state":"keep-reminding","itemId":"question:1","revision":3,"recordedAt":1760400002000}',
+  '{"state":"withdrawn","itemId":"question:1","revision":4,"recordedAt":1760400003000}',
+];
+
+const VERDICTS_WRITTEN_BY_AN_EARLIER_RELEASE = [
+  '{"itemId":"kg-answer:1","batchId":"sitting-1","verdict":"right","revision":1,"recordedAt":1760400000000}',
+  '{"itemId":"kg-answer:1","batchId":"sitting-1","verdict":"wrong","note":"Synthetic note","revision":2,"recordedAt":1760400001000}',
+  '{"itemId":"kg-answer:2","batchId":"sitting-1","verdict":"partly","revision":1,"recordedAt":1760400002000,"lockedAt":1760400003000}',
+  '{"itemId":"kg-answer:3","batchId":"sitting-2","verdict":"withdrawn","revision":1,"recordedAt":1760400004000}',
+];
+
+const parsedLinesOf = Effect.fnUntraced(function* (file: string) {
+  const text = yield* (yield* FileSystem.FileSystem).readFileString(file);
+  return yield* Effect.forEach(A.filter(Str.split(text, "\n"), Str.isNonEmpty), (line) => parseJson(line), {
+    concurrency: 1,
+  });
+});
+
 describe("@beep/law-practice-server ReviewFiles", () => {
   it.layer(Platform, { timeout: "10 seconds" })("over a temporary data directory", (it) => {
     it.effect("reports filesystem failures through each store and permits recovery", () =>
@@ -135,6 +158,42 @@ describe("@beep/law-practice-server ReviewFiles", () => {
           expect(lineCount5).toBe(2);
           const mode = (yield* (yield* FileSystem.FileSystem).stat(path.join(dataDirectory, "answers.jsonl"))).mode;
           expect(mode & 0o077).toBe(0);
+        })
+      )
+    );
+
+    it.effect("reads answers and verdicts in the format on disk, and appends them with the same content", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const { dataDirectory, stores } = yield* storesIn("format-on-disk");
+          const verdicts = Context.get(stores, VerdictLog);
+          const answers = Context.get(stores, AnswerLog);
+          const verdictFile = path.join(dataDirectory, "verdicts.jsonl");
+          const answerFile = path.join(dataDirectory, "answers.jsonl");
+          yield* fs.makeDirectory(dataDirectory, { recursive: true });
+          yield* fs.writeFileString(verdictFile, `${A.join(VERDICTS_WRITTEN_BY_AN_EARLIER_RELEASE, "\n")}\n`);
+          yield* fs.writeFileString(answerFile, `${A.join(ANSWERS_WRITTEN_BY_AN_EARLIER_RELEASE, "\n")}\n`);
+          const verdictLinesBefore = yield* parsedLinesOf(verdictFile);
+          const answerLinesBefore = yield* parsedLinesOf(answerFile);
+
+          const verdictRows = yield* verdicts.rows;
+          const answerRows = yield* answers.rows;
+          yield* Effect.forEach(verdictRows, (row) => verdicts.append(row), { concurrency: 1 });
+          yield* Effect.forEach(answerRows, (row) => answers.append(row), { concurrency: 1 });
+          const verdictLines = yield* parsedLinesOf(verdictFile);
+          const answerLines = yield* parsedLinesOf(answerFile);
+
+          expect(A.map(verdictRows, (row) => row.verdict)).toStrictEqual(["right", "wrong", "partly", "withdrawn"]);
+          expect(A.map(answerRows, (row) => row.state)).toStrictEqual([
+            "decided",
+            "pending-on-client",
+            "keep-reminding",
+            "withdrawn",
+          ]);
+          expect(verdictLines).toStrictEqual([...verdictLinesBefore, ...verdictLinesBefore]);
+          expect(answerLines).toStrictEqual([...answerLinesBefore, ...answerLinesBefore]);
         })
       )
     );

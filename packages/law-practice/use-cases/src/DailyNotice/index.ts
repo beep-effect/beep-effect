@@ -1,11 +1,19 @@
 /**
  * Daily notice exports: the notice message and outcome, typed errors, the
- * notice-mailbox port, the notice contract and its layer.
+ * notice-mailbox port, the notice contract and its layer, and the practice day
+ * of an instant.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
+/**
+ * The practice day of an instant.
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export * from "./DailyNotice.day.ts";
 /**
  * @category errors
  * @since 0.0.0

@@ -1,10 +1,11 @@
 ---
 title: The docket ledger carries an unsettled message's completed review rounds and holds the cursor behind it
 date: 2026-11-26
-reversal: Save only the settled outcome in makeService's pollOnce, drop persistRounds, and treat a record with review rounds as settled in isSettled.
+reversal: Save only the settled outcome in recordOutcome, drop persistRounds, and treat a record with review rounds as settled in isSettled.
 governs:
   - src/DocketIntake/DocketIntake.service.ts#persistRounds
   - src/DocketIntake/DocketIntake.service.ts#isSettled
+  - src/DocketIntake/DocketIntake.service.ts#recordOutcome
   - src/DocketIntake/DocketIntake.service.ts#makeService
 enforcedBy: []
 ---

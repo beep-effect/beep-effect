@@ -14,6 +14,7 @@
 
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
 import {
   DocketCalendar,
   DocketIntakeError,
@@ -232,40 +233,6 @@ const isInbound =
     Str.isNonEmpty(message.id) &&
     !O.contains(message.isDraft, true) &&
     !O.exists(senderAddress(message), (address) => lowerCase(address) === lowerCase(mailbox));
-
-/**
- * The calendar day an instant falls on in a time zone.
- *
- * **Details**
- *
- * This is the only date the Graph adapters derive. It answers "which day did
- * this arrive on, at the practice", so a message received late in the evening
- * is not dated to the next day because UTC has already rolled over.
- *
- * **Example** (Read the practice day of an instant)
- *
- * ```ts
- * import { docketDayInZone } from "@beep/law-practice-server/DocketIntake";
- * import * as DateTime from "effect/DateTime";
- * import * as O from "effect/Option";
- *
- * const day = O.map(
- *   O.all({ instant: DateTime.make("2030-01-10T03:30:00Z"), zone: DateTime.zoneMakeNamed("America/Chicago") }),
- *   ({ instant, zone }) => docketDayInZone(instant, zone).toISOString()
- * );
- * console.log(day); // Some("2030-01-09")
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const docketDayInZone: {
-  (zone: DateTime.TimeZone): (instant: DateTime.DateTime) => LocalDate;
-  (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate;
-} = dual(2, (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate => {
-  const parts = DateTime.toParts(DateTime.setZone(instant, zone));
-  return LocalDate.make({ day: parts.day, month: parts.month, year: parts.year });
-});
 
 const receivedInstant = (message: GraphMessage): O.Option<DateTime.DateTime> =>
   O.flatMap(message.receivedDateTime, DateTime.make);

@@ -18,6 +18,8 @@ import {
   DocketMailbox,
   DocketMatterLookup,
   DocketMessage,
+  DocketModelAccess,
+  DocketModelAccessError,
   DocketParalegal,
   DocketPollOptions,
   DocketReviewConfig,
@@ -66,6 +68,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type {
   DocketCalendarEntry,
+  DocketIntakeStage,
   DocketParalegalShape,
   DocketSecretaryShape,
   DocketSourceFolder,
@@ -216,7 +219,9 @@ type Script = {
   readonly ambiguousCreates: number;
   readonly ambiguousLost: boolean;
   readonly calendarDown: boolean;
+  readonly check: Effect.Effect<void, DocketModelAccessError>;
   readonly entryLinks: boolean;
+  readonly documentAccess: (messageId: string) => Effect.Effect<void, DocketIntakeError>;
   readonly documents: boolean;
   readonly documentText: O.Option<string>;
   readonly critique: (input: CritiqueInput) => Effect.Effect<ReadonlyArray<ReviewFinding>, DocketIntakeError>;
@@ -239,7 +244,9 @@ const defaultScript: Script = {
   ambiguousCreates: 0,
   ambiguousLost: false,
   calendarDown: false,
+  check: Effect.void,
   entryLinks: true,
+  documentAccess: () => Effect.void,
   documents: true,
   documentText: O.none(),
   critique: () => Effect.succeed([]),
@@ -254,6 +261,7 @@ const defaultScript: Script = {
 };
 
 type HarnessShape = {
+  readonly checks: Ref.Ref<number>;
   readonly creates: Ref.Ref<number>;
   readonly critiques: Ref.Ref<number>;
   readonly enters: Ref.Ref<number>;
@@ -283,6 +291,7 @@ const harnessLayer = (script: Script) =>
     Harness,
     Effect.gen(function* () {
       return Harness.of({
+        checks: yield* Ref.make(0),
         creates: yield* Ref.make(0),
         critiques: yield* Ref.make(0),
         enters: yield* Ref.make(0),
@@ -353,8 +362,9 @@ const portsLayer = Layer.mergeAll(
           yield* Ref.update(harness.sinceSeen, A.append(since));
           return (yield* Ref.get(harness.script)).messages;
         }),
-        sourceDocuments: Effect.fn("FakeMailbox.sourceDocuments")(function* () {
+        sourceDocuments: Effect.fn("FakeMailbox.sourceDocuments")(function* (read) {
           const script = yield* Ref.get(harness.script);
+          yield* script.documentAccess(read.messageId);
           return script.documents
             ? [
                 DocketSourceDocument.make({
@@ -364,6 +374,19 @@ const portsLayer = Layer.mergeAll(
                 }),
               ]
             : [];
+        }),
+      });
+    })
+  ),
+  Layer.effect(
+    DocketModelAccess,
+    Effect.gen(function* () {
+      const harness = yield* Harness;
+      return DocketModelAccess.of({
+        check: Effect.gen(function* () {
+          yield* Ref.update(harness.checks, (count) => count + 1);
+          const script = yield* Ref.get(harness.script);
+          return yield* script.check;
         }),
       });
     })
@@ -2744,5 +2767,276 @@ describe("DocketMessage JSON Schema key annotations", () => {
         },
       },
     });
+  });
+});
+
+const failing = (cause: string, stage: DocketIntakeStage = "review") =>
+  Effect.fail(DocketIntakeError.make({ cause, stage }));
+
+const documentsFailWith =
+  (causes: Readonly<Record<string, string>>): Script["documentAccess"] =>
+  (messageId) =>
+    O.match(R.get(causes, messageId), {
+      onNone: () => Effect.void,
+      onSome: (cause) => failing(cause, "mailbox"),
+    });
+
+type AllFailedCase = {
+  readonly messages: ReadonlyArray<DocketMessage>;
+  readonly script: Partial<Script>;
+  readonly title: string;
+};
+
+type OutageCase = AllFailedCase & {
+  readonly checksPerCycle: number;
+  readonly failure: readonly [stage: DocketIntakeStage, cause: string];
+};
+
+const threeMessages = [message("m1", 1), message("m2", 2), message("m3", 3)];
+const twoMessages = A.take(threeMessages, 2);
+const oneMessage = A.take(threeMessages, 1);
+
+const keyRefused = Effect.fail(
+  DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" })
+);
+const modelOut = (cause: string) => Effect.fail(DocketModelAccessError.make({ cause, problem: "unavailable" }));
+
+const outages: ReadonlyArray<OutageCase> = [
+  {
+    checksPerCycle: 1,
+    failure: ["enter", "model:AuthenticationError"],
+    messages: threeMessages,
+    script: { check: keyRefused, enter: () => failing("model:AuthenticationError", "enter") },
+    title: "the model key is refused",
+  },
+  {
+    checksPerCycle: 1,
+    failure: ["enter", "model:InvalidRequestError"],
+    messages: threeMessages,
+    script: { check: modelOut("model:InvalidRequestError"), review: () => failing("model:InvalidRequestError") },
+    title: "the credit balance is used up, which the provider reports as an ordinary invalid request",
+  },
+  {
+    checksPerCycle: 0,
+    failure: ["mailbox", "throttled"],
+    messages: threeMessages,
+    script: { documentAccess: documentsFailWith({ m1: "throttled", m2: "throttled", m3: "throttled" }) },
+    title: "Microsoft Graph throttles every message",
+  },
+  {
+    checksPerCycle: 0,
+    failure: ["mailbox", "transport"],
+    messages: threeMessages,
+    script: {
+      documentAccess: documentsFailWith({ m1: "throttled", m2: "transport", m3: "transport" }),
+    },
+    title: "two messages fail with the same Graph cause",
+  },
+  {
+    checksPerCycle: 1,
+    failure: ["enter", "timeout"],
+    messages: oneMessage,
+    script: { check: modelOut("timeout"), documentAccess: documentsFailWith({ m1: "transport" }) },
+    title: "the only message fails with a Graph cause and the model does not answer either",
+  },
+];
+
+const messageFaults: ReadonlyArray<AllFailedCase> = [
+  {
+    messages: threeMessages,
+    script: { review: () => failing("model:RateLimitError") },
+    title: "the agents fail on every message",
+  },
+  {
+    messages: oneMessage,
+    script: { documentAccess: documentsFailWith({ m1: "response status" }) },
+    title: "the only message fails with a Graph cause",
+  },
+  {
+    messages: twoMessages,
+    script: { documentAccess: documentsFailWith({ m1: "transport", m2: "response status" }) },
+    title: "two messages fail with different Graph causes",
+  },
+  {
+    messages: twoMessages,
+    script: { documentAccess: documentsFailWith({ m1: "throttled" }), review: () => failing("timeout") },
+    title: "only one of two messages is throttled",
+  },
+  {
+    messages: twoMessages,
+    script: { documentAccess: documentsFailWith({ m1: "encrypted item", m2: "encrypted item" }) },
+    title: "two messages fail with a label that is about the message and not about Graph",
+  },
+];
+
+const savedStates = Effect.gen(function* () {
+  const harness = yield* Harness;
+  return yield* Ref.get(harness.saves);
+});
+
+const checksMade = Effect.gen(function* () {
+  const harness = yield* Harness;
+  return yield* Ref.get(harness.checks);
+});
+
+const switchTo = Effect.fnUntraced(function* (changes: Partial<Script>) {
+  const harness = yield* Harness;
+  yield* Ref.update(harness.script, (script) => ({ ...script, ...changes }));
+});
+
+const cursorOf = (states: ReadonlyArray<DocketIntakeState>): O.Option<string> =>
+  O.flatMap(A.last(states), (state) => state.cursor);
+
+const attemptsOf = (states: ReadonlyArray<DocketIntakeState>) =>
+  O.map(A.last(states), (state) => R.map(state.ledger, (record) => record.attempts));
+
+describe("a docket intake cycle in which every message fails", () => {
+  for (const outage of outages) {
+    it.layer(testLayer({ messages: [message("m0")] }, { maxAttempts: 2 }), { timeout: "5 seconds" })((it) => {
+      it.effect(
+        `fails and writes nothing for the messages, however often it runs, when ${outage.title}`,
+        Effect.fnUntraced(function* () {
+          const intake = yield* DocketIntake;
+          const harness = yield* Harness;
+          const cycles = A.range(1, 4);
+
+          yield* intake.pollOnce(TODAY);
+          const savedBefore = yield* savedStates;
+          const entriesBefore = yield* entriesOf;
+          const markedBefore = yield* Ref.get(harness.marked);
+          yield* switchTo({ ...outage.script, messages: outage.messages });
+          const failures = yield* Effect.forEach(cycles, () => Effect.flip(intake.pollOnce(TODAY)), { concurrency: 1 });
+          const savedAfter = yield* savedStates;
+          const entriesAfter = yield* entriesOf;
+          const markedAfter = yield* Ref.get(harness.marked);
+          const checks = yield* checksMade;
+
+          expect(A.map(failures, (error) => [error.stage, error.cause])).toStrictEqual(
+            A.map(cycles, () => outage.failure)
+          );
+          assertSome(cursorOf(savedBefore), "2030-01-09T10:00:00Z");
+          expect(savedAfter).toStrictEqual(savedBefore);
+          expect(entriesAfter).toStrictEqual(entriesBefore);
+          expect(markedAfter).toStrictEqual(markedBefore);
+          expect(checks).toBe(outage.checksPerCycle * A.length(cycles));
+
+          yield* switchTo(defaultScript);
+          yield* switchTo({ messages: outage.messages });
+          const recovered = yield* intake.pollOnce(TODAY);
+
+          expect([recovered.entered, recovered.failed]).toStrictEqual([A.length(outage.messages), 0]);
+        })
+      );
+    });
+  }
+
+  for (const fault of messageFaults) {
+    it.layer(testLayer({ ...fault.script, messages: fault.messages }, { maxAttempts: 2 }), { timeout: "5 seconds" })(
+      (it) => {
+        it.effect(
+          `spends an attempt on each message and then asks for a review, when the model answers and ${fault.title}`,
+          Effect.fnUntraced(function* () {
+            const intake = yield* DocketIntake;
+            const size = A.length(fault.messages);
+
+            const first = yield* intake.pollOnce(TODAY);
+            const afterFirst = yield* savedStates;
+            const entriesAfterFirst = yield* entriesOf;
+            const second = yield* intake.pollOnce(TODAY);
+            const afterSecond = yield* savedStates;
+            const entries = yield* entriesOf;
+            const checks = yield* checksMade;
+
+            expect([first.processed, first.failed, first.needsReview]).toStrictEqual([size, size, 0]);
+            assertNone(cursorOf(afterFirst));
+            assertSome(
+              attemptsOf(afterFirst),
+              R.fromIterableWith(fault.messages, (failed) => [failed.messageId, 1])
+            );
+            expect(entriesAfterFirst).toStrictEqual([]);
+            expect([second.processed, second.failed, second.needsReview]).toStrictEqual([size, 0, size]);
+            assertSome(cursorOf(afterSecond), `2030-01-09T10:0${size}:00Z`);
+            expect(A.map(entries, (entry) => entry.kind)).toStrictEqual(A.map(fault.messages, () => "needs-review"));
+            expect(checks).toBe(2);
+          })
+        );
+      }
+    );
+  }
+
+  it.layer(testLayer({ ambiguousLost: true, messages: twoMessages }), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "keeps the review rounds saved before the calendar went out, spends no attempt, and finishes from them later",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        const harness = yield* Harness;
+
+        const failure = yield* Effect.flip(intake.pollOnce(TODAY));
+        const during = yield* savedStates;
+        const entries = yield* entriesOf;
+        yield* switchTo({ ambiguousLost: false });
+        const recovered = yield* intake.pollOnce(TODAY);
+        const after = yield* savedStates;
+        const reviews = yield* Ref.get(harness.reviews);
+
+        expect([failure.stage, failure.cause]).toStrictEqual(["calendar", "transport"]);
+        assertNone(cursorOf(during));
+        assertSome(attemptsOf(during), { m1: 0, m2: 0 });
+        expect(entries).toStrictEqual([]);
+        expect([recovered.entered, recovered.failed]).toStrictEqual([2, 0]);
+        assertSome(attemptsOf(after), { m1: 1, m2: 1 });
+        expect(reviews, "the saved rounds are read back, so the reviewer is not asked again").toBe(2);
+      })
+    );
+  });
+
+  it.layer(
+    testLayer({
+      check: keyRefused,
+      messages: threeMessages,
+      review: (messageId) => (messageId === "m2" ? Effect.succeed(agreeingReview) : failing("timeout")),
+    }),
+    { timeout: "5 seconds" }
+  )((it) => {
+    it.effect(
+      "saves a message that settles at once and records the failures of the same cycle after the last message",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+
+        const report = yield* intake.pollOnce(TODAY);
+        const saved = yield* savedStates;
+        const checks = yield* checksMade;
+        const attemptsInOrder = A.dedupe(
+          A.map(saved, (state) =>
+            pipe(
+              R.toEntries(state.ledger),
+              A.filter(([, record]) => record.attempts > 0),
+              A.map(([messageId]) => messageId),
+              A.join(",")
+            )
+          )
+        );
+
+        expect([report.processed, report.entered, report.failed, report.needsReview]).toStrictEqual([3, 1, 2, 0]);
+        expect(attemptsInOrder).toStrictEqual(["", "m2", "m2,m1", "m2,m1,m3"]);
+        assertNone(cursorOf(saved));
+        assertSome(attemptsOf(saved), { m1: 1, m2: 1, m3: 1 });
+        expect(checks, "a settled message already shows that the providers work").toBe(0);
+      })
+    );
+  });
+
+  it.layer(testLayer({ check: keyRefused, messages: [] }), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "does not ask the model when there was nothing to process",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+
+        const report = yield* intake.pollOnce(TODAY);
+        const checks = yield* checksMade;
+
+        expect([report.processed, report.seen, checks]).toStrictEqual([0, 0, 0]);
+      })
+    );
   });
 });
