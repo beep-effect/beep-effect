@@ -262,8 +262,8 @@ export const unquoteSystemdArgument = (value: string): string =>
  * import { parseSystemdUnit, systemdEnvironmentFile } from "@beep/repo-cli-kit/systemd/SystemdUnit"
  * import * as O from "effect/Option"
  *
- * const unit = parseSystemdUnit("EnvironmentFile=-/home/op/.config/beep-research/env\n", "x.service")
- * console.log(O.getOrNull(systemdEnvironmentFile(unit))) // /home/op/.config/beep-research/env
+ * const unit = parseSystemdUnit("EnvironmentFile=-/home/op/.config/beep-refs/env\n", "x.service")
+ * console.log(O.getOrNull(systemdEnvironmentFile(unit))) // /home/op/.config/beep-refs/env
  * ```
  *
  * @param unit - The installed unit.

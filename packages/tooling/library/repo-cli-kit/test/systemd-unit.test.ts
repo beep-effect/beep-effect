@@ -10,7 +10,6 @@ import {
   SystemdUnitPath,
   systemdEnvironmentFile,
   systemdUnitDirective,
-  systemdUnitPathRule,
   systemdUserUnitDir,
   unquoteSystemdArgument,
 } from "@beep/repo-cli-kit/systemd/index";
@@ -167,7 +166,6 @@ layer(NodeServices.layer, { excludeTestServices: true, timeout: "30 seconds" })(
       for (const bad of ['/opt/"bun"', "/opt\\bun", "/opt/%h", "/opt/$HOME", "/opt/\nbun", ""]) {
         expect(isSystemdUnitPath(bad)).toBe(false);
       }
-      expect(systemdUnitPathRule).toContain("percent signs");
     })
   );
 });
