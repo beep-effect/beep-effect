@@ -336,8 +336,8 @@ describe("@beep/law-practice-server DocketIntake journal", () => {
 
         expect([begun, current], "the test clock stands at the Unix epoch").toStrictEqual([RUN, RUN]);
         assertSome(
-          O.map(failure, (error) => error.cause),
-          "journal-write"
+          O.map(failure, (error) => [error.cause, error.scope]),
+          ["journal-write", "service"]
         );
         assertNone(unreadable);
       })

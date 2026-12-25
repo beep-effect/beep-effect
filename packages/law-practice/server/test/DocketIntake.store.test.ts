@@ -510,8 +510,8 @@ describe("@beep/law-practice-server DocketIntake file store", () => {
         const failure = yield* failureOf(store.load);
 
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause]),
-          ["store", "decode"]
+          O.map(failure, (error) => [error.stage, error.cause, error.scope]),
+          ["store", "decode", "service"]
         );
         const readFileString11 = yield* fs.readFileString(statePath);
         expect(readFileString11).toBe('{"ledger":{"m1":{"attempts":"many"}}');
@@ -690,8 +690,8 @@ describe("@beep/law-practice-server DocketIntake file store", () => {
           retakenRightAfterMove,
         ]) {
           assertSome(
-            O.map(failure, (error) => [error.stage, error.cause]),
-            ["store", "state-locked"]
+            O.map(failure, (error) => [error.stage, error.cause, error.scope]),
+            ["store", "state-locked", "service"]
           );
         }
         assertSome(afterReplacedLockPutBack, OTHER_HOLDER);

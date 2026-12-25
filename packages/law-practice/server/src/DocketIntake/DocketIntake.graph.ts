@@ -39,6 +39,7 @@ import {
   M365UpdateMessageCategoriesRequest,
   m365AllDayWindow,
 } from "@beep/m365";
+import { LiteralKit } from "@beep/schema";
 import { isAfter, LocalDate } from "@beep/schema/LocalDate";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -194,12 +195,30 @@ export const withDocketCategory: {
     A.contains(existing, category) ? existing : A.append(existing, category)
 );
 
+const GraphServiceFault = LiteralKit(["auth", "config", "throttled", "transport"]).pipe(
+  $I.annoteSchema("GraphServiceFault", {
+    description: "Reasons of a Graph error that are about the connection to Graph, never about one message.",
+  })
+);
+const isGraphServiceFault = S.is(GraphServiceFault);
+
+const UNAUTHORIZED = 401;
+const FIRST_SERVER_ERROR = 500;
+
+const isServiceStatus = (status: number): boolean => status === UNAUTHORIZED || status >= FIRST_SERVER_ERROR;
+
+const faultScope = (error: M365Error): DocketIntakeError["scope"] =>
+  isGraphServiceFault(error.reason) || (error.reason === "response status" && O.exists(error.status, isServiceStatus))
+    ? "service"
+    : "message";
+
 const portError =
   (stage: DocketIntakeStage) =>
   (error: M365Error): DocketIntakeError =>
     DocketIntakeError.make({
       ambiguousWrite: stage === "calendar" && error.reason === "ambiguous write",
       cause: error.reason,
+      scope: faultScope(error),
       stage,
     });
 

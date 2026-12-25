@@ -67,8 +67,8 @@ const STAT_START_TIME_FIELD = 22;
 const STAT_FIELDS_THROUGH_COMM = 2;
 const START_TIME_INDEX_AFTER_LAST_PAREN = STAT_START_TIME_FIELD - STAT_FIELDS_THROUGH_COMM - 1;
 
-const storeError = (cause: string) => () => DocketIntakeError.make({ cause, stage: "store" });
-const stateLocked = () => DocketIntakeError.make({ cause: "state-locked", stage: "store" });
+const storeError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" });
+const stateLocked = () => DocketIntakeError.make({ cause: "state-locked", scope: "service", stage: "store" });
 
 const textEncoder = new TextEncoder();
 

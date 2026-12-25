@@ -30,13 +30,22 @@ import type { ExtractorFieldResponse, ReviewDispute, ReviewField, ReviewFinding 
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.ports");
 
+const DocketFaultScope = LiteralKit(["message", "service"]).pipe(
+  $I.annoteSchema("DocketFaultScope", {
+    description:
+      "What a failed port call is about: this one message, or a provider or store that would fail any message.",
+  })
+);
+
 /**
  * **Details**
  *
  * `ambiguousWrite` is true only when a calendar create may or may not have
  * taken effect. The pipeline then looks the entry up by key instead of
  * creating it again. `cause` is a short technical label, never message
- * content.
+ * content. `scope` is `service` when the failure says nothing about the
+ * message, such as a refused key or a server that does not answer. The
+ * pipeline gives a message more attempts while its failures are of that kind.
  *
  * **Example** (Make a port error)
  *
@@ -60,6 +69,12 @@ export class DocketIntakeError extends S.TaggedError<DocketIntakeError, { readon
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
     ),
     cause: S.String.annotateKey({ description: "Short technical label of the failure; never content." }),
+    // decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
+    scope: DocketFaultScope.pipe(
+      S.withConstructorDefault(Effect.succeed(DocketFaultScope.Enum.message)),
+      S.annotateKey({ description: "Whether the failure is about this message or about a provider or the store." }),
+      S.withDecodingDefaultTypeKey(Effect.succeed(DocketFaultScope.Enum.message))
+    ),
     stage: DocketIntakeStage.annotateKey({ description: "Stage whose port failed." }),
   },
   $I.annote("DocketIntakeError", { description: "Failure of one docket intake port call." })

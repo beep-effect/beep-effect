@@ -23,6 +23,7 @@ import {
   M365AppOnlyConfigInput,
   M365Auth,
   M365ClientSecretCredential,
+  M365Error,
 } from "@beep/m365";
 import { LocalDate } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
@@ -48,6 +49,7 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake";
+import type { M365ErrorReason } from "@beep/m365";
 
 const GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0";
 const MAILBOX = "docket@fixture.invalid";
@@ -178,18 +180,37 @@ const TestHttpClientLayer = Layer.effect(
   })
 );
 
-const M365TestLayer = M365.makeAppOnlyLayer(
-  M365AppOnlyConfigInput.make({
-    clientId: "client-id",
-    credential: M365ClientSecretCredential.make({ clientSecret: Redacted.make("fixture-secret") }),
-    maxRetries: S.Natural.make(0),
-    tenantId: "tenant-id",
-  })
-).pipe(
-  Layer.provide(M365Auth.layerStatic(Redacted.make("fixture-token"))),
-  Layer.provide(TestHttpClientLayer),
-  Layer.provideMerge(GraphTestHttpLayer)
-);
+const m365TestLayer = (auth: Layer.Layer<M365Auth>) =>
+  M365.makeAppOnlyLayer(
+    M365AppOnlyConfigInput.make({
+      clientId: "client-id",
+      credential: M365ClientSecretCredential.make({ clientSecret: Redacted.make("fixture-secret") }),
+      maxRetries: S.Natural.make(0),
+      tenantId: "tenant-id",
+    })
+  ).pipe(Layer.provide(auth), Layer.provide(TestHttpClientLayer), Layer.provideMerge(GraphTestHttpLayer));
+
+const M365TestLayer = m365TestLayer(M365Auth.layerStatic(Redacted.make("fixture-token")));
+
+const graphFaults: ReadonlyArray<
+  readonly [reason: M365ErrorReason, status: number | undefined, scope: DocketIntakeError["scope"]]
+> = [
+  ["auth", undefined, "service"],
+  ["config", undefined, "service"],
+  ["throttled", 429, "service"],
+  ["transport", undefined, "service"],
+  ["response status", 401, "service"],
+  ["response status", 500, "service"],
+  ["response status", 502, "service"],
+  ["response status", 400, "message"],
+  ["response status", 403, "message"],
+  ["response status", 404, "message"],
+  ["response status", undefined, "message"],
+  ["response decoding", 500, "message"],
+  ["request encoding", undefined, "message"],
+  ["encrypted item", undefined, "message"],
+  ["ambiguous write", 503, "message"],
+];
 
 const graphConfig = (overrides: Partial<Parameters<typeof DocketGraphConfig.make>[0]> = {}) =>
   DocketGraphConfig.make({
@@ -482,12 +503,35 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
         const failure = yield* makeDocketGraphLayer(graphConfig()).pipe(Layer.launch, failureOf);
 
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause]),
-          ["mailbox", "throttled"]
+          O.map(failure, (error) => [error.stage, error.cause, error.scope]),
+          ["mailbox", "throttled", "service"]
         );
       })
     );
   });
+
+  it.effect(
+    "calls a Graph failure a service fault only when it says nothing about the message",
+    Effect.fnUntraced(function* () {
+      const failures = yield* Effect.forEach(
+        graphFaults,
+        ([reason, status]) => {
+          const error = M365Error.fromReason(reason, status === undefined ? {} : { status });
+          const failingAuth = Layer.succeed(M365Auth, M365Auth.of({ acquireToken: Effect.fail(error) }));
+          return makeDocketGraphLayer(graphConfig()).pipe(
+            Layer.provide(m365TestLayer(failingAuth)),
+            Layer.launch,
+            failureOf
+          );
+        },
+        { concurrency: 1 }
+      );
+
+      expect(A.map(A.getSomes(failures), (error) => [error.stage, error.cause, error.scope])).toStrictEqual(
+        A.map(graphFaults, ([reason, , scope]) => ["mailbox", reason, scope])
+      );
+    })
+  );
 
   it.layer(graphLayer({ maxDocumentBytes: 120, maxTotalDocumentBytes: 250 }), { timeout: "5 seconds" })((it) => {
     it.effect(
@@ -626,8 +670,8 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
         const calls3 = yield* testHttp.callsAfterSetup;
         expect(calls3).toHaveLength(4);
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause, error.ambiguousWrite]),
-          ["mailbox", "response status", false]
+          O.map(failure, (error) => [error.stage, error.cause, error.ambiguousWrite, error.scope]),
+          ["mailbox", "response status", false, "message"]
         );
       })
     );
@@ -748,8 +792,8 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
         const found = yield* calendar.findByKey(KEY);
 
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause, error.ambiguousWrite]),
-          ["calendar", "ambiguous write", true]
+          O.map(failure, (error) => [error.stage, error.cause, error.ambiguousWrite, error.scope]),
+          ["calendar", "ambiguous write", true, "message"]
         );
         assertNone(found);
         const calls5 = yield* testHttp.callsAfterSetup;

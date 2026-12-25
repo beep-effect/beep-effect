@@ -10,9 +10,7 @@
  * review loop does not accept is flagged for the attorney, never entered as
  * an accepted deadline and never dropped. Re-processing a message is
  * harmless: every entry is looked up by its idempotency key before it is
- * created, and completed review rounds are read back from the ledger. A
- * cycle in which every message fails because a provider is out records
- * nothing, so no message is blamed for it.
+ * created, and completed review rounds are read back from the ledger.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -49,17 +47,14 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-lookup.ts";
 import {
   DocketCalendar,
-  DocketIntakeError,
   DocketIntakeStore,
   DocketMailbox,
   DocketMatterLookup,
-  DocketModelAccess,
   DocketParalegal,
   DocketSecretary,
   DocketTrackedDates,
@@ -108,10 +103,10 @@ import type { DocketReminderRung, DocketResponsePeriod } from "@beep/law-practic
 import type { LocalDate } from "@beep/schema/LocalDate";
 import type {
   DocketCalendarShape,
+  DocketIntakeError,
   DocketIntakeStoreShape,
   DocketMailboxShape,
   DocketMatterLookupShape,
-  DocketModelAccessShape,
   DocketParalegalShape,
   DocketSecretaryShape,
   DocketTrackedDatesShape,
@@ -165,7 +160,8 @@ export class DocketIntakeConfig extends S.Opaque<DocketIntakeConfig, { readonly 
     maxAttempts: PositiveAttempts.pipe(
       S.withConstructorDefault(Effect.succeed(docketIntakeConfigMaxAttemptsDefault)),
       S.annotateKey({
-        description: "Attempts after which a message that keeps failing gets a needs-review entry instead.",
+        description:
+          "Attempts after which a message that keeps failing gets a needs-review entry instead; 24 times as many while its last failure is about a provider.",
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketIntakeConfigMaxAttemptsDefault))
     ),
@@ -197,7 +193,9 @@ const PositiveMessageCount = S.Int.check(S.isGreaterThan(0));
  *
  * `maxMessages` bounds a cycle to the oldest pending messages. The rest stay
  * pending for a later cycle, and the cursor never moves past a message that
- * was not processed, because it only advances over settled messages.
+ * was not processed, because it only advances over settled messages. A
+ * message that waits for the next practice day does not count towards
+ * `maxMessages`.
  *
  * **Example** (Bound a cycle to five messages)
  *
@@ -225,6 +223,14 @@ const unboundedPoll = DocketPollOptions.make({});
 /**
  * Counts of one poll cycle. It carries no message content.
  *
+ * **Details**
+ *
+ * `failed` counts every message of the poll window that is still failing when
+ * the cycle ends. That includes a message the cycle did not attempt, because
+ * the day's needs-review entries for messages that could not be processed are
+ * used up or because `maxMessages` was reached. `failed` can therefore be
+ * larger than `processed`.
+ *
  * **Example** (Make a poll report)
  *
  * ```ts
@@ -240,10 +246,12 @@ const unboundedPoll = DocketPollOptions.make({});
 export class DocketPollReport extends S.Opaque<DocketPollReport, { readonly brand: unique symbol }>()(
   S.Struct({
     entered: S.Natural.annotateKey({ description: "Messages that got a dated entry this cycle." }),
-    failed: S.Natural.annotateKey({ description: "Messages that failed this cycle and will be retried." }),
+    failed: S.Natural.annotateKey({
+      description: "Messages still failing at the end of this cycle, attempted in it or not; all will be retried.",
+    }),
     needsReview: S.Natural.annotateKey({ description: "Messages that got a needs-review entry this cycle." }),
     notDocket: S.Natural.annotateKey({ description: "Messages found to need no entry this cycle." }),
-    processed: S.Natural.annotateKey({ description: "Messages processed this cycle." }),
+    processed: S.Natural.annotateKey({ description: "Messages attempted this cycle." }),
     seen: S.Natural.annotateKey({ description: "Messages the mailbox returned for the poll window." }),
   }).pipe($I.annoteSchema("DocketPollReport", { description: "Counts of one docket intake poll cycle." }))
 ) {}
@@ -298,9 +306,9 @@ export interface DocketIntakeShape {
    * Run one complete poll cycle. The cursor is saved only at its end. The options may bound the
    * cycle to the oldest pending messages; without them every pending message is processed.
    *
-   * A message that settles is saved at once; one that fails is recorded after the last message. When
-   * every message failed because Microsoft Graph or the language model is out, the cycle fails instead,
-   * and no attempt, outcome, calendar entry or cursor is written for any of them.
+   * A message that keeps failing gets a needs-review entry, at most ten of them in one practice day.
+   * After the tenth, a message that has used up its attempts waits for the next practice day. Other
+   * messages go on.
    */
   readonly pollOnce: (
     today: LocalDate,
@@ -334,7 +342,6 @@ export interface DocketIntakeShape {
 export class DocketIntake extends Context.Service<DocketIntake, DocketIntakeShape>()($I`DocketIntake`) {}
 
 type Ports = {
-  readonly access: DocketModelAccessShape;
   readonly calendar: DocketCalendarShape;
   readonly config: DocketIntakeConfig;
   readonly crypto: Digest.Digest["Service"];
@@ -1377,15 +1384,43 @@ const isFailed = S.is(DocketIntakeOutcome.cases.IntakeFailed);
 const isSettled = (record: O.Option<DocketLedgerRecord>): boolean =>
   O.exists(record, (value) => !isFailed(value.outcome) && O.isNone(value.review));
 
+const SERVICE_FAULT_ATTEMPT_FACTOR = 24;
+const MAX_PROCESSING_FAILED_ENTRIES_PER_DAY = 10;
+
+type MessageAttempt = {
+  readonly outcome: DocketIntakeOutcome;
+  readonly scope: DocketIntakeError["scope"];
+};
+
+// decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
+const attemptLimit = (config: DocketIntakeConfig, scope: DocketIntakeError["scope"]): number =>
+  scope === "service" ? config.maxAttempts * SERVICE_FAULT_ATTEMPT_FACTOR : config.maxAttempts;
+
+const isProcessingFailedEntry = (outcome: DocketIntakeOutcome): boolean =>
+  DocketIntakeOutcome.guards.DocketNeedsReview(outcome) && outcome.reason === "processing-failed";
+
+// decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
+const isReviewDayFull = (state: DocketIntakeState, today: LocalDate): boolean =>
+  A.length(
+    A.filter(
+      R.values(state.ledger),
+      (record) => isProcessingFailedEntry(record.outcome) && sameDate(record.processedOn, today)
+    )
+  ) >= MAX_PROCESSING_FAILED_ENTRIES_PER_DAY;
+
+const waitsForReviewDay =
+  (config: DocketIntakeConfig) =>
+  (record: DocketLedgerRecord): boolean =>
+    isFailed(record.outcome) && record.outcome.stage !== "calendar" && record.attempts >= config.maxAttempts;
+
 // decision: docket-intake-never-drops-a-possible-deadline
 const settleExhausted = (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate,
-  outcome: DocketIntakeOutcome,
-  attempts: number
+  { attempts, dayFull, outcome, scope }: MessageAttempt & { readonly attempts: number; readonly dayFull: boolean }
 ): Effect.Effect<DocketIntakeOutcome> =>
-  isFailed(outcome) && attempts >= ports.config.maxAttempts && outcome.stage !== "calendar"
+  isFailed(outcome) && outcome.stage !== "calendar" && !dayFull && attempts >= attemptLimit(ports.config, scope)
     ? writeNeedsReview(ports, message, today, {
         candidates: [],
         date: O.none(),
@@ -1441,113 +1476,23 @@ const digestLine: (outcome: DocketIntakeOutcome) => O.Option<string> = DocketInt
   NotDocketItem: () => O.none(),
 });
 
-type HeldFailure = {
-  readonly error: DocketIntakeError;
-  readonly message: DocketMessage;
-};
-
 type PollProgress = {
-  readonly held: ReadonlyArray<HeldFailure>;
   readonly outcomes: ReadonlyArray<DocketIntakeOutcome>;
   readonly state: DocketIntakeState;
 };
 
-const failedOutcome = ({ error, message }: HeldFailure): DocketIntakeOutcome =>
-  IntakeFailed.make({ messageId: message.messageId, stage: error.stage });
-
-const recordOutcome = Effect.fnUntraced(function* (
-  ports: Ports,
-  today: LocalDate,
-  progress: PollProgress,
-  message: DocketMessage,
-  processed: DocketIntakeOutcome
-): Effect.fn.Return<PollProgress, DocketIntakeError> {
-  // decision: docket-ledger-carries-unsettled-review-rounds
-  const latest = yield* ports.store.load;
-  const record = R.get(latest.ledger, message.messageId);
-  const attempts =
-    O.match(record, {
-      onNone: () => 0,
-      onSome: (value) => value.attempts,
-    }) + 1;
-  const outcome = yield* settleExhausted(ports, message, today, processed, attempts);
-  const state = DocketIntakeState.make({
-    cursor: latest.cursor,
-    digestedThrough: latest.digestedThrough,
-    ledger: R.set(
-      latest.ledger,
-      message.messageId,
-      DocketLedgerRecord.make({
-        attempts,
-        outcome,
-        processedOn: today,
-        receivedAt: message.receivedAt,
-        review: isFailed(outcome) ? O.flatMap(record, (value) => value.review) : O.none(),
-      })
-    ),
-  });
-  yield* ports.store.save(state);
-  return { held: progress.held, outcomes: A.append(progress.outcomes, outcome), state };
-});
-
-const GraphOutageCause = LiteralKit([
-  "ambiguous write",
-  "auth",
-  "config",
-  "response decoding",
-  "response status",
-  "throttled",
-  "transport",
-]).pipe(
-  $I.annoteSchema("GraphOutageCause", {
-    description:
-      "Failure labels of the Graph adapters that can mean Microsoft Graph is out. Labels about one message or one request, such as an encrypted item, are left out: they repeat however often the message is tried.",
-  })
-);
-
-const isGraphOutageCause = S.is(GraphOutageCause);
-
-const isGraphFailure = (error: DocketIntakeError): boolean =>
-  (error.stage === "mailbox" || error.stage === "calendar") && isGraphOutageCause(error.cause);
-
-const isThrottled = (error: DocketIntakeError): boolean => isGraphFailure(error) && error.cause === "throttled";
-
-const graphOutage = (errors: ReadonlyArray<DocketIntakeError>): O.Option<DocketIntakeError> =>
-  A.every(errors, isThrottled)
-    ? A.head(errors)
-    : pipe(
-        A.filter(errors, (error) => isGraphFailure(error) && !isThrottled(error)),
-        (unthrottled) =>
-          A.findFirst(
-            unthrottled,
-            (error) => A.length(A.filter(unthrottled, (other) => other.cause === error.cause)) > 1
-          )
-      );
-
-// decision: docket-cycle-that-only-fails-asks-whether-a-provider-is-out
-const failOnProviderOutage = Effect.fnUntraced(function* (
-  ports: Ports,
-  progress: PollProgress
-): Effect.fn.Return<void, DocketIntakeError> {
-  if (A.isReadonlyArrayNonEmpty(progress.outcomes) || A.isReadonlyArrayEmpty(progress.held)) {
-    return;
-  }
-  const outage = graphOutage(A.map(progress.held, (held) => held.error));
-  if (O.isSome(outage)) {
-    return yield* outage.value;
-  }
-  yield* ports.access.check.pipe(
-    Effect.mapError((error) => DocketIntakeError.make({ cause: error.cause, stage: "enter" }))
-  );
-});
-
 const makeService = (ports: Ports): DocketIntakeShape => {
   const attemptMessage = Effect.fn("DocketIntake.processMessage")(function* (message: DocketMessage, today: LocalDate) {
     const attempt = yield* processOrFail(ports, message, today).pipe(
-      Effect.mapError((error): HeldFailure => ({ error, message })),
-      Effect.result
+      Effect.match({
+        onFailure: (error): MessageAttempt => ({
+          outcome: IntakeFailed.make({ messageId: message.messageId, stage: error.stage }),
+          scope: error.scope,
+        }),
+        onSuccess: (outcome): MessageAttempt => ({ outcome, scope: "message" }),
+      })
     );
-    yield* Effect.annotateCurrentSpan({ docket_outcome: Result.getOrElse(attempt, failedOutcome)._tag });
+    yield* Effect.annotateCurrentSpan({ docket_outcome: attempt.outcome._tag });
     return attempt;
   });
 
@@ -1560,35 +1505,49 @@ const makeService = (ports: Ports): DocketIntakeShape => {
         Str.Order(left.receivedAt, right.receivedAt)
       );
       const unsettled = A.filter(ordered, (message) => !isSettled(R.get(loaded.ledger, message.messageId)));
-      const pending = O.match(options.maxMessages, {
-        onNone: () => unsettled,
-        onSome: (max) => A.take(unsettled, max),
-      });
 
-      const attempted = yield* Effect.reduce(
-        pending,
-        (): PollProgress => ({
-          held: A.empty<HeldFailure>(),
-          outcomes: A.empty<DocketIntakeOutcome>(),
-          state: loaded,
-        }),
-        Effect.fnUntraced(function* (
-          progress: PollProgress,
-          message: DocketMessage
-        ): Effect.fn.Return<PollProgress, DocketIntakeError> {
-          const attempt = yield* attemptMessage(message, today);
-          if (Result.isFailure(attempt)) {
-            return { ...progress, held: A.append(progress.held, attempt.failure) };
-          }
-          return yield* recordOutcome(ports, today, progress, message, attempt.success);
-        })
-      );
-      yield* failOnProviderOutage(ports, attempted);
       const final = yield* Effect.reduce(
-        attempted.held,
-        () => attempted,
-        (progress: PollProgress, held: HeldFailure) =>
-          recordOutcome(ports, today, progress, held.message, failedOutcome(held))
+        unsettled,
+        (): PollProgress => ({ outcomes: A.empty<DocketIntakeOutcome>(), state: loaded }),
+        Effect.fnUntraced(function* (accumulator: PollProgress, message: DocketMessage) {
+          const known = R.get(accumulator.state.ledger, message.messageId);
+          const dayFull = isReviewDayFull(accumulator.state, today);
+          if (
+            O.exists(options.maxMessages, (max) => A.length(accumulator.outcomes) >= max) ||
+            (dayFull && O.exists(known, waitsForReviewDay(ports.config)))
+          ) {
+            return accumulator;
+          }
+          const attempts =
+            O.match(known, {
+              onNone: () => 0,
+              onSome: (record) => record.attempts,
+            }) + 1;
+          const outcome = yield* attemptMessage(message, today).pipe(
+            Effect.flatMap((attempt) => settleExhausted(ports, message, today, { ...attempt, attempts, dayFull }))
+          );
+          // decision: docket-ledger-carries-unsettled-review-rounds
+          const latest = yield* ports.store.load;
+          const state = DocketIntakeState.make({
+            cursor: latest.cursor,
+            digestedThrough: latest.digestedThrough,
+            ledger: R.set(
+              latest.ledger,
+              message.messageId,
+              DocketLedgerRecord.make({
+                attempts,
+                outcome,
+                processedOn: today,
+                receivedAt: message.receivedAt,
+                review: isFailed(outcome)
+                  ? O.flatMap(R.get(latest.ledger, message.messageId), (record) => record.review)
+                  : O.none(),
+              })
+            ),
+          });
+          yield* ports.store.save(state);
+          return { outcomes: A.append(accumulator.outcomes, outcome), state };
+        })
       );
 
       const settledRun = A.takeWhile(ordered, (message) => isSettled(R.get(final.state.ledger, message.messageId)));
@@ -1608,7 +1567,11 @@ const makeService = (ports: Ports): DocketIntakeShape => {
 
       const report = DocketPollReport.make({
         entered: count(final.outcomes, "DocketEntered"),
-        failed: count(final.outcomes, "IntakeFailed"),
+        failed: A.length(
+          A.filter(ordered, (message) =>
+            O.exists(R.get(final.state.ledger, message.messageId), (record) => isFailed(record.outcome))
+          )
+        ),
         needsReview: count(final.outcomes, "DocketNeedsReview"),
         notDocket: count(final.outcomes, "NotDocketItem"),
         processed: A.length(final.outcomes),
@@ -1623,13 +1586,16 @@ const makeService = (ports: Ports): DocketIntakeShape => {
       });
       return report;
     }),
-    processMessage: (message, today) =>
-      attemptMessage(message, today).pipe(Effect.map(Result.getOrElse(failedOutcome))),
+    processMessage: (message, today) => attemptMessage(message, today).pipe(Effect.map((attempt) => attempt.outcome)),
     writeDigest: Effect.fn("DocketIntake.writeDigest")(function* (day) {
       const state = yield* ports.store.load;
       const outcomes = pipe(
         R.values(state.ledger),
-        A.filter((record) => sameDate(record.processedOn, day)),
+        A.filter(
+          (record) =>
+            sameDate(record.processedOn, day) ||
+            (waitsForReviewDay(ports.config)(record) && isBefore(record.processedOn, day))
+        ),
         A.map((record) => record.outcome)
       );
       const entered = count(outcomes, "DocketEntered");
@@ -1702,7 +1668,6 @@ export const makeDocketIntakeLayer = (
   | DocketIntakeStore
   | DocketMailbox
   | DocketMatterLookup
-  | DocketModelAccess
   | DocketParalegal
   | DocketSecretary
 > =>
@@ -1711,7 +1676,6 @@ export const makeDocketIntakeLayer = (
     Effect.gen(function* () {
       return DocketIntake.of(
         makeService({
-          access: yield* DocketModelAccess,
           calendar: yield* DocketCalendar,
           config,
           crypto: yield* Digest.Digest,

@@ -143,6 +143,26 @@ const realClockOneMillisecondRetryLayer = makeAgentsLayer(
   DocketAgentsOptions.make({ retryBaseDelay: Duration.millis(1) })
 );
 
+const modelFaults: ReadonlyArray<readonly [reason: AiError.AiErrorReason, scope: DocketIntakeError["scope"]]> = [
+  [AiError.AuthenticationError.make({ kind: "InvalidKey" }), "service"],
+  [AiError.InternalProviderError.make({ description: "fixture" }), "service"],
+  [
+    AiError.NetworkError.make({ method: "POST", reason: "TransportError", url: "https://model.fixture.invalid" }),
+    "service",
+  ],
+  [AiError.QuotaExhaustedError.make({}), "service"],
+  [AiError.RateLimitError.make({}), "service"],
+  [AiError.UnsupportedSchemaError.make({ description: "fixture" }), "service"],
+  [AiError.ContentPolicyError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidOutputError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidRequestError.make({}), "message"],
+  [AiError.InvalidResponseError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidUserInputError.make({ description: "fixture" }), "message"],
+  [AiError.RequestRejectedError.make({ description: "fixture" }), "message"],
+  [AiError.StructuredOutputError.make({ description: "fixture", responseText: "fixture" }), "message"],
+  [AiError.UnknownError.make({}), "message"],
+];
+
 const realClockTinyTimeoutLayer = makeAgentsLayer(
   DocketAgentsOptions.make({
     checkTimeout: Duration.millis(20),
@@ -404,8 +424,29 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
         );
         assertTrue(O.exists(unusable, (error) => Str.startsWith("model:")(error.cause)));
         assertSome(
-          O.map(defect, (error) => [error.stage, error.cause]),
-          ["review", "model-defect"]
+          O.map(defect, (error) => [error.stage, error.cause, error.scope]),
+          ["review", "model-defect", "message"]
+        );
+      })
+    );
+
+    it.effect(
+      "calls a model failure a service fault only when it says nothing about the message",
+      Effect.fnUntraced(function* () {
+        const scripted = yield* ScriptedModel;
+        const paralegal = yield* DocketParalegal;
+
+        const failures = yield* Effect.forEach(
+          modelFaults,
+          Effect.fnUntraced(function* ([reason]) {
+            yield* scripted.respondWith(aiFailure(reason));
+            return yield* failureOf(paralegal.enter(message));
+          }),
+          { concurrency: 1 }
+        );
+
+        expect(A.map(A.getSomes(failures), (error) => [error.cause, error.scope])).toStrictEqual(
+          A.map(modelFaults, ([reason, scope]) => [`model:${reason._tag}`, scope])
         );
       })
     );
@@ -435,8 +476,8 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
         const reviewed = yield* failureOf(secretary.review({ documents: [pdf], entry: paralegalEntry, message }));
 
         assertSome(
-          O.map(entered, (error) => [error.stage, error.cause]),
-          ["enter", "timeout"]
+          O.map(entered, (error) => [error.stage, error.cause, error.scope]),
+          ["enter", "timeout", "message"]
         );
         assertSome(
           O.map(reviewed, (error) => [error.stage, error.cause]),
@@ -967,19 +1008,21 @@ const checkFailure = Effect.gen(function* () {
 describe("@beep/law-practice-server DocketIntake model check", () => {
   it.layer(agentsLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "passes on any answer, with one short question and nothing else",
+      "passes on the one-field object it asks for, with one short question and nothing else",
       Effect.fnUntraced(function* () {
         const scripted = yield* ScriptedModel;
         const access = yield* DocketModelAccess;
-        yield* scripted.respondWith(Effect.succeed("Something else."));
+        yield* scripted.respondWith(json({ ok: true }));
 
         const answer = yield* access.check;
         const prompts = yield* scripted.prompts;
+        const fields = yield* Ref.get(scripted.answerFields);
         const definitions = yield* Ref.get(scripted.answerDefinitions);
 
         expect(answer).toBeUndefined();
         expect(A.map(prompts, (prompt) => A.map(prompt.content, (part) => part.role))).toStrictEqual([["user"]]);
-        expect(definitions, "the question asks for plain text, with no answer schema").toStrictEqual([-1]);
+        expect(fields).toStrictEqual([["ok"]]);
+        expect(definitions, "the answer schema stays flat, as the schemas of the agents do").toStrictEqual([0]);
       })
     );
   });
@@ -994,6 +1037,8 @@ describe("@beep/law-practice-server DocketIntake model check", () => {
           aiFailure(AiError.AuthenticationError.make({ kind: "InsufficientPermissions" })),
           rejected,
           rateLimited,
+          aiFailure(AiError.UnsupportedSchemaError.make({ description: "fixture" })),
+          Effect.succeed("Something else."),
           Effect.die("fixture defect"),
         ];
 
@@ -1009,6 +1054,8 @@ describe("@beep/law-practice-server DocketIntake model check", () => {
           ["rejected", "model:AuthenticationError"],
           ["unavailable", "model:InvalidRequestError"],
           ["unavailable", "model:RateLimitError"],
+          ["unavailable", "model:UnsupportedSchemaError"],
+          ["unavailable", "model:StructuredOutputError"],
           ["unavailable", "model-defect"],
         ]);
         expect(prompts, "a failure that could be retried is not").toHaveLength(A.length(responses));

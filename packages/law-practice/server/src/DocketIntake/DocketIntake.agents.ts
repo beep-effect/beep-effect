@@ -28,6 +28,7 @@ import {
   ReviewFinding,
   SecretaryReview,
 } from "@beep/law-practice-use-cases/DocketIntake";
+import { LiteralKit } from "@beep/schema";
 import { isUnitInterval } from "@beep/schema/UnitInterval";
 import { O } from "@beep/utils";
 import * as A from "effect/Array";
@@ -401,10 +402,28 @@ const failure = (stage: DocketIntakeStage, cause: string) => DocketIntakeError.m
 
 const modelLabel = (error: AiError.AiError): string => `model:${error.reason._tag}`;
 
+const ModelServiceFault = LiteralKit([
+  "AuthenticationError",
+  "InternalProviderError",
+  "NetworkError",
+  "QuotaExhaustedError",
+  "RateLimitError",
+  "UnsupportedSchemaError",
+]).pipe(
+  $I.annoteSchema("ModelServiceFault", {
+    description: "Reasons of a model error that are about the provider or our wire schema, never about one message.",
+  })
+);
+const isModelServiceFault = S.is(ModelServiceFault);
+
 const modelFailure =
   (stage: DocketIntakeStage) =>
   (error: AiError.AiError): DocketIntakeError =>
-    failure(stage, modelLabel(error));
+    DocketIntakeError.make({
+      cause: modelLabel(error),
+      scope: isModelServiceFault(error.reason._tag) ? "service" : "message",
+      stage,
+    });
 
 // decision: docket-agent-wire-schemas-stay-flat
 const decodeEntry = S.decodeUnknownEffect(ParalegalEntry);
@@ -537,7 +556,8 @@ const askSecretary = <Wire extends Record<string, unknown>>(
   );
 };
 
-const CHECK_PROMPT = "Reply with the single word OK.";
+const CHECK_PROMPT = "Set ok to true.";
+const CheckWire = S.Struct({ ok: S.Boolean.annotateKey({ description: "Always true." }) });
 
 const unavailable = (cause: string) => () =>
   Effect.fail(DocketModelAccessError.make({ cause, problem: "unavailable" }));
@@ -546,7 +566,7 @@ const checkModelAccess = (
   languageModel: LanguageModel.LanguageModel,
   timeout: Duration.Duration
 ): Effect.Effect<void, DocketModelAccessError> =>
-  languageModel.generateText({ prompt: CHECK_PROMPT }).pipe(
+  languageModel.generateObject({ objectName: "docket_check", prompt: CHECK_PROMPT, schema: CheckWire }).pipe(
     Effect.asVoid,
     Effect.mapError((error) =>
       DocketModelAccessError.make({
@@ -592,8 +612,9 @@ const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.E
  * states outright, and the text it read its dates from.
  *
  * The model check sends one fixed prompt of a few words, once and without a
- * retry. A refused key is reported as `rejected`; every other failure, the
- * time limit included, as `unavailable`.
+ * retry, and asks for a one-field object as the agents do, so a model that
+ * cannot answer through a schema fails it too. A refused key is reported as
+ * `rejected`; every other failure, the time limit included, as `unavailable`.
  *
  * **Example** (Make the agents layer)
  *
