@@ -12,15 +12,18 @@ import * as Command from "effect/cli/Command";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
+import * as Str from "effect/String";
 import { checkedOutBranch, originUrl } from "./Checkout.ts";
 import { PrError } from "./Pr.errors.ts";
+
+const gitFalseSpellings = ["false", "no", "off", "0"];
 
 const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
   const git = yield* Git;
   const branch = yield* checkedOutBranch(cwd);
   const url = yield* originUrl(cwd);
   const followTags = yield* git.configGet(cwd, "push.followTags");
-  if (O.isSome(followTags) && followTags.value !== "false") {
+  if (O.isSome(followTags) && !A.contains(gitFalseSpellings, Str.toLowerCase(followTags.value))) {
     return yield* PrError.make({
       message: "push.followTags would send tags as well. Set it to false, then push again.",
     });

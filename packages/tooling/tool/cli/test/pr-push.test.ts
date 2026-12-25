@@ -66,7 +66,10 @@ const ACCEPTED: ReadonlyArray<{ readonly when: string; readonly answers: Answers
     when: "origin also has a longer name that ends the same",
     answers: { [READ_REMOTE]: { stdout: `${OLD}\t${LONGER_REF}\n${HEAD}\t${REF}\n` } },
   },
-  { when: "push.followTags is false", answers: { [FOLLOW_TAGS]: { stdout: "false\n" } } },
+  ...A.map(["false", "FALSE", "no", "off", "0"], (value) => ({
+    when: `push.followTags is ${value}`,
+    answers: { [FOLLOW_TAGS]: { stdout: `${value}\n` } },
+  })),
 ];
 
 const REFUSED: ReadonlyArray<{ readonly when: string; readonly answers: Answers; readonly says: string }> = [
