@@ -2250,6 +2250,7 @@
         "@beep/colors": "workspace:^",
         "@beep/commands": "workspace:^",
         "@beep/config-file": "workspace:^",
+        "@beep/corpus-restore": "workspace:^",
         "@beep/csv": "workspace:^",
         "@beep/duckdb": "workspace:^",
         "@beep/epistemics": "workspace:^",
@@ -2348,6 +2349,35 @@
         "fflate": "catalog:",
         "pdf-lib": "catalog:",
         "vite": "catalog:",
+      },
+    },
+    "packages/tooling/tool/corpus-restore": {
+      "name": "@beep/corpus-restore",
+      "version": "0.0.0",
+      "bin": {
+        "corpus-restore": "./src/bin.ts",
+      },
+      "dependencies": {
+        "@beep/cli-kit": "workspace:^",
+        "@beep/file-processing": "workspace:^",
+        "@beep/identity": "workspace:^",
+        "@beep/jsonl": "workspace:^",
+        "@beep/libpff": "workspace:^",
+        "@beep/repo-cli-kit": "workspace:^",
+        "@beep/schema": "workspace:^",
+        "@beep/utils": "workspace:^",
+        "@effect/platform-bun": "catalog:",
+        "@noble/hashes": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@beep/test-runner": "workspace:^",
+        "@beep/test-utils": "workspace:^",
+        "@effect/platform-node": "catalog:",
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+        "vitest": "catalog:",
       },
     },
     "packages/tooling/tool/docgen": {
@@ -2710,6 +2740,8 @@
     "@beep/commands": ["@beep/commands@workspace:packages/drivers/commands"],
 
     "@beep/config-file": ["@beep/config-file@workspace:packages/foundation/capability/config-file"],
+
+    "@beep/corpus-restore": ["@beep/corpus-restore@workspace:packages/tooling/tool/corpus-restore"],
 
     "@beep/csv": ["@beep/csv@workspace:packages/foundation/modeling/csv"],
 

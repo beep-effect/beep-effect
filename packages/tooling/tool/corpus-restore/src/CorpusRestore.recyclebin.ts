@@ -14,9 +14,9 @@ import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
-import { CorpusCommandError } from "./Corpus.errors.ts";
-import { RecycleBinOriginal, RecycleBinPairedEntry, RecycleBinPairing } from "./Corpus.schemas.ts";
-import type { RecycleBinEntryKind, RecycleBinScanEntry } from "./Corpus.schemas.ts";
+import { CorpusCommandError } from "./CorpusRestore.errors.ts";
+import { RecycleBinOriginal, RecycleBinPairedEntry, RecycleBinPairing } from "./internal/RecycleBin.schemas.ts";
+import type { RecycleBinEntryKind, RecycleBinScanEntry } from "./internal/RecycleBin.schemas.ts";
 
 const headerBytes = 24;
 const v1PathBytes = 520;
@@ -84,7 +84,7 @@ const v2Path = (bytes: Uint8Array, view: DataView): Effect.Effect<string, Corpus
  * **Example** (Parse recycle-bin metadata bytes)
  *
  * ```ts
- * import { parseRecycleBinMetadata } from "@beep/repo-cli/commands/Corpus"
+ * import { parseRecycleBinMetadata } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const path = "C:\\Clients\\spec.docx"
  * const bytes = new Uint8Array(28 + (path.length + 1) * 2)
@@ -150,7 +150,7 @@ export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata
  * **Example** (Classify recycle-bin file names)
  *
  * ```ts
- * import { classifyRecycleBinName } from "@beep/repo-cli/commands/Corpus"
+ * import { classifyRecycleBinName } from "@beep/corpus-restore"
  * import * as O from "effect/Option"
  *
  * console.log(O.isSome(classifyRecycleBinName("$I0CB4M9.docx"))) // true
@@ -188,7 +188,7 @@ export const classifyRecycleBinName = (
  * **Example** (Pair recycle-bin scan entries)
  *
  * ```ts
- * import { pairRecycleBinEntries, RecycleBinScanEntry } from "@beep/repo-cli/commands/Corpus"
+ * import { pairRecycleBinEntries, RecycleBinScanEntry } from "@beep/corpus-restore"
  *
  * const pairing = pairRecycleBinEntries([
  *   RecycleBinScanEntry.make({ kind: "metadata", pairKey: "A1.docx", relativePath: "$IA1.docx" }),

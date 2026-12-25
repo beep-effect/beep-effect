@@ -25,7 +25,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { CorpusCommandError } from "../Corpus.errors.ts";
+import { CorpusCommandError } from "../CorpusRestore.errors.ts";
 import {
   ArchiveLedgerRecord,
   ArchiveVerificationRecord,
@@ -768,7 +768,7 @@ const releaseArchiveWriterClaim = Effect.fn("CorpusRestoration.releaseWriterClai
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { withRestorationWriterClaim } from "@beep/repo-cli/test/Corpus"
+ * import { withRestorationWriterClaim } from "@beep/corpus-restore/test/CorpusRestore"
  *
  * const guarded = withRestorationWriterClaim("/canonical/run/writer-claims", "mail-scope.claim", Effect.void)
  * console.log(Effect.isEffect(guarded))

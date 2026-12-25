@@ -2840,13 +2840,13 @@
       "reason": "The committed fixtures/commitlint tree and the checkout's commitlint config (findRepoRoot) are the subject. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the config loader takes an injected root seeded in memory."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/corpus-command.test.ts:55:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/corpus-command.test.ts:28:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/corpus-command.test.ts",
-      "line": 55,
-      "endLine": 55,
+      "line": 28,
+      "endLine": 28,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -4090,28 +4090,6 @@
       "reason": "Retained immutable bytes and real hash publication under a scoped temporary directory are the adapter regression's subject; HTTP and the PDF subprocess are intercepted. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/restoration-archive-coverage.test.ts:12:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/restoration-archive-coverage.test.ts",
-      "line": 12,
-      "endLine": 12,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The subject verifies writer boot identity from /proc/sys/kernel/random/boot_id, fsyncs archive directories, probes destination capacity and uses real hard links, symlinks and spawned children. Memory trial (#1855 wave 8): 6 of 14 fail (boot_id NotFound, directory sync BadResource EISDIR, capacity probe failure). Owner: @beep/repo-cli. Exit: retire when the corpus writer reads boot identity, directory sync and capacity through an injected platform service (#1855 wave 8 register)."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/runners-bake.test.ts:31:@effect/platform-node/NodeFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -5098,6 +5076,94 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The rerun appends inbox rows and records a real submitter pid, and the inbox active projection runs flock, sh and jq through Bun.spawnSync in the real inbox directory. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when the inbox projection runs in process or behind an injected lock service."
+    },
+    {
+      "id": "EV010:packages/tooling/tool/corpus-restore/test/corpus-restore-command.test.ts:3:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/corpus-restore",
+      "file": "packages/tooling/tool/corpus-restore/test/corpus-restore-command.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The path flags check a real corpus folder and file (mustExist) before the command refuses, and one case runs the CLI main effect over the Node platform layer that it takes as its argument. Owner: @beep/corpus-restore. Exit: retire when these cases take their files and folders from an in-memory filesystem layer."
+    },
+    {
+      "id": "EV010:packages/tooling/tool/corpus-restore/test/corpus-restore-launcher.test.ts:10:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/corpus-restore",
+      "file": "packages/tooling/tool/corpus-restore/test/corpus-restore-launcher.test.ts",
+      "line": 10,
+      "endLine": 10,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The engines are scripted, but the launcher resolves a real Java symlink, compares its own source on disk with the frozen digest and creates its started, result and log files on the real filesystem, where the exclusive create decides who holds the attempt. Owner: @beep/corpus-restore. Exit: retire when an in-memory filesystem layer covers symlink resolution and exclusive create and the launcher source is seeded into it."
+    },
+    {
+      "id": "EV010:packages/tooling/tool/corpus-restore/test/corpus-restore.test.ts:39:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/corpus-restore",
+      "file": "packages/tooling/tool/corpus-restore/test/corpus-restore.test.ts",
+      "line": 39,
+      "endLine": 39,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "Native inode, hash, archive and process boundaries are the subjects: the cases compare real inode identities, race a writer child process and run stub engines as executable files. Split from corpus-command.test.ts with its row. Owner: @beep/corpus-restore. Exit: retire when the restore cases run over in-memory engines and a scripted spawner, with the inode cases in a dedicated native block."
+    },
+    {
+      "id": "EV010:packages/tooling/tool/corpus-restore/test/restoration-archive-coverage.test.ts:12:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/corpus-restore",
+      "file": "packages/tooling/tool/corpus-restore/test/restoration-archive-coverage.test.ts",
+      "line": 12,
+      "endLine": 12,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The subject verifies writer boot identity from /proc/sys/kernel/random/boot_id, fsyncs archive directories, probes destination capacity and uses real hard links, symlinks and spawned children. Memory trial (#1855 wave 8): 6 of 14 fail (boot_id NotFound, directory sync BadResource EISDIR, capacity probe failure). Owner: @beep/corpus-restore. Exit: retire when the corpus writer reads boot identity, directory sync and capacity through an injected platform service (#1855 wave 8 register)."
     },
     {
       "id": "EV010:packages/tooling/tool/docgen/test/Core.test.ts:4:@effect/platform-bun/BunServices@0#1",
