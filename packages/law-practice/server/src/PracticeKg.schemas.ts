@@ -19,13 +19,13 @@ import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
-import { PosInt } from "./internal/PosInt.ts";
 import type * as Path from "effect/Path";
 import type * as AST from "effect/SchemaAST";
 
 const UnknownRecord = S.Record(S.String, S.Unknown);
 
 const $I = $LawPracticeServerId.create("PracticeKg.schemas");
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
 const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicStatus.pipe(
   S.withConstructorDefault(Effect.succeed<PracticeKgEpistemicStatus>("derived-from-official-records"))

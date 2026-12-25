@@ -39,8 +39,8 @@ Durable knowledge lives in the bundle, not here. Start at
   auth, the token lifecycle, bot identity and signoff, or the
   Actions-runtime seam.
 - `okf/interfaces/github-resources.md` — Load when: changing a resource
-  service, an upsert, a projection, a normalising write, the
-  configuration-write six or the check-run bracket.
+  service, an upsert, a projection, a normalising write or the
+  configuration-write six.
 - `okf/interfaces/github-graphql.md` — Load when: adding a typed GraphQL
   document or changing response decoding.
 - `okf/gotchas/branch-reset-closes-pull-request.md` — Load when: composing
@@ -132,8 +132,8 @@ The contract lives in five child interfaces:
   bridge on.
 - [The resource services](../interfaces/github-resources.md) — what each
   resource owns: upserts, say-once semantics, projections, the
-  configuration-write half, the check-run bracket, byte budgeting, the
-  permission comparator, and attestation metadata.
+  configuration-write half, the permission comparator, and attestation
+  metadata.
 - [GraphQL](../interfaces/github-graphql.md) — typed documents and which of
   them this package owns.
 
@@ -200,8 +200,8 @@ Three mechanisms carry it:
    point re-exports by name only, so referencing one member never retains
    every member's whole module graph.
 3. **The pure surface is genuinely pure.** The permission comparator, bot
-   identity, the repo reference, the comment marker, the check-run output
-   budgeter and the retry policy are schema classes in modules importing
+   identity, the repo reference, the comment marker and the
+   retry policy are schema classes in modules importing
    nothing but `effect`. The closing-reference grammar is the case that
    moved out entirely — see [`github-references`](github-references.md) —
    because hosting a pure vendor rule "in the kit" turned out not to mean
@@ -288,8 +288,8 @@ runnable anywhere.
 - **One canonical semver model.** `@effected/semver` is pure tier, so the
   edge is free, and returning a real semver value is what lets a consumer
   compare tags without re-parsing.
-- **The repo reference, pull-request info, installation tokens, check-run
-  output and release data are canonical here**, and
+- **The repo reference, pull-request info, installation tokens and
+  release data are canonical here**, and
   `@effected/github-actions` consumes rather than duplicates them.
 - **A digest is a small deliberate duplication.** An attestation subject
   digest and a lockfile integrity hash are different concepts wearing
@@ -337,12 +337,10 @@ runnable anywhere.
 - Repairing fixtures after a route moves is where a false green gets
   manufactured — see
   [repaired fixtures go green on an impossible state](../gotchas/repaired-fixtures-go-green-on-impossible-state.md).
-- Pure classes get pure tests, with no layer at all; the byte budgeter gets
-  a property test over multi-byte and four-byte code points.
+- Pure classes get pure tests, with no layer at all.
 - A pagination-forwarding test exists per paginating method.
 - The App suite generates a real RSA key and signs for real.
-- Mutating the edges — the page bound, the byte budget, the already-exists
-  classification, the retry predicate — is expected to turn the suite red.
+- Mutating the edges — the page bound, the already-exists classification, the retry predicate — is expected to turn the suite red.
 
 Run subset suites root-relative with coverage disabled.
 
@@ -461,7 +459,7 @@ stays `id: number`: REST payloads arrive through `JSON.parse`, which never
 yields a bigint, so the union is a claim about a future that has not
 happened. One internal leaf, `packages/github/src/internal/ids.ts`, narrows
 it, and every response-mapping site that reads an id goes through it — the
-check-run ref, the comment record, the App identity's user id, the
+comment record, the App identity's user id, the
 issue-comment writes. A new mapping site adds a call to that funnel, never a
 cast. If GitHub ever crosses 2^53, the coercion is not the fix: the `id:
 number` fields on the record classes would need redesigning, and the funnel
@@ -838,7 +836,7 @@ generated:
 
 The resource services are the package's domain half: one context service per
 GitHub noun a consumer needs typed — repositories, git objects, issues and
-pull requests, releases, check runs, and the configuration surfaces a fleet
+pull requests, releases, and the configuration surfaces a fleet
 writes — each turning a set of endpoints into an operation stated once. The
 module names in `packages/github/src/` are the authority on which nouns
 exist; an endpoint earns a resource method when a consumer needs it typed,
@@ -1006,43 +1004,6 @@ a fleet — a different kind of surface from the read-and-report services.
   rule this package cannot test — and a repository with no workflows
   answers with an empty array, so absence stays distinguishable from being
   unable to ask.
-
-## The check-run bracket concludes on every exit
-
-A bracket built from a success tap and an error tap fires on success and on
-a typed failure only. An interrupted run and a defect both leave the check
-run in progress forever, and GitHub never reaps such a run, so it blocks
-branch protection until a human deletes it by hand.
-
-The bracket is therefore an exit-aware finalizer, running uninterruptibly,
-which is what lets the concluding request survive the very interrupt that
-triggered it. The defaults: success on success, failure on a typed failure
-or a defect, and cancelled on an interrupt only. Only the success path keeps
-the error channel, because failing to record a success is a real failure
-the caller should see, whereas on the other paths the completing call is
-ignored — neither an interrupt nor an existing failure should be replaced by
-whatever went wrong while reporting it.
-
-The callback receives a conclude handle as a second parameter rather than
-returning an outcome the bracket maps, so a findings-derived verdict — a
-strict-warnings input escalating a neutral conclusion — can be recorded
-without entangling the verdict with the callback's own return value, and
-without needing a separate mechanism for the failure and interrupt paths
-that have no return value at all. The handle stores the verdict in a ref and
-the finalizer writes it exactly once, on whichever path the callback leaves
-by — the last verdict wins, and the handle's error channel is `never`.
-
-## Byte budgeting is a pure method
-
-GitHub caps a check-run summary at a byte count, not a character count, and
-rejects the request when it is exceeded. Emoji and box-drawing characters
-cost several bytes each, so a character-count check passes while the
-request fails. That logic lives as a pure method on the output value class,
-testable with no client at all. Stripping one trailing replacement
-character after slicing the byte buffer is not enough — a split four-byte
-code point can produce more than one — so the trim runs until the tail is
-clean; a property test asserts the result is valid UTF-8 within budget for
-arbitrary input.
 
 ## The permission comparator is not a service
 

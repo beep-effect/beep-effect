@@ -9,10 +9,10 @@
  * layer by layer, or a layout it refuses. The group also needs the top built on
  * the lower layer's head ({@link readYeetStackContainment}) and, after the
  * merge, the lower layer read back merged with its own squash commit
- * ({@link yeetStackLowerMergeCommit}). The ungated merge paths (`yeet merge`,
- * `yeet gh merge`, the owner checkpoint) refuse anything but a single pull
- * request ({@link readYeetStackUngatedRefusal}). Nothing here merges; the
- * merge gate composes these.
+ * ({@link yeetStackLowerMergeCommit}). The ungated merge paths (`yeet merge`
+ * and `yeet gh merge`) refuse anything but a single pull request
+ * ({@link readYeetStackUngatedRefusal}). Nothing here merges; the merge gate
+ * composes these.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -464,10 +464,10 @@ export const yeetStackLowerHeadDrift: {
  *
  * **Details**
  *
- * `yeet merge`, `yeet gh merge` and the owner checkpoint gate one pull request
- * at most, so they merge only a `Single` scope. On the top of a group the
- * request would also merge the layer below; below the top it would make GitHub
- * force-push the layer above onto the trunk.
+ * `yeet merge` and `yeet gh merge` gate one pull request at most, so they
+ * merge only a `Single` scope. On the top of a group the request would also
+ * merge the layer below; below the top it would make GitHub force-push the
+ * layer above onto the trunk.
  *
  * **Example** (The top of a group refuses)
  *

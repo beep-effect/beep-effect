@@ -96,11 +96,6 @@ export {
    * @since 0.0.0
    */
   exists,
-  /**
-   * @category utilities
-   * @since 0.0.0
-   */
-  findNearestPackageDir,
 } from "./FsUtils.ts";
 /**
  * @category utilities
@@ -137,11 +132,6 @@ export {
    * @category serialization
    * @since 0.0.0
    */
-  jsonStringifyCompact,
-  /**
-   * @category serialization
-   * @since 0.0.0
-   */
   jsonStringifyPretty,
 } from "./JsonUtils.ts";
 /**
@@ -171,11 +161,6 @@ export {
    */
   guardLiteralArg,
   /**
-   * @category guards
-   * @since 0.0.0
-   */
-  guardLiteralArgs,
-  /**
    * @category combinators
    * @since 0.0.0
    */
@@ -185,16 +170,6 @@ export {
    * @since 0.0.0
    */
   isOptionLike,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  LiteralArg,
-  /**
-   * @category combinators
-   * @since 0.0.0
-   */
-  toLiteralArgs,
 } from "./ProcessArgs.ts";
 /**
  * @category utilities
@@ -210,32 +185,12 @@ export {
    * @category schemas
    * @since 0.0.0
    */
-  decodePackageJson,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
   decodePackageJsonEffect,
   /**
    * @category schemas
    * @since 0.0.0
    */
-  decodePackageJsonExit,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
   encodePackageJsonEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  encodePackageJsonPrettyEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  encodePackageJsonToJsonEffect,
   /**
    * @category schemas
    * @since 0.0.0
@@ -261,37 +216,12 @@ export {
    * @category schemas
    * @since 0.0.0
    */
-  applyPackageJsonPatchEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  diffPackageJsonEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
   encodePackageJsonCanonicalPrettyEffect,
   /**
    * @category schemas
    * @since 0.0.0
    */
-  getPackageJsonSchemaIssues,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
   normalizePackageJsonEffect,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  PackageJsonValidationIssue,
-  /**
-   * @category schemas
-   * @since 0.0.0
-   */
-  packageJsonJsonSchema,
 } from "./schemas/PackageJsonTools.ts";
 /**
  * @category utilities
@@ -314,18 +244,3 @@ export {
  * @since 0.0.0
  */
 export * from "./TypeScript/index.ts";
-
-/**
- * Scoped TypeScript 7 programmatic access.
- *
- * **Example** (Import TsNativeApi)
- *
- * ```ts
- * import { TsNativeApi } from "@beep/repo-utils/TsNativeApi"
- * console.log(TsNativeApi)
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./TsNativeApi.ts";

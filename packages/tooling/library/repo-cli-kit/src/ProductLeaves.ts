@@ -47,7 +47,6 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
       ["@beep/m365", "packages/drivers/m365"],
       ["@beep/m365-mcp", "packages/drivers/m365-mcp"],
       ["@beep/oip-web", "apps/oip-web"],
-      ["@beep/practice-claude-mod", "apps/practice-claude-mod"],
       ["@beep/practice-kg-mcp", "apps/practice-kg-mcp"],
       ["@beep/practice-service", "apps/practice-service"],
     ] as const,

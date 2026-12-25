@@ -8,8 +8,6 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as R from "effect/Record";
-import { printCommandJson } from "./Json.ts";
-import type { CliJsonError } from "./Json.ts";
 
 const logLineWithoutIndex = (line: string) => Console.log(line);
 
@@ -40,47 +38,6 @@ export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
   lines: ReadonlyArray<string>
 ): Effect.fn.Return<void> {
   yield* Effect.forEach(lines, logLineWithoutIndex, { concurrency: 1, discard: true });
-});
-
-/**
- * Print a value as machine JSON when `json` is set, otherwise print lines.
- *
- * **Details**
- *
- * Collapses the `if (json) { printCommandJson(value) } else { printLines(lines) }`
- * branch repeated across command handlers. The JSON branch uses
- * {@link printCommandJson}, so it emits the same compact single-line payload.
- *
- * **Example** (Print human-readable lines)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { printJsonOrLines } from "@beep/repo-cli-kit/cli/Printer"
- * import * as TestConsole from "effect/testing/TestConsole"
- *
- * const program = Effect.gen(function* () {
- *   yield* printJsonOrLines(false, { count: 2 }, ["count: 2"])
- *   return yield* TestConsole.logLines
- * })
- *
- * Effect.runPromise(program.pipe(Effect.provide(TestConsole.layer))).then((lines) => {
- *   console.log(lines) // ["count: 2"]
- * })
- * ```
- *
- * @category formatting
- * @since 0.0.0
- */
-export const printJsonOrLines = Effect.fn("RepoCli.Printer.printJsonOrLines")(function* (
-  json: boolean,
-  value: unknown,
-  lines: ReadonlyArray<string>
-): Effect.fn.Return<void, CliJsonError> {
-  if (json) {
-    yield* printCommandJson(value);
-    return;
-  }
-  yield* printLines(lines);
 });
 
 /**

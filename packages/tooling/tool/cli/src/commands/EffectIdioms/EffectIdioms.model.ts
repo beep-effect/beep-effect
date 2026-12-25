@@ -146,14 +146,14 @@ export class EffectInstalledModule extends S.Opaque<EffectInstalledModule, { rea
  * import * as SemVer from "effect/SemVer"
  *
  * const entry = EffectModuleEntry.make({
- *   specifier: "effect/SemVer",
+ *   specifier: "effect/encoding/Csv",
  *   packageName: "effect",
  *   version: SemVer.make({ major: 4, minor: 1, patch: 7 }),
  *   summary: O.none(),
- *   needs: ["comparison", "text"],
- *   overlay: O.some("@beep/semver"),
+ *   needs: ["text", "streaming"],
+ *   overlay: O.some("@beep/csv"),
  * })
- * O.getOrNull(entry.overlay) // => "@beep/semver"
+ * O.getOrNull(entry.overlay) // => "@beep/csv"
  * ```
  *
  * @category models

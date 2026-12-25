@@ -25,7 +25,7 @@ describe("CatalogResolver", () => {
     );
   });
 
-  describe("a stub over a fixed catalog map proves the contract implementable and rangeOf threads packageName and catalog, as real consumers such as @beep/repo-workspaces/WorkspaceCatalogs do", () => {
+  describe("a stub over a fixed catalog map proves the contract implementable and rangeOf threads packageName and catalog", () => {
     const catalogs = HashMap.make(
       ["default", HashMap.make(["effect", "^4.0.0"])],
       ["build", HashMap.make(["typescript", "^5.9.0"])]

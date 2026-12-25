@@ -249,8 +249,8 @@ export class HeavyAdmissionRoute extends S.Opaque<HeavyAdmissionRoute, { readonl
   )
 ) {}
 
-// Well inside the 15-minute admission job timeout, so a slow git read cannot hold Heavy.
-const ROUTE_READ_TIMEOUT = Duration.minutes(3);
+// decision: every-job-but-a-deploy-is-killed-at-seven-minutes
+const ROUTE_READ_TIMEOUT = Duration.seconds(90);
 
 const unavailableRoute = HeavyAdmissionRoute.make({ lanes: [], receipt: "route-unavailable" });
 const heavyAdmissionLaneSkipsDefault = A.empty<CiLaneId>();
@@ -497,10 +497,10 @@ const branchOfBase = (base: string): string => Str.replace(/^origin\//u, "")(bas
  * **Details**
  *
  * The fetch is best effort (a stale but present ref still yields a correct
- * merge-base diff) and runs on the patient (15-minute) `Git` instance; the
- * diff itself must exit 0, since an unreadable diff cannot be told apart from
- * an empty one and the decision would silently hold. Paths come back raw
- * (`-z`), never C-quoted.
+ * merge-base diff) and is given up after 90 seconds, so it cannot outlast its
+ * job; the diff itself must exit 0, since an unreadable diff cannot be told
+ * apart from an empty one and the decision would silently hold. Paths come
+ * back raw (`-z`), never C-quoted.
  *
  * **Example** (Reference the reader)
  *
@@ -524,6 +524,7 @@ export const readHeavyAdmissionChangedPaths = Effect.fn("Ci.readHeavyAdmissionCh
   const refspec = `+refs/heads/${safe}:refs/remotes/origin/${safe}`;
   yield* patientGit.pipe(
     Effect.flatMap((patient) => patient.fetch(cwd, { ref: refspec, noTags: true })),
+    Effect.timeout(ROUTE_READ_TIMEOUT),
     Effect.ignore
   );
   const git = yield* Git;

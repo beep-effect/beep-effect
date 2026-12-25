@@ -59,8 +59,7 @@ export interface VerdictLogShape {
  * **Details**
  *
  * Tests use the in-memory layer that ships with the queue implementation. The
- * durable JSONL store belongs to the `practice-claude-mod` plugin and
- * satisfies this same shape.
+ * durable JSONL store lives in the server package.
  *
  * **Example** (Reference the store port)
  *

@@ -6,7 +6,7 @@
  *
  * `GitHubClient.request` types both the parameters and the returned `data` from
  * the route literal. Every REST failure is a `GitHubError` whose `kind` you
- * branch on. Resource services (`GitBranch`, `GitTag`, `CheckRun`,
+ * branch on. Resource services (`GitBranch`, `GitTag`,
  * `PullRequest`, `GitHubRelease` and others) turn multi-call sequences into one
  * call, and a configuration tier writes secrets, variables, rulesets,
  * deployment environments and security settings. `GitHubApp` mints and revokes
@@ -34,16 +34,7 @@
 
 export { ArtifactMetadata, type ArtifactMetadataShape, StorageRecordInput } from "./ArtifactMetadata.ts";
 export { Attestation, AttestationListEntry, AttestationRecord, type AttestationShape } from "./Attestation.ts";
-export {
-  Annotation,
-  AnnotationLevel,
-  CheckConclusion,
-  CheckRun,
-  CheckRunOutput,
-  CheckRunRef,
-  type CheckRunShape,
-  type ConcludeCheckRun,
-} from "./CheckRun.ts";
+export { CheckConclusion } from "./CheckRun.ts";
 export { CodeScanning, CodeScanningSetup, type CodeScanningShape } from "./CodeScanning.ts";
 export {
   DeploymentEnvironment,

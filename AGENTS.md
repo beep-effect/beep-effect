@@ -545,9 +545,6 @@ If you touch this, load or run this first. Do not hand-author around it.
   the shadcn skill + shadcn MCP for registry discovery and installs.
 - The `chrome-devtools` MCP is slim and default-disabled, for
   perf-trace/computed-style introspection.
-- Codex Cloud security findings: export the CSV from the signed-in findings
-  view, then `bun run beep codex findings ingest --from <export.csv>`; prefer
-  the `codex-findings` skill. Never hand-build the packet.
 
 ## Context Economy
 

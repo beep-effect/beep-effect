@@ -329,7 +329,7 @@ const PRE_CHANGE_SNAPSHOT_JSON = A.join(
     'Status.ts","line":1317,"commentDatabaseId":7}],"followUpThreadCount":0,"followUpThreads":[],"',
     'acknowledgedThreadCount":0,"acknowledgedThreads":[],"headSha":"',
     'c051bba853c051bba853c051bba853c051bba853","rerunFailedCommand":"gh run view 77 --json jobs --jq \'.',
-    'jobs[] | select(.conclusion == \\"failure\\") | [.databaseId, .name] | @tsv\'","rerunFailedDecision":"',
+    'jobs[] | select(.conclusion | IN(\\"failure\\", \\"timed_out\\", \\"cancelled\\")) | [.databaseId, .name] | @tsv\'","rerunFailedDecision":"',
     "same-SHA red detected for Check; rerun one job with `gh run rerun --job <databaseId>`, never `--",
     'failed`","state":"OPEN","url":"https://github.com/beep/beep/pull/1311"},"runId":"feature_chain-<run>',
     '","schemaVersion":"yeet-status/v1","statusPath":"<root>/.beep/yeet/runs/feature_chain-<run>/status.',

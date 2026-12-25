@@ -40,11 +40,13 @@ runs:
         rm -rf "$install_dir"
         mkdir -p "$install_dir/bin"
         fetch() {
-          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 "$@"
+          curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-max-time 45 \
+            --connect-timeout 10 --speed-limit 1024 --speed-time 15 --max-time 40 "$@"
         }
-        metadata="$(fetch "https://registry.npmjs.org/@oven/bun-linux-x64/${version}")"
-        tarball_url="$(jq --exit-status --raw-output '.dist.tarball' <<< "$metadata")"
-        integrity="$(jq --exit-status --raw-output '.dist.integrity' <<< "$metadata")"
+        metadata="${install_dir}/metadata.json"
+        fetch --output "$metadata" "https://registry.npmjs.org/@oven/bun-linux-x64/${version}"
+        tarball_url="$(jq --exit-status --raw-output '.dist.tarball' "$metadata")"
+        integrity="$(jq --exit-status --raw-output '.dist.integrity' "$metadata")"
         tarball="${install_dir}/bun.tgz"
         fetch --output "$tarball" "$tarball_url"
         actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 --wrap=0)"

@@ -6,31 +6,24 @@
  * Deliberately a TOLERANT projection rather than `@beep/package-json`'s
  * `Package` — that model requires a `PackageName` and a strict `SemVer`, so a
  * single member with a non-semver version would fail discovery for the whole
- * repo. The strict model is one method away (`manifest()`), so nothing is
- * duplicated semantically: `WorkspacePackage` is a *located member*, `Package`
- * is a *decoded manifest*.
+ * repo. `WorkspacePackage` is a *located member*, `Package` is a *decoded
+ * manifest*.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { GlobPattern } from "@beep/glob";
 import { $RepoWorkspacesId } from "@beep/identity/packages";
-import { WorkspaceManifest } from "@beep/lockfiles";
-import { Package } from "@beep/package-json";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { DependencyMap, mergedDependencies } from "./internal/manifestFields.ts";
-import type * as PlatformError from "effect/PlatformError";
 
 const $I = $RepoWorkspacesId.create("WorkspacePackage");
-
-const JsonValue = S.fromJsonString(S.Unknown);
 
 const EMPTY_MANIFEST: Readonly<Record<string, unknown>> = R.fromEntries([]);
 
@@ -108,152 +101,6 @@ export declare namespace PublishConfig {
   export type Encoded = typeof PublishConfig.Encoded;
 }
 
-const ChangedDependencyVersion = S.Struct({
-  from: S.String.pipe(
-    $I.annoteKey("ChangedDependencyVersion.from", { description: "The other package's dependency specifier." })
-  ),
-  to: S.String.pipe(
-    $I.annoteKey("ChangedDependencyVersion.to", { description: "The receiver's dependency specifier." })
-  ),
-}).pipe(
-  $I.annoteSchema("ChangedDependencyVersion", { description: "The previous and current dependency specifiers." })
-);
-
-/**
- * The result of comparing two {@link WorkspacePackage} dependency snapshots.
- *
- * **Details**
- *
- * Comparison runs across all four dependency kinds combined, so a dependency
- * that moves between kinds at the same version does not appear in the diff.
- *
- * **Example** (Validate dependency changes between packages)
- *
- * ```ts
- * import * as S from "effect/Schema";
- * import { DependencyDiff } from "@beep/repo-workspaces/WorkspacePackage";
- *
- * console.log(S.is(DependencyDiff)({ added: { effect: "^4" }, removed: {}, changed: { vitest: { from: "^3", to: "^4" } } })) // true
- * console.log(S.is(DependencyDiff)(null)) // false
- * ```
- *
- * @public
- * @category schemas
- * @since 0.0.0
- */
-export class DependencyDiff extends S.Opaque<DependencyDiff, { readonly brand: unique symbol }>()(
-  S.Struct({
-    /** Present in the receiver, absent from the other. */
-    added: S.Record(S.String, S.mutableKey(S.String)).pipe(
-      $I.annoteKey("DependencyDiff.added", { description: "Dependencies present only in the receiver." })
-    ),
-    /** Present in the other, absent from the receiver. */
-    removed: S.Record(S.String, S.mutableKey(S.String)).pipe(
-      $I.annoteKey("DependencyDiff.removed", { description: "Dependencies present only in the other package." })
-    ),
-    /** Present in both at different specifiers: `from` is the other package's, `to` the receiver's. */
-    changed: S.Record(S.String, S.mutableKey(ChangedDependencyVersion)).pipe(
-      $I.annoteKey("DependencyDiff.changed", { description: "Other-to-receiver dependency specifier changes." })
-    ),
-  }).pipe(
-    $I.annoteSchema("DependencyDiff", {
-      description: "Mutable added, removed and changed dependency records comparing two snapshots.",
-    })
-  )
-) {}
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace DependencyDiff {
-  /**
-   * The plain, unbranded encoded shape of a {@link DependencyDiff}.
-   *
-   * @category type-level
-   * @since 0.0.0
-   */
-  export type Encoded = typeof DependencyDiff.Encoded;
-}
-
-/**
- * **Details**
- *
- * Discovery itself never raises this — it uses the tolerant projection. Only
- * `WorkspacePackage.manifest` does, so opting into the strict model is an
- * explicit, individually recoverable step.
- *
- * **Example** (Identify a manifest read failure)
- *
- * ```ts
- * import { WorkspaceManifestError } from "@beep/repo-workspaces/WorkspacePackage";
- *
- * const error = WorkspaceManifestError.make({
- *   packageJsonPath: "/repo/packages/utils/package.json",
- *   kind: "read",
- *   cause: new Error("File unavailable"),
- * });
- * console.log(error.kind); // read
- * ```
- *
- * @public
- * @category errors
- * @since 0.0.0
- */
-export class WorkspaceManifestError extends S.TaggedError<WorkspaceManifestError, { readonly brand: unique symbol }>(
-  $I`WorkspaceManifestError`
-)(
-  "WorkspaceManifestError",
-  {
-    /** Absolute path to the `package.json` that failed. */
-    packageJsonPath: S.String.pipe(
-      $I.annoteKey("WorkspaceManifestError.packageJsonPath", {
-        description: "Absolute path to the `package.json` that failed.",
-      })
-    ),
-    /** Whether the file could not be read, or read but not decoded. */
-    kind: S.Literals(["read", "decode"]).pipe(
-      $I.annoteKey("WorkspaceManifestError.kind", {
-        description: "Whether the file could not be read, or read but not decoded.",
-      })
-    ),
-    /** The originating failure, preserved rather than flattened to a string. */
-    cause: S.Defect({ includeStack: true }).pipe(
-      $I.annoteKey("WorkspaceManifestError.cause", {
-        description: "The originating failure, preserved rather than flattened to a string.",
-      })
-    ),
-  },
-  $I.annoteError<WorkspaceManifestError>("WorkspaceManifestError", {
-    description:
-      "Raised when a workspace member's `package.json` cannot be read or decoded into the strict `@beep/package-json` `Package` model.",
-  })
-) {
-  /**
-   * Renders the path and failure kind into a one-line message.
-   *
-   * **Example** (Render the failing manifest path)
-   *
-   * ```ts
-   * import { WorkspaceManifestError } from "@beep/repo-workspaces/WorkspacePackage";
-   *
-   * const error = WorkspaceManifestError.make({
-   *   packageJsonPath: "/repo/packages/utils/package.json",
-   *   kind: "read",
-   *   cause: new Error("File unavailable"),
-   * });
-   * console.log(error.message); // Failed to read package.json at /repo/packages/utils/package.json
-   * ```
-   *
-   * @returns The one-line sentence a log or a thrown error shows.
-   * @category getters
-   * @since 0.0.0
-   */
-  override get message(): string {
-    return `Failed to ${this.kind} package.json at ${this.packageJsonPath}`;
-  }
-}
-
 /**
  * **Details**
  *
@@ -299,11 +146,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
      * and un-validated, absent when the key is absent — never a `"0.0.0"`
      * placeholder and never a present `undefined` key. **Only ABSENCE is
      * tolerated**: a `version` that is present but not a string, or present and
-     * `""`, fails discovery as `invalidShape` on both surfaces. `""` in
-     * particular is not a pnpm shape and would resolve `workspace:^` to a bare
-     * `"^"`.
-     * Anything that needs a concrete version (`WorkspaceResolver.versionOf`,
-     * a release tag) answers the absence itself rather than inventing one.
+     * `""`, fails discovery as `invalidShape`. A caller that needs a concrete
+     * version answers the absence itself rather than inventing one.
      */
     version: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspacePackage.version", {
@@ -377,10 +221,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
      * **Details**
      *
      * Values are `unknown` and exactly what discovery parsed; nothing here is
-     * validated beyond being a record. For the strict typed model use
-     * `manifest()`, which deliberately **re-reads** the file — a point-in-time
-     * refresh this captured record cannot provide. Defaults to `{}` for
-     * values constructed or decoded without the field.
+     * validated beyond being a record. Defaults to `{}` for values constructed
+     * or decoded without the field.
      */
     manifestRecord: S.Record(S.String, S.Unknown).pipe(
       $I.annoteKey("WorkspacePackage.manifestRecord", {
@@ -756,173 +598,5 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
   matchesDependency(pattern: GlobPattern | string): boolean {
     const compiled = P.isString(pattern) ? GlobPattern.make({ source: pattern }) : pattern;
     return A.some(R.keys(this.allDependencies), (dependency) => compiled.matches(dependency));
-  }
-
-  /**
-   * Compare this package's dependencies against `other`'s, treating `other` as
-   * the baseline: what this package added, removed or re-specified.
-   *
-   * **Example** (Compare changed dependency specifiers)
-   *
-   * ```ts
-   * import { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-   *
-   * const pkg = WorkspacePackage.make({
-   *   name: "@my-org/utils",
-   *   path: "/repo/packages/utils",
-   *   packageJsonPath: "/repo/packages/utils/package.json",
-   *   relativePath: "packages/utils",
-   *   workspaceRoot: "/repo",
-   *   dependencies: { shared: "^2.0.0" },
-   * });
-   * const baseline = WorkspacePackage.make({
-   *   name: pkg.name,
-   *   path: pkg.path,
-   *   packageJsonPath: pkg.packageJsonPath,
-   *   relativePath: pkg.relativePath,
-   *   workspaceRoot: pkg.workspaceRoot,
-   *   dependencies: { shared: "^1.0.0" },
-   * });
-   * const diff = pkg.dependencyDiff(baseline);
-   * console.log(diff.changed.shared?.from, diff.changed.shared?.to); // ^1.0.0 ^2.0.0
-   * ```
-   *
-   * @param other - The package to compare against.
-   * @returns The added, removed and changed dependencies.
-   * @category utilities
-   * @since 0.0.0
-   */
-  dependencyDiff(other: WorkspacePackage): DependencyDiff {
-    const mine = this.allDependencies;
-    const theirs = other.allDependencies;
-    return DependencyDiff.make({
-      added: R.filter(mine, (_, name) => !R.has(theirs, name)),
-      removed: R.filter(theirs, (_, name) => !R.has(mine, name)),
-      changed: R.fromEntries(
-        A.getSomes(
-          A.map(R.toEntries(mine), ([name, version]) =>
-            O.map(
-              O.filter(R.get(theirs, name), (previous) => previous !== version),
-              (previous) => [name, { from: previous, to: version }] as const
-            )
-          )
-        )
-      ),
-    });
-  }
-
-  /**
-   * Project to `@beep/lockfiles`' `WorkspaceManifest` — the input shape of
-   * `LockfileIntegrity.compare`. Total.
-   *
-   * **Example** (Project dependencies for lockfile comparison)
-   *
-   * ```ts
-   * import { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-   *
-   * const pkg = WorkspacePackage.make({
-   *   name: "@my-org/utils",
-   *   path: "/repo/packages/utils",
-   *   packageJsonPath: "/repo/packages/utils/package.json",
-   *   relativePath: "packages/utils",
-   *   workspaceRoot: "/repo",
-   *   dependencies: { shared: "^2.0.0" },
-   * });
-   * const manifest = pkg.toWorkspaceManifest();
-   * console.log(manifest.name, manifest.dependencies?.shared); // @my-org/utils ^2.0.0
-   * ```
-   *
-   * @returns The lockfile workspace manifest.
-   * @category mapping
-   * @since 0.0.0
-   */
-  toWorkspaceManifest(): WorkspaceManifest {
-    return WorkspaceManifest.make({
-      name: this.name,
-      dependencies: this.dependencies,
-      devDependencies: this.devDependencies,
-      peerDependencies: this.peerDependencies,
-      optionalDependencies: this.optionalDependencies,
-    });
-  }
-
-  /**
-   * Read and decode this package's `package.json` into the strict
-   * `@beep/package-json` `Package` model — the bridge from the
-   * tolerant discovery projection to the fully typed manifest.
-   *
-   * **Details**
-   *
-   * Fails with {@link WorkspaceManifestError} (`kind: "read"` or `"decode"`) and
-   * requires core `FileSystem`.
-   *
-   * **Example** (Construct a strict manifest read)
-   *
-   * ```ts
-   * import { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-   * import * as Effect from "effect/Effect";
-   *
-   * const pkg = WorkspacePackage.make({
-   *   name: "@my-org/utils",
-   *   path: "/repo/packages/utils",
-   *   packageJsonPath: "/repo/packages/utils/package.json",
-   *   relativePath: "packages/utils",
-   *   workspaceRoot: "/repo",
-   * });
-   * const program = WorkspacePackage.manifest(pkg);
-   * console.log(Effect.isEffect(program)); // true
-   * ```
-   *
-   * @category parsing
-   * @since 0.0.0
-   */
-  static readonly manifest = Effect.fn("WorkspacePackage.manifest")(function* (self: WorkspacePackage) {
-    const fs = yield* FileSystem.FileSystem;
-    const content = yield* fs
-      .readFileString(self.packageJsonPath)
-      .pipe(
-        Effect.mapError((cause: PlatformError.PlatformError) =>
-          WorkspaceManifestError.make({ packageJsonPath: self.packageJsonPath, kind: "read", cause })
-        )
-      );
-    const raw = yield* S.decodeEffect(JsonValue)(content).pipe(
-      Effect.mapError((cause) =>
-        WorkspaceManifestError.make({ packageJsonPath: self.packageJsonPath, kind: "decode", cause })
-      )
-    );
-    return yield* Package.decode(raw).pipe(
-      Effect.mapError((cause) =>
-        WorkspaceManifestError.make({ packageJsonPath: self.packageJsonPath, kind: "decode", cause })
-      )
-    );
-  });
-
-  /**
-   * Constructs a strict manifest read for this package; the instance form of
-   * `WorkspacePackage.manifest`.
-   *
-   * **Example** (Construct an instance manifest read)
-   *
-   * ```ts
-   * import { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-   * import * as Effect from "effect/Effect";
-   *
-   * const pkg = WorkspacePackage.make({
-   *   name: "@my-org/utils",
-   *   path: "/repo/packages/utils",
-   *   packageJsonPath: "/repo/packages/utils/package.json",
-   *   relativePath: "packages/utils",
-   *   workspaceRoot: "/repo",
-   * });
-   * const program = pkg.manifest();
-   * console.log(Effect.isEffect(program)); // true
-   * ```
-   *
-   * @returns The strict manifest read.
-   * @category parsing
-   * @since 0.0.0
-   */
-  manifest(): Effect.Effect<Package, WorkspaceManifestError, FileSystem.FileSystem> {
-    return WorkspacePackage.manifest(this);
   }
 }

@@ -318,7 +318,6 @@
     "packages/drivers/git/test/Git.coverage.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/CreatePackage/CreatePackage.command.ts:complexity",
-    "packages/shared/domain/test/EntityKernel.test.ts:hidden coupling",
     "packages/shared/domain/src/entity/EntityId.ts:hidden coupling",
     "packages/drivers/duckdb/src/internal/connection.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.matters.ts:hidden coupling",

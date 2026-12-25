@@ -10,7 +10,7 @@ binary; the Effect-patched tsrs is the build/check gate.
 | Package (catalog) | Version | Role |
 | --- | --- | --- |
 | `typescript` | `7.1.2` | Native TypeScript 7 package; no classic `lib/typescript.js` API. |
-| `@typescript/native` | `npm:typescript@7.1.2` | The same TypeScript 7 package under the retained alias, used by patching and native API consumers. Alias consolidation is a separate follow-up. |
+| `@typescript/native` | `npm:typescript@7.1.2` | The same TypeScript 7 package under the retained alias, used by patching and by two package tests. Alias consolidation is a separate follow-up. |
 | `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.80.0` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
 | `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and docgen's example compile. Framework apps retain their own build commands. |
 
@@ -683,30 +683,6 @@ tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
 the sync, and with it `create-package` and the cheap gates, fails with
 `Failed to parse JSONC in "<file>"` naming the field. Decision record:
 [goals/effected-promotion/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/effected-promotion/SPEC.md) (3-A7 row).
-
-## Programmatic access
-
-Run sync API consumers with Node: the upstream transport requires Node private
-stdio handles and currently cannot run under Bun. Native-parser tests therefore
-run on Node after the remaining Bun test suite.
-
-First-party compiler tools use `TsNativeApi` from `@beep/repo-utils/TsNativeApi`.
-Provide `TsNativeApi.layer(TsNativeConfig.make({ cwd, tsconfig }))` with platform
-filesystem/path/child-process services at the entrypoint (for example,
-`NodeServices.layer`). The layer owns one Go API process
-and closes it when its scope ends. Its default executable is the installed
-`@effect/tsgo` artifact; `executable` accepts an explicit override.
-
-Call `program(tsconfig)` or `sourceFile(path)` inside `Effect.scoped`; native
-handles remain valid only within that scope. `parseSource(fileName, text)` uses
-a distinct virtual path per parse for syntax controls and research walkers.
-Walk nodes with `node.forEachChild` and guards from
-`@typescript/native/ast`. `diagnostics(tsconfig)` returns detached,
-schema-decoded diagnostics. Binary resolution, protocol and missing-file
-failures have typed errors. These native API calls are validated against the
-installed package declarations and require review when upgrading TypeScript.
-The programmatic API uses the Go compiler; check/build gates remain on the
-Effect-patched tsrs.
 
 ## What still needs TS6
 

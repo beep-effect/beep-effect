@@ -7,11 +7,14 @@ import {
   GhReviewThread,
   GhReviewThreadCommentConnection,
   GhStatusCheck,
+  GhStatusWorkflowRun,
   GreptileSummary,
   gateIssues,
+  isRedYeetWorkflowRun,
   PrCloseoutOptions,
   PrCloseoutReport,
   PrCloseoutReportJson,
+  redYeetWorkflowRunToRerun,
   renderYeetLaneDigestBlock,
   renderYeetReviewThreadBlock,
   renderYeetStatusSummary,
@@ -1029,6 +1032,52 @@ describe("yeet merge readiness with review-bot gates as advisories", () => {
       );
     })
   );
+});
+
+describe("yeet red workflow runs", () => {
+  const runOf = (overrides: Partial<Parameters<typeof GhStatusWorkflowRun.make>[0]>) =>
+    GhStatusWorkflowRun.make({
+      conclusion: "cancelled",
+      databaseId: 7,
+      event: "pull_request",
+      headSha: HEAD_A,
+      name: "Check",
+      status: "completed",
+      ...overrides,
+    });
+  const newer = { conclusion: "success", databaseId: 8 };
+
+  it.each([
+    { title: "a failed run", run: { conclusion: "failure" }, others: [newer], red: true },
+    { title: "a timed-out run", run: { conclusion: "timed_out" }, others: [newer], red: true },
+    { title: "a green run", run: { conclusion: "success" }, others: [], red: false },
+    { title: "an unfinished run", run: { conclusion: null, status: "in_progress" }, others: [], red: false },
+    { title: "a cancelled run alone at its head", run: {}, others: [], red: true },
+    { title: "a cancelled run that a newer run replaced", run: {}, others: [newer], red: false },
+    {
+      title: "a cancelled run beside an older run and newer ones of another head, workflow and event",
+      run: {},
+      others: [
+        { ...newer, databaseId: 6 },
+        { ...newer, headSha: HEAD_B },
+        { ...newer, name: "Heavy Admit" },
+        { ...newer, event: "push" },
+      ],
+      red: true,
+    },
+  ])("reads $title as red: $red", ({ others, red, run }) => {
+    const judged = runOf(run);
+    strictEqual(isRedYeetWorkflowRun(judged, [judged, ...A.map(others, runOf)]), red);
+  });
+
+  it("names a failed run for the rerun before a newer cancelled one, and the cancelled one when it is alone", () => {
+    const stopped = runOf({ databaseId: 9, name: "Heavy Admit" });
+    const failed = runOf({ conclusion: "failure" });
+    const atOtherHead = runOf({ conclusion: "failure", databaseId: 10, headSha: HEAD_B });
+    assertSome(redYeetWorkflowRunToRerun([atOtherHead, stopped, failed], HEAD_A), failed);
+    assertSome(redYeetWorkflowRunToRerun([atOtherHead, stopped], HEAD_A), stopped);
+    assertNone(redYeetWorkflowRunToRerun([atOtherHead, runOf({ conclusion: "success" })], HEAD_A));
+  });
 });
 
 describe("yeet remote check partitions", () => {

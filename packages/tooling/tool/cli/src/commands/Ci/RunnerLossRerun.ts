@@ -371,7 +371,8 @@ export class RunnerLossRerunInput extends S.Opaque<RunnerLossRerunInput, { reado
  * `rerun` is true only for reason `runner-loss`, and then `rerunJob` is the
  * one lost job re-run now: the one with the fewest prior reruns. Every other
  * lost job under its bound waits for the next attempt. `otherFailedJobs`
- * failed for another reason and are never re-run.
+ * failed for another reason and are never chosen. GitHub still runs one of them
+ * again when it needs `rerunJob`.
  *
  * **Example** (A skip)
  *
@@ -928,9 +929,9 @@ const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.O
  * **Details**
  *
  * Every failed job is listed with its runner, its loss verdict, its prior
- * reruns, and what was done about it. Jobs that failed for another reason and
- * lost jobs stopped by a bound are named as left red, so a rerun never hides
- * them.
+ * reruns, and what was done about it. Jobs that failed for another reason are
+ * named as not chosen, and lost jobs stopped by a bound as left red, so a rerun
+ * never hides them.
  *
  * **Example** (Render a skip)
  *
@@ -976,7 +977,7 @@ export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): str
       : A.empty<RunnerLossFailedJob>();
   const rows = [
     ...A.map(decision.lostJobs, (job) => jobRow(job, lostJobAction(report, job))),
-    ...A.map(decision.otherFailedJobs, (job) => jobRow(job, "left red: not runner loss")),
+    ...A.map(decision.otherFailedJobs, (job) => jobRow(job, "not chosen: not runner loss")),
   ];
   const table = A.isReadonlyArrayNonEmpty(rows)
     ? ["", GitHubMarkdown.table(["Job", "Id", "Runner", "Failure", "Reruns", "Action"], rows)]
@@ -987,7 +988,12 @@ export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): str
     `- Run: \`${decision.runId}\`, attempt ${decision.attempt} (run ceiling ${decision.maxAttempt}, ${decision.maxJobReruns} reruns per job)`,
     `- Verdict: ${verdict} (\`${decision.reason}\`): ${reasonSentence(decision)}`,
     ...O.toArray(currentHead),
-    ...O.toArray(namesLine("Left red, failed for another reason (never re-run)", decision.otherFailedJobs)),
+    ...O.toArray(
+      namesLine(
+        "Not chosen, failed for another reason (runs again only if it needs the re-run job)",
+        decision.otherFailedJobs
+      )
+    ),
     ...O.toArray(namesLine(`Left red, re-run ${decision.maxJobReruns} times already`, exhausted)),
     ...O.toArray(namesLine("Left red, run ceiling reached", ceilinged)),
     ...table,

@@ -10,7 +10,6 @@ import { accountsCommand } from "./Accounts/index.ts";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { codegenCommand } from "./Codegen/index.ts";
-import { codexCommand } from "./Codex/index.ts";
 import { computeCommand } from "./Compute/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
@@ -80,7 +79,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     topoSortCommand,
     cacheCommand,
     ciCommand,
-    codexCommand,
     computeCommand,
     decisionsCommand,
     docgenCommand,

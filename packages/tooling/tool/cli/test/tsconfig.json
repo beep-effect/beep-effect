@@ -62,9 +62,6 @@
       "path": "../../../../foundation/capability/xdg/tsconfig.json"
     },
     {
-      "path": "../../../../foundation/modeling/csv/tsconfig.json"
-    },
-    {
       "path": "../../../../foundation/modeling/epistemics/tsconfig.json"
     },
     {

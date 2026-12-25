@@ -47,7 +47,7 @@ const SAMPLE_CHANGED_FILES = [
   "standards/root-package.projection.generated.json",
 ] as const;
 
-const UNMAPPED_STANDARDS_FILE = "standards/fallow.boundaries.provenance.jsonc";
+const UNMAPPED_STANDARDS_FILE = "standards/fallow.health.regression-baseline.jsonc";
 
 const source = (filePath: string, text: string) => CoverageReaderSource.make({ filePath, text });
 

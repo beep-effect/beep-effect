@@ -387,7 +387,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("gives a package that outlasts its bin more workers and every other package one", () =>
     Effect.gen(function* () {
-      const long = owner("@beep/repo-workspaces", "packages/long");
+      const long = owner("@beep/markdown", "packages/long");
       const short = owner("@beep/glob", "packages/short");
       const { root } = yield* fixture([long, short]);
       const proof = CiLanePartitionProof.make({
@@ -401,11 +401,11 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         label: "unit",
         command: "bunx",
         cwd: root,
-        args: ["turbo", "run", "@beep/repo-workspaces#test", "@beep/glob#test"],
+        args: ["turbo", "run", "@beep/markdown#test", "@beep/glob#test"],
       });
       yield* runCiCoveragePartition(root, options(), plan([long, short]), proof, step);
-      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/repo-workspaces:0", [
-        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=4"]) }),
+      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/markdown:0", [
+        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=3"]) }),
       ]);
       expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/glob:0", [
         expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=1"]) }),
@@ -432,7 +432,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("compares all seventeen unit partitions without running a producer", () =>
+  it.effect("compares every unit partition without running a producer", () =>
     Effect.gen(function* () {
       const { root, path } = yield* fixture([owner()]);
       yield* runCiCoverageComparison(root, options());
@@ -454,9 +454,6 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "repo-cli-12",
         "repo-cli-13",
         "repo-cli-14",
-        "repo-cli-15",
-        "repo-cli-16",
-        "repo-cli-17",
         "law-practice",
         "unit-a",
         "unit-b",
@@ -466,14 +463,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "unit-f",
         "unit-g",
         "unit-h",
-        "unit-i",
-        "unit-j",
-        "unit-k",
-        "unit-l",
-        "unit-m",
       ]);
-      const shards = A.map(A.take(input.expectedPartitions, 17), (partition) => partition.packages[0]?.shard);
-      expect(shards).toEqual(A.map(A.range(1, 17), (index) => ({ index, total: 17 })));
+      const shards = A.map(A.take(input.expectedPartitions, 14), (partition) => partition.packages[0]?.shard);
+      expect(shards).toEqual(A.map(A.range(1, 14), (index) => ({ index, total: 14 })));
       expect(input.sourceCensus).toEqual({
         "@beep/repo-cli:0": [path.join(root, "packages/tool/src/v8.ts")],
       });
@@ -829,7 +821,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           artifactRoot: ".beep/downloaded",
           expectedPartitions: expect.arrayContaining([
             expect.objectContaining({
-              partitionId: "unit-m",
+              partitionId: "unit-b",
               packages: [expect.objectContaining({ packageName: "@beep/mcpb-kit" })],
             }),
           ]),

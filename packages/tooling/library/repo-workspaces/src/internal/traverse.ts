@@ -250,8 +250,8 @@ export const joinRelative: {
  * `NaN < 1` is `false` and so is `2.5 < 1` — a bare relational guard admits both,
  * and a `NaN` bound then runs the loop zero times and returns an empty result
  * indistinguishable from a legitimate one. Integrality first. A bad bound is a
- * PROGRAMMER error, not a data condition, so both entry points treat it as a
- * defect (an `Effect.die` / a thrown `RangeError`) rather than a typed failure.
+ * PROGRAMMER error, not a data condition, so the enumerator dies with it
+ * rather than failing typed.
  *
  * **Example** (Reject nonintegral and nonfinite depth bounds)
  *
@@ -269,7 +269,7 @@ export const joinRelative: {
 export const isValidMaxDepth = S.is(MaxDepth);
 
 /**
- * Produces the message both entry points use when `maxDepth` is not a positive integer.
+ * Produces the message for a `maxDepth` that is not a positive integer.
  *
  * **Example** (Explain an invalid depth bound)
  *
@@ -475,7 +475,7 @@ export class Traversal {
    * Callers must consult this BEFORE accepting a child as a package, not merely
    * before descending into it. The cap bounds what the traversal *enumerates*;
    * a directory beyond it is out of scope entirely, and gating only the descent
-   * is what let a package one level past the cap slip into the sync results.
+   * lets a package one level past the cap into the results.
    *
    * **Example** (Check the child depth before accepting a package)
    *

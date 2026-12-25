@@ -1,24 +1,28 @@
 import { LawsSweepShard } from "@beep/repo-cli/commands/Laws/LawsPackage.model";
-import { LintPolicySweeps, QualityProfileDetectionInput } from "@beep/repo-cli/commands/Quality";
+import { LintPolicySweeps, QualityProfileDetectionInput, QualityTaskInvocation } from "@beep/repo-cli/commands/Quality";
 import {
   detectQualityProfileForTesting,
   LintPolicyAffectedTargets,
   resolveQualityConcurrencyPlan,
   rootLintPolicyStagesForTesting,
+  rootQualityStepsForTesting,
 } from "@beep/repo-cli/test/Quality";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { holdEnvironment } from "./support/ProcessEnvironment.ts";
 import type { QualityTaskStep } from "@beep/repo-cli/test/Quality";
 
 type StagesRequest = Parameters<typeof rootLintPolicyStagesForTesting>[1];
 type Stages = ReadonlyArray<ReadonlyArray<QualityTaskStep>>;
 
 const BASE = "origin/main";
+const lintInvocation = QualityTaskInvocation.make({ task: "lint", args: [], fix: false });
 const LONG_SCANS = ["lint:opaque-roundtrips"];
 const decodeWidth = S.decodeUnknownOption(S.FiniteFromString);
 
@@ -205,6 +209,28 @@ describe("package laws on a heavy hosted runner", () => {
     expect(lawsArgs(stages)).toEqual([]);
     expect(turboTaskNames(stepLabelled(stages, "lint:policy:medium"))).toContain("lint:laws");
   });
+});
+
+describe("the time a policy step may stay silent", () => {
+  const minutesOf = (stages: Stages) =>
+    A.dedupe(A.map(A.flatten(stages), (step) => (step.captureTimeoutMillis ?? 0) / 60_000));
+
+  it.effect("ends a step before the seven-minute limit of its job and gives one without a job fifteen minutes", () =>
+    Effect.gen(function* () {
+      for (const { minutes, runId } of [
+        { minutes: 4, runId: "51763193838" },
+        { minutes: 15, runId: undefined },
+      ]) {
+        yield* holdEnvironment({ GITHUB_RUN_ID: runId });
+        expect(minutesOf([rootQualityStepsForTesting("/repo", lintInvocation)])).toContain(minutes);
+        for (const request of [{}, { base: BASE }, { base: BASE, targets }]) {
+          expect(minutesOf(hostedStages(request))).toEqual([minutes]);
+          expect(minutesOf(hostedStages({ ...request, plan: narrowPlan }))).toEqual([minutes]);
+          expect(minutesOf(hostedStages({ ...request, hosted: false }))).toEqual([minutes]);
+        }
+      }
+    })
+  );
 });
 
 describe("checks a heavy hosted runner leaves to a required lane", () => {

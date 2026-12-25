@@ -7,7 +7,7 @@ import * as Str from "effect/String";
 const NAME = "@effected/pnpm-plugin-effect";
 const SUMMARY = `Failed to assemble catalogs from hooks ${NAME}`;
 
-describe("CatalogAssemblyError.message appends the cause's message (effected#842), over cause shapes @beep/repo-workspaces really produces", () => {
+describe("CatalogAssemblyError.message appends the cause's message (effected#842)", () => {
   it("appends the ladder's not-installed message, remediation included", () => {
     const detail =
       `config dependency ${NAME}@0.11.1 is not installed: node_modules/.pnpm-config/${NAME} holds version 0.11.2, ` +
