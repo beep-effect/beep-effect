@@ -2690,6 +2690,10 @@ Effect Cluster on Postgres is the first host. The monorepo carries the library
 fixes it needs as root patches until an Alchemy release includes them, and
 `@beep/alchemy-postgres` remains until then.
 
+Amended 2026-12-24: the root install carries no Effect Cluster patch, because no
+package depends on the library now. A host that adopts it adds the fixes first
+and passes the conformance suite.
+
 Seven-package slices stay legal as the legacy shape until their own migration.
 No new slice migration to `@alchemy.run/domain` starts on the seven-package
 shape. New checkers start from a day-one baseline of today's violations and

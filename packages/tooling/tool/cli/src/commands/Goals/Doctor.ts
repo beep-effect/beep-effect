@@ -67,7 +67,6 @@ import { goalDecisionLogReport } from "./Decisions.projection.ts";
 import { GOAL_DECISIONS_DIR } from "./Decisions.schemas.ts";
 import {
   decodeGoalManifest,
-  GoalOpsScriptPath,
   GoalPhaseStatus,
   GoalStatus,
   goalPullRequestRefs,
@@ -159,10 +158,7 @@ export const GoalDoctorFindingKind = LiteralKit([
   "capability-packet-id-mismatch",
   "capability-reference-provides",
   "capability-stranded",
-  "ops-script-missing",
-  "ops-script-unregistered",
-  "ops-script-unregistrable",
-  "ops-script-duplicate",
+  "code-in-packet",
   "decision-file-invalid",
   "decision-log-drift",
   "research-reports-drift",
@@ -304,11 +300,11 @@ export type GoalExplorationPathState = typeof GoalExplorationPathState.Type;
  * findings from the same {@link goalPacketFindings} core. `reflectionFiles` lists the file names
  * directly under `<packetPath>/history/reflections` (empty when the directory is absent).
  * `opsFiles` lists every file under `<packetPath>/ops`, at any depth, as a packet-relative
- * `ops/...` path (empty when the directory is absent); it is read only for a manifest that
- * declares `opsScripts`. The inherited {@link GoalDecisionReader} reads feed the decision-log
- * projection (`decisions/*.md` against `SPEC.md` and `PLAN.md`). `researchFiles` lists every file under `<packetPath>/research` the same
- * way, as `research/...` paths; it is read for every packet, because `researchReports` is a
- * generated projection of that directory.
+ * `ops/...` path (empty when the directory is absent). The inherited {@link GoalDecisionReader}
+ * reads feed the decision-log projection (`decisions/*.md` against `SPEC.md` and `PLAN.md`).
+ * `researchFiles` lists every file under `<packetPath>/research` the same way, as `research/...`
+ * paths. Both lists are read for every packet: neither directory may hold code, and
+ * `researchReports` is a generated projection of `research/`.
  *
  * @category services
  * @since 0.0.0
@@ -348,9 +344,10 @@ const filesystemReflectionFiles = Effect.fn("Goals.filesystemReflectionFiles")(f
     : A.empty<string>();
 });
 
-const isRegisterableOpsScript = S.is(GoalOpsScriptPath);
+const PACKET_CODE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
-const isUnderDotSegment = (file: string): boolean => A.some(Str.split(file, "/"), Str.startsWith("."));
+const isCodeFile = (file: string): boolean =>
+  A.some(PACKET_CODE_EXTENSIONS, (extension) => Str.endsWith(extension)(file));
 
 const filesystemPacketFiles = Effect.fn("Goals.filesystemPacketFiles")(function* (
   packetPath: string,
@@ -599,68 +596,21 @@ const reflectionArtifactFindings = Effect.fn("Goals.reflectionArtifactFindings")
   return findings;
 });
 
-const opsScriptFindings = Effect.fn("Goals.opsScriptFindings")(function* <E, R>(
+const packetCodeFindings = Effect.fn("Goals.packetCodeFindings")(function* <E, R>(
   record: GoalPacketRecord,
-  manifest: GoalManifest,
   reader: GoalPacketReader<E, R>
 ) {
-  if (manifest.opsScripts === undefined) {
-    return A.empty<GoalDoctorFinding>();
-  }
-  const files = yield* reader.opsFiles(record.packetPath);
-  const present = HashSet.fromIterable(files);
-  const listedPaths = A.map(manifest.opsScripts, (script) => script.path);
-  const listed = HashSet.fromIterable(listedPaths);
-  const missing = A.map(
-    A.filter(manifest.opsScripts, (script) => !HashSet.has(present, script.path)),
-    (script) =>
-      finding(
-        record.slug,
-        "ops-script-missing",
-        "blocking",
-        `opsScripts lists ${script.path}, which does not exist.`,
-        script.path
-      )
-  );
-  const candidates = A.filter(
-    files,
-    (file) => Str.endsWith(".ts")(file) && !isUnderDotSegment(file) && !HashSet.has(listed, file)
-  );
-  const unregistrable = A.map(
-    A.filter(candidates, (file) => !isRegisterableOpsScript(file)),
-    (file) =>
-      finding(
-        record.slug,
-        "ops-script-unregistrable",
-        "blocking",
-        `${file} cannot be listed in opsScripts: rename it to letters, digits, "_", "-" and "." (no leading dot).`,
-        file
-      )
-  );
-  const unregistered = A.map(A.filter(candidates, isRegisterableOpsScript), (file) =>
+  const opsFiles = yield* reader.opsFiles(record.packetPath);
+  const researchFiles = yield* reader.researchFiles(record.packetPath);
+  return A.map(A.filter(A.appendAll(opsFiles, researchFiles), isCodeFile), (file) =>
     finding(
       record.slug,
-      "ops-script-unregistered",
+      "code-in-packet",
       "blocking",
-      `${file} is not listed in ops/manifest.json opsScripts.`,
+      `${file} is code, and no type check or test covers goals/: move it into a workspace package or the repo CLI.`,
       file
     )
   );
-  const duplicate = A.map(
-    A.filter(
-      A.dedupe(listedPaths),
-      (scriptPath) => A.length(A.filter(listedPaths, (other) => other === scriptPath)) > 1
-    ),
-    (scriptPath) =>
-      finding(
-        record.slug,
-        "ops-script-duplicate",
-        "blocking",
-        `opsScripts lists ${scriptPath} more than once; keep one entry per script.`,
-        scriptPath
-      )
-  );
-  return A.flatten([missing, unregistered, unregistrable, duplicate]);
 });
 
 const statusConsistencyFindings = (
@@ -847,10 +797,8 @@ const explorationBacklinkFindings = Effect.fn("Goals.explorationBacklinkFindings
  *   completed ones.
  * - `researchReports` is checked in every packet; the only remedy for drift is rerunning
  *   `bun run beep goals manifest --write`.
- * - `opsScripts` registration is opt-in: a manifest without the key has its ops/ files unchecked.
- *   With the key, a path under a dot-leading segment (`ops/.scratch/probe.ts`) is hidden scratch
- *   space; every other unlisted `*.ts` is reported, as unregistered when `GoalOpsScriptPath`
- *   admits it (list it) and as unregistrable otherwise (rename it).
+ * - A TypeScript or JavaScript file under `ops/` or `research/` blocks in every packet, also one
+ *   without a readable manifest: no type check or test covers `goals/`.
  * - An active packet whose phases are all complete blocks: one-PR closeout means the final flips
  *   the status and binds `closeout` itself.
  * - A legacy `proposedCloseout` key blocks. The decoder strips it, so only the raw JSON shows it;
@@ -886,7 +834,8 @@ export const goalPacketFindings = Effect.fn("Goals.packetFindings")(function* <E
 ) {
   let findings = yield* reflectionArtifactFindings(record, reader);
   const decisionFindings = yield* decisionLogFindings(record, reader);
-  findings = A.appendAll(findings, decisionFindings);
+  const codeFindings = yield* packetCodeFindings(record, reader);
+  findings = A.flatten([findings, decisionFindings, codeFindings]);
 
   if (record.goalMdChars !== undefined && record.goalMdChars > GOAL_MD_MAX_CHARS) {
     findings = A.append(
@@ -941,8 +890,6 @@ export const goalPacketFindings = Effect.fn("Goals.packetFindings")(function* <E
   findings = A.appendAll(findings, decodedManifestFindings(record, decoded.value, raw));
   const explorationBacklinkFindings1 = yield* explorationBacklinkFindings(record, raw, reader);
   findings = A.appendAll(findings, explorationBacklinkFindings1);
-  const opsScriptFindings2 = yield* opsScriptFindings(record, decoded.value, reader);
-  findings = A.appendAll(findings, opsScriptFindings2);
   const researchReportFindings1 = yield* researchReportFindings(record, decoded.value, reader);
   findings = A.appendAll(findings, researchReportFindings1);
   return { findings, manifest: O.some(decoded.value) };

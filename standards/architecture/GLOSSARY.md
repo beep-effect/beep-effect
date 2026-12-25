@@ -739,10 +739,11 @@ The alchemy `Platform` contract: `model(hosted)` returns a `ModelHost` whose
 factories give each aggregate, view, policy, projection and stream its store.
 The driver owns single-writer-per-id, command dedupe, atomic persistence of
 events, state, receipt and deliveries, ordered at-least-once delivery, and
-replay. Effect Cluster on Postgres is the first host for model-first slices, with the
-library fixes carried as root patches until an Alchemy release includes them.
+replay. Effect Cluster on Postgres is the first host for model-first slices. It
+needs library fixes that no Alchemy release includes yet; the root install
+carries none of them, so a host that adopts it adds them first.
 `@beep/alchemy-postgres` is the legacy slices' Postgres Platform and remains
-until then; `Domain.InMemory` hosts tests and Stories.
+until a release includes them; `Domain.InMemory` hosts tests and Stories.
 
 ## Policy Pack
 
