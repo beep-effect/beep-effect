@@ -15,15 +15,6 @@ import * as O from "effect/Option";
 import { checkedOutBranch, originUrl } from "./Checkout.ts";
 import { PrError } from "./Pr.errors.ts";
 
-const remoteCommit = Effect.fnUntraced(function* (cwd: string, url: string, ref: string) {
-  const git = yield* Git;
-  const entries = yield* git.lsRemote(cwd, url, { patterns: [ref] });
-  return O.map(
-    A.findFirst(entries, (entry) => entry.ref === ref),
-    (entry) => entry.sha
-  );
-});
-
 const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
   const git = yield* Git;
   const branch = yield* checkedOutBranch(cwd);
@@ -36,20 +27,24 @@ const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
   }
   const ref = `refs/heads/${branch}`;
   const head = yield* git.revParse(cwd, "HEAD");
-  const before = yield* remoteCommit(cwd, url, ref);
-  if (O.isSome(before)) {
-    const contained = yield* git
-      .isAncestor(cwd, before.value, head)
-      .pipe(Effect.catchTag("UnknownRefError", () => Effect.succeed(false)));
-    if (!contained) {
-      return yield* PrError.make({
-        message: `origin has commits on ${branch} that this checkout does not have. Fetch and merge them, then push again.`,
-      });
-    }
-  }
-  yield* git.push(cwd, { refspec: `${ref}:${ref}`, setUpstream: true });
-  const after = yield* remoteCommit(cwd, url, ref);
-  if (!O.contains(after, head)) {
+  yield* git.push(cwd, { refspec: `${ref}:${ref}`, setUpstream: true }).pipe(
+    Effect.catchTags({
+      NonFastForwardError: () =>
+        Effect.fail(
+          PrError.make({
+            message: `origin has commits on ${branch} that this checkout does not have. Fetch and merge them, then push again.`,
+          })
+        ),
+      GitCommandError: (error) =>
+        Effect.fail(
+          PrError.make({
+            message: `${error.message}\nIf the pre-push hook refused it, run \`bunx lefthook run pre-push\` to read why.`,
+          })
+        ),
+    })
+  );
+  const entries = yield* git.lsRemote(cwd, url, { patterns: [ref] });
+  if (!A.some(entries, (entry) => entry.ref === ref && entry.sha === head)) {
     return yield* PrError.make({
       message: `The push ran, but origin does not show ${head} on ${branch}. Read the remote branch before you push again.`,
     });

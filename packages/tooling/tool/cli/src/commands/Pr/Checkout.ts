@@ -6,26 +6,19 @@
  */
 
 import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { PrError } from "./Pr.errors.ts";
 
-const $I = $RepoCliId.create("commands/Pr/Checkout");
-
-const OriginUrl = S.String.check(
-  S.isPattern(
-    /^(?:git@github\.com:|ssh:\/\/git@github\.com\/|https:\/\/github\.com\/)beep-effect\/beep-effect(?:\.git)?$/u,
-    $I.annote("OriginUrlPattern", {
-      message: "A GitHub URL of beep-effect/beep-effect",
-      description: "The ssh and https spellings of this repository on GitHub, without credentials.",
-    })
+const isOriginUrl = S.is(
+  S.String.check(
+    S.isPattern(
+      /^(?:git@github\.com:|ssh:\/\/git@github\.com\/|https:\/\/github\.com\/)beep-effect\/beep-effect(?:\.git)?$/u
+    )
   )
-).pipe($I.annoteSchema("OriginUrl", { description: "A push URL of this repository on GitHub." }));
-
-const isOriginUrl = S.is(OriginUrl);
+);
 
 /**
  * Reads the checked-out feature branch, and refuses a detached HEAD and `main`.

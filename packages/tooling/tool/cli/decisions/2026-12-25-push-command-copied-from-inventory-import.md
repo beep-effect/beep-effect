@@ -12,9 +12,9 @@ enforcedBy:
 
 `beep push` follows inventory-import at commit `e52d106bdf8ddfdba013a3866d8d84a84bf48313`. From its folder `packages/tooling/tool/cli/src/commands/Pr/` these files were rewritten for this repository:
 
-- `Push.command.ts`, `Push.rules.ts` and `Push.schema.ts` became `Push.command.ts`.
-- `CheckedOut.service.ts` became `Checkout.ts`.
+- `Push.command.ts` and `Push.rules.ts` became `Push.command.ts` and `Checkout.ts`.
+- The URL pattern in `Push.schema.ts` became the one in `Checkout.ts`.
 
-Git runs through the `@beep/git` driver, so the original's own git modules are not needed. The command never forces and has no way to skip the pre-push hook. It refuses `push.followTags` instead of overriding it.
+Git runs through the `@beep/git` driver, so the original's own git modules are not needed. The command never forces and has no way to skip the pre-push hook. It refuses `push.followTags` instead of overriding it, and git itself refuses a branch that is ahead on origin, so the original's check before the push is left out.
 
-Rejected: the original's push hook. It lets a command run when it cannot read it, while the guard in `src/commands/Git` refuses, so that guard stays unchanged.
+Rejected: the original's push hook and its `CheckedOut.service.ts`. The hook lets a command run when it cannot read it, while the guard in `src/commands/Git` refuses, so that guard stays unchanged.

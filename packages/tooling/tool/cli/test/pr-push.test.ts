@@ -26,34 +26,23 @@ const BRANCH = "branch --show-current";
 const EFFECTIVE_URL = "remote get-url --push origin";
 const FOLLOW_TAGS = "config --get push.followTags";
 const READ_REMOTE = `ls-remote ${ORIGIN} ${REF}`;
-const READ_BACK = `${READ_REMOTE} after the push`;
-const ANCESTRY = `merge-base --is-ancestor ${OLD} ${HEAD}`;
 const PUSH_ARGS = ["push", "--set-upstream", "origin", `${REF}:${REF}`];
 const PUSH = A.join(PUSH_ARGS, " ");
 
 type Answers = Readonly<Record<string, ScriptResult.Encoded>>;
 
-const NEW_BRANCH: Answers = {
+const ACCEPTING: Answers = {
   [BRANCH]: { stdout: "feat/x\n" },
   "config --get-all -z remote.origin.url": { stdout: `${ORIGIN}\0` },
   [EFFECTIVE_URL]: { stdout: `${ORIGIN}\n` },
   "rev-parse --verify HEAD": { stdout: `${HEAD}\n` },
-  [READ_REMOTE]: {},
   [PUSH]: {},
-  [READ_BACK]: { stdout: `${HEAD}\t${REF}\n` },
+  [READ_REMOTE]: { stdout: `${HEAD}\t${REF}\n` },
 };
 
-const BRANCH_BEHIND: Answers = { [READ_REMOTE]: { stdout: `${OLD}\t${REF}\n` }, [ANCESTRY]: {} };
-
 const gitWith = (answers: Answers) => {
-  const script: Answers = { ...NEW_BRANCH, ...answers };
-  let pushed = false;
-  return ScriptedSpawner.make((_command, args) => {
-    const call = A.join(args, " ");
-    const question = pushed && call === READ_REMOTE ? READ_BACK : call;
-    pushed = pushed || call === PUSH;
-    return script[question] ?? { exit: 1 };
-  });
+  const script: Answers = { ...ACCEPTING, ...answers };
+  return ScriptedSpawner.make((_command, args) => script[A.join(args, " ")] ?? { exit: 1 });
 };
 
 const pushesOf = (git: ScriptedSpawner) =>
@@ -72,15 +61,11 @@ const linesOf = (git: ScriptedSpawner, args: ReadonlyArray<string>) =>
   );
 
 const ACCEPTED: ReadonlyArray<{ readonly when: string; readonly answers: Answers }> = [
-  { when: "origin does not have the branch", answers: {} },
+  { when: "origin has only that branch", answers: {} },
   {
     when: "origin also has a longer name that ends the same",
-    answers: {
-      [READ_REMOTE]: { stdout: `${OLD}\t${LONGER_REF}\n` },
-      [READ_BACK]: { stdout: `${OLD}\t${LONGER_REF}\n${HEAD}\t${REF}\n` },
-    },
+    answers: { [READ_REMOTE]: { stdout: `${OLD}\t${LONGER_REF}\n${HEAD}\t${REF}\n` } },
   },
-  { when: "the branch on origin is behind", answers: BRANCH_BEHIND },
   { when: "push.followTags is false", answers: { [FOLLOW_TAGS]: { stdout: "false\n" } } },
 ];
 
@@ -101,42 +86,37 @@ const REFUSED: ReadonlyArray<{ readonly when: string; readonly answers: Answers;
     answers: { [FOLLOW_TAGS]: { stdout: "true\n" } },
     says: "push.followTags would send tags as well",
   },
-  {
-    when: "origin cannot be read",
-    answers: { [READ_REMOTE]: { exit: 128, stderr: "Permission denied (publickey)." } },
-    says: "Permission denied (publickey).",
-  },
-  {
-    when: "origin has a known commit that HEAD lacks",
-    answers: { ...BRANCH_BEHIND, [ANCESTRY]: { exit: 1 } },
-    says: "origin has commits on feat/x that this checkout does not have",
-  },
-  {
-    when: "origin has a commit this checkout never fetched",
-    answers: { ...BRANCH_BEHIND, [ANCESTRY]: { exit: 128, stderr: `fatal: Not a valid commit name ${OLD}\n` } },
-    says: "origin has commits on feat/x that this checkout does not have",
-  },
 ];
 
 const FAILED: ReadonlyArray<{ readonly when: string; readonly answers: Answers; readonly says: string }> = [
   {
-    when: "origin rejects the push",
+    when: "origin has a known commit that HEAD lacks",
+    answers: { [PUSH]: { exit: 1, stderr: " ! [rejected] feat/x -> feat/x (non-fast-forward)\n" } },
+    says: "origin has commits on feat/x that this checkout does not have",
+  },
+  {
+    when: "origin has a commit this checkout never fetched",
     answers: { [PUSH]: { exit: 1, stderr: " ! [rejected] feat/x -> feat/x (fetch first)\n" } },
-    says: "rejected as non-fast-forward",
+    says: "origin has commits on feat/x that this checkout does not have",
   },
   {
     when: "the pre-push hook fails",
-    answers: { [PUSH]: { exit: 1, stderr: "the hook said no\n" } },
-    says: "the hook said no",
+    answers: { [PUSH]: { exit: 1, stdout: "the hook said no\n", stderr: "error: failed to push some refs\n" } },
+    says: "bunx lefthook run pre-push",
+  },
+  {
+    when: "origin cannot be read afterwards",
+    answers: { [READ_REMOTE]: { exit: 128, stderr: "Permission denied (publickey)." } },
+    says: "Permission denied (publickey).",
   },
   {
     when: "origin shows another commit afterwards",
-    answers: { [READ_BACK]: { stdout: `${OLD}\t${REF}\n` } },
+    answers: { [READ_REMOTE]: { stdout: `${OLD}\t${REF}\n` } },
     says: `origin does not show ${HEAD} on feat/x`,
   },
   {
     when: "origin does not show the branch afterwards",
-    answers: { [READ_BACK]: {} },
+    answers: { [READ_REMOTE]: {} },
     says: `origin does not show ${HEAD} on feat/x`,
   },
 ];
