@@ -30,6 +30,8 @@ export const PermissionHookEvent = LiteralKit([
   "PostToolUse",
   "PostToolUseFailure",
   "PermissionDenied",
+  "PostToolBatch",
+  "UserPromptSubmit",
   "SessionEnd",
 ]);
 
@@ -37,6 +39,7 @@ const PermissionEventRow = S.Struct({
   ts: S.String.check(S.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)),
   agentKind: PermissionAgentKind,
   sessionId: Sha256Hex,
+  agentId: S.String,
   hookEvent: PermissionHookEvent,
   toolName: S.String,
   toolUseId: S.String,
