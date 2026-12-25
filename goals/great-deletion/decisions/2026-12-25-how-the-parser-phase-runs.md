@@ -20,5 +20,7 @@ and `research/SOURCES.md` holds the figures behind them. The order of work:
    `@beep/markdown`.
 6. Settle npm-spec. Then delete the old packages with their fixture suites.
 
-Edits made with `jsonc-parser` have not been compared with the in-house editor.
-Step 4 does that before it moves the first caller.
+`jsonc-parser` gave the in-house bytes for every edit of our commands that was
+replayed. Pass it the file's own indentation. `DeletePackage` must write the
+shortened `workspaces` list instead of deleting an item, because version 3.3.1
+can break a one-line list when its last item goes.
