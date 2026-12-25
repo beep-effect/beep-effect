@@ -5,20 +5,16 @@
  *
  * `@effect/sql-pglite` runs PGlite (embedded PostgreSQL) in-process and exposes
  * it as the generic Effect {@link SqlClient.SqlClient}. This module wraps it as a
- * `@beep/pglite` driver layer and aliases the client under the
- * `@effect/sql-pg` {@link Pg.PgClient} tag so the repo's Drizzle composition
- * (`drizzle-orm/effect-postgres`, which resolves `PgClient` from context) runs
- * unchanged against the in-process database — no PGlite-socket bridge.
+ * `@beep/pglite` driver layer.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import * as Pg from "@effect/sql-pg/PgClient";
 import * as Pglite from "@effect/sql-pglite/PgliteClient";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import { PgliteError } from "./Pglite.errors.ts";
+import type * as Layer from "effect/Layer";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type * as Scope from "effect/Scope";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -99,22 +95,12 @@ export const make = (
 ): Effect.Effect<PgliteClientValue & SqlClient.SqlClient, PgliteError, Scope.Scope | Reactivity.Reactivity> =>
   Pglite.make(options).pipe(Effect.mapError((cause) => PgliteError.fromUnknown("connect", cause)));
 
-const asPgClient = (client: PgliteClientValue & SqlClient.SqlClient): Pg.PgClient & SqlClient.SqlClient =>
-  client as unknown as Pg.PgClient & SqlClient.SqlClient;
-
 /**
  * Build a Layer that provisions an in-process PGlite database and exposes it
- * under the `@effect/sql-pglite` {@link PgliteClient}, the generic
- * {@link SqlClient.SqlClient}, and the `@effect/sql-pg` {@link Pg.PgClient} tags
- * (via the tag-shim), so Drizzle-backed repositories run unchanged.
+ * under the `@effect/sql-pglite` {@link PgliteClient} and the generic
+ * {@link SqlClient.SqlClient} tags.
  *
- * **Gotchas**
- *
- * The `PgClient` tag carries the `PgliteClient` value itself, cast: `drizzle-orm/effect-postgres` calls only the
- * base `SqlClient` methods (`unsafe`, `withTransaction`) at query time, and `PgliteClient` mirrors the rest of
- * `PgClient` (`json`, `listen`, `notify`). A drizzle-orm bump that calls another pg-specific method fails here.
- *
- * **Example** (Provision multi-tag PGlite layer)
+ * **Example** (Provision PGlite layer)
  *
  * ```ts
  * import { makeLayer } from "@beep/pglite"
@@ -128,9 +114,4 @@ const asPgClient = (client: PgliteClientValue & SqlClient.SqlClient): Pg.PgClien
  */
 export const makeLayer = (
   options: PgliteClientOptions = {}
-): Layer.Layer<PgliteClientValue | Pg.PgClient | SqlClient.SqlClient, PgliteError> => {
-  const nativeLayer = Pglite.layerFrom(make(options));
-  const pgClientShim = Layer.effect(Pg.PgClient, Effect.map(Effect.service(Pglite.PgliteClient), asPgClient));
-
-  return pgClientShim.pipe(Layer.provideMerge(nativeLayer));
-};
+): Layer.Layer<PgliteClientValue | SqlClient.SqlClient, PgliteError> => Pglite.layerFrom(make(options));
