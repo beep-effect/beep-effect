@@ -6,12 +6,6 @@
   "boundaries": {
     "zones": [
       {
-        "name": "@beep/agent-memory-store",
-        "patterns": [
-          "packages/tooling/library/agent-memory-store/src/**"
-        ]
-      },
-      {
         "name": "@beep/agents-client",
         "patterns": [
           "packages/agents/client/src/**"
@@ -378,12 +372,6 @@
         ]
       },
       {
-        "name": "@beep/infra-hosts",
-        "patterns": [
-          "packages/tooling/infra/infra-hosts/src/**"
-        ]
-      },
-      {
         "name": "@beep/infra-turbo-cache",
         "patterns": [
           "packages/tooling/infra/turbo-cache/src/**"
@@ -576,12 +564,6 @@
         ]
       },
       {
-        "name": "@beep/openclaw",
-        "patterns": [
-          "packages/drivers/openclaw/src/**"
-        ]
-      },
-      {
         "name": "@beep/oxigraph",
         "patterns": [
           "packages/drivers/oxigraph/src/**"
@@ -627,12 +609,6 @@
         "name": "@beep/pglite",
         "patterns": [
           "packages/drivers/pglite/src/**"
-        ]
-      },
-      {
-        "name": "@beep/phoenix",
-        "patterns": [
-          "packages/drivers/phoenix/src/**"
         ]
       },
       {
@@ -687,12 +663,6 @@
         "name": "@beep/rdf-canonize",
         "patterns": [
           "packages/drivers/rdf-canonize/src/**"
-        ]
-      },
-      {
-        "name": "@beep/repo-ai-metrics",
-        "patterns": [
-          "packages/tooling/library/ai-metrics/src/**"
         ]
       },
       {
@@ -955,27 +925,6 @@
       }
     ],
     "rules": [
-      {
-        "from": "@beep/agent-memory-store",
-        "allow": [
-          "@beep/agent-memory-store",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/sqlite",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/agent-memory-store",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/sqlite",
-          "@beep/text"
-        ]
-      },
       {
         "from": "@beep/agents-client",
         "allow": [
@@ -2216,29 +2165,6 @@
         ]
       },
       {
-        "from": "@beep/infra-hosts",
-        "allow": [
-          "@beep/identity",
-          "@beep/infra-hosts",
-          "@beep/memfs",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/infra-hosts",
-          "@beep/memfs",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/infra-turbo-cache",
         "allow": [
           "@beep/identity",
@@ -2993,25 +2919,6 @@
         ]
       },
       {
-        "from": "@beep/openclaw",
-        "allow": [
-          "@beep/identity",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/oxigraph",
         "allow": [
           "@beep/identity",
@@ -3064,7 +2971,6 @@
           "@beep/identity",
           "@beep/observability",
           "@beep/palantiri",
-          "@beep/repo-ai-metrics",
           "@beep/schema"
         ],
         "allowTypeOnly": [
@@ -3072,7 +2978,6 @@
           "@beep/identity",
           "@beep/observability",
           "@beep/palantiri",
-          "@beep/repo-ai-metrics",
           "@beep/schema"
         ]
       },
@@ -3178,25 +3083,6 @@
           "@beep/pglite",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/phoenix",
-        "allow": [
-          "@beep/identity",
-          "@beep/phoenix",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/phoenix",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ]
       },
@@ -3398,49 +3284,6 @@
         ]
       },
       {
-        "from": "@beep/repo-ai-metrics",
-        "allow": [
-          "@beep/cli-kit",
-          "@beep/duckdb",
-          "@beep/fc-runs",
-          "@beep/file-processing",
-          "@beep/git",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/memfs",
-          "@beep/observability",
-          "@beep/phoenix",
-          "@beep/repo-ai-metrics",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/xdg",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/cli-kit",
-          "@beep/duckdb",
-          "@beep/fc-runs",
-          "@beep/file-processing",
-          "@beep/git",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/memfs",
-          "@beep/observability",
-          "@beep/phoenix",
-          "@beep/repo-ai-metrics",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/xdg",
-          "@beep/yaml"
-        ]
-      },
-      {
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
@@ -3488,11 +3331,9 @@
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/phoenix",
           "@beep/poppler",
           "@beep/qa-capture",
           "@beep/rdf",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
@@ -3513,7 +3354,6 @@
           "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/tika",
           "@beep/tsconfig",
           "@beep/uspto",
@@ -3568,11 +3408,9 @@
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/phoenix",
           "@beep/poppler",
           "@beep/qa-capture",
           "@beep/rdf",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
@@ -3593,7 +3431,6 @@
           "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/tika",
           "@beep/tsconfig",
           "@beep/uspto",

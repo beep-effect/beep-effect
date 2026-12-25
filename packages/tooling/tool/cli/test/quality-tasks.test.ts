@@ -8541,7 +8541,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/observability",
           "@beep/ontology-client",
           "@beep/practice-kg-mcp",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-utils",
           "@beep/repo-workspaces",

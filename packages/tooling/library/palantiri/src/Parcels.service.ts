@@ -12,7 +12,6 @@
  * @since 0.0.0
  */
 import { $PalantiriId } from "@beep/identity/packages";
-import { AgentProvider } from "@beep/repo-ai-metrics/AiMetrics.instruments";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -40,6 +39,7 @@ import { freshPressureStalls, HostPressureSpec, hostPressureItems, reduceHostPre
 import { LaneRedsSpec, reduceLaneReds } from "./LaneReds.ts";
 import {
   AccountsWindowRemaining,
+  AgentProvider,
   HostPressureStall,
   ParcelAttribute,
   ParcelFreshnessAttribute,

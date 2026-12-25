@@ -1,7 +1,21 @@
 # Agent desktop notifications
 
-The Claude Code and Codex `PermissionRequest` hooks invoke the shared
-`.claude/hooks/sequence-break-notifier.sh` worker after recording the wait.
+Claude Code and Codex run `.claude/hooks/permission-notice.sh` on `PreToolUse`,
+`PermissionRequest`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit` and
+`SessionEnd`. Claude Code also runs it on `PermissionDenied` and `PostToolBatch`.
+The hook records each event as one row. After a `PermissionRequest` row it starts the
+`.claude/hooks/sequence-break-notifier.sh` worker, which reads the rows to see
+whether the wait is still open. Cursor has no permission-request event, so it has no
+such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
+the rows but starts no worker, because there is no desktop to notify.
+
+Codex runs a project hook only after you trust it in that checkout. It stores the
+trust of each hook by its position in `.codex/hooks.json`, so a hook with a new
+command or a new position needs trust again. After such a change, open `/hooks` in
+Codex in each checkout and trust the hooks it lists. Until then Codex skips those
+hooks and runs the others. It sends no notice while the permission notice is one of
+the skipped hooks.
+
 Desktop notifications identify the agent, owning clone, and linked worktree.
 For example:
 
@@ -21,6 +35,22 @@ Dead-owner pull request waves use a separate worker,
 `yeet monitor --until-ready` job. It writes its own ledger under
 `$BEEP_AGENT_EVIDENCE_ROOT/pr-wave/notification-events/` and never touches the
 sequence-break worker or its evidence.
+
+## When a wait ends
+
+A wait ends when the tool call it belongs to succeeds, fails or is denied. Some
+calls get no such event: Claude Code can refuse a call by itself, and a call you
+reject in the dialog is dropped without a word. Those waits end with the next
+`PostToolBatch` or `UserPromptSubmit` of the same agent, because an agent cannot
+finish its batch or take a prompt while a dialog blocks it. A parallel call that
+finishes does not end the wait, and neither does an event of another agent in the
+session. `SessionEnd` ends every wait.
+
+Codex sends no event for a call you reject, and it has no `PostToolBatch`. There the
+wait of a rejected call ends with your next prompt.
+
+The worker waits `BEEP_SEQUENCE_BREAK_SETTLE_SECONDS` (default 3) before the first
+notice, so a call that Claude Code refuses at once sends none.
 
 ## Returning to the originating session
 
@@ -79,19 +109,41 @@ worker, and expires after one hour. Each wait has at most one live action listen
 A later stage stops it (needs `pkill`; without it the stage is damped) and starts a
 replacement listener on the same card, so a clickable card escalates in place.
 Phone escalation continues normally. Dismissing a notification never opens an app.
-The listener checks that the wait is still open and honors the hook-pulse disarm
-sentinel before opening a destination.
+The listener checks that the wait is still open and that notices are not silenced
+before opening a destination.
 It requires `notify-send`, `stdbuf`, and `xdg-open`; without the action helpers,
 delivery falls back to a labeled notification. Desktop focus policy can still
 affect whether an application comes to the foreground.
 
+## Silencing notices
+
+Create the file `hook-pulse.disarmed` in the evidence folder to stop the notices, and
+delete it to get them back. The evidence folder is `$BEEP_AGENT_EVIDENCE_ROOT`, by
+default `~/.local/state/beep/agent-evidence`.
+
+```sh
+touch ~/.local/state/beep/agent-evidence/hook-pulse.disarmed
+rm ~/.local/state/beep/agent-evidence/hook-pulse.disarmed
+```
+
+The file silences this worker and the pull request wave worker, and it stops the
+event rows of `.claude/hooks/circuit-breaker.sh`. `permission-notice.sh` keeps
+recording its rows. `BEEP_HOOK_PULSE_DISARM_SENTINEL` points the workers at another
+file.
+
 ## Evidence and privacy
 
+`permission-notice.sh` writes to
+`hook-events/permission-events-<day>-<session>.ndjson` in the evidence folder. A row
+holds the time, agent kind, session digest, agent ID, event, tool name and tool use
+ID, and nothing else. The agent ID is the random ID Claude Code gives a subagent, and
+it is empty for the main agent. The digest is a salted SHA-256 of the session ID. When
+a session ends, the hook deletes its own files older than two days.
+
 Clone/worktree names and session destinations are local presentation context.
-They are neither added to Hook Pulse / sequence-break evidence nor sent to ntfy.
-Phone notifications keep their existing generic text. The worker still never
-receives questions, commands, tool inputs, or tool results. Reminder timing,
-wait-bracket resolution, storm damping, and the shared kill switch are unchanged.
+They are neither added to the rows or the worker's evidence nor sent to ntfy.
+Phone notifications carry a generic text. The worker never receives questions,
+commands, tool inputs, or tool results.
 
 A successful desktop receipt means the transport accepted the send (or the
 terminal accepted the OSC bytes); it does not prove a user saw or clicked it.

@@ -4,7 +4,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/opentelemetry` | OpenTelemetry integration for Effect | `@beep/observability` |
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/ErrorReporter` | Reports Effect failures to external code. |  |
 | `effect/FiberDiagnostics` | Tracks live fibers, their parents and waits, lifecycle events, and defects from fibers that ended without an observed waiter. |  |

@@ -6,7 +6,6 @@
     "@alchemy.run/domain": "2.0.0-beta.88",
     "@alchemy.run/github": "2.0.0-beta.88",
     "@alchemy.run/test": "2.0.0-beta.88",
-    "@arizeai/phoenix-client": "8.1.0",
     "@azure/core-http-compat": "2.5.0",
     "@azure/core-rest-pipeline": "1.25.1",
     "@azure/msal-node": "^7.2.5",
@@ -29,7 +28,6 @@
     "@effect/ai-anthropic": "4.2.2",
     "@effect/atom-react": "4.2.2",
     "@effect/doctest": "4.2.2",
-    "@effect/opentelemetry": "4.2.2",
     "@effect/platform-browser": "4.2.2",
     "@effect/platform-bun": "4.2.2",
     "@effect/platform-node": "4.2.2",
@@ -60,15 +58,6 @@
     "@octokit/core": "^7.0.8",
     "@octokit/plugin-paginate-rest": "^16.0.0",
     "@octokit/types": "^19.0.0",
-    "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/core": "3.2.0",
-    "@opentelemetry/exporter-logs-otlp-proto": "0.303.0",
-    "@opentelemetry/exporter-metrics-otlp-proto": "0.303.0",
-    "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
-    "@opentelemetry/resources": "3.2.0",
-    "@opentelemetry/sdk-logs": "3.2.0",
-    "@opentelemetry/sdk-metrics": "3.2.0",
-    "@opentelemetry/sdk-trace": "3.2.0",
     "@oxlint/plugins": "1.96.0",
     "@phosphor-icons/react": "^2.1.10",
     "@pigment-css/react": "^0.0.31",
@@ -192,8 +181,7 @@
     "@microsoft/tsdoc": "0.17.1",
     "@microsoft/tsdoc-config": "0.18.3",
     "onnxruntime-node": "1.31.1",
-    "oxlint-tsgolint": "7.1.2000",
-    "protobufjs": "^8.8.1"
+    "oxlint-tsgolint": "7.1.2000"
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
@@ -239,7 +227,6 @@
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.10",
-    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "detailed-xml-validator": "2.1.0",
     "domutils": "^4.1.0",
     "next": "catalog:",
@@ -374,11 +361,6 @@
     "repo-sanity:bun-audit": "bun run beep quality bun-audit",
     "fallow:boundaries:config-check": "bun run beep quality fallow boundaries config-check --check"
   },
-  "trustedDependencies": [
-    "esbuild",
-    "lefthook",
-    "workerd"
-  ],
   "type": "module",
   "workspaces": [
     "tools/tsgo-shim",
@@ -436,7 +418,6 @@
     "packages/drivers/onepassword-cli",
     "packages/drivers/sanity",
     "packages/drivers/hubspot",
-    "packages/drivers/phoenix",
     "packages/drivers/rdf-canonize",
     "packages/drivers/cosmos",
     "packages/drivers/oxigraph",
@@ -450,7 +431,6 @@
     "packages/drivers/m365",
     "packages/drivers/m365-mcp",
     "packages/drivers/graph-3d",
-    "packages/drivers/openclaw",
     "packages/drivers/obs",
     "packages/drivers/exiftool",
     "packages/drivers/tesseract",
@@ -469,7 +449,11 @@
     "packages/party/use-cases",
     "packages/party/server",
     "packages/drivers/firecrawl",
-    "packages/drivers/sqlite",
-    "packages/tooling/infra/infra-hosts"
+    "packages/drivers/sqlite"
+  ],
+  "trustedDependencies": [
+    "esbuild",
+    "lefthook",
+    "workerd"
   ]
 }

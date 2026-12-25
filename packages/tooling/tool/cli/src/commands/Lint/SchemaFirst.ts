@@ -458,10 +458,6 @@ export const lintSchemaFirstCommand = Command.make(
         "With --write, also admit new upstream-parity occurrences into the backlog (initial capture only)"
       )
     ),
-    reportScannedFiles: Flag.Boolean("report-scanned-files").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Print the files the scan ran its detectors over as one [schema-first:scanned] JSON line")
-    ),
     files: Flag.String("files").pipe(
       Flag.atLeast(0),
       Flag.withDescription(
@@ -469,8 +465,8 @@ export const lintSchemaFirstCommand = Command.make(
       )
     ),
   },
-  Effect.fn(function* ({ write, admitParityBacklog, reportScannedFiles, files }) {
-    yield* runSchemaFirstLint(SchemaFirstLintOptions.make({ write, admitParityBacklog, reportScannedFiles, files }));
+  Effect.fn(function* ({ write, admitParityBacklog, files }) {
+    yield* runSchemaFirstLint(SchemaFirstLintOptions.make({ write, admitParityBacklog, files }));
   })
 ).pipe(
   Command.withDescription(

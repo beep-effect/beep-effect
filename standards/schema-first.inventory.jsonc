@@ -586,56 +586,6 @@
       "reason": "Not a data model: a named surface interface extending the annotated SourceKind schema's own type, exported so declaration emit references the name instead of serializing the literal-kit statics structurally at every consumer position (typecheck-cost mitigation, goals/ci-fleet-endgame research/ci-graph-check-baseline.md)."
     },
     {
-      "file": "packages/tooling/library/ai-metrics/test/evidence-retention.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 35,
-      "owner": "@beep/repo-ai-metrics",
-      "reason": "Deterministic native SQLite lifecycle regressions exercise retirement, bounded recovery, corruption refusal, disposition accounting and atomic failure boundaries. Codecs encode fixed synthetic inputs and decode SQL evidence; generated round trips would not test transaction or recovery ordering. Exit: reusable schema laws move here or an independently modeled randomized lifecycle invariant is introduced. Independent Astra review: intentional deterministic integration/regression coverage; no unverified property coverage elsewhere is claimed."
-    },
-    {
-      "file": "packages/tooling/library/ai-metrics/test/native-http.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 104,
-      "owner": "@beep/repo-ai-metrics",
-      "reason": "Real-socket regressions qualify exact JSON/protobuf acknowledgments, gzip/streaming limits, malformed input, concurrent admission, commit failure and expired-event rejection. Codecs construct controlled wire fixtures and inspect receipt identity. Exit: reusable codec laws move here; generated transport testing must retain the malformed/incomplete-body and controlled fault cases. Independent Astra review: intentional deterministic integration/regression coverage; no unverified property coverage elsewhere is claimed."
-    },
-    {
-      "file": "packages/tooling/library/ai-metrics/test/observation-launch-http.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 48,
-      "owner": "@beep/repo-ai-metrics",
-      "reason": "Real loopback HTTP and SQLite regressions verify committed acknowledgment/replay, private-field and destination/epoch/route refusal, conflicts, streaming limits, incomplete bodies, concurrent admission, disabled enrollment and rollback without acknowledgment. Codecs support controlled failure fixtures and receipts. Exit: reusable codec laws move here or normalization/stream decoding gains an independently specified generated invariant; preserve malformed requests, privacy canary, rollback and timing cases. Independently reviewed by Astra; no property coverage elsewhere is claimed."
-    },
-    {
-      "file": "packages/tooling/library/ai-metrics/test/observation-root-probe.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 72,
-      "owner": "@beep/repo-ai-metrics",
-      "reason": "Integration fixtures create specific Git repositories/worktrees and declared retired, missing or inaccessible roots to verify pseudonymous identity, attribution and privacy. Codecs serialize declarations and inspect inventory evidence, not schema laws. Exit: pure schema laws move here or are separated; preserve retired-root no-access and private-path assertions. Independent Astra review: intentional deterministic integration/regression coverage; no unverified property coverage elsewhere is claimed."
-    },
-    {
-      "file": "packages/tooling/library/ai-metrics/test/transcript-page.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 23,
-      "owner": "@beep/repo-ai-metrics",
-      "reason": "Deterministic byte-level regressions cover UTF-8/CRLF offsets, incomplete tails, persisted-cursor restart, truncation/replacement, copied occurrences, oversized/malformed lines and privacy. Codecs preserve exact fixture/cursor evidence for bounded incremental reading. Exit: a changed segmentation/identity algorithm motivates an independently designed partition-invariance property. Independent Astra review: intentional deterministic integration/regression coverage; no unverified property coverage elsewhere is claimed."
-    },
-    {
       "file": "packages/tooling/library/alchemy-vercel/src/Domain.ts",
       "symbol": "Domain",
       "kind": "exported-interface",

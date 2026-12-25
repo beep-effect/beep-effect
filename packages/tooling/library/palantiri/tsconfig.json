@@ -18,9 +18,6 @@
       "path": "../../../foundation/modeling/schema/tsconfig.json"
     },
     {
-      "path": "../ai-metrics/tsconfig.json"
-    },
-    {
       "path": "../../test-kit/fc-runs/tsconfig.json"
     }
   ]

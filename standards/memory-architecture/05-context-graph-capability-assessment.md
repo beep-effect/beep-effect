@@ -7,7 +7,7 @@ Status: doctrine addendum.
 Assessed: 2026-05-12.
 
 > **Refresh (2026-07-08, applied 2026-07-11):** the clone+docs research run in
-> [`docs/agent-memory-infra/`](../../docs/agent-memory-infra/00-recommendation.md)
+> [agent-memory-infra](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/00-recommendation.md)
 > supersedes several entries below (see the dated notes in each affected
 > section and the 2026-07-08 entry in [`04-decision-log.md`](./04-decision-log.md)):
 > FalkorDB is **SSPLv1, not OSI open-source**; Mem0 is upgraded from
@@ -198,7 +198,7 @@ not own accepted claims, professional approvals, or durable legal facts.
 > Its authority-boundary limits above are unchanged. Also a **projection
 > donor** for Role A: DataPoint metadata, pipeline provenance stamping with a
 > relational rollback ledger, and the all-Postgres deployment shape. See
-> `docs/agent-memory-infra/cognee-clone.md`.
+> [cognee-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/cognee-clone.md).
 
 > **Superseded (2026-08-06) by [`07-shared-memory-adoption.md`](./07-shared-memory-adoption.md):**
 > the Role B dev-tooling memory incumbency passes to basic-memory +
@@ -241,7 +241,7 @@ cache must have TTL, pruning, consolidation, and provenance-gated promotion.
 > is labeled experimental upstream, and the FalkorDB backend option carries
 > the SSPLv1 flag. Verdict update: **primary bitemporal port donor; deployment
 > retires after the `@beep/epistemic-tables` port lands** (write-freeze until
-> then). See `docs/agent-memory-infra/graphiti-clone.md`.
+> then). See [graphiti-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/graphiti-clone.md).
 
 ### GraphZep
 
@@ -409,7 +409,7 @@ Do not invest unless a narrow benchmark or integration comparison requires it.
 > (recall-before-prompt, store-on-stop, pre-compact summary) is the reference
 > shape for tuning Cognee's hooks. Still nowhere near authority-grade (no
 > evidence spans, no acceptance lifecycle). See
-> `docs/agent-memory-infra/mem0-clone.md`.
+> [mem0-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/mem0-clone.md).
 
 ### LlamaIndex PropertyGraphIndex
 
@@ -525,8 +525,8 @@ requirements.
 
 ### Supermemory (added 2026-07-08)
 
-Sources: `docs/agent-memory-infra/supermemory-clone.md`,
-`docs/agent-memory-infra/supermemory-docs.md`.
+Sources: [supermemory-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/supermemory-clone.md),
+[supermemory-docs](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/supermemory-docs.md).
 
 **Use as:** schema-pattern donor only; never foundation.
 
@@ -550,8 +550,8 @@ engine stays opaque and hosted-API-backed.
 
 ### OriginTrail DKG (added 2026-07-08)
 
-Sources: `docs/agent-memory-infra/origintrail-clone.md`,
-`docs/agent-memory-infra/origintrail-docs.md`.
+Sources: [origintrail-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/origintrail-clone.md),
+[origintrail-docs](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/origintrail-docs.md).
 
 **Use as:** verifiable-provenance packaging donor; watchlist.
 

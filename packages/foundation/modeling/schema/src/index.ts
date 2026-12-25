@@ -102,11 +102,6 @@ export * as FileTypeChecker from "./FileTypeChecker/index.ts";
  * @since 0.0.0
  * @category validation
  */
-export * from "./Fixed64.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./Float.ts";
 /**
  * @since 0.0.0

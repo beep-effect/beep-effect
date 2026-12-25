@@ -30,17 +30,7 @@ export * from "./HttpApiTelemetry.ts";
  */
 export * from "./Layer.ts";
 /**
- * @category layers
- * @since 0.0.0
- */
-export * from "./NodeSdk.ts";
-/**
  * @category observability
  * @since 0.0.0
  */
 export * from "./Prometheus.ts";
-/**
- * @category observability
- * @since 0.0.0
- */
-export * from "./TraceContext.ts";

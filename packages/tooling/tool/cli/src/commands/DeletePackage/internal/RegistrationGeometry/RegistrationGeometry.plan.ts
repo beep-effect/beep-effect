@@ -37,7 +37,6 @@ const HISTORICAL_RECORD_GLOBS = A.map(
     "explorations/INBOX.md",
     ...recordFilesUnder("explorations/!(_template)"),
     ...recordFilesUnder("docs/reports"),
-    "docs/history/*.json",
     "standards/architecture/DECISIONS.md",
     "standards/changesets.retired-packages.json",
   ],

@@ -4,7 +4,7 @@
  * **Details**
  * Every schema here is a private persistence reader. It reproduces the stored codec field for
  * field, including the review payload and the five-signal carrier whose extractor reading was a
- * measurement only. Nothing outside the Kb and Holds stores may decode or encode it.
+ * measurement only. Nothing outside the Holds store may decode or encode it.
  *
  * @packageDocumentation
  * @since 0.0.0

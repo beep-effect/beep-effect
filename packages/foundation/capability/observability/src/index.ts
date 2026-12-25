@@ -3,24 +3,17 @@
  *
  * **Details**
  *
- * Provides diagnostics, logging, HTTP errors, metric helpers, phase profiling,
+ * Provides diagnostics, HTTP errors, metric helpers, phase profiling,
  * and transport-safe schemas for Effect causes and exits.
  *
- * **Example** (Classify cause with logger)
+ * **Example** (Classify cause)
  *
  * ```ts
  * import * as Cause from "effect/Cause";
- * import * as Effect from "effect/Effect";
- * import { LoggingConfig, layerConsoleLogger } from "@beep/observability/Logging"
  * import { classifyCause } from "@beep/observability/CauseDiagnostics"
  *
  * const classification = classifyCause(Cause.fail(new Error("boom")))
- *
- * const program = Effect.logInfo("classified failure", { classification }).pipe(
- *   Effect.provide(layerConsoleLogger(LoggingConfig.make({ format: "pretty", minLogLevel: "Info" })))
- * )
- *
- * Effect.runPromise(program)
+ * console.log(classification)
  * ```
  *
  * @packageDocumentation
@@ -55,13 +48,6 @@ export * from "./CoreConfig.ts";
  * @category error-handling
  */
 export * from "./HttpError.ts";
-/**
- * Configurable console logging layer.
- *
- * @since 0.0.0
- * @category observability
- */
-export * from "./Logging.ts";
 /**
  * Effect metric observation helpers.
  *

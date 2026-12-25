@@ -9,7 +9,6 @@ import {
   holdProposition,
 } from "@beep/repo-cli/commands/Holds";
 import { decodeHoldClaimLine, joinHoldClaims, makeHoldRenewal } from "@beep/repo-cli/commands/Holds/internal/HoldStore";
-import { KbProposition, kbLogicalKey } from "@beep/repo-cli/commands/Kb";
 import { WellFormedText } from "@beep/schema/WellFormedText";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -24,12 +23,6 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-
-const kbEquivalent = (left: KbProposition, right: KbProposition): boolean =>
-  left._tag === right._tag &&
-  left.subject === right.subject &&
-  left.object === right.object &&
-  left.text === right.text;
 
 const baseHold = Result.getOrThrow(
   S.decodeResult(HoldProposition)({
@@ -49,17 +42,6 @@ const baseHold = Result.getOrThrow(
     watch: [{ _tag: "NpmVersion", packageName: "synthetic", distTag: "latest" }],
     exitAction: { _tag: "Unpin" },
   })
-);
-
-it.prop(
-  "L4-5 kb proposition equivalence is tag, subject, object and text equality and agrees with the logical key",
-  [S.Tuple([KbProposition, KbProposition, S.Boolean])],
-  ([[left, right, same]]) => {
-    const other = same ? { ...left } : right;
-    expect(kbEquivalent(left, other)).toBe(kbLogicalKey(left) === kbLogicalKey(other));
-    expect(kbEquivalent(left, { ...left })).toBe(true);
-  },
-  { arbitrary: { runs: 300, seed: "kb-l4-5" } }
 );
 
 it.prop(

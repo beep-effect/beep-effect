@@ -68,64 +68,6 @@ export const jsonFlagWith = (description: string) =>
 export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output");
 
 /**
- * Environment variable that carries the AI metrics data root.
- *
- * **Details**
- *
- * Named once here because both the `ai-metrics` and `agent-effectiveness`
- * command groups read the same store, and the string appears in help text as
- * well as in the flag's config fallback.
- *
- * **Example** (Naming the environment rung in help text)
- *
- * ```ts
- * import { aiMetricsDataRootEnvVar } from "@beep/repo-cli-kit/cli/Flags"
- *
- * console.log(aiMetricsDataRootEnvVar) // BEEP_AI_METRICS_DATA_ROOT
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const aiMetricsDataRootEnvVar = "BEEP_AI_METRICS_DATA_ROOT";
-
-/**
- * Optional `--data-root` flag with the AI metrics environment rung beneath it.
- *
- * **Details**
- *
- * Shared by every command group that reads the AI metrics store, so the flag,
- * its environment fallback, and its help text cannot drift apart between
- * groups. Resolution beneath the flag — the XDG default and the deploy-target
- * default — belongs to `resolveAiMetricsDataRoot` in `@beep/repo-ai-metrics`.
- *
- * **Gotchas**
- *
- * The combinator order is load-bearing: `withFallbackConfig` re-fails with the
- * original `MissingOption`, and `optional` must sit outside it to catch that
- * failure. Applying `optional` first would swallow the miss and make the
- * environment rung unreachable while still compiling.
- *
- * **Example** (Wiring the flag into a command)
- *
- * ```ts
- * import { aiMetricsDataRootFlag } from "@beep/repo-cli-kit/cli/Flags"
- *
- * console.log(aiMetricsDataRootFlag.kind) // "flag"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const aiMetricsDataRootFlag = Flag.String("data-root").pipe(
-  Flag.withFallbackConfig(Config.String(aiMetricsDataRootEnvVar)),
-  Flag.withDescription(
-    `AI metrics data root, or ${aiMetricsDataRootEnvVar}; defaults to \${XDG_STATE_HOME:-$HOME/.local/state}/beep/ai-metrics`
-  ),
-  Flag.optional
-);
-
-/**
  * Environment-variable name used to override Yeet's workstation state root.
  *
  * **Example** (Build a Yeet state environment)

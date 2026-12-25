@@ -2,6 +2,7 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "../../../../tsconfig.base.json",
   "include": ["src", "test"],
+  "exclude": ["test/fixtures/browser/**"],
   "compilerOptions": {
     "composite": false,
     "declaration": false,

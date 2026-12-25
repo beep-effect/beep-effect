@@ -20,7 +20,7 @@
     // The infra-github deploy workflow runs ruleset-guard.ts before and after the deploy.
     "packages/tooling/infra/github/ruleset-guard.ts",
     // A second Alchemy entry file the CLI loads by path (`alchemy deploy <file>`),
-    // e.g. the OpenClaw stack in @beep/infra-hosts.
+    // e.g. the secrets stack in @beep/infra-github.
     "packages/tooling/infra/*/*.alchemy.run.ts",
     // The OipWeb live write rehearsal stack, loaded by path (`alchemy deploy <file>`) before an arm.
     "apps/oip-web/test/live/rehearsal.alchemy.run.ts",
@@ -106,7 +106,7 @@
     "packages/foundation/modeling/html/src/Html.model.ts",
     "packages/foundation/modeling/html/src/Html.meta.ts",
     "packages/foundation/modeling/html/data/**",
-    // @beep/data: generator-emitted registry modules are intentionally
+    // @beep/data: generated registry modules are intentionally
     // repetitive tuple/table output, not hand-authored source subject to
     // dead-code/duplication/complexity review.
     "packages/foundation/primitive/data/src/generated/**",
@@ -175,11 +175,6 @@
     "@mdx-js/react",
     // Next apps: loaded by Next when SharedNextConfig defaults reactCompiler: true.
     "babel-plugin-react-compiler",
-    // @beep/observability: OTel deps staged 2026-06-12 for in-flight tracing
-    // work; remove from this list when the wiring lands.
-    "@opentelemetry/resources",
-    "@opentelemetry/sdk-trace-node",
-    "@opentelemetry/sdk-trace-web",
     // @beep/html: used only by the codegen script (scripts/**, ignored above for
     // analysis), so fallow can't see the import and reads it as unused.
     "@effect/platform-node"
@@ -283,32 +278,6 @@
       "packages/foundation/modeling/html/scripts/generate.ts"
     ],
     "thresholdOverrides": [
-      // Fallow reports CRAP at or above the cutoff. The .01 cutoffs below
-      // admit the reviewed integer scores without admitting the next integer.
-      {
-        "files": [
-          "packages/tooling/tool/cli/src/commands/AIMetrics/internal/ObservationWorker.ts"
-        ],
-        "functions": ["read"],
-        "maxCrap": 156.01,
-        "reason": "Cohesive private credential refusal boundary, including systemd 0400 credentials; splitting risks changing pre-journal refusal order. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
-      },
-      {
-        "files": [
-          "packages/tooling/tool/cli/src/commands/AIMetrics/internal/ObservationWorker.ts"
-        ],
-        "functions": ["secrets"],
-        "maxCrap": 132.01,
-        "reason": "Cohesive credential-source selection and refusal ordering: an invalid present credential directory cannot fall back to ambient values. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/ownership/protocol changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
-      },
-      {
-        "files": [
-          "packages/tooling/library/ai-metrics/test/observation-root-probe.test.ts"
-        ],
-        "functions": ["observeCloneWorktreeEvidence"],
-        "maxCrap": 38,
-        "reason": "One actual Git clone/worktree scenario retains independent identity, unknown-population and privacy assertions. Fallow coverage is estimated, not measured. Review by 2026-11-30 or sooner on body/selector/identity changes, measured coverage, or a simpler equivalent design; lower/remove when no longer needed."
-      },
       {
         "files": [
           "packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts"

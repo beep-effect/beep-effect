@@ -6,7 +6,6 @@ import {
   DuckDbErrorFromUnknownOptions,
   DuckDbMigrator,
   DuckDbOperation,
-  DuckDbParquetExport,
   DuckDbRow,
   DuckDbRows,
 } from "@beep/duckdb";
@@ -155,14 +154,6 @@ describe("@beep/duckdb", { concurrent: false }, () => {
         databasePath: "metrics.duckdb",
       });
       expectation1.toBe(encodedJson8);
-      const encodedSchema86 = yield* encodeSchema(
-        DuckDbParquetExport,
-        DuckDbParquetExport.make({ filePath: "exports/events.parquet", tableName: "events" })
-      );
-      const encodedJson2 = yield* encodeJson(encodedSchema86);
-      const expectation2 = expect(encodedJson2);
-      const encodedJson9 = yield* encodeJson({ filePath: "exports/events.parquet", tableName: "events" });
-      expectation2.toBe(encodedJson9);
       const encodedSchema87 = yield* encodeSchema(
         DuckDbRow,
         Result.getOrThrow(S.decodeResult(DuckDbRow)({ empty: null, id: "run-1", ok: true, value: 42 }))
@@ -221,13 +212,6 @@ describe("@beep/duckdb", { concurrent: false }, () => {
     "round-trips DuckDbConnectionOptions through encoded form",
     [DuckDbConnectionOptions],
     ([value]) => assertSchemaRoundTrip(DuckDbConnectionOptions, DuckDbConnectionOptions.make(value)),
-    { arbitrary: fcRuns(20) }
-  );
-
-  it.effect.prop(
-    "round-trips DuckDbParquetExport through encoded form",
-    [DuckDbParquetExport],
-    ([value]) => assertSchemaRoundTrip(DuckDbParquetExport, DuckDbParquetExport.make(value)),
     { arbitrary: fcRuns(20) }
   );
 
@@ -375,15 +359,8 @@ describe("@beep/duckdb", { concurrent: false }, () => {
     { timeout: "30 seconds" }
   )((it) => {
     it.effect(
-      "runs statements, queries rows, and exports parquet",
+      "runs statements and queries rows",
       Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const fs = yield* FileSystem.FileSystem;
-
-        const parquetPath = path.join(tmpDir, "exports", "events.parquet");
-        yield* fs.makeDirectory(path.dirname(parquetPath), { recursive: true });
-
         const duckdb = yield* DuckDb;
         yield* duckdb.withTransaction(
           Effect.fnUntraced(function* (transaction) {
@@ -394,63 +371,6 @@ describe("@beep/duckdb", { concurrent: false }, () => {
 
         const rows = yield* duckdb.query("SELECT id, value FROM events ORDER BY id");
         expect(rows).toEqual([{ id: "run-1", value: 42 }]);
-
-        yield* duckdb.copyTableToParquet(
-          DuckDbParquetExport.make({
-            filePath: parquetPath,
-            tableName: "events",
-          })
-        );
-        const exists7 = yield* fs.exists(parquetPath);
-        expect(exists7).toBe(true);
-      })
-    );
-  });
-
-  it.layer(
-    Layer.unwrap(
-      Effect.gen(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const databasePath = path.join(tmpDir, "legacy-transaction-export.duckdb");
-        return DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }));
-      })
-    ).pipe(Layer.provideMerge(nativeDirectoryLayer)),
-    { timeout: "30 seconds" }
-  )((it) => {
-    it.effect(
-      "rejects legacy parquet export inside transactions",
-      Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const fs = yield* FileSystem.FileSystem;
-
-        const parquetPath = path.join(tmpDir, "exports", "transaction_events.parquet");
-        yield* fs.makeDirectory(path.dirname(parquetPath), { recursive: true });
-
-        const duckdb = yield* DuckDb;
-        yield* duckdb.run("CREATE TABLE transaction_export_events (id VARCHAR)");
-
-        const exit = yield* duckdb
-          .withTransaction(
-            Effect.fnUntraced(function* (transaction) {
-              yield* transaction.run("INSERT INTO transaction_export_events VALUES ('rolled-back')");
-              yield* transaction.copyTableToParquet(
-                DuckDbParquetExport.make({
-                  filePath: parquetPath,
-                  tableName: "transaction_export_events",
-                })
-              );
-            })
-          )
-          .pipe(Effect.exit);
-
-        pipe(exit, Exit.isFailure, assertTrue);
-        const exists8 = yield* fs.exists(parquetPath);
-        expect(exists8).toBe(false);
-
-        const rows = yield* duckdb.query("SELECT id FROM transaction_export_events ORDER BY id");
-        expect(rows).toEqual([]);
       })
     );
   });
@@ -580,64 +500,6 @@ describe("@beep/duckdb", { concurrent: false }, () => {
             const await16 = yield* Fiber.await(firstFiber);
             pipe(await16, Exit.hasInterrupts, assertTrue);
           }).pipe(Effect.ensuring(Effect.sync(() => releaseRun.resolve())));
-        })
-      );
-    }
-  );
-
-  it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
-    (it) => {
-      it.effect(
-        "keeps legacy parquet export permits held until interrupted native operations settle",
-        Effect.fnUntraced(function* () {
-          const copyStarted = makeLatch();
-          const releaseCopy = makeLatch();
-          const readStarted = makeLatch();
-          const fakeConnection = {
-            closeSync: () => undefined,
-            run: () => {
-              copyStarted.resolve();
-              return releaseCopy.promise.then(() => fakeRunResult);
-            },
-            runAndReadAll: () => {
-              readStarted.resolve();
-              return Promise.resolve(fakeRowReader([{ value: 2 }] satisfies DuckDbRows));
-            },
-          };
-          const fakeInstance = {
-            closeSync: () => undefined,
-            connect: () => Promise.resolve(fakeConnection as unknown as DuckDBConnection),
-          };
-          const fakeCreate: typeof DuckDBInstance.create = () =>
-            Promise.resolve(fakeInstance as unknown as Awaited<ReturnType<typeof DuckDBInstance.create>>);
-          yield* patchDuckDbInstanceCreate(fakeCreate);
-
-          const duckdb = yield* DuckDb;
-          yield* Effect.gen(function* () {
-            const firstFiber = yield* duckdb
-              .copyTableToParquet(
-                DuckDbParquetExport.make({
-                  filePath: "/tmp/legacy-interrupted-copy.parquet",
-                  tableName: "legacy_events",
-                })
-              )
-              .pipe(Effect.forkChild({ startImmediately: true }));
-            yield* awaitLatch(copyStarted);
-            const interruption = yield* Fiber.interrupt(firstFiber).pipe(Effect.forkChild({ startImmediately: true }));
-            const readFiber = yield* duckdb
-              .query("SELECT 2 AS value")
-              .pipe(Effect.forkChild({ startImmediately: true }));
-            const latchResolvesWithin17 = yield* latchResolvesWithin(readStarted, 50);
-            expect(latchResolvesWithin17).toBe(false);
-            releaseCopy.resolve();
-            const latchResolvesWithin18 = yield* latchResolvesWithin(readStarted, 1000);
-            expect(latchResolvesWithin18).toBe(true);
-            const join19 = yield* Fiber.join(readFiber);
-            expect(join19).toEqual([{ value: 2 }]);
-            yield* Fiber.join(interruption);
-            const await20 = yield* Fiber.await(firstFiber);
-            pipe(await20, Exit.hasInterrupts, assertTrue);
-          }).pipe(Effect.ensuring(Effect.sync(() => releaseCopy.resolve())));
         })
       );
     }
@@ -1727,53 +1589,13 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
     );
   });
 
-  it.layer(
-    Layer.unwrap(
-      Effect.gen(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        return DuckDbClient.layer({ databasePath: path.join(tmpDir, "parquet.duckdb") });
-      })
-    ).pipe(Layer.provideMerge(nativeDirectoryLayer)),
-    { timeout: "30 seconds" }
-  )((it) => {
+  it.layer(DuckDbClient.layer({ databasePath: ":memory:" }), { timeout: "30 seconds" })((it) => {
     it.effect(
-      "exports parquet outside transactions and refuses inside them",
+      "provides the same client as the DuckDB and the generic SQL service",
       Effect.fnUntraced(function* () {
-        const tmpDir = yield* NativeTestDirectory;
-        const path = yield* Path.Path;
-        const fs = yield* FileSystem.FileSystem;
-        const parquetPath = path.join(tmpDir, "events.parquet");
-        const transactionParquetPath = path.join(tmpDir, "transaction-events.parquet");
-
         const client = yield* DuckDbClient.DuckDbClient;
-        const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-        const expectation10 = expect(client);
-        const SqlClient17 = yield* SqlClient.SqlClient;
-        expectation10.toBe(SqlClient17);
-
-        yield* sql`CREATE TABLE parquet_events (id VARCHAR, value INTEGER)`;
-        yield* sql`INSERT INTO parquet_events VALUES (${"parquet-1"}, ${1})`;
-        yield* client.copyTableToParquet(
-          DuckDbParquetExport.make({ filePath: parquetPath, tableName: "parquet_events" })
-        );
-        const exists77 = yield* fs.exists(parquetPath);
-        expect(exists77).toBe(true);
-        const unsafe78 = yield* sql.unsafe<{ readonly id: string; readonly value: number }>(
-          `SELECT id, value FROM read_parquet('${parquetPath}')`
-        );
-        expect(unsafe78).toEqual([{ id: "parquet-1", value: 1 }]);
-
-        const refused = yield* sql
-          .withTransaction(
-            client.copyTableToParquet(
-              DuckDbParquetExport.make({ filePath: transactionParquetPath, tableName: "parquet_events" })
-            )
-          )
-          .pipe(Effect.flip);
-        expect(reasonTagOf(refused)).toBe("UnknownError");
-        const exists79 = yield* fs.exists(transactionParquetPath);
-        expect(exists79).toBe(false);
+        const sql = yield* SqlClient.SqlClient;
+        expect(client).toBe(sql);
       })
     );
   });

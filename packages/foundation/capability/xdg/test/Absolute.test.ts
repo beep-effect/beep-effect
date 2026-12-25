@@ -1,16 +1,12 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import {
-  AbsolutePath,
-  AbsolutePosixPath,
-  absolutePathPattern,
-  isAbsolutePosix,
-  isAbsoluteWin32,
-} from "@beep/xdg/Absolute";
+import { AbsolutePath, AbsolutePosixPath, isAbsolutePosix, isAbsoluteWin32 } from "@beep/xdg/Absolute";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
+
+const isAbsolutePath = S.is(AbsolutePath);
 
 const samples = [
   "/home/ada",
@@ -29,20 +25,20 @@ const samples = [
 ];
 
 describe("Absolute", () => {
-  it.effect("the either-platform pattern is exactly the union of the two predicates", () =>
+  it.effect("AbsolutePath is exactly the union of the two predicates", () =>
     Effect.sync(() => {
       for (const value of samples) {
-        assert.strictEqual(absolutePathPattern.test(value), isAbsolutePosix(value) || isAbsoluteWin32(value), value);
+        assert.strictEqual(isAbsolutePath(value), isAbsolutePosix(value) || isAbsoluteWin32(value), value);
       }
     })
   );
 
   it.effect.prop(
-    "the either-platform pattern agrees with the predicates on any string",
+    "AbsolutePath agrees with the predicates on any string",
     [Arbitrary.schema(S.String)],
     ([value]) =>
       Effect.sync(() => {
-        assert.strictEqual(absolutePathPattern.test(value), isAbsolutePosix(value) || isAbsoluteWin32(value));
+        assert.strictEqual(isAbsolutePath(value), isAbsolutePosix(value) || isAbsoluteWin32(value));
       }),
     { arbitrary: fcRuns(200) }
   );

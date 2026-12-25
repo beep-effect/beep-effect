@@ -1,3 +1,4 @@
+import { RegistryVocab } from "@beep/identity/Registry";
 import { NamespacePinRows } from "@beep/rdf/Vocab/generated/NamespacePins.data";
 import { it } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -27,11 +28,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         strictEqual(`sha256:${Hex.encode(digest)}`, pin.digest);
         strictEqual(pin.license, "CC-BY-SA-3.0");
         const text = new TextDecoder().decode(bytes);
-        assertTrue(
-          A.every(["Nanopublication", "hasAssertion", "hasProvenance", "hasPublicationInfo"], (term) =>
-            Str.includes(`np:${term} `)(text)
-          )
-        );
+        assertTrue(A.every(RegistryVocab.np.terms, (term) => Str.includes(`np:${term} `)(text)));
       })
     );
   }

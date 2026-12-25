@@ -7,6 +7,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as OtlpSerialization from "effect/observability/OtlpSerialization";
+import * as References from "effect/References";
 import * as Tracer from "effect/Tracer";
 
 type CapturedRequest = {
@@ -102,6 +103,21 @@ describe("layerLocalLgtmServer", () => {
       expect(A.map(tracesRequests(http.requests), (request) => request.contentType)).toStrictEqual([
         "application/json",
       ]);
+    }),
+    { timeout: 20_000 }
+  );
+
+  it.effect(
+    "installs the configured minimum log level",
+    Effect.fnUntraced(function* () {
+      const http = makeCapturingHttpClient();
+      const config = ServerObservabilityConfig.make({ ...makeConfig(false), minLogLevel: "Error" });
+      const minimumLevel = yield* runThenFlushExporters(
+        References.MinimumLogLevel,
+        layerLocalLgtmServer(config).pipe(Layer.provide(http.layer))
+      );
+
+      expect(minimumLevel).toBe("Error");
     }),
     { timeout: 20_000 }
   );

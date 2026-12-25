@@ -1,11 +1,9 @@
 import { it } from "@beep/test-runner";
-import { Str, Struct } from "@beep/utils";
-import { assert, describe, expect, expectTypeOf } from "@effect/vitest";
+import { Struct } from "@beep/utils";
+import { describe, expect, expectTypeOf } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { identity, pipe } from "effect/Function";
-import * as Num from "effect/Number";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -94,101 +92,6 @@ describe("@beep/utils Struct.dotGet", () => {
     assertSome(someFromTuple, "beep");
     assertSome(someUndefined, undefined);
     assertNone(none);
-  });
-});
-
-describe("@beep/utils Struct.mapPath", () => {
-  it("supports data-first and data-last calls", () => {
-    const source = { profile: { name: "beep" } } as const;
-    const renderName = (value: unknown) => `${value}!`;
-
-    const dataFirst = Struct.mapPath(source, renderName, { path: "profile.name" });
-    const dataLast = pipe(source, Struct.mapPath(renderName, { path: "profile.name" }));
-
-    expect(dataFirst).toBe("beep!");
-    expect(dataLast).toBe("beep!");
-  });
-
-  it("supports tuple paths", () => {
-    const source = { profile: { name: "boop" } } as const;
-    const shout = (value: unknown) => Str.toUpperCase(String(value));
-
-    const result = Struct.mapPath(source, shout, { path: ["profile", "name"] as const });
-
-    expect(result).toBe("BOOP");
-  });
-
-  it("forwards runtime undefined the same way as dotGet", () => {
-    const runtimeMismatch = { profile: {} } as unknown as { profile: { name: string } };
-    const fallback = (value: unknown) => (value === undefined ? "anonymous" : String(value));
-
-    expect(Struct.mapPath(runtimeMismatch, fallback, { path: "profile.name" })).toBe("anonymous");
-  });
-});
-
-describe("@beep/utils Struct.mapPathLazy", () => {
-  it("supports data-first and data-last calls", () => {
-    const source = { profile: { name: "beep" }, count: 1 } as const;
-
-    const dataFirst = Struct.mapPathLazy(source, (value: unknown) => Str.toUpperCase(String(value)), {
-      path: "profile.name",
-    });
-    const dataLast = pipe(source, Struct.mapPathLazy(Num.increment, { path: "count" }));
-
-    expect(dataFirst()).toBe("BEEP");
-    expect(dataLast()).toBe(2);
-  });
-
-  it("defers the lookup until the thunk is invoked", () => {
-    const source = { profile: { name: "before" } };
-    const getUpper = Struct.mapPathLazy(source, (value: unknown) => Str.toUpperCase(String(value)), {
-      path: "profile.name",
-    });
-
-    source.profile.name = "after";
-
-    expect(getUpper()).toBe("AFTER");
-  });
-});
-
-describe("Struct raw-path runtime fallback outside the typed options API", () => {
-  it("maps a raw string path", () => {
-    const source = { profile: { name: "beep" } };
-    const renderName = (value: unknown) => `${value}!`;
-
-    expect(Reflect.apply(Struct.mapPath, undefined, [source, renderName, "profile.name"])).toBe("beep!");
-  });
-
-  it("maps a raw tuple path", () => {
-    const source = { profile: { name: "boop" } };
-    const shout = (value: string) => Str.toUpperCase(value);
-
-    expect(Reflect.apply(Struct.mapPath, undefined, [source, shout, ["profile", "name"]])).toBe("BOOP");
-  });
-
-  it("forwards an absent raw-path value to the mapper", () => {
-    const source = { profile: {} };
-    const fallback = (value: unknown) => (value === undefined ? "anonymous" : "unexpected value");
-
-    expect(Reflect.apply(Struct.mapPath, undefined, [source, fallback, "profile.name"])).toBe("anonymous");
-  });
-
-  it("maps a raw numeric path lazily", () => {
-    const source = { count: 1 };
-    const increment = (value: number) => value + 1;
-    const thunk: unknown = Reflect.apply(Struct.mapPathLazy, undefined, [source, increment, "count"]);
-
-    assert(P.isFunction(thunk));
-    expect(thunk()).toBe(2);
-  });
-
-  it("defers a raw-path lookup until invocation", () => {
-    const source = { profile: { name: "before" } };
-    const thunk: unknown = Reflect.apply(Struct.mapPathLazy, undefined, [source, Str.toUpperCase, "profile.name"]);
-
-    assert(P.isFunction(thunk));
-    source.profile.name = "after";
-    expect(thunk()).toBe("AFTER");
   });
 });
 

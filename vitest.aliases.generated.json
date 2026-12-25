@@ -73,9 +73,6 @@
   "@beep/observability/server": [
     "./packages/foundation/capability/observability/src/server/index.ts"
   ],
-  "@beep/observability/web": [
-    "./packages/foundation/capability/observability/src/web/index.ts"
-  ],
   "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
   "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
   "@beep/shared-tables": ["./packages/shared/tables/src/index.ts"],
@@ -217,10 +214,6 @@
   "@beep/repo-utils/JSDoc/models/tag-values": [
     "./packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/index.ts"
   ],
-  "@beep/repo-ai-metrics": [
-    "./packages/tooling/library/ai-metrics/src/index.ts"
-  ],
-  "@beep/repo-ai-metrics/*": ["./packages/tooling/library/ai-metrics/src/*"],
   "@beep/repo-configs/next": [
     "./packages/tooling/policy-pack/repo-configs/src/next/index.ts"
   ],
@@ -373,14 +366,6 @@
   "@beep/hubspot/*": ["./packages/drivers/hubspot/src/*"],
   "@beep/sanity": ["./packages/drivers/sanity/src/index.ts"],
   "@beep/sanity/*": ["./packages/drivers/sanity/src/*"],
-  "@beep/phoenix": ["./packages/drivers/phoenix/src/index.ts"],
-  "@beep/phoenix/*": ["./packages/drivers/phoenix/src/*"],
-  "@beep/repo-cli/commands/AIMetrics": [
-    "./packages/tooling/tool/cli/src/commands/AIMetrics/index.ts"
-  ],
-  "@beep/repo-cli/commands/AgentEffectiveness": [
-    "./packages/tooling/tool/cli/src/commands/AgentEffectiveness/index.ts"
-  ],
   "@beep/repo-cli/commands/Architecture": [
     "./packages/tooling/tool/cli/src/commands/Architecture/index.ts"
   ],
@@ -839,9 +824,6 @@
   "@beep/schema/Double": [
     "./packages/foundation/modeling/schema/src/Double.ts"
   ],
-  "@beep/schema/Fixed64": [
-    "./packages/foundation/modeling/schema/src/Fixed64.ts"
-  ],
   "@beep/schema/Float": ["./packages/foundation/modeling/schema/src/Float.ts"],
   "@beep/workspace-tables/entities/Workspace": [
     "./packages/workspace/tables/src/entities/Workspace/index.ts"
@@ -956,8 +938,6 @@
   "@beep/law-practice-tables/entities": [
     "./packages/law-practice/tables/src/entities/index.ts"
   ],
-  "@beep/openclaw": ["./packages/drivers/openclaw/src/index.ts"],
-  "@beep/openclaw/*": ["./packages/drivers/openclaw/src/*"],
   "@beep/ontology-ui/aggregates/Session/metrics": [
     "./packages/ontology/ui/src/aggregates/Session/Session.metrics.tsx"
   ],
@@ -1209,9 +1189,6 @@
   "@beep/observability/HttpError": [
     "./packages/foundation/capability/observability/src/HttpError.ts"
   ],
-  "@beep/observability/Logging": [
-    "./packages/foundation/capability/observability/src/Logging.ts"
-  ],
   "@beep/observability/Metric": [
     "./packages/foundation/capability/observability/src/Metric.ts"
   ],
@@ -1252,9 +1229,6 @@
   ],
   "@beep/repo-cli/commands/Models": [
     "./packages/tooling/tool/cli/src/commands/Models/index.ts"
-  ],
-  "@beep/repo-cli/commands/HarnessLedger": [
-    "./packages/tooling/tool/cli/src/commands/HarnessLedger/index.ts"
   ],
   "@beep/repo-cli/commands/Refs": [
     "./packages/tooling/tool/cli/src/commands/Refs/index.ts"
@@ -1615,12 +1589,6 @@
     "./packages/tooling/library/repo-cli-kit/src/index.ts"
   ],
   "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
-  "@beep/repo-cli/commands/Kb": [
-    "./packages/tooling/tool/cli/src/commands/Kb/index.ts"
-  ],
-  "@beep/repo-cli/commands/History": [
-    "./packages/tooling/tool/cli/src/commands/History/index.ts"
-  ],
   "@beep/firecrawl": ["./packages/drivers/firecrawl/src/index.ts"],
   "@beep/firecrawl/*": ["./packages/drivers/firecrawl/src/*"],
   "@beep/repo-cli/commands/Git": [
@@ -1665,12 +1633,6 @@
   "@beep/repo-cli/commands/Compute": [
     "./packages/tooling/tool/cli/src/commands/Compute/index.ts"
   ],
-  "@beep/agent-memory-store": [
-    "./packages/tooling/library/agent-memory-store/src/index.ts"
-  ],
-  "@beep/agent-memory-store/*": [
-    "./packages/tooling/library/agent-memory-store/src/*"
-  ],
   "@beep/sqlite": ["./packages/drivers/sqlite/src/index.ts"],
   "@beep/sqlite/*": ["./packages/drivers/sqlite/src/*"],
   "@beep/alchemy-github-runners": [
@@ -1705,8 +1667,6 @@
   "@beep/infra-cost-controls/*": [
     "./packages/tooling/infra/cost-controls/src/*"
   ],
-  "@beep/infra-hosts": ["./packages/tooling/infra/infra-hosts/src/index.ts"],
-  "@beep/infra-hosts/*": ["./packages/tooling/infra/infra-hosts/src/*"],
   "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
   "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
   "@beep/contract-kit": [

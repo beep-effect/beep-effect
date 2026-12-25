@@ -3,10 +3,10 @@
  *
  * **Details**
  *
- * Parquet export, checkpoints, extension loading and installation, and
- * `ATTACH`/`DETACH`. Each extra runs one tracked statement on the client's
- * connection: on the transaction connection when called inside
- * `withTransaction` (parquet export and checkpoint refuse there), otherwise on
+ * Database export and import, row appends, checkpoints, extension loading and
+ * installation, and `ATTACH`/`DETACH`. Each extra runs one tracked statement
+ * on the client's connection: on the transaction connection when called inside
+ * `withTransaction` (database export and checkpoint refuse there), otherwise on
  * a connection leased from the client. `ATTACH` and `LOAD` act on the database
  * instance, so their effects are visible to every client of the same database
  * and outlive the calling client's scope.
@@ -28,18 +28,12 @@ import { isDuckDbConnection } from "./connection.ts";
 import type * as Scope from "effect/Scope";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlConnection from "effect/sql/SqlConnection";
-import type {
-  DuckDbAppendRows,
-  DuckDbDatabaseExport,
-  DuckDbDatabaseImport,
-  DuckDbParquetExport,
-} from "../DuckDb.models.ts";
+import type { DuckDbAppendRows, DuckDbDatabaseExport, DuckDbDatabaseImport } from "../DuckDb.models.ts";
 import type { DuckDbConnection } from "./connection.ts";
 
 const $I = $DuckdbId.create("internal/extras");
 
 const DuckDbDriverOperation = LiteralKit([
-  "copyTableToParquet",
   "exportDatabase",
   "importDatabase",
   "checkpoint",
@@ -54,9 +48,6 @@ const DuckDbDriverOperation = LiteralKit([
 );
 
 type DuckDbDriverOperation = typeof DuckDbDriverOperation.Type;
-
-const PARQUET_IN_TRANSACTION =
-  "DuckDB Parquet export cannot run inside an active transaction because filesystem writes are not rolled back with database changes.";
 
 const CHECKPOINT_IN_TRANSACTION = "DuckDB checkpoint is a database-level operation; run it outside withTransaction.";
 
@@ -127,15 +118,6 @@ export const makeExtras = (options: {
             : runOn(connection, operation, (native) => native.runDriverStatement(sql, operation)),
       })
     );
-
-  const copyTableToParquet = Effect.fn("DuckDbClient.copyTableToParquet")(
-    (request: DuckDbParquetExport): Effect.Effect<void, SqlError> =>
-      useConnection(
-        DuckDbDriverOperation.Enum.copyTableToParquet,
-        O.some(PARQUET_IN_TRANSACTION),
-        `COPY ${quotedIdentifier(request.tableName)} TO ${quotedString(request.filePath)} (FORMAT parquet)`
-      )
-  );
 
   const appendRows = Effect.fn("DuckDbClient.appendRows")(
     (request: typeof DuckDbAppendRows.Encoded): Effect.Effect<void, SqlError> => {
@@ -209,7 +191,6 @@ export const makeExtras = (options: {
     exportDatabase,
     importDatabase,
     appendRows,
-    copyTableToParquet,
     checkpoint,
     loadExtension,
     installExtension,

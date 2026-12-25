@@ -13,7 +13,7 @@ Status: `in-progress`
 | P3 Easy code | complete | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
 | P4 Database packages | pending | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
 | P5 Legal engines | in-progress | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
-| P6 CLI first cut | pending | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
+| P6 CLI first cut | in-progress | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
 | P7 CLI core | pending | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; every ledger left under standards is deleted or moved to a ledgers folder. |
 | P8 Parsers | pending | Replace in-house parsers with libraries. | Golden fingerprint digests still match. |
 | P9 New layout | pending | Move survivors to `kernel`, `matters`, `intake`, `patents`; replace Biome with oxlint and oxfmt. | Short rule files under docs and one architecture document describe the new shape; the standards folder is gone. |
@@ -94,6 +94,26 @@ gone. Mail tagging, the contacts app, the gateway, setup and the merged practice
 service follow.
 
 The dead command groups of P6 are prepared on a branch and land after P3.
+
+Reverse: None needed, this records state
+
+### Mail tagging and the first command groups are gone, 2026-12-24
+
+P6 starts with the pull request that carries this note. The one before it, still in
+P5, deleted mail tagging, the gateway and the setup app with the packages that only
+they used.
+
+This one deletes five command groups: kb, harness-ledger, agent-effectiveness,
+ai-metrics and history. The metrics pipeline, the memory store and three other
+packages go with them. Phoenix was shut down earlier and its stored data stays on
+disk.
+
+P5 keeps one step: the merged practice service. P6 keeps three: the corpus restore
+tool moves into its own package, then the research, files, image, corpus and QA
+commands go, and the CI and cache machinery that decides nothing goes.
+
+The corpus restore tool and the database packages (P4) come next. Both are prepared
+on branches.
 
 Reverse: None needed, this records state
 

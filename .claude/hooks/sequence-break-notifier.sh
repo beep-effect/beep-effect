@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # sequence-break-notifier: content-free, fail-open notification worker for one
-# HookPulseV1 PermissionRequest row. hook-pulse.sh starts this process only after
-# its canonical row is durable. Optional local origin/navigation context is used
-# only for desktop presentation, never the evidence ledger or phone transport.
+# PermissionRequest row. permission-notice.sh starts this process only after it
+# has appended that row. Optional local origin/navigation context is used only for
+# desktop presentation, never the evidence ledger or phone transport.
 # The worker never receives prompt, command, tool-input, tool-result, message, or
 # error content.
 
@@ -48,15 +48,15 @@ unset BEEP_SEQUENCE_BREAK_NTFY_BASE_URL BEEP_SEQUENCE_BREAK_NTFY_TOPIC BEEP_SEQU
 BEEP_AGENT_EVIDENCE_ROOT="${BEEP_AGENT_EVIDENCE_ROOT:-${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}/beep/agent-evidence}"
 disarm_sentinel="${BEEP_HOOK_PULSE_DISARM_SENTINEL:-${BEEP_AGENT_EVIDENCE_ROOT}/hook-pulse.disarmed}"
 
-# The shared kill switch wins before dependencies, state directories, or
-# transports are consulted. A disarmed instrument does not write a misleading
-# "skipped" row claiming it observed the event.
+# The operator silences notices by creating this file. It wins before
+# dependencies, state directories, or transports are consulted, and no "skipped"
+# row is written while it exists.
 if [ -e "${disarm_sentinel}" ]; then
   exit 0
 fi
 
 case "${agent_kind}" in
-  claude-code | codex-cli | cursor-cli) ;;
+  claude-code | codex-cli) ;;
   *) exit 0 ;;
 esac
 case "${session_id}" in
@@ -66,13 +66,11 @@ esac
 case "${tool_name}" in
   "" | *[!A-Za-z0-9_.:-]*) exit 0 ;;
 esac
-case "${notifier_rev}" in
-  "" | log-only-0) exit 0 ;;
-esac
+[ -n "${notifier_rev}" ] || exit 0
 
-# Target and waitReason are redundant on purpose. The schema repeats this check,
-# and the worker refuses a disagreement before it can notify the operator about
-# a wait class the flight recorder did not observe.
+# Target and waitReason are redundant on purpose. The worker refuses a
+# disagreement before it can notify the operator about a wait class that
+# permission-notice.sh did not record.
 case "${target}:${wait_reason}" in
   human-input:tool-permission | plan-approval:plan-approval | tool-permission:tool-permission) ;;
   *) exit 0 ;;
@@ -196,16 +194,25 @@ append_pair_skipped() {
   append_delivery ntfy "${stage}" skipped "${reason}" "${measured_age}"
 }
 
-# Replays one session's HookPulseV1 rows with the PLAN.md two-hop rule and
-# returns only the state of this exact PermissionRequest timestamp. Each request
-# claims the unique nearest preceding unpaired PreToolUse for the same tool. If
-# distinct candidates share that nearest timestamp, attribution is refused; row
-# sort order is not evidence of invocation identity. Only the claimed
-# toolUseId's terminal event can close it. SessionEnd tombstones open brackets.
+# Replays one session's permission-notice.sh rows (ts, agentKind, sessionId,
+# agentId, hookEvent, toolName, toolUseId) in two hops, request to tool use and
+# tool use to its end, and returns only the state of this exact
+# PermissionRequest timestamp. Each request claims the unique nearest preceding
+# unpaired PreToolUse of the same agent and tool. If distinct candidates share
+# that nearest timestamp, attribution is refused; row sort order is not evidence
+# of invocation identity.
+#
+# The claimed toolUseId's own terminal event closes it. A call that Claude Code
+# refuses by itself, or that the operator rejects in the dialog, has no terminal
+# event. For those, two events prove that the agent has no open call left:
+# PostToolBatch, which follows the last call of a message, and UserPromptSubmit,
+# which the main agent cannot take while a dialog blocks it. A sibling call that
+# finishes proves nothing, because it can start and end while the dialog is open.
+# SessionEnd closes everything.
 bracket_status() {
   local files=()
   shopt -s nullglob
-  files=("${hook_ledger_dir}"/hook-pulse-*-${session_id}.ndjson)
+  files=("${hook_ledger_dir}"/permission-events-*-${session_id}.ndjson)
   shopt -u nullglob
   if [ "${#files[@]}" -eq 0 ]; then
     printf 'unknown'
@@ -222,22 +229,24 @@ bracket_status() {
            else 4 end),
           .hookEvent,
           (.toolName // ""),
-          (.toolUseId // "")
+          (.toolUseId // ""),
+          (.agentId // "")
         ] | @tsv
     ' "${files[@]}" 2>/dev/null \
     | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n \
     | gawk -F '\t' -v targetTs="${request_ts}" -v targetTool="${tool_name}" '
         function key2(a,b) { return a SUBSEP b }
         {
-          ts=$1; event=$3; tool=$4; toolUseId=$5
+          ts=$1; event=$3; tool=$4; toolUseId=$5; agent=$6
           if (event == "PreToolUse" && tool != "" && toolUseId != "") {
-            stack=tool
+            stack=key2(agent,tool)
+            owner[toolUseId]=agent
             top[stack]++
             stackId[key2(stack,top[stack])]=toolUseId
             stackTs[key2(stack,top[stack])]=ts
             status[toolUseId]="unpaired"
           } else if (event == "PermissionRequest") {
-            stack=tool
+            stack=key2(agent,tool)
             found=""
             foundTs=""
             ambiguous=0
@@ -268,6 +277,12 @@ bracket_status() {
           } else if ((event == "PostToolUse" || event == "PostToolUseFailure" || event == "PermissionDenied") && toolUseId != "") {
             if (status[toolUseId] == "claimed") status[toolUseId]="closed"
             else if (status[toolUseId] == "unpaired") status[toolUseId]="closed-auto"
+          } else if (event == "PostToolBatch" || event == "UserPromptSubmit") {
+            for (candidate in status) {
+              if (owner[candidate] != agent) continue
+              if (status[candidate] == "claimed") status[candidate]="closed"
+              else if (status[candidate] == "unpaired") status[candidate]="closed-auto"
+            }
           } else if (event == "SessionEnd") {
             for (candidate in status) if (status[candidate] == "claimed") status[candidate]="tombstoned"
           }
@@ -279,6 +294,13 @@ bracket_status() {
         }
       '
 }
+
+# Claude Code asks about a call and refuses it by itself within a moment when no
+# dialog can be shown. This pause keeps such a call from sending a notice and from
+# using up the damping window of the next real wait.
+settle_seconds="${BEEP_SEQUENCE_BREAK_SETTLE_SECONDS:-3}"
+case "${settle_seconds}" in "" | *[!0-9]*) settle_seconds=3 ;; esac
+sleep "${settle_seconds}" || exit 0
 
 initial_status="$(bracket_status)" || initial_status="unknown"
 case "${initial_status}" in
@@ -294,8 +316,8 @@ case "${initial_status}" in
 esac
 
 # One lock covers the read/compare/write claim. The state is shared across every
-# clone and worktree, so a test-then-write sequence here would be the same TOCTOU
-# class already retired from the kill switch.
+# clone and worktree, so a test-then-write sequence here could send one notice
+# twice.
 damping_key="${session_id}-${target}"
 damping_lock="${damping_dir}/${damping_key}.lock"
 damping_state="${damping_dir}/${damping_key}.json"
@@ -533,7 +555,7 @@ deliver_desktop() {
     return 0
   }
   case "${stage}" in initial) urgency=normal ;; reminder | urgent) urgency=critical ;; esac
-  case "${agent_kind}" in claude-code) title="Claude Code" ;; codex-cli) title="Codex" ;; cursor-cli) title="Cursor" ;; esac
+  case "${agent_kind}" in claude-code) title="Claude Code" ;; codex-cli) title="Codex" ;; esac
   case "${target}" in
     human-input) title="${title} needs your input" ;;
     plan-approval) title="${title} plan is awaiting approval" ;;

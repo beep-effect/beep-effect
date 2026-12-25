@@ -1923,7 +1923,6 @@ const CitationRoots: ReadonlyArray<string> = [
   "goals",
   "explorations",
   "research",
-  "harness-ledger",
   "standards",
   "docs",
   ".patterns",
