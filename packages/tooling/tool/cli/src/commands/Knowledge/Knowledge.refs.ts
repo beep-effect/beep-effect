@@ -2510,14 +2510,11 @@ const sourceEvidenceAnchor = (
   );
   return (
     matches.length > 0 &&
-    A.every(matches, (offsets) => {
-      const start = offsets[decodedOffset];
-      if (start === undefined) return false;
-      return A.some(
-        source.literals,
-        (literal) => start > literal.getStart(source.source) && start < literal.getEnd() - 1
-      );
-    })
+    A.every(matches, (offsets) =>
+      O.exists(A.get(offsets, decodedOffset), (start) =>
+        A.some(source.literals, (literal) => start > literal.getStart(source.source) && start < literal.getEnd() - 1)
+      )
+    )
   );
 };
 
