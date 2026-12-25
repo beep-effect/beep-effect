@@ -30,7 +30,7 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { runRepoCommandCaptureSplit } from "../../internal/repo-run/index.ts";
+import { runRepoCommandCaptureSplit } from "../../internal/repo-run/RepoRun.executor.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { ciPullRequestBaseSha } from "./CiEventBase.ts";
 import { CI_LANE_DESCRIPTORS } from "./CiLane.ts";

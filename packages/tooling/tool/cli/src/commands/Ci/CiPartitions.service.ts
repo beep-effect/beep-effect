@@ -22,7 +22,6 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiLanePartitionId, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
 import {
@@ -31,6 +30,7 @@ import {
   CiPartitionRunTimings,
   ParsedHostedTestUnitLog,
 } from "./CiPartitions.schemas.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
 import { ghApiJson } from "./LaneTimings.ts";
 import type { GitHubClient } from "@beep/github/GitHubClient";
 import type { Repo } from "@beep/github/Repo";

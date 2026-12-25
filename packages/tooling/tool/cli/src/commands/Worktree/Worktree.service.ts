@@ -69,26 +69,25 @@ import {
   GithubIdentity,
   layerGithubClientFor,
   layerGithubRepoFor,
-} from "../../internal/github/index.ts";
+} from "../../internal/github/GithubIdentity.ts";
+import { adaptGitKitError, collectUntrackedPaths, resolveGitCommit } from "../../internal/repo-run/GitExec.ts";
+import { PATIENT_GIT_OPTIONS, patientGit } from "../../internal/repo-run/PatientGit.ts";
 import {
-  adaptGitKitError,
   ancestryPidsOf,
-  collectUntrackedPaths,
+  invokerAncestryPids,
+  ProcessAttachmentKind,
+  processName,
+  scanProcessAttachments,
+  sessionRootOf,
+} from "../../internal/repo-run/ProcessAttachment.ts";
+import {
   DesktopTerminalShellState,
   descendsFromProcess,
   desktopTerminalShellState,
-  invokerAncestryPids,
   invokerSessionRoot,
-  PATIENT_GIT_OPTIONS,
-  ProcessAttachmentKind,
   ProcessTable,
-  patientGit,
   processLineage,
-  processName,
-  resolveGitCommit,
-  scanProcessAttachments,
-  sessionRootOf,
-} from "../../internal/repo-run/index.ts";
+} from "../../internal/repo-run/ProcessTable.ts";
 import { isRetainedCheckoutResidueName } from "../Janitor/internal/ResidueReap.ts";
 import { AttemptJournalStore } from "../Yeet/internal/AttemptJournalStore.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
@@ -114,8 +113,9 @@ import type { Repo } from "@beep/github/Repo";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GithubIdentityError } from "../../internal/github/index.ts";
-import type { GitCommandErrorAdapter, GitKitError, ProcessAttachment } from "../../internal/repo-run/index.ts";
+import type { GithubIdentityError } from "../../internal/github/GithubIdentity.ts";
+import type { GitCommandErrorAdapter, GitKitError } from "../../internal/repo-run/GitExec.ts";
+import type { ProcessAttachment } from "../../internal/repo-run/ProcessAttachment.ts";
 import type {
   AttemptJournalExport,
   AttemptJournalStoreError,

@@ -219,7 +219,7 @@ the npm registry build and checks the registry's integrity value. Use the local
 `.github/workflows/rerun-runner-loss.yml` owns the monitor's five existing
 failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `runner-loss`, and `install-failure`. The shared implementation is
-`src/internal/github/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
+`src/commands/Ci/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
 The explicit pull-request workflow list is Check, Heavy Admit, Vercel
 Deploy, Job Context Contract PR, Hub pipe security, and Skills Update
@@ -291,7 +291,7 @@ automatic rerun is not duplicated.
 ### Known gap: yeet monitor misses mid-job evictions
 
 `detectGithubJobShapeClass` in
-`packages/tooling/tool/cli/src/internal/github/JobShape.ts` classifies a job
+`packages/tooling/tool/cli/src/commands/Ci/JobShape.ts` classifies a job
 as `runner-loss` only when *every* step has a null conclusion. A Spot eviction
 in the middle of a job leaves the earlier steps (`Set up job`, checkout, setup)
 at `success`, and only the running step and later steps at null. The rule

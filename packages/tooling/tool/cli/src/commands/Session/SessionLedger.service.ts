@@ -20,7 +20,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
-import { adaptGitKitError } from "../../internal/repo-run/index.ts";
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import {
   makeJsonLinesStore,
   makeMemoryJsonLinesStore,
@@ -41,7 +41,7 @@ import {
   SessionLedgerState,
   SessionRole,
 } from "./Session.schemas.ts";
-import type { GitCommandErrorAdapter } from "../../internal/repo-run/index.ts";
+import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 import type { PrProvenanceHarness } from "../Yeet/internal/Provenance.ts";
 
 const $I = $RepoCliId.create("commands/Session/SessionLedger.service");
