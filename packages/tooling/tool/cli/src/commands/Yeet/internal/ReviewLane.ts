@@ -704,7 +704,7 @@ const precisionRow = (
 };
 
 /**
- * Fold review lane ledgers into the economics review lane section (ruling 81).
+ * Fold review lane ledgers into the review lane summary (ruling 81).
  *
  * **Details**
  *

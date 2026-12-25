@@ -429,6 +429,7 @@ export class EconomicsReviewLaneLedgerQuality extends S.Opaque<
  *     p95Rounds: O.none(),
  *     roundsMix: [],
  *     unassignedReviews: 0,
+ *     authorReviews: 0,
  *     pullRequests: [],
  *   }),
  *   precisionMethod: YEET_ECONOMICS_PRECISION_METHOD,

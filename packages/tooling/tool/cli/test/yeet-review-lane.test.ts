@@ -699,6 +699,9 @@ it.layer(Layer.mergeAll(Platform, TestConsole.layer), { timeout: "30 seconds" })
         const errorLines8 = yield* TestConsole.errorLines;
         const warned = A.join(A.map(errorLines8, String), "\n");
         expect(warned).toContain("review lane ledger not updated");
+        const service = yield* YeetReviewLaneLedger.make(root);
+        const appendError = yield* service.append([flip(5)]).pipe(Effect.flip);
+        expect(appendError.message).toContain("not a readable regular file");
       })
   );
 
