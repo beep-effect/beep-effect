@@ -49,9 +49,11 @@ import {
   GithubJobRecord,
   GithubJobShapeClass,
   GithubJobStepRecord,
+  GithubJobTime,
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../Ci/JobShape.ts";
+import { ciRanToAKillLimit } from "../../Ci/LaneTimings.ts";
 
 export {
   detectYeetMonitorFlakeClass,
@@ -159,6 +161,7 @@ import {
   collectRemoteWorkflowRuns,
   collectYeetStatus,
   deriveYeetReadyPendingFlip,
+  isRedYeetWorkflowRun,
   renderYeetStatusSummary,
   writeYeetStatusSnapshot,
   YeetStatusSnapshot,
@@ -717,6 +720,8 @@ class GhMonitorRunJob extends S.Opaque<GhMonitorRunJob, { readonly brand: unique
     name: S.String,
     status: S.String,
     conclusion: S.NullOr(S.String),
+    started_at: GithubJobTime,
+    completed_at: GithubJobTime,
     steps: S.Array(GithubJobStepRecord).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<GithubJobStepRecord>())),
       S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<GithubJobStepRecord>()))
@@ -746,19 +751,20 @@ const jobIsRed = (job: GithubJobRecord): boolean =>
     A.contains(["failure", "timed_out", "cancelled"], conclusion)
   );
 
+const wasCancelled = (job: GhMonitorRunJob): boolean => O.contains(githubConclusion(job.conclusion), "cancelled");
+
+const wasNotStoppedWithTheRun = (job: GhMonitorRunJob): boolean =>
+  !wasCancelled(job) || (A.isReadonlyArrayNonEmpty(job.steps) && ciRanToAKillLimit(job.started_at, job.completed_at));
+
 // Every job of one run, every page; a failed or undecodable read is no jobs.
 const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
   runDatabaseId: number
-): Effect.fn.Return<ReadonlyArray<GithubJobRecord>, never, MonitorGithub> {
+): Effect.fn.Return<ReadonlyArray<GhMonitorRunJob>, never, MonitorGithub> {
   const client = yield* GitHubClient;
   const { owner, repo } = yield* Repo;
   return yield* client
     .paginate("GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs", { owner, repo, run_id: runDatabaseId })
-    .pipe(
-      Effect.flatMap(decodeGhMonitorRunJobs),
-      Effect.map(A.map(monitorJobRecord)),
-      Effect.orElseSucceed(A.empty<GithubJobRecord>)
-    );
+    .pipe(Effect.flatMap(decodeGhMonitorRunJobs), Effect.orElseSucceed(A.empty<GhMonitorRunJob>));
 });
 
 const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
@@ -987,6 +993,14 @@ const classifyJob = Effect.fn("YeetMonitorLoop.classifyJob")(function* (
  * are ignored, so an in-progress run contributes only what has actually
  * failed.
  *
+ * A cancelled run that no newer run replaced counts too, because GitHub
+ * concludes a run that way when a job reached its kill limit and no other job
+ * failed. Each of its jobs is judged alone. A failed one counts, and so does a
+ * cancelled one that ran for five minutes or more. One that never started, or
+ * ran for less, was stopped with the run and is left out. The same holds for
+ * a run that has not finished, because it may be in the middle of being
+ * cancelled.
+ *
  * **Example** (Build the collector effect)
  *
  * ```ts
@@ -1012,15 +1026,20 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
   const runs = yield* collectRemoteWorkflowRuns(context);
   const candidateRuns = A.filter(
     runs,
-    (run) => run.headSha === headSha && (run.conclusion === "failure" || run.status !== "completed")
+    (run) => run.headSha === headSha && (run.status !== "completed" || isRedYeetWorkflowRun(run, runs))
   );
   const jobs = yield* Effect.forEach(
     candidateRuns,
     (run) =>
       runJobs(run.databaseId).pipe(
+        Effect.map((found) =>
+          run.status !== "completed" || run.conclusion === "cancelled"
+            ? A.filter(found, wasNotStoppedWithTheRun)
+            : found
+        ),
         Effect.map(
           A.map((job) => ({
-            job,
+            job: monitorJobRecord(job),
             runCompleted: run.status === "completed",
             automaticRerunSupported:
               monitorRerunWorkflowSupported(run.name, run.event) &&

@@ -42,7 +42,7 @@ jobs:
        (github.event.workflow_run.event == 'push' && contains(fromJSON('["Check","Hub pipe security"]'), github.event.workflow_run.name))) &&
       vars.BEEP_RERUN_RUNNER_LOSS != 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       actions: write
       checks: read

@@ -40,14 +40,15 @@ import { provideBuilt, restRoutes, routeTable } from "./support/RestRoutes.ts";
 const esc = "\u001b";
 
 describe("live timing source", () => {
-  const shardRoutes = (logs: "served" | "missing") =>
+  const unitJob = { id: 41, name: "Test Unit (unit-a)", conclusion: "success" };
+  const shardRoutes = (logs: "served" | "missing", otherJobs: ReadonlyArray<typeof unitJob> = []) =>
     restRoutes(
       routeTable([
         [(url) => Str.endsWith("/actions/runs/9")(url.pathname), () => ({ json: { head_sha: "abc" } })],
         [
           (url) => Str.endsWith("/actions/runs/9/jobs")(url.pathname),
           () => ({
-            json: { total_count: 1, jobs: [{ id: 41, name: "Test Unit (unit-a)", conclusion: "success" }] },
+            json: { total_count: 1 + A.length(otherJobs), jobs: [unitJob, ...otherJobs] },
           }),
         ],
         [
@@ -65,6 +66,22 @@ describe("live timing source", () => {
       expect(timings.files).toEqual([
         CiPartitionFileTiming.make({ partitionId: "unit-a", file: "test/plain.test.ts", milliseconds: 120 }),
       ]);
+    }).pipe(provideBuilt(CiPartitionTimingSourceLive.pipe(Layer.provide(transport.layer))));
+  });
+
+  it.effect("refuses a run with a shard the table no longer has and names its job", () => {
+    const transport = shardRoutes("served", [
+      { id: 42, name: "Test Unit (${{ matrix.partition }})", conclusion: "skipped" },
+      { id: 43, name: "Test Unit (repo-cli-1+repo-cli-5)", conclusion: "success" },
+      { id: 44, name: "Test Unit (retired-9)", conclusion: "success" },
+    ]);
+    return Effect.gen(function* () {
+      const source = yield* CiPartitionTimingSource;
+      const error = yield* Effect.flip(source.collect(9));
+      strictEqual(
+        error.message,
+        "Run 9 has another shard layout: Test Unit (repo-cli-1+repo-cli-5), Test Unit (retired-9). Rebalance from a run of the current layout."
+      );
     }).pipe(provideBuilt(CiPartitionTimingSourceLive.pipe(Layer.provide(transport.layer))));
   });
 
@@ -222,6 +239,15 @@ it.layer(CommittedCheckout, { timeout: "30 seconds" })("committed partition plan
       strictEqual(A.length(rendered), 1 + A.length(report.rows) + A.length(report.warnings));
     })
   );
+
+  it.effect("schedule every test file in one shard only", () =>
+    Effect.gen(function* () {
+      const { shards } = yield* decodePlan(committedPlans["../vitest.shards.json"]);
+      const files = A.flatten(shards);
+      expect(A.length(files)).toBeGreaterThan(A.length(shards));
+      deepStrictEqual(A.dedupe(files), files);
+    })
+  );
 });
 
 describe("partition table shape", () => {
@@ -230,15 +256,15 @@ describe("partition table shape", () => {
     const ids = HashSet.fromIterable(A.map(sharded, (partition) => partition.id));
     expect(HashSet.size(ids)).toBe(A.length(sharded));
     const unit = A.filter(sharded, (partition) => partition.lane === "test-unit");
-    expect(A.length(A.filter(unit, (partition) => A.contains(partition.packages, "@beep/repo-cli")))).toBe(17);
+    expect(A.length(A.filter(unit, (partition) => A.contains(partition.packages, "@beep/repo-cli")))).toBe(14);
     expect(sharded).toEqual(unit);
-    expect(A.length(unit)).toBe(17);
+    expect(A.length(unit)).toBe(14);
     assertSome(
       O.map(
-        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-m"),
+        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-h"),
         (partition) => partition.id
       ),
-      "unit-m"
+      "unit-h"
     );
   });
 });

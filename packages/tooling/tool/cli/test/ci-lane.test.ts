@@ -439,23 +439,20 @@ describe("CI lane partitions", () => {
     expect(A.map(CI_LANE_PARTITIONS, (partition) => ({ id: partition.id, shard: partition.shard }))).toEqual([
       { id: "lint-a", shard: undefined },
       { id: "lint-b", shard: undefined },
-      { id: "repo-cli-1", shard: CiLanePartitionShard.make({ index: 1, total: 17 }) },
-      { id: "repo-cli-2", shard: CiLanePartitionShard.make({ index: 2, total: 17 }) },
-      { id: "repo-cli-3", shard: CiLanePartitionShard.make({ index: 3, total: 17 }) },
-      { id: "repo-cli-4", shard: CiLanePartitionShard.make({ index: 4, total: 17 }) },
-      { id: "repo-cli-5", shard: CiLanePartitionShard.make({ index: 5, total: 17 }) },
-      { id: "repo-cli-6", shard: CiLanePartitionShard.make({ index: 6, total: 17 }) },
-      { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 17 }) },
-      { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 17 }) },
-      { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 17 }) },
-      { id: "repo-cli-10", shard: CiLanePartitionShard.make({ index: 10, total: 17 }) },
-      { id: "repo-cli-11", shard: CiLanePartitionShard.make({ index: 11, total: 17 }) },
-      { id: "repo-cli-12", shard: CiLanePartitionShard.make({ index: 12, total: 17 }) },
-      { id: "repo-cli-13", shard: CiLanePartitionShard.make({ index: 13, total: 17 }) },
-      { id: "repo-cli-14", shard: CiLanePartitionShard.make({ index: 14, total: 17 }) },
-      { id: "repo-cli-15", shard: CiLanePartitionShard.make({ index: 15, total: 17 }) },
-      { id: "repo-cli-16", shard: CiLanePartitionShard.make({ index: 16, total: 17 }) },
-      { id: "repo-cli-17", shard: CiLanePartitionShard.make({ index: 17, total: 17 }) },
+      { id: "repo-cli-1", shard: CiLanePartitionShard.make({ index: 1, total: 14 }) },
+      { id: "repo-cli-2", shard: CiLanePartitionShard.make({ index: 2, total: 14 }) },
+      { id: "repo-cli-3", shard: CiLanePartitionShard.make({ index: 3, total: 14 }) },
+      { id: "repo-cli-4", shard: CiLanePartitionShard.make({ index: 4, total: 14 }) },
+      { id: "repo-cli-5", shard: CiLanePartitionShard.make({ index: 5, total: 14 }) },
+      { id: "repo-cli-6", shard: CiLanePartitionShard.make({ index: 6, total: 14 }) },
+      { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 14 }) },
+      { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 14 }) },
+      { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 14 }) },
+      { id: "repo-cli-10", shard: CiLanePartitionShard.make({ index: 10, total: 14 }) },
+      { id: "repo-cli-11", shard: CiLanePartitionShard.make({ index: 11, total: 14 }) },
+      { id: "repo-cli-12", shard: CiLanePartitionShard.make({ index: 12, total: 14 }) },
+      { id: "repo-cli-13", shard: CiLanePartitionShard.make({ index: 13, total: 14 }) },
+      { id: "repo-cli-14", shard: CiLanePartitionShard.make({ index: 14, total: 14 }) },
       { id: "law-practice", shard: undefined },
       { id: "unit-a", shard: undefined },
       { id: "unit-b", shard: undefined },
@@ -465,11 +462,6 @@ describe("CI lane partitions", () => {
       { id: "unit-f", shard: undefined },
       { id: "unit-g", shard: undefined },
       { id: "unit-h", shard: undefined },
-      { id: "unit-i", shard: undefined },
-      { id: "unit-j", shard: undefined },
-      { id: "unit-k", shard: undefined },
-      { id: "unit-l", shard: undefined },
-      { id: "unit-m", shard: undefined },
       { id: "int-rest", shard: undefined },
     ]);
     for (const id of ["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6"] as const) {
@@ -553,7 +545,7 @@ describe("CI lane partitions", () => {
     const options = CiLaneRunOptions.make({ ...baseOptions, partition: "repo-cli-1", summarize: true });
     const repoCli1 = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "repo-cli-1"));
     const sharded = ciLanePartitionArgsForTesting("test-unit", repoCli1.packages, options, repoCli1.shard);
-    const shardedShape = ["--only", "--concurrency=2", "--filter=@beep/repo-cli", "--summarize", "--", "--shard=1/17"];
+    const shardedShape = ["--only", "--concurrency=2", "--filter=@beep/repo-cli", "--summarize", "--", "--shard=1/14"];
     expect([...sharded.execution]).toEqual([
       "turbo",
       "run",
@@ -561,8 +553,8 @@ describe("CI lane partitions", () => {
       ...expectedTurboCacheArgs(shardedShape),
       ...shardedShape,
     ]);
-    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/17"]);
-    expect(sharded.selection).not.toContain("--shard=1/17");
+    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/14"]);
+    expect(sharded.selection).not.toContain("--shard=1/14");
 
     const unitA = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-a"));
     const unsharded = ciLanePartitionArgsForTesting(
@@ -637,11 +629,6 @@ describe("CI lane partitions", () => {
       "unit-f",
       "unit-g",
       "unit-h",
-      "unit-i",
-      "unit-j",
-      "unit-k",
-      "unit-l",
-      "unit-m",
     ]);
     expect(
       ciLaneDefaultPlacements(
@@ -989,14 +976,13 @@ describe("CI lane partitions", () => {
       // table order, and each partition is handed the plan to prove it.
       // Test Unit's hosted shards allocate the hosted half of the plan (the overflow step may route the
       // rest to the self-hosted pool); every shard still proves the whole plan.
-      for (const { job, laneId, all, output, matrixOutput, legsOutput, aggregate } of [
+      for (const { job, laneId, all, output, matrixOutput, aggregate } of [
         {
           job: "test-unit-shard",
           laneId: "test-unit",
           all: "ALL_TEST_UNIT_PARTITIONS",
           output: "test_unit",
           matrixOutput: "test_unit_hosted",
-          legsOutput: "test_unit_legs",
           aggregate: "test-unit",
         },
         {
@@ -1005,7 +991,6 @@ describe("CI lane partitions", () => {
           all: "ALL_TEST_INTEGRATION_PARTITIONS",
           output: "test_integration",
           matrixOutput: "test_integration",
-          legsOutput: "test_integration_legs",
           aggregate: "test-integration",
         },
       ] as const) {
@@ -1013,19 +998,17 @@ describe("CI lane partitions", () => {
         assertTrue(isWorkflowScript(fullPlan));
         // The list is JSON, which the workflow YAML reader parses as a flow sequence.
         expect(parseWorkflowYaml(fullPlan)).toEqual(lanePartitionIds(laneId));
-        expect(yamlAt(workflow, ["jobs", job, "strategy", "matrix", "leg"])).toBe(
-          `\${{ fromJSON(needs.test-plan.outputs.${legsOutput}) }}`
-        );
-        expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", legsOutput])).toBe(
-          `\${{ steps.legs.outputs.${legsOutput} }}`
-        );
+        expect(yamlAt(workflow, ["jobs", job, "strategy"])).toStrictEqual({
+          "fail-fast": false,
+          matrix: { partition: `\${{ fromJSON(needs.test-plan.outputs.${matrixOutput}) }}` },
+        });
         expect(yamlAt(workflow, ["jobs", job, "needs"])).toEqual(["change-profile", "test-plan"]);
         expect(yamlAt(workflow, ["jobs", job, "if"])).toBe(
           `needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.${matrixOutput} != '[]'`
         );
         expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", output])).toBe(`\${{ steps.plan.outputs.${output} }}`);
         expect(workflowText).toContain(
-          `ci lane ${laneId} --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS"`
+          `ci lane ${laneId} --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS"`
         );
         expect(yamlAt(workflow, ["jobs", aggregate, "steps", 0, "env", "PLANNED_PARTITIONS"])).toBe(
           `\${{ needs.test-plan.outputs.${output} }}`
@@ -1268,7 +1251,7 @@ describe("partitioned CI lane execution", () => {
             const logLines7 = yield* TestConsole.logLines;
             const output = A.join(A.filter(logLines7, P.isString), "\n");
             expect(output).toContain("test-unit repo-cli-1: planned execution: bunx turbo run @beep/repo-cli#test");
-            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/17");
+            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/14");
             expect(output).toContain("test-unit repo-cli-1: dry-run proof complete; no tasks executed");
           })
         )

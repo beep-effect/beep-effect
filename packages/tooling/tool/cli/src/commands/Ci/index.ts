@@ -198,13 +198,6 @@ export * from "./CiPropertySweep.ts";
  */
 export * from "./CiPropertySweepPlan.ts";
 /**
- * Throughput layout of the test lanes for main push runs.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./CiPushLegs.ts";
-/**
  * @category cli-commands
  * @since 0.0.0
  */

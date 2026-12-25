@@ -23,6 +23,7 @@ import {
   heavyDocsOnlyPattern,
   isHeavyDocsOnlyPath,
   RouteError,
+  readHeavyAdmissionChangedPaths,
   readHeavyAdmissionEvent,
   readHeavyAdmissionRoute,
   readHeavyLaneSkips,
@@ -38,6 +39,7 @@ import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -132,6 +134,23 @@ const roundTrips = Effect.fn("admissionTest.roundTrips")(function* <Schema exten
       expect(value1).toEqual(encoded);
     }),
     { concurrency: 1 }
+  );
+});
+
+describe("a hung fetch of the base branch", () => {
+  it.effect("is given up after ninety seconds, and the diff is still read", () =>
+    Effect.gen(function* () {
+      const spawner = ScriptedSpawner.make((_command, args) =>
+        args[0] === "fetch" ? { hang: true } : { stdout: args[0] === "diff" ? "docs/a.md\0" : "" }
+      );
+      const read = yield* readHeavyAdmissionChangedPaths("main", ".").pipe(
+        provideScriptedGit(spawner),
+        Effect.forkScoped
+      );
+      yield* TestClock.adjust("90 seconds");
+      const paths = yield* Fiber.join(read);
+      expect(paths).toEqual(["docs/a.md"]);
+    })
   );
 });
 

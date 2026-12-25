@@ -219,6 +219,8 @@ describe("CI-job adapter", () => {
             name: "listed",
             status: "completed",
             conclusion: "failure",
+            started_at: "2026-12-24T12:00:00Z",
+            completed_at: "2026-12-24T12:07:01Z",
             steps: [{ name: "Run", status: "in_progress", conclusion: null, number: 1 }],
           },
         ];

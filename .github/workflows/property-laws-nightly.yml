@@ -37,7 +37,7 @@ jobs:
   property-sweep:
     name: Property Laws Sweep (${{ matrix.slice }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
     strategy:
