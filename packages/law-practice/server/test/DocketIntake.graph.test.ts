@@ -71,6 +71,7 @@ type TestRespond = (
 
 type GraphTestHttpShape = {
   readonly callsAfterSetup: Effect.Effect<ReadonlyArray<CapturedRequest>>;
+  readonly failCategoryCreates: (down: boolean) => Effect.Effect<void>;
   readonly handle: (
     request: HttpClientRequest.HttpClientRequest
   ) => Effect.Effect<Response, HttpClientError.HttpClientError>;
@@ -123,13 +124,13 @@ const displayNameOf = (capture: CapturedRequest): string =>
     O.getOrElse(() => "")
   );
 
-const categoryResponse = (capture: CapturedRequest): Response =>
-  capture.method === "GET"
-    ? jsonResponse({ value: [] })
+const createdCategoryResponse = (capture: CapturedRequest, down: boolean): Response =>
+  down
+    ? jsonResponse({}, 503)
     : jsonResponse({ color: "none", displayName: displayNameOf(capture), id: "category-id" }, 201);
 
-const respondToSetup = (capture: CapturedRequest, foldersDown: boolean): Response =>
-  isFolderSetup(capture) ? folderResponse(capture, foldersDown) : categoryResponse(capture);
+const categoryResponse = (capture: CapturedRequest, createsDown: boolean): Response =>
+  capture.method === "GET" ? jsonResponse({ value: [] }) : createdCategoryResponse(capture, createsDown);
 
 const GraphTestHttpLayer = Layer.effect(
   GraphTestHttp,
@@ -137,10 +138,12 @@ const GraphTestHttpLayer = Layer.effect(
     const capturesRef = yield* Ref.make<ReadonlyArray<CapturedRequest>>([]);
     const respondRef = yield* Ref.make<TestRespond>(() => Effect.succeed(jsonResponse({ value: [] })));
     const foldersDownRef = yield* Ref.make(false);
+    const categoryCreatesDownRef = yield* Ref.make(false);
     const calls = Ref.get(capturesRef).pipe(Effect.map(A.filter((capture) => !isSetup(capture))));
 
     return GraphTestHttp.of({
       callsAfterSetup: calls,
+      failCategoryCreates: (down) => Ref.set(categoryCreatesDownRef, down),
       failFolderLookups: Ref.set(foldersDownRef, true),
       handle: Effect.fn("GraphTestHttp.handle")(function* (request) {
         const capture: CapturedRequest = {
@@ -152,9 +155,13 @@ const GraphTestHttpLayer = Layer.effect(
         const calls1 = yield* calls;
         const index = A.length(calls1);
         yield* Ref.update(capturesRef, A.append(capture));
-        if (isSetup(capture)) {
-          const got = yield* Ref.get(foldersDownRef);
-          return respondToSetup(capture, got);
+        if (isFolderSetup(capture)) {
+          const foldersDown = yield* Ref.get(foldersDownRef);
+          return folderResponse(capture, foldersDown);
+        }
+        if (isCategorySetup(capture)) {
+          const createsDown = yield* Ref.get(categoryCreatesDownRef);
+          return categoryResponse(capture, createsDown);
         }
         const respond = yield* Ref.get(respondRef);
         return yield* respond(capture, index);
@@ -357,6 +364,15 @@ const decodeGraphConfig = S.decodeUnknownOption(DocketGraphConfig);
 const CategoryNames = S.Array(S.String.check(S.isMaxLength(24)));
 
 const decodeColorBody = S.decodeUnknownOption(S.Struct({ color: S.String }));
+const CREATES_EVERY_CATEGORY = ["GET", ...A.replicate("POST", 6)];
+
+const respondToEntryWrites: TestRespond = (capture) =>
+  succeed(
+    capture.method === "POST"
+      ? jsonResponse({ id: "event-1" }, 201)
+      : jsonResponse({ categories: ["Docket - entered"], changeKey: "ck-1", id: "m1" })
+  );
+
 const decodeShowAsBody = S.decodeUnknownOption(S.Struct({ showAs: S.String }));
 
 describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
@@ -377,9 +393,13 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
 
   it.layer(graphLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
-      "creates the six docket master categories, each with its own color, when the layer is built",
+      "creates the six docket master categories, each with its own color, before the first write",
       Effect.fnUntraced(function* () {
         const testHttp = yield* GraphTestHttp;
+        const mailbox = yield* DocketMailbox;
+        yield* testHttp.respondWith(respondToEntryWrites);
+
+        yield* mailbox.markEntered(message("m1"));
         const everySetup = yield* testHttp.setup;
         const setup = A.filter(everySetup, isCategorySetup);
         const created = A.filter(setup, (capture) => capture.method === "POST");
@@ -387,7 +407,7 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
           A.map(created, (capture) => O.map(O.flatMap(capture.body, decodeColorBody), (body) => body.color))
         );
 
-        expect(A.map(setup, (capture) => capture.method)).toStrictEqual(["GET", ...A.replicate("POST", 6)]);
+        expect(A.map(setup, (capture) => capture.method)).toStrictEqual(CREATES_EVERY_CATEGORY);
         expect(A.map(created, displayNameOf)).toStrictEqual([...DocketCategory.literals]);
         expect(A.dedupe(colors)).toHaveLength(6);
         expect(A.map(A.filter(everySetup, isFolderSetup), (capture) => new URL(capture.url).pathname)).toStrictEqual(
@@ -396,6 +416,65 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
             (folder) => `/v1.0/users/${MAILBOX}/mailFolders/${folder}`
           )
         );
+      })
+    );
+  });
+
+  it.layer(graphLayer(), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "leaves the master categories alone while it only reads, and creates them once for all writes",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* GraphTestHttp;
+        const mailbox = yield* DocketMailbox;
+        const calendar = yield* DocketCalendar;
+        const categoryMethods = Effect.map(testHttp.setup, (setup) =>
+          A.map(A.filter(setup, isCategorySetup), (capture) => capture.method)
+        );
+
+        yield* mailbox.receivedSince(O.none());
+        yield* calendar.findByKey(KEY);
+        const afterReads = yield* categoryMethods;
+        yield* testHttp.respondWith(respondToEntryWrites);
+        yield* calendar.create(calendarEntry(true));
+        yield* mailbox.markEntered(message("m1"));
+        const afterWrites = yield* categoryMethods;
+
+        expect(afterReads).toStrictEqual([]);
+        expect(afterWrites).toStrictEqual(CREATES_EVERY_CATEGORY);
+      })
+    );
+  });
+
+  it.layer(graphLayer(), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "sends no entry and no mark when a category cannot be created, blames the service, and tries again on the next write",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* GraphTestHttp;
+        const mailbox = yield* DocketMailbox;
+        const calendar = yield* DocketCalendar;
+        yield* testHttp.respondWith(respondToEntryWrites);
+        yield* testHttp.failCategoryCreates(true);
+
+        const notCreated = yield* failureOf(calendar.create(calendarEntry(true)));
+        const notMarked = yield* failureOf(mailbox.markEntered(message("m1")));
+        const sentWhileDown = yield* testHttp.callsAfterSetup;
+        yield* testHttp.failCategoryCreates(false);
+        const written = yield* calendar.create(calendarEntry(true));
+
+        expect(
+          A.map(A.getSomes([notCreated, notMarked]), (error) => [
+            error.stage,
+            error.cause,
+            error.ambiguousWrite,
+            error.scope,
+          ]),
+          "the unknown outcome is that of a category, never that of a calendar entry"
+        ).toStrictEqual([
+          ["calendar", "ambiguous write", false, "service"],
+          ["mailbox", "ambiguous write", false, "service"],
+        ]);
+        expect(sentWhileDown).toStrictEqual([]);
+        expect(written.eventId).toBe("event-1");
       })
     );
   });

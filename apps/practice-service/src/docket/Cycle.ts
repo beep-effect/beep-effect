@@ -236,14 +236,15 @@ const writeOwedDigests: (
   });
 
 /**
- * One cycle: start a run in the journal, poll the mailbox for today's
- * practice day, then write every digest that is owed. Logs ids and counts
- * only.
+ * One cycle: start a run in the journal, poll the mailbox, then write every
+ * digest that is owed. Logs ids and counts only.
  *
  * **Details**
  *
  * Every write of the cycle is journaled under the run id it starts with.
- * The options may bound the cycle to the oldest pending messages. A digest is
+ * The options may bound the cycle to the oldest pending messages. The
+ * practice day is read again for each message and before the digests, so a
+ * cycle that runs past midnight goes on with the new day. A digest is
  * owed for each day that is over and not digested yet, so after an outage the
  * missed days are digested one by one, earliest first. One cycle writes at
  * most 62 digests; a longer gap is closed by the cycles after it.
@@ -269,10 +270,9 @@ export const pollCycle = Effect.fn("DocketIntakeApp.pollCycle")(function* (
 ) {
   const intake = yield* DocketIntake;
   const runId = yield* (yield* DocketIntakeJournal).beginRun;
-  const now1 = yield* DateTime.now;
-  const today = docketDayInZone(now1, config.timeZone);
+  const currentDay = Effect.map(DateTime.now, (now) => docketDayInZone(now, config.timeZone));
 
-  const report = yield* intake.pollOnce(today, options);
+  const report = yield* intake.pollOnce(currentDay, options);
   yield* recordDocketRunCompleted(report);
 
   const store = yield* DocketIntakeStore;
@@ -291,6 +291,7 @@ export const pollCycle = Effect.fn("DocketIntakeApp.pollCycle")(function* (
     seen: report.seen,
   });
 
+  const today = yield* currentDay;
   yield* writeOwedDigests(config, today, MAX_DIGESTS_PER_CYCLE);
   return DocketCycleReport.make({ ...report, runId });
 });

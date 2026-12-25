@@ -7,6 +7,7 @@
  */
 
 import { $PracticeServiceId } from "@beep/identity/packages";
+import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake";
 import { LiteralKit } from "@beep/schema";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -114,6 +115,10 @@ const readLastSuccess = Effect.fnUntraced(function* (directory: string) {
   );
 });
 
+type StatusWriter = (status: DocketLoopStatus) => Effect.Effect<void>;
+
+const writeNothing: StatusWriter = () => Effect.void;
+
 const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -133,6 +138,28 @@ const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
   );
 });
 
+const makeStoppedStatusWriter = Effect.fnUntraced(function* (directory: string, write: StatusWriter) {
+  const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+  const lockedStore = makeDocketFileStoreLayer(DocketFileStoreOptions.make({ directory })).pipe(
+    Layer.provide(Layer.succeedContext(services))
+  );
+  return Effect.fnUntraced(
+    function* (status: DocketLoopStatus) {
+      yield* Layer.build(lockedStore);
+      yield* write(status);
+    },
+    Effect.scoped,
+    (writing, status) =>
+      writing.pipe(
+        Effect.catchTag("DocketIntakeError", ({ cause }) =>
+          cause === "state-locked"
+            ? Effect.logWarning("docket intake status file is left to the process that holds the state directory")
+            : write(status)
+        )
+      )
+  );
+});
+
 /**
  * The monitor over `status.json` in the docket state directory.
  *
@@ -140,8 +167,11 @@ const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
  *
  * Building it writes nothing: the first write comes with the first result, so
  * a process that waits for the store's lock leaves the file of the process
- * that holds it alone. The status is written to a temporary file named after
- * the process and then renamed, so a reader never sees half of one. The time
+ * that holds it alone. A stop is written under that lock: a process that stops
+ * before it ever held the state directory, on a missing setting for example,
+ * must not mark the running loop as stopped. The status is written to a
+ * temporary file named after the process and then renamed, so a reader never
+ * sees half of one. The time
  * of the last good cycle in an older file is kept over a restart. An older
  * file that cannot be read is logged and replaced. Without a directory the
  * status is kept in memory only, which still serves the six-hour line.
@@ -165,30 +195,36 @@ export const makeDocketLoopMonitorLayer = (
   Layer.effect(
     DocketLoopMonitor,
     Effect.gen(function* () {
-      const { lastSuccessAt, write } = yield* O.match(directory, {
+      const { lastSuccessAt, write, writeStopped } = yield* O.match(directory, {
         onNone: () =>
-          Effect.succeed({ lastSuccessAt: O.none<DateTime.Utc>(), write: (_: DocketLoopStatus) => Effect.void }),
-        onSome: (stateDirectory) =>
-          Effect.all(
-            { lastSuccessAt: readLastSuccess(stateDirectory), write: makeStatusWriter(stateDirectory) },
-            { concurrency: 1 }
-          ),
+          Effect.succeed({
+            lastSuccessAt: O.none<DateTime.Utc>(),
+            write: writeNothing,
+            writeStopped: writeNothing,
+          }),
+        onSome: Effect.fnUntraced(function* (stateDirectory) {
+          const lastSuccessAt = yield* readLastSuccess(stateDirectory);
+          const write = yield* makeStatusWriter(stateDirectory);
+          const writeStopped = yield* makeStoppedStatusWriter(stateDirectory, write);
+          return { lastSuccessAt, write, writeStopped };
+        }),
       });
       const builtAt = yield* DateTime.now;
       const current = yield* Ref.make(
         DocketLoopStatus.make({ changedAt: builtAt, consecutiveFailures: 0, lastSuccessAt, state: "running" })
       );
       const change = Effect.fnUntraced(function* (
+        writer: StatusWriter,
         next: (status: DocketLoopStatus, changedAt: DateTime.Utc) => DocketLoopStatus
       ) {
         const now = yield* DateTime.now;
         const status = yield* Ref.updateAndGet(current, (before) => next(before, now));
-        yield* write(status);
+        yield* writer(status);
         return status;
       });
       return DocketLoopMonitor.of({
         failed: Effect.fnUntraced(function* (label) {
-          return yield* change((status, changedAt) =>
+          return yield* change(write, (status, changedAt) =>
             DocketLoopStatus.make({
               ...status,
               changedAt,
@@ -199,11 +235,11 @@ export const makeDocketLoopMonitorLayer = (
         }),
         status: Ref.get(current),
         stopped: Effect.fnUntraced(function* (label) {
-          return yield* change((status, changedAt) =>
+          return yield* change(writeStopped, (status, changedAt) =>
             DocketLoopStatus.make({ ...status, changedAt, label: O.some(label), state: "stopped" })
           );
         }),
-        succeeded: change((_, changedAt) =>
+        succeeded: change(write, (_, changedAt) =>
           DocketLoopStatus.make({
             changedAt,
             consecutiveFailures: 0,

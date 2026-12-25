@@ -53,7 +53,13 @@ const { DOCKET_INTAKE_START_AT: _startAt, ...envWithoutStart } = fixtureEnv;
 
 const SIX_HOURS = "docket intake has not finished a cycle for six hours";
 const LOCK_HELD = "docket intake waits: another process holds the state directory";
+const LEFT_ALONE = "docket intake status file is left to the process that holds the state directory";
 const NOT_STARTED = "docket intake could not start and is tried again";
+
+const LOCK_FILE = `${STATE_DIRECTORY}/state.lock`;
+const RUNNING_ELSEWHERE = '{"changedAt":"2030-01-01T00:00:00.000Z","consecutiveFailures":0,"state":"running"}';
+const LOCK_OF_PROCESS_777 = '{"bootId":"","pid":"777","startTime":"2000","startedAt":"2030-01-01T00:00:00.000Z"}';
+const STAT_OF_PROCESS_777 = "777 (docket) S 1 1 1 0 -1 4194560 100 0 0 0 1 1 0 0 20 0 1 0 2000 1000 200\n";
 
 const loopOptions = {
   intake: () => PipelineLayer,
@@ -290,9 +296,8 @@ describe("@beep/practice-service docket loop", () => {
         const fs = yield* FileSystem.FileSystem;
         const logs = yield* CapturedLogs;
         const { intake } = yield* intakeWithFailingStarts([lockHeld, lockHeld]);
-        const ofTheOther = '{"changedAt":"2030-01-01T00:00:00.000Z","consecutiveFailures":0,"state":"running"}';
         yield* fs.makeDirectory(STATE_DIRECTORY, { recursive: true });
-        yield* fs.writeFileString(STATUS_FILE, ofTheOther);
+        yield* fs.writeFileString(STATUS_FILE, RUNNING_ELSEWHERE);
 
         yield* Effect.forkChild(docketLoop({ ...loopOptions, intake }));
         yield* asleepUntil(FIVE_MINUTES);
@@ -305,7 +310,7 @@ describe("@beep/practice-service docket loop", () => {
         const after = yield* readStatus;
         const warnings = yield* logs.named(LOCK_HELD);
 
-        expect(during).toBe(ofTheOther);
+        expect(during).toBe(RUNNING_ELSEWHERE);
         expect(checksDuring).toBe(0);
         expect(after).toStrictEqual({ ...RECOVERED, lastSuccessAt: "1970-01-01T00:10:00.000Z" });
         expect(warnings).toStrictEqual(A.replicate({ level: "Warn", parts: [LOCK_HELD] }, 2));
@@ -523,6 +528,32 @@ describe("@beep/practice-service docket loop", () => {
 
         assertTrue(Exit.isFailure(ended));
         expect([status.state, status.label, checks]).toStrictEqual(["stopped", "settings", 0]);
+      })
+    );
+  });
+
+  it.layer(loopLayer(envWithoutMailbox), { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "leaves the status file of the process that holds the state directory alone when a setting is missing",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const logs = yield* CapturedLogs;
+        yield* fs.makeDirectory(STATE_DIRECTORY, { recursive: true });
+        yield* fs.makeDirectory("/proc/777", { recursive: true });
+        yield* fs.writeFileString("/proc/777/stat", STAT_OF_PROCESS_777);
+        yield* fs.writeFileString(LOCK_FILE, LOCK_OF_PROCESS_777);
+        yield* fs.writeFileString(STATUS_FILE, RUNNING_ELSEWHERE);
+
+        const ended = yield* Effect.exit(docketLoop(loopOptions));
+        const status = yield* fs.readFileString(STATUS_FILE);
+        const lock = yield* fs.readFileString(LOCK_FILE);
+        const files = yield* fs.readDirectory(STATE_DIRECTORY);
+        const warnings = yield* logs.named(LEFT_ALONE);
+
+        assertTrue(Exit.isFailure(ended));
+        expect([status, lock]).toStrictEqual([RUNNING_ELSEWHERE, LOCK_OF_PROCESS_777]);
+        expect(files).toHaveLength(2);
+        expect(warnings).toStrictEqual([{ level: "Warn", parts: [LEFT_ALONE] }]);
       })
     );
   });

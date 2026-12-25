@@ -39,6 +39,7 @@ const START_AT = "2030-01-01T06:00:00.000Z";
 const DIGESTS = `${STATE_DIRECTORY}/digests`;
 const TODAY = LocalDate.make({ year: 1969, month: 12, day: 31 });
 const DAY_ONE = addDays(TODAY, -3);
+const onDayOne = Effect.succeed(DAY_ONE);
 
 const setDigestedThrough = Effect.fnUntraced(function* (day: LocalDate) {
   const harness = yield* PipelineHarness;
@@ -150,7 +151,7 @@ describe("@beep/practice-service docket poll cycle", () => {
         const store = yield* DocketIntakeStore;
         const harness = yield* PipelineHarness;
 
-        yield* intake.pollOnce(DAY_ONE);
+        yield* intake.pollOnce(onDayOne);
         yield* setDigestedThrough(addDays(DAY_ONE, -1));
 
         yield* pollCycle(fixtureConfig);

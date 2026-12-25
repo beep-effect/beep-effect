@@ -268,7 +268,8 @@ export const dryRunCycle = Effect.fn("DocketIntakeApp.dryRunCycle")(function* (i
   yield* seedCursor(input.startAt);
   const now = yield* DateTime.now;
 
-  const report = yield* intake.pollOnce(docketDayInZone(now, input.config.timeZone), input.options);
+  const currentDay = Effect.map(DateTime.now, (at) => docketDayInZone(at, input.config.timeZone));
+  const report = yield* intake.pollOnce(currentDay, input.options);
   const state = yield* store.load;
   const owners = HashMap.fromIterable(A.flatMap(R.values(state.ledger), (record) => ownersOf(record.outcome)));
   const entries1 = yield* recorder.entries;

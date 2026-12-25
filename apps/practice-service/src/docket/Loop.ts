@@ -53,12 +53,13 @@ const reportRetry = Effect.fnUntraced(function* (error: unknown) {
  * **Details**
  *
  * The state directory is read on its own first, so a missing credential is
- * still recorded in the status file as a stopped loop. The six-hour watch
+ * still recorded in the status file as a stopped loop, unless another process
+ * holds that directory: then the file stays that process's. The six-hour watch
  * runs in the caller's scope and goes on after the loop has stopped. The
  * questions go to `reviewStores`, the same instance the hub serves from; a
  * missing review hub directory stops the loop.
  *
- * Building the pipeline already asks the mailbox. When that fails, the failure
+ * Building the pipeline already reads from the mailbox. When that fails, the failure
  * goes to the status file and the whole start is tried again after the
  * interval, with the same start time. When another process holds the state
  * directory, only a warning is logged before the next try, and the status file

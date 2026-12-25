@@ -49,6 +49,11 @@ const RenameDeniedLayer = Layer.effect(
   Effect.map(FileSystem.FileSystem, (memory) => ({ ...memory, rename: () => Effect.fail(denied("rename")) }))
 ).pipe(Layer.provide(FilesLayer));
 
+const LinkDeniedLayer = Layer.effect(
+  FileSystem.FileSystem,
+  Effect.map(FileSystem.FileSystem, (memory) => ({ ...memory, link: () => Effect.fail(denied("link")) }))
+).pipe(Layer.provide(FilesLayer));
+
 describe("@beep/practice-service docket loop status", () => {
   it.layer(StatusLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
@@ -192,6 +197,20 @@ describe("@beep/practice-service docket loop status", () => {
           state: "running",
         });
         expect(notWritten).toStrictEqual([{ level: "Warn", parts: [NOT_WRITTEN, { reason: "PermissionDenied" }] }]);
+      })
+    );
+  });
+
+  it.layer(Layer.mergeAll(LinkDeniedLayer, Path.layer, CapturedLogsLayer), { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "writes a stop also when the state directory cannot be locked and no other process holds it",
+      Effect.fnUntraced(function* () {
+        const monitor = yield* startMonitor(O.some(STATE_DIRECTORY));
+
+        yield* monitor.stopped("settings");
+        const status = yield* readStatus;
+
+        expect([status.state, status.label]).toStrictEqual(["stopped", "settings"]);
       })
     );
   });

@@ -308,10 +308,11 @@ export interface DocketIntakeShape {
    *
    * A message that keeps failing gets a needs-review entry, at most ten of them in one practice day.
    * After the tenth, a message that has used up its attempts is tried once a practice day, until it
-   * succeeds or a day has room for its entry. Other messages go on.
+   * succeeds or a day has room for its entry. Other messages go on. The practice day is read again for
+   * each message, so a cycle that runs past midnight counts its later entries on the new day.
    */
   readonly pollOnce: (
-    today: LocalDate,
+    currentDay: Effect.Effect<LocalDate>,
     options?: DocketPollOptions
   ) => Effect.Effect<DocketPollReport, DocketIntakeError>;
   /**
@@ -1501,7 +1502,7 @@ const makeService = (ports: Ports): DocketIntakeShape => {
   });
 
   return {
-    pollOnce: Effect.fn("DocketIntake.pollOnce")(function* (today, options = unboundedPoll) {
+    pollOnce: Effect.fn("DocketIntake.pollOnce")(function* (currentDay, options = unboundedPoll) {
       const loaded = yield* ports.store.load;
       const since = O.map(loaded.cursor, (cursor) => subtractMinutes(cursor, ports.config.overlapMinutes));
       const messages = yield* ports.mailbox.receivedSince(since);
@@ -1515,13 +1516,13 @@ const makeService = (ports: Ports): DocketIntakeShape => {
         (): PollProgress => ({ outcomes: A.empty<DocketIntakeOutcome>(), state: loaded }),
         Effect.fnUntraced(function* (accumulator: PollProgress, message: DocketMessage) {
           const known = R.get(accumulator.state.ledger, message.messageId);
-          const dayFull = isReviewDayFull(accumulator.state, today);
+          const startedOn = yield* currentDay;
           if (
             O.exists(options.maxMessages, (max) => A.length(accumulator.outcomes) >= max) ||
-            (dayFull &&
+            (isReviewDayFull(accumulator.state, startedOn) &&
               O.exists(
                 known,
-                (record) => waitsForReviewDay(ports.config)(record) && sameDate(record.processedOn, today)
+                (record) => waitsForReviewDay(ports.config)(record) && sameDate(record.processedOn, startedOn)
               ))
           ) {
             return accumulator;
@@ -1531,9 +1532,13 @@ const makeService = (ports: Ports): DocketIntakeShape => {
               onNone: () => 0,
               onSome: (record) => record.attempts,
             }) + 1;
-          const outcome = yield* attemptMessage(message, today).pipe(
-            Effect.flatMap((attempt) => settleExhausted(ports, message, today, { ...attempt, attempts, dayFull }))
-          );
+          const attempt = yield* attemptMessage(message, startedOn);
+          const settledOn = yield* currentDay;
+          const outcome = yield* settleExhausted(ports, message, settledOn, {
+            ...attempt,
+            attempts,
+            dayFull: isReviewDayFull(accumulator.state, settledOn),
+          });
           // decision: docket-ledger-carries-unsettled-review-rounds
           const latest = yield* ports.store.load;
           const state = DocketIntakeState.make({
@@ -1545,7 +1550,7 @@ const makeService = (ports: Ports): DocketIntakeShape => {
               DocketLedgerRecord.make({
                 attempts,
                 outcome,
-                processedOn: today,
+                processedOn: settledOn,
                 receivedAt: message.receivedAt,
                 review: isFailed(outcome)
                   ? O.flatMap(R.get(latest.ledger, message.messageId), (record) => record.review)

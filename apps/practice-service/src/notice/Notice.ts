@@ -32,22 +32,7 @@ import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type { ReviewNoticeConfig } from "../hub/Config.ts";
 
-/**
- * Prefix of the notice's mailbox settings: `PRACTICE_REVIEW_NOTICE_TENANT_ID`,
- * `_CLIENT_ID`, `_CERT_THUMBPRINT_SHA256`, `_CERT_PRIVATE_KEY` and `_MAILBOX`.
- *
- * **Example** (Name a notice setting)
- *
- * ```ts
- * import { NOTICE_ENV_PREFIX } from "@/notice/Notice"
- *
- * console.log(`${NOTICE_ENV_PREFIX}_MAILBOX`) // "PRACTICE_REVIEW_NOTICE_MAILBOX"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const NOTICE_ENV_PREFIX = "PRACTICE_REVIEW_NOTICE";
+const NOTICE_ENV_PREFIX = "PRACTICE_REVIEW_NOTICE";
 
 const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions.";
 
