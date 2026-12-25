@@ -1,7 +1,7 @@
 {
   "name": "@beep/mcp-kit",
   "version": "0.0.0",
-  "description": "Reusable MCP host-construction kit: credential-keyed toolkit composition, api_key_required envelope, tier-gate dispatch, progressive field-tier projection, span hygiene, and the 2026-07-28 stateless client.",
+  "description": "Reusable MCP host-construction kit: credential-keyed toolkit composition, api_key_required envelope, progressive field-tier projection, span hygiene, and the 2026-07-28 stateless client.",
   "license": "MIT",
   "private": true,
   "type": "module",

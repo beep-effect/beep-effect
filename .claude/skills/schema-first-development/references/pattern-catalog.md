@@ -45,7 +45,6 @@ Default for plain data:
 Stay on a branded `S.Class` / `S.TaggedClass` / `S.Error` / `S.TaggedError`:
 
 - errors
-- persisted entities (built on `@beep/effect-drizzle`)
 - schemas with instance members (getters or methods)
 - `.extend` chain roots and subclasses
 

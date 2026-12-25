@@ -20,3 +20,8 @@ export * from "./OnePasswordCli.models.ts";
  * @since 0.0.0
  */
 export * from "./OnePasswordCli.service.ts";
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./OnePasswordReference.model.ts";

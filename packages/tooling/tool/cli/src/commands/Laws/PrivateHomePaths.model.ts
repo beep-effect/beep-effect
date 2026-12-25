@@ -8,10 +8,8 @@
  * `C:\Users\<user>\`); recorded paths use the `~`-relative form instead. A home
  * path passes only when its user is a placeholder from
  * {@link PlaceholderHomeUser} or an app route segment from
- * {@link HomeRouteSegment}, when a fleet account row in
- * {@link privateHomePathScopedUsers} names the file, or when the file is a
- * sealed archive listed in {@link privateHomePathExemptions} with its exact
- * expected count.
+ * {@link HomeRouteSegment}, or when the file is a sealed archive listed in
+ * {@link privateHomePathExemptions} with its exact expected count.
  *
  * **Gotchas**
  *
@@ -82,9 +80,7 @@ export type PrivateHomePathRule = typeof PrivateHomePathRule.Type;
  * Role words such as `me`, `op`, `operator`, `server`, `deploy` and `dev`
  * stay global: tests and docs use them as stand-in users, and none is the
  * login of a repo-owned host. Accounts of repo-owned fleet hosts are not
- * listed here; they pass only in the files a
- * {@link privateHomePathScopedUsers} row names, so a new document cannot map
- * the fleet's account layout.
+ * listed here, so a document cannot map the fleet's account layout.
  *
  * **Example** (Check a placeholder user)
  *
@@ -225,70 +221,6 @@ export const HomeRouteSegment = LiteralKit([
  * @since 0.0.0
  */
 export type HomeRouteSegment = typeof HomeRouteSegment.Type;
-
-/**
- * A fleet account allowed in an exact set of files.
- *
- * **Details**
- *
- * The account's home path passes only in the listed repository-relative
- * files; anywhere else it is a finding.
- *
- * **Example** (Scope a fleet account to one fixture)
- *
- * ```ts
- * import { PrivateHomePathScopedUser } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
- *
- * const row = PrivateHomePathScopedUser.make({
- *   user: "worker",
- *   files: ["packages/x/test/Worker.test.ts"],
- *   reason: "fixture provider home on the worker host",
- * })
- *
- * console.log(row.files.length) // 1
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PrivateHomePathScopedUser extends S.Opaque<PrivateHomePathScopedUser, { readonly brand: unique symbol }>()(
-  S.Struct({
-    user: S.String,
-    files: S.Array(S.String),
-    reason: S.String,
-  }).pipe(
-    $I.annoteSchema("PrivateHomePathScopedUser", {
-      description: "A repo-owned fleet account whose home path may appear only in the listed files.",
-    })
-  )
-) {}
-
-/**
- * Fleet accounts allowed only in the files that already record them.
- *
- * **Example** (List the scoped fleet accounts)
- *
- * ```ts
- * import * as A from "effect/Array"
- * import { privateHomePathScopedUsers } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
- *
- * console.log(A.map(privateHomePathScopedUsers, (row) => row.user)) // [ "beep" ]
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const privateHomePathScopedUsers: ReadonlyArray<PrivateHomePathScopedUser> = [
-  PrivateHomePathScopedUser.make({
-    user: "beep",
-    files: [
-      "packages/agents/domain/src/entities/ProviderInstance/ProviderInstance.values.ts",
-      "packages/agents/domain/test/ProviderInstance.test.ts",
-      "packages/agents/tables/src/entities/ProviderInstance/ProviderInstance.converters.ts",
-    ],
-    reason: "provider-instance home path examples and their test",
-  }),
-];
 
 /**
  * **Details**

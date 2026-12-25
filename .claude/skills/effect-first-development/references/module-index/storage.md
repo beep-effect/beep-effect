@@ -7,7 +7,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
-| `@effect/sql-pg` | A PostgreSQL toolkit for Effect | `@beep/postgres` |
 | `@effect/sql-pglite` | A PGlite toolkit for Effect | `@beep/pglite` |
 | `@effect/sql-sqlite-bun` | A SQLite toolkit for Effect | `@beep/sqlite` |
 | `@effect/sql-sqlite-node` | A SQLite toolkit for Effect |  |

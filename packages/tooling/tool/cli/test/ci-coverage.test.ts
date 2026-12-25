@@ -829,7 +829,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           artifactRoot: ".beep/downloaded",
           expectedPartitions: expect.arrayContaining([
             expect.objectContaining({
-              partitionId: "unit-k",
+              partitionId: "unit-m",
               packages: [expect.objectContaining({ packageName: "@beep/mcpb-kit" })],
             }),
           ]),
@@ -1892,7 +1892,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("expands a mixed coverage glob into eight canonical tests with no Unit extras", () =>
     Effect.gen(function* () {
-      const entry = owner("@beep/ontology-server", "packages/tool");
+      const entry = owner("@beep/law-practice-server", "packages/tool");
       const { root, fs, path } = yield* fixture([entry]);
       const directory = path.join(root, entry.packagePath);
       const names = [
@@ -2047,7 +2047,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       env: {},
     },
     {
-      name: "drizzle and postgres environment",
+      name: "single literal assignment",
       script: "TESTCONTAINERS_RYUK_DISABLED=true bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
       runtimes: [true],
       env: { TESTCONTAINERS_RYUK_DISABLED: "true" },
@@ -2065,7 +2065,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       env: {},
     },
     {
-      name: "effect-drizzle split runtime",
+      name: "library split runtime",
       script:
         "bunx --bun vitest run --passWithNoTests --exclude=test/integration/** --exclude=test/import-boundary.test.ts && bunx vitest run test/import-boundary.test.ts",
       runtimes: [true, false],

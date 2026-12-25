@@ -44,9 +44,11 @@ const fixture = A.join(
 );
 const nodeTest = "packages/tooling/tool/cli/test/__scoped_files_fixture__.test.ts";
 const supportModule = "packages/tooling/tool/cli/test/support/__scoped_files_fixture__.ts";
-// Under packages/drivers/graph-3d, whose vitest.browser.config.ts enables browser mode for
-// test/browser/**: its `node:assert` replacement rows (EV006) are dropped as in the full scan.
-const browserTest = "packages/drivers/graph-3d/test/browser/__scoped_files_fixture__.test.ts";
+const browserPackage = "packages/drivers/git";
+const browserConfigName = "vitest.browser.config.ts";
+const browserConfig =
+  'export default { test: { include: ["test/browser/**/*.test.ts"], browser: { enabled: true, instances: [{ browser: "chromium" }] } } };';
+const browserTest = `${browserPackage}/test/browser/__scoped_files_fixture__.test.ts`;
 const rootTest = "packages/__scoped_files_fixture__.test.ts";
 const infraTest = "infra/__scoped_files_fixture__.test.ts";
 const outsideScope = "packages/tooling/tool/cli/src/bin.ts";
@@ -58,17 +60,24 @@ const scopedServices = Effect.fnUntraced(function* (inventory: O.Option<string>)
   const fsUtils = yield* FsUtils;
   const path = yield* Path.Path;
   const root = yield* findRepoRoot();
-  const fixtures = HashMap.fromIterable(
-    A.map(
+  const browserDirectory = path.join(root, browserPackage);
+  const fixtures = HashMap.fromIterable([
+    ...A.map(
       [nodeTest, supportModule, browserTest, rootTest, infraTest],
       (file) => [path.join(root, file), fixture] as const
-    )
-  );
+    ),
+    [path.join(browserDirectory, browserConfigName), browserConfig] as const,
+  ]);
   const inventoryPath = path.join(root, EffectVitestInventoryPath);
   const fileSystem = FileSystem.FileSystem.of({
     ...fs,
     exists: Effect.fn("FileSystem.FileSystem.exists")((file) =>
       file === inventoryPath ? inventory.pipe(O.isSome, Effect.succeed) : fs.exists(file)
+    ),
+    readDirectory: Effect.fn("FileSystem.FileSystem.readDirectory")((directory, options) =>
+      Effect.map(fs.readDirectory(directory, options), (names) =>
+        directory === browserDirectory ? A.append(names, browserConfigName) : names
+      )
     ),
     readFileString: Effect.fn("FileSystem.FileSystem.readFileString")((file, encoding) =>
       O.match(file === inventoryPath ? inventory : HashMap.get(fixtures, file), {

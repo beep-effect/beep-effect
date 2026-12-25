@@ -155,31 +155,7 @@ const JsonText = S.fromJsonString(S.Unknown);
 
 const absolutePattern = /^(?:[A-Za-z]:\/|\/\/|\/)/;
 
-/**
- * Directory names workspace discovery skips: generated directories the
- * retired repo-utils glob ignored. Nothing beneath one is read or is a member,
- * so a package placed under one is never discovered.
- *
- * **Example** (A package under `build/` is never a workspace)
- *
- * ```ts
- * import { skippedWorkspaceDirectoryNames } from "@beep/repo-cli-kit/RepoWorkspaces"
- *
- * console.log(skippedWorkspaceDirectoryNames.includes("build")) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const skippedWorkspaceDirectoryNames: ReadonlyArray<string> = [
-  "node_modules",
-  "dist",
-  "build",
-  "coverage",
-  ".turbo",
-];
-
-const GENERATED_DIRECTORIES = skippedWorkspaceDirectoryNames;
+const GENERATED_DIRECTORIES: ReadonlyArray<string> = ["node_modules", "dist", "build", "coverage", ".turbo"];
 
 const unsafeReasonOf = (pattern: string): O.Option<UnsafeWorkspacePatternReason> => {
   const body = Str.replaceAll("\\", "/")(Str.startsWith("!")(pattern) ? Str.slice(1)(pattern) : pattern);

@@ -66,7 +66,6 @@
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@effect/sql-pg": "catalog:",
     "@effect/sql-pglite": "catalog:",
     "effect": "catalog:"
   },
@@ -75,7 +74,6 @@
     "@beep/test-runner": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@types/node": "catalog:",
-    "drizzle-orm": "catalog:"
+    "@types/node": "catalog:"
   }
 }

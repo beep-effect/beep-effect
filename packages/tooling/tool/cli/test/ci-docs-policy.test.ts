@@ -310,7 +310,6 @@ const readCheckWorkflow = Effect.fnUntraced(function* () {
 
 const RELEVANCE_JOBS = {
   codegen: "codegen",
-  ecosystem: "ecosystem",
   sast: "sast",
   security: "security",
 } as const;
@@ -383,7 +382,6 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   // Outside the @beep/repo-cli closure: only the source scan applies.
   ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
   ["packages/law-practice/server/src/Citation.ts", ["sast"]],
-  ["packages/ecosystem/drizzle/src/index.ts", ["ecosystem", "sast"]],
   ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
@@ -405,10 +403,10 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
-  ["packages/agents/domain/package.json", ["security"]],
+  ["packages/law-practice/domain/package.json", ["security"]],
   ["packages/tooling/library/repo-utils/package.json", ["codegen", "sast", "security"]],
-  ["tsconfig.base.json", ["codegen", "ecosystem", "sast", "security"]],
-  ["bun.lock", ["codegen", "ecosystem", "sast", "security"]],
+  ["tsconfig.base.json", ["codegen", "sast", "security"]],
+  ["bun.lock", ["codegen", "sast", "security"]],
   [".github/workflows/check.yml", CI_RELEVANCE_LANE_VALUES],
   ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", CI_RELEVANCE_LANE_VALUES],
   ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", CI_RELEVANCE_LANE_VALUES],

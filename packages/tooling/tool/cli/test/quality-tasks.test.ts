@@ -162,10 +162,7 @@ import {
   runQualityTaskStepGroupForTesting,
   runQualityTaskStreamingStepGroupForTesting,
   runRootLintPolicyTask,
-  runSqlIntegrationTestLaneForTesting,
   scaleQualityWidthByAdmission,
-  sqlIntegrationConnectionUriFromEnvForTesting,
-  sqlIntegrationStepForTesting,
   TURBO_LANE_LEDGER_ENV,
   TurboLaneDigest,
   TurboLaneLedgerRow,
@@ -1480,7 +1477,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const lanes = githubCheckCheapGateLanes("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
-        "lint:model-first",
         "version-sync:check-runtime",
         "goals:index-check",
         "explore:atlas-check",
@@ -1490,7 +1486,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:effect-imports-markdown",
         "lint:markdown-fences",
         "lint:retired-effect-paths",
-        "lint:entity-kit-freeze",
         "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
@@ -1530,9 +1525,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(qualityLaneArgs(lanes, "lint:retired-effect-paths")).toEqual(
         expectedTurboArgs("lint:retired-effect-paths", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:entity-kit-freeze")).toEqual(
-        expectedTurboArgs("lint:entity-kit-freeze", ["--summarize"])
       );
       expect(qualityLaneArgs(lanes, "lint:retired-iri-authorities")).toEqual(
         expectedTurboArgs("lint:retired-iri-authorities", ["--summarize"])
@@ -4741,7 +4733,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:deprecated-imports",
         "lint:policy-fingerprint",
         "lint:tsgo-rules",
-        "lint:ecosystem-polarity",
         "lint:allowlist",
         "goals:index-check",
         "lint:reflection-artifacts",
@@ -4773,7 +4764,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:typos",
         "lint:markdown-fences",
         "lint:retired-effect-paths",
-        "lint:entity-kit-freeze",
         "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
@@ -4837,7 +4827,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "jsdoc:ratchet:check",
         "lint:markdown-fences",
         "lint:retired-effect-paths",
-        "lint:entity-kit-freeze",
         "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
@@ -4938,7 +4927,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:tsconfig-overlay",
         "lint:tsgo-rules",
         "lint:oxlint",
-        "lint:ecosystem-polarity",
         "lint:allowlist",
         "lint:jsdoc-module-tags",
         "goals:doctor",
@@ -4950,7 +4938,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:policy-fingerprint",
         "lint:typos",
       ];
-      expect(before).toHaveLength(25);
+      expect(before).toHaveLength(24);
       for (const base of [undefined, "review-base"]) {
         const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
@@ -4973,7 +4961,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:opaque-roundtrips",
           "lint:markdown-fences",
           "lint:retired-effect-paths",
-          "lint:entity-kit-freeze",
           "lint:retired-iri-authorities",
           "lint:private-home-paths",
           "lint:tracked-shell-allowlist",
@@ -6627,22 +6614,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           dependentPackageNames: [],
         });
         expect(changedCoverageOwners(owners, files)).toEqual(["@beep/repo-cli"]);
-      });
-
-      it("registers only coverage-executed drizzle fixture consumers", () => {
-        const owners = A.map(
-          ["ontology-server", "party-server", "architecture-lab-server", "law-practice-server", "repo-cli"],
-          (name) =>
-            CoverageScopeOwner.make({
-              packageName: `@beep/${name}`,
-              packagePath: `packages/${name}`,
-              hasCoverage: true,
-            })
-        );
-        expect(changedCoverageOwners(owners, ["packages/_internal/db-admin/drizzle/0001.sql"])).toEqual([
-          "@beep/law-practice-server",
-          "@beep/repo-cli",
-        ]);
       });
 
       it("terminates on dependency cycles and excludes the seeds themselves", () => {
@@ -8532,14 +8503,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("isolates repo-cli in the calibrated ten-shard plan", () => {
       const shards = planCoverageFullShards(
         [
-          "@beep/db-admin",
           "@beep/duckdb",
+          "@beep/glob",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
           "@beep/markdown",
+          "@beep/md",
           "@beep/observability",
-          "@beep/ontology-client",
           "@beep/practice-kg-mcp",
           "@beep/repo-cli",
           "@beep/repo-utils",
@@ -9612,121 +9583,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(baselineEntriesLostByReplacement([], ["@beep/a"], ["@beep/a"])).toEqual([]);
     });
 
-    it("builds the integration lane command with shared SQL environment", () => {
-      const step = sqlIntegrationStepForTesting("/repo", ["--filter=@beep/test-utils", "--summarize"], {
-        connectionUri: "postgres://postgres:postgres@127.0.0.1:5432/postgres",
-      });
-
-      expect(step).toMatchObject({
-        label: "test:integration:serial",
-        command: "bunx",
-        args: expectedTurboArgs("test:integration:serial", [
-          "--concurrency=1",
-          "--filter=@beep/test-utils",
-          "--summarize",
-        ]),
-        cwd: "/repo",
-        env: {
-          BEEP_TEST_DATABASE_DRIVER: "pg-external",
-          BEEP_TEST_DATABASE_ISOLATION: "schema",
-          BEEP_TEST_DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:5432/postgres",
-        },
-      });
-    });
-
-    it("requires explicit test SQL URLs over generic application defaults", () => {
-      assertSome(
-        sqlIntegrationConnectionUriFromEnvForTesting({
-          BEEP_TEST_DATABASE_URL: "postgres://test:secret@127.0.0.1:5432/test",
-          DATABASE_URL: "postgres://other:secret@127.0.0.1:5432/other",
-        }),
-        "postgres://test:secret@127.0.0.1:5432/test"
-      );
-
-      assertNone(
-        sqlIntegrationConnectionUriFromEnvForTesting({
-          DATABASE_URL: "postgres://test:secret@127.0.0.1:5432/test",
-        })
-      );
-
-      assertNone(
-        sqlIntegrationConnectionUriFromEnvForTesting({
-          BEEP_TEST_DATABASE_URL: "op://beep-dev-secrets/DATABASE_URL",
-          DATABASE_URL: "postgres://test:secret@127.0.0.1:5432/test",
-          DATABASE_URL_UNPOOLED: "postgres://test:secret@127.0.0.1:5432/test",
-        })
-      );
-    });
-
-    it.effect("forwards shared SQL env vars to the integration child process", () =>
-      Effect.andThen(
-        temporaryRepository,
-        runSqlIntegrationTestLaneForTesting({
-          acquireResource: Effect.acquireRelease(
-            Effect.succeed({
-              connectionUri: "postgres://postgres:postgres@127.0.0.1:5432/postgres",
-            }),
-            () => Effect.void
-          ),
-          args: [],
-          childCommand: {
-            command: "bun",
-            args: [
-              "-e",
-              "process.exit(Bun.env.BEEP_TEST_DATABASE_URL === 'postgres://postgres:postgres@127.0.0.1:5432/postgres' && Bun.env.BEEP_TEST_DATABASE_DRIVER === 'pg-external' ? 0 : 42)",
-            ],
-          },
-          repoRoot: process.cwd(),
-        })
-      ).pipe(
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        TestClock.withLive
-      )
-    );
-
-    it.effect("fails nonzero integration children and releases the shared SQL resource", () =>
-      Effect.andThen(
-        temporaryRepository,
-        Effect.gen(function* () {
-          let released = false;
-          const exit = yield* Effect.exit(
-            runSqlIntegrationTestLaneForTesting({
-              acquireResource: Effect.acquireRelease(
-                Effect.succeed({
-                  connectionUri: "postgres://postgres:postgres@127.0.0.1:5432/postgres",
-                }),
-                () =>
-                  Effect.sync(() => {
-                    released = true;
-                  })
-              ),
-              args: [],
-              childCommand: {
-                command: "bun",
-                args: ["-e", "process.exit(7)"],
-              },
-              repoRoot: process.cwd(),
-            })
-          );
-
-          expect(released).toBe(true);
-          assertTrue(exit._tag === "Failure");
-          if (Exit.isFailure(exit)) {
-            const failure = Cause.squash(exit.cause);
-            expect(failure).toBeInstanceOf(QualityTaskFailed);
-            if (isQualityTaskFailed(failure)) {
-              expect(failure.exitCode).toBe(7);
-            }
-          }
-        })
-      ).pipe(
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        TestClock.withLive
-      )
-    );
-
     it.effect("runs grouped quality steps with bounded concurrency and deterministic output", () =>
       Effect.andThen(
         temporaryRepository,
@@ -10613,7 +10469,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const scriptsByDirectory = {
               plain: { test: "vitest" },
               unsplit: { "test:integration": "vitest run test/integration" },
-              serial: { "test:integration:serial": "vitest run test/integration" },
               split: {
                 "test:integration": "bun run test:integration:parallel",
                 "test:integration:parallel": "vitest run test/integration",
@@ -10631,14 +10486,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               ["--affected", "--summarize"],
               ["--filter=@beep/unsplit"],
               ["--filter=@beep/split"],
-              ["--filter=@beep/serial"],
               ["--filter", "@beep/unsplit"],
               ["--filter=!@beep/unsplit"],
               ["--since=HEAD^"],
               ["--filter=@beep/unsplit", "--", "--testNamePattern=fixture"],
             ]) {
               const selected = yield* unsplitIntegrationTaskArgsForTesting(root, args);
-              expect(selected).toEqual(["--filter=!@beep/serial", "--filter=!@beep/split", ...args]);
+              expect(selected).toEqual(["--filter=!@beep/split", ...args]);
             }
             const generated = {
               "test:integration": "bun run beep:test:integration",
@@ -10670,12 +10524,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "--filter=@beep/unsplit",
             ]);
             const affectedOwners = yield* unsplitIntegrationTaskArgsForTesting(root, ["--affected"]);
-            expect(affectedOwners).toEqual([
-              "--filter=!@beep/serial",
-              "--filter=!@beep/split",
-              "--filter=!@beep/empty",
-              "--affected",
-            ]);
+            expect(affectedOwners).toEqual(["--filter=!@beep/split", "--filter=!@beep/empty", "--affected"]);
             for (const name of ["cased", "folder", "nested", "strict"]) {
               yield* fs.remove(path.join(root, "packages", name), { recursive: true });
             }
@@ -11095,7 +10944,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         command: "bunx",
         args: ["turbo", "run", "coverage", "--cache=local:rw,remote:r"],
         cwd: "/repo",
-        env: { CI: "true", BEEP_TEST_DATABASE_URL: "postgres://localhost/beep" },
+        env: { CI: "true", TURBO_TELEMETRY_DISABLED: "1" },
         flakeQuarantine: "ts2589-no-location",
         captureTimeoutMillis: PosInt.make(900_000),
       });

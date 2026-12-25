@@ -90,13 +90,6 @@ const verificationLaneContracts = [
     guard: afterShardsGuard,
   },
   {
-    job: "ecosystem",
-    id: "ecosystem",
-    name: "Ecosystem Contracts",
-    timeout: 30,
-    guard: afterShardsRelevanceGuard("ecosystem"),
-  },
-  {
     job: "codegen",
     id: "codegen",
     name: "Codegen Drift",

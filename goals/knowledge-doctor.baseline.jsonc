@@ -147,17 +147,6 @@
       ]
     },
     {
-      "key": "knowledge-doctor/v1:5d9b229fef74d58adbb67a9c09528b508fbdd7e0c0bab063579f6ba8b6b2c70f",
-      "group": "unresolved-reference",
-      "kind": "broken-tracked-path",
-      "document": "docs/product/ontology-agent-surface.md",
-      "subject": "repo-path:tools/list",
-      "spanClass": "verified",
-      "owners": [
-        "@kriegcloud"
-      ]
-    },
-    {
       "key": "knowledge-doctor/v1:6596ca32545c2bbeedeb04c8c66aecba77128a28701c12f8bd003c7bf718ddca",
       "group": "unresolved-reference",
       "kind": "broken-tracked-path",

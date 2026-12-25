@@ -341,8 +341,8 @@ describe("thin lint workers", { concurrent: false }, () => {
       ],
       [
         "a file only the single run selects",
-        { full: [...A.flatten(R.values(partitionFiles)), "packages/party/src/index.ts"] },
-        "packages/party/src/index.ts",
+        { full: [...A.flatten(R.values(partitionFiles)), "packages/shared/domain/src/index.ts"] },
+        "packages/shared/domain/src/index.ts",
       ],
       ["a partition that selects nothing", { partitions: { "drivers-apps": [] } }, "select no files: drivers-apps"],
     ] as const) {
@@ -1154,7 +1154,7 @@ describe("executed lint workers", { concurrent: false }, () => {
           });
           expect(exitCode, output).toBe(0);
           if (worker === "laws") {
-            expect(output).not.toContain("skipping four laws");
+            expect(output).not.toContain("skipping three laws");
             expect(output).toContain("project_source_files=1");
             expect(output).toContain("package-test-imports");
           }

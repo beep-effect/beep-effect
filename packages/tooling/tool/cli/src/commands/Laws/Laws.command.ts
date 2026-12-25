@@ -29,9 +29,6 @@ import { CommentApplyOptions } from "./CommentStrip.model.ts";
 import { runCommentApply, runCommentLedger } from "./CommentStrip.ts";
 import { EffectFnRulesOptions, runEffectFnRules } from "./EffectFn.ts";
 import { EffectImportCorpusMode, EffectImportRulesOptions, runEffectImportRules } from "./EffectImports.ts";
-import { EntityKitFreezeOptions } from "./EntityKitFreeze.model.ts";
-import { formatEntityKitFreezeFinding, runEntityKitFreeze } from "./EntityKitFreeze.ts";
-import { FrozenGrantSetRulesOptions, runFrozenGrantSetRules } from "./FrozenGrantSet.ts";
 import { MarkdownFencesOptions } from "./MarkdownFences.model.ts";
 import { formatMarkdownFenceFailure, MarkdownFenceTypechecker, runMarkdownFences } from "./MarkdownFences.ts";
 import {
@@ -55,7 +52,6 @@ import { formatTrackedShellFinding, runTrackedShellAllowlist } from "./TrackedSh
 import type { CommentLawFinding, CommentLawSummary } from "./CommentLaw.model.ts";
 import type { CommentApplySummary } from "./CommentStrip.model.ts";
 import type { EffectFnRulesSummary } from "./EffectFn.ts";
-import type { FrozenGrantSetRulesSummary } from "./FrozenGrantSet.ts";
 
 const $I = $RepoCliId.create("commands/Laws/Laws.command");
 
@@ -109,16 +105,6 @@ class EffectFnCommandOptions extends S.Opaque<EffectFnCommandOptions, { readonly
   )
 ) {}
 
-class FrozenGrantSetCommandOptions extends S.Opaque<FrozenGrantSetCommandOptions, { readonly brand: unique symbol }>()(
-  S.Struct({
-    ...lawSelectionFields,
-  }).pipe(
-    $I.annoteSchema("FrozenGrantSetCommandOptions", {
-      description: "CLI options for the FrozenGrantSet construction law.",
-    })
-  )
-) {}
-
 class NoNativeRuntimeCommandOptions extends S.Opaque<
   NoNativeRuntimeCommandOptions,
   { readonly brand: unique symbol }
@@ -161,7 +147,7 @@ const reportDiagnosticLaw = Effect.fn("Laws.reportDiagnosticLaw")(function* (
   name: string,
   check: boolean,
   summary: Pick<
-    EffectFnRulesSummary | FrozenGrantSetRulesSummary,
+    EffectFnRulesSummary,
     "scannedFiles" | "touchedFiles" | "violationCount" | "diagnostics" | "strictFailure"
   >
 ) {
@@ -421,30 +407,6 @@ const lawsEffectFnCommand = Command.make(
   })
 ).pipe(Command.withDescription("Check reusable Effect.gen-returning functions use Effect.fn or Effect.fnUntraced"));
 
-const lawsFrozenGrantSetCommand = Command.make(
-  "frozen-grant-set",
-  {
-    check: Flag.Boolean("check").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Fail when FrozenGrantSet.make is called outside its defining module")
-    ),
-    exclude: excludeFlag,
-    include: includeFlag,
-  },
-  Effect.fn(function* ({ check, exclude, include }) {
-    const options = FrozenGrantSetCommandOptions.make({ check, exclude, include });
-    const summary = yield* runFrozenGrantSetRules(
-      FrozenGrantSetRulesOptions.make({
-        strictCheck: options.check,
-        excludePaths: parseExcludePaths(options.exclude),
-        ...includePathsOption(options.include),
-      })
-    );
-
-    yield* reportDiagnosticLaw("frozen-grant-set", options.check, summary);
-  })
-).pipe(Command.withDescription("Check FrozenGrantSet.make stays inside its defining module"));
-
 const lawCheckFlags = (checkDescription: string) => ({
   check: Flag.Boolean("check").pipe(Flag.withDefault(false), Flag.withDescription(checkDescription)),
   json: Flag.Boolean("json").pipe(
@@ -500,53 +462,6 @@ const lawsRetiredEffectPathsCommand = Command.make(
     }
   })
 ).pipe(Command.withDescription("Check git-tracked text files for retired Effect module paths"));
-
-const lawsEntityKitFreezeCommand = Command.make(
-  "entity-kit-freeze",
-  {
-    check: Flag.Boolean("check").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Fail when a file outside the baseline imports the frozen entity kit, or a baseline file no longer does"
-      )
-    ),
-    write: Flag.Boolean("write").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Prune the baseline to the files that still import the kit (seed it when missing)")
-    ),
-    json: Flag.Boolean("json").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Emit the complete law summary as schema-shaped JSON")
-    ),
-  },
-  Effect.fn(function* ({ check, json, write }) {
-    const summary = yield* runEntityKitFreeze(
-      EntityKitFreezeOptions.make({ cwd: process.cwd(), strictCheck: check, write })
-    );
-    const mode = write ? "write" : check ? "check" : "report";
-    const counters = [
-      `mode=${mode}`,
-      `scanned_files=${summary.scannedFiles}`,
-      `skipped_binary_files=${summary.skippedBinaryFiles}`,
-      `out_of_scope_files=${summary.outOfScopeFiles}`,
-      `importer_files=${summary.importerFiles}`,
-      `baseline_files=${summary.baselineFiles}`,
-      `pruned_files=${summary.prunedFiles}`,
-      `findings=${summary.findings.length}`,
-    ];
-
-    yield* json
-      ? printCommandJson(summary)
-      : printLines([
-          ...A.map(counters, (counter) => `[effect-governance-entity-kit-freeze] ${counter}`),
-          ...A.flatMap(summary.findings, formatEntityKitFreezeFinding),
-        ]);
-
-    if (summary.strictFailure) {
-      return yield* failWithReportedExit("effect-governance-entity-kit-freeze: check failed.");
-    }
-  })
-).pipe(Command.withDescription("Check that no new file imports the frozen shared-domain entity kit"));
 
 const lawsMarkdownFencesCommand = Command.make(
   "markdown-fences",
@@ -1050,9 +965,6 @@ export const lawsCommand = Command.make("laws", {}, () =>
     "- bun run beep laws effect-imports --write",
     "- bun run beep laws native-runtime --check",
     "- bun run beep laws effect-fn --check",
-    "- bun run beep laws entity-kit-freeze --check",
-    "- bun run beep laws entity-kit-freeze --write",
-    "- bun run beep laws frozen-grant-set --check",
     "- bun run beep laws markdown-fences --check",
     "- bun run beep laws no-tracked-python --check",
     "- bun run beep laws private-home-paths --check",
@@ -1074,8 +986,6 @@ export const lawsCommand = Command.make("laws", {}, () =>
     lawsEffectImportsCommand,
     lawsNativeRuntimeCommand,
     lawsEffectFnCommand,
-    lawsEntityKitFreezeCommand,
-    lawsFrozenGrantSetCommand,
     lawsMarkdownFencesCommand,
     lawsNoTrackedPythonCommand,
     lawsPrivateHomePathsCommand,

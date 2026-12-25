@@ -14,7 +14,6 @@ import {
   fromString,
   isAfter,
   isBefore,
-  isLeapYear,
   isLocalDate,
   LocalDate,
   LocalDateFromString,
@@ -593,20 +592,13 @@ describe("LocalDate", () => {
     });
   });
 
-  describe("isLeapYear", () => {
-    it("correctly identifies leap years", () => {
-      expect(isLeapYear(2024)).toBe(true);
-      expect(isLeapYear(2000)).toBe(true);
-      expect(isLeapYear(2023)).toBe(false);
-      expect(isLeapYear(1900), "1900 is divisible by 100 but not 400").toBe(false);
-    });
-  });
-
   describe("daysInMonth", () => {
     it("returns correct days for each month", () => {
       expect(daysInMonth(2024, 1)).toBe(31);
       expect(daysInMonth(2024, 2)).toBe(29);
       expect(daysInMonth(2023, 2)).toBe(28);
+      expect(daysInMonth(2000, 2)).toBe(29);
+      expect(daysInMonth(1900, 2), "1900 is divisible by 100 but not 400").toBe(28);
       expect(daysInMonth(2024, 4)).toBe(30);
       expect(daysInMonth(2024, 6)).toBe(30);
       expect(daysInMonth(2024, 7)).toBe(31);

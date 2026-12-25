@@ -1,28 +1,19 @@
 # Shared Kernel
 
-`packages/shared` is the DDD shared-kernel package family for beep-effect.
-It holds product language that multiple slices deliberately agree to share.
-It is not a home for generic helpers, technical wrappers, or slice-local code
-that has not found its owner yet.
-
-The shared kernel is intentionally small. The active leaves are `domain/` and
-`tables/`: they currently prove the shared entity kernel, the shared table
-metadata boundary, and the `LocalDate` value object.
-
-`config/`, `use-cases/`, `client/`, `server/`, and `ui/` are reserved roles, not
-package directories today. In particular, `shared/use-cases` does not exist yet:
-nothing has met the bar for a durable cross-slice contract that deserves that
-coupling.
+`packages/shared` is the DDD shared kernel of beep-effect. It holds product
+language that multiple slices deliberately agree to share. It is not a home for
+generic helpers, technical wrappers, or slice-local code that has not found its
+owner yet.
 
 ## Package Map
 
-| Path | Package | Status | Role |
-| --- | --- | --- | --- |
-| `domain/` | `@beep/shared-domain` | Active | Cross-slice domain concepts, values, schemas, domain events, and pure behavior. |
-| `tables/` | `@beep/shared-tables` | Active | Shared persistence/read-model metadata only when it encodes shared product language. |
+| Path | Package | Role |
+| --- | --- | --- |
+| `domain/` | `@beep/shared-domain` | Entity ids and the claim lifecycle. |
 
-Reserved future roles: `config/`, `use-cases/`, `client/`, `server/`, and `ui/`.
-Create one only when the promotion bar below is met by real exported behavior.
+`config/`, `use-cases/`, `client/`, `server/`, `tables/` and `ui/` are reserved
+roles, not package directories. Create one only when the promotion bar below is
+met by real exported behavior.
 
 ## Promotion Bar
 
@@ -38,21 +29,9 @@ foundation family. If it belongs to one product area, keep it in that slice.
 
 ## Boundary Rules
 
-- `shared/domain` is the normal shared-kernel home today. `shared/config` is a
-  reserved normal role; create it only for real cross-slice typed config
-  contracts.
-- `shared/use-cases`, `shared/client`, `shared/server`, and `shared/ui` are
-  reserved exceptional roles. `shared/tables` is active but still requires a
-  clear cross-slice product contract.
-- A future `shared/use-cases` package would be contract-only. Do not create one
-  for workflows, handlers, concrete adapters, driver imports, persistence,
-  clients, transports, or live Layers.
-- `shared/tables` has one narrow Drizzle exception: it may build metadata-only
-  `pgTable` definitions and indexes from shared-domain descriptors. It must not
-  open connections, execute queries, own migrations, expose repositories, or
-  become a live database package.
+- `shared/domain` is the normal home for shared-kernel code.
 - `shared/*` packages do not import product slices, drivers, tooling packages,
-  or agent bundles.
+  or agent bundles. Package tests may use the test kit.
 - Product-agnostic UI primitives belong in the foundation UI-system package, not
   the shared kernel.
 - Config packages model typed application/runtime configuration contracts; they
@@ -69,7 +48,7 @@ foundation family. If it belongs to one product area, keep it in that slice.
 
 ## Development
 
-Run commands from the leaf package directory when working in one package:
+Run commands from `packages/shared/domain`:
 
 ```bash
 bun run check

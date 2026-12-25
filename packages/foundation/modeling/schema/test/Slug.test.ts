@@ -1,4 +1,4 @@
-import { Slug } from "@beep/schema/Slug";
+import { SlugChecks } from "@beep/schema/Slug";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -11,12 +11,13 @@ import * as S from "effect/Schema";
 const failureMessage = <A>(exit: Exit.Exit<A, S.SchemaError>): string =>
   pipe(exit, Exit.findErrorOption, Option.getOrThrow).message;
 
+const Slug = S.NonEmptyString.check(SlugChecks);
 const decodeUnknownSlugEffect = S.decodeUnknownEffect(Slug);
 const isSlug2 = S.is(Slug);
 const SlugPayload = S.Struct({ slug: Slug });
 const decodeSlugPayloadEffect = S.decodeEffect(SlugPayload);
 
-describe("Slug", () => {
+describe("SlugChecks", () => {
   it.effect(
     "accepts lowercase kebab-case slugs",
     Effect.fnUntraced(function* () {

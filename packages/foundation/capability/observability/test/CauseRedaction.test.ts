@@ -4,7 +4,6 @@ import {
   RedactCauseOptions,
   redactCause,
   redactCauseEffect,
-  redactCauseForClient,
   redactString,
   sanitizeSensitiveText,
   summarizeCause,
@@ -81,7 +80,10 @@ describe("CauseRedaction", () => {
   });
 
   it("drops all internal detail on the client channel", () => {
-    const safe = redactCauseForClient(Cause.die("internal invariant /home/ada broke"));
+    const safe = redactCause(
+      Cause.die("internal invariant /home/ada broke"),
+      RedactCauseOptions.make({ channel: "client" })
+    );
     expect(safe.tag).toBe("defect");
     assertNone(safe.detail);
     expect(safe.message).not.toContain("/home/ada");

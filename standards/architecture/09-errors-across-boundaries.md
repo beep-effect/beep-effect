@@ -2,8 +2,6 @@
 
 Each hexagonal boundary translates errors. Driver/internal errors die in the adapter; port errors die in the use-case service; public action errors die in the protocol handler. The only failures crossing a boundary are the ones declared in that boundary's signature.
 
-The executable proof target for this rule is `packages/architecture-lab/*`: `WorkItemRepositoryNotFound` is server-only, `WorkItemNotFound` is public, and `WorkItemUseCases` translates between them.
-
 ## 1. Taxonomy
 
 Five kinds of failure live in the slice. Each has a fixed home and a fixed translator.
@@ -69,7 +67,7 @@ and never install test-local overrides.
 
 Three rules, one per boundary.
 
-- **Server adapters translate driver errors -> port-declared errors.** A `MembershipRepository.findById` port declares `MembershipRepositoryNotFound | MembershipRepositoryUnavailable` failures. The Drizzle adapter implementing it catches `PostgresError` and returns one of those declared errors. Driver errors do not escape the adapter.
+- **Server adapters translate driver errors -> port-declared errors.** A `MembershipRepository.findById` port declares `MembershipRepositoryNotFound | MembershipRepositoryUnavailable` failures. The SQLite adapter implementing it catches `SqliteError` and returns one of those declared errors. Driver errors do not escape the adapter.
 - **Use-case services translate port errors -> public action errors.** `MembershipService.revoke` catches the port's `MembershipRepositoryNotFound` and rethrows as `MembershipNotFound` — an action-level meaning the protocol caller can branch on.
 - **HTTP/RPC handlers translate public action errors -> protocol shape.** `Membership.http-handlers.ts` matches on the action errors and returns `403` for denials, `404` for not-found, etc. Anything not branched on hits a default `500` branch with a correlation ID.
 
@@ -89,7 +87,7 @@ A port's signature is `Effect.Effect<Result, Failures, never>`. `Failures` is a 
 
 This rule is what lets use-cases write `Effect.catchTags` exhaustively against a fixed set of port failures — the union is closed and authored at the port. If a new technical mode appears in the adapter, it must either be translated to an existing port-declared error or motivate a new port-declared error and an explicit use-case translator update.
 
-`R` stays `never` at the port boundary. Live requirements (FileSystem, PostgresClient, etc.) are introduced when the adapter Layer is composed, not declared in the port type.
+`R` stays `never` at the port boundary. Live requirements (FileSystem, SqliteClient, etc.) are introduced when the adapter Layer is composed, not declared in the port type.
 
 ## 5. Worked example: revoking a membership
 
@@ -98,31 +96,29 @@ The full chain. Each block is one boundary.
 ### a) Driver-level error (no translation yet)
 
 ````ts
-// packages/drivers/postgres/src/Postgres.errors.ts (excerpt)
-import { $PostgresId } from "@beep/identity";
-import { SchemaUtils } from "@beep/schema";
+// packages/drivers/sqlite/src/Sqlite.errors.ts (excerpt)
+import { $SqliteId } from "@beep/identity";
+import { optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics";
+import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect";
 import * as S from "effect/Schema";
 
-const $I = $PostgresId.create("Postgres.errors");
+const $I = $SqliteId.create("Sqlite.errors");
 
 /**
- * Technical Postgres driver failure scoped to a driver operation.
+ * Failure of one SQLite driver operation.
  *
  * @category errors
  * @since 0.0.0
  */
-export class PostgresError extends S.TaggedError<PostgresError, { readonly brand: unique symbol }>(
-  $I`PostgresError`
-)(
-  "PostgresError",
+export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: unique symbol }>($I`SqliteError`)(
+  "SqliteError",
   {
-    operation: S.String,
-    sqlState: S.OptionFromOptionalKey(S.String),
-    query: S.OptionFromOptionalKey(S.String),
-    cause: S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent)),
+    operation: S.NonEmptyString,
+    cause: optionalDefect("Native SQLite or Bun failure, when one was available."),
+    message: optionalDefectMessage("Non-empty message of the native failure."),
   },
-  $I.annoteError<PostgresError>("PostgresError", {
-    description: "Technical Postgres driver failure scoped to a driver operation.",
+  $I.annoteError<SqliteError>("SqliteError", {
+    description: "Failure of one SQLite driver operation.",
   })
 ) {}
 ````
@@ -192,8 +188,8 @@ import * as O from "effect/Option";
 
 const MembershipId = S.String.pipe(S.brand("MembershipId"));
 type MembershipId = typeof MembershipId.Type;
-class PostgresError extends S.TaggedError<PostgresError, { readonly brand: unique symbol }>()("PostgresError", { operation: S.String, sqlState: S.OptionFromOptionalKey(S.String) }) {}
-declare const runDrizzleQuery: (id: MembershipId) => Effect.Effect<Membership, PostgresError>;
+class SqliteError extends S.TaggedError<SqliteError, { readonly brand: unique symbol }>()("SqliteError", { operation: S.String }) {}
+declare const runSqliteQuery: (id: MembershipId) => Effect.Effect<O.Option<Membership>, SqliteError>;
 // Small local stand-ins for the illustrative slice imports.
 class MembershipRepositoryUnavailable extends S.TaggedError<MembershipRepositoryUnavailable, { readonly brand: unique symbol }>()("MembershipRepositoryUnavailable", { reason: S.String }) {}
 class MembershipRepositoryNotFound extends S.TaggedError<MembershipRepositoryNotFound, { readonly brand: unique symbol }>()("MembershipRepositoryNotFound", { membershipId: MembershipId }) {}
@@ -218,22 +214,19 @@ const findById = (
   id: MembershipId
 ): Effect.Effect<Membership, MembershipRepositoryNotFound | MembershipRepositoryUnavailable> =>
   pipe(
-    runDrizzleQuery(id), // returns Effect.Effect<Membership, PostgresError>
-    Effect.catchTag("PostgresError", (e) =>
-      pipe(
-        e.sqlState,
-        O.filter((state) => state === "NO_DATA"),
-        O.match({
-          onNone: (): Effect.Effect<never, MembershipRepositoryNotFound | MembershipRepositoryUnavailable> =>
-            Effect.fail(new MembershipRepositoryUnavailable({ reason: e.operation })),
-          onSome: () => Effect.fail(new MembershipRepositoryNotFound({ membershipId: id })),
-        })
-      )
+    runSqliteQuery(id), // returns Effect.Effect<O.Option<Membership>, SqliteError>
+    Effect.mapError((e) => new MembershipRepositoryUnavailable({ reason: e.operation })),
+    Effect.flatMap(
+      O.match({
+        onNone: (): Effect.Effect<Membership, MembershipRepositoryNotFound> =>
+          Effect.fail(new MembershipRepositoryNotFound({ membershipId: id })),
+        onSome: (membership) => Effect.succeed(membership),
+      })
     )
   );
 ````
 
-`PostgresError` is consumed inside the adapter and never re-emitted. The compiler now refuses to let `PostgresError` reach the use-case.
+`SqliteError` is consumed inside the adapter and never re-emitted. The compiler now refuses to let `SqliteError` reach the use-case.
 
 ### d) Public action translation (use-case)
 
@@ -342,7 +335,7 @@ The exact transport helper (`problemDetail`, JSON shape, status mapping table) i
 
 A failure that escapes its boundary as itself is a doctrine violation. Concretely:
 
-- A `PostgresError` returned by a port: violation. The adapter must translate.
+- A `SqliteError` returned by a port: violation. The adapter must translate.
 - A `MembershipRepositoryNotFound` returned by a use-case service: violation. The service must translate to a public action error such as `MembershipNotFound`.
 - A `MembershipRepositoryUnavailable` reaching an HTTP body: violation. The use-case must translate it to a public action error; the handler then converts that action error to `500` with a correlation ID and logs the original technical detail at the boundary where it died.
 
@@ -355,6 +348,6 @@ The only failures crossing each boundary are the ones declared in that boundary'
 
 ## See also
 
-- `03-driver-boundaries.md` — where adapter translation lives (driver vs. server vs. tables responsibilities).
+- `03-driver-boundaries.md` — where adapter translation lives (driver vs. server responsibilities).
 - `04-rich-domain-model.md` — the "Forbidden Effect dependencies" subsection: domain errors extend `S.TaggedError`, are not raw `Error`, and never carry transport details.
 - `08-testing.md` — testing error paths: each translator has a test that asserts the source error becomes the expected target error.

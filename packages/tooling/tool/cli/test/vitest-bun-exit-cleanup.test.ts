@@ -7,6 +7,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
+import { build } from "vite";
 
 // Native process contract under test: unlike the Bun shim, Node's spawnSync supports a timeout.
 interface NativeProcessBoundary {
@@ -87,22 +88,22 @@ it.layer(NodeServices.layer)("Bun shim exit cleanup", (it) => {
           const runner = path.join(fixture, "probe.cjs");
           yield* fs.writeFileString(equalityStub, "export const addEqualityTesters = () => {};\n");
           yield* fs.writeFileString(runner, probe);
-          const build = yield* Effect.sync(() =>
-            NodeChildProcess.spawnSync(
-              path.join(root, "node_modules/.bin/esbuild"),
-              [
-                path.join(root, "vitest.setup.ts"),
-                "--bundle",
-                "--platform=node",
-                "--format=cjs",
-                `--alias:@effect/vitest=${equalityStub}`,
-                `--outfile=${bundle}`,
-              ],
-              { cwd: root, encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "pipe"] }
-            )
+          yield* Effect.promise(() =>
+            build({
+              build: {
+                emptyOutDir: false,
+                outDir: fixture,
+                rolldownOptions: { output: { entryFileNames: path.basename(bundle), format: "cjs" } },
+                ssr: path.join(root, "vitest.setup.ts"),
+              },
+              configFile: false,
+              envDir: false,
+              logLevel: "silent",
+              resolve: { alias: { "@effect/vitest": equalityStub } },
+              root,
+              ssr: { noExternal: true },
+            })
           );
-          expect(build.error).toBeUndefined();
-          expect(build.status, build.stderr).toBe(0);
           const child = yield* Effect.sync(() =>
             NodeChildProcess.spawnSync(process.execPath, ["--trace-warnings", runner, bundle, mode], {
               cwd: root,

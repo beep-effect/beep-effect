@@ -1,6 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "../../tsconfig.test.json",
-  "include": ["./recover-evidence.ts"],
-  "exclude": []
-}

@@ -44,7 +44,6 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "knowledge:semantic-delta",
   "lint:decisions",
   "lint:effect-imports-markdown",
-  "lint:entity-kit-freeze",
   "lint:holds",
   "lint:identity-registry",
   "lint:jsdoc-module-tags",

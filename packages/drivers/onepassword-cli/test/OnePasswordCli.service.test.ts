@@ -6,10 +6,10 @@ import {
   OnePasswordCliErrorOptions,
   OnePasswordCliExitCode,
   OnePasswordCliProcessResult,
+  OnePasswordReference,
   OnePasswordReferenceProbe,
   OnePasswordReferenceProbeStatus,
 } from "@beep/onepassword-cli";
-import { OnePasswordReference } from "@beep/shared-domain/values/OnePasswordReference";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";

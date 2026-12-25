@@ -26,9 +26,9 @@ and [time capture](./ip-attorney-time-tracking.md): evidence may create a
 reviewable candidate, but confidence and repetition never create authority.
 
 The law-practice boundary publishes grounded citation evidence. Application or
-server composition may adapt its verified anchor to the existing epistemic
-evidence and candidate-admission contracts. Citation vocabulary does not move
-into the epistemic slice, and the shared claim lifecycle does not change.
+server composition may adapt its verified anchor to the `@beep/epistemics`
+claim and admission vocabulary. Citation vocabulary does not move into that
+package, and the shared claim lifecycle does not change.
 
 ## 2. The verbatim firewall
 
@@ -72,8 +72,8 @@ The program proceeds in order:
    fail-closed source-drift behavior. A hostile-text fixture spike gates
    implementation.
 2. **Ground-before-cite integration.** The guard carries verified matter-scoped
-   evidence through composition into the existing epistemic admission
-   machinery. It waits on the verified-span lane and must prove absent,
+   evidence through composition into candidate admission, which is to be
+   built. It waits on the verified-span lane and must prove absent,
    ambiguous, stale, cross-matter, and `NO_CITATION` behavior.
 
 A citation extraction engine was built as a third lane and retired in

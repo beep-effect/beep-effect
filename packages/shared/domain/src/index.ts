@@ -6,43 +6,6 @@
  */
 
 /**
- * Shared-kernel aggregate concepts.
- *
- * **Example** (Import Aggregates namespace)
- *
- * ```ts
- * import { Aggregates } from "@beep/shared-domain"
- *
- * console.log(Aggregates)
- * ```
- *
- * @category aggregates
- * @since 0.0.0
- */
-export * as Aggregates from "./aggregates/index.ts";
-/**
- * Grant rules, invocation context and the projection used to record event provenance.
- *
- * @category models
- * @since 0.0.0
- */
-export * as Authority from "./authority/index.ts";
-/**
- * Shared-kernel entity concepts.
- *
- * **Example** (Log organization table name)
- *
- * ```ts
- * import { Entities } from "@beep/shared-domain"
- *
- * console.log(Entities.Organization.Model.sql.tableName)
- * ```
- *
- * @category entities
- * @since 0.0.0
- */
-export * as Entities from "./entities/index.ts";
-/**
  * Entity identifier constructor namespace.
  *
  * **Example** (Log EntityIdValue export)
@@ -58,97 +21,62 @@ export * as Entities from "./entities/index.ts";
  */
 export * as EntityId from "./entity/EntityId.ts";
 /**
- * Polymorphic entity reference namespace.
+ * Epistemic entity-id registry namespace.
  *
- * **Example** (Log EntityRef schema)
- *
- * ```ts
- * import { EntityRef } from "@beep/shared-domain"
- *
- * console.log(EntityRef.EntityRef)
- * ```
- *
- * @category identifiers
- * @since 0.0.0
- */
-export * as EntityRef from "./entity/EntityRef.ts";
-/**
- * Canonical actor principal namespace.
- *
- * **Example** (Log Principal schema)
+ * **Example** (Log CandidateClaimId resource)
  *
  * ```ts
- * import { Principal } from "@beep/shared-domain"
+ * import { Epistemic } from "@beep/shared-domain"
  *
- * console.log(Principal.Principal)
- * ```
- *
- * @category identifiers
- * @since 0.0.0
- */
-export * as Principal from "./entity/Principal.ts";
-/**
- * Effect-drizzle product entity kit.
- *
- * @category factories
- * @since 0.0.0
- */
-export * as ProductEntity from "./entity/ProductEntity.ts";
-/**
- * URL-safe public entity identifier constructor namespace.
- *
- * **Example** (Log PublicEntityId factory)
- *
- * ```ts
- * import { PublicEntityId } from "@beep/shared-domain"
- *
- * console.log(PublicEntityId.factory)
- * ```
- *
- * @category identifiers
- * @since 0.0.0
- */
-export * as PublicEntityId from "./entity/PublicEntityId.ts";
-/**
- * **Example** (Log SourceKind schema)
- *
- * ```ts
- * import { SourceKind } from "@beep/shared-domain"
- *
- * console.log(SourceKind.SourceKind)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export * as SourceKind from "./entity/SourceKind.ts";
-/**
- * Entity-id registry namespace.
- *
- * **Example** (Log organization id resource)
- *
- * ```ts
- * import { Identity } from "@beep/shared-domain"
- *
- * console.log(Identity.Shared.OrganizationId.resource)
+ * console.log(Epistemic.CandidateClaimId.resource)
  * ```
  *
  * @category entity-ids
  * @since 0.0.0
  */
-export * as Identity from "./identity/index.ts";
+export * as Epistemic from "./identity/Epistemic/index.ts";
 /**
- * Shared-kernel value objects.
+ * Law-practice entity-id registry namespace.
  *
- * **Example** (Format today's local date)
+ * **Example** (Log MatterId resource)
  *
  * ```ts
- * import { Values } from "@beep/shared-domain"
+ * import { LawPractice } from "@beep/shared-domain"
  *
- * console.log(Values.LocalDate.today().toISOString())
+ * console.log(LawPractice.MatterId.resource)
+ * ```
+ *
+ * @category entity-ids
+ * @since 0.0.0
+ */
+export * as LawPractice from "./identity/LawPractice/index.ts";
+/**
+ * Shared entity-id registry namespace.
+ *
+ * **Example** (Log UserId resource)
+ *
+ * ```ts
+ * import { Shared } from "@beep/shared-domain"
+ *
+ * console.log(Shared.UserId.resource)
+ * ```
+ *
+ * @category entity-ids
+ * @since 0.0.0
+ */
+export * as Shared from "./identity/Shared/index.ts";
+/**
+ * Admission lifecycle vocabulary for claims.
+ *
+ * **Example** (Log the admitted state)
+ *
+ * ```ts
+ * import { ClaimLifecycle } from "@beep/shared-domain"
+ *
+ * console.log(ClaimLifecycle.ClaimLifecycle.Enum.admitted)
  * ```
  *
  * @category value-objects
  * @since 0.0.0
  */
-export * as Values from "./values/index.ts";
+export * as ClaimLifecycle from "./values/ClaimLifecycle/index.ts";

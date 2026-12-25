@@ -8,7 +8,6 @@ import { $EpistemicsId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { Measurement, makeSignal } from "@beep/schema/Signal";
 import * as S from "effect/Schema";
-import * as Struct from "effect/Struct";
 import { ReportedConfidence } from "../Confidence.ts";
 import { ValidInterval, ValidIntervalFields } from "../ValidInterval/index.ts";
 import type { IdCodec, SchemaIdentity } from "../Factory/index.ts";
@@ -163,32 +162,3 @@ export const makeClaimReview = <
 
   return { ReviewerDisposition, EvidenceSignals, DependenceAssessment, ReviewState };
 };
-
-const ReviewVocabulary = makeClaimReview({
-  $I,
-  ids: { assertion: S.NonEmptyString, activity: S.NonEmptyString, principal: S.NonEmptyString },
-});
-
-/**
- * Discriminants projected from the review-state union for read-scope selection.
- *
- * **Example** (Select accepted review records)
- *
- * ```ts
- * import { ReviewTag } from "@beep/epistemics/Claim"
- * console.log(ReviewTag.is.Accepted("Accepted"))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const ReviewTag = LiteralKit([
-  ReviewVocabulary.ReviewState.cases.Proposed.fields._tag.schema.literal,
-  ...Struct.keys(Struct.omit(ReviewVocabulary.ReviewState.cases, ["Proposed"])),
-]).pipe($I.annoteSchema("ReviewTag", { description: "Read-only projection of the review union discriminants." }));
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type ReviewTag = typeof ReviewTag.Type;

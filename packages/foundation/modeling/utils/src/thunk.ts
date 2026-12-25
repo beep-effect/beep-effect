@@ -188,26 +188,6 @@ export const thunk0 = thunk<0>(0);
 export const thunk1 = thunk<1>(1);
 
 /**
- * Returns a thunk that yields a fresh empty mutable array on each call.
- *
- * **Example** (Fresh empty mutable array)
- *
- * ```ts
- * import { thunkEmptyArray } from "@beep/utils/thunk"
- *
- * const getArr = thunkEmptyArray<number>()
- * const arr = getArr()
- * // []
- *
- * console.log(arr)
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const thunkEmptyArray = <A = never>(): LazyArg<Array<A>> => A.empty<A>;
-
-/**
  * Returns a thunk that yields a fresh empty readonly array on each call.
  *
  * **Example** (Fresh empty readonly array)

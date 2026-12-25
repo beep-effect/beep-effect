@@ -13,9 +13,14 @@ import * as internal from "./generated/cldr-territories.ts";
  * **Example** (Lookup US territory entry)
  *
  * ```ts import.meta.vitest name="Lookup US territory entry"
- * import { TerritoryDataByCode, type TerritoryData } from "@beep/data/Territories"
+ * import type { TerritoryData } from "@beep/data/Territories"
  *
- * const unitedStates: TerritoryData = TerritoryDataByCode.US
+ * const unitedStates: TerritoryData = {
+ *   code: "US",
+ *   name: "United States",
+ *   continentCode: "019",
+ *   continentName: "Americas"
+ * }
  * console.assert(unitedStates.name === "United States")
  * ```
  *
@@ -23,23 +28,6 @@ import * as internal from "./generated/cldr-territories.ts";
  * @since 0.0.0
  */
 export type TerritoryData = (typeof internal.TerritoryDataValues)[number];
-
-/**
- * Union of generated CLDR territory code strings.
- *
- * **Example** (Assign US territory code)
- *
- * ```ts import.meta.vitest name="Assign US territory code"
- * import type { TerritoryCode } from "@beep/data/Territories"
- *
- * const code: TerritoryCode = "US"
- * console.assert(code === "US")
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type TerritoryCode = TerritoryData["code"];
 
 /**
  * Union of generated CLDR territory display names.
@@ -157,22 +145,6 @@ export const TerritoryDataReleaseTag: typeof internal.TerritoryDataReleaseTag = 
  * @since 0.0.0
  */
 export const TerritoryDataValues: typeof internal.TerritoryDataValues = internal.TerritoryDataValues;
-
-/**
- * Generated CLDR territory entries keyed by territory code.
- *
- * **Example** (Access US by territory code)
- *
- * ```ts import.meta.vitest name="Access US by territory code"
- * import { TerritoryDataByCode } from "@beep/data/Territories"
- *
- * console.assert(TerritoryDataByCode.US.name === "United States")
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const TerritoryDataByCode: typeof internal.TerritoryDataByCode = internal.TerritoryDataByCode;
 
 /**
  * Generated CLDR territory code literals.

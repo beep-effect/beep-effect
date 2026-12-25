@@ -30,8 +30,8 @@
  * Enforcement is a fail-on-growth ratchet against
  * `standards/test-typecheck.blindspot-baseline.jsonc`: packages already in the
  * baseline stay green, newly blind packages fail the gate. Packages scaffolded
- * through `beep create-package` or `beep architecture` are compliant by
- * construction — both generators wire `beep:check:tests` into `beep:check`.
+ * through `beep create-package` are compliant by construction — the generator
+ * wires `beep:check:tests` into `beep:check`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -71,7 +71,7 @@ const packageSearchRoots = ["apps", "packages"] as const;
 const testDirectoryName = "test";
 const testSourcePattern = /\.(?:cts|mts|ts|tsx)$/u;
 const newPackageHandling =
-  "New packages scaffolded with `beep create-package` or `beep architecture` already wire `beep:check:tests` into `beep:check`; keep new packages out of this baseline rather than regenerating it.";
+  "New packages scaffolded with `beep create-package` already wire `beep:check:tests` into `beep:check`; keep new packages out of this baseline rather than regenerating it.";
 const baselineHeader = `// Regenerate with: ${regenerationCommand}
 // Shrink-only ratchet: a package listed here has test/ sources its own \`check\` script never typechecks.
 // Remediate by adding tsconfig.test.json plus a beep:check:tests step wired into beep:check, then regenerate.

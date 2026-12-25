@@ -3,9 +3,6 @@
   "extends": "./tsconfig.json",
   "references": [
     {
-      "path": "../../foundation/capability/file-processing/tsconfig.json"
-    },
-    {
       "path": "../../foundation/capability/mcp-kit/tsconfig.json"
     },
     {
@@ -13,9 +10,6 @@
     },
     {
       "path": "../../foundation/modeling/schema/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/text/tsconfig.json"
     },
     {
       "path": "../domain/tsconfig.json"

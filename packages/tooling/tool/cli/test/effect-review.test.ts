@@ -120,14 +120,12 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     })
   );
 
-  it.effect("reports what each of the four package laws finds, on the line it stands", () =>
+  it.effect("reports what each of the three package laws finds, on the line it stands", () =>
     Effect.gen(function* () {
       const { root, advice } = yield* fixture;
       const service = yield* EffectReview;
       const added = [
         'import * as Effect from "effect/Effect";',
-        "declare const FrozenGrantSet: { make: (input: object) => unknown };",
-        "export const grants = FrozenGrantSet.make({});",
         "export const one = (n: number) => Effect.gen(function* () { return yield* Effect.succeed(n); });",
         "export const names = new Set<string>();",
         "type Options = Readonly<{ name: string }>;",
@@ -150,10 +148,9 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       expect(outcome).toMatchObject({
         _tag: "dropped",
         problems: expect.arrayContaining([
-          expect.objectContaining({ rule: "frozen-grant-set", line: 4 }),
-          expect.objectContaining({ rule: "effect-fn", line: 5 }),
-          expect.objectContaining({ rule: "native-runtime", line: 6 }),
-          expect.objectContaining({ rule: "terse-effect", line: 10, message: "dual-overload" }),
+          expect.objectContaining({ rule: "effect-fn", line: 3 }),
+          expect.objectContaining({ rule: "native-runtime", line: 4 }),
+          expect.objectContaining({ rule: "terse-effect", line: 8, message: "dual-overload" }),
         ]),
       });
     })

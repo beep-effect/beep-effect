@@ -15,8 +15,8 @@ const instrumentedFixture = Config.String("BEEP_INSTRUMENTED_IT_FIXTURE").pipe(
  *
  * **Gotchas**
  *
- * Tests run in order: this package owns the shared PGLite integration harness, and the CI
- * server behind the shared external URL accepts one connection at a time.
+ * Tests run in order: the runtime tests start child Vitest processes with deadlines below one
+ * second, and a loaded machine would miss them.
  *
  * @category configuration
  * @since 0.0.0

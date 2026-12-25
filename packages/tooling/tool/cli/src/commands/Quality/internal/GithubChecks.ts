@@ -589,13 +589,6 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  */
 export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   githubCheckLane(
-    "lint:model-first",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    bunRunLane(repoRoot, "lint:model-first", ["beep", "lint", "model-first"])
-  ),
-  githubCheckLane(
     "version-sync:check-runtime",
     "cheap-gates",
     "repo-sanity",
@@ -651,13 +644,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "lint:retired-effect-paths", "lint:retired-effect-paths")
-  ),
-  githubCheckLane(
-    "lint:entity-kit-freeze",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:entity-kit-freeze", "lint:entity-kit-freeze")
   ),
   githubCheckLane(
     "lint:retired-iri-authorities",

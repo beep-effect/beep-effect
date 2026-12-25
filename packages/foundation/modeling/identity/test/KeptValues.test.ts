@@ -84,15 +84,11 @@ describe("kept internal values preserve stored composer bytes and stable instanc
     );
   });
 
-  it("declares the document annotation, taxonomy and identity RDF terms", () => {
+  it("declares the document annotation and identity RDF terms", () => {
     expect(iri("document:pattern"), "packages/foundation/modeling/rdf/src/Adapters/DocumentAnnotation.ts").toBe(
       $BeepId.create("document/pattern").iri
     );
     expect(iri("document:citation")).toBe($BeepId.create("document/citation").iri);
-    expect(
-      iri("documents-taxonomy:legal-document"),
-      "packages/documents/domain/src/values/Taxonomy/Taxonomy.seed.ts"
-    ).toBe($BeepId.create("documents/taxonomy/legal-document").iri);
     expect(
       iri("identity-rdf:identifier"),
       "packages/foundation/capability/semantic-web/src/identity/IdentityRdfBinding.ts"
