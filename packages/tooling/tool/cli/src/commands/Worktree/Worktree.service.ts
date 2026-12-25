@@ -89,9 +89,9 @@ import {
   scanProcessAttachments,
   sessionRootOf,
 } from "../../internal/repo-run/index.ts";
+import { isRetainedCheckoutResidueName } from "../Janitor/internal/ResidueReap.ts";
 import { AttemptJournalStore } from "../Yeet/internal/AttemptJournalStore.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
-import { isRetainedCheckoutResidueName } from "./internal/ResidueReap.ts";
 import { WorktreeCommandError, WorktreeDirtyError, WorktreePreservationError } from "./Worktree.errors.ts";
 import {
   WorktreeArchivePlan,

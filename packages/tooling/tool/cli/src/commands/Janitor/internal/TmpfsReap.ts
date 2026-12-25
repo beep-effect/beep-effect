@@ -43,7 +43,7 @@ import * as Str from "effect/String";
 import { configuredPath, resolveBeepCacheRoot } from "../../../internal/repo-run/BeepCacheRoot.ts";
 import { FALLOW_AUDIT_CACHE_SEGMENTS } from "../../../internal/repo-run/FallowAuditCache.ts";
 import { runRepoCommandCapture } from "../../../internal/repo-run/RepoRun.executor.ts";
-import { WORKTREES_ROOT_SUFFIX } from "../Worktree.constants.ts";
+import { WORKTREES_ROOT_SUFFIX } from "../../Worktree/Worktree.constants.ts";
 import { TmpfsReapCandidate, TmpfsReapClass, TmpfsReapReport } from "./TmpfsReap.schemas.ts";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";

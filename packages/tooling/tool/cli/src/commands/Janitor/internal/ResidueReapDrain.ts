@@ -29,10 +29,10 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { runRepoCommandCaptureRaw } from "../../../internal/repo-run/RepoRun.executor.ts";
-import { classifyFleetLiveness } from "../Fleet.service.ts";
-import { FleetLivenessReadings } from "../Worktree.schemas.ts";
-import { FleetDrainStatus, FleetRegistryRow, FleetSeatRole } from "./FleetRegistry.schemas.ts";
-import { fleetAdoptionRole } from "./FleetRegistry.ts";
+import { classifyFleetLiveness } from "../../Worktree/Fleet.service.ts";
+import { FleetDrainStatus, FleetRegistryRow, FleetSeatRole } from "../../Worktree/internal/FleetRegistry.schemas.ts";
+import { fleetAdoptionRole } from "../../Worktree/internal/FleetRegistry.ts";
+import { FleetLivenessReadings } from "../../Worktree/Worktree.schemas.ts";
 import {
   ResidueDrainAssessment,
   ResidueDrainCheckResult,
@@ -41,7 +41,7 @@ import {
 } from "./ResidueReapDrain.schemas.ts";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { FleetCheckoutKind } from "../Worktree.schemas.ts";
+import type { FleetCheckoutKind } from "../../Worktree/Worktree.schemas.ts";
 import type {
   ResidueDrainCheck,
   ResidueDrainFleetFacts,

@@ -4,9 +4,8 @@
  *
  * **Details**
  *
- * Both engines clean up after worktrees and lanes, so they live with the
- * Worktree group; the command paths stay under
- * `quality` so the `beep` surface is unchanged.
+ * Both engines clean up after worktrees and lanes; the command paths stay
+ * under `quality` so the `beep` surface is unchanged.
  *
  * @internal
  * @packageDocumentation
@@ -26,8 +25,8 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import { FleetMirrorService, FleetMirrorServiceLive } from "../Worktree/Fleet.service.ts";
 import { AttemptJournalStore } from "../Yeet/internal/AttemptJournalStore.ts";
-import { FleetMirrorService, FleetMirrorServiceLive } from "./Fleet.service.ts";
 import { ResidueReapClass, ResidueReapReport, ResidueReapSessionAgeDays } from "./internal/ResidueReap.schemas.ts";
 import { runResidueReap } from "./internal/ResidueReap.ts";
 import { ResidueDrainProbeLive } from "./internal/ResidueReapDrainLive.ts";
