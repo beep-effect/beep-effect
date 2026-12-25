@@ -87,6 +87,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
+          },
+          {
+            "type": "command",
             "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
             "timeout": 2,
             "additionalContextLimit": 1200,

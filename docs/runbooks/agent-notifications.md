@@ -1,17 +1,20 @@
 # Agent desktop notifications
 
 Claude Code and Codex run `.claude/hooks/permission-notice.sh` on `PreToolUse`,
-`PermissionRequest`, `PostToolUse`, `PostToolUseFailure` and `SessionEnd`. Claude
-Code also runs it on `PermissionDenied`, `PostToolBatch` and `UserPromptSubmit`.
+`PermissionRequest`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit` and
+`SessionEnd`. Claude Code also runs it on `PermissionDenied` and `PostToolBatch`.
 The hook records each event as one row. After a `PermissionRequest` row it starts the
 `.claude/hooks/sequence-break-notifier.sh` worker, which reads the rows to see
 whether the wait is still open. Cursor has no permission-request event, so it has no
 such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
 the rows but starts no worker, because there is no desktop to notify.
 
-Codex runs a project hook only after you trust it in that checkout. When a hook in
-`.codex/hooks.json` changes, open `/hooks` in Codex in each checkout and trust it
-again. Until then Codex does not run the hook and sends no notice.
+Codex runs a project hook only after you trust it in that checkout. It stores the
+trust of each hook by its position in `.codex/hooks.json`, so a hook with a new
+command or a new position needs trust again. After such a change, open `/hooks` in
+Codex in each checkout and trust the hooks it lists. Until then Codex skips those
+hooks and runs the others. It sends no notice while the permission notice is one of
+the skipped hooks.
 
 Desktop notifications identify the agent, owning clone, and linked worktree.
 For example:
@@ -42,6 +45,9 @@ reject in the dialog is dropped without a word. Those waits end with the next
 finish its batch or take a prompt while a dialog blocks it. A parallel call that
 finishes does not end the wait, and neither does an event of another agent in the
 session. `SessionEnd` ends every wait.
+
+Codex sends no event for a call you reject, and it has no `PostToolBatch`. There the
+wait of a rejected call ends with your next prompt.
 
 The worker waits `BEEP_SEQUENCE_BREAK_SETTLE_SECONDS` (default 3) before the first
 notice, so a call that Claude Code refuses at once sends none.

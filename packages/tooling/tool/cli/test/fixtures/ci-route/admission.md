@@ -1,10 +1,10 @@
 # CI classifier admission
 
-The pinned corpus covers 8,321 heads and has 35 disagreement groups. Packet inputs live in
+The pinned corpus covers 8,321 heads and has 49 disagreement groups. Packet inputs live in
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `0a4d2372fb32bb83944c3e14db4a6914b2f5707d0caef29cf83420a4e020283f`
+Corpus admission SHA-256: `ac4d33c27c70b2a523f0a73de630597662eb82223f85c8c0a40b2d76f6320b09`
 
 ## Turbo inputs
 

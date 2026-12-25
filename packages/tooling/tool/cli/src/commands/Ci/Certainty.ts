@@ -87,6 +87,7 @@ import {
   CiLaneTimingGithubClient,
   CiLaneTimingWindowOptions,
   ciRunnerClassForLabels,
+  ciTestUnitLayoutIsComplete,
   collectCiWorkflowRunAttemptJobs,
   collectCiWorkflowWindowRuns,
   makeCiLaneTimingGithubClient,
@@ -204,7 +205,6 @@ const HEAVY_ADMISSION_JOB = CiSupportJobName.Enum["Heavy Admission"];
 const DOCS_ADMISSION_STEP = "Satisfy documentation-only admission";
 const DOCS_POLICY_JOB = ciLaneDescriptor("docs-policy").contextName;
 const TEST_PLAN_JOB = CiSupportJobName.Enum["Test Plan"];
-const TEST_UNIT_PARTITION_PREFIX = ciLaneShardJobPrefix("test-unit");
 const COVERAGE_CONTEXTS = ciLaneReportingNames("coverage");
 const LINT_POLICY_JOBS = ciLaneReportingNames("lint-policy");
 const PROPERTY_LAWS_JOBS = ciLaneReportingNames("property");
@@ -778,13 +778,8 @@ const headAttempts = (head: HeadRuns): ReadonlyArray<HeadAttempt> => {
   });
 };
 
-const testUnitPartitionJobCount = (run: CiCertaintyRun): number =>
-  A.length(
-    A.filter(
-      attemptOneJobs(run),
-      (job) => Str.startsWith(TEST_UNIT_PARTITION_PREFIX)(job.name) && job.conclusion !== "skipped"
-    )
-  );
+const isOwnerScopedTestUnitRun = (run: CiCertaintyRun): boolean =>
+  !ciTestUnitLayoutIsComplete(A.filter(attemptOneJobs(run), (job) => job.conclusion !== "skipped"));
 
 const isPlannedRun = (run: CiCertaintyRun): boolean =>
   A.some(attemptOneJobs(run), (job) => Str.equivalence(job.name, TEST_PLAN_JOB) && job.conclusion === "success");
@@ -1206,7 +1201,7 @@ export const buildCiCertaintyReport = Effect.fn("Ci.buildCiCertaintyReport")(fun
     (total, head) => total + totalRunnerMinutes(head.runnerMinutes)
   );
   const plannedRuns = A.filter(codeCheckRuns, isPlannedRun);
-  const ownerScopedRuns = A.filter(plannedRuns, (run) => testUnitPartitionJobCount(run) < TEST_UNIT_FULL_LAYOUT_JOBS);
+  const ownerScopedRuns = A.filter(plannedRuns, isOwnerScopedTestUnitRun);
   const admissionMinutes = A.getSomes(
     A.map(
       A.filter(headRuns, (run) => HashSet.has(codeHeadShas, run.run.head_sha)),
@@ -1438,7 +1433,7 @@ const certaintyMarkdown = (report: CiCertaintyReport, headLines: ReadonlyArray<s
       `- replay inputs: main merges ${report.replayInputs.mainMerges}; hosted jobs per main push run ${distributionLine(report.replayInputs.mainRunHostedJobs, "")}; per pull-request head attempt ${distributionLine(report.replayInputs.pullRequestRunHostedJobs, "")}`,
       `- empty-leg runner-minutes per code-head check.yml run (partition jobs their Test Plan gave no task; runs ${report.emptyLegs.runs}, undetermined ${report.emptyLegs.undeterminedRuns}, empty legs ${report.emptyLegs.emptyLegs}): ${distributionLine(report.emptyLegs.minutes, " min")}`,
       localProofLine(report.localProof),
-      `- owner-scoped Test Unit selection: ${report.testUnitConversion.ownerScopedRuns} of ${report.testUnitConversion.plannedRuns} planned runs (${formatShare(report.testUnitConversion.share)}; full layout ${report.testUnitConversion.fullLayoutJobs} jobs)`,
+      `- owner-scoped Test Unit selection: ${report.testUnitConversion.ownerScopedRuns} of ${report.testUnitConversion.plannedRuns} planned runs (${formatShare(report.testUnitConversion.share)}; current full layout ${report.testUnitConversion.fullLayoutJobs} jobs)`,
       "",
       "## Heads",
       "",

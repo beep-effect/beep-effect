@@ -7,12 +7,14 @@
  * `RuleTester`), so this harness spawns the oxlint CLI as a subprocess — the same shape as
  * the Biome harness.
  *
- * Each invocation writes a throwaway oxlint config that loads the `@beep/lint-rules` plugin
- * with every native category off and exactly ONE `beep/<rule>` enabled, writes the fixture
- * source to a temp file (whose name the caller controls, so `*.test.ts`-gated and
- * path-exempt rules can be exercised), runs `oxlint --format=json`, and decodes the JSON
- * report through `effect/Schema`. Only the rule under test is enabled, so every returned
- * finding unambiguously belongs to it regardless of advisory (`warn`) vs mandatory (`error`)
+ * One invocation lints many fixtures, because starting oxlint and loading the plugin takes
+ * about a second and linting a fixture takes none. It writes a throwaway oxlint config that
+ * loads the `@beep/lint-rules` plugin with every native category off, and gives each fixture
+ * a folder of its own in which exactly ONE `beep/<rule>` is enabled. The caller controls the
+ * fixture's path inside that folder, so `*.test.ts`-gated and path-exempt rules can be
+ * exercised. It runs `oxlint --format=json` and decodes the JSON report through
+ * `effect/Schema`. Only the rule under test is enabled in a folder, so every finding there
+ * unambiguously belongs to it regardless of advisory (`warn`) vs mandatory (`error`)
  * severity.
  *
  * This is a local test helper (not package `src`); it models all side effects as Effects
@@ -25,6 +27,7 @@ import { DocsRuleId } from "@beep/lint-rules/oxlint-docs";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -64,7 +67,23 @@ type Finding = {
 
 const ReportLine = S.Int.check(S.isGreaterThanOrEqualTo(1));
 
-const singleRuleOxlintConfig = (rule: OxlintRule) => ({
+/**
+ * One fixture: the source to lint, the one rule that lints it, and the path it lands on.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export type OxlintFixture = {
+  readonly id: string;
+  readonly rule: OxlintRule;
+  readonly source: string;
+  readonly filename?: string | undefined;
+  readonly supportingFiles?: ReadonlyArray<readonly [path: string, source: string]> | undefined;
+};
+
+const fixtureFolder = (index: number): string => `fixture-${index}`;
+
+const oneRulePerFolderConfig = (fixtures: ReadonlyArray<OxlintFixture>) => ({
   plugins: [],
   categories: {
     correctness: "off",
@@ -75,8 +94,12 @@ const singleRuleOxlintConfig = (rule: OxlintRule) => ({
     restriction: "off",
     nursery: "off",
   },
-  jsPlugins: [S.is(DocsRuleId)(rule) ? docsPluginEntry : pluginEntry],
-  rules: { [`beep/${rule}`]: "warn" },
+  jsPlugins: A.dedupe(A.map(fixtures, ({ rule }) => (S.is(DocsRuleId)(rule) ? docsPluginEntry : pluginEntry))),
+  rules: {},
+  overrides: A.map(fixtures, ({ rule }, index) => ({
+    files: [`${fixtureFolder(index)}/**`],
+    rules: { [`beep/${rule}`]: "warn" },
+  })),
 });
 
 /**
@@ -99,6 +122,7 @@ export const OxlintReport = S.Struct({
   diagnostics: S.Array(
     S.Struct({
       code: S.String.pipe(S.optionalKey),
+      filename: S.String.pipe(S.optionalKey),
       labels: S.Array(
         S.Struct({
           span: S.Struct({ line: ReportLine.pipe(S.optionalKey) }).pipe(S.optionalKey),
@@ -106,17 +130,10 @@ export const OxlintReport = S.Struct({
       ).pipe(S.optionalKey),
     })
   ).pipe(S.optionalKey),
+  number_of_files: S.Int.pipe(S.optionalKey),
 });
 
 const parseReport = jsonReportParser(OxlintReport);
-
-class OxlintFixture extends S.Opaque<OxlintFixture, { readonly brand: unique symbol }>()(
-  S.Struct({
-    configPath: S.String,
-    sourcePath: S.String,
-    tempDir: S.String,
-  }).annotate({ identifier: "OxlintFixture" })
-) {}
 
 const writeSupportingFile = Effect.fnUntraced(function* (
   tempDir: string,
@@ -129,140 +146,106 @@ const writeSupportingFile = Effect.fnUntraced(function* (
   yield* fs.writeFileString(absoluteSupportingPath, `${supportingSource}\n`);
 });
 
-const makeOxlintFixture = Effect.fn("oxlintHarness.makeOxlintFixture")(function* (
-  tempDir: string,
-  rule: OxlintRule,
-  source: string,
-  filename: string,
-  supportingFiles: ReadonlyArray<readonly [path: string, source: string]>
+const writeFixture = Effect.fnUntraced(function* (tempDir: string, fixture: OxlintFixture, index: number) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(tempDir, fixtureFolder(index));
+  const sourcePath = path.join(folder, fixture.filename ?? "fixture.ts");
+  yield* fs.makeDirectory(path.dirname(sourcePath), { recursive: true });
+  yield* fs.writeFileString(sourcePath, `${fixture.source}\n`);
+  yield* Effect.forEach(
+    fixture.supportingFiles ?? [],
+    (supportingFile) => writeSupportingFile(folder, supportingFile),
+    {
+      concurrency: 1,
+      discard: true,
+    }
+  );
+  return sourcePath;
+});
+
+const runOxlint = Effect.fn("oxlintHarness.runOxlint")(function* (
+  fixtures: ReadonlyArray<OxlintFixture>,
+  mode: "--fix" | "--format=json"
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-oxlint-" });
   const configPath = path.join(tempDir, "oxlintrc.json");
-  const sourcePath = path.join(tempDir, filename);
-
-  yield* fs.makeDirectory(path.dirname(sourcePath), { recursive: true });
-  yield* fs.writeFileString(configPath, `${encodeConfig(singleRuleOxlintConfig(rule))}\n`);
-  yield* fs.writeFileString(sourcePath, `${source}\n`);
-  yield* Effect.forEach(supportingFiles, (supportingFile) => writeSupportingFile(tempDir, supportingFile), {
+  yield* fs.writeFileString(configPath, `${encodeConfig(oneRulePerFolderConfig(fixtures))}\n`);
+  const sourcePaths = yield* Effect.forEach(fixtures, (fixture, index) => writeFixture(tempDir, fixture, index), {
     concurrency: 1,
-    discard: true,
   });
-
-  return OxlintFixture.make({ configPath, sourcePath, tempDir });
-});
-
-const withOxlintFixture = Effect.fn("oxlintHarness.withOxlintFixture")(function* <Success, Error, Requirements>(
-  prefix: string,
-  rule: OxlintRule,
-  source: string,
-  filename: string,
-  supportingFiles: ReadonlyArray<readonly [path: string, source: string]>,
-  use: (fixture: OxlintFixture) => Effect.Effect<Success, Error, Requirements>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  return yield* Effect.acquireUseRelease(
-    fs.makeTempDirectory({ prefix }),
-    (tempDir) => makeOxlintFixture(tempDir, rule, source, filename, supportingFiles).pipe(Effect.flatMap(use)),
-    (tempDir) => fs.remove(tempDir, { recursive: true, force: true }).pipe(Effect.ignore)
+  const result = yield* Effect.sync(() =>
+    Bun.spawnSync(["bunx", "oxlint", "--threads=2", mode, `--config=${configPath}`, ...sourcePaths], {
+      cwd: pluginModuleResolutionRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    })
   );
+  yield* validateLinterProcess(result);
+  return { sourcePaths, stdout: result.stdout.toString() };
 });
 
 const ruleIdOf = (code: string | undefined): O.Option<string> =>
   O.map(O.fromUndefinedOr(code), (raw) => Str.replace(/\)$/u, "")(Str.replace(/^beep\(/u, "")(raw)));
 
 /**
- * Lint `source` (written to a temp file named `filename`) with only `rule` enabled, and
- * return its normalized findings. `filename` controls the on-disk name so `*.test.ts`-gated
- * and path-exempt rules can be exercised; pass a nested relative path (e.g.
- * `"packages/.../HostProcess.ts"`) to land the fixture at a path a rule treats specially.
+ * Lint every fixture in one oxlint run, each with only its own rule enabled.
  *
- * @param rule - The oxlint rule slug to enable.
- * @param source - The fixture source written to the temp file.
- * @param filename - The temp file's relative name/path (default `"fixture.ts"`).
- * @param supportingFiles - Additional relative files used to exercise path-aware rules.
- * @returns The rule's findings as `{ ruleId, line }` pairs.
+ * A run that lints fewer files than it was given, or reports on another file, is a defect:
+ * a silent fixture must mean the rule was silent.
+ *
+ * @param fixtures - The fixtures to lint.
+ * @returns Each fixture's findings as `{ ruleId, line }` pairs, keyed by fixture id.
  * @category utilities
  * @since 0.1.0
  */
-export const runOxlintRule = Effect.fn("oxlintHarness.runOxlintRule")(function* (
-  rule: OxlintRule,
-  source: string,
-  filename = "fixture.ts",
-  supportingFiles: ReadonlyArray<readonly [path: string, source: string]> = []
+export const lintOxlintFixtures = Effect.fn("oxlintHarness.lintFixtures")(function* (
+  fixtures: ReadonlyArray<OxlintFixture>
 ) {
-  return yield* withOxlintFixture(
-    "beep-oxlint-rule-",
-    rule,
-    source,
-    filename,
-    supportingFiles,
-    ({ configPath, sourcePath }) =>
-      Effect.gen(function* () {
-        const result = yield* Effect.sync(() => {
-          const result = Bun.spawnSync(
-            ["bunx", "oxlint", "--threads=2", "--format=json", `--config=${configPath}`, sourcePath],
-            {
-              cwd: pluginModuleResolutionRoot,
-              stdout: "pipe",
-              stderr: "pipe",
-            }
-          );
-          return result;
-        });
-
-        yield* validateLinterProcess(result);
-        const report = yield* parseReport(result.stdout.toString());
-        return A.getSomes(
-          A.map(
-            report.diagnostics ?? [],
-            (diagnostic): O.Option<Finding> =>
-              O.map(ruleIdOf(diagnostic.code), (ruleId) => ({
-                ruleId,
-                line: diagnostic.labels?.[0]?.span?.line ?? -1,
-              }))
-          )
-        );
-      })
+  const { sourcePaths, stdout } = yield* runOxlint(fixtures, "--format=json");
+  const report = yield* parseReport(stdout);
+  const diagnostics = report.diagnostics ?? [];
+  if (
+    report.number_of_files !== A.length(fixtures) ||
+    !A.every(diagnostics, ({ filename }) => A.some(sourcePaths, (sourcePath) => sourcePath === filename))
+  )
+    return yield* Effect.die(`oxlint did not lint exactly the ${A.length(fixtures)} fixtures: ${stdout}`);
+  return HashMap.fromIterable(
+    A.map(A.zip(fixtures, sourcePaths), ([fixture, sourcePath]) => [
+      fixture.id,
+      A.getSomes(
+        A.map(
+          A.filter(diagnostics, ({ filename }) => filename === sourcePath),
+          (diagnostic): O.Option<Finding> =>
+            O.map(ruleIdOf(diagnostic.code), (ruleId) => ({
+              ruleId,
+              line: diagnostic.labels?.[0]?.span?.line ?? -1,
+            }))
+        )
+      ),
+    ])
   );
-});
+}, Effect.scoped);
 
 /**
- * Apply one oxlint rule's normal fixes to a fixture and return the resulting source.
+ * Apply the normal fixes of each fixture's own rule in one oxlint run.
  *
- * @param rule - The oxlint rule slug to enable.
- * @param source - The fixture source written to the temporary file.
- * @param filename - The temporary file's relative name/path.
- * @param supportingFiles - Additional relative files used to exercise path-aware fixes.
- * @returns The fixed source, including the harness-added trailing newline.
+ * @param fixtures - The fixtures to fix.
+ * @returns Each fixture's fixed source, including the harness-added trailing newline, keyed by fixture id.
  * @category utilities
  * @since 0.1.0
  */
-export const runOxlintRuleFix = Effect.fn("oxlintHarness.runOxlintRuleFix")(function* (
-  rule: OxlintRule,
-  source: string,
-  filename = "fixture.ts",
-  supportingFiles: ReadonlyArray<readonly [path: string, source: string]> = []
+export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function* (
+  fixtures: ReadonlyArray<OxlintFixture>
 ) {
   const fs = yield* FileSystem.FileSystem;
-  return yield* withOxlintFixture(
-    "beep-oxlint-fix-",
-    rule,
-    source,
-    filename,
-    supportingFiles,
-    ({ configPath, sourcePath }) =>
-      Effect.gen(function* () {
-        const result = yield* Effect.sync(() =>
-          Bun.spawnSync(["bunx", "oxlint", "--threads=2", "--fix", `--config=${configPath}`, sourcePath], {
-            cwd: pluginModuleResolutionRoot,
-            stdout: "pipe",
-            stderr: "pipe",
-          })
-        );
-
-        yield* validateLinterProcess(result);
-        return yield* fs.readFileString(sourcePath);
-      })
+  const { sourcePaths } = yield* runOxlint(fixtures, "--fix");
+  const fixedSources = yield* Effect.forEach(
+    A.zip(fixtures, sourcePaths),
+    ([fixture, sourcePath]) => Effect.map(fs.readFileString(sourcePath), (source) => [fixture.id, source] as const),
+    { concurrency: 1 }
   );
-});
+  return HashMap.fromIterable(fixedSources);
+}, Effect.scoped);

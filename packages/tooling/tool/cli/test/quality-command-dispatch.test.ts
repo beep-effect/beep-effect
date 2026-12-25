@@ -298,6 +298,7 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
           ["profile", "config", "not-a-profile"],
           ["turbo-config-proof", "--selector", "not-a-selector"],
           ["residue-reap", "--qualification-views-keep", "not-an-integer"],
+          ["residue-reap", "--session-max-age-days", "179"],
         ],
         (argv) => Effect.exit(runQualityCommand(argv)),
         { concurrency: 1 }
@@ -310,6 +311,7 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       expect(output).toContain("not-a-profile");
       expect(output).toContain("not-a-selector");
       expect(output).toContain("not-an-integer");
+      expect(output).toContain("The Codex session age limit must be at least 180 days");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 });
