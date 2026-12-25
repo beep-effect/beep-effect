@@ -108,8 +108,8 @@ to the exact text.*
 
 **US-3 — Approve.** *As Tom, nothing is accepted for use in my matter until I sign — and my signature records my decision, not the claim's truth.*
 - AC-3.1 Candidate claims appear in a review surface with their evidence; none enter accepted state pre-approval.
-- AC-3.2 Approve/reject is recorded as an `Activity` with reviewer + timestamp (`@beep/epistemic-domain`).
-- AC-3.3 Accepted claims persist to local PGlite via `@beep/epistemic-tables` and survive restart.
+- AC-3.2 Approve/reject is recorded as an `Activity` with reviewer + timestamp.
+- AC-3.3 Accepted claims persist to the local store and survive restart.
 - Note: approval is a scoped human disposition — one of seven independent typed verdicts (shape validity, anchor fidelity, semantic stance, source authority/currentness, human disposition, action authorization, release). None of them converts a contestable proposition into source truth; "accepted" is repository state, not epistemic status.
 
 **US-4 — Local & walled.** *As Tom, my client data stays mine.*
@@ -122,8 +122,8 @@ to the exact text.*
 - FR-2 Candidate production: `CandidateClaim` + `Evidence` (span IDs) + `Activity` provenance.
 - FR-3 Portal editor: Lexical state with `ArtifactRefNode` hover cards over the matter subgraph.
 - FR-4 Review & approval surface: list candidates, show evidence, approve/reject, record lifecycle.
-- FR-5 Local persistence: PGlite via `@beep/epistemic-tables`; rebuildable read models.
-- FR-6 SDK context packet: evidence-bounded read surface (`@beep/agents-use-cases/public`).
+- FR-5 Local persistence: a local store for accepted claims; rebuildable read models.
+- FR-6 SDK context packet: evidence-bounded read surface.
 - FR-7 Extraction is swappable: deterministic fixture agent first, real model behind the same candidate-write contract.
 
 ## 8. Non-functional requirements

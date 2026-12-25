@@ -449,13 +449,9 @@ const fullProofSteps = (context: RepoRunContext, collectAll: boolean): ReadonlyA
  */
 export const CI_PARITY_POSTURE_ENV: Readonly<Record<string, string | undefined>> = {
   AUTH_SECRET: undefined,
-  BEEP_TEST_DATABASE_DRIVER: undefined,
-  BEEP_TEST_DATABASE_URL: undefined,
   BETTER_AUTH_SECRET: undefined,
   BETTER_AUTH_URL: undefined,
   CI: "true",
-  DATABASE_URL: undefined,
-  DATABASE_URL_UNPOOLED: undefined,
   EMAIL_RESEND_API_KEY: undefined,
   GITHUB_ACTIONS: "true",
   LIVEBLOCKS_SECRET_KEY: undefined,

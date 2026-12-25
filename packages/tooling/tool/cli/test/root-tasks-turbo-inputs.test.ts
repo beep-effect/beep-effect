@@ -190,7 +190,6 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "lint:opaque-roundtrips",
-  "lint:entity-kit-freeze",
   "lint:retired-effect-paths",
   "lint:retired-iri-authorities",
   "lint:private-home-paths",
@@ -229,7 +228,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-imports-markdown": ".patterns/c3-probe.md",
   "lint:markdown-fences": "packages/fixture/README.md",
   "lint:retired-effect-paths": "explorations/fixture/c3-probe.json",
-  "lint:entity-kit-freeze": "packages/fixture/src/c3-entity-probe.tsx",
   "lint:retired-iri-authorities": "goals/fixture/c3-probe.ttl",
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
@@ -242,7 +240,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:oxlint": "scripts/c3-probe.ts",
   "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
-  "lint:ecosystem-polarity": "packages/ecosystem/fixture/src/c3-probe.mts",
   "lint:allowlist": "standards/effect-laws.allowlist.jsonc",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
   "goals:doctor": "goals/fixture/GOAL.md",
@@ -531,7 +528,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "ca724ff830f22a806ca3679bdef4aee141641a7c966fbce902598921cc360efa"
+            "5142e3974ab84676ead05c0a8ed1c1824ac15fc0fb3b28f6680d42f45348f763"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
@@ -702,7 +699,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("6d69bd3dc21fc17dc124cab4261302aa9fc51240c195ff6af10110a51d3e2622");
+        expect(Hex.encode(bytes)).toBe("7640d43d4c597ccfaaa8c7ec0e3fe7329b9791f3d4f12564e249740fef7db834");
       })
     );
   });
@@ -1000,7 +997,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
             "//#lint:effect-imports-markdown",
             "packages/foundation/primitive/fixture/src/_generated/bindings.ts"
           ),
-          Tuple.make("//#lint:ecosystem-polarity", "packages/ecosystem/fixture/src/docs/consumer.ts"),
           // `docs/_internal` is gitignored and excluded by the Markdown walk; nested authored docs are read.
           Tuple.make("//#lint:effect-imports-markdown", "docs/runbooks/nested/cache-contract.md"),
           Tuple.make("//#jsdoc:ratchet:check", "packages/tooling/fixture/test/fixtures/pkg/src/index.ts"),

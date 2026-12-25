@@ -8,9 +8,9 @@
  * cannot raise, with the seed pin kept.
  *
  * Lives in this leaf package (upstream of the entire `@beep/test-utils`
- * dependency closure) so that `@beep/schema`, `@beep/utils`, and
- * `@beep/pglite` — which `@beep/test-utils` itself depends on — can
- * import `fcRuns` without forming a package cycle. `@beep/test-utils`
+ * dependency closure) so that `@beep/schema` and `@beep/utils` — which
+ * `@beep/test-utils` itself depends on — can import `fcRuns` without
+ * forming a package cycle. `@beep/test-utils`
  * re-exports these helpers so existing `@beep/test-utils` imports keep
  * working unchanged.
  *

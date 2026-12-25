@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -92,7 +92,6 @@ const relevancePattern = (lane: CiRelevanceLane) =>
 export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, { readonly brand: unique symbol }>()(
   S.Struct({
     codegen: relevancePattern("codegen"),
-    ecosystem: relevancePattern("ecosystem"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
   }).pipe(
@@ -197,7 +196,6 @@ const DEPENDENCY_MANIFESTS = `^(.*/)?(${A.join(
 const REPO_CLI_RUNTIME_CLOSURE = A.join(
   [
     "^packages/(tooling|foundation|drivers)/",
-    "^packages/ecosystem/effect-drizzle/",
     "^packages/shared/domain/",
     "^tools/tsgo-shim/",
     "^(tsconfig[^/]*\\.json|bunfig\\.toml|\\.bun-version|package\\.json|bun\\.lock)$",
@@ -287,9 +285,8 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  *
  * **Details**
  *
- * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift and Ecosystem Contracts
- * are the path gates those jobs applied after
- * checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
+ * `lanes` carries each relevance lane's inputs. The row for Codegen Drift is the path gate that job
+ * applied after checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
  * `@beep/repo-cli` workspace closure that dispatches it. Security reads every dependency-graph
  * manifest, the OSV configuration, the workflows and the same closure, which implements its GitHub
  * policy reads; its live-advisory signal stays on every main push, which always gets the full
@@ -333,9 +330,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
     codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
-    // The ecosystem family imports no workspace package: its inputs are the family, the resolved
-    // toolchain and the lane body.
-    ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
     // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
     // dispatches it are inputs too.
     sast: relevance(
@@ -480,7 +474,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * ```ts
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const all = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
+ * const all = CiLaneRelevance.make({ codegen: true, sast: true, security: true })
  * console.log(all.sast) // true
  * ```
  *
@@ -490,7 +484,6 @@ export type CiResourceLane = typeof CiResourceLane.Type;
 export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand: unique symbol }>()(
   S.Struct({
     codegen: S.Boolean,
-    ecosystem: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
   }).pipe($I.annoteSchema("CiLaneRelevance", { description: "Job-level relevance of each check.yml relevance lane." }))
@@ -504,7 +497,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * ```ts
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
+ * const lanes = CiLaneRelevance.make({ codegen: true, sast: true, security: true })
  * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, lanes }).goalsOnly)
  * ```
  *

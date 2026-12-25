@@ -1,3 +1,3 @@
 # @beep/law-practice-domain
 
-Schema-first law-practice context models for the runtime proof.
+Value objects for dockets, reviews and matter scopes.

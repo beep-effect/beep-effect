@@ -8,11 +8,8 @@
 
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
-import { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import { sqlStringLiteral } from "./internal/Sql.ts";
@@ -95,29 +92,6 @@ export const practiceKgReadScopeOf = (granted: GrantedScopes): PracticeKgReadSco
         Order.mapInput(Order.String, (binding: MailFolderBinding) => binding.folderPrefix)
       )
     ),
-  });
-
-/**
- * The walled read scope of the host's principal.
- *
- * **Example** (Read the principal's scope)
- *
- * ```ts
- * import { currentPracticeKgReadScope } from "@beep/law-practice-server"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(currentPracticeKgReadScope)) // true
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const currentPracticeKgReadScope: Effect.Effect<PracticeKgReadScope, never, LawPrincipal | MatterAuthority> =
-  Effect.gen(function* () {
-    const { principal } = yield* LawPrincipal;
-    const authority = yield* MatterAuthority;
-    const granted = yield* authority.grantedScopes(principal);
-    return practiceKgReadScopeOf(granted);
   });
 
 const inList = (expression: string, values: ReadonlyArray<string>): string =>
@@ -237,29 +211,3 @@ export const practiceKgMailFolderFilter: {
         : "FALSE",
   })
 );
-
-/**
- * Whether the scope grants a family key.
- *
- * **Example** (Check a key)
- *
- * ```ts
- * import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
- * import { PracticeKgReadScope, practiceKgGrantsFamily } from "@beep/law-practice-server"
- *
- * const scope = PracticeKgReadScope.cases.Walled.make({ familyKeys: [PracticeKgFamilyKey.make({ client: "2001", family: "20001" })], mailFolders: [] })
- * console.log(practiceKgGrantsFamily(scope)("2001.20001")) // true
- * ```
- *
- * @param scope - The read scope.
- * @returns A predicate over client-qualified family keys.
- * @category utilities
- * @since 0.0.0
- */
-export const practiceKgGrantsFamily =
-  (scope: PracticeKgReadScope) =>
-  (familyKey: string): boolean =>
-    PracticeKgReadScope.match(scope, {
-      Unwalled: () => true,
-      Walled: ({ familyKeys }) => HashSet.has(HashSet.fromIterable(A.map(familyKeys, spelled)), familyKey),
-    });

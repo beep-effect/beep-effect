@@ -92,7 +92,7 @@ export * as MimeTypesData from "./MimeTypes.ts";
  * ```ts import.meta.vitest name="US territory name lookup"
  * import { Territories } from "@beep/data"
  *
- * console.assert(Territories.TerritoryDataByCode.US.name === "United States")
+ * console.assert(Territories.TerritoryDataNameByCode.US === "United States")
  * ```
  *
  * @category constants

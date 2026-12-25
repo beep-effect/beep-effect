@@ -220,7 +220,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })("coverage reader source scan"
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-reader-sources-" });
       const files = [
         "packages/a/src/A.ts",
-        "packages/a/tmp/model-first-proof/packages/notes/src/Notes.ts",
+        "packages/a/tmp/scratch-proof/packages/notes/src/Notes.ts",
         "apps/web/tmp/scratch.ts",
       ];
       yield* Effect.forEach(

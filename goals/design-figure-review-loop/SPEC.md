@@ -56,8 +56,8 @@ Higher sources outrank lower sources when they conflict.
 
 - Design order: schema → `Context.Service` contract → implementation. Effect v4 only (APIs checked
   against the installed `effect` d.ts); `LiteralKit` for literal unions; `HashMap`/`HashSet`, never
-  `Map`/`Set`; JSDoc with titled **Example** sections; new role files through
-  `bun run beep architecture`.
+  `Map`/`Set`; JSDoc with titled **Example** sections; new role files
+  follow the file grammar in `standards/ARCHITECTURE.md`.
 - Every new field defaults to today's behaviour; `synthetic-bracket.golden.json` stays
   byte-identical until a deliberate re-record recorded in the Decision Log.
 - The matter's labels are real text: the sheet number in Arial and the FIG label in Times New

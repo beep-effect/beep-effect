@@ -42,7 +42,7 @@ export type IdCodec = S.Top & { readonly Type: string | number };
  * **Details**
  *
  * The caller passes its own composer, for example
- * `$EpistemicDomainId.create("values/EdgeEndpoint/EdgeEndpoint.model")`, so
+ * `$LawPracticeDomainId.create("values/ReviewItem/ReviewItem.model")`, so
  * schema identifiers stay caller-owned and a second binding gets distinct
  * identifiers. Any `$XId.create(...)` composer is assignable.
  *
@@ -101,42 +101,3 @@ export interface FieldSchema<T, E = T, MakeIn = T, Rebuilt extends S.Top = S.Top
   readonly Rebuild: Rebuilt;
   readonly Type: T;
 }
-
-/**
- * A {@link FieldSchema} whose `annotateKey` result keeps the same types, as
- * for brands, ids and other non-class schemas.
- *
- * **Example** (Accept a branded id as a keyed field)
- *
- * ```ts
- * import type { KeyedFieldSchema } from "@beep/epistemics/Factory"
- * import * as S from "effect/Schema"
- *
- * const describeKey = <T, E, M>(field: KeyedFieldSchema<T, E, M>) => field.annotateKey({ description: "Row id." })
- *
- * const RowId = S.Int.pipe(S.brand("RowId"))
- * console.log(S.is(describeKey(RowId))(1)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type KeyedFieldSchema<T, E = T, MakeIn = T> = FieldSchema<T, E, MakeIn, FieldSchema<T, E, MakeIn>>;
-
-/**
- * Configuration of a factory that needs only the caller's identity composer.
- *
- * **Example** (Bind an identity-only factory config)
- *
- * ```ts
- * import type { IdentityConfig } from "@beep/epistemics/Factory"
- * import { $EpistemicsId } from "@beep/identity/packages"
- *
- * const config: IdentityConfig = { $I: $EpistemicsId.create("party/Contradiction") }
- * console.log(config.$I.make("Contradiction"))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type IdentityConfig = { readonly $I: SchemaIdentity };

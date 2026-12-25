@@ -34,7 +34,7 @@
 > **Narrowed (2026-07-08):** "bi-temporal" overstates it — Graphiti provides
 > valid-time fields plus system timestamps plus episode lineage, not a
 > transaction ledger with claim lifecycle. Deployment status: retiring to
-> donor after the `@beep/epistemic-tables` bitemporal port lands
+> donor after the epistemic tables bitemporal port lands
 > (write-freeze until then). See 05's Graphiti note and
 > [graphiti-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/graphiti-clone.md).
 

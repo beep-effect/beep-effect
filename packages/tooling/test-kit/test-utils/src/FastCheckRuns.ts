@@ -2,9 +2,9 @@
  * Re-exports the env-max Effect Arbitrary run-count helpers from `@beep/fc-runs`.
  *
  * The helpers live in `@beep/fc-runs` — a leaf package upstream of this
- * package's dependency closure — so that `@beep/schema`, `@beep/utils`,
- * and `@beep/pglite` (which `@beep/test-utils` itself depends on) can
- * import `fcRuns` without forming a package cycle. This module keeps the
+ * package's dependency closure — so that `@beep/schema` and `@beep/utils`
+ * (which `@beep/test-utils` itself depends on) can import `fcRuns`
+ * without forming a package cycle. This module keeps the
  * historical `@beep/test-utils` import path working for every other
  * consumer.
  *

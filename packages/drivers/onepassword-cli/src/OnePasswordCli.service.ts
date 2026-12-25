@@ -6,7 +6,6 @@
  */
 
 import { $OnepasswordCliId } from "@beep/identity";
-import { OnePasswordReference } from "@beep/shared-domain/values/OnePasswordReference";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -22,6 +21,7 @@ import {
   OnePasswordCliProcessResult,
   OnePasswordReferenceProbe,
 } from "./OnePasswordCli.models.ts";
+import { OnePasswordReference } from "./OnePasswordReference.model.ts";
 
 const $I = $OnepasswordCliId.create("OnePasswordCli.service");
 const decodeOnePasswordCliAccount = S.decodeUnknownEffect(OnePasswordCliAccount);

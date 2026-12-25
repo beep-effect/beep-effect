@@ -7,11 +7,6 @@
  */
 
 /**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./ActFrameElementRef/index.ts";
-/**
  * **Example** (Import the answer-row value objects)
  *
  * ```ts
@@ -23,11 +18,6 @@ export * from "./ActFrameElementRef/index.ts";
  */
 export * from "./AnswerRow/index.ts";
 /**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./ApplicationNumber/index.ts";
-/**
  * **Example** (Import the calendar-date schema)
  *
  * ```ts
@@ -38,22 +28,6 @@ export * from "./ApplicationNumber/index.ts";
  * @since 0.0.0
  */
 export * from "./CalendarDate/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./CitingApplicationIdentity/index.ts";
-/**
- * **Example** (Import the constitution-outcome vocabulary)
- *
- * ```ts
- * import { ConstitutionOutcome } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./ConstitutionOutcome/index.ts";
 /**
  * Docket deadline value-object and date-policy exports.
  *
@@ -67,32 +41,6 @@ export * from "./ConstitutionOutcome/index.ts";
  * @since 0.0.0
  */
 export * from "./DocketDeadline/index.ts";
-/**
- * Hohfeldian legal position and derivation exports.
- *
- * **Example** (Import the position derivations)
- *
- * ```ts
- * import { correlativePosition, oppositePosition } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./HohfeldPosition/index.ts";
-/**
- * Hohfeldian position-kind vocabulary exports.
- *
- * **Example** (Import the position-kind vocabulary)
- *
- * ```ts
- * import { HohfeldPositionKind } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./HohfeldPositionKind/index.ts";
 /**
  * Practice knowledge-graph attribution-source exports.
  *
@@ -115,113 +63,12 @@ export * from "./KgEdgePredicate/index.ts";
  */
 export * from "./KgNodeKind/index.ts";
 /**
- * WIPO ST.16 kind code value-object exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./KindCode/index.ts";
-/**
- * **Example** (Import the legal act content value objects)
- *
- * ```ts
- * import { LegalActContent } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalActContent/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalOppositionCandidateInput/index.ts";
-/**
- * **Example** (Import the legal role value objects)
- *
- * ```ts
- * import { LegalRole } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalRole/index.ts";
-/**
- * **Example** (Import the legal scope context value objects)
- *
- * ```ts
- * import { LegalScopeContext } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalScopeContext/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LegalVerdictFamily/index.ts";
-/**
  * Matter scope bindings and staffing grants.
  *
  * @category value-objects
  * @since 0.0.0
  */
 export * from "./MatterScope/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./NormSourceReference/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./ObservationVersionRef/index.ts";
-/**
- * WIPO ST.3 office code value-object exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./OfficeCode/index.ts";
-/**
- * **Example** (Import the party kind vocabulary)
- *
- * ```ts
- * import { PartyKind } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PartyKind/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PatentMetadata/index.ts";
-/**
- * WIPO ST.6 patent number value-object exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PatentNumber/index.ts";
-/**
- * **Example** (Import the permission-status vocabulary)
- *
- * ```ts
- * import { PermissionStatus } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PermissionStatus/index.ts";
 /**
  * Practice knowledge-graph epistemic-status exports.
  *
@@ -236,11 +83,6 @@ export * from "./PracticeKgEpistemicStatus/index.ts";
  * @since 0.0.0
  */
 export * from "./PracticeKgProvenanceKind/index.ts";
-/**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PriorityBasis/index.ts";
 /**
  * **Example** (Import the question value objects)
  *
@@ -263,17 +105,6 @@ export * from "./Question/index.ts";
  * @since 0.0.0
  */
 export * from "./ReviewItem/index.ts";
-/**
- * **Example** (Import the source norm reference value objects)
- *
- * ```ts
- * import { SourceNormRef } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./SourceNormRef/index.ts";
 /**
  * Review source-reference value-object exports.
  *

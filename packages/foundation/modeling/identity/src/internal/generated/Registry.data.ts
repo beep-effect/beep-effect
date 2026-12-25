@@ -241,9 +241,7 @@ export const RegistryVocab = {
   },
   "documents-taxonomy": {
     iri: `${IdentityAuthority}documents/taxonomy/`,
-    terms: [
-      "legal-document",
-    ],
+    terms: [],
   },
   epistemic: {
     iri: `${IdentityAuthority}epistemic/`,
@@ -842,6 +840,7 @@ export const RegistryBindings = {
  * @since 0.0.0
  */
 export const RegistryDeprecations = {
+  "https://beep-effect.com/ns/documents/taxonomy/legal-document": { since: "4.0.0" },
   "https://beep-effect.com/ns/law-practice/LegalPositionRelator": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/Party": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/PositionBearer": { since: "3.0.0" },

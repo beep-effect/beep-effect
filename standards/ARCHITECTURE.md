@@ -11,10 +11,8 @@ The companion rationale packet lives in
 explains why these rules exist. This file states the rules and teaches the
 default way to apply them.
 
-Canonical executable examples live in `packages/architecture-lab/*` with the
-`apps/architecture-lab-proof` harness and are covered by tests. Longer
-membership snippets in this document are architectural sketches unless they
-explicitly reference the architecture lab packages.
+The membership snippets in this document are architectural sketches, not code
+that exists in the repo.
 
 ## North Star
 
@@ -32,17 +30,16 @@ adapters, stores and cluster classes) and `web` (React). Contexts exchange
 versioned integration facts through published streams and call each other only
 through contracts. Effect Cluster on Postgres is the first host. See
 [Model-First Slice Topology](#model-first-slice-topology). Slices built on the
-earlier seven-package shape (domain, use-cases, config, server, client, tables,
-ui) stay legal as the legacy shape until their own migration. Technical
-wrappers live in the repo-level `drivers` family. The goal is high modularity
-without copy-paste drift:
-experiments should be easy to create, easy to delete, and still shaped like
-production-quality code.
+earlier shape (domain, use-cases, config, server, client, ui) stay legal as the
+legacy shape until their own migration. Technical wrappers live in the
+repo-level `drivers` family. The goal is high modularity without copy-paste
+drift: experiments should be easy to create, easy to delete, and still shaped
+like production-quality code.
 
 The architecture optimizes for four things:
 
 1. Fast domain experiments that do not create long-term topology debt.
-2. Clear driver boundaries so Drizzle, Postgres, browser APIs, queues, and
+2. Clear driver boundaries so database engines, browser APIs, queues, and
    other infrastructure do not leak into domain language.
 3. Reusable rich domain concepts without turning the repo into one giant shared
    horizontal layer.
@@ -103,7 +100,7 @@ declares every port it needs (`.external.ts`, `.store.ts`, a consumer port over
 another context's gateway), and the host implements them in `.adapter.ts`
 files over drivers or other contexts' contracts. In a legacy slice, use-cases
 define product ports and boundary contracts and server packages implement them
-using tables and drivers. Driver packages expose technical capabilities and
+using drivers. Driver packages expose technical capabilities and
 dev-safe wrappers around third-party libraries.
 
 ### 3. Shared Is A Shared Kernel
@@ -143,31 +140,7 @@ In a model-first slice the stored formats are the Model's events, state,
 receipts, request context and saga payloads, and they follow the
 stored-format law: stored bytes are never rewritten and schemas convert on read
 (see [Stored Formats Convert On Read](#stored-formats-convert-on-read)).
-Tables are projection stores and inbox stores inside a host. The
-`ProductEntity` law below governs legacy slices; the entity kit is frozen.
-
-Persisted entities follow the same law. A persisted product entity starts with
-`ProductEntity.Entity<Self>()(EntityId)(fields, annotations)` from
-`@beep/shared-domain/entity/ProductEntity`. This factory supplies the schema
-class constructor, shared audit and identity fields, SQL table name, and shared
-indexes from the product-tier kit and the entity id. The entity schema's
-decoded side is domain language, and its encoded side is the persistence row shape. Entity fields use normal
-Effect Schema optional/nullish codecs
-(`S.OptionFromNullOr`, `S.OptionFromOptionalKey`, `S.optionalKey`, and related
-variants) instead of bespoke nullable wrappers. Table projection code reads the
-Schema AST and rejects persisted selected-row fields whose encoded absence is
-optional, `undefined`, or ambiguous; SQL row absence must encode as `null`.
-
-Entity roles stay explicit. `.model.ts` calls the product kit, declares the
-schema class and colocates SQL column/index metadata through effect-drizzle.
-The product factory appends identity fields after the entity's own fields.
-`.values.ts` owns reusable supporting schemas and literal domains. `.behavior.ts` owns pure behavior and derived guards that do
-not belong in the persistence declaration.
-
-Drizzle tables are projected, not hand-mapped. Slice/shared `tables` packages
-call `toPgTable(EntityModel)` from `@beep/effect-drizzle/pg` and publish only
-concrete table metadata for their product language. Table packages do not own a second
-SQL DSL, live database execution, transactions, repositories, or migrations.
+Tables are projection stores and inbox stores inside a host.
 
 ### 6. Topology Is Compressed Context
 
@@ -198,11 +171,6 @@ Every non-slice artifact declares exactly one family so readers, reviewers, and
 tooling can infer the intended boundary before opening the first file. `kind`
 is required only for families that intentionally declare a kind segment;
 `drivers` and `ecosystem` remain the flat family exceptions.
-
-`packages/_internal/db-admin` is a narrow durable internal exception for
-repository-owned database migration aggregation and generated migration SQL.
-Product apps and product slice packages must not depend on it; see
-[07-non-slice-families.md](architecture/07-non-slice-families.md).
 
 ### 8. One Public Origin, One Identity Authority
 
@@ -238,7 +206,6 @@ flowchart TD
   config["@beep/<slice>-config"]
   server["@beep/<slice>-server"]
   domain["@beep/<slice>-domain"]
-  tables["@beep/<slice>-tables"]
   drivers["@beep/<driver>"]
   sharedDomain["@beep/<kernel>-domain"]
   sharedUseCases["@beep/<kernel>-use-cases"]
@@ -254,13 +221,10 @@ flowchart TD
   server --> usecases
   server --> config
   server --> domain
-  server --> tables
   server --> drivers
   usecases --> config
   usecases --> domain
   config --> domain
-  tables --> domain
-  tables --> drivers
 
   domain --> sharedDomain
   usecases --> sharedUseCases
@@ -281,8 +245,6 @@ flowchart TD
   client --> foundation
   ui --> sharedDomain
   ui --> foundation
-  tables --> sharedDomain
-  tables --> foundation
 ```
 
 Forbidden by default:
@@ -290,14 +252,13 @@ Forbidden by default:
 - `domain` depending on anything except shared-kernel language and
   `foundation/primitive` or `foundation/modeling` packages. This excludes slice
   `config`, `@beep/<kernel>-config`, `foundation/capability`,
-  `foundation/ui-system`, `Config`, `ConfigProvider`, server, client, tables,
-  UI, drivers, and use-cases.
-- `use-cases` depending on `server`, `client`, `ui`, `tables`, or concrete
+  `foundation/ui-system`, `Config`, `ConfigProvider`, server, client, UI,
+  drivers, and use-cases.
+- `use-cases` depending on `server`, `client`, `ui`, or concrete drivers.
+- `config` depending on `use-cases`, `server`, `client`, `ui`, or concrete
   drivers.
-- `config` depending on `use-cases`, `server`, `client`, `ui`, `tables`, or
-  concrete drivers.
 - `drivers/*` depending on product concepts from any slice or `shared/*`.
-- `ui`, `tables`, or `drivers/*` importing slice `config` directly.
+- `ui` or `drivers/*` importing slice `config` directly.
 - `shared/*` depending on product slices or drivers.
 - slice packages importing `packages/tooling/*/*` packages.
 - Runtime packages merging all slice layers into one global dependency object.
@@ -329,10 +290,6 @@ Client/UI dependency caveats:
 - `shared/domain` and any future `shared/config` package follow the same inward
   rules as slice `domain` and `config`. High-bar shared packages never own
   drivers.
-- `shared/tables` may import `@beep/effect-drizzle/pg` for metadata-only table
-  projection from shared-kernel entity schemas. This projection dependency
-  does not permit live driver capability, query execution, migrations,
-  repositories, seeders, or database transactions in shared packages.
 
 ## Model-First Slice Topology
 
@@ -346,9 +303,9 @@ is "Slices Are Model-First Bounded Contexts In Four Packages" (2026-11-18) in
 in the full text that record links.
 
 This is the target shape. Every new slice uses it, and no new slice migration
-to `@alchemy.run/domain` starts on the seven-package shape (D17). Slices built
-on the seven-package shape stay legal as the legacy shape until their own
-migration; see [Legacy Seven-Package Slice Topology](#legacy-seven-package-slice-topology).
+to `@alchemy.run/domain` starts on the legacy shape (D17). Slices built on the
+legacy shape stay legal until their own migration; see
+[Legacy Slice Topology](#legacy-slice-topology).
 
 ### Four Packages, One Per Dependency Closure
 
@@ -363,14 +320,14 @@ packages/<context>/
 ```
 
 `contract`, `model` and `host` exist for every context. `web` exists when the
-context has screens. There is no `use-cases`, `tables`, `config`, `client` or
-`ui` package in a model-first context:
+context has screens. There is no `use-cases`, `config`, `client` or `ui` package
+in a model-first context:
 
 - `use-cases` dissolves: commands live in the contract, their decisions in the
   model's aggregates, and the library's command dispatch is the execution
   boundary.
-- `tables` dissolves: a table is a projection store or an inbox store behind a
-  port, implemented in the host.
+- A table is a projection store or an inbox store behind a port, implemented in
+  the host.
 - `config` dissolves: each runtime owns its configuration in the host or the
   app, and business constants are model values.
 - `client` and `ui` become one `web` package over bindings generated from the
@@ -485,7 +442,7 @@ extensions.
 
 | Package | Resolves | Cannot resolve |
 |---------|----------|----------------|
-| contract | `@alchemy.run/domain`, `effect`, the shared kernel, the contract kit, `foundation/primitive` and `foundation/modeling` | any model, host, aggregate or handler file; drivers |
+| contract | `@alchemy.run/domain`, `effect`, the shared kernel, `foundation/primitive` and `foundation/modeling` | any model, host, aggregate or handler file; drivers |
 | model | its own contract, `@alchemy.run/domain`, `effect`, the shared kernel, `foundation/primitive` and `foundation/modeling` | drivers, React, the DOM, Node, any other context |
 | host | its own model and contract, other contexts' contracts, drivers, `@alchemy.run/effect-cluster` | React, another context's model or host |
 | web | its own contract and generated bindings, React, Effect Atom; its own model only for a listed `Aggregate.predict` screen | any `.handler.ts` or `.adapter.ts`, the host, driver roots |
@@ -516,8 +473,8 @@ The shared kernel stays language only (D7, D27): ids, the `Invocation` and
 means, the `MissingGrant` rejection), the fact envelope and inbox key, the
 request key, the deployment descriptor and stream pin schemas, and the
 `Session` middleware declaration. It holds no aggregate, no Model, no Layer and
-no credential handling. Model-first contexts do not use `shared/use-cases`:
-synchronous contracts live in the provider's contract package.
+no credential handling. Synchronous contracts live in the provider's contract
+package.
 
 ### Authority
 
@@ -673,22 +630,15 @@ evidence. The inventory is rendered from data and a check fails on drift (D8).
 
 ### Scaffolding And Checks
 
-`bun run beep architecture create context <context> <Module>` generates the
-contract, model and host packages of a context with its first Module and
-registers them. It does not generate the web package, which waits for the
-bindings generator. `bun run beep create-package` is the bootstrap for every
-other package. The
-shell `create-package` emits is the package skeleton law, and every package
-with tests type-checks its test tree. `bun run beep lint model-first` checks
-role suffix and placement, exact exports and imports between contexts. Its
-baselines hold the legacy slices' violations and only ratchet down; a slice
-leaves the baseline with its own migration (D17). A syntactic check is a Biome GritQL rule; a check
+`bun run beep create-package` is the bootstrap for every package. The shell it
+emits is the package skeleton law, and every package with tests type-checks its
+test tree. A syntactic check is a Biome GritQL rule; a check
 that needs the import graph, the file system or generation lives in the repo
 CLI.
 
-## Legacy Seven-Package Slice Topology
+## Legacy Slice Topology
 
-> **Legacy shape.** This section and the seven-package sections it governs
+> **Legacy shape.** This section and the sections it governs
 > ([Boundary-Sensitive Export Contracts](#boundary-sensitive-export-contracts),
 > [Canonical Concept Topology](#canonical-concept-topology),
 > [Domain-Kind Folders](#domain-kind-folders), [Role Suffixes](#role-suffixes),
@@ -709,7 +659,6 @@ packages/<slice>/
   config/
   server/
   client/
-  tables/
   ui/
 ```
 
@@ -721,7 +670,6 @@ The package names follow the public package convention:
 @beep/<slice>-config
 @beep/<slice>-server
 @beep/<slice>-client
-@beep/<slice>-tables
 @beep/<slice>-ui
 ```
 
@@ -752,18 +700,16 @@ packages/<kernel>/
   use-cases/ # create only after high-bar contract promotion
   client/   # create only after high-bar contract promotion
   server/   # create only after high-bar contract promotion
-  tables/   # high bar only
   ui/       # create only after high-bar contract promotion
 ```
 
 `shared/domain` is the active normal home today; `shared/config` is a reserved
-normal role for real cross-slice config contracts. `shared/client`,
-`shared/server`, and `shared/ui` do not exist yet. They are reserved high-bar
-exceptions, created only when real exported behavior clears the promotion bar.
-`shared/use-cases` now exists as a contract-only exception whose first promoted
-surface is the tenant-bound `PromotionGate`.
+normal role for real cross-slice config contracts. `shared/use-cases`,
+`shared/client`, `shared/server`, and `shared/ui` do not exist. They are
+reserved high-bar exceptions, created only when real exported behavior clears
+the promotion bar.
 
-The `shared/use-cases` package is contract-only: deliberate
+A `shared/use-cases` package is contract-only: deliberate
 cross-slice commands, queries, driver-neutral DTOs, driver-neutral boundary
 contracts, client-safe application errors, facade interfaces, and ultra-high-bar
 product ports are allowed. A shared product port must prove why a shared
@@ -779,7 +725,7 @@ that package's README before or alongside the export. The record must include:
 - the exported surface being promoted
 - rejected homes, especially the owning slice and `foundation`
 - runtime, adapter, driver, and Layer limits
-- contract-only proof for `shared/use-cases`
+- contract-only proof for a `shared/use-cases` export
 - review evidence for the deliberate coupling
 
 `standards/architecture/DECISIONS.md` records architecture-wide policy changes.
@@ -795,7 +741,7 @@ New packages should follow this target layout immediately.
 
 ## Boundary-Sensitive Export Contracts
 
-> **Legacy shape.** This section governs legacy seven-package slices. Model-first
+> **Legacy shape.** This section governs legacy slices. Model-first
 > slices follow [Model-First Slice Topology](#model-first-slice-topology).
 
 This standard is target-first. Boundary-sensitive package roots and `./*`
@@ -934,17 +880,16 @@ Examples:
 packages/foundation/modeling/schema       -> @beep/schema
 packages/foundation/modeling/identity     -> @beep/identity
 packages/foundation/ui-system/ui          -> @beep/ui
-packages/drivers/postgres                 -> @beep/postgres
+packages/drivers/sqlite                   -> @beep/sqlite
 packages/tooling/tool/cli                 -> @beep/repo-cli
 packages/tooling/library/repo-utils       -> @beep/repo-utils
 packages/tooling/policy-pack/repo-configs -> @beep/repo-configs
 packages/tooling/test-kit/test-utils      -> @beep/test-utils
-packages/ecosystem/effect-drizzle         -> @beep/effect-drizzle
 ```
 
 A shared UI primitives library such as `@beep/ui` is a
 `foundation/ui-system` package. It is not a product slice and not shared-kernel
-domain language. A database adapter such as `@beep/postgres` is a `drivers`
+domain language. A database adapter such as `@beep/sqlite` is a `drivers`
 package. It is not a slice kind and not shared-kernel language.
 
 ### Required Metadata
@@ -967,16 +912,7 @@ Code packages record it in `package.json`:
 
 ```json
 {
-  "name": "@beep/effect-drizzle",
-  "beep": {
-    "family": "ecosystem"
-  }
-}
-```
-
-```json
-{
-  "name": "@beep/postgres",
+  "name": "@beep/sqlite",
   "beep": {
     "family": "drivers"
   }
@@ -1060,28 +996,28 @@ using tooling as a backdoor dependency root.
 
 A model-first slice follows [Legal Imports](#legal-imports): each of its four
 packages has one closure, and contexts reach each other only through the
-provider's contract. The rules below govern legacy seven-package slices and the
-family ceilings that hold for both shapes.
+provider's contract. The rules below govern legacy slices and the family
+ceilings that hold for both shapes.
 
 Slices and the shared kernel may consume `foundation`, but only in boundary-
 appropriate ways:
 
 - `domain` and `shared/domain` may import only `foundation/primitive` and
   `foundation/modeling`.
-- `use-cases`, `config`, `server`, and `tables` may also import
-  `foundation/capability` when needed.
+- `use-cases`, `config`, and `server` may also import `foundation/capability`
+  when needed.
 - `client`, `ui`, and high-bar shared adapters may import browser-safe
   `foundation/ui-system` packages and browser-safe `primitive`/`modeling`
   packages.
-- `server` and `tables` may import drivers directly.
+- `server` may import drivers directly.
 - `client` may import only browser-safe driver entrypoints exposed from the
   canonical subpath name `@beep/<driver>/browser`.
 - `domain`, `use-cases`, `config`, `ui`, and all `shared/*` packages do not
   import drivers.
 - Slice-to-slice direct imports across `domain`, `use-cases`, `server`,
-  `tables`, `client`, or `ui` packages of *different* slices are forbidden.
-  Cross-slice integration goes through emitted events or, if a real contract has
-  been promoted, the `shared/use-cases` package. This is the same family
+  `client`, or `ui` packages of *different* slices are forbidden. Cross-slice
+  integration goes through emitted events or, if a real contract has been
+  promoted, a `shared/use-cases` package. This is the same family
   of acyclic ceiling that drivers respect among themselves, applied to slices.
 - Product slices and shared-kernel packages do not depend on
   `packages/tooling/*/*`.
@@ -1219,7 +1155,7 @@ flowchart LR
     browser["Browser"]
     http["HTTP / RPC"]
     ai["AI Tools"]
-    db["Postgres / SQLite"]
+    db["SQLite"]
     queue["Queues / EventLog / Cluster"]
     configSource["ConfigProvider / Environment / Secrets"]
   end
@@ -1230,7 +1166,6 @@ flowchart LR
     config["config\nEffect Config contracts, public/server/secrets"]
     server["server\nhandlers, product port implementations"]
     client["client\nremote clients, atoms, form models"]
-    tables["tables\nwrite/read model tables"]
     ui["ui\nReact views and controls"]
   end
 
@@ -1247,16 +1182,14 @@ flowchart LR
   usecases --> config
   config --> domain
   configSource --> config
-  server --> tables
   server --> drivers
-  tables --> drivers
   drivers --> db
   drivers --> queue
 ```
 
 ## Canonical Concept Topology
 
-> **Legacy shape.** This section governs legacy seven-package slices. Model-first
+> **Legacy shape.** This section governs legacy slices. Model-first
 > slices follow [Model-First Slice Topology](#model-first-slice-topology).
 
 The default concept topology mirrors the domain spine across packages.
@@ -1337,14 +1270,6 @@ packages/iam/
     Cluster.ts
     Layer.ts
 
-  tables/src/
-    entities/
-      Membership/
-        Membership.table.ts
-        Membership.read-model-table.ts
-    Tables.ts
-    ReadModels.ts
-
   client/src/
     entities/
       Membership/
@@ -1367,12 +1292,9 @@ packages/iam/
         Membership.admin.tsx
 
 packages/drivers/
-  postgres/src/
-    PostgresClient.service.ts
-    PostgresClient.layer.ts
-    Postgres.errors.ts
-    Postgres.config.ts
-    PostgresClient.test-layer.ts
+  sqlite/src/
+    SqliteClient.service.ts
+    Sqlite.errors.ts
 ```
 
 This topology is a vocabulary, not a requirement to create empty files. A
@@ -1380,7 +1302,7 @@ concept only owns the role files that its behavior actually needs.
 
 ## Domain-Kind Folders
 
-> **Legacy shape.** This section governs legacy seven-package slices. Model-first
+> **Legacy shape.** This section governs legacy slices. Model-first
 > slices follow [Model-First Slice Topology](#model-first-slice-topology).
 
 Domain package folders classify the kind of domain concept:
@@ -1398,7 +1320,7 @@ concept is really a consistency boundary.
 
 ## Role Suffixes
 
-> **Legacy shape.** This section governs legacy seven-package slices. Model-first
+> **Legacy shape.** This section governs legacy slices. Model-first
 > slices follow the role vocabulary in [File Grammar](#file-grammar).
 
 Role suffixes are the filename vocabulary that tells readers what a
@@ -1421,7 +1343,7 @@ Multi-word roles use hyphenated suffixes:
 ```txt
 Membership.event-handlers.ts
 Membership.command-client.ts
-Membership.read-model-table.ts
+Membership.form-model.ts
 ```
 
 Package-level composers use PascalCase:
@@ -1434,8 +1356,6 @@ Tools.ts
 Events.ts
 Cluster.ts
 Layer.ts
-Tables.ts
-ReadModels.ts
 Config.ts
 PublicConfig.ts
 ServerConfig.ts
@@ -1503,7 +1423,7 @@ Canonical subpath names are required names when that role exists, not a requirem
 to add placeholder exports. Package roots and `./*` exports may remain during
 migration, but they are not the canonical boundary contract.
 
-The high-bar `shared/use-cases` package follows the same
+A high-bar `shared/use-cases` package follows the same
 `/public`, `/server`, and `/test` contract. It is narrower than slice
 `use-cases`: only commands, queries, driver-neutral DTOs, driver-neutral boundary
 contracts, client-safe application errors, facade interfaces, and ultra-high-bar
@@ -1566,16 +1486,15 @@ migration, but they are not the canonical boundary contract.
 | `.machine.ts`        | Browser/client interaction state machine.            |
 | `.layer.ts`          | Concept-level client Layer composition.              |
 
-### Tables And UI Role Vocabulary
+### UI Role Vocabulary
 
 | Package       | Roles                                                                              |
 |---------------|------------------------------------------------------------------------------------|
-| `tables`      | `.table.ts`, `.read-model-table.ts`, `Tables.ts`, `ReadModels.ts`                  |
 | `ui`          | `.form.tsx`, `.fields.tsx`, `.table.tsx`, `.list.tsx`, `.detail.tsx`, `.admin.tsx` |
 
 ## Responsibility Boundaries
 
-> **Legacy shape.** This section governs legacy seven-package slices. Model-first
+> **Legacy shape.** This section governs legacy slices. Model-first
 > slices follow [Model-First Slice Topology](#model-first-slice-topology).
 
 ### `domain`
@@ -1587,7 +1506,7 @@ Domain owns driver-neutral semantic language and pure transition law:
 - pure lifecycle state machines
 
 Domain does not own protocol declarations, product ports, repository
-interfaces, driver wrappers, handlers, tables, browser state, or runtime Layers
+interfaces, driver wrappers, handlers, browser state, or runtime Layers
 that connect to external systems.
 
 ### `use-cases`
@@ -1604,7 +1523,7 @@ Use-cases own imperative application intent and boundary language:
 
 Product ports live here by default because they describe what the application
 needs in product language. Protocol declarations also live here by default.
-Slice `use-cases` may also declare workflow/process/scheduler contracts. The
+Slice `use-cases` may also declare workflow/process/scheduler contracts. A
 high-bar `shared/use-cases` package does not: it is contract-only and
 limited to deliberate cross-slice commands, queries, driver-neutral DTOs,
 driver-neutral boundary contracts, client-safe application errors, facade
@@ -1613,7 +1532,7 @@ package are exceptional even inside the high-bar exception and require explicit
 proof that a less coupled shared contract is insufficient.
 
 Use-cases may import config contracts and services, but neither slice
-`use-cases` nor the `shared/use-cases` package owns live Layers that read
+`use-cases` nor a `shared/use-cases` package owns live Layers that read
 the runtime environment or participate in package-local or top-level application
 entrypoint Layer composition.
 
@@ -1635,7 +1554,7 @@ Config may depend inward on `domain` and `shared` for driver-neutral schemas,
 brands, value objects, and validation. That dependency is one-way: domain must
 not import config, `@beep/<kernel>-config`, `Config`, `ConfigProvider`, or any
 runtime configuration helper. Config must not import use-cases, server, client,
-UI, tables, or concrete drivers.
+UI, or concrete drivers.
 
 Config is not a general constants package. Business invariants belong in
 `domain`; application behavior belongs in `use-cases`; driver defaults belong
@@ -1651,7 +1570,7 @@ composition:
 - projections and read-model writers
 - concept-level and package-level server Layers
 
-Server may depend on use-cases, config, domain, tables, and drivers.
+Server may depend on use-cases, config, domain, and drivers.
 
 ### `shared/*`
 
@@ -1665,15 +1584,11 @@ Reserved roles are:
 - `shared/use-cases`
 - `shared/client`
 - `shared/server`
-- `shared/tables`
 - `shared/ui`
 
-`shared/tables` currently exists as a narrow metadata-only package.
-`shared/use-cases` also exists as a contract-only exception for the promoted
-tenant-bound `PromotionGate`; the remaining names above are reserved roles, not
-package directories today.
+These names are reserved roles, not package directories today.
 
-The `shared/use-cases` package is contract-only. It may own cross-slice
+A `shared/use-cases` package is contract-only. It may own cross-slice
 commands, queries, driver-neutral DTOs, driver-neutral boundary contracts,
 client-safe application errors, facade interfaces, and ultra-high-bar product
 ports. Product ports must prove why a command/query/event/facade contract is
@@ -1687,7 +1602,7 @@ own generic substrate, technical wrappers, or drivers.
 
 Drivers own technical engines and dev-safe wrappers:
 
-- Drizzle, Postgres, SQLite, EventLog, message storage, workflow engines,
+- SQLite, DuckDB, EventLog, message storage, workflow engines,
   sharding, queues, locks, browser APIs, retries, and low-level config
 - event-store platforms, such as an `@alchemy.run/domain` `Platform` on
   Postgres
@@ -1698,25 +1613,13 @@ Driver packages do not define product/business ports, shared-kernel language,
 or slice-local application behavior.
 
 Driver packages live under `packages/drivers/<name>` and use short public names
-such as `@beep/postgres`. If a technical package becomes repo-owned substrate
+such as `@beep/sqlite`. If a technical package becomes repo-owned substrate
 instead of an external boundary wrapper, it belongs in `foundation`, not
 `drivers`.
 
 If a driver exposes browser-safe functionality, it must publish that surface
 from `@beep/<driver>/browser`. The driver package root is never browser-safe by
 default.
-
-### `tables`
-
-Tables own the slice-local persistence adapter surface for product-specific
-schema and mapping:
-
-- write-model tables
-- read-model/projection tables
-- table-level mapping helpers when they are unavoidable
-
-Tables may depend on domain for schema/value identity, foundation helpers, and
-drivers, but tables are not domain and they are not repo-level generic drivers.
 
 ### `client`
 
@@ -1792,19 +1695,17 @@ implementation relationship.
 flowchart LR
   usecases["use-cases\nMembership.ports.ts\nMembershipRepository"]
   server["server\nMembership.repo.ts"]
-  tables["tables\nMembership.table.ts"]
-  postgres["drivers/postgres\nPostgresClient.service.ts"]
-  db[("Postgres")]
+  sqlite["drivers/sqlite\nSqliteClient.service.ts"]
+  db[("SQLite")]
 
   server -. "implements" .-> usecases
-  server --> tables
-  server --> postgres
-  postgres --> db
+  server --> sqlite
+  sqlite --> db
 ```
 
 In this shape, a use-case can ask for `MembershipRepository` without knowing
-whether the implementation uses Drizzle, Postgres, SQLite, a test store, or an
-event-sourced projection.
+whether the implementation uses SQLite, a test store, or an event-sourced
+projection.
 
 Driver services use Effect v4 `Context.Service` and expose technical
 capability, not product verbs:
@@ -1817,77 +1718,77 @@ import * as Layer from "effect/Layer";
 import * as S from "effect/Schema";
 
 const { $ExampleDriverId } = Identity.make("example-driver");
-const $I = $ExampleDriverId.create("Drizzle.service");
+const $I = $ExampleDriverId.create("Sqlite.service");
 
 /**
- * Technical Drizzle driver failure scoped to a driver operation.
+ * Technical Sqlite driver failure scoped to a driver operation.
  *
  * @category errors
  * @since 0.0.0
  */
-export class DrizzleError extends S.TaggedError<DrizzleError, { readonly brand: unique symbol }>($I`DrizzleError`)(
-  "DrizzleError",
+export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: unique symbol }>($I`SqliteError`)(
+  "SqliteError",
   {
     operation: S.String,
     cause: S.Defect({ includeStack: true }),
   },
-  $I.annote("DrizzleError", {
-    description: "Technical Drizzle driver failure scoped to a driver operation.",
+  $I.annote("SqliteError", {
+    description: "Technical Sqlite driver failure scoped to a driver operation.",
   })
 ) {}
 
 /**
- * Narrow product-neutral Drizzle adapter consumed by `Drizzle.makeLayer`.
+ * Narrow product-neutral Sqlite adapter consumed by `Sqlite.makeLayer`.
  *
  * @category models
  * @since 0.0.0
  */
-export interface DrizzleClient {
+export interface SqliteClient {
   readonly execute: (
     statement: string,
     parameters: ReadonlyArray<unknown>
-  ) => Effect.Effect<ReadonlyArray<unknown>, DrizzleError>;
+  ) => Effect.Effect<ReadonlyArray<unknown>, SqliteError>;
   readonly withTransaction: <A, R>(
-    use: (transaction: DrizzleClient) => Effect.Effect<A, DrizzleError, R>
-  ) => Effect.Effect<A, DrizzleError, R>;
+    use: (transaction: SqliteClient) => Effect.Effect<A, SqliteError, R>
+  ) => Effect.Effect<A, SqliteError, R>;
 }
 
 /**
- * Runtime shape exposed by the {@link Drizzle} service.
+ * Runtime shape exposed by the {@link Sqlite} service.
  *
  * @category services
  * @since 0.0.0
  */
-export interface DrizzleShape {
+export interface SqliteShape {
   readonly execute: (
     statement: string,
     parameters: ReadonlyArray<unknown>
-  ) => Effect.Effect<ReadonlyArray<unknown>, DrizzleError>;
+  ) => Effect.Effect<ReadonlyArray<unknown>, SqliteError>;
   readonly withTransaction: <A, R>(
-    use: (transaction: DrizzleShape) => Effect.Effect<A, DrizzleError, R>
-  ) => Effect.Effect<A, DrizzleError, R>;
+    use: (transaction: SqliteShape) => Effect.Effect<A, SqliteError, R>
+  ) => Effect.Effect<A, SqliteError, R>;
 }
 
-const makeService = (client: DrizzleClient): DrizzleShape => ({
+const makeService = (client: SqliteClient): SqliteShape => ({
   execute: client.execute,
   withTransaction: (use) => client.withTransaction((transaction) => use(makeService(transaction))),
 });
 
 /**
- * Effect service for product-neutral Drizzle execution.
+ * Effect service for product-neutral Sqlite execution.
  *
  * @category services
  * @since 0.0.0
  */
-export class Drizzle extends Context.Service<Drizzle, DrizzleShape>()($I`Drizzle`) {
+export class Sqlite extends Context.Service<Sqlite, SqliteShape>()($I`Sqlite`) {
   /**
-   * Build a Layer from a narrow product-neutral Drizzle adapter.
+   * Build a Layer from a narrow product-neutral Sqlite adapter.
    *
    * @category layers
    * @since 0.0.0
    */
-  static readonly makeLayer = (client: DrizzleClient): Layer.Layer<Drizzle> =>
-    Layer.succeed(Drizzle, Drizzle.of(makeService(client)));
+  static readonly makeLayer = (client: SqliteClient): Layer.Layer<Sqlite> =>
+    Layer.succeed(Sqlite, Sqlite.of(makeService(client)));
 }
 ````
 
@@ -1942,9 +1843,9 @@ import * as Layer from "effect/Layer";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-class Drizzle extends Context.Service<Drizzle, {
+class Sqlite extends Context.Service<Sqlite, {
   readonly execute: (sql: string, params: ReadonlyArray<unknown>) => Effect.Effect<ReadonlyArray<unknown>, Error>;
-}>()("example/Drizzle") {}
+}>()("example/Sqlite") {}
 
 // Small local stand-ins for the illustrative slice imports.
 class MembershipAlreadyRevoked extends S.TaggedError<MembershipAlreadyRevoked, { readonly brand: unique symbol }>()("MembershipAlreadyRevoked", {}) {}
@@ -1973,11 +1874,11 @@ class MembershipRepositoryUnavailable extends S.TaggedError<MembershipRepository
 const toMembershipRepositoryUnavailable = (operation: string, cause: unknown) => new MembershipRepositoryUnavailable({ operation, cause });
 // import { MembershipRepository } from "@beep/iam-use-cases/server";
 // import { toMembershipRepositoryUnavailable } from "@beep/iam-use-cases/server/Membership.errors";
-// import { MembershipRow, MembershipTable } from "@beep/iam-tables/entities/Membership";
+// import { MembershipRow, MembershipTable } from "./Membership.row";
 // import type { Membership, MembershipId } from "@beep/iam-domain/entities/Membership";
 
 /**
- * Server-side Drizzle adapter implementing the Membership repository port.
+ * Server-side Sqlite adapter implementing the Membership repository port.
  *
  * @category layers
  * @since 0.0.0
@@ -1985,11 +1886,11 @@ const toMembershipRepositoryUnavailable = (operation: string, cause: unknown) =>
 export const MembershipRepositoryLive = Layer.effect(
   MembershipRepository,
   Effect.gen(function* () {
-    const drizzle = yield* Drizzle;
+    const sqlite = yield* Sqlite;
 
     return {
       save: Effect.fn("MembershipRepository.save")(function* (model: Membership) {
-        yield* drizzle
+        yield* sqlite
           .execute(`upsert into ${MembershipTable.name}`, [MembershipTable.toRow(model)])
           .pipe(
             Effect.asVoid,
@@ -1997,8 +1898,8 @@ export const MembershipRepositoryLive = Layer.effect(
           );
       }),
       findById: Effect.fn("MembershipRepository.findById")(function* (id: MembershipId) {
-        return yield* drizzle
-          .execute(`select * from ${MembershipTable.name} where id = $1 limit 1`, [id])
+        return yield* sqlite
+          .execute(`select * from ${MembershipTable.name} where id = ? limit 1`, [id])
           .pipe(
             Effect.flatMap((rows) =>
               O.match(A.head(rows), {
@@ -2027,7 +1928,7 @@ policies, sagas, projections and queries in the model, each implemented by a
 process model, and the host guarantees in [The Host](#the-host) are the
 conformance bar for any pool. The rest of this section, its role files and its
 planned eventlog, message-storage, workflow and sharding drivers describe legacy
-seven-package slices; no model-first slice uses those drivers.
+slices; no model-first slice uses those drivers.
 
 CQRS and distributed-system roles stay concept-local by default.
 
@@ -2041,14 +1942,12 @@ flowchart TD
   policy["Membership.policy.ts\npure decision law"]
   repo["Membership.ports.ts\nMembershipRepository"]
   impl["server/Membership.repo.ts"]
-  table["tables/Membership.table.ts"]
-  driver["drivers/postgres"]
+  driver["drivers/sqlite"]
 
   command --> service
   service --> policy
   service --> repo
   impl -. "implements" .-> repo
-  impl --> table
   impl --> driver
 ```
 
@@ -2105,7 +2004,7 @@ sequenceDiagram
   participant EventLog as drivers/eventlog
   participant Handler as server event-handlers
   participant Projection as server projections
-  participant ReadModel as tables read model
+  participant ReadModel as read model store
 
   Command->>Domain: apply pure transition
   Domain-->>Command: new model + domain event
@@ -2114,7 +2013,7 @@ sequenceDiagram
   Adapter->>EventLog: write through driver service
   EventLog->>Handler: deliver event
   Handler->>Projection: update projection
-  Projection->>ReadModel: write read model table
+  Projection->>ReadModel: write read model
 ```
 
 State machine placement:
@@ -2128,9 +2027,8 @@ State machine placement:
 
 ### Event-Sourced Slices On `@alchemy.run/domain`
 
-> **Legacy shape.** This placement table is the seven-package placement of
-> `@alchemy.run/domain` blocks, used by `documents` vault-sync until its own
-> migration. A new slice places blocks by closure instead (see
+> **Legacy shape.** This placement table is the legacy placement of
+> `@alchemy.run/domain` blocks. A new slice places blocks by closure instead (see
 > [Model-First Slice Topology](#model-first-slice-topology)): declarations a
 > client needs in `contract`, decisions and reactions in `model`, adapters and
 > cluster classes in `host`. Its Platform is Effect Cluster on Postgres. The
@@ -2144,8 +2042,7 @@ A slice whose write model is event-sourced declares it with
 `standards/architecture/DECISIONS.md`): `Event`, `Command`, `Rejection`,
 `Aggregate`, `View`, `Policy`, `Saga`, `Projection`, `Stream`,
 `ExternalSystem`, `RequestContext`, `Api` and `Model`. Slice packages import it
-directly; there is no shared-kernel facade over it. The first such slice is
-`documents` vault-sync.
+directly; there is no shared-kernel facade over it.
 
 Placement follows purity. Declarative constructors describe; Layers host.
 
@@ -2162,10 +2059,10 @@ Placement follows purity. Declarative constructors describe; Layers host.
 
 Rules that follow from the decision:
 
-- Event streams are the system of record. Legacy tables survive as read models
-  rebuilt by Projections; the cutover is single-writer (genesis import as
-  version-1 events, then the Model writes alone and the drizzle write path is
-  deleted in the same PR). No dual writes.
+- Event streams are the system of record. A read model is rebuilt by
+  Projections. The cutover is single-writer (genesis import as version-1
+  events, then the Model writes alone and the old write path is deleted in the
+  same PR). No dual writes.
 - Every stored event carries a schema version: a static on the event class
   (default 1), stamped by the driver at write and upcast at read. Stored events
   are never rewritten.
@@ -2183,9 +2080,6 @@ Rules that follow from the decision:
   the registered boundary spans of the dispatch adapter and the driver;
   `attributes` on events and commands is the only way payload data reaches a
   span, and it is audited for PII before deploy.
-- The entity kit in `packages/shared/domain/src/entity/` is frozen
-  (`bun run beep laws entity-kit-freeze --check`); a slice migration removes its
-  own importers.
 
 ## Layer Composition Without God Layers
 
@@ -2210,11 +2104,9 @@ flowchart LR
     iamLayer["iam/server/Layer.ts"]
     iamConfig["iam/config"]
     repoDrivers["drivers/*"]
-    iamTables["iam/tables"]
     iamUse["iam/use-cases"]
     iamLayer --> iamUse
     iamLayer --> iamConfig
-    iamLayer --> iamTables
     iamLayer --> repoDrivers
   end
 ```
@@ -2506,9 +2398,7 @@ export const MembershipLayer = Layer.effect(
 ````
 
 The service contract exposes public action failures only. Repository, driver,
-and domain failures are translated before the use-case returns; the
-compile-ready `architecture-lab/WorkItem` slice is the executable proof for
-that boundary rule.
+and domain failures are translated before the use-case returns.
 
 Server handlers consume use-case services:
 
@@ -2581,12 +2471,9 @@ High-risk rules get an explicit lane and current status:
 | App Layer boundaries | `Doctrine` + `Review Gate` | Docs-only ownership test | No private reach-through imports from app runtime helpers |
 | Migration posture | `Doctrine` | Docs-only taxonomy | Repo-check reporting by bucket |
 | Browser capability routing | `Doctrine` + future `Hard Check` | Docs-only routing table | Browser-root and driver-root import checks |
-| Model-first role suffix and placement | `Hard Check` | `bun run beep lint model-first` | Repo CLI checker with a day-one baseline for legacy slices |
-| Exact package exports | `Hard Check` | `bun run beep lint model-first` | Export-map lint with a day-one baseline |
-| Imports between contexts and package closures | `Hard Check` | `bun run beep lint model-first` | Import-graph checker with a day-one baseline |
 | Handler registry and proof inventory | `Generated Default` + `Hard Check` | Doctrine; the generators are not built yet | Generators with `--check` drift mode and executed-outcome coverage |
 | Context naming, capability scope, public facts, retention | `Review Gate` | Doctrine | An independent reviewer that did not write the change |
-| No new slice migration on the seven-package shape | `Doctrine` | Doctrine | The scaffolder generates only the four-package shape for new contexts |
+| No new slice migration on the legacy shape | `Doctrine` | Doctrine | None |
 
 The migration posture has five buckets:
 
@@ -2603,11 +2490,10 @@ package-root or `./*` wildcard exports as the canonical boundary contract,
 global runtime/config aggregation, direct env reads in slice code, or
 symmetry-only packages.
 
-The model-first four-package slice is `Target Doctrine`. The seven-package slice
+The model-first four-package slice is `Target Doctrine`. The legacy slice
 is `Transitional Compatibility`: existing slices keep it until their own
 migration, and a new slice on it, or a new migration to `@alchemy.run/domain`
-on it, is `Forbidden In New Work`. A slice leaves the checkers' baselines in
-the change that migrates it; nothing is rewritten in bulk.
+on it, is `Forbidden In New Work`. Nothing is rewritten in bulk.
 
 Cleanup-on-touch is triggered by boundary edits: package manifests, exports,
 boundary-sensitive imports, ownership docs, config/shared/Layer surfaces, and

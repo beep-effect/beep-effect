@@ -1,12 +1,10 @@
 /**
- * Law-practice domain package for prosecution entities and value objects.
+ * Law-practice domain package for docket, review and matter-scope value objects.
  *
  * @packageDocumentation
- * @category entities
  * @since 0.0.0
  */
 
-export * from "./entities/index.ts";
 /**
  * Law-practice value-object export surface.
  *

@@ -149,8 +149,8 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   cost cache does not disturb the build's incremental state.
 - `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
   declaration-only package whose check program is wider than its build program.
-  Two rows today: `@beep/effect-drizzle` and `@beep/markdown` add `scripts` to
-  their `tsconfig.check.json` `include`.
+  One row today: `@beep/markdown` adds `scripts` to its `tsconfig.check.json`
+  `include`.
 - Every other package with a `check` (the bundler apps, the no-emit apps
   whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
@@ -613,9 +613,8 @@ gate; there is no separate diagnostics job. A policy fixture in
 `@beep/repo-configs` proves an Effect-only finding fails `tsrs`, an empty-project
 canary proves the root map produces no unknown-rule warnings, and
 `beep quality tsgo-rules` checks that every installed rule is configured, that
-the copied profiles match the root map exactly (effect-drizzle's former
-`missedPipeableOpportunity` exception was retired 2026-10-31), and that the
-documented plugin options are explicit.
+the copied profiles match the root map exactly, and that the documented plugin
+options are explicit.
 
 The root map in `tsconfig.base.json` holds all 159 active rules of the installed
 `@effect/tsgo` (151 errors, eight declared off: `apiStabilityLeak`,
@@ -631,9 +630,8 @@ imports violate the module-path law. `preferNamespaceImport` stays off because
 the rule has no named-import allowlist: with `effect` in
 `namespaceImportPackages` it reports every `pipe`, `flow`, `identity`, `dual`
 and `constant` named import from `effect/Function` that the code law requires
-(2026-10-31 census: 6422 reports in 1998 files, 5125 from `effect/Function`,
-the other 1297 in 112 files mostly in `@beep/effect-drizzle`). Enabling it needs
-an upstream allowlist option or a change to that law.
+(2026-10-31 census: 6422 reports in 1998 files, 5125 from `effect/Function`).
+Enabling it needs an upstream allowlist option or a change to that law.
 
 ### Namespace-import replacement qualification
 
@@ -716,18 +714,6 @@ Code that needs the classic compiler API uses the TypeScript 6 `ts` namespace
 that ts-morph bundles (`import { ts } from "ts-morph"`), so no classic
 `typescript` package is declared at the root.
 
-Effect-drizzle stays on exact tstyche `8.0.0-beta.0`. Its hosted matrix is
-`5.9.3 || 6.0.3`, both exact; explicit targets load compilers from tstyche's
-own store and do not load root `typescript`. TypeScript 7 coverage is on demand:
-
-```sh
-bun run --cwd packages/ecosystem/effect-drizzle beep:type-test --target next
-```
-
-On 2026-10-14 `next` resolved to `7.1.0-dev.20261014.1` and all 78 assertions
-passed. It stays out of hosted checks because it moves daily; the beta excludes
-7.0 (including 7.0.2) and refuses exact prerelease targets. Add an accepted exact
-7.1 beta/stable to the hosted matrix when available.
 Commitlint loads its config through jiti; ts-morph vendors its compiler.
 Deprecated API scanning uses Oxlint with the patched `tsrs-lint` worker by default;
 `BEEP_LINT_TSGOLINT=true` restores the bundled Go worker for rollback.

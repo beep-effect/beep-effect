@@ -84,7 +84,7 @@ A `docs_only` pull request runs only the checks a documentation diff can fail:
 
 | Job | What it checks |
 | --- | --- |
-| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, model-first checks, repository scans and the skills lock (`beep skills update --check --offline`) |
+| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, repository scans and the skills lock (`beep skills update --check --offline`) |
 | Docs Policy | The knowledge, packet and Markdown root tasks listed in `DocsPolicy.ts`, plus `knowledge doctor ci --base` |
 | Secret Scanning, Commitlint | The commit range, as on every head |
 
@@ -134,8 +134,7 @@ patch series, lock, Codex configuration, the `skills` command, the
 `@beep/ai-sync` schemas it decodes the lock with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
 
 On code pull requests, Change Profile also reports per-lane relevance
-(`codegen_relevant`, `ecosystem_relevant`, `sast_relevant`,
-`security_relevant`) from the `lanes`
+(`codegen_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
 rows of the same pattern data. Each job's guard reads `!= 'false'`, so a pinned
 binary that predates an output leaves the lane running. The jobs' own path gates
 read the same rows with `jq` and `grep -E`. Every relevance lane runs when its gate

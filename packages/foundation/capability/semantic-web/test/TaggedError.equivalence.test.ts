@@ -1,4 +1,3 @@
-import { CanonicalizationError } from "@beep/semantic-web/services/canonicalization";
 import { ShaclValidationError } from "@beep/semantic-web/services/shacl-validation";
 import { SparqlQueryError } from "@beep/semantic-web/services/sparql-query";
 import { it } from "@beep/test-runner";
@@ -20,13 +19,7 @@ const expectDeclaredEquivalence = <Schema extends S.Top>(
 };
 
 describe("@beep/semantic-web tagged-error declared equivalence", () => {
-  it("compares canonicalization, SHACL, and SPARQL errors by declared fields", () => {
-    expectDeclaredEquivalence(
-      CanonicalizationError,
-      CanonicalizationError.make({ message: "Unsupported algorithm", reason: "unsupportedAlgorithm" }),
-      CanonicalizationError.make({ message: "Unsupported algorithm", reason: "unsupportedAlgorithm" }),
-      CanonicalizationError.make({ message: "Fingerprint failed", reason: "fingerprintFailure" })
-    );
+  it("compares SHACL and SPARQL errors by declared fields", () => {
     expectDeclaredEquivalence(
       ShaclValidationError,
       ShaclValidationError.make({ message: "Shape invalid", reason: "invalidShape" }),

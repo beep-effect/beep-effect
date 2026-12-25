@@ -4,10 +4,9 @@ The fastest way into the architecture: the smallest legal model-first slice, the
 
 ## 1. Before a legal slice
 
-Record experiments in `explorations/`. Repo-local tooling trials may use a
-temporary `packages/_internal/*` package. Keep experimental code out of
-product imports and public exports. Record how to promote or discard the
-experiment, then use the smallest legal slice below for promotion.
+Record experiments in `explorations/`. Keep experimental code out of product
+imports and public exports. Record how to promote or discard the experiment,
+then use the smallest legal slice below for promotion.
 
 ## 2. The smallest legal slice
 
@@ -90,9 +89,8 @@ The stories run on `Domain.InMemory` with the model alone: no host, no
 database. A story fails on any event, rejection or external call it does not
 account for, and coverage counts the declared outcomes that executed.
 
-`bun run beep architecture create context <context> <Module>` generates this
-shape: the contract, model and host packages with the first Module. Do not
-hand-author those packages.
+`bun run beep create-package` bootstraps each package. Do not hand-author the
+manifests.
 
 ## 3. Adding the first fact another context reads
 
@@ -172,12 +170,11 @@ in memory and on a cluster.
 | web | `.machine.ts`, `.controller.ts` | a screen's pure state machine and the code that runs its intents |
 
 The full vocabulary is in `standards/ARCHITECTURE.md`, "File Grammar". A path
-that matches no kind in that table is a violation of the role topology, and
-`bun run beep lint model-first` reports it.
+that matches no kind in that table is a violation of the role topology.
 
 ### Reading a legacy slice
 
-Legacy seven-package slices use `packages/<slice>/<package>/src/<Concept>/<Concept>.<role>.ts`,
+Legacy slices use `packages/<slice>/<package>/src/<Concept>/<Concept>.<role>.ts`,
 for example `packages/<slice>/server/src/<Concept>/<Concept>.http-handlers.ts`:
 the slice, its server adapter package, the concept folder and the role file.
 Their roles (`.model.ts`, `.errors.ts`, `.policy.ts`, `.behavior.ts`,

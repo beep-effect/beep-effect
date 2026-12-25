@@ -8,12 +8,8 @@ Ontology modeling package for repo-internal foundation models.
 `packages/foundation/modeling/ontology`. It owns the ontology fold, gUFO typing
 and SKOS mapping sets used by repo-internal knowledge surfaces.
 
-The ontology workbench is a separate vertical slice under
-`packages/ontology/*`, with its domain entrypoint published as
-`@beep/ontology-domain`. That slice edits user-supplied Turtle ontology
-documents through `@beep/rdf` and `@beep/semantic-web` ports. Do not route
-workbench product state, file IO, or UI concerns through this
-foundation package.
+Do not route product state, file IO, or UI concerns through this foundation
+package.
 
 ## Installation
 
@@ -60,9 +56,7 @@ MIT
 
 `Gufo.ts` types a term with its gUFO class type, the category of its instances
 and, for a relator, the role terms it mediates with their cardinalities.
-`audit(hierarchy)(term)` reports a role with no kind above it, a rigid type
-under an anti-rigid one and an undermediated relator; an untyped term yields
-no finding.
+`supertypes(hierarchy)(term)` lists a term and every term it specializes.
 
 `Mapping.ts` holds SSSOM mapping sets: one row per `(subject, predicate,
 object)` triple, each with a semapv justification and a confidence that may be

@@ -434,25 +434,6 @@ type EntityIdEquivalence<TBrand extends string> = {
 
 const decodeOptionsResult = S.decodeUnknownResult(Options);
 
-/**
- * Any entity id schema produced by {@link factory}.
- *
- * **Example** (Any factory entity id)
- *
- * ```ts
- * import { $SharedDomainId } from "@beep/identity/packages"
- * import * as EntityId from "@beep/shared-domain/entity/EntityId"
- *
- * const $I = $SharedDomainId.create("identity/Shared")
- * const entityId: EntityId.Any = EntityId.factory("shared", $I)("organization")
- * console.log(entityId.resource)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type Any = EntityId<string, string, string, string, string, string>;
-
 type Maker<Slice extends string> = <
   const Name extends string,
   const Overrides extends OptionsInput | undefined = undefined,

@@ -110,7 +110,7 @@ This document defines the four memory layers required by the project's agent mem
 
 **What gets it right:** TrustGraph's multi-store architecture (graph + vector + row + object stores) with provenance tracing. Graphiti's bi-temporal fact tracking with auto-invalidation. FalkorDB's raw performance for graph+vector hybrid queries.
 
-**Concrete implementation:** BeepGraph is **specced, not shipped** -- see [`../../docs/BEEPGRAPH_ARCHITECTURE.md`](../../docs/BEEPGRAPH_ARCHITECTURE.md) (the spine exemplar is _effect-ontology_, not a raw TrustGraph rewrite; TrustGraph contributes the projection **shell**). The **authority spine** is largely built (`@beep/epistemic-domain`, `@beep/semantic-web` PROV-O + bounded SHACL, `@beep/rdf`); the projection/retrieval shell and the extraction kernel are the net-new work. Port what enables verification and trust scoring.
+**Concrete implementation:** BeepGraph is **specced, not shipped** -- see [`../../docs/BEEPGRAPH_ARCHITECTURE.md`](../../docs/BEEPGRAPH_ARCHITECTURE.md) (the spine exemplar is _effect-ontology_, not a raw TrustGraph rewrite; TrustGraph contributes the projection **shell**). The vocabulary of the **authority spine** is built (`@beep/epistemics`, `@beep/semantic-web`, `@beep/rdf`); its store, the projection/retrieval shell and the extraction kernel are the net-new work. Port what enables verification and trust scoring.
 
 **Consolidation strategy:** Automated compression with provenance-based verification. Facts without traceable provenance should decay faster. Trust scores should weight consolidation decisions.
 

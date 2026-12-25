@@ -56,8 +56,7 @@ The system flags something Tom would have caught eventually: reference 1 describ
 But it does **not** assert "the references are distinguishable" as a fact. It marks it as a **suggestion awaiting Tom's judgment**, because that's a legal conclusion, and legal conclusions are his to make.
 
 > **Behind the glass.** The proposed distinction is a **candidate claim** with
-> attached **evidence** and **provenance** (`packages/epistemic/domain/src/entities/`
-> — `CandidateClaim`, `Evidence`, `Activity`). It is *candidate*, not accepted: the
+> attached **evidence** and **provenance**. It is *candidate*, not accepted: the
 > agent may read context and propose writes, but only human approval promotes a
 > candidate into authoritative state (goals/agentic-professional-runtime/SPEC.md).
 > Before any proposal is even allowed to *become* a fact later, it must pass the

@@ -180,14 +180,10 @@ describe("packages/tooling/tool/cli schema-first models", () => {
 
   it("resolves schema-crispening wave families by path prefix", () => {
     assertSome(schemaCrispeningFamilyForFile("packages/foundation/modeling/schema/src/Foo.ts"), "foundation");
-    assertSome(schemaCrispeningFamilyForFile("packages/drivers/postgres/src/Foo.ts"), "drivers");
+    assertSome(schemaCrispeningFamilyForFile("packages/drivers/pglite/src/Foo.ts"), "drivers");
     assertSome(schemaCrispeningFamilyForFile("packages/tooling/tool/cli/src/Foo.ts"), "tooling");
     assertSome(schemaCrispeningFamilyForFile("apps/web/src/Foo.tsx"), "apps-slices");
-    assertSome(schemaCrispeningFamilyForFile("packages/agents/src/Foo.ts"), "apps-slices");
-    assertSome(schemaCrispeningFamilyForFile("packages/architecture-lab/src/Foo.ts"), "apps-slices");
-    assertSome(schemaCrispeningFamilyForFile("packages/epistemic/src/Foo.ts"), "apps-slices");
     assertSome(schemaCrispeningFamilyForFile("packages/law-practice/src/Foo.ts"), "apps-slices");
-    assertSome(schemaCrispeningFamilyForFile("packages/workspace/src/Foo.ts"), "apps-slices");
     schemaCrispeningFamilyForFile("packages/shared/kernel/src/Foo.ts").pipe(assertNone);
     schemaCrispeningFamilyForFile("infra/pulumi/src/Foo.ts").pipe(assertNone);
     schemaCrispeningFamilyForFile("README.md").pipe(assertNone);
@@ -467,9 +463,9 @@ describe("G4 foundation family-flip regression fixture", () => {
   };
 
   const foundationFile = "packages/foundation/modeling/schema/src/Fixture.ts";
-  const driversFile = "packages/drivers/postgres/src/Fixture.ts";
+  const driversFile = "packages/drivers/pglite/src/Fixture.ts";
   const toolingFile = "packages/tooling/library/repo-utils/src/Fixture.ts";
-  const appsFile = "packages/workspace/domain/src/Fixture.ts";
+  const appsFile = "packages/law-practice/domain/src/Fixture.ts";
   const foundationViolation = fnSchemaViolationForFile(foundationFile);
   const driversViolation = fnSchemaViolationForFile(driversFile);
   const toolingViolation = fnSchemaViolationForFile(toolingFile);

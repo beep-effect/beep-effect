@@ -1,6 +1,4 @@
 import { PracticeKgProjectionError } from "@beep/law-practice-server";
-import { CandorPromotionSubjectResolutionError } from "@beep/law-practice-server/CandorPromotionGate";
-import { PromotionGateRequest, PromotionSubjectRef, PromotionTenantRef } from "@beep/shared-use-cases/PromotionGate";
 import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
@@ -13,26 +11,6 @@ const expectDeclaredEquivalence = <A>(same: (self: A, that: A) => boolean, first
 };
 
 describe("law-practice server tagged-error declared equivalence", () => {
-  it("compares CandorPromotionSubjectResolutionError by declared fields", () => {
-    const same = S.toEquivalence(CandorPromotionSubjectResolutionError);
-    const makeRequest = () =>
-      PromotionGateRequest.make({
-        subject: PromotionSubjectRef.make({ id: "application-1", kind: "patent-application" }),
-        tenantRef: PromotionTenantRef.make("org-1"),
-      });
-    const first = CandorPromotionSubjectResolutionError.make({ reason: "mapping-unavailable", request: makeRequest() });
-    const second = CandorPromotionSubjectResolutionError.make({
-      reason: "mapping-unavailable",
-      request: makeRequest(),
-    });
-    const different = CandorPromotionSubjectResolutionError.make({
-      reason: "subject-not-found",
-      request: makeRequest(),
-    });
-
-    expectDeclaredEquivalence(same, first, second, different);
-  });
-
   it("ignores PracticeKgProjectionError cause and compares diagnostic fields", () => {
     const same = S.toEquivalence(PracticeKgProjectionError);
     const first = PracticeKgProjectionError.new({ diagnostic: "first" }, "Projection failed.");

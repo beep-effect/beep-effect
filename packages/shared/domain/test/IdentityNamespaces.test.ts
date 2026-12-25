@@ -1,5 +1,6 @@
-import { $SharedDomainId, make } from "@beep/identity";
-import * as Identity from "@beep/shared-domain/identity";
+import * as Epistemic from "@beep/shared-domain/identity/Epistemic";
+import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
+import * as Shared from "@beep/shared-domain/identity/Shared";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
@@ -11,8 +12,6 @@ import * as S from "effect/Schema";
 import { hasFunctionStatic } from "./StaticProbes.ts";
 import type * as EntityId from "@beep/shared-domain/entity/EntityId";
 
-const decodeUnknownIdentityAnyIdentityComposer = S.decodeUnknownEffect(Identity.AnyIdentityComposer);
-
 type IdentitySpec = {
   readonly brand: string;
   readonly description: string;
@@ -20,89 +19,12 @@ type IdentitySpec = {
   readonly label: string;
   readonly name: string;
   readonly resource: string;
-  readonly schema: EntityId.Any;
+  readonly schema: EntityId.EntityId<string, string, string, string, string, string>;
   readonly slice: string;
   readonly tableName: string;
 };
 
 const specs = [
-  {
-    brand: "AgentsAgentId",
-    description: "Identifier for an agents slice agent entity.",
-    entityType: "AgentsAgent",
-    label: "Agents.AgentId",
-    name: "agent",
-    resource: "agents.agent",
-    schema: Identity.Agents.AgentId,
-    slice: "agents",
-    tableName: "agents_agent",
-  },
-  {
-    brand: "AgentsSkillId",
-    description: "Identifier for an agents slice skill entity.",
-    entityType: "AgentsSkill",
-    label: "Agents.SkillId",
-    name: "skill",
-    resource: "agents.skill",
-    schema: Identity.Agents.SkillId,
-    slice: "agents",
-    tableName: "agents_skill",
-  },
-  {
-    brand: "ArchitectureLabWorkerId",
-    description: "Identifier for an architecture lab Worker entity.",
-    entityType: "ArchitectureLabWorker",
-    label: "ArchitectureLab.WorkerId",
-    name: "worker",
-    resource: "architecture_lab.worker",
-    schema: Identity.ArchitectureLab.WorkerId,
-    slice: "architecture_lab",
-    tableName: "architecture_lab_worker",
-  },
-  {
-    brand: "DocumentsSyncItemId",
-    description: "Identifier for a documents SyncItem sync-tracking row.",
-    entityType: "DocumentsSyncItem",
-    label: "Documents.SyncItemId",
-    name: "sync_item",
-    resource: "documents.sync_item",
-    schema: Identity.Documents.SyncItemId,
-    slice: "documents",
-    tableName: "documents_sync_item",
-  },
-  {
-    brand: "DocumentsSyncOperationId",
-    description: "Identifier for a documents SyncOperation outbox row.",
-    entityType: "DocumentsSyncOperation",
-    label: "Documents.SyncOperationId",
-    name: "sync_operation",
-    resource: "documents.sync_operation",
-    schema: Identity.Documents.SyncOperationId,
-    slice: "documents",
-    tableName: "documents_sync_operation",
-  },
-  {
-    brand: "DocumentsSyncCursorId",
-    description: "Identifier for a documents SyncCursor remote-stream cursor row.",
-    entityType: "DocumentsSyncCursor",
-    label: "Documents.SyncCursorId",
-    name: "sync_cursor",
-    resource: "documents.sync_cursor",
-    schema: Identity.Documents.SyncCursorId,
-    slice: "documents",
-    tableName: "documents_sync_cursor",
-  },
-  {
-    brand: "DocumentsSyncConflictId",
-    description: "Identifier for a documents SyncConflict remote-drift row.",
-    entityType: "DocumentsSyncConflict",
-    label: "Documents.SyncConflictId",
-    name: "sync_conflict",
-    resource: "documents.sync_conflict",
-    schema: Identity.Documents.SyncConflictId,
-    slice: "documents",
-    tableName: "documents_sync_conflict",
-  },
   {
     brand: "EpistemicCandidateClaimId",
     description: "Identifier for a candidate claim entity.",
@@ -110,86 +32,9 @@ const specs = [
     label: "Epistemic.CandidateClaimId",
     name: "candidate_claim",
     resource: "epistemic.candidate_claim",
-    schema: Identity.Epistemic.CandidateClaimId,
+    schema: Epistemic.CandidateClaimId,
     slice: "epistemic",
     tableName: "epistemic_candidate_claim",
-  },
-  {
-    brand: "EpistemicEvidenceId",
-    description: "Identifier for an evidence entity.",
-    entityType: "EpistemicEvidence",
-    label: "Epistemic.EvidenceId",
-    name: "evidence",
-    resource: "epistemic.evidence",
-    schema: Identity.Epistemic.EvidenceId,
-    slice: "epistemic",
-    tableName: "epistemic_evidence",
-  },
-  {
-    brand: "EpistemicActivityId",
-    description: "Identifier for a provenance activity entity.",
-    entityType: "EpistemicActivity",
-    label: "Epistemic.ActivityId",
-    name: "activity",
-    resource: "epistemic.activity",
-    schema: Identity.Epistemic.ActivityId,
-    slice: "epistemic",
-    tableName: "epistemic_activity",
-  },
-  {
-    brand: "EpistemicUsageRecordId",
-    description: "Identifier for a usage attribution record entity.",
-    entityType: "EpistemicUsageRecord",
-    label: "Epistemic.UsageRecordId",
-    name: "usage_record",
-    resource: "epistemic.usage_record",
-    schema: Identity.Epistemic.UsageRecordId,
-    slice: "epistemic",
-    tableName: "epistemic_usage_record",
-  },
-  {
-    brand: "EpistemicContradictionCandidateId",
-    description: "Identifier for an immutable epistemic contradiction candidate.",
-    entityType: "EpistemicContradictionCandidate",
-    label: "Epistemic.ContradictionCandidateId",
-    name: "contradiction_candidate",
-    resource: "epistemic.contradiction_candidate",
-    schema: Identity.Epistemic.ContradictionCandidateId,
-    slice: "epistemic",
-    tableName: "epistemic_contradiction_candidate",
-  },
-  {
-    brand: "EpistemicContradictionReceiptId",
-    description: "Identifier for a durable contradiction-submission receipt.",
-    entityType: "EpistemicContradictionReceipt",
-    label: "Epistemic.ContradictionReceiptId",
-    name: "contradiction_receipt",
-    resource: "epistemic.contradiction_receipt",
-    schema: Identity.Epistemic.ContradictionReceiptId,
-    slice: "epistemic",
-    tableName: "epistemic_contradiction_receipt",
-  },
-  {
-    brand: "EpistemicContradictionDispositionId",
-    description: "Identifier for a durable human contradiction disposition.",
-    entityType: "EpistemicContradictionDisposition",
-    label: "Epistemic.ContradictionDispositionId",
-    name: "contradiction_disposition",
-    resource: "epistemic.contradiction_disposition",
-    schema: Identity.Epistemic.ContradictionDispositionId,
-    slice: "epistemic",
-    tableName: "epistemic_contradiction_disposition",
-  },
-  {
-    brand: "EpistemicEvidenceVerificationId",
-    description: "Identifier for an immutable evidence-to-source verification manifestation.",
-    entityType: "EpistemicEvidenceVerification",
-    label: "Epistemic.EvidenceVerificationId",
-    name: "evidence_verification",
-    resource: "epistemic.evidence_verification",
-    schema: Identity.Epistemic.EvidenceVerificationId,
-    slice: "epistemic",
-    tableName: "epistemic_evidence_verification",
   },
   {
     brand: "LawPracticeMatterId",
@@ -198,20 +43,9 @@ const specs = [
     label: "LawPractice.MatterId",
     name: "matter",
     resource: "law_practice.matter",
-    schema: Identity.LawPractice.MatterId,
+    schema: LawPractice.MatterId,
     slice: "law_practice",
     tableName: "law_practice_matter",
-  },
-  {
-    brand: "SharedOrganizationId",
-    description: "Identifier for a shared-kernel organization entity.",
-    entityType: "SharedOrganization",
-    label: "Shared.OrganizationId",
-    name: "organization",
-    resource: "shared.organization",
-    schema: Identity.Shared.OrganizationId,
-    slice: "shared",
-    tableName: "shared_organization",
   },
   {
     brand: "SharedUserId",
@@ -220,130 +54,9 @@ const specs = [
     label: "Shared.UserId",
     name: "user",
     resource: "shared.user",
-    schema: Identity.Shared.UserId,
+    schema: Shared.UserId,
     slice: "shared",
     tableName: "shared_user",
-  },
-  {
-    brand: "SharedMembershipId",
-    description: "Identifier for a shared-kernel membership entity.",
-    entityType: "SharedMembership",
-    label: "Shared.MembershipId",
-    name: "membership",
-    resource: "shared.membership",
-    schema: Identity.Shared.MembershipId,
-    slice: "shared",
-    tableName: "shared_membership",
-  },
-  {
-    brand: "WorkspaceWorkspaceId",
-    description: "Identifier for a workspace entity.",
-    entityType: "WorkspaceWorkspace",
-    label: "Workspace.WorkspaceId",
-    name: "workspace",
-    resource: "workspace.workspace",
-    schema: Identity.Workspace.WorkspaceId,
-    slice: "workspace",
-    tableName: "workspace_workspace",
-  },
-  {
-    brand: "WorkspaceEmailArtifactId",
-    description: "Identifier for a normalized email artifact entity.",
-    entityType: "WorkspaceEmailArtifact",
-    label: "Workspace.EmailArtifactId",
-    name: "email_artifact",
-    resource: "workspace.email_artifact",
-    schema: Identity.Workspace.EmailArtifactId,
-    slice: "workspace",
-    tableName: "workspace_email_artifact",
-  },
-  {
-    brand: "WorkspaceCandidateProjectId",
-    description: "Identifier for a candidate project entity.",
-    entityType: "WorkspaceCandidateProject",
-    label: "Workspace.CandidateProjectId",
-    name: "candidate_project",
-    resource: "workspace.candidate_project",
-    schema: Identity.Workspace.CandidateProjectId,
-    slice: "workspace",
-    tableName: "workspace_candidate_project",
-  },
-  {
-    brand: "WorkspaceCandidateTaskId",
-    description: "Identifier for a candidate task entity.",
-    entityType: "WorkspaceCandidateTask",
-    label: "Workspace.CandidateTaskId",
-    name: "candidate_task",
-    resource: "workspace.candidate_task",
-    schema: Identity.Workspace.CandidateTaskId,
-    slice: "workspace",
-    tableName: "workspace_candidate_task",
-  },
-  {
-    brand: "WorkspaceCandidateDraftId",
-    description: "Identifier for a candidate draft entity.",
-    entityType: "WorkspaceCandidateDraft",
-    label: "Workspace.CandidateDraftId",
-    name: "candidate_draft",
-    resource: "workspace.candidate_draft",
-    schema: Identity.Workspace.CandidateDraftId,
-    slice: "workspace",
-    tableName: "workspace_candidate_draft",
-  },
-  {
-    brand: "WorkspaceApprovalGateId",
-    description: "Identifier for an approval gate entity.",
-    entityType: "WorkspaceApprovalGate",
-    label: "Workspace.ApprovalGateId",
-    name: "approval_gate",
-    resource: "workspace.approval_gate",
-    schema: Identity.Workspace.ApprovalGateId,
-    slice: "workspace",
-    tableName: "workspace_approval_gate",
-  },
-  {
-    brand: "WorkspaceContextPacketId",
-    description: "Identifier for a bounded context packet entity.",
-    entityType: "WorkspaceContextPacket",
-    label: "Workspace.ContextPacketId",
-    name: "context_packet",
-    resource: "workspace.context_packet",
-    schema: Identity.Workspace.ContextPacketId,
-    slice: "workspace",
-    tableName: "workspace_context_packet",
-  },
-  {
-    brand: "WorkspaceThreadId",
-    description: "Identifier for a durable workspace conversation thread.",
-    entityType: "WorkspaceThread",
-    label: "Workspace.ThreadId",
-    name: "thread",
-    resource: "workspace.thread",
-    schema: Identity.Workspace.ThreadId,
-    slice: "workspace",
-    tableName: "workspace_thread",
-  },
-  {
-    brand: "WorkspaceTurnId",
-    description: "Identifier for a workspace conversation turn aggregate.",
-    entityType: "WorkspaceTurn",
-    label: "Workspace.TurnId",
-    name: "turn",
-    resource: "workspace.turn",
-    schema: Identity.Workspace.TurnId,
-    slice: "workspace",
-    tableName: "workspace_turn",
-  },
-  {
-    brand: "WorkspaceMessageId",
-    description: "Identifier for md-aligned workspace message content.",
-    entityType: "WorkspaceMessage",
-    label: "Workspace.MessageId",
-    name: "message",
-    resource: "workspace.message",
-    schema: Identity.Workspace.MessageId,
-    slice: "workspace",
-    tableName: "workspace_message",
   },
 ] satisfies ReadonlyArray<IdentitySpec>;
 
@@ -361,7 +74,7 @@ const codecStaticKeys = [
   "is",
 ];
 
-describe("P3 identity namespaces", () => {
+describe("identity namespaces", () => {
   it("expose deterministic entity-id metadata", () => {
     for (const spec of specs) {
       expect(spec.schema.brand, spec.label).toBe(spec.brand);
@@ -418,49 +131,4 @@ describe("P3 identity namespaces", () => {
       );
     }
   });
-
-  it.effect(
-    "validates runtime identity composers",
-    Effect.fnUntraced(function* () {
-      const { $IdentityComposerExampleId } = make("identity-composer-example");
-      const rootComposer = yield* decodeUnknownIdentityAnyIdentityComposer($SharedDomainId);
-      const nestedComposer = yield* decodeUnknownIdentityAnyIdentityComposer($SharedDomainId.create("identity"));
-      const customComposer = yield* decodeUnknownIdentityAnyIdentityComposer($IdentityComposerExampleId);
-
-      expect(rootComposer.make("Probe")).toBe("@beep/shared-domain/Probe");
-      expect(nestedComposer.string()).toBe("@beep/shared-domain/identity");
-      expect(customComposer.identifier).toBe("@beep/identity-composer-example");
-    })
-  );
-
-  it.effect(
-    "rejects invalid identity composer lookalikes",
-    Effect.fnUntraced(function* () {
-      const wrongProbeResult = Object.assign(() => "@beep/fake/IdentityComposerProbe", {
-        identifier: "@beep/fake",
-        value: "@beep/fake",
-        annote: () => ({}),
-        annoteHttp: () => (self: unknown) => self,
-        annoteKey: () => (self: unknown) => self,
-        annoteSchema: () => (self: unknown) => self,
-        compose: () => ({}),
-        create: () => wrongProbeResult,
-        make: () => "@beep/fake/WrongProbe",
-        string: () => "@beep/fake",
-        symbol: () => Symbol.for("@beep/fake"),
-      });
-
-      yield* expectFailure(decodeUnknownIdentityAnyIdentityComposer({ identifier: "@beep/fake" }));
-      yield* expectFailure(decodeUnknownIdentityAnyIdentityComposer(() => "@beep/fake/IdentityComposerProbe"));
-      yield* expectFailure(decodeUnknownIdentityAnyIdentityComposer(wrongProbeResult));
-
-      const throwingProbe = Object.assign(() => "@beep/fake/IdentityComposerProbe", wrongProbeResult, {
-        string: (): string => {
-          throw new globalThis.Error("probe failure");
-        },
-      });
-      assertFalse(Identity.isIdentityComposer(throwingProbe));
-      yield* expectFailure(decodeUnknownIdentityAnyIdentityComposer(throwingProbe));
-    })
-  );
 });

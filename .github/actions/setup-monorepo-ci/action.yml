@@ -61,7 +61,7 @@ inputs:
     default: ""
   app-secrets:
     description: >-
-      Export the application secret block (DATABASE_URL, AUTH_SECRET, ...) on
+      Export the application secret block (AUTH_SECRET, BETTER_AUTH_URL, ...) on
       trusted main pushes; every other event exports empty values so Turbo's
       hashed environment stays stable. Names live in beep ci job-env.
     required: false
@@ -96,14 +96,6 @@ inputs:
       Pass secrets.TURBO_CACHE_READ_TOKEN (the Worker cache's ci-pr read
       token) from the calling job. Exported only on same-repository pull
       requests and `schedule` or `workflow_dispatch` runs on `refs/heads/main`.
-    required: false
-    default: ""
-  database-url:
-    description: Pass secrets.DATABASE_URL from a job that sets app-secrets.
-    required: false
-    default: ""
-  database-url-unpooled:
-    description: Pass secrets.DATABASE_URL_UNPOOLED from a job that sets app-secrets.
     required: false
     default: ""
   email-resend-api-key:
@@ -390,8 +382,6 @@ runs:
         BEEP_CI_TURBO_TEAM: ${{ inputs.turbo-team }}
         BEEP_CI_SECRET_TURBO_TOKEN: ${{ inputs.turbo-token }}
         BEEP_CI_SECRET_TURBO_READ_TOKEN: ${{ inputs.turbo-read-token }}
-        BEEP_CI_SECRET_DATABASE_URL: ${{ inputs.database-url }}
-        BEEP_CI_SECRET_DATABASE_URL_UNPOOLED: ${{ inputs.database-url-unpooled }}
         BEEP_CI_SECRET_EMAIL_RESEND_API_KEY: ${{ inputs.email-resend-api-key }}
         BEEP_CI_SECRET_AUTH_SECRET: ${{ inputs.auth-secret }}
         BEEP_CI_SECRET_BETTER_AUTH_SECRET: ${{ inputs.better-auth-secret }}

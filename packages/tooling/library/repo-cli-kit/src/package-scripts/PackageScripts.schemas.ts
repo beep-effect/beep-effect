@@ -1578,9 +1578,8 @@ const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel";
  * `@beep/repo-configs`, so no `beep:build` still calls the retired `babel`
  * script. A package listed in `javaScriptBuildOverrides` keeps its `beep:build`
  * as written.
- * Apps generate a no-emit build, but two apps (`architecture-lab-proof`,
- * `practice-kg-mcp`) carry the library build, so the
- * retirements cover every kind except `exempt`.
+ * Apps generate a no-emit build, but `practice-kg-mcp` carries the library
+ * build, so the retirements cover every kind except `exempt`.
  *
  * **Example** (Find the replacement for the Babel build)
  *
@@ -1693,8 +1692,8 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * These are the only packages whose generated `beep:check` still opens with
  * the no-emit `OWN_SOURCE_CHECK_COMMAND`: a row suppresses both the
  * build-served check and the declaration check.
- * `@beep/effect-drizzle` and `@beep/markdown` add `scripts` to their check
- * program's `include`, so their build cannot stand in for their check. The
+ * `@beep/markdown` adds `scripts` to its check program's `include`, so its
+ * build cannot stand in for its check. The
  * contract test in `@beep/repo-cli` asserts this list is exactly the set of
  * declaration-only packages whose `tsconfig.check.json` adds anything to the
  * build program.
@@ -1703,17 +1702,13 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  *
  * ```ts
  * import { ownSourceCheckOverrides } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(ownSourceCheckOverrides.length) // 2
+ * console.log(ownSourceCheckOverrides.length) // 1
  * ```
  *
  * @category policies
  * @since 0.0.0
  */
 export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = [
-  OwnSourceCheckOverride.make({
-    manifest: "packages/ecosystem/effect-drizzle/package.json",
-    reason: "tsconfig.check.json adds scripts to include, so the check program is wider than the build program",
-  }),
   OwnSourceCheckOverride.make({
     manifest: "packages/foundation/modeling/markdown/package.json",
     reason: "tsconfig.check.json adds scripts to include, so the check program is wider than the build program",

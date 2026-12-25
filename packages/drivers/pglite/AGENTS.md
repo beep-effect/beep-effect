@@ -1,10 +1,9 @@
 # Agent Guide
 
 `@beep/pglite` is the driver-level in-process PGlite (embedded PostgreSQL)
-runtime via `@effect/sql-pglite`. It aliases the PGlite client under the
-`@effect/sql-pg` `PgClient` tag (tag-shim) so `drizzle-orm/effect-postgres` /
-`@beep/postgres` repositories run unchanged against the in-process database —
-no PGlite-socket bridge.
+runtime via `@effect/sql-pglite`. `makeLayer` provides the PGlite client and the
+generic Effect `SqlClient`. Pass a `dataDir` for a store on disk; leave it out
+for a store in memory.
 
-It owns technical PGlite failures (`PgliteError`) and the docker-free in-memory
-test layer (`PgliteTestLayer`), not product repositories.
+It owns technical PGlite failures (`PgliteError`), not tables, queries or
+product repositories.

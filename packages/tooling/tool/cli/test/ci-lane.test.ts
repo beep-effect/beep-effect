@@ -360,7 +360,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(22);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(21);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -396,12 +396,6 @@ describe("CI lane descriptors", () => {
       );
     })
   );
-
-  it("keeps the ecosystem contracts context visible but non-required", () => {
-    const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "ecosystem"));
-    expect(descriptor.contextName).toBe("Ecosystem Contracts");
-    expect(descriptor.required).toBe(false);
-  });
 
   // hosted-setup-tax PERIH-02: Repo Sanity owns `lint:shadcn`, so the
   // non-required Shadcn Lint context and its lane are retired.
@@ -1668,15 +1662,6 @@ describe("ciLaneStepsForTesting", () => {
     ]);
   });
 
-  it("runs the first ecosystem member's type and bundle contracts explicitly", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "ecosystem", baseOptions);
-    expect(A.map(steps, (step) => step.command)).toEqual(["bun", "bun"]);
-    expect(A.map(steps, (step) => [...step.args])).toEqual([
-      ["run", "--cwd", "packages/ecosystem/effect-drizzle", "beep:type-test"],
-      ["run", "--cwd", "packages/ecosystem/effect-drizzle", "beep:bundle-probe"],
-    ]);
-  });
-
   it("runs the strict design-system lint in Repo Sanity through the uncached lint:shadcn root task", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", prShapeOptions);
     const shadcn = O.getOrThrow(A.findFirst(steps, (step) => step.label === "ci:repo-sanity:shadcn"));
@@ -1841,24 +1826,16 @@ describe("ciLaneStepsForTesting", () => {
     );
     expect(A.map(steps, (step) => step.label)).toEqual([
       "lint:private-home-paths",
-      "lint:model-first",
       "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:skills-lock",
     ]);
     expect(A.map(steps, (step) => [...step.args])).toEqual([
       ["run", "beep", "laws", "private-home-paths", "--check"],
-      ["run", "beep", "lint", "model-first"],
       ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
       // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
       // Offline: a hosted required step never calls the unauthenticated GitHub API.
       ["run", "beep", "skills", "update", "--check", "--offline"],
     ]);
-    expect(steps[1]).toMatchObject({
-      label: "lint:model-first",
-      command: "bun",
-      args: ["run", "beep", "lint", "model-first"],
-      cwd: REPO_ROOT,
-    });
   });
 
   it("checks the skills lock on every Repo Sanity shape unless the caller states the diff cannot move it", () => {
@@ -1931,13 +1908,12 @@ describe("ciLaneStepsForTesting", () => {
     expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
-  it("always checks workflow policy, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
+  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
       "ci:repo-sanity",
       "ci:repo-sanity:repo-scans",
-      "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
@@ -1992,18 +1968,12 @@ describe("ciLaneStepsForTesting", () => {
       cwd: REPO_ROOT,
     });
     expect(steps[3]).toMatchObject({
-      label: "lint:model-first",
-      command: "bun",
-      args: ["run", "beep", "lint", "model-first"],
-      cwd: REPO_ROOT,
-    });
-    expect(steps[4]).toMatchObject({
       label: "ci:repo-sanity:catalog-usage",
       command: "bun",
       args: ["run", "beep", "quality", "catalog-usage"],
       cwd: REPO_ROOT,
     });
-    expect(steps[5]).toMatchObject({
+    expect(steps[4]).toMatchObject({
       label: "ci:repo-sanity:check-census-stamp",
       command: "bun",
       args: ["run", "beep", "quality", "check-census", "--stamp-only"],
@@ -2637,7 +2607,7 @@ for (const githubActions of ["true", "false"]) {
 
           expect(probe.spawns).toHaveLength(A.length(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)));
           const output = yield* consoleOutput;
-          expect(Str.includes("[beep-cli] lint:model-first output:\nran")(output)).toBe(githubActions === "true");
+          expect(Str.includes("[beep-cli] lint:coverage-owners output:\nran")(output)).toBe(githubActions === "true");
         })
       );
     }

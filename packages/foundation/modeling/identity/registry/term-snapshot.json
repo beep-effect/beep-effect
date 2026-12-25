@@ -1,6 +1,6 @@
 {
   "version": "term-snapshot/v1",
-  "release": "3.0.0",
+  "release": "4.0.0",
   "namespaces": [
     {
       "prefix": "annotation",
@@ -557,7 +557,6 @@
     "https://beep-effect.com/ns/document/citation",
     "https://beep-effect.com/ns/document/pattern",
     "https://beep-effect.com/ns/documents/taxonomy/",
-    "https://beep-effect.com/ns/documents/taxonomy/legal-document",
     "https://beep-effect.com/ns/epistemic/",
     "https://beep-effect.com/ns/epistemic/Claim",
     "https://beep-effect.com/ns/epistemic/claim",
@@ -909,6 +908,10 @@
     }
   ],
   "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
+      "since": "4.0.0"
+    },
     {
       "term": "https://beep-effect.com/ns/law-practice/LegalPositionRelator",
       "since": "3.0.0"

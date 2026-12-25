@@ -7,7 +7,7 @@ Slice boundaries are span boundaries. A protocol handler may be the trace root f
 Each architectural boundary in a slice is a natural tracing boundary. The mapping is fixed.
 
 - A use-case command call (`MembershipService.revoke(cmd)`) is the **architectural root span**. Its lifetime corresponds to the application action.
-- Each port call from within a use-case is a **child span**. Driver-level work invoked by the adapter (Drizzle queries, HTTP calls, queue publishes) becomes grandchild spans automatically.
+- Each port call from within a use-case is a **child span**. Driver-level work invoked by the adapter (SQL queries, HTTP calls, queue publishes) becomes grandchild spans automatically.
 - HTTP/RPC handlers wrap their use-case call with a span named after the protocol operation (`POST /v1/iam/memberships/:id/revoke`); that protocol span may be the trace root for the request, and the use-case command span lives inside it.
 
 This mapping makes traces readable without per-codebase tribal knowledge: the trace tree mirrors the architectural tree. If a trace looks flat, a layer is missing a span. If a trace looks tangled, a span is being attached at the wrong layer.
@@ -29,7 +29,7 @@ Rules:
 
 ## 3. Attribute conventions
 
-Domain-semantic attributes attach in use-cases. Technical attributes attach in adapters. The split is enforced by who imports what: a Drizzle adapter does not import `Membership`, so it cannot attach `iam.membership.actor.role`; a use-case service does not import `drizzle`, so it cannot attach `db.statement`.
+Domain-semantic attributes attach in use-cases. Technical attributes attach in adapters. The split is enforced by who imports what: a SQLite driver does not import `Membership`, so it cannot attach `iam.membership.actor.role`; a use-case service does not import a database driver, so it cannot attach `db.statement`.
 
 **In use-cases (domain-semantic):**
 
@@ -49,7 +49,7 @@ Rules:
 - Domain attribute keys are namespaced by `<slice>.<concept>.<field>` and match the span naming.
 - Technical keys follow the OpenTelemetry semantic conventions where they apply (`db.*`, `http.*`, `messaging.*`).
 - A driver MUST NOT attach domain-semantic attributes (it does not know about `Membership`). Domain attributes only attach in code that imports from `domain` or `use-cases`.
-- A use-case MUST NOT attach technical attributes (it does not know about Drizzle). The adapter attaches those when it executes the query.
+- A use-case MUST NOT attach technical attributes (it does not know about the database). The adapter attaches those when it executes the query.
 - Attributes must be low-cardinality unless they are identifiers explicitly needed for tracing. Do not attach raw user input, secrets, large payloads, SQL parameter values, or PII.
 - The happy path should normally emit spans and bounded attributes, not logs. Add logs when a boundary drops diagnostic detail, retries, falls back, or triggers an operator-relevant condition.
 
@@ -177,19 +177,19 @@ import * as Identity from "@beep/identity";
 // Minimal schemas and typed dependencies for this standalone example.
 const MembershipId = S.Struct({ value: S.String });
 type MembershipId = typeof MembershipId.Type;
-declare const runDrizzleQuery: (id: MembershipId) => Effect.Effect<ReadonlyArray<unknown>>;
+declare const runSqliteQuery: (id: MembershipId) => Effect.Effect<ReadonlyArray<unknown>>;
 // Illustrative package composer; no registered workspace package is assumed.
 const { $IamServerId } = Identity.make("iam-server");
 const $I = $IamServerId.create("Membership.repo")
 void $I
 
 /**
- * Adapter port operation. Opens a `MembershipDrizzle.findById` span carrying
+ * Adapter port operation. Opens a `MembershipSqlite.findById` span carrying
  * technical attributes only — never domain attribute keys.
  *
  * **Details**
  *
- * The `MembershipDrizzle.findById` span is a grandchild of the use-case span by virtue of
+ * The `MembershipSqlite.findById` span is a grandchild of the use-case span by virtue of
  * the call stack. Effect threads the parent span through the fiber; no
  * manual parenting is required.
  *
@@ -197,17 +197,17 @@ void $I
  * @since 0.0.0
  */
 export const findById = (id: MembershipId) =>
-  runDrizzleQuery(id).pipe(
-    Effect.withSpan("MembershipDrizzle.findById", {
+  runSqliteQuery(id).pipe(
+    Effect.withSpan("MembershipSqlite.findById", {
       attributes: {
-        "db.statement": "SELECT ... FROM memberships WHERE id = $1"
+        "db.statement": "SELECT ... FROM memberships WHERE id = ?"
       }
     }),
     Effect.tap((rows) => Effect.annotateCurrentSpan("db.rows_returned", rows.length))
   )
 ````
 
-The adapter never names `iam.membership.*` attributes. It owns the technical surface (`db.statement`, `db.rows_returned`) and nothing more. The `MembershipDrizzle.findById` span is a grandchild of the use-case span by virtue of the call stack — no manual parenting required.
+The adapter never names `iam.membership.*` attributes. It owns the technical surface (`db.statement`, `db.rows_returned`) and nothing more. The `MembershipSqlite.findById` span is a grandchild of the use-case span by virtue of the call stack — no manual parenting required.
 
 ### d) Diagnostic logging on a translation that drops detail
 
@@ -220,19 +220,19 @@ import * as Identity from "@beep/identity";
 // Minimal schemas and typed dependencies for this standalone example.
 const MembershipId = S.Struct({ value: S.String });
 type MembershipId = typeof MembershipId.Type;
-class PostgresError extends S.TaggedError<PostgresError, { readonly brand: unique symbol }>()("PostgresError", { sqlState: S.String }) {}
+class SqliteError extends S.TaggedError<SqliteError, { readonly brand: unique symbol }>()("SqliteError", { operation: S.String }) {}
 class MembershipRepositoryNotFound extends S.TaggedError<MembershipRepositoryNotFound, { readonly brand: unique symbol }>()("MembershipRepositoryNotFound", {}) {}
 class MembershipRepositoryUnavailable extends S.TaggedError<MembershipRepositoryUnavailable, { readonly brand: unique symbol }>()("MembershipRepositoryUnavailable", {}) {}
-declare const findById: (id: MembershipId) => Effect.Effect<ReadonlyArray<unknown>, PostgresError | MembershipRepositoryNotFound>;
-const translateRepoErrors = <A, R>(effect: Effect.Effect<A, PostgresError | MembershipRepositoryNotFound, R>) =>
-  effect.pipe(Effect.catchTag("PostgresError", () => Effect.fail(new MembershipRepositoryUnavailable())));
+declare const findById: (id: MembershipId) => Effect.Effect<ReadonlyArray<unknown>, SqliteError | MembershipRepositoryNotFound>;
+const translateRepoErrors = <A, R>(effect: Effect.Effect<A, SqliteError | MembershipRepositoryNotFound, R>) =>
+  effect.pipe(Effect.catchTag("SqliteError", () => Effect.fail(new MembershipRepositoryUnavailable())));
 // Illustrative package composer; no registered workspace package is assumed.
 const { $IamServerId } = Identity.make("iam-server");
 const $I = $IamServerId.create("Membership.repo")
 void $I
 
 /**
- * Logs only the `PostgresError` branch — the branch that drops the
+ * Logs only the `SqliteError` branch — the branch that drops the
  * underlying technical detail when translating to a port-declared error.
  *
  * **Details**
@@ -246,10 +246,10 @@ void $I
 export const findByIdTranslated = (id: MembershipId) =>
   findById(id).pipe(
     Effect.tapError((e) =>
-      e._tag === "PostgresError"
-        ? Effect.logError("membership.find_by_id postgres failure", {
+      e._tag === "SqliteError"
+        ? Effect.logError("membership.find_by_id sqlite failure", {
             "iam.membership.id": id.value,
-            "db.sql_state": e.sqlState
+            "db.operation": e.operation
           })
         : Effect.void
     ),
@@ -257,7 +257,7 @@ export const findByIdTranslated = (id: MembershipId) =>
   )
 ````
 
-The log fires only on the `PostgresError` branch — the branch that drops the underlying technical detail when translating to a port-declared error. The span carries the structural record; the log carries the dropped diagnostic. They are co-located so the original detail is never lost.
+The log fires only on the `SqliteError` branch — the branch that drops the underlying technical detail when translating to a port-declared error. The span carries the structural record; the log carries the dropped diagnostic. They are co-located so the original detail is never lost.
 
 ## 6. Anti-patterns
 

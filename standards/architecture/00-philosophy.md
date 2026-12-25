@@ -21,7 +21,7 @@ high modularity + consistent topology > low ceremony + improvised structure
 
 The structure is not there to slow work down. It is there to make experiments
 portable. A `Membership` concept should feel the same across domain, use-cases,
-config when meaningful config contracts exist, server, client, tables, and UI.
+config when meaningful config contracts exist, server, client, and UI.
 Once you know the slice grammar, you can move quickly without hunting.
 
 ## Why Topology Carries So Much Weight

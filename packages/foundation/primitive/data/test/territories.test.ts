@@ -3,7 +3,6 @@ import {
   ContinentDataByCode,
   ContinentDataNameByCode,
   TerritoryCodeValues,
-  TerritoryDataByCode,
   TerritoryDataNameByCode,
   TerritoryDataReleaseTag,
   TerritoryDataValues,
@@ -15,9 +14,8 @@ describe("Territories", () => {
   it("exports generated CLDR territory literals and lookup maps", () => {
     expect(TerritoryCodeValues).toContain("US");
     expect(TerritoryCodeValues).toContain("GB");
-    expect(TerritoryDataByCode.US.name).toBe("United States");
-    expect(TerritoryDataByCode.GB.name).toBe("United Kingdom");
     expect(TerritoryDataNameByCode.US).toBe("United States");
+    expect(TerritoryDataNameByCode.GB).toBe("United Kingdom");
     expect(TerritoryDataValues.length).toBe(TerritoryCodeValues.length);
   });
 

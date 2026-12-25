@@ -422,28 +422,6 @@ export const redactCause: {
 );
 
 /**
- * Redact an unknown error or {@link Cause} for a client-facing channel,
- * dropping all internal detail and keeping only the stable tag, fingerprint,
- * and a sanitized one-line message.
- *
- * **Example** (Redact cause for clients)
- *
- * ```typescript
- * import * as Cause from "effect/Cause";
- * import { redactCauseForClient } from "@beep/observability/CauseRedaction"
- *
- * const safe = redactCauseForClient(Cause.die("internal invariant /home/ada broke"))
- * console.log(safe.tag) // "defect"
- * console.log(safe.detail) // Option.none()
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const redactCauseForClient = (input: unknown): RedactedCause =>
-  redactCause(input, RedactCauseOptions.make({ channel: RedactionChannel.Enum.client }));
-
-/**
  * Failure raised when a redacted cause is rendered for a boundary.
  *
  * **Details**

@@ -78,8 +78,6 @@ const TURBO_CALLER_SECRETS: Readonly<Record<string, string>> = {
 };
 const callerSecret = (slot: string): string => O.getOrElse(R.get(TURBO_CALLER_SECRETS, slot), () => slot);
 const APP_SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [
-  ["database-url", "DATABASE_URL"],
-  ["database-url-unpooled", "DATABASE_URL_UNPOOLED"],
   ["email-resend-api-key", "EMAIL_RESEND_API_KEY"],
   ["auth-secret", "AUTH_SECRET"],
   ["better-auth-secret", "BETTER_AUTH_SECRET"],
@@ -1050,7 +1048,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         goals_only: "false",
         docs_only: "false",
         codegen_relevant: "true",
-        ecosystem_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
       };
@@ -1406,9 +1403,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       );
       // A push never passes the skip.
       assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi");
-      // Codegen and Ecosystem read their path gates from the change-profile pattern data.
       assert.include(verifyGate, "'.lanes[$lane] // empty'");
-      assert.include(laneRow("ecosystem"), "^packages/ecosystem/");
+      assert.include(laneRow("codegen"), "^packages/(tooling|foundation|drivers)/");
       assert.include(
         stepRun(jobSteps(jobs, "coverage-regression"), "Determine comparison execution"),
         '[[ "$docs_only" == "true" ]]'
@@ -1776,8 +1772,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // The heavy lane ids live in heavy.yml; check.yml's verify matrix keeps
       // only arms for the ids it declares.
       assert.notInclude(workflowText, "check|test-integration|coverage)");
-      assert.notInclude(workflowText, "lint-policy|codegen|ecosystem)");
-      assert.include(workflowText, "codegen|ecosystem)");
+      assert.notInclude(workflowText, "lint-policy|codegen)");
+      assert.include(workflowText, "codegen)");
       // typos runs inside Lint Policy (heavy.yml), lefthook, and check.yml's Docs
       // Policy job for docs_only pull requests, pinned to the same release.
       const typosPins = (text: string) =>
@@ -1861,7 +1857,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const secrets = {
         TURBO_TOKEN: "write-token",
         TURBO_READ_TOKEN: "read-token",
-        DATABASE_URL: "postgres://push-only",
+        EMAIL_RESEND_API_KEY: "resend-push-only",
         AUTH_SECRET: "auth-secret\nwith newline",
         UNRELATED_SECRET: "never exported",
       };
@@ -1895,7 +1891,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const assertNoSecretIn = (logged: string) => {
         assert.notInclude(logged, "write-token");
         assert.notInclude(logged, "read-token");
-        assert.notInclude(logged, "postgres://");
+        assert.notInclude(logged, "resend-push-only");
       };
       const emptyOutput = Effect.fnUntraced(function* () {
         scenario += 1;
@@ -1936,21 +1932,13 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           ""
         );
       const blankAppSecrets = A.map(
-        [
-          "DATABASE_URL_UNPOOLED",
-          "EMAIL_RESEND_API_KEY",
-          "AUTH_SECRET",
-          "BETTER_AUTH_SECRET",
-          "BETTER_AUTH_URL",
-          "SECURITY_TRUSTED_ORIGINS",
-          "LIVEBLOCKS_SECRET_KEY",
-        ],
+        ["AUTH_SECRET", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "SECURITY_TRUSTED_ORIGINS", "LIVEBLOCKS_SECRET_KEY"],
         (name) => [name, ""] as const
       );
       const pinnedSecrets = {
         TURBO_TOKEN: "write-token",
         TURBO_READ_TOKEN: "read-token",
-        DATABASE_URL: "postgres://push-only",
+        EMAIL_RESEND_API_KEY: "resend-push-only",
       };
       const pinnedPush = yield* spawnedJobEnvText({
         eventName: "push",
@@ -1969,7 +1957,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           ["TURBO_CACHE", "local:rw,remote:rw"],
           ["TURBO_LOG_ORDER", "stream"],
           ["BEEP_CI_TURBO_REMOTE_MODE", "read-write (trusted push)"],
-          ["DATABASE_URL", "postgres://push-only"],
+          ["EMAIL_RESEND_API_KEY", "resend-push-only"],
           ...blankAppSecrets,
         ])
       );
@@ -1990,7 +1978,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           ["TURBO_CACHE", "local:rw,remote:r"],
           ["TURBO_LOG_ORDER", "stream"],
           ["BEEP_CI_TURBO_REMOTE_MODE", "read-only (same-repository pull request)"],
-          ["DATABASE_URL", ""],
+          ["EMAIL_RESEND_API_KEY", ""],
           ...blankAppSecrets,
         ])
       );
@@ -2009,7 +1997,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.strictEqual(mainRun.TURBO_TOKEN, "read-token", eventName);
         assert.strictEqual(mainRun.TURBO_CACHE, "local:rw,remote:r", eventName);
         assert.strictEqual(mainRun.BEEP_CI_TURBO_REMOTE_MODE, "read-only (main schedule or dispatch)", eventName);
-        assert.strictEqual(mainRun.DATABASE_URL, "", eventName);
+        assert.strictEqual(mainRun.EMAIL_RESEND_API_KEY, "", eventName);
         const branchRun = yield* jobEnv({
           eventName,
           headRepository: "",
@@ -2033,7 +2021,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(push.TURBO_API, "https://cache.example.test");
       assert.strictEqual(push.TURBO_TEAM, "team_beep");
       assert.strictEqual(push.TURBO_LOG_ORDER, "stream");
-      assert.strictEqual(push.DATABASE_URL, "postgres://push-only");
+      assert.strictEqual(push.EMAIL_RESEND_API_KEY, "resend-push-only");
       assert.strictEqual(push.AUTH_SECRET, "auth-secret\nwith newline");
       assert.strictEqual(push.BETTER_AUTH_URL, "");
       assert.isUndefined(push.UNRELATED_SECRET);
@@ -2047,7 +2035,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(sameRepositoryPullRequest.TURBO_TOKEN, "read-token");
       assert.strictEqual(sameRepositoryPullRequest.TURBO_CACHE, "local:rw,remote:r");
       assert.strictEqual(sameRepositoryPullRequest.TURBO_API, "https://cache.example.test");
-      assert.strictEqual(sameRepositoryPullRequest.DATABASE_URL, "");
+      assert.strictEqual(sameRepositoryPullRequest.EMAIL_RESEND_API_KEY, "");
       assert.strictEqual(sameRepositoryPullRequest.AUTH_SECRET, "");
 
       const forkPullRequest = yield* jobEnv({
@@ -2060,7 +2048,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(forkPullRequest.TURBO_API, "");
       assert.strictEqual(forkPullRequest.TURBO_TEAM, "");
       assert.strictEqual(forkPullRequest.TURBO_CACHE, "local:rw");
-      assert.strictEqual(forkPullRequest.DATABASE_URL, "");
+      assert.strictEqual(forkPullRequest.EMAIL_RESEND_API_KEY, "");
 
       const partialTuple = yield* jobEnv({
         eventName: "push",
@@ -2071,7 +2059,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       });
       assert.strictEqual(partialTuple.TURBO_TOKEN, "");
       assert.strictEqual(partialTuple.TURBO_CACHE, "local:rw");
-      assert.isUndefined(partialTuple.DATABASE_URL);
+      assert.isUndefined(partialTuple.EMAIL_RESEND_API_KEY);
 
       const turboOnly = yield* jobEnv({
         eventName: "push",
@@ -2080,7 +2068,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         appSecrets: false,
       });
       assert.strictEqual(turboOnly.TURBO_TOKEN, "write-token");
-      assert.isUndefined(turboOnly.DATABASE_URL);
+      assert.isUndefined(turboOnly.EMAIL_RESEND_API_KEY);
 
       const emptySecrets = yield* jobEnv({
         eventName: "push",
@@ -2090,7 +2078,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         secrets: {},
       });
       assert.strictEqual(emptySecrets.TURBO_CACHE, "local:rw");
-      assert.strictEqual(emptySecrets.DATABASE_URL, "");
+      assert.strictEqual(emptySecrets.EMAIL_RESEND_API_KEY, "");
     })
   );
 
