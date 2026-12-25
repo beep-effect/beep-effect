@@ -17,6 +17,7 @@ import * as S from "effect/Schema";
 const decodeMarkdown2 = S.decodeEffect(Markdown);
 const decodeUnknownMarkdown = S.decodeUnknownEffect(Markdown);
 const decodeUnknownMarkdownEffect = S.decodeUnknownEffect(Markdown);
+const encodeMarkdown = S.encodeEffect(Markdown);
 
 const replaceGlobalBunMarkdownHtml = (html: unknown) =>
   Effect.sync(() => {
@@ -69,6 +70,8 @@ describe("Markdown", { concurrent: false }, () => {
     Effect.fnUntraced(function* ([document]) {
       const decodedUnknownMarkdownEffect = yield* decodeUnknownMarkdownEffect(document);
       expect(decodedUnknownMarkdownEffect).toBe(document);
+      const encodedMarkdown = yield* encodeMarkdown(document);
+      expect(encodedMarkdown).toBe(document);
 
       return true;
     }),
