@@ -1005,12 +1005,7 @@ const make = Effect.gen(function* () {
    */
   const isPlaceholder = (file: string): Effect.Effect<boolean> =>
     Effect.scoped(Effect.flatMap(fs.open(file), (handle) => handle.readAlloc(2))).pipe(
-      Effect.map((head) =>
-        O.match(head, {
-          onNone: () => false,
-          onSome: (bytes) => bytes.length >= 1 && bytes[0] === 0x23 && bytes[1] !== 0x21,
-        })
-      ),
+      Effect.map((head) => O.exists(head, (bytes) => bytes.length >= 1 && bytes[0] === 0x23 && bytes[1] !== 0x21)),
       Effect.orElseSucceed(() => false)
     );
 

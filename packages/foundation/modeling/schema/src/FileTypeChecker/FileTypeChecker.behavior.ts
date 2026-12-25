@@ -104,10 +104,7 @@ const matchesSignature = (fileChunk: ReadonlyArray<number>, compiled: CompiledSi
       pipe(
         fileChunk,
         A.get(position),
-        O.match({
-          onNone: () => false,
-          onSome: (fileByte) => byteEquivalence(fileByte, byte),
-        })
+        O.exists((fileByte) => byteEquivalence(fileByte, byte))
       )
     )
   );

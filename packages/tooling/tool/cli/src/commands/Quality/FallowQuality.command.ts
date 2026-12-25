@@ -1735,10 +1735,7 @@ const collectAuditDiffFallbackOutput = Effect.fn("FallowQuality.collectAuditDiff
 const hasPromotedBlockingFindings = (envelope: FallowReportEnvelope): boolean =>
   pipe(
     decodeFallowReportOkOption(envelope),
-    O.match({
-      onNone: () => false,
-      onSome: (okEnvelope) => A.some(okEnvelope.report.findings, (finding) => finding.blocking),
-    })
+    O.exists((okEnvelope) => A.some(okEnvelope.report.findings, (finding) => finding.blocking))
   );
 
 const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCommandOptions): boolean => {
