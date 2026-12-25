@@ -316,19 +316,21 @@ describe("runner-loss rerun decision", () => {
     expect(decision.reason).toBe("no-runner-loss");
     assertNone(decision.rerunJob);
     const summary = report(decision);
-    expect(summary).toContain("- Left red, failed for another reason (never re-run): Heavy / Check");
-    expect(summary).toContain("| Heavy / Check | `12` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain(
+      "- Not chosen, failed for another reason (runs again only if it needs the re-run job): Heavy / Check"
+    );
+    expect(summary).toContain("| Heavy / Check | `12` | unknown | failed | 0 | not chosen: not runner loss |");
   });
 
   it("escapes a pipe in a job name so the summary table keeps its columns", () => {
     const summary = report(decideRunnerLossRerun(input({ failedJobs: [red(15, "Test (node | bun)")] })));
-    expect(summary).toContain("| Test (node \\| bun) | `15` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Test (node \\| bun) | `15` | unknown | failed | 0 | not chosen: not runner loss |");
     expect(summary).not.toContain("| Test (node | bun) |");
   });
 
   it("renders a newline in a job name as <br> so the summary row stays on one line", () => {
     const summary = report(decideRunnerLossRerun(input({ failedJobs: [red(16, "Test\nnode")] })));
-    expect(summary).toContain("| Test<br>node | `16` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Test<br>node | `16` | unknown | failed | 0 | not chosen: not runner loss |");
   });
 
   it("re-runs only one lost job and leaves the real failure red and named", () => {
@@ -342,12 +344,14 @@ describe("runner-loss rerun decision", () => {
     );
     const summary = report(decision);
     expect(summary).toContain("re-ran Heavy / Lint Policy with `gh run rerun --job 11`");
-    expect(summary).toContain("- Left red, failed for another reason (never re-run): Check");
+    expect(summary).toContain(
+      "- Not chosen, failed for another reason (runs again only if it needs the re-run job): Check"
+    );
     expect(summary).toContain("| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | re-run requested |");
     expect(summary).toContain(
       "| Heavy / Docgen | `13` | beep-ci-i-13 | runner lost | 0 | waits for the next attempt |"
     );
-    expect(summary).toContain("| Check | `12` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Check | `12` | unknown | failed | 0 | not chosen: not runner loss |");
     expect(summary).not.toContain("--failed");
     expect(report(decision, true)).toContain(
       "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | would re-run |"
@@ -625,7 +629,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       expect(A.map(summaries, (entry) => entry.value)).toEqual([renderRunnerLossRerunSummary(outcome)]);
       const summary = summaries[0]?.value ?? "";
       expect(summary).toContain("re-ran Heavy / Job 11 with `gh run rerun --job 11`");
-      expect(summary).toContain("| Heavy / Job 12 | `12` | beep-ci-i-12 | failed | 0 | left red: not runner loss |");
+      expect(summary).toContain("| Heavy / Job 12 | `12` | beep-ci-i-12 | failed | 0 | not chosen: not runner loss |");
       const logs1 = yield* logs;
       expect(logs1).toContain("## Runner-loss rerun");
     })
@@ -2563,6 +2567,7 @@ describe("a whole log that rules out a flake", () => {
     const log = jobLog(["probe failed"]);
     expect(jobLogRulesOutFlake(log, A.append(steps, ran("Save", "cancelled")))).toBe(false);
     expect(jobLogRulesOutFlake(log, [ran("Set up job", "failure"), ran("Verify", "skipped")])).toBe(false);
+    expect(jobLogRulesOutFlake(log, [ran("Set up job", "failure"), ran("Complete job", "failure")])).toBe(false);
     expect(jobLogRulesOutFlake(log, [ran("Set up job", "success"), ran("Verify", "success")])).toBe(false);
   });
 });

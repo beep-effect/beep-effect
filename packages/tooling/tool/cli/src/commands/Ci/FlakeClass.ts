@@ -676,8 +676,8 @@ const holdsFlakeText = (normalized: string): boolean =>
  * **Gotchas**
  *
  * `false` is no verdict. It covers a log cut short, a step with an uncertain
- * conclusion, a job that failed while it was set up, and such flake text in any
- * step, failed or not.
+ * conclusion, a job that failed while it was set up, whatever failed after it,
+ * and such flake text in any step, failed or not.
  *
  * **Example** (Rule out a flake without step times)
  *
@@ -703,9 +703,11 @@ export const jobLogRulesOutFlake: {
   const sections = A.zipWith([0, ...starts], [...starts, lines.length], (start, end) =>
     pipe(lines, A.take(end), A.drop(start), A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")), A.join("\n"))
   );
+  const failed = A.filter(steps, stepFailed);
   return (
     A.every(steps, stepConclusionIsKnown) &&
-    A.some(steps, (step) => stepFailed(step) && step.name !== GITHUB_SET_UP_STEP) &&
+    A.isReadonlyArrayNonEmpty(failed) &&
+    !A.some(failed, (step) => step.name === GITHUB_SET_UP_STEP) &&
     jobLogIsComplete(lines) &&
     !A.some(sections, flow(withoutTestOutput, holdsFlakeText))
   );
