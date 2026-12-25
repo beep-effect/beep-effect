@@ -1,5 +1,5 @@
 /**
- * Matter tables and the matter-lookup service over a practice knowledge-graph
+ * Matter tables and the matter-lookup query over a practice knowledge-graph
  * bundle's DuckDB store.
  *
  * @packageDocumentation
@@ -18,10 +18,8 @@ import {
 } from "@beep/law-practice-use-cases/server";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
@@ -30,8 +28,9 @@ import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
 import { PracticeKgBundle } from "./PracticeKg.host.ts";
 import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "./PracticeKg.register.ts";
 import { PracticeKgEdgeRow, PracticeKgNodeRow } from "./PracticeKg.schemas.ts";
-import { PracticeKgReadScope, practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts";
+import { practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts";
 import type { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server";
+import type { PracticeKgReadScope } from "./PracticeKg.wall.ts";
 
 const $I = $LawPracticeServerId.create("PracticeKg.matters");
 
@@ -596,93 +595,6 @@ export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(fun
     resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous",
   });
 });
-
-/**
- * Matter lookup over one practice knowledge-graph bundle.
- *
- * **Details**
- *
- * The stable entry point for services that need to turn a reference found in
- * mail or a document into a practice matter. `lookup` is requirement-free: the
- * layer that provides this service has already captured the bundle's DuckDB
- * connection and manifest.
- *
- * **Gotchas**
- *
- * It is a system read outside the matter wall: docket intake resolves a
- * reference before any principal is involved, so the lookup sees every
- * matter. Never answer a principal's request through it; the `kg_matter_lookup`
- * tool reads through the principal's granted scope instead.
- *
- * **Example** (Yield the service and look up)
- *
- * ```ts
- * import { PracticeKgMatterLookup } from "@beep/law-practice-server"
- * import { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server"
- * import * as Effect from "effect/Effect";
- * const resolution = Effect.gen(function* () {
- *   const matters = yield* PracticeKgMatterLookup
- *   const result = yield* matters.lookup(PracticeKgMatterLookupRequest.make({ reference: "10008US01" }))
- *   return result.resolution
- * })
- *
- * console.log(Effect.isEffect(resolution)) // true
- * ```
- *
- * @see {@link PracticeKgMatterLookupLive} for the layer that satisfies it.
- * @category services
- * @since 0.0.0
- */
-export class PracticeKgMatterLookup extends Context.Service<
-  PracticeKgMatterLookup,
-  {
-    readonly lookup: (
-      request: PracticeKgMatterLookupRequest
-    ) => Effect.Effect<PracticeKgMatterLookupResult, PracticeKgMatterLookupError>;
-  }
->()($I`PracticeKgMatterLookup`) {}
-
-/**
- * Matter-lookup layer over an injected bundle DuckDB connection and manifest.
- *
- * **Gotchas**
- *
- * Provide a read-only DuckDB connection to the bundle's `practice.duckdb`
- * (`databaseOptions: { access_mode: "READ_ONLY" }`). DuckDB allows any number
- * of read-only processes on one file, which is what lets several services share
- * a bundle. Do not open the bundle's `kg.pglite` from a second process.
- *
- * **Example** (Wire the layer over a bundle)
- *
- * ```ts
- * import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
- * import { PracticeKgMatterLookupLive } from "@beep/law-practice-server"
- * import * as Layer from "effect/Layer";
- * const duckDb = DuckDb.makeNodeLayer(
- *   DuckDbConnectionOptions.make({
- *     databaseOptions: { access_mode: "READ_ONLY" },
- *     databasePath: "/corpus/staging/practice-kg-bundle/practice.duckdb"
- *   })
- * )
- * const matters = PracticeKgMatterLookupLive.pipe(Layer.provide(duckDb))
- *
- * console.log(typeof matters.pipe) // "function"
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const PracticeKgMatterLookupLive = Layer.effect(
-  PracticeKgMatterLookup,
-  Effect.gen(function* () {
-    const dependencies = yield* Effect.context<DuckDb | PracticeKgBundle>();
-    return PracticeKgMatterLookup.of({
-      lookup: Effect.fn("PracticeKgMatterLookup.lookup")((request) =>
-        lookupPracticeKgMatters(request, PracticeKgReadScope.cases.Unwalled.make({})).pipe(Effect.provide(dependencies))
-      ),
-    });
-  })
-);
 
 const allMattersSql = `
 SELECT family_key AS "familyKey", family, client, client_name AS "clientName",
