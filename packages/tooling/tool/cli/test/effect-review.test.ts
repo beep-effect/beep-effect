@@ -1,14 +1,18 @@
 import {
   EFFECT_READER_PAGE,
+  EffectAdviceLine,
   EffectAdviceLineJson,
+  EffectProblem,
   EffectReview,
   readEffectChange,
+  renderEffectOutcome,
   renderEffectReview,
 } from "@beep/repo-cli/commands/EffectIdioms";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -17,6 +21,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
+import * as TestConsole from "effect/testing/TestConsole";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import {
   ADVICE_FILE,
@@ -32,6 +37,24 @@ import {
 } from "./support/EffectReviewFixture.ts";
 
 const TestLayer = Layer.provideMerge(EffectReview.layer, NodeTestLayer);
+
+const BrokenDiskLayer = EffectReview.layer.pipe(
+  Layer.provide(
+    Layer.effect(
+      FileSystem.FileSystem,
+      Effect.map(Effect.service(FileSystem.FileSystem), (fs) =>
+        FileSystem.FileSystem.of({
+          ...fs,
+          makeTempDirectoryScoped: Effect.fn("BrokenDisk.makeTempDirectoryScoped")(() => Effect.die("disk gone")),
+          writeFileString: Effect.fn("BrokenDisk.writeFileString")((file, text, options) =>
+            fs.writeFileString(Str.endsWith(ADVICE_FILE)(file) ? `${file}/unwritable` : file, text, options)
+          ),
+        })
+      )
+    )
+  ),
+  Layer.provideMerge(NodeTestLayer)
+);
 
 const EFFECT_IMPORT = 'import * as Effect from "effect/Effect";\n';
 
@@ -88,6 +111,45 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       expect(imported).toEqual({ _tag: "kept" });
       const left = yield* copies;
       expect(left).toEqual([]);
+    })
+  );
+
+  it.effect("reports what each of the four package laws finds, on the line it stands", () =>
+    Effect.gen(function* () {
+      const { root, advice } = yield* fixture;
+      const service = yield* EffectReview;
+      const added = [
+        'import * as Effect from "effect/Effect";',
+        "declare const FrozenGrantSet: { make: (input: object) => unknown };",
+        "export const grants = FrozenGrantSet.make({});",
+        "export const one = (n: number) => Effect.gen(function* () { return yield* Effect.succeed(n); });",
+        "export const names = new Set<string>();",
+        "type Options = Readonly<{ name: string }>;",
+        "export function named(name: string, options: Options): Options;",
+        "export function named(name: string): (options: Options) => Options;",
+        "export function named(name: string, options?: Options): Options | ((options: Options) => Options) {",
+        "  return options === undefined ? (self) => ({ ...self, name }) : { ...options, name };",
+        "}",
+      ];
+      const { outcome } = yield* service
+        .tryOut(
+          root,
+          suggest({
+            edits: [
+              ['import * as A from "effect/Array";', A.join(['import * as A from "effect/Array";', ...added], "\n")],
+            ],
+          })
+        )
+        .pipe(withAdviceRecord({ advice }));
+      expect(outcome).toMatchObject({
+        _tag: "dropped",
+        problems: expect.arrayContaining([
+          expect.objectContaining({ rule: "frozen-grant-set", line: 4 }),
+          expect.objectContaining({ rule: "effect-fn", line: 5 }),
+          expect.objectContaining({ rule: "native-runtime", line: 6 }),
+          expect.objectContaining({ rule: "terse-effect", line: 10, message: "dual-overload" }),
+        ]),
+      });
     })
   );
 
@@ -198,7 +260,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     })
   );
 
-  it.effect("still gives the outcome when the record cannot be written", () =>
+  it.effect("still gives the outcome and takes the answer when the record cannot be written", () =>
     Effect.gen(function* () {
       const { root, parent } = yield* fixture;
       const service = yield* EffectReview;
@@ -207,6 +269,47 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         .tryOut(root, suggest({ edits: [["nowhere", "A"]] }))
         .pipe(withAdviceRecord({ advice: `${parent}/blocked` }));
       expect(outcome._tag).toBe("not-tried");
+      const answered = yield* service
+        .answer(root, "00000000", "left")
+        .pipe(withAdviceRecord({ advice: `${parent}/blocked` }));
+      expect(answered).toBeUndefined();
+      const warnings = yield* TestConsole.warnLines;
+      expect(A.map(warnings, String)).toEqual([
+        expect.stringContaining("[effect-idioms] not recorded: "),
+        expect.stringContaining("[effect-idioms] not recorded: "),
+      ]);
+    })
+  );
+
+  it.effect("records without a home directory", () =>
+    Effect.gen(function* () {
+      const { root, advice, recordLines } = yield* fixture;
+      const service = yield* EffectReview;
+      const advised = withAdviceRecord({ advice, home: "" });
+      const { id } = yield* service.tryOut(root, suggest({ edits: [["nowhere", "A"]] })).pipe(advised);
+      yield* service.answer(root, id, "left").pipe(advised);
+      const lines = yield* recordLines;
+      expect(lines).toHaveLength(2);
+    })
+  );
+
+  it.effect("reads a file whose name git quotes, and counts only the added lines of a changed one", () =>
+    Effect.gen(function* () {
+      const { root } = yield* fixture;
+      const quoted = 'packages/demo/src/café "one"\ttwo.ts';
+      yield* writeFixtureFile(root, quoted, demoLines(12));
+      yield* writeFixtureFile(root, DEMO_FILE, Str.replace("xs.length", "A.length(xs)")(DEMO_TEXT));
+      const added = Effect.map(readEffectChange(root, O.none()), (change) =>
+        A.map(change.files, ({ file, addedCode }) => [file, A.length(addedCode)])
+      );
+      const unstaged = yield* added;
+      yield* runFixtureGit(root, ["add", "-A"]);
+      const staged = yield* added;
+      expect(unstaged).toEqual([
+        [quoted, 12],
+        [DEMO_FILE, 1],
+      ]);
+      expect(staged).toEqual(unstaged);
     })
   );
 
@@ -272,5 +375,48 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       expect([files, addedLines]).toEqual([2, 1_603]);
       expect(text).toContain("Left out, because the change is over 100000 characters: packages/demo/src/Second.ts");
     })
+  );
+});
+
+it.layer(BrokenDiskLayer, { timeout: "120 seconds" })((it) => {
+  it.effect("does not try a suggestion when the check itself breaks off", () =>
+    Effect.gen(function* () {
+      const { root, advice } = yield* fixture;
+      const service = yield* EffectReview;
+      const { outcome } = yield* service
+        .tryOut(root, suggest({ edits: [["xs.length", "A.length(xs)"]] }))
+        .pipe(withAdviceRecord({ advice }));
+      expect(outcome).toMatchObject({ _tag: "not-tried", reason: expect.stringContaining("the check broke off") });
+    })
+  );
+
+  it.effect("warns when the answer to a known suggestion cannot be written", () =>
+    Effect.gen(function* () {
+      const { root, advice, recordLines } = yield* fixture;
+      const service = yield* EffectReview;
+      const line = yield* EffectAdviceLineJson.encode(
+        EffectAdviceLine.cases.suggestion.make({
+          ...suggest({ edits: [["nowhere", "A"]] }),
+          id: "0a1b2c3d",
+          at: DateTime.makeUnsafe(0),
+          outcome: { _tag: "kept" },
+        })
+      );
+      yield* writeFixtureFile(advice, ADVICE_FILE, `${line}\n`);
+      const earlier = yield* TestConsole.warnLines;
+      yield* service.answer(root, "0a1b2c3d", "left").pipe(withAdviceRecord({ advice }));
+      const lines = yield* recordLines;
+      expect(lines).toEqual([line]);
+      const warnings = yield* TestConsole.warnLines;
+      expect(A.drop(warnings, A.length(earlier))).toEqual([expect.stringContaining("[effect-idioms] not recorded: ")]);
+    })
+  );
+});
+
+it("prints the id with each outcome, and one line per new problem", () => {
+  const problem = EffectProblem.make({ rule: "TS2339", line: 5, message: "No such export." });
+  expect(renderEffectOutcome({ id: "a1", outcome: { _tag: "kept" } })).toBe("kept a1");
+  expect(renderEffectOutcome({ id: "a1", outcome: { _tag: "dropped", problems: [problem] } })).toBe(
+    "dropped a1\n  line 5: TS2339 No such export."
   );
 });

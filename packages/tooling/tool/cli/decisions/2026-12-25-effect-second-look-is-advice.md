@@ -9,7 +9,7 @@ governs:
   - src/commands/EffectIdioms/EffectChanges.extract.ts#renderEffectChanges
 enforcedBy:
   - test/effect-review.test.ts#keeps a correct suggestion and drops a planted wrong export, whatever the file already had
-  - test/effect-review.test.ts#still gives the outcome when the record cannot be written
+  - test/effect-review.test.ts#still gives the outcome and takes the answer when the record cannot be written
   - test/effect-review.test.ts#removes its copy when the type check breaks and when it is interrupted
   - test/effect-review.test.ts#records runs, suggestions and answers without a home path, user name or session id
   - test/effect-changes.test.ts#agrees with the installed effect and fails on a planted name, module or release

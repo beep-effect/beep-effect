@@ -335,13 +335,18 @@ const openRecord = Effect.fn("EffectReview.openRecord")(function* (repoRoot: str
   return { append: store.append, list: store.list(repository) };
 }, EffectIdiomsError.mapError("could not open the advice record"));
 
-const record = Effect.fn("EffectReview.record")(
-  function* (repoRoot: string, line: EffectAdviceLine) {
-    const advice = yield* openRecord(repoRoot);
-    yield* advice.append(line);
-  },
-  Effect.catch((error) => Console.warn(`[effect-idioms] not recorded: ${error.message}`))
-);
+const warnNotRecorded = (error: EffectIdiomsError) => Console.warn(`[effect-idioms] not recorded: ${error.message}`);
+
+const record = Effect.fn("EffectReview.record")(function* (repoRoot: string, line: EffectAdviceLine) {
+  const advice = yield* openRecord(repoRoot);
+  yield* advice.append(line);
+}, Effect.catch(warnNotRecorded));
+
+const holdsSuggestion = Effect.fn("EffectReview.holdsSuggestion")(function* (repoRoot: string, id: string) {
+  const advice = yield* openRecord(repoRoot);
+  const lines = yield* advice.list;
+  return A.some(lines, (line) => EffectAdviceLine.guards.suggestion(line) && line.id === id);
+});
 
 /**
  * Print a review, try a suggestion on a copy of its file, and answer it.
@@ -350,7 +355,8 @@ const record = Effect.fn("EffectReview.record")(
  *
  * `review` returns the text to print. `tryOut` returns the recorded
  * suggestion with its id and outcome, and fails for a file outside the
- * repository. `answer` fails for an id the record does not hold.
+ * repository. `answer` fails for an id the record does not hold, and warns
+ * when the record cannot be read or written.
  *
  * **Example** (Ask for the service)
  *
@@ -426,13 +432,15 @@ export class EffectReview extends Context.Service<
           return line;
         }, Effect.provideContext(context)),
         answer: Effect.fn("EffectReview.answer")(function* (repoRoot, id, answer) {
-          const advice = yield* openRecord(repoRoot);
-          const lines = yield* advice.list;
-          if (!A.some(lines, (line) => EffectAdviceLine.guards.suggestion(line) && line.id === id)) {
+          const held = yield* Effect.result(holdsSuggestion(repoRoot, id));
+          if (Result.isFailure(held)) {
+            return yield* warnNotRecorded(held.failure);
+          }
+          if (!held.success) {
             return yield* EffectIdiomsError.new(`the record holds no suggestion ${id}`);
           }
           const at = yield* DateTime.now;
-          yield* advice.append(EffectAdviceLine.cases.answer.make({ id, at, answer }));
+          yield* record(repoRoot, EffectAdviceLine.cases.answer.make({ id, at, answer }));
         }, Effect.provideContext(context)),
       });
     })

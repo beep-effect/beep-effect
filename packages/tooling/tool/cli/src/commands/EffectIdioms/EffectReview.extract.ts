@@ -62,7 +62,19 @@ const TYPESCRIPT = { findRenames: 50, pathspec: ["*.ts", "*.tsx"] };
 
 const FILE_PATCH = /^(?=diff --git )/m;
 
-const NEW_PATH = /^\+\+\+ "?b\/(.+?)"?\t?$/m;
+const NEW_PATH = /^\+\+\+ ("?)b\/(.+?)\1\t?$/m;
+
+const QUOTED_PIECE = /\\([0-7]{3})|\\(.)|[^\\]+/g;
+
+const ESCAPED_CHARACTERS: Readonly<Record<string, string>> = {
+  a: "\u0007",
+  b: "\b",
+  t: "\t",
+  n: "\n",
+  v: "\v",
+  f: "\f",
+  r: "\r",
+};
 
 const HUNK = /^@@ -\S+ \+(\d+)/;
 
@@ -72,6 +84,19 @@ const largestFirst: Order.Order<EffectChangedFile> = Order.mapInput(
   Order.flip(Order.Number),
   (changed: EffectChangedFile) => Str.length(changed.patch)
 );
+
+const unquoteGitPath = (quoted: string): string => {
+  const encoder = new TextEncoder();
+  const bytes = A.flatMap(A.fromIterable(Str.matchAll(QUOTED_PIECE)(quoted)), ([piece, octal, escaped]) =>
+    octal === undefined
+      ? A.fromIterable(encoder.encode(escaped === undefined ? piece : (ESCAPED_CHARACTERS[escaped] ?? escaped)))
+      : [Number.parseInt(octal, 8)]
+  );
+  return new TextDecoder().decode(Uint8Array.from(bytes));
+};
+
+const newPathOf = (patch: string): O.Option<string> =>
+  O.map(Str.match(NEW_PATH)(patch), ([, quote, file = ""]) => (quote === "" ? file : unquoteGitPath(file)));
 
 const addedLineNumbers = (patch: string): ReadonlyArray<number> => {
   const [, numbers] = A.mapAccum(Str.split(patch, "\n"), 0, (next, line): readonly [number, O.Option<number>] => {
@@ -152,7 +177,7 @@ export const readEffectChange = Effect.fn("EffectReview.readChange")(function* (
   const textAt = (ref: string) => (file: string) =>
     git
       .show(repoRoot, ref, file)
-      .pipe(Effect.map(O.getOrElse(() => "")), EffectIdiomsError.mapError(`could not read ${file}`));
+      .pipe(Effect.flatMap(Effect.fromOption), EffectIdiomsError.mapError(`could not read ${file}`));
   const sourceAndPatches = Effect.gen(function* () {
     if (O.isSome(since)) {
       const base = yield* git.mergeBase(repoRoot, since.value, "HEAD");
@@ -184,8 +209,7 @@ export const readEffectChange = Effect.fn("EffectReview.readChange")(function* (
   const changed = A.getSomes(
     A.map(A.flatMap(patches, Str.split(FILE_PATCH)), (patch) =>
       pipe(
-        Str.match(NEW_PATH)(patch),
-        O.flatMap(A.get(1)),
+        newPathOf(patch),
         O.filter(isIdiomHintPath),
         O.map((file) => ({ file, patch }))
       )

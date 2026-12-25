@@ -29,7 +29,14 @@ import { Node, Project } from "ts-morph";
 import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts";
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
 import { readEffectLeaves } from "./EffectIdioms.extract.ts";
-import type { ParameterDeclaration, SourceFile, Statement, TypeNode } from "ts-morph";
+import type {
+  FunctionDeclaration,
+  ParameterDeclaration,
+  SourceFile,
+  Statement,
+  TypeNode,
+  VariableStatement,
+} from "ts-morph";
 
 /**
  * The generated list of recent Effect changes, relative to the repository root.
@@ -51,7 +58,7 @@ type Signature = ReadonlyArray<ParameterDeclaration>;
 
 type DeclaredFunction = {
   readonly name: string;
-  readonly statement: Statement;
+  readonly statement: FunctionDeclaration | VariableStatement;
   readonly signatures: ReadonlyArray<Signature>;
 };
 
@@ -110,11 +117,7 @@ const declaredFunctions = (statement: Statement): ReadonlyArray<DeclaredFunction
 
 const readModuleTypes = (file: SourceFile): ModuleTypes => {
   const declared = A.flatMap(file.getStatements(), declaredFunctions);
-  const direct = A.filter(
-    declared,
-    ({ statement }) =>
-      (Node.isVariableStatement(statement) || Node.isFunctionDeclaration(statement)) && statement.isExported()
-  );
+  const direct = A.filter(declared, ({ statement }) => statement.isExported());
   const listed = A.flatMap(file.getExportDeclarations(), (declaration) =>
     A.map(declaration.getNamedExports(), (specifier) => ({
       name: specifier.getAliasNode()?.getText() ?? specifier.getName(),
@@ -197,13 +200,11 @@ const signatureText = (one: DeclaredFunction): string => {
   return `\`${one.name}(${A.join(A.map(longest, parameterText), ", ")})\``;
 };
 
-const docsOf = (statement: Statement) => (Node.isJSDocable(statement) ? statement.getJsDocs() : []);
-
 const isDeprecated = (one: DeclaredFunction): boolean =>
-  A.some(docsOf(one.statement), (doc) => A.some(doc.getTags(), (tag) => tag.getTagName() === "deprecated"));
+  A.some(one.statement.getJsDocs(), (doc) => A.some(doc.getTags(), (tag) => tag.getTagName() === "deprecated"));
 
 const changeLine = (one: DeclaredFunction, added: ReadonlyArray<string>): string => {
-  const summary = A.last(docsOf(one.statement)).pipe(O.flatMap((doc) => jsDocSummary(doc.getDescription())));
+  const summary = A.last(one.statement.getJsDocs()).pipe(O.flatMap((doc) => jsDocSummary(doc.getDescription())));
   const options = A.isReadonlyArrayNonEmpty(added)
     ? [
         `new optional ${A.join(

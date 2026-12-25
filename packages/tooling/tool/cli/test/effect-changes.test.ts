@@ -78,6 +78,18 @@ it.layer(NodeTestLayer, { timeout: "120 seconds" })((it) => {
     })
   );
 
+  it.effect("names the module whose types are not shipped", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      yield* writePackage(path.join(root, "node_modules", "effect"), "4.1.0", INSTALLED);
+      yield* writeFixtureFile(root, "node_modules/effect/dist/Untyped.js", "");
+      const error = yield* Effect.flip(effectChangesProblems(root, "## effect/Untyped\n\n- `one(self)`\n"));
+      expect(error.message).toContain("could not read the types of effect/Untyped");
+    })
+  );
+
   it.effect("agrees with the installed effect and fails on a planted name, module or release", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

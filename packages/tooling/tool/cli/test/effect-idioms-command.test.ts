@@ -125,7 +125,9 @@ it.layer(TestLayer, { timeout: "180 seconds" })((it) => {
       yield* effectReviewRepository(root);
       const advised = withAdviceRecord({ advice: `${root}/.beep/advice` });
       const typed = (text: string) =>
-        Effect.provide(Stdio.layerTest({ stdin: Stream.make(text).pipe(Stream.encodeText) }));
+        Effect.updateService(Stdio.Stdio, (stdio) =>
+          Stdio.make({ ...stdio, stdin: Stream.make(text).pipe(Stream.encodeText) })
+        );
       const small = yield* run(["review"]).pipe(advised);
       expect(small).toContain("There is nothing to read: the change adds 0 line(s)");
       yield* writeFixtureFile(root, "packages/demo/src/Added.ts", demoLines(10));
