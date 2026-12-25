@@ -10,7 +10,6 @@
   // these roots for strict Oxlint assignment and tsconfig-sync's alias paths,
   // including fixtures and configuration files outside src-only emit projects.
   "include": [
-    "./packages/_internal/db-admin/drizzle.config.ts",
     "**/vitest.*.ts",
     "./apps/**/test/**/*.ts",
     "./apps/**/test/**/*.tsx",
@@ -65,8 +64,6 @@
         "./packages/tooling/test-kit/test-utils/src/index.ts"
       ],
       "@beep/test-utils/*": ["./packages/tooling/test-kit/test-utils/src/*"],
-      "@beep/db-admin": ["./packages/_internal/db-admin/src/index.ts"],
-      "@beep/db-admin/*": ["./packages/_internal/db-admin/src/*"],
       "@beep/semantic-web": [
         "./packages/foundation/capability/semantic-web/src/index.ts"
       ],
@@ -83,32 +80,9 @@
       "@beep/repo-docgen": ["./packages/tooling/tool/docgen/src/index.ts"],
       "@beep/repo-docgen/*": ["./packages/tooling/tool/docgen/src/*"],
       "@beep/md": ["./packages/foundation/modeling/md/src/index.ts"],
-      "@beep/agents-domain": ["./packages/agents/domain/src/index.ts"],
-      "@beep/agents-domain/values": [
-        "./packages/agents/domain/src/values/index.ts"
-      ],
-      "@beep/agents-domain/values/AssistantContent": [
-        "./packages/agents/domain/src/values/AssistantContent/index.ts"
-      ],
-      "@beep/agents-client": ["./packages/agents/client/src/index.ts"],
-      "@beep/agents-client/Chat.atoms": [
-        "./packages/agents/client/src/Chat.atoms.ts"
-      ],
-      "@beep/agents-use-cases": ["./packages/agents/use-cases/src/index.ts"],
-      "@beep/agents-use-cases/public": [
-        "./packages/agents/use-cases/src/public.ts"
-      ],
-      "@beep/agents-use-cases/server": [
-        "./packages/agents/use-cases/src/server.ts"
-      ],
-      "@beep/agents-use-cases/test": [
-        "./packages/agents/use-cases/src/test.ts"
-      ],
-      "@beep/epistemic-domain": ["./packages/epistemic/domain/src/index.ts"],
       "@beep/law-practice-domain": [
         "./packages/law-practice/domain/src/index.ts"
       ],
-      "@beep/workspace-domain": ["./packages/workspace/domain/src/index.ts"],
       "@beep/repo-docgen/schema.json": [
         "./packages/tooling/tool/docgen/schema.json"
       ],
@@ -130,8 +104,6 @@
       ],
       "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
       "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
-      "@beep/shared-tables": ["./packages/shared/tables/src/index.ts"],
-      "@beep/shared-tables/*": ["./packages/shared/tables/src/*"],
       "@beep/ui/postcss.config": [
         "./packages/foundation/ui-system/ui/postcss.config.mjs"
       ],
@@ -143,119 +115,8 @@
       ],
       "@beep/ffmpeg": ["./packages/drivers/ffmpeg/src/index.ts"],
       "@beep/ffmpeg/*": ["./packages/drivers/ffmpeg/src/*"],
-      "@beep/postgres": ["./packages/drivers/postgres/src/index.ts"],
-      "@beep/shared-domain/entity": ["./packages/shared/domain/src/entity.ts"],
-      "@beep/shared-domain/identity": [
-        "./packages/shared/domain/src/identity.ts"
-      ],
-      "@beep/shared-domain/values": ["./packages/shared/domain/src/values.ts"],
-      "@beep/agents-domain/entities": [
-        "./packages/agents/domain/src/entities/index.ts"
-      ],
-      "@beep/agents-domain/entities/Agent": [
-        "./packages/agents/domain/src/entities/Agent/index.ts"
-      ],
-      "@beep/agents-domain/entities/Skill": [
-        "./packages/agents/domain/src/entities/Skill/index.ts"
-      ],
-      "@beep/agents-domain/entities/ProviderInstance": [
-        "./packages/agents/domain/src/entities/ProviderInstance/index.ts"
-      ],
-      "@beep/agents-tables": ["./packages/agents/tables/src/index.ts"],
-      "@beep/agents-tables/entities": [
-        "./packages/agents/tables/src/entities/index.ts"
-      ],
-      "@beep/agents-tables/tables": ["./packages/agents/tables/src/tables.ts"],
-      "@beep/epistemic-domain/entities": [
-        "./packages/epistemic/domain/src/entities/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/Activity": [
-        "./packages/epistemic/domain/src/entities/Activity/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/CandidateClaim": [
-        "./packages/epistemic/domain/src/entities/CandidateClaim/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/Evidence": [
-        "./packages/epistemic/domain/src/entities/Evidence/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/UsageRecord": [
-        "./packages/epistemic/domain/src/entities/UsageRecord/index.ts"
-      ],
-      "@beep/epistemic-domain/values": [
-        "./packages/epistemic/domain/src/values/index.ts"
-      ],
-      "@beep/epistemic-domain/values/ClaimLifecycle": [
-        "./packages/epistemic/domain/src/values/ClaimLifecycle/index.ts"
-      ],
-      "@beep/epistemic-tables": ["./packages/epistemic/tables/src/index.ts"],
-      "@beep/epistemic-tables/entities": [
-        "./packages/epistemic/tables/src/entities/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/UsageRecord": [
-        "./packages/epistemic/tables/src/entities/UsageRecord/index.ts"
-      ],
-      "@beep/law-practice-domain/entities": [
-        "./packages/law-practice/domain/src/entities/index.ts"
-      ],
-      "@beep/workspace-domain/entities": [
-        "./packages/workspace/domain/src/entities/index.ts"
-      ],
-      "@beep/workspace-domain/entities/ApprovalGate": [
-        "./packages/workspace/domain/src/entities/ApprovalGate/index.ts"
-      ],
-      "@beep/workspace-domain/entities/CandidateDraft": [
-        "./packages/workspace/domain/src/entities/CandidateDraft/index.ts"
-      ],
-      "@beep/workspace-domain/entities/CandidateProject": [
-        "./packages/workspace/domain/src/entities/CandidateProject/index.ts"
-      ],
-      "@beep/workspace-domain/entities/CandidateTask": [
-        "./packages/workspace/domain/src/entities/CandidateTask/index.ts"
-      ],
-      "@beep/workspace-domain/entities/ContextPacket": [
-        "./packages/workspace/domain/src/entities/ContextPacket/index.ts"
-      ],
-      "@beep/workspace-domain/entities/EmailArtifact": [
-        "./packages/workspace/domain/src/entities/EmailArtifact/index.ts"
-      ],
-      "@beep/workspace-domain/entities/Message": [
-        "./packages/workspace/domain/src/entities/Message/index.ts"
-      ],
-      "@beep/workspace-domain/entities/Thread": [
-        "./packages/workspace/domain/src/entities/Thread/index.ts"
-      ],
-      "@beep/workspace-domain/entities/Turn": [
-        "./packages/workspace/domain/src/entities/Turn/index.ts"
-      ],
-      "@beep/workspace-domain/entities/Workspace": [
-        "./packages/workspace/domain/src/entities/Workspace/index.ts"
-      ],
-      "@beep/workspace-domain/values": [
-        "./packages/workspace/domain/src/values/index.ts"
-      ],
-      "@beep/workspace-domain/values/ApprovalDecision": [
-        "./packages/workspace/domain/src/values/ApprovalDecision/index.ts"
-      ],
-      "@beep/workspace-domain/values/CandidateLifecycle": [
-        "./packages/workspace/domain/src/values/CandidateLifecycle/index.ts"
-      ],
       "@beep/shared-domain/entity/EntityId": [
         "./packages/shared/domain/src/entity/EntityId.ts"
-      ],
-      "@beep/shared-domain/entity/EntityRef": [
-        "./packages/shared/domain/src/entity/EntityRef.ts"
-      ],
-      "@beep/shared-domain/entity/Principal": [
-        "./packages/shared/domain/src/entity/Principal.ts"
-      ],
-      "@beep/shared-domain/entity/SourceKind": [
-        "./packages/shared/domain/src/entity/SourceKind.ts"
-      ],
-      "@beep/shared-domain/entity/primitives": [
-        "./packages/shared/domain/src/entity/primitives.ts"
-      ],
-      "@beep/shared-domain/identity/Agents": [
-        "./packages/shared/domain/src/identity/Agents/index.ts"
       ],
       "@beep/shared-domain/identity/Epistemic": [
         "./packages/shared/domain/src/identity/Epistemic/index.ts"
@@ -266,12 +127,6 @@
       "@beep/shared-domain/identity/Shared": [
         "./packages/shared/domain/src/identity/Shared/index.ts"
       ],
-      "@beep/shared-domain/identity/Workspace": [
-        "./packages/shared/domain/src/identity/Workspace/index.ts"
-      ],
-      "@beep/agents-use-cases/proof": [
-        "./packages/agents/use-cases/src/proof.ts"
-      ],
       "@beep/repo-utils/JSDoc/models/tag-values": [
         "./packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/index.ts"
       ],
@@ -280,148 +135,6 @@
       ],
       "@beep/duckdb": ["./packages/drivers/duckdb/src/index.ts"],
       "@beep/anthropic": ["./packages/drivers/anthropic/src/index.ts"],
-      "@beep/workspace-tables": ["./packages/workspace/tables/src/index.ts"],
-      "@beep/workspace-tables/entities": [
-        "./packages/workspace/tables/src/entities/index.ts"
-      ],
-      "@beep/workspace-tables/entities/CandidateDraft": [
-        "./packages/workspace/tables/src/entities/CandidateDraft/index.ts"
-      ],
-      "@beep/workspace-tables/entities/CandidateProject": [
-        "./packages/workspace/tables/src/entities/CandidateProject/index.ts"
-      ],
-      "@beep/workspace-tables/entities/Message": [
-        "./packages/workspace/tables/src/entities/Message/index.ts"
-      ],
-      "@beep/workspace-tables/entities/Thread": [
-        "./packages/workspace/tables/src/entities/Thread/index.ts"
-      ],
-      "@beep/workspace-tables/entities/Turn": [
-        "./packages/workspace/tables/src/entities/Turn/index.ts"
-      ],
-      "@beep/workspace-use-cases": [
-        "./packages/workspace/use-cases/src/index.ts"
-      ],
-      "@beep/workspace-use-cases/public": [
-        "./packages/workspace/use-cases/src/public.ts"
-      ],
-      "@beep/workspace-use-cases/server": [
-        "./packages/workspace/use-cases/src/server.ts"
-      ],
-      "@beep/workspace-use-cases/aggregates/Thread": [
-        "./packages/workspace/use-cases/src/aggregates/Thread/index.ts"
-      ],
-      "@beep/workspace-use-cases/aggregates/Thread/server": [
-        "./packages/workspace/use-cases/src/aggregates/Thread/server.ts"
-      ],
-      "@beep/architecture-lab-domain": [
-        "./packages/architecture-lab/domain/src/index.ts"
-      ],
-      "@beep/architecture-lab-use-cases": [
-        "./packages/architecture-lab/use-cases/src/index.ts"
-      ],
-      "@beep/architecture-lab-config": [
-        "./packages/architecture-lab/config/src/index.ts"
-      ],
-      "@beep/architecture-lab-server": [
-        "./packages/architecture-lab/server/src/index.ts"
-      ],
-      "@beep/architecture-lab-tables": [
-        "./packages/architecture-lab/tables/src/index.ts"
-      ],
-      "@beep/architecture-lab-client": [
-        "./packages/architecture-lab/client/src/index.ts"
-      ],
-      "@beep/architecture-lab-ui": [
-        "./packages/architecture-lab/ui/src/index.ts"
-      ],
-      "@beep/architecture-lab-proof": [
-        "./apps/architecture-lab-proof/src/index.ts"
-      ],
-      "@beep/architecture-lab-client/aggregates/WorkItem": [
-        "./packages/architecture-lab/client/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-config/aggregates/WorkItem": [
-        "./packages/architecture-lab/config/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-config/layer": [
-        "./packages/architecture-lab/config/src/layer.ts"
-      ],
-      "@beep/architecture-lab-config/public": [
-        "./packages/architecture-lab/config/src/public.ts"
-      ],
-      "@beep/architecture-lab-config/secrets": [
-        "./packages/architecture-lab/config/src/secrets.ts"
-      ],
-      "@beep/architecture-lab-config/server": [
-        "./packages/architecture-lab/config/src/server.ts"
-      ],
-      "@beep/architecture-lab-config/test": [
-        "./packages/architecture-lab/config/src/test.ts"
-      ],
-      "@beep/architecture-lab-domain/aggregates": [
-        "./packages/architecture-lab/domain/src/aggregates/index.ts"
-      ],
-      "@beep/architecture-lab-domain/aggregates/WorkItem": [
-        "./packages/architecture-lab/domain/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-server/aggregates/WorkItem": [
-        "./packages/architecture-lab/server/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-server/layer": [
-        "./packages/architecture-lab/server/src/Layer.ts"
-      ],
-      "@beep/architecture-lab-server/test": [
-        "./packages/architecture-lab/server/src/test.ts"
-      ],
-      "@beep/architecture-lab-tables/aggregates/WorkItem": [
-        "./packages/architecture-lab/tables/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-tables/tables": [
-        "./packages/architecture-lab/tables/src/tables.ts"
-      ],
-      "@beep/architecture-lab-ui/aggregates/WorkItem": [
-        "./packages/architecture-lab/ui/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-use-cases/aggregates/WorkItem": [
-        "./packages/architecture-lab/use-cases/src/aggregates/WorkItem/index.ts"
-      ],
-      "@beep/architecture-lab-use-cases/aggregates/WorkItem/server": [
-        "./packages/architecture-lab/use-cases/src/aggregates/WorkItem/server.ts"
-      ],
-      "@beep/architecture-lab-use-cases/public": [
-        "./packages/architecture-lab/use-cases/src/public.ts"
-      ],
-      "@beep/architecture-lab-use-cases/server": [
-        "./packages/architecture-lab/use-cases/src/server.ts"
-      ],
-      "@beep/architecture-lab-domain/entities": [
-        "./packages/architecture-lab/domain/src/entities/index.ts"
-      ],
-      "@beep/architecture-lab-domain/entities/Worker": [
-        "./packages/architecture-lab/domain/src/entities/Worker/index.ts"
-      ],
-      "@beep/architecture-lab-domain/values": [
-        "./packages/architecture-lab/domain/src/values/index.ts"
-      ],
-      "@beep/architecture-lab-domain/values/WorkPriority": [
-        "./packages/architecture-lab/domain/src/values/WorkPriority/index.ts"
-      ],
-      "@beep/architecture-lab-server/entities/Worker": [
-        "./packages/architecture-lab/server/src/entities/Worker/index.ts"
-      ],
-      "@beep/architecture-lab-tables/entities/Worker": [
-        "./packages/architecture-lab/tables/src/entities/Worker/index.ts"
-      ],
-      "@beep/architecture-lab-use-cases/entities/Worker": [
-        "./packages/architecture-lab/use-cases/src/entities/Worker/index.ts"
-      ],
-      "@beep/architecture-lab-use-cases/entities/Worker/server": [
-        "./packages/architecture-lab/use-cases/src/entities/Worker/server.ts"
-      ],
-      "@beep/shared-domain/values/OnePasswordReference": [
-        "./packages/shared/domain/src/values/OnePasswordReference/index.ts"
-      ],
       "@beep/onepassword-cli": [
         "./packages/drivers/onepassword-cli/src/index.ts"
       ],
@@ -433,9 +146,6 @@
       "@beep/hubspot/*": ["./packages/drivers/hubspot/src/*"],
       "@beep/sanity": ["./packages/drivers/sanity/src/index.ts"],
       "@beep/sanity/*": ["./packages/drivers/sanity/src/*"],
-      "@beep/repo-cli/commands/Architecture": [
-        "./packages/tooling/tool/cli/src/commands/Architecture/index.ts"
-      ],
       "@beep/repo-cli/commands/Ci": [
         "./packages/tooling/tool/cli/src/commands/Ci/index.ts"
       ],
@@ -604,32 +314,11 @@
       "@beep/schema/MappedLiteralKit": [
         "./packages/foundation/modeling/schema/src/MappedLiteralKit/index.ts"
       ],
-      "@beep/postgres/client": [
-        "./packages/drivers/postgres/src/PostgresClient.service.ts"
-      ],
-      "@beep/postgres/drizzle": [
-        "./packages/drivers/postgres/src/PostgresDrizzle.service.ts"
-      ],
-      "@beep/postgres/errors": [
-        "./packages/drivers/postgres/src/Postgres.errors.ts"
-      ],
-      "@beep/postgres/format": [
-        "./packages/drivers/postgres/src/PostgresDiagnostics.service.ts"
-      ],
-      "@beep/postgres/interop": [
-        "./packages/drivers/postgres/src/PostgresInterop.models.ts"
-      ],
-      "@beep/postgres/sqlstate": [
-        "./packages/drivers/postgres/src/PostgresSqlState.models.ts"
-      ],
       "@beep/schema/BinaryFileExtension": [
         "./packages/foundation/modeling/schema/src/BinaryFileExtension.ts"
       ],
       "@beep/schema/BufferEncoding": [
         "./packages/foundation/modeling/schema/src/BufferEncoding.ts"
-      ],
-      "@beep/schema/Cuid": [
-        "./packages/foundation/modeling/schema/src/Cuid.ts"
       ],
       "@beep/schema/CurrencyCode": [
         "./packages/foundation/modeling/schema/src/CurrencyCode.ts"
@@ -645,9 +334,6 @@
       ],
       "@beep/schema/Float16Array": [
         "./packages/foundation/modeling/schema/src/Float16Array.ts"
-      ],
-      "@beep/schema/Float32Array": [
-        "./packages/foundation/modeling/schema/src/Float32Array.ts"
       ],
       "@beep/schema/Float64Array": [
         "./packages/foundation/modeling/schema/src/Float64Array.ts"
@@ -734,15 +420,9 @@
       ],
       "@beep/uspto": ["./packages/drivers/uspto/src/index.ts"],
       "@beep/uspto/*": ["./packages/drivers/uspto/src/*"],
-      "@beep/agents-client/ClientObservability": [
-        "./packages/agents/client/src/ClientObservability.ts"
-      ],
       "@beep/html": ["./packages/foundation/modeling/html/src/index.ts"],
       "@beep/file-processing/PathSafety": [
         "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
-      ],
-      "@beep/epistemic-domain/values/ClaimProjection": [
-        "./packages/epistemic/domain/src/values/ClaimProjection/index.ts"
       ],
       "@beep/law-practice-use-cases": [
         "./packages/law-practice/use-cases/src/index.ts"
@@ -779,9 +459,6 @@
       ],
       "@beep/schema/ContinentName": [
         "./packages/foundation/modeling/schema/src/ContinentName.ts"
-      ],
-      "@beep/schema/CountryCode": [
-        "./packages/foundation/modeling/schema/src/CountryCode.ts"
       ],
       "@beep/schema/CountryName": [
         "./packages/foundation/modeling/schema/src/CountryName.ts"
@@ -820,20 +497,12 @@
         "./packages/foundation/modeling/ontology/src/index.ts"
       ],
       "@beep/ontology/*": ["./packages/foundation/modeling/ontology/src/*"],
-      "@beep/rdf-canonize": ["./packages/drivers/rdf-canonize/src/index.ts"],
-      "@beep/rdf-canonize/*": ["./packages/drivers/rdf-canonize/src/*"],
       "@beep/schema/Did": ["./packages/foundation/modeling/schema/src/Did.ts"],
       "@beep/schema/AtURI": [
         "./packages/foundation/modeling/schema/src/AtURI.ts"
       ],
       "@beep/repo-cli/commands/Skills": [
         "./packages/tooling/tool/cli/src/commands/Skills/index.ts"
-      ],
-      "@beep/api-transport": [
-        "./packages/foundation/capability/api-transport/src/index.ts"
-      ],
-      "@beep/api-transport/*": [
-        "./packages/foundation/capability/api-transport/src/*"
       ],
       "@beep/mcp-kit": [
         "./packages/foundation/capability/mcp-kit/src/index.ts"
@@ -851,167 +520,19 @@
       "@beep/law-practice-domain/values": [
         "./packages/law-practice/domain/src/values/index.ts"
       ],
-      "@beep/law-practice-domain/values/ApplicationNumber": [
-        "./packages/law-practice/domain/src/values/ApplicationNumber/index.ts"
-      ],
-      "@beep/law-practice-domain/values/KindCode": [
-        "./packages/law-practice/domain/src/values/KindCode/index.ts"
-      ],
-      "@beep/law-practice-domain/values/OfficeCode": [
-        "./packages/law-practice/domain/src/values/OfficeCode/index.ts"
-      ],
-      "@beep/law-practice-domain/values/PatentNumber": [
-        "./packages/law-practice/domain/src/values/PatentNumber/index.ts"
-      ],
-      "@beep/epistemic-domain/values/EpistemicFixtureKey": [
-        "./packages/epistemic/domain/src/values/EpistemicFixtureKey/index.ts"
-      ],
       "@beep/fc-runs": ["./packages/tooling/test-kit/fc-runs/src/index.ts"],
       "@beep/fc-runs/*": ["./packages/tooling/test-kit/fc-runs/src/*"],
-      "@beep/shared-domain/entity/PublicEntityId": [
-        "./packages/shared/domain/src/entity/PublicEntityId.ts"
-      ],
       "@beep/n3": ["./packages/drivers/n3/src/index.ts"],
-      "@beep/ontology-domain": ["./packages/ontology/domain/src/index.ts"],
-      "@beep/ontology-domain/aggregates": [
-        "./packages/ontology/domain/src/aggregates/index.ts"
-      ],
-      "@beep/ontology-domain/aggregates/Session": [
-        "./packages/ontology/domain/src/aggregates/Session/index.ts"
-      ],
-      "@beep/ontology-server": ["./packages/ontology/server/src/index.ts"],
-      "@beep/ontology-server/aggregates/Session": [
-        "./packages/ontology/server/src/aggregates/Session/index.ts"
-      ],
-      "@beep/ontology-server/layer": [
-        "./packages/ontology/server/src/Layer.ts"
-      ],
-      "@beep/ontology-server/test": ["./packages/ontology/server/src/test.ts"],
-      "@beep/ontology-use-cases": [
-        "./packages/ontology/use-cases/src/index.ts"
-      ],
-      "@beep/ontology-use-cases/aggregates/Session": [
-        "./packages/ontology/use-cases/src/aggregates/Session/index.ts"
-      ],
-      "@beep/ontology-use-cases/aggregates/Session/server": [
-        "./packages/ontology/use-cases/src/aggregates/Session/server.ts"
-      ],
-      "@beep/ontology-use-cases/public": [
-        "./packages/ontology/use-cases/src/public.ts"
-      ],
-      "@beep/ontology-use-cases/server": [
-        "./packages/ontology/use-cases/src/server.ts"
-      ],
-      "@beep/ontology-client": ["./packages/ontology/client/src/index.ts"],
-      "@beep/ontology-ui": ["./packages/ontology/ui/src/index.ts"],
-      "@beep/documents-domain": ["./packages/documents/domain/src/index.ts"],
-      "@beep/documents-domain/aggregates": [
-        "./packages/documents/domain/src/aggregates/index.ts"
-      ],
-      "@beep/documents-domain/entities": [
-        "./packages/documents/domain/src/entities/index.ts"
-      ],
-      "@beep/documents-domain/values": [
-        "./packages/documents/domain/src/values/index.ts"
-      ],
       "@beep/schema/Double": [
         "./packages/foundation/modeling/schema/src/Double.ts"
       ],
       "@beep/schema/Float": [
         "./packages/foundation/modeling/schema/src/Float.ts"
       ],
-      "@beep/workspace-tables/entities/Workspace": [
-        "./packages/workspace/tables/src/entities/Workspace/index.ts"
-      ],
-      "@beep/workspace-use-cases/aggregates/Workspace": [
-        "./packages/workspace/use-cases/src/aggregates/Workspace/index.ts"
-      ],
-      "@beep/workspace-use-cases/aggregates/Workspace/server": [
-        "./packages/workspace/use-cases/src/aggregates/Workspace/server.ts"
-      ],
-      "@beep/cosmos": ["./packages/drivers/cosmos/src/index.ts"],
-      "@beep/ontology-use-cases/aggregates/Session/worker": [
-        "./packages/ontology/use-cases/src/aggregates/Session/worker.ts"
-      ],
       "@beep/oxigraph": ["./packages/drivers/oxigraph/src/index.ts"],
       "@beep/shacl": ["./packages/drivers/shacl/src/index.ts"],
-      "@beep/ontology-config": ["./packages/ontology/config/src/index.ts"],
-      "@beep/ontology-config/layer": [
-        "./packages/ontology/config/src/layer.ts"
-      ],
-      "@beep/ontology-config/public": [
-        "./packages/ontology/config/src/public.ts"
-      ],
-      "@beep/ontology-config/secrets": [
-        "./packages/ontology/config/src/secrets.ts"
-      ],
-      "@beep/ontology-config/server": [
-        "./packages/ontology/config/src/server.ts"
-      ],
-      "@beep/ontology-config/test": ["./packages/ontology/config/src/test.ts"],
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
-      ],
-      "@beep/ontology-server/tools": [
-        "./packages/ontology/server/src/tools/index.ts"
-      ],
-      "@beep/ontology-use-cases/tools": [
-        "./packages/ontology/use-cases/src/tools/index.ts"
-      ],
-      "@beep/documents-tables": ["./packages/documents/tables/src/index.ts"],
-      "@beep/documents-tables/entities/SyncConflict": [
-        "./packages/documents/tables/src/entities/SyncConflict/index.ts"
-      ],
-      "@beep/documents-tables/entities/SyncCursor": [
-        "./packages/documents/tables/src/entities/SyncCursor/index.ts"
-      ],
-      "@beep/documents-tables/entities/SyncItem": [
-        "./packages/documents/tables/src/entities/SyncItem/index.ts"
-      ],
-      "@beep/documents-tables/entities/SyncOperation": [
-        "./packages/documents/tables/src/entities/SyncOperation/index.ts"
-      ],
-      "@beep/documents-tables/tables": [
-        "./packages/documents/tables/src/tables.ts"
-      ],
-      "@beep/agents-client/ProviderInstance.atoms": [
-        "./packages/agents/client/src/ProviderInstance.atoms.ts"
-      ],
-      "@beep/agents-client/ProviderInstance.service": [
-        "./packages/agents/client/src/ProviderInstance.service.ts"
-      ],
-      "@beep/graph-3d": ["./packages/drivers/graph-3d/src/index.ts"],
-      "@beep/graph-3d/browser": ["./packages/drivers/graph-3d/src/browser.ts"],
-      "@beep/graph-3d/react": ["./packages/drivers/graph-3d/src/react.ts"],
-      "@beep/agents-client/Chat.layer": [
-        "./packages/agents/client/src/Chat.layer.ts"
-      ],
-      "@beep/epistemic-domain/entities/ClaimDisposition": [
-        "./packages/epistemic/domain/src/entities/ClaimDisposition/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/EdgeVersion": [
-        "./packages/epistemic/domain/src/entities/EdgeVersion/index.ts"
-      ],
-      "@beep/epistemic-domain/values/EdgeEndpoint": [
-        "./packages/epistemic/domain/src/values/EdgeEndpoint/index.ts"
-      ],
-      "@beep/epistemic-domain/values/LogicalEdgeIdentity": [
-        "./packages/epistemic/domain/src/values/LogicalEdgeIdentity/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/CandidateClaim": [
-        "./packages/epistemic/tables/src/entities/CandidateClaim/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/ClaimDisposition": [
-        "./packages/epistemic/tables/src/entities/ClaimDisposition/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/EdgeVersion": [
-        "./packages/epistemic/tables/src/entities/EdgeVersion/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/Evidence": [
-        "./packages/epistemic/tables/src/entities/Evidence/index.ts"
-      ],
-      "@beep/ontology-use-cases/worker": [
-        "./packages/ontology/use-cases/src/worker.ts"
       ],
       "@beep/chalk/internal/*": [
         "./packages/foundation/capability/chalk/src/internal/*"
@@ -1034,24 +555,6 @@
       "@beep/ui/hooks/*": ["./packages/foundation/ui-system/ui/src/hooks/*"],
       "@beep/ui/lib/*": ["./packages/foundation/ui-system/ui/src/lib/*"],
       "@beep/ui/themes/*": ["./packages/foundation/ui-system/ui/src/themes/*"],
-      "@beep/law-practice-tables": [
-        "./packages/law-practice/tables/src/index.ts"
-      ],
-      "@beep/law-practice-tables/tables": [
-        "./packages/law-practice/tables/src/Tables.ts"
-      ],
-      "@beep/law-practice-tables/entities": [
-        "./packages/law-practice/tables/src/entities/index.ts"
-      ],
-      "@beep/ontology-ui/aggregates/Session/metrics": [
-        "./packages/ontology/ui/src/aggregates/Session/Session.metrics.tsx"
-      ],
-      "@beep/ontology-ui/aggregates/Session/sparql": [
-        "./packages/ontology/ui/src/aggregates/Session/Session.sparql.tsx"
-      ],
-      "@beep/ontology-ui/aggregates/Session/validation": [
-        "./packages/ontology/ui/src/aggregates/Session/Session.validation.tsx"
-      ],
       "@beep/html/Html.attributes": [
         "./packages/foundation/modeling/html/src/Html.attributes.ts"
       ],
@@ -1095,147 +598,20 @@
       "@beep/html/Html.srcset": [
         "./packages/foundation/modeling/html/src/Html.srcset.ts"
       ],
-      "@beep/epistemic-domain/entities/Contradiction": [
-        "./packages/epistemic/domain/src/entities/Contradiction/index.ts"
-      ],
-      "@beep/epistemic-domain/values/Contradiction": [
-        "./packages/epistemic/domain/src/values/Contradiction/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/Contradiction": [
-        "./packages/epistemic/tables/src/entities/Contradiction/index.ts"
-      ],
       "@beep/file-processing/SourceText": [
         "./packages/foundation/capability/file-processing/src/SourceText/index.ts"
-      ],
-      "@beep/epistemic-domain/entities/EvidenceVerification": [
-        "./packages/epistemic/domain/src/entities/EvidenceVerification/index.ts"
-      ],
-      "@beep/epistemic-domain/values/EvidenceVerification": [
-        "./packages/epistemic/domain/src/values/EvidenceVerification/index.ts"
-      ],
-      "@beep/epistemic-tables/entities/EvidenceVerification": [
-        "./packages/epistemic/tables/src/entities/EvidenceVerification/index.ts"
-      ],
-      "@beep/agents-use-cases/AssistantTurn.contracts": [
-        "./packages/agents/use-cases/src/processes/AssistantTurn/AssistantTurn.contracts.ts"
-      ],
-      "@beep/agents-use-cases/AssistantTurn.repair-errors": [
-        "./packages/agents/use-cases/src/processes/AssistantTurn/AssistantTurn.repair-errors.ts"
       ],
       "@beep/repo-cli/commands/Knowledge": [
         "./packages/tooling/tool/cli/src/commands/Knowledge/index.ts"
       ],
-      "@beep/law-practice-domain/entities/CandorDisposition": [
-        "./packages/law-practice/domain/src/entities/CandorDisposition/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/IdsSubmissionFact": [
-        "./packages/law-practice/domain/src/entities/IdsSubmissionFact/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/PatentCitationEvent": [
-        "./packages/law-practice/domain/src/entities/PatentCitationEvent/index.ts"
-      ],
-      "@beep/law-practice-domain/values/CitingApplicationIdentity": [
-        "./packages/law-practice/domain/src/values/CitingApplicationIdentity/index.ts"
-      ],
-      "@beep/law-practice-domain/values/ObservationVersionRef": [
-        "./packages/law-practice/domain/src/values/ObservationVersionRef/index.ts"
-      ],
-      "@beep/law-practice-server/CandorRecord": [
-        "./packages/law-practice/server/src/CandorRecord/index.ts"
-      ],
-      "@beep/law-practice-use-cases/CandorPolicy": [
-        "./packages/law-practice/use-cases/src/CandorPolicy/index.ts"
-      ],
-      "@beep/law-practice-use-cases/CandorRecord": [
-        "./packages/law-practice/use-cases/src/CandorRecord/index.ts"
-      ],
-      "@beep/law-practice-use-cases/LegalPositionRelatorPolicy": [
-        "./packages/law-practice/use-cases/src/LegalPositionRelatorPolicy/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/ActFrame": [
-        "./packages/law-practice/domain/src/entities/ActFrame/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/CorrectionDelta": [
-        "./packages/law-practice/domain/src/entities/CorrectionDelta/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/LegalOppositionCandidate": [
-        "./packages/law-practice/domain/src/entities/LegalOppositionCandidate/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/LegalPositionRelator": [
-        "./packages/law-practice/domain/src/entities/LegalPositionRelator/index.ts"
-      ],
-      "@beep/law-practice-domain/entities/PowerExercise": [
-        "./packages/law-practice/domain/src/entities/PowerExercise/index.ts"
-      ],
-      "@beep/law-practice-use-cases/LegalPositionRecord": [
-        "./packages/law-practice/use-cases/src/LegalPositionRecord/index.ts"
-      ],
-      "@beep/law-practice-server/LegalPositionRecord": [
-        "./packages/law-practice/server/src/LegalPositionRecord/index.ts"
-      ],
-      "@beep/effect-drizzle": [
-        "./packages/ecosystem/effect-drizzle/src/index.ts"
-      ],
-      "@beep/effect-drizzle/pg": [
-        "./packages/ecosystem/effect-drizzle/src/pg/index.ts"
-      ],
-      "@beep/effect-drizzle/sqlite": [
-        "./packages/ecosystem/effect-drizzle/src/sqlite/index.ts"
-      ],
-      "@beep/shared-domain/identity/ArchitectureLab": [
-        "./packages/shared/domain/src/identity/ArchitectureLab/index.ts"
-      ],
-      "@beep/shared-domain/identity/Documents": [
-        "./packages/shared/domain/src/identity/Documents/index.ts"
-      ],
-      "@beep/shared-domain/entity/ProductEntity": [
-        "./packages/shared/domain/src/entity/ProductEntity.ts"
-      ],
-      "@beep/law-practice-server/CandorPromotionGate": [
-        "./packages/law-practice/server/src/CandorPromotionGate/index.ts"
-      ],
       "@beep/repo-cli/commands/Runners": [
         "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
-      ],
-      "@beep/shared-use-cases": ["./packages/shared/use-cases/src/index.ts"],
-      "@beep/shared-use-cases/PromotionGate": [
-        "./packages/shared/use-cases/src/PromotionGate/index.ts"
-      ],
-      "@beep/shared-use-cases/public": [
-        "./packages/shared/use-cases/src/public.ts"
-      ],
-      "@beep/shared-use-cases/server": [
-        "./packages/shared/use-cases/src/server.ts"
       ],
       "@beep/repo-cli/commands/DeletePackage": [
         "./packages/tooling/tool/cli/src/commands/DeletePackage/index.ts"
       ],
       "@beep/repo-cli/test/DeletePackage": [
         "./packages/tooling/tool/cli/src/test/DeletePackage.test-kit.ts"
-      ],
-      "@beep/shared-tables/entities": [
-        "./packages/shared/tables/src/entities/index.ts"
-      ],
-      "@beep/shared-tables/entities/Organization": [
-        "./packages/shared/tables/src/entities/Organization/index.ts"
-      ],
-      "@beep/shared-domain/aggregates": [
-        "./packages/shared/domain/src/aggregates.ts"
-      ],
-      "@beep/shared-domain/entities": [
-        "./packages/shared/domain/src/entities.ts"
-      ],
-      "@beep/shared-domain/entities/Membership": [
-        "./packages/shared/domain/src/entities/Membership/index.ts"
-      ],
-      "@beep/shared-domain/entities/Organization": [
-        "./packages/shared/domain/src/entities/Organization/index.ts"
-      ],
-      "@beep/shared-domain/entities/User": [
-        "./packages/shared/domain/src/entities/User/index.ts"
-      ],
-      "@beep/shared-domain/values/LocalDate": [
-        "./packages/shared/domain/src/values/LocalDate/index.ts"
       ],
       "@beep/repo-cli/commands/Explore": [
         "./packages/tooling/tool/cli/src/commands/Explore/index.ts"
@@ -1250,18 +626,6 @@
         "./packages/tooling/library/codegen-kit/src/index.ts"
       ],
       "@beep/codegen-kit/*": ["./packages/tooling/library/codegen-kit/src/*"],
-      "@beep/shared-domain/entity/AuditEntity": [
-        "./packages/shared/domain/src/entity/AuditEntity.ts"
-      ],
-      "@beep/shared-domain/entity/BaseEntity": [
-        "./packages/shared/domain/src/entity/BaseEntity.ts"
-      ],
-      "@beep/shared-domain/entity/EntityKit": [
-        "./packages/shared/domain/src/entity/EntityKit.ts"
-      ],
-      "@beep/shared-domain/entity/OrgEntity": [
-        "./packages/shared/domain/src/entity/OrgEntity.ts"
-      ],
       "@beep/repo-cli/commands/Cache": [
         "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
       ],
@@ -1323,9 +687,6 @@
       "@beep/test-utils/test/Vitest": [
         "./packages/tooling/test-kit/test-utils/src/test/Vitest.test-kit.ts"
       ],
-      "@beep/epistemic-domain/values/ClaimEvidenceReview": [
-        "./packages/epistemic/domain/src/values/ClaimEvidenceReview/index.ts"
-      ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
       ],
@@ -1379,9 +740,6 @@
       ],
       "@beep/technical-drawing/*": [
         "./packages/foundation/capability/technical-drawing/src/*"
-      ],
-      "@beep/epistemic-domain/values/ContradictionDetection": [
-        "./packages/epistemic/domain/src/values/ContradictionDetection/index.ts"
       ],
       "@beep/observability/catalog": [
         "./packages/foundation/capability/observability/src/catalog/index.ts"
@@ -1551,47 +909,14 @@
       "@beep/epistemics/Claim": [
         "./packages/foundation/modeling/epistemics/src/Claim/index.ts"
       ],
-      "@beep/epistemics/ClaimDispositionStatus": [
-        "./packages/foundation/modeling/epistemics/src/ClaimDispositionStatus/index.ts"
-      ],
-      "@beep/epistemics/ClaimEvidenceReview": [
-        "./packages/foundation/modeling/epistemics/src/ClaimEvidenceReview/index.ts"
-      ],
-      "@beep/epistemics/ClaimGate": [
-        "./packages/foundation/modeling/epistemics/src/ClaimGate/index.ts"
-      ],
-      "@beep/epistemics/ClaimProjection": [
-        "./packages/foundation/modeling/epistemics/src/ClaimProjection/index.ts"
-      ],
-      "@beep/epistemics/Contradiction": [
-        "./packages/foundation/modeling/epistemics/src/Contradiction/index.ts"
-      ],
-      "@beep/epistemics/ContradictionDetection": [
-        "./packages/foundation/modeling/epistemics/src/ContradictionDetection/index.ts"
-      ],
-      "@beep/epistemics/EdgeEndpoint": [
-        "./packages/foundation/modeling/epistemics/src/EdgeEndpoint/index.ts"
-      ],
-      "@beep/epistemics/EdgeRelation": [
-        "./packages/foundation/modeling/epistemics/src/EdgeRelation/index.ts"
-      ],
-      "@beep/epistemics/EvidenceVerification": [
-        "./packages/foundation/modeling/epistemics/src/EvidenceVerification/index.ts"
-      ],
       "@beep/epistemics/Factory": [
         "./packages/foundation/modeling/epistemics/src/Factory/index.ts"
       ],
       "@beep/epistemics/KnowledgeInterval": [
         "./packages/foundation/modeling/epistemics/src/KnowledgeInterval/index.ts"
       ],
-      "@beep/epistemics/LogicalEdgeIdentity": [
-        "./packages/foundation/modeling/epistemics/src/LogicalEdgeIdentity/index.ts"
-      ],
       "@beep/epistemics/ValidInterval": [
         "./packages/foundation/modeling/epistemics/src/ValidInterval/index.ts"
-      ],
-      "@beep/shared-domain/identity/Party": [
-        "./packages/shared/domain/src/identity/Party/index.ts"
       ],
       "@beep/markdown": [
         "./packages/foundation/modeling/markdown/src/index.ts"
@@ -1654,9 +979,6 @@
       ],
       "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
       "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],
-      "@beep/xdg/internal/*": [
-        "./packages/foundation/capability/xdg/src/internal/*"
-      ],
       "@beep/cli-kit": [
         "./packages/foundation/capability/cli-kit/src/index.ts"
       ],
@@ -1718,18 +1040,9 @@
       "@beep/duckdb/DuckDbRunnerStorage": [
         "./packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts"
       ],
-      "@beep/epistemic-domain/values/Retention": [
-        "./packages/epistemic/domain/src/values/Retention/index.ts"
-      ],
       "@beep/repo-cli/commands/Holds": [
         "./packages/tooling/tool/cli/src/commands/Holds/index.ts"
       ],
-      "@beep/party-domain": ["./packages/party/domain/src/index.ts"],
-      "@beep/party-domain/*": ["./packages/party/domain/src/*"],
-      "@beep/party-use-cases": ["./packages/party/use-cases/src/index.ts"],
-      "@beep/party-use-cases/*": ["./packages/party/use-cases/src/*"],
-      "@beep/party-server": ["./packages/party/server/src/index.ts"],
-      "@beep/party-server/*": ["./packages/party/server/src/*"],
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
@@ -1744,36 +1057,6 @@
       ],
       "@beep/repo-cli/commands/Toolchain": [
         "./packages/tooling/tool/cli/src/commands/Toolchain/index.ts"
-      ],
-      "@beep/execution-authority-domain": [
-        "./packages/execution-authority/domain/src/index.ts"
-      ],
-      "@beep/execution-authority-domain/entities": [
-        "./packages/execution-authority/domain/src/entities/index.ts"
-      ],
-      "@beep/execution-authority-domain/entities/ExecutionRecord": [
-        "./packages/execution-authority/domain/src/entities/ExecutionRecord/index.ts"
-      ],
-      "@beep/execution-authority-domain/values": [
-        "./packages/execution-authority/domain/src/values/index.ts"
-      ],
-      "@beep/execution-authority-domain/values/ExecutionGrant": [
-        "./packages/execution-authority/domain/src/values/ExecutionGrant/index.ts"
-      ],
-      "@beep/execution-authority-domain/values/ExecutionVerdict": [
-        "./packages/execution-authority/domain/src/values/ExecutionVerdict/index.ts"
-      ],
-      "@beep/execution-authority-domain/values/GrantSet": [
-        "./packages/execution-authority/domain/src/values/GrantSet/index.ts"
-      ],
-      "@beep/execution-authority-tables": [
-        "./packages/execution-authority/tables/src/index.ts"
-      ],
-      "@beep/execution-authority-tables/entities": [
-        "./packages/execution-authority/tables/src/entities/index.ts"
-      ],
-      "@beep/execution-authority-tables/entities/ExecutionRecord": [
-        "./packages/execution-authority/tables/src/entities/ExecutionRecord/index.ts"
       ],
       "@beep/repo-cli/commands/Compute": [
         "./packages/tooling/tool/cli/src/commands/Compute/index.ts"
@@ -1818,12 +1101,6 @@
       ],
       "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
       "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
-      "@beep/contract-kit": [
-        "./packages/foundation/modeling/contract-kit/src/index.ts"
-      ],
-      "@beep/contract-kit/*": [
-        "./packages/foundation/modeling/contract-kit/src/*"
-      ],
       "@beep/infra-ci-runners": [
         "./packages/tooling/infra/ci-runners/src/index.ts"
       ],

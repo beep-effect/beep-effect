@@ -2,8 +2,8 @@
   "$schema": "./node_modules/fallow/schema.json",
   // Library packages intentionally expose top-level src modules through package exports.
   // App workspaces are rooted at their framework entrypoints (Next App Router special
-  // files, Vite main.tsx, proof-app index.ts) so app code is
-  // reachable instead of invisible (goals/fallow-zero-dead-code).
+  // files, Vite main.tsx) so app code is reachable instead
+  // of invisible (goals/fallow-zero-dead-code).
   "entry": [
     "packages/**/src/*.ts",
     "packages/**/src/*/index.ts",
@@ -27,7 +27,6 @@
     "apps/*/src/main.tsx",
     // The `service` AppKind's entry point.
     "apps/*/src/main.ts",
-    "apps/*/src/index.ts",
     // The builder is invoked by plugin:build; its generated entry imports
     // these hooks, and Claude Code loads engine tests outside Vitest.
     "apps/practice-claude-mod/src/build-plugin.ts",
@@ -51,32 +50,10 @@
     "apps/*/src/middleware.ts",
     "apps/*/src/proxy.ts",
     "apps/*/src/instrumentation.ts",
-    // Ecosystem-member tool-loaded roots: tstyche discovers the typetests file,
-    // drizzle-kit receives the sqlite schema module via --schema, the perf
-    // consumer compiles out of band, and the bundle consumer is a Bun.build
-    // entrypoint passed by string path from import-boundary.test.ts.
-    "packages/ecosystem/*/typetests/*.tst.ts",
-    "packages/ecosystem/effect-drizzle/test/integration/sqlite-drizzle-schema.ts",
-    "packages/ecosystem/effect-drizzle/test/perf.consumer.ts",
-    "packages/ecosystem/effect-drizzle/test/bundle-pg-integer.consumer.ts",
     // Tool-loaded roots: syncpack auto-loads its config and global-cleanup.ts is the
     // vitest globalSetup for @beep/repo-cli.
     "syncpack.config.ts",
-    "packages/tooling/tool/cli/test/global-cleanup.ts",
-    // Fallow 3.6.0 resolves an explicit `.ts` suffix exactly and does not yet
-    // apply TypeScript's `.ts` -> `.tsx` source fallback. Keep the affected TSX
-    // modules reachable without making every TSX file an entry point; the
-    // matching specifiers are documented under ignoreUnresolvedImports below.
-    "packages/ontology/ui/src/aggregates/Session/Session.changelog.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.document.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.graph.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.inspector.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.metrics.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.source.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.sparql.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.validation.tsx",
-    "packages/ontology/ui/src/aggregates/Session/Session.workbench.tsx"
+    "packages/tooling/tool/cli/test/global-cleanup.ts"
   ],
   // Approximates dead-code path suppression; Knip retired in October 2026; narrower detection is accepted.
   "ignorePatterns": [
@@ -113,21 +90,6 @@
     // @beep/beep-effect-web: TanStack Router's generated route tree exports
     // module-augmentation types the app never imports by name.
     "apps/beep-effect-web/generated/**"
-  ],
-  // Exact compatibility list for authored `.ts` specifiers whose source file
-  // is TSX. Do not broaden this to `**/*.ts`: real unresolved imports must keep
-  // failing Fallow. Remove these entries when Fallow supports the TS fallback.
-  "ignoreUnresolvedImports": [
-    "**/Session.changelog.ts",
-    "**/Session.document.ts",
-    "**/Session.explorer.ts",
-    "**/Session.graph.ts",
-    "**/Session.inspector.ts",
-    "**/Session.metrics.ts",
-    "**/Session.source.ts",
-    "**/Session.sparql.ts",
-    "**/Session.validation.ts",
-    "**/Session.workbench.ts"
   ],
   "ignoreDependencies": [
     // The host engine supplies claude-code and claude-code/testing at runtime.
@@ -285,80 +247,6 @@
         "functions": ["normalizeJSDocCategoryKey"],
         "maxCognitive": 12,
         "reason": "Pre-existing slug normalizer body unchanged by the jsdoc-carrier migration; Fallow audit attributes its cognitive finding as introduced when only the JSDoc carrier grammar changes. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/sqlite/Column.ts"],
-        "functions": ["isSpec"],
-        "maxCyclomatic": 35,
-        "maxCognitive": 17,
-        "maxCrap": 38,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its measured finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/pg/model.ts"],
-        "functions": ["collectPgModelState"],
-        "maxCyclomatic": 34,
-        "maxCognitive": 35,
-        "maxCrap": 269,
-        "reason": "Pre-existing callback body unchanged from scratchpad/bsl merged by PR #651 and named only for a targeted override; Fallow audit attributes its measured finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/sqlite/model.ts"],
-        "functions": ["collectSqliteModelState"],
-        "maxCyclomatic": 32,
-        "maxCognitive": 29,
-        "maxCrap": 239,
-        "reason": "Pre-existing callback body unchanged from scratchpad/bsl merged by PR #651 and named only for a targeted override; Fallow audit attributes its measured finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/core/Meta.ts"],
-        "functions": ["merge"],
-        "maxCognitive": 12,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its cognitive finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/pg/schema.ts"],
-        "functions": ["collectPgEdge"],
-        "maxCognitive": 11,
-        "maxCrap": 38,
-        "reason": "Pre-existing callback body unchanged from scratchpad/bsl merged by PR #651 and named only for a targeted override; Fallow audit attributes its measured finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/sqlite/schema.ts"],
-        "functions": ["collectSqliteEdge"],
-        "maxCognitive": 11,
-        "maxCrap": 38,
-        "reason": "Pre-existing callback body unchanged from scratchpad/bsl merged by PR #651 and named only for a targeted override; Fallow audit attributes its measured finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/sqlite/model.ts"],
-        "functions": ["effectiveSchema"],
-        "maxCrap": 38,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its estimated-coverage CRAP finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/pg/derive.ts"],
-        "functions": ["exactLengthFromCheck"],
-        "maxCrap": 32,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its estimated-coverage CRAP finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/sqlite/model.ts"],
-        "functions": ["validateLiteralDefault"],
-        "maxCrap": 32,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its estimated-coverage CRAP finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/core/literals.ts"],
-        "functions": ["stringLiteralsFromAST"],
-        "maxCognitive": 12,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its cognitive finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
-      },
-      {
-        "files": ["packages/ecosystem/effect-drizzle/src/pg/derive.ts"],
-        "functions": ["Literal"],
-        "maxCognitive": 11,
-        "reason": "Pre-existing function body unchanged from scratchpad/bsl merged by PR #651; Fallow audit attributes its cognitive finding as introduced after the scratchpad-to-ecosystem move. Review by 2026-11-30: attribution artifact, not a budget — re-verify and drop if audit no longer misattributes."
       },
       {
         "files": [

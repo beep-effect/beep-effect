@@ -7,9 +7,6 @@
   "include": [],
   "references": [
     {
-      "path": "apps/architecture-lab-proof"
-    },
-    {
       "path": "apps/beep-effect-web"
     },
     {
@@ -28,48 +25,6 @@
       "path": "apps/practice-review-hub"
     },
     {
-      "path": "packages/_internal/db-admin"
-    },
-    {
-      "path": "packages/agents/client"
-    },
-    {
-      "path": "packages/agents/domain"
-    },
-    {
-      "path": "packages/agents/tables"
-    },
-    {
-      "path": "packages/agents/use-cases"
-    },
-    {
-      "path": "packages/architecture-lab/client"
-    },
-    {
-      "path": "packages/architecture-lab/config"
-    },
-    {
-      "path": "packages/architecture-lab/domain"
-    },
-    {
-      "path": "packages/architecture-lab/server"
-    },
-    {
-      "path": "packages/architecture-lab/tables"
-    },
-    {
-      "path": "packages/architecture-lab/ui"
-    },
-    {
-      "path": "packages/architecture-lab/use-cases"
-    },
-    {
-      "path": "packages/documents/domain"
-    },
-    {
-      "path": "packages/documents/tables"
-    },
-    {
       "path": "packages/drivers/anthropic"
     },
     {
@@ -77,9 +32,6 @@
     },
     {
       "path": "packages/drivers/commands"
-    },
-    {
-      "path": "packages/drivers/cosmos"
     },
     {
       "path": "packages/drivers/duckdb"
@@ -101,9 +53,6 @@
     },
     {
       "path": "packages/drivers/github-actions"
-    },
-    {
-      "path": "packages/drivers/graph-3d"
     },
     {
       "path": "packages/drivers/hubspot"
@@ -142,12 +91,6 @@
       "path": "packages/drivers/poppler"
     },
     {
-      "path": "packages/drivers/postgres"
-    },
-    {
-      "path": "packages/drivers/rdf-canonize"
-    },
-    {
       "path": "packages/drivers/sanity"
     },
     {
@@ -164,24 +107,6 @@
     },
     {
       "path": "packages/drivers/uspto"
-    },
-    {
-      "path": "packages/ecosystem/effect-drizzle"
-    },
-    {
-      "path": "packages/epistemic/domain"
-    },
-    {
-      "path": "packages/epistemic/tables"
-    },
-    {
-      "path": "packages/execution-authority/domain"
-    },
-    {
-      "path": "packages/execution-authority/tables"
-    },
-    {
-      "path": "packages/foundation/capability/api-transport"
     },
     {
       "path": "packages/foundation/capability/chalk"
@@ -221,9 +146,6 @@
     },
     {
       "path": "packages/foundation/modeling/annotation"
-    },
-    {
-      "path": "packages/foundation/modeling/contract-kit"
     },
     {
       "path": "packages/foundation/modeling/csv"
@@ -328,46 +250,10 @@
       "path": "packages/law-practice/server"
     },
     {
-      "path": "packages/law-practice/tables"
-    },
-    {
       "path": "packages/law-practice/use-cases"
     },
     {
-      "path": "packages/ontology/client"
-    },
-    {
-      "path": "packages/ontology/config"
-    },
-    {
-      "path": "packages/ontology/domain"
-    },
-    {
-      "path": "packages/ontology/server"
-    },
-    {
-      "path": "packages/ontology/ui"
-    },
-    {
-      "path": "packages/ontology/use-cases"
-    },
-    {
-      "path": "packages/party/domain"
-    },
-    {
-      "path": "packages/party/server"
-    },
-    {
-      "path": "packages/party/use-cases"
-    },
-    {
       "path": "packages/shared/domain"
-    },
-    {
-      "path": "packages/shared/tables"
-    },
-    {
-      "path": "packages/shared/use-cases"
     },
     {
       "path": "packages/tooling/infra/ci-runners"
@@ -452,15 +338,6 @@
     },
     {
       "path": "packages/tooling/tool/docgen"
-    },
-    {
-      "path": "packages/workspace/domain"
-    },
-    {
-      "path": "packages/workspace/tables"
-    },
-    {
-      "path": "packages/workspace/use-cases"
     }
   ]
 }
