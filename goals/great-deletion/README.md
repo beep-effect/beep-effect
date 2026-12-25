@@ -30,11 +30,11 @@ are faster and agents work in a smaller tree.
 
 ## Current Phase
 
-P3 Easy code and P5 Legal engines, side by side. P1 and P2 are complete.
+P5 Legal engines, then P6 CLI first cut. P1, P2 and P3 are complete.
 
 ## Latest Evidence
 
-The recovery tag holds 43,464 tracked files. After P2 about 17,400 remain. The
+The recovery tag holds 43,464 tracked files. After P3 about 15,800 remain. The
 merged pull requests are listed in the latest checkpoint in
 [`PLAN.md`](./PLAN.md#checkpoints).
 
