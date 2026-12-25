@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import {
   buildExplorationProjection,
   checkExplorationAtlas,
@@ -27,6 +28,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
+import * as ChildProcess from "effect/process/ChildProcess";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -38,6 +40,7 @@ const testLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
   PacketEventStoreLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  Git.layer.pipe(Layer.provide(NodeServices.layer)),
   TestConsole.layer
 );
 const PROJECTION_REPEAT_RUNS = 20;
@@ -109,6 +112,43 @@ const writeStream = Effect.fnUntraced(function* (
     parent = O.some(id);
   }
 });
+
+const runGit = Effect.fnUntraced(function* (root: string, args: ReadonlyArray<string>) {
+  const child = yield* ChildProcess.make("git", args, {
+    cwd: root,
+    stdin: "ignore",
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  strictEqual(yield* child.exitCode, 0);
+});
+
+const writeExplorationFile = Effect.fnUntraced(function* (root: string, relativePath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(root, "explorations", relativePath);
+  yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+  yield* fs.writeFileString(file, "content\n");
+});
+
+const packetWithIgnoredLeftovers = Effect.fnUntraced(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-exploration-atlas-ignored-" });
+  yield* fs.writeFileString(path.join(root, ".gitignore"), "vendor/\n");
+  yield* writePacket(
+    root,
+    "alpha",
+    manifest("alpha", "Alpha", "active", "research"),
+    readme("Alpha", "research", "active")
+  );
+  yield* writeExplorationFile(root, "leftover/assets/vendor/ontology.ttl");
+  return root;
+});
+
+const issueSummaries = (projection: {
+  readonly issues: ReadonlyArray<{ readonly slug: string; readonly detail: string }>;
+}) => A.map(projection.issues, (issue) => `${issue.slug}: ${issue.detail}`);
 
 describe("exploration projections", () => {
   it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
@@ -240,6 +280,48 @@ describe("exploration projections", () => {
         expect(
           explorationProjectionDriftPaths(projection, O.some(`${projection.atlasContent}authored doctrine`))
         ).toContain("explorations/ATLAS.md");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("writes the Atlas past a directory that holds only git-ignored files", () =>
+      Effect.gen(function* () {
+        const root = yield* packetWithIgnoredLeftovers();
+        yield* runGit(root, ["init", "--quiet"]);
+
+        const projection = yield* buildExplorationProjection(root);
+        const written = yield* writeExplorationAtlas(root);
+
+        expect(projection.issues).toEqual([]);
+        expect(written).toContain("1 exploration packet");
+        expect(written).toContain("[Alpha]");
+        expect(written).not.toContain("leftover");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("reports a missing manifest for one tracked file and for one untracked file git does not ignore", () =>
+      Effect.gen(function* () {
+        const root = yield* packetWithIgnoredLeftovers();
+        yield* runGit(root, ["init", "--quiet"]);
+        yield* writeExplorationFile(root, "tracked/vendor/forced.md");
+        yield* runGit(root, ["add", "--force", "explorations/tracked/vendor/forced.md"]);
+        yield* writeExplorationFile(root, "untracked/notes.md");
+
+        const projection = yield* buildExplorationProjection(root);
+
+        expect(issueSummaries(projection)).toEqual([
+          "tracked: manifest is missing or invalid",
+          "untracked: manifest is missing or invalid",
+        ]);
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("counts every directory as a packet when the root is not a git repository", () =>
+      Effect.gen(function* () {
+        const root = yield* packetWithIgnoredLeftovers();
+
+        const projection = yield* buildExplorationProjection(root);
+
+        expect(issueSummaries(projection)).toEqual(["leftover: manifest is missing or invalid"]);
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
