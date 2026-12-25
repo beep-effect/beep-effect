@@ -88,6 +88,29 @@ const vendoredEntry = (name: string, tree: VendoredSkillLockEntry["tree"]) =>
     tree,
   });
 
+const lockedEntries = Effect.fn("SkillsCommandTest.lockedEntries")(function* (root: string) {
+  const entries = yield* Effect.forEach(
+    LockedSkill.literals,
+    Effect.fn("SkillsCommandTest.lockedEntry")(function* (name: LockedSkill) {
+      yield* writeProjectFile(root, `.claude/skills/${name}/SKILL.md`, skillText(name));
+      const tree = yield* readSkillTree(`${root}/.claude/skills/${name}`, name);
+      const entry = name === "adhd" ? LocalSkillLockEntry.make({ tree }) : vendoredEntry(name, tree);
+      return [name, entry] as const;
+    }),
+    { concurrency: 1 }
+  );
+  return R.fromEntries(entries);
+});
+
+const isLocked = S.is(LockedSkill);
+
+const readOwnEntries = Effect.fn("SkillsCommandTest.readOwnEntries")(function* (root: string) {
+  const { skills } = yield* readLock(root);
+  return R.filter(skills, (_entry, name) => !isLocked(name));
+});
+
+const CURRENT = `skills:check: ${LockedSkill.literals.length + 2} skills are current`;
+
 const currentRepository = Effect.gen(function* () {
   const root = yield* temporaryRepository;
   const path = yield* Path.Path;
@@ -97,22 +120,17 @@ const currentRepository = Effect.gen(function* () {
   yield* writeProjectFile(root, CONFIG, "[skills]\n  include_instructions = true\n");
   const tree = yield* readSkillTree(path.join(root, ".claude/skills/beta"), "beta");
   const beta = vendoredEntry("beta", tree);
-  yield* writeLock(root, { alpha: LocalSkillLockEntry.make({}), beta });
+  const locked = yield* lockedEntries(root);
+  yield* writeLock(root, { ...locked, alpha: LocalSkillLockEntry.make({}), beta });
   yield* checkSkills(root, true);
   return root;
 }).pipe(Effect.withSpan("SkillsCommandTest.currentRepository"));
 
 const lockedRepository = Effect.gen(function* () {
   const root = yield* temporaryRepository;
-  yield* writeProjectFile(root, ".claude/skills/adhd/SKILL.md", skillText("adhd"));
-  yield* writeProjectFile(root, ".claude/skills/teach/SKILL.md", skillText("teach"));
   yield* writeProjectFile(root, CONFIG, "[skills]\n  include_instructions = true\n");
-  const adhd = yield* readSkillTree(`${root}/.claude/skills/adhd`, "adhd");
-  const teach = yield* readSkillTree(`${root}/.claude/skills/teach`, "teach");
-  yield* writeLock(root, {
-    adhd: LocalSkillLockEntry.make({ tree: adhd }),
-    teach: vendoredEntry("teach", teach),
-  });
+  const locked = yield* lockedEntries(root);
+  yield* writeLock(root, locked);
   yield* checkSkills(root, true);
   return root;
 }).pipe(Effect.withSpan("SkillsCommandTest.lockedRepository"));
@@ -237,7 +255,7 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
     Effect.gen(function* () {
       const root = yield* currentRepository;
       const { printed } = yield* newLines(checkSkills(root, false));
-      expect(printed).toEqual(["skills:check: 2 skills are current"]);
+      expect(printed).toEqual([CURRENT]);
     })
   );
 
@@ -349,8 +367,8 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       yield* writeLock(root, { ...R.remove(skills, "beta"), beta2: beta });
       yield* checkSkills(root, true);
       const tree = yield* readSkillTree(`${root}/.claude/skills/beta2`, "beta2");
-      const after = yield* readLock(root);
-      expect(after.skills).toEqual({ alpha: { _tag: "local" }, beta2: { ...beta, tree } });
+      const after = yield* readOwnEntries(root);
+      expect(after).toEqual({ alpha: { _tag: "local" }, beta2: { ...beta, tree } });
     })
   );
 
@@ -362,8 +380,8 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       yield* expectRefusedWrite(root, "beta");
       yield* fs.remove(`${root}/.claude/skills/beta`, { recursive: true });
       yield* checkSkills(root, true);
-      const after = yield* readLock(root);
-      expect(after.skills).toEqual({ alpha: { _tag: "local" } });
+      const after = yield* readOwnEntries(root);
+      expect(after).toEqual({ alpha: { _tag: "local" } });
     })
   );
 
@@ -375,6 +393,21 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       const message = yield* expectRefusedWrite(root, "teach");
       expect(message).toContain("remove a deleted skill from `LockedSkill`");
       expect(message).not.toContain("Folders without an entry");
+    })
+  );
+
+  it.effect("refuses to write once a locked skill has lost both its folder and its entry", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const { skills } = yield* readLock(root);
+      yield* fs.remove(`${root}/.claude/skills/teach`, { recursive: true });
+      yield* writeLock(root, R.remove(skills, "teach"));
+      yield* expectDrift(root, [
+        "missing .claude/skills/teach/SKILL.md and its entry in skills-lock.json, which it must have",
+        ".codex/config.toml does not enable exactly the installed skills",
+      ]);
+      yield* expectRefusedWrite(root, "teach");
     })
   );
 
@@ -396,7 +429,7 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       yield* writeProjectFile(root, ".claude/skills/notes.txt", "stray\n");
       yield* fs.symlink(`${root}/absent`, `${root}/.claude/skills/dangling`);
       const { printed } = yield* newLines(checkSkills(root, false));
-      expect(printed).toEqual(["skills:check: 2 skills are current"]);
+      expect(printed).toEqual([CURRENT]);
     })
   );
 
@@ -455,9 +488,9 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       expect(A.filter(printed, Str.includes("recorded as local"))).toEqual([
         "- recorded as local, no origin: .claude/skills/gamma",
       ]);
-      const after = yield* readLock(root);
+      const after = yield* readOwnEntries(root);
       const tree = yield* readSkillTree(`${root}/.claude/skills/beta`, "beta");
-      expect(after.skills).toEqual({
+      expect(after).toEqual({
         beta: { ...before.skills.beta, tree },
         gamma: { _tag: "local" },
       });
@@ -578,7 +611,7 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
         "Skills commands:\n- bun run beep skills check\n- bun run beep skills check --write",
       ]);
       const current = yield* newLines(runSkillsCommand(["check"]));
-      expect(current.printed).toEqual(["skills:check: 2 skills are current"]);
+      expect(current.printed).toEqual([CURRENT]);
 
       yield* writeProjectFile(root, ".claude/skills/beta/SKILL.md", `${skillText("beta")}x`);
       const errorsBefore = yield* TestConsole.errorLines;

@@ -716,12 +716,12 @@ const KnowledgeSkillsLockEntry = S.Struct({
  *
  * **Example** (Read a lock with one local skill)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read a lock with one local skill"
  * import { KnowledgeSkillsLock } from "@beep/repo-cli/commands/Knowledge/KnowledgeDoctor.schemas"
  *
  * const lock = KnowledgeSkillsLock.make({ version: 3, skills: { yeet: { _tag: "local" } } })
  *
- * console.log(lock.version) // 3
+ * lock.version // => 3
  * ```
  *
  * @category models

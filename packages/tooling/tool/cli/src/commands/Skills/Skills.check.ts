@@ -89,8 +89,8 @@ const listSkills = Effect.fn("Skills.listSkills")(function* (
 const treeDrift = (skill: string, locked: SkillLockedTree, actual: SkillLockedTree): ReadonlyArray<string> => {
   const before = R.fromIterableWith(locked.files, (file) => [file.path, file]);
   const after = R.fromIterableWith(actual.files, (file) => [file.path, file]);
-  const paths = A.dedupe(A.appendAll(R.keys(before), R.keys(after)));
-  return A.flatMap(A.sort(paths, Str.Order), (path) => {
+  const paths = A.sort(A.dedupe(A.appendAll(R.keys(before), R.keys(after))), Str.Order);
+  return A.flatMap(paths, (path) => {
     const file = `${CLAUDE_SKILLS_DIR}/${skill}/${path}`;
     return O.match(O.all([R.get(before, path), R.get(after, path)]), {
       onNone: () => [R.has(after, path) ? `added ${file}` : `missing ${file}`],
@@ -153,8 +153,14 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
       O.exists(R.get(document.skills, skill), (entry) => entry.tree !== undefined) &&
       (isLockedSkill(skill) || A.isReadonlyArrayNonEmpty(unlisted) || A.contains(folders, skill))
   );
+  const absent = A.filter(LockedSkill.literals, (skill) => !A.contains(installed, skill) && !isListed(skill));
   const drift = [
     ...A.flatMap(checked, (result) => result.drift),
+    ...A.map(
+      absent,
+      (skill) =>
+        `missing ${CLAUDE_SKILLS_DIR}/${skill}/SKILL.md and its entry in ${SKILLS_LOCK_PATH}, which it must have`
+    ),
     ...A.map(orphans, (skill) => `missing ${CLAUDE_SKILLS_DIR}/${skill}/SKILL.md, which ${SKILLS_LOCK_PATH} lists`),
   ];
   const skills = R.fromIterableWith(checked, ({ entry, skill }) => [skill, entry]);
@@ -163,7 +169,7 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
   return {
     added: A.filter(installed, (skill) => !isListed(skill)),
     drift: stale ? [`${SKILLS_LOCK_PATH} is not the text its skill files give`] : drift,
-    lost: A.appendAll(unrecorded, dropped),
+    lost: [...unrecorded, ...dropped, ...absent],
     rendered,
     unlisted,
   };
@@ -258,21 +264,21 @@ const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.
  * The lock must list exactly the installed skills, and every file of a locked
  * folder must match it. Front matter must follow the Agent Skills format,
  * `.agents/skills` must be `.claude/skills`, and `.codex/config.toml` must
- * enable every skill. Every {@link LockedSkill} must keep its locked files, and
- * its origin when it is vendored. `write` renews hashes, rows and the mirror
- * link. It keeps each recorded origin and license, and adds an unlisted folder
- * as `local`, which it prints. It writes nothing while a front matter issue is
- * open or while the lock would lose the record of a locked skill: an entry
- * with files goes only when its folder is gone, no unlisted folder is there and
- * {@link LockedSkill} no longer names it.
+ * enable every skill. Every {@link LockedSkill} must be installed and keep its
+ * locked files, and its origin when it is vendored. `write` renews hashes, rows
+ * and the mirror link. It keeps each recorded origin and license, and adds an
+ * unlisted folder as `local`, which it prints. It writes nothing while a front
+ * matter issue is open or while the lock would lose the record of a locked
+ * skill: an entry with files goes only when its folder is gone, no unlisted
+ * folder is there and {@link LockedSkill} no longer names it.
  *
  * **Example** (Build the check)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the check"
  * import { checkSkills } from "@beep/repo-cli/commands/Skills"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(checkSkills("/workspace/repo", false))) // true
+ * Effect.isEffect(checkSkills("/workspace/repo", false)) // => true
  * ```
  *
  * @param repoRoot - Absolute repository root.

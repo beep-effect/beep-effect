@@ -57,12 +57,12 @@ class CodexSkillsConfig extends S.Opaque<CodexSkillsConfig, { readonly brand: un
  *
  * **Example** (Read back the rendered rows)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read back the rendered rows"
  * import { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "@beep/repo-cli/commands/Skills"
  * import * as Effect from "effect/Effect"
  *
  * const config = Effect.runSync(decodeCodexSkillsConfig(renderCodexConfigWithSkills("", ["improve"])))
- * console.log(config.skills.config[0]?.name) // improve
+ * config.skills.config[0]?.name // => "improve"
  * ```
  *
  * @category decoding
@@ -99,11 +99,11 @@ const renderEnabledSkillRow = (row: ReadonlyArray<string>): ReadonlyArray<string
  *
  * **Example** (Render managed Codex skills configuration)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render managed Codex skills configuration"
  * import { renderCodexConfigWithSkills } from "@beep/repo-cli/commands/Skills"
  *
  * const rendered = renderCodexConfigWithSkills("", ["grill-me"])
- * console.log(rendered.includes("[skills]")) // true
+ * rendered.includes("[skills]") // => true
  * ```
  *
  * @param configText - Existing Codex config text.

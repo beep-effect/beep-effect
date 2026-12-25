@@ -14,14 +14,14 @@ const $I = $RepoCliId.create("commands/Skills/SkillsLock.schemas");
 /**
  * **Example** (Tell a locked skill from an open one)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Tell a locked skill from an open one"
  * import { LockedSkill } from "@beep/repo-cli/commands/Skills"
  * import * as S from "effect/Schema"
  *
  * const isLocked = S.is(LockedSkill)
  *
- * console.log(isLocked("teach")) // true
- * console.log(isLocked("yeet")) // false
+ * isLocked("teach") // => true
+ * isLocked("yeet") // => false
  * ```
  *
  * @category models
@@ -60,14 +60,14 @@ const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
 /**
  * **Example** (Reject an abbreviated revision)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Reject an abbreviated revision"
  * import { SkillGitRevision } from "@beep/repo-cli/commands/Skills"
  * import * as S from "effect/Schema"
  *
  * const isRevision = S.is(SkillGitRevision)
  *
- * console.log(isRevision("91f21dfe1328585670275781b4525fff2507f917")) // true
- * console.log(isRevision("main")) // false
+ * isRevision("91f21dfe1328585670275781b4525fff2507f917") // => true
+ * isRevision("main") // => false
  * ```
  *
  * @category models
@@ -97,11 +97,11 @@ export type SkillGitRevision = typeof SkillGitRevision.Type;
 /**
  * **Example** (Record one file)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Record one file"
  * import { SkillLockedFile } from "@beep/repo-cli/commands/Skills/SkillsLock.schemas"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(SkillLockedFile)({ path: "SKILL.md", mode: "100644", sha256: "short" })) // false
+ * S.is(SkillLockedFile)({ path: "SKILL.md", mode: "100644", sha256: "short" }) // => false
  * ```
  *
  * @category models
@@ -122,11 +122,11 @@ export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand:
 /**
  * **Example** (Reject a tree without files)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Reject a tree without files"
  * import { SkillLockedTree } from "@beep/repo-cli/commands/Skills/SkillsLock.schemas"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(SkillLockedTree)({ treeHash: "short" })) // false
+ * S.is(SkillLockedTree)({ treeHash: "short" }) // => false
  * ```
  *
  * @category models
@@ -146,11 +146,11 @@ export class SkillLockedTree extends S.Opaque<SkillLockedTree, { readonly brand:
 /**
  * **Example** (Read the identifier)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the identifier"
  * import { SkillLicense } from "@beep/repo-cli/commands/Skills"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(SkillLicense)({ spdxId: "MIT" })) // false
+ * S.is(SkillLicense)({ spdxId: "MIT" }) // => false
  * ```
  *
  * @category models
@@ -171,11 +171,11 @@ export class SkillLicense extends S.Opaque<SkillLicense, { readonly brand: uniqu
 /**
  * **Example** (A vendored entry needs its origin)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A vendored entry needs its origin"
  * import { VendoredSkillLockEntry } from "@beep/repo-cli/commands/Skills"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(VendoredSkillLockEntry)({ _tag: "vendored" })) // false
+ * S.is(VendoredSkillLockEntry)({ _tag: "vendored" }) // => false
  * ```
  *
  * @category models
@@ -199,10 +199,10 @@ export class VendoredSkillLockEntry extends S.Opaque<VendoredSkillLockEntry, { r
 /**
  * **Example** (A repo-authored skill)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A repo-authored skill"
  * import { LocalSkillLockEntry } from "@beep/repo-cli/commands/Skills"
  *
- * console.log(LocalSkillLockEntry.make({})._tag) // "local"
+ * LocalSkillLockEntry.make({})._tag // => "local"
  * ```
  *
  * @category models
@@ -229,10 +229,10 @@ const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).p
 /**
  * **Example** (An empty lock)
  *
- * ```ts
+ * ```ts import.meta.vitest name="An empty lock"
  * import { SkillsLockDocument } from "@beep/repo-cli/commands/Skills"
  *
- * console.log(SkillsLockDocument.make({ version: 3, skills: {} }).version) // 3
+ * SkillsLockDocument.make({ version: 3, skills: {} }).version // => 3
  * ```
  *
  * @category models
@@ -254,11 +254,11 @@ export class SkillsLockDocument extends S.Opaque<SkillsLockDocument, { readonly 
  *
  * **Example** (Build the decode effect)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the decode effect"
  * import { decodeSkillsLockDocumentJson } from "@beep/repo-cli/commands/Skills"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(decodeSkillsLockDocumentJson('{"version": 3, "skills": {}}'))) // true
+ * Effect.isEffect(decodeSkillsLockDocumentJson('{"version": 3, "skills": {}}')) // => true
  * ```
  *
  * @category decoding
