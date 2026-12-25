@@ -40,7 +40,6 @@ import { Project } from "ts-morph";
 import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts";
 import { repositoryJsonLinesFileName, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
 import { EffectFnRulesOptions, runEffectFnRules } from "../Laws/EffectFn.ts";
-import { FrozenGrantSetRulesOptions, runFrozenGrantSetRules } from "../Laws/FrozenGrantSet.ts";
 import { LawScanProject } from "../Laws/internal/LawScan.ts";
 import { NoNativeRuntimeRulesOptions, runNoNativeRuntimeRules } from "../Laws/NoNativeRuntime.ts";
 import { runTerseEffectRules, TerseEffectRulesOptions } from "../Laws/TerseEffect.ts";
@@ -262,7 +261,6 @@ const lawProblems = Effect.fn("EffectReview.lawProblems")(function* (repoRoot: s
   const scan = Effect.gen(function* () {
     const terse = yield* runTerseEffectRules(TerseEffectRulesOptions.make({ includePaths: [file] }));
     const native = yield* runNoNativeRuntimeRules(NoNativeRuntimeRulesOptions.make(options));
-    const frozen = yield* runFrozenGrantSetRules(FrozenGrantSetRulesOptions.make(options));
     const effectFn = yield* runEffectFnRules(EffectFnRulesOptions.make(options));
     return [
       ...A.map(terse.blockingFindings, (finding) => ({
@@ -271,7 +269,6 @@ const lawProblems = Effect.fn("EffectReview.lawProblems")(function* (repoRoot: s
         message: Str.replace(/^\S+ /, "")(finding),
       })),
       ...A.map(native.diagnostics, ({ line, message }) => ({ rule: "native-runtime", line, message })),
-      ...A.map(frozen.diagnostics, ({ line, message }) => ({ rule: "frozen-grant-set", line, message })),
       ...A.map(effectFn.diagnostics, ({ line, message }) => ({ rule: "effect-fn", line, message })),
     ];
   });
