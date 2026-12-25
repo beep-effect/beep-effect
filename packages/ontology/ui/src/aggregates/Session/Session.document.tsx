@@ -130,7 +130,7 @@ export function OntologyDocumentRegion(): JSX.Element {
   const previewTurtle = useAtomSet(previewOntologyTurtleAtom);
   const undoChange = useAtomSet(undoOntologyChangeAtom);
   const redoChange = useAtomSet(redoOntologyChangeAtom);
-  const canUndo = O.match(session, { onNone: () => false, onSome: (openSession) => openSession.changeLog.length > 0 });
+  const canUndo = O.exists(session, (openSession) => openSession.changeLog.length > 0);
   const canRedo = redoStack.length > 0;
   const toolbar = documentToolbarState({
     opening: useAtomValue(openOntologyDocumentAtom).pipe(AsyncResult.isWaiting),

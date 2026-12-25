@@ -53,10 +53,7 @@ const uploadWithString = (step: unknown, key: string): O.Option<string> =>
 const uploadWithStringEquals = (step: unknown, key: string, expected: string): boolean =>
   pipe(
     uploadWithString(step, key),
-    O.match({
-      onNone: () => false,
-      onSome: (actual) => Str.Equivalence(actual, expected),
-    })
+    O.exists((actual) => Str.Equivalence(actual, expected))
   );
 
 const missingDiagnostic = (condition: boolean, diagnostic: string): ReadonlyArray<string> =>

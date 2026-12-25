@@ -11,7 +11,7 @@ import {
   isImportEqualsDeclaration,
   isStringLiteralLikeNode,
   SyntaxKind,
-} from "@typescript/native/unstable/ast";
+} from "@typescript/native/ast";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { fn, fnUntraced, forEach, map, tryPromise, withSpan } from "effect/Effect";
@@ -22,7 +22,7 @@ import * as S from "effect/Schema";
 import { decodeUnknownEffect, Record as RecordSchema, String, Unknown } from "effect/Schema";
 import * as Str from "effect/String";
 import { buildBundleConsumer } from "./bundle-build.ts";
-import type { Node } from "@typescript/native/unstable/ast";
+import type { Node } from "@typescript/native/ast";
 
 class ImportBoundaryTestOperationError extends S.TaggedError<
   ImportBoundaryTestOperationError,

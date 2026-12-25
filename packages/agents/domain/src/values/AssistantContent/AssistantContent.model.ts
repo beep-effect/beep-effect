@@ -427,12 +427,9 @@ const isRectangularNonEmptyTableRows = (rows: ReadonlyArray<TableRowBlock>): boo
   pipe(
     rows,
     A.head,
-    O.match({
-      onNone: () => false,
-      onSome: (firstRow) => {
-        const width = A.length(firstRow.cells);
-        return width > 0 && A.every(rows, (row) => A.length(row.cells) === width);
-      },
+    O.exists((firstRow) => {
+      const width = A.length(firstRow.cells);
+      return width > 0 && A.every(rows, (row) => A.length(row.cells) === width);
     })
   );
 

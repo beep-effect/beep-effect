@@ -458,8 +458,7 @@ const projectReadmeStatus = (content: string, state: ExplorationProjectionState)
 
   const authored = A.flatMap(
     outside.value,
-    (line): ReadonlyArray<string> =>
-      isStatusField(line) ? O.match(authoredStatusNote(line), { onNone: () => [], onSome: (note) => [note] }) : [line]
+    (line): ReadonlyArray<string> => (isStatusField(line) ? O.toArray(authoredStatusNote(line)) : [line])
   );
   const authoredWithoutLeadingBlanks = A.dropWhile(authored, Str.isEmpty);
   const before = A.take(lines, headingIndex.value + 1);

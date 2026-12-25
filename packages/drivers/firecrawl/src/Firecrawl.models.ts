@@ -127,20 +127,18 @@ export class FirecrawlScrapeResult extends S.Opaque<FirecrawlScrapeResult, { rea
 
 const isPdfText = Str.startsWith("%PDF-");
 const pdfLabelled = (metadata: FirecrawlScrapeMetadata) =>
-  O.match(O.fromUndefinedOr(metadata.contentType), {
-    onNone: () => false,
-    onSome: (contentType) =>
-      A.contains(
-        ["application/pdf", "application/x-pdf"],
-        pipe(
-          Str.split(contentType, ";"),
-          A.head,
-          O.getOrElse(() => ""),
-          Str.toLowerCase,
-          Str.trim
-        )
-      ),
-  });
+  O.exists(O.fromUndefinedOr(metadata.contentType), (contentType) =>
+    A.contains(
+      ["application/pdf", "application/x-pdf"],
+      pipe(
+        Str.split(contentType, ";"),
+        A.head,
+        O.getOrElse(() => ""),
+        Str.toLowerCase,
+        Str.trim
+      )
+    )
+  );
 
 /**
  * Decode a bounded Firecrawl scrape response body.

@@ -1372,10 +1372,10 @@ const isGovernedPathSpelling = (raw: string): boolean => {
   if (isRelativePathSpelling(value)) {
     return true;
   }
-  return O.match(A.head(Str.split("/")(value)), {
-    onNone: () => false,
-    onSome: (segment) => HashSet.has(GOVERNED_BARE_ROOTS, segment) || HashSet.has(GOVERNED_ROOT_FILES, value),
-  });
+  return O.exists(
+    A.head(Str.split("/")(value)),
+    (segment) => HashSet.has(GOVERNED_BARE_ROOTS, segment) || HashSet.has(GOVERNED_ROOT_FILES, value)
+  );
 };
 
 const applyPathSegment = (segments: ReadonlyArray<string>, segment: string): O.Option<ReadonlyArray<string>> => {

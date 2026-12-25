@@ -231,10 +231,7 @@ const probeWebGl2 = (): boolean =>
   pipe(
     O.fromUndefinedOr(globalThis.document),
     O.map((runtimeDocument) => runtimeDocument.createElement("canvas")),
-    O.match({
-      onNone: () => false,
-      onSome: (canvas) => P.isNotNull(canvas.getContext("webgl2")),
-    })
+    O.exists((canvas) => P.isNotNull(canvas.getContext("webgl2")))
   );
 
 /**

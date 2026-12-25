@@ -447,7 +447,7 @@ export const libraryHopTwoOnly: {
   2,
   (catalog: LibraryCatalog, sourceId: string): boolean =>
     !HashSet.has(hopIndex(catalog).occurrenceSources, sourceId) &&
-    O.match(librarySourceHopDepth(catalog, sourceId), { onNone: () => false, onSome: (depth) => depth >= 2 })
+    O.exists(librarySourceHopDepth(catalog, sourceId), (depth) => depth >= 2)
 );
 
 /**
@@ -563,18 +563,15 @@ const hostMatches = (host: string, listed: ReadonlyArray<string>) =>
 // and legal or administration path segments.
 const isChrome = (url: string, host: string, policy: LibraryHopPolicy) =>
   hostMatches(host, policy.chromeHosts) ||
-  O.match(parseUrl(url), {
-    onNone: () => false,
-    onSome: (parsed) => {
-      const segments = A.filter(Str.split(Str.toLowerCase(parsed.pathname), "/"), Str.isNonEmpty);
-      if (hostMatches(host, ["x.com"]) && !A.contains(segments, "status")) return true;
-      if (
-        hostMatches(host, ["youtube.com"]) &&
-        A.some(segments, (s) => Str.startsWith("@")(s) || s === "channel" || s === "c" || s === "user")
-      )
-        return true;
-      return A.some(segments, (segment) => A.contains(policy.chromePathSegments, segment));
-    },
+  O.exists(parseUrl(url), (parsed) => {
+    const segments = A.filter(Str.split(Str.toLowerCase(parsed.pathname), "/"), Str.isNonEmpty);
+    if (hostMatches(host, ["x.com"]) && !A.contains(segments, "status")) return true;
+    if (
+      hostMatches(host, ["youtube.com"]) &&
+      A.some(segments, (s) => Str.startsWith("@")(s) || s === "channel" || s === "c" || s === "user")
+    )
+      return true;
+    return A.some(segments, (segment) => A.contains(policy.chromePathSegments, segment));
   });
 
 // Incomplete identifiers left by extraction: an empty query value (`?id=`) or a DOI without its suffix.
@@ -587,10 +584,10 @@ const isFragmentIdentifier = (url: string, host: string) =>
   });
 
 const isSiteRoot = (url: string) =>
-  O.match(O.liftThrowable(() => new URL(url))(), {
-    onNone: () => false,
-    onSome: (parsed) => (parsed.pathname === "/" || parsed.pathname === "") && parsed.search === "",
-  });
+  O.exists(
+    O.liftThrowable(() => new URL(url))(),
+    (parsed) => (parsed.pathname === "/" || parsed.pathname === "") && parsed.search === ""
+  );
 
 /**
  * Whether a URL names no readable content under the policy.

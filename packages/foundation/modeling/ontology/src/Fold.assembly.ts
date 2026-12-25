@@ -228,13 +228,7 @@ const isScalarAst = (ast: SchemaAST.AST): boolean => {
     return !A.isReadonlyArrayNonEmpty(ast.propertySignatures);
   }
 
-  return pipe(
-    scalarChildren(ast),
-    O.match({
-      onNone: () => false,
-      onSome: A.every(isScalarAst),
-    })
-  );
+  return pipe(scalarChildren(ast), O.exists(A.every(isScalarAst)));
 };
 
 const includedClass = (classes: ReadonlyArray<ClassIdentity>, identifier: string): O.Option<ClassIdentity> =>

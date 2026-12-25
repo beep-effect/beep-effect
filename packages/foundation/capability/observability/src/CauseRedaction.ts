@@ -338,10 +338,7 @@ const detailForChannel = (summary: CauseSummary, options: RedactCauseOptions): O
 const redactCauseSummaryImpl = (summary: CauseSummary, options: RedactCauseOptions = defaultOptions): RedactedCause => {
   const messageTruncated = wasTruncated(summary.primaryMessage, options.messageLimit);
   const detail = detailForChannel(summary, options);
-  const detailTruncated = O.match(detail, {
-    onNone: () => false,
-    onSome: () => wasTruncated(summary.pretty, options.detailLimit),
-  });
+  const detailTruncated = O.exists(detail, () => wasTruncated(summary.pretty, options.detailLimit));
 
   return RedactedCause.make({
     tag: summary.classification,

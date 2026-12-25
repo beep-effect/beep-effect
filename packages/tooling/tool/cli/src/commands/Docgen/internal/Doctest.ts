@@ -280,10 +280,7 @@ const isArrayLiteral: LiteralLikePredicate = (node) =>
 const isLiteralProperty = (property: Node): boolean => {
   if (!Node.isPropertyAssignment(property)) return false;
   if (property.getNameNode().getKind() === SyntaxKind.ComputedPropertyName) return false;
-  return O.match(O.fromUndefinedOr(property.getInitializer()), {
-    onNone: () => false,
-    onSome: isLiteralLikeExpression,
-  });
+  return O.exists(O.fromUndefinedOr(property.getInitializer()), isLiteralLikeExpression);
 };
 
 const isObjectLiteral: LiteralLikePredicate = (node) =>
@@ -300,12 +297,7 @@ const isNoneLiteral = (method: string, args: ReadonlyArray<Node>): boolean =>
   method === "none" && A.isReadonlyArrayEmpty(args);
 
 const isSomeLiteral = (method: string, args: ReadonlyArray<Node>): boolean =>
-  method === "some" &&
-  args.length === 1 &&
-  O.match(O.fromUndefinedOr(args[0]), {
-    onNone: () => false,
-    onSome: isLiteralLikeExpression,
-  });
+  method === "some" && args.length === 1 && O.exists(O.fromUndefinedOr(args[0]), isLiteralLikeExpression);
 
 const isOptionLiteral: LiteralLikePredicate = (node) =>
   pipe(

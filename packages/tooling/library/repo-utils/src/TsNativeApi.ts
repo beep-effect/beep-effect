@@ -5,7 +5,8 @@
  * @since 0.0.0
  */
 import { $RepoUtilsId } from "@beep/identity/packages";
-import { API, DiagnosticCategory } from "@typescript/native/unstable/sync";
+import { serverFS } from "@typescript/native/fs";
+import { API, DiagnosticCategory } from "@typescript/native/sync";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -27,8 +28,8 @@ import {
   TsNativeFileNotInProgram,
   TsNativeProtocolFailure,
 } from "./TsNativeApi.models.ts";
-import type { SourceFile } from "@typescript/native/unstable/ast";
-import type { Diagnostic, Program, Snapshot } from "@typescript/native/unstable/sync";
+import type { SourceFile } from "@typescript/native/ast";
+import type { Diagnostic, Program, Snapshot } from "@typescript/native/sync";
 import type * as Scope from "effect/Scope";
 import type { TsNativeConfig } from "./TsNativeApi.models.ts";
 
@@ -256,9 +257,9 @@ const make = Effect.fn("TsNativeApi.layer")(function* (config: TsNativeConfig) {
           tsserverPath: executable,
           cwd: config.cwd,
           fs: {
-            readFile: (file) => O.getOrUndefined(HashMap.get(virtualFiles, file)),
-            fileExists: (file) => (HashMap.has(virtualFiles, file) ? true : undefined),
-            directoryExists: (directory) => (Str.startsWith(virtualDirectory)(directory) ? true : undefined),
+            readFile: (file) => O.getOrElse(HashMap.get(virtualFiles, file), () => serverFS.useOS),
+            fileExists: (file) => HashMap.has(virtualFiles, file) || serverFS.useOS,
+            directoryExists: (directory) => Str.startsWith(virtualDirectory)(directory) || serverFS.useOS,
             getAccessibleEntries: (directory) =>
               Str.startsWith(virtualDirectory)(directory)
                 ? {
@@ -269,45 +270,39 @@ const make = Effect.fn("TsNativeApi.layer")(function* (config: TsNativeConfig) {
                       A.map((file) => path.basename(file))
                     ),
                     directories: [],
+                    symlinks: undefined,
                   }
-                : undefined,
+                : serverFS.useOS,
+            realpath: (file) => (Str.startsWith(virtualDirectory)(file) ? serverFS.identity : serverFS.useOS),
+            stat: (file) => (Str.startsWith(virtualDirectory)(file) ? serverFS.fakeStat : serverFS.useOS),
+            writeFile: serverFS.useOS,
+            removeFile: serverFS.useOS,
           },
         })
     ),
     (api) => protocol("close", () => api.close()).pipe(Effect.orDie)
   );
-  const snapshot = Effect.fnUntraced(function* (
-    operation: string,
-    acquire: () => Snapshot,
-    close: Parameters<API["updateSnapshot"]>[0]
-  ) {
+  const snapshot = Effect.fnUntraced(function* (operation: string, acquire: () => Snapshot) {
     return yield* Effect.acquireRelease(protocol(operation, acquire), (snapshot) =>
-      protocol("snapshot.dispose", () => {
-        snapshot.dispose();
-        api.updateSnapshot(close).dispose();
-      }).pipe(Effect.orDie)
+      protocol("snapshot.dispose", () => snapshot.dispose()).pipe(Effect.orDie)
     );
   });
   const program = Effect.fn("TsNativeApi.program")(function* (tsconfig = config.tsconfig) {
     const configPath = resolve(tsconfig);
     yield* protocol("parseConfigFile", () => api.parseConfigFile(configPath));
-    const current = yield* snapshot("openProject", () => api.updateSnapshot({ openProjects: [configPath] }), {
-      closeProjects: [configPath],
-    });
-    const project = yield* protocol("getProject", () => current.getProject(configPath));
+    const current = yield* snapshot("openProject", () => api.createSnapshot({ openProjects: [configPath] }));
+    const project = yield* protocol("getProject", () => current.getConfiguredProject(configPath));
     return (yield* Effect.fromOption(O.fromNullishOr(project), () =>
       TsNativeProtocolFailure.make({ operation: "getProject", cause: configPath })
     )).program;
   });
   const openSource = Effect.fn("TsNativeApi.openSource")(function* (file: string) {
     const virtualConfig = path.join(path.dirname(file), "tsconfig.json");
-    const current = yield* snapshot(
-      "openVirtualProject",
-      () => api.updateSnapshot({ openProjects: [virtualConfig], fileChanges: { invalidateAll: true } }),
-      { closeProjects: [virtualConfig] }
+    const current = yield* snapshot("openVirtualProject", () =>
+      api.createSnapshot({ openProjects: [virtualConfig], fileNotifications: { invalidateAll: true } })
     );
     const source = yield* protocol("getSourceFile", () =>
-      current.getProject(virtualConfig)?.program.getSourceFile(file)
+      current.getConfiguredProject(virtualConfig)?.program.getSourceFile(file)
     );
     return yield* Effect.fromOption(O.fromNullishOr(source), () =>
       TsNativeFileNotInProgram.make({ filePath: file, tsconfig: virtualConfig })

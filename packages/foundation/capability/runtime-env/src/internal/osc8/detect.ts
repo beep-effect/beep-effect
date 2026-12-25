@@ -13,7 +13,7 @@
 import { $RuntimeEnvId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "effect/Array";
-import { constant, constFalse, constTrue, dual } from "effect/Function";
+import { constant, constTrue, dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -267,14 +267,12 @@ const gate = (
 
 /** Whether a matched terminal is below its entry's minimum version, or has no version to compare. */
 const isTooOld = (match: TerminalMatch): boolean =>
-  O.match(O.filter(match.entry.minVersion, Str.isNonEmpty), {
-    onNone: constFalse,
-    onSome: (minVersion) =>
-      O.match(match.identify.version, {
-        onNone: constTrue,
-        onSome: (version) => compareSemver(version, minVersion) < 0,
-      }),
-  });
+  O.exists(O.filter(match.entry.minVersion, Str.isNonEmpty), (minVersion) =>
+    O.match(match.identify.version, {
+      onNone: constTrue,
+      onSome: (version) => compareSemver(version, minVersion) < 0,
+    })
+  );
 
 /** The verdict for an identified terminal: unsupported, too old, or supported. */
 const terminalGate = (match: TerminalMatch): Gate => {
