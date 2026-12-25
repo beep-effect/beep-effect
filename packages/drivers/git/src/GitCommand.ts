@@ -980,6 +980,8 @@ const diffPatch = (options: DiffPatchOptions = {}): GitInvocation =>
     "diff",
     "--no-color",
     "--no-ext-diff",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
     ...(options.binary === true ? ["--binary"] : []),
     ...(options.unified !== undefined ? [`--unified=${options.unified}`] : []),
     ...(options.noRenames === true ? ["--no-renames"] : []),
@@ -3632,10 +3634,11 @@ export class GitCommand {
    *
    * **Details**
    *
-   * `git diff --no-color --no-ext-diff [--binary] [--unified=<n>] [--no-renames | --find-renames=<n>%] [--cached] [--end-of-options <base> [<head>]] -- [<pathspec>...]`,
-   * or with `noIndex` `git diff --no-color --no-ext-diff [...] --no-index -- <a> <b>`
-   * — the patch text. `--no-color` and `--no-ext-diff` are unconditional, so a
-   * configured color or external diff driver can never replace the patch.
+   * `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [--binary] [--unified=<n>] [--no-renames | --find-renames=<n>%] [--cached] [--end-of-options <base> [<head>]] -- [<pathspec>...]`,
+   * or with `noIndex` `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [...] --no-index -- <a> <b>`
+   * — the patch text. `--no-color`, `--no-ext-diff` and the two prefixes are
+   * unconditional, so a configured color, external diff driver or
+   * `diff.noprefix` can never replace the patch or the names in it.
    * Without `base` the patch is the working tree against the index (or with
    * `cached` the index against `HEAD`); with `base` alone it is the working
    * tree (or index) against `base`; with both it is `base` against `head`.
@@ -3656,7 +3659,7 @@ export class GitCommand {
    *
    * const invocation = GitCommand.diffPatch({ base: "origin/main", binary: true, unified: 0, pathspec: ["."] });
    *
-   * console.log(invocation.redactedArgs.join(" ")) // diff --no-color --no-ext-diff --binary --unified=0 --end-of-options origin/main -- .
+   * console.log(invocation.redactedArgs.join(" ")) // diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --binary --unified=0 --end-of-options origin/main -- .
    * ```
    *
    * **Example** (A new-file patch outside the index)
@@ -3666,7 +3669,7 @@ export class GitCommand {
    *
    * const invocation = GitCommand.diffPatch({ noIndex: ["/dev/null", "notes.md"], binary: true });
    *
-   * console.log(invocation.redactedArgs.join(" ")) // diff --no-color --no-ext-diff --binary --no-index -- /dev/null notes.md
+   * console.log(invocation.redactedArgs.join(" ")) // diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --binary --no-index -- /dev/null notes.md
    * ```
    *
    * @category constructors
