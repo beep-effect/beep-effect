@@ -6418,18 +6418,6 @@
             "functions": 0
           }
         },
-        "packages/law-practice/domain/src/internal/PosInt.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/law-practice/domain/src/values/AnswerRow/AnswerRow.model.ts": {
           "lines": 100,
           "statements": 100,
@@ -7165,18 +7153,6 @@
             "functions": 0
           }
         },
-        "packages/law-practice/server/src/internal/PosInt.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/law-practice/server/src/internal/Sql.ts": {
           "lines": 100,
           "statements": 100,
@@ -7697,18 +7673,6 @@
           }
         },
         "packages/law-practice/use-cases/src/internal/DefectCause.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/use-cases/src/internal/PosInt.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11915,117 +11879,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        }
-      }
-    },
-    "@beep/practice-claude-mod": {
-      "path": "apps/practice-claude-mod",
-      "lines": 82.7,
-      "statements": 82.92,
-      "branches": 68.85,
-      "functions": 83.62,
-      "uncovered": {
-        "lines": 64,
-        "statements": 70,
-        "branches": 38,
-        "functions": 28
-      },
-      "files": {
-        "apps/practice-claude-mod/src/PracticeMod.hooks.ts": {
-          "lines": 95.2,
-          "statements": 94.08,
-          "branches": 84.21,
-          "functions": 89.28,
-          "uncovered": {
-            "lines": 8,
-            "statements": 11,
-            "branches": 6,
-            "functions": 9
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.host.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.matters.ts": {
-          "lines": 95.83,
-          "statements": 96.42,
-          "branches": 100,
-          "functions": 92.3,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.phrases.ts": {
-          "lines": 76.66,
-          "statements": 76.66,
-          "branches": 38.46,
-          "functions": 61.11,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 24,
-            "functions": 7
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.timers.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.values.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/practice-claude-mod/src/PracticeMod.verdicts.ts": {
-          "lines": 98.46,
-          "statements": 97.29,
-          "branches": 83.33,
-          "functions": 92.85,
-          "uncovered": {
-            "lines": 1,
-            "statements": 2,
-            "branches": 4,
-            "functions": 2
-          }
-        },
-        "apps/practice-claude-mod/src/build-plugin.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 47,
-            "statements": 49,
-            "branches": 4,
-            "functions": 9
           }
         }
       }

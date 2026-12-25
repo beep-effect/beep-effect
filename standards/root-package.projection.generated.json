@@ -198,7 +198,6 @@
     "packages/drivers/m365-mcp",
     "packages/drivers/occt",
     "packages/drivers/pdf-tools",
-    "apps/practice-claude-mod",
     "packages/drivers/commands",
     "packages/drivers/git",
     "packages/drivers/github",
