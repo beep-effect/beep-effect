@@ -339,9 +339,9 @@ days); 10% moves it to about every twelve and still catches a single real step
 change.
 
 On Heavy / Check the census runs inside the lane step that hosted CI names
-`Run verification lane`, which the route census classes as a task step, so its
-red is charged to the Check lane. It starts only after the lane's Turbo run is
-green, because it needs the declarations that run builds and a tree that
+`Run verification lane`. That is a task step, so a red census counts as a red
+of the Check lane. The census starts only after the lane's Turbo run is green,
+because it needs the declarations that run builds and a tree that
 type-checks. A push run (no `--affected`) gates every row. An affected run
 replays the lane's own Turbo selection as
 `turbo run check --filter=<row package>... --affected --only --dry-run=json`

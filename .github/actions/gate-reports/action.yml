@@ -35,8 +35,7 @@ runs:
       run: bun run beep ci append-gate-reports --artifact "$GATE_ARTIFACT"
 
     # One {task, outcome} record per Turbo task this job ran plus the index of
-    # the job's gate records, read by the route corpus capture and the main
-    # feed lookup.
+    # the job's gate records, read by the main feed lookup.
     - name: Record task outcomes
       continue-on-error: true
       shell: bash

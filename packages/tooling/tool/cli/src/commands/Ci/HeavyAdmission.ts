@@ -55,8 +55,7 @@ export { heavyDocsOnlyPattern, isHeavyDocsOnlyPath } from "./CiOperational.schem
 
 import { CHANGE_ATOM_KIND_VALUES, RouteLaneDecision, RouteSentinel } from "./Route.schemas.ts";
 import { ChangeClassifier, ClassifyInput } from "./Route.service.ts";
-import { routeFootprintDigest } from "./RouteCensus.ts";
-import { routeLaneDecisions } from "./RouteFootprints.ts";
+import { routeFootprintDigest, routeLaneDecisions } from "./RouteFootprints.ts";
 import { routePlanRegistry } from "./RoutePlanRegistry.service.ts";
 import type * as Path from "effect/Path";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";

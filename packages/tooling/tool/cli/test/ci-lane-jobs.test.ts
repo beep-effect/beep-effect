@@ -21,9 +21,8 @@ import {
   HEAVY_CONTEXT_PREFIX,
   isCiHeavyLane,
   isCiShardJobNamed,
-  isCiSupportJobName,
+  jobNameToLane,
 } from "@beep/repo-cli/commands/Ci";
-import { hostedJobAttribution, jobNameToLane } from "@beep/repo-cli/commands/Ci/RouteCensus";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -57,7 +56,6 @@ const ConservationEffectiveLane = S.Struct({
 const ConservationJob = S.Struct({
   name: S.String,
   routeLane: S.NullOr(CiLaneId),
-  routeClass: S.String,
   timingsLane: S.String,
   timingsComponent: S.NullOr(S.Literals(["aggregator", "shard"])),
 });
@@ -65,7 +63,6 @@ const ConservationJob = S.Struct({
 const Conservation = S.Struct({
   description: S.String,
   heavyContextPrefix: S.String,
-  supportJobNames: S.Array(S.String),
   certainty: S.Struct({
     coverageContexts: S.Array(S.String),
     docsPolicyJob: S.String,
@@ -229,25 +226,11 @@ describe("CI lane job map", () => {
     })
   );
 
-  it.effect("joins every recorded job name to the lane and class the route census gave it", () =>
+  it.effect("joins every recorded job name to the lane it had before the consolidation", () =>
     Effect.gen(function* () {
       const conservation = yield* decodeConservation(conservationJson);
-      const current = A.map(conservation.jobs, ({ name }) => ({
-        name,
-        routeLane: O.getOrNull(jobNameToLane(name)),
-        routeClass: hostedJobAttribution(name).jobClass,
-      }));
-      expect(current).toEqual(
-        A.map(conservation.jobs, ({ name, routeLane, routeClass }) => ({ name, routeLane, routeClass }))
-      );
-      expect(
-        sorted(
-          A.filter(
-            A.map(conservation.jobs, ({ name }) => name),
-            isCiSupportJobName
-          )
-        )
-      ).toEqual(conservation.supportJobNames);
+      const current = A.map(conservation.jobs, ({ name }) => ({ name, routeLane: O.getOrNull(jobNameToLane(name)) }));
+      expect(current).toEqual(A.map(conservation.jobs, ({ name, routeLane }) => ({ name, routeLane })));
     })
   );
 

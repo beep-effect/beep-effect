@@ -8,10 +8,9 @@
  * the job writes one `task-outcomes/v2` record naming the job as GitHub lists
  * it, one `{task, outcome}` row per Turbo task from those summaries and one
  * feed entry per gate record the job wrote, and uploads it, with those gate
- * records and logs, as `task-outcomes-<run>-<attempt>-<job>-<key>`. The route
- * corpus capture reads those artifacts (`task-outcomes/v1` or `v2`) for a run
- * with a failed job and fills `HostedJob.tasks` from them, so the replay can
- * tell a failed task from a failed setup step.
+ * records and logs, as `task-outcomes-<run>-<attempt>-<job>-<key>`. The main
+ * feed lookup and `beep ci failures` read those artifacts (`task-outcomes/v1`
+ * or `v2`).
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -73,8 +72,7 @@ export const taskOutcomeArtifactPrefix: {
  * **Details**
  *
  * `job` is the job's name as GitHub lists it (`Test Unit (unit-a)`). A job
- * reached through a reusable workflow is listed as `<caller> / <job>`, so the
- * capture also joins a record to a job whose name starts with `<job> / `. An
+ * reached through a reusable workflow is listed as `<caller> / <job>`. An
  * empty `tasks` list means the job ran no Turbo task (it stopped before its
  * lane step, or the lane ran none).
  *

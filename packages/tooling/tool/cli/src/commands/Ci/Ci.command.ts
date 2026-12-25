@@ -36,12 +36,9 @@ import { ciRerunRunnerLossCommand } from "./CiRerunRunnerLoss.ts";
 import { appendStepSummary, CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { ciShardOverflowPreflightCommand } from "./CiShardOverflowPreflight.ts";
 import { ciUnitTimingsCommand } from "./CiUnitTimings.ts";
-import { ciLedgerCommand } from "./CostLedger.ts";
 import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
 import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts";
 import { ciLaneTimingsCommand } from "./LaneTimings.ts";
-import { ciMainReplayCommand } from "./MainReplay.command.ts";
-import { ciRouteCommand } from "./Route.command.ts";
 import type { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 
 const $I = $RepoCliId.create("commands/Ci/Ci.command");
@@ -379,10 +376,8 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci workflow-lint",
     "- bun run beep ci lane <id> [flags] (or --list)",
     "- bun run beep ci lane-timings [--runs n] [--tsv] or --window --since ISO --until ISO [--preview] [filters]",
-    "- bun run beep ci ledger --run <id> [--run <id>...] [--write-capture <file>] or --capture <file> [--json]",
     "- bun run beep ci local [--lanes ids] [--fast] [--affected]",
     "- bun run beep ci rerun-runner-loss --run-id <id> [--attempt n] [--max-attempt n] [--dry-run]",
-    "- bun run beep ci route plan|capture|census|replay [flags]",
     "- bun run beep ci task-outcomes --job-name <name> --out <file>",
     "- bun run beep ci unit-timings --partition <id> --coverage-output <dir> --out <file>",
   ])
@@ -403,12 +398,9 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciLaneCommand,
     ciLaneTimingsCommand,
     ciCertaintyCommand,
-    ciLedgerCommand,
     ciLocalCommand,
-    ciMainReplayCommand,
     ciPartitionsCommand,
     ciRerunRunnerLossCommand,
-    ciRouteCommand,
     ciShardOverflowPreflightCommand,
     ciUnitTimingsCommand,
   ])

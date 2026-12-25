@@ -17,8 +17,8 @@ import type * as O from "effect/Option";
  * **Details**
  *
  * The sample is sorted ascending and the value at index
- * `clamp(ceil(quantile · n) − 1, 0, n − 1)` is returned unrounded, the
- * estimator the A1 economics script uses. An empty sample has no percentile.
+ * `clamp(ceil(quantile · n) − 1, 0, n − 1)` is returned unrounded. An empty
+ * sample has no percentile.
  * `quantile` is a fraction: `0.5` is the median, `0.95` the p95.
  *
  * **Example** (Read the median and p95)

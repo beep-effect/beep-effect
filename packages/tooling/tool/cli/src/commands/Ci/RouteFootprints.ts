@@ -8,12 +8,12 @@
  * with `satisfies Record<CiLaneId, CheckFootprint>`, so removing a lane's row
  * is a type error and a new lane cannot land without one. Every row starts
  * unrefined (every atom kind, `unknown` included); refinements are admitted
- * one at a time by census rank, each with a mutation fixture and a clean
- * replay (exploration ruling "admission rule").
+ * one at a time, each with a mutation fixture.
  *
  * @since 0.0.0
  */
 import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
 import { dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
@@ -21,14 +21,18 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { sha256Hex } from "../Goals/PacketCore/PacketDigest.ts";
 import { CI_LANE_ID_VALUES } from "./CiLane.ts";
 import {
   CHANGE_ATOM_KIND_VALUES,
   CheckFootprint,
+  RouteError,
   RouteLaneDecision,
   RouteRefinement,
   RouteRefinementMode,
 } from "./Route.schemas.ts";
+import type * as Digest from "effect/crypto/Digest";
+import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CiLaneId } from "./CiLane.ts";
 import type { ChangeAtom, ChangeAtomKind, FootprintPropagation } from "./Route.schemas.ts";
 
@@ -41,9 +45,9 @@ const UnknownJson = S.fromJsonString(S.Unknown);
  *
  * Each refinement removes atom kinds from lanes; {@link ROUTE_FOOTPRINTS}
  * derives every row's kinds from this list, so a refinement and its footprint
- * effect cannot drift apart. `shadow` refinements are measured by the replay
- * and reported by the route, but only `enforced` ones that the revocation
- * sentinel has not revoked skip a lane ({@link routeLaneDecision}).
+ * effect cannot drift apart. Every refinement is reported in the lane
+ * decision, but only an `enforced` one that the revocation sentinel has not
+ * revoked skips a lane ({@link routeLaneDecision}).
  *
  * **Example** (The first refinement takes packet markdown out of build and check)
  *
@@ -196,6 +200,26 @@ export const routeFootprintCanonicalJson = (): string =>
     identity
   );
 
+/**
+ * The sha256 hex digest of the footprint record's canonical JSON.
+ *
+ * **Example** (Build the digest effect)
+ *
+ * ```ts import.meta.vitest name="Build the digest effect"
+ * import { routeFootprintDigest } from "@beep/repo-cli/commands/Ci"
+ * import * as Effect from "effect/Effect"
+ *
+ * Effect.isEffect(routeFootprintDigest) // => true
+ * ```
+ *
+ * @category queries
+ * @since 0.0.0
+ */
+export const routeFootprintDigest: Effect.Effect<string, RouteError, Digest.Digest | SecureRandom.SecureRandom> =
+  Effect.suspend(() => sha256Hex(routeFootprintCanonicalJson())).pipe(
+    Effect.mapError(RouteError.mapError("footprint", "Failed to digest the footprint record."))
+  );
+
 const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>> =>
   pipe(
     routeFootprintList(),
@@ -231,7 +255,7 @@ export const lanesAffectedBy = (kind: ChangeAtomKind): HashSet.HashSet<CiLaneId>
 
 /**
  * The lanes a set of atoms requires, each with the kinds that selected it,
- * in lane-id declaration order. Ordering for execution is `WaveOrder`'s job.
+ * in lane-id declaration order.
  *
  * **Details**
  *
@@ -268,26 +292,6 @@ export const requiredLanes = (
       )
     )
   );
-
-/**
- * The lanes a set of atoms does not require, in lane-id declaration order.
- *
- * **Example** (An empty change skips every non-external lane)
- *
- * ```ts import.meta.vitest name="An empty change skips every non-external lane"
- * import { CI_LANE_ID_VALUES, requiredLanes, skippedLanes } from "@beep/repo-cli/commands/Ci"
- *
- * skippedLanes(requiredLanes([])).length === CI_LANE_ID_VALUES.length - 1 // => true
- * ```
- *
- * @param required - The output of {@link requiredLanes}.
- * @returns Every lane id absent from `required`.
- * @category queries
- * @since 0.0.0
- */
-export const skippedLanes = (
-  required: HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>>
-): ReadonlyArray<CiLaneId> => A.filter(CI_LANE_ID_VALUES, (lane) => !HashMap.has(required, lane));
 
 /**
  * The footprint record as a plain record keyed by lane id, for JSON output.
