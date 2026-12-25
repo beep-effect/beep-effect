@@ -45,9 +45,9 @@ exploration. The exploration ledger remains the primary copy.
 Faithful to G1 of the parent MAP:
 
 - **Existing:** recycle pairing
-  (`packages/tooling/tool/cli/src/commands/Corpus/Corpus.recyclebin.ts` plus
-  `buildRestorationRecords` in `internal/ServicePrograms.ts`), corpus
-  schemas/commands (`packages/tooling/tool/cli/src/commands/Corpus/`), libpff
+  (`packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts` plus
+  `buildRestorationRecords` in the repo CLI's Corpus commands), restore
+  schemas/commands (`packages/tooling/tool/corpus-restore/src/`), libpff
   mode vocabulary plus internal path-based subprocess
   (`packages/drivers/libpff/src/Libpff.pffexport.ts`), extraction evidence
   (`packages/drivers/doc-text/`, `packages/drivers/tika/`), and file
