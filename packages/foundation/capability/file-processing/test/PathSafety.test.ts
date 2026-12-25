@@ -25,7 +25,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       const target = yield* writeFileWithinCanonicalRootAtomically({
         canonicalRoot: root,
         candidate: "nested/report.bin",
@@ -47,7 +47,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "rejects the root itself before the first mutating filesystem operation",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       const makeDirectoryCalls = yield* Ref.make(0);
       const instrumentedFileSystem: FileSystem.FileSystem = {
         ...fs,
@@ -73,7 +73,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       const outsideRoot = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-outside-" });
       const outsideVictim = path.join(outsideRoot, "victim.bin");
       const compromisedTemporaryDirectory = path.join(root, ".result.bin.tmp-compromised");
@@ -105,7 +105,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "removes the temporary directory when promotion fails",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       yield* fs.makeDirectory(`${root}/blocked`);
 
       yield* Effect.flip(
@@ -122,7 +122,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       const cleanupAttempts = yield* Ref.make(0);
       const cleanupFailure = PlatformError.systemError({
         _tag: "PermissionDenied",
@@ -154,7 +154,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "surfaces cleanup failure when promotion has not committed",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }).pipe(Effect.flatMap(fs.realPath));
       const cleanupAttempts = yield* Ref.make(0);
       const cleanupFailure = PlatformError.systemError({
         _tag: "PermissionDenied",
@@ -217,7 +217,9 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const sandbox = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const sandbox = yield* fs
+        .makeTempDirectoryScoped({ prefix: "beep-path-safety-" })
+        .pipe(Effect.flatMap(fs.realPath));
       const realRoot = path.join(sandbox, "workspace");
       const linkedRoot = path.join(sandbox, "linked");
       yield* fs.makeDirectory(realRoot);
