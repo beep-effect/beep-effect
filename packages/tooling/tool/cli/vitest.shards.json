@@ -2,7 +2,7 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    141790, 141790, 141790, 141789, 141790, 141789, 141788, 141790, 141790,
+    141790, 141790, 141790, 141789, 141790, 141789, 142054, 141790, 141790,
     141790, 141789, 141790, 141788, 141788, 141788, 141788, 141789
   ],
   "shards": [
@@ -218,6 +218,7 @@
       "test/check-census.test.ts",
       "test/ci-binary-closure-command.test.ts",
       "test/ci-binary-pin.test.ts",
+      "test/ci-job-budget.test.ts",
       "test/ci-route-budget.test.ts",
       "test/ci-route-corpus.test.ts",
       "test/ci-route-git.test.ts",
@@ -685,6 +686,7 @@
     "test/ci-governance.test.ts": 1367,
     "test/ci-heavy-admission.test.ts": 601,
     "test/ci-job-adapter.test.ts": 6,
+    "test/ci-job-budget.test.ts": 266,
     "test/ci-lane-jobs.test.ts": 1828,
     "test/ci-lane-recording.test.ts": 1010,
     "test/ci-lane-timings.test.ts": 1935,

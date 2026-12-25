@@ -658,7 +658,23 @@ export const withCiLanePeakRss: {
 
 const numberOrder = Order.Number;
 
-const medianOf = (values: ReadonlyArray<number>): O.Option<number> =>
+/**
+ * The median of a sample: the mean of the two middle values when their number is even.
+ *
+ * **Example** (Read an even sample)
+ *
+ * ```ts
+ * import { ciMedianOf } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(ciMedianOf([400, 200, 300, 239])) // Some(269.5)
+ * ```
+ *
+ * @param values - The sample, in any order.
+ * @returns The median, or `None` for an empty sample.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const ciMedianOf = (values: ReadonlyArray<number>): O.Option<number> =>
   pipe(A.sort(values, numberOrder), (sorted) => {
     const length = A.length(sorted);
     if (length === 0) {
@@ -710,7 +726,7 @@ export const ciLaneTimingsReport = (rows: ReadonlyArray<CiLaneTimingRow>): CiLan
     managedInfraSuccessRate:
       managedJobCount === 0 ? O.none() : O.some((managedJobCount - managedInfraFailureCount) / managedJobCount),
     managedJobCount,
-    medianAttemptOnePickupSeconds: medianOf(A.getSomes(A.map(rows, (row) => row.pickupSeconds))),
+    medianAttemptOnePickupSeconds: ciMedianOf(A.getSomes(A.map(rows, (row) => row.pickupSeconds))),
     rows,
     schemaVersion: "ci-lane-timings/v1",
   });
