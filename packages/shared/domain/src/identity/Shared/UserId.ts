@@ -7,28 +7,31 @@
  */
 
 import { $SharedDomainId } from "@beep/identity/packages";
-import * as EntityId from "../../entity/EntityId.ts";
+import * as S from "effect/Schema";
+import { EntityIdValue } from "../../entity/EntityId.ts";
 
 const $I = $SharedDomainId.create("identity/Shared");
-const make = EntityId.factory("shared", $I);
 
 /**
  * User entity identifier.
  *
- * **Example** (Log user table name)
+ * **Example** (Make a user id)
  *
  * ```ts
  * import { UserId } from "@beep/shared-domain/identity/Shared"
  *
- * console.log(UserId.tableName)
+ * console.log(UserId.make(1))
  * ```
  *
  * @category entity-ids
  * @since 0.0.0
  */
-export const UserId = make("user", {
-  description: "Identifier for a shared-kernel user entity.",
-});
+export const UserId = EntityIdValue.pipe(
+  S.brand("SharedUserId"),
+  $I.annoteSchema("SharedUserId", {
+    description: "Identifier for a shared-kernel user entity.",
+  })
+);
 
 /**
  * Companion type for {@link UserId.Type}.
