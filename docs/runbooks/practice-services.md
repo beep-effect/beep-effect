@@ -151,5 +151,5 @@ op run --env-file=$HOME/.config/beep-practice-mail-tagging/service.env.refs -- \
 
 The command needs the whole environment file, Graph and Box credentials included,
 and stops on a missing setting before it reads the ledger. A run that is not in
-that ledger gives an empty report, not an error. Sections 1 and 4 of
-`docs/runbooks/practice-mail-tagging.md` at the tag have the details.
+that ledger gives an empty report, not an error. That checkout still has the mail
+tagging runbook. Its sections 1 and 4 have the details.
