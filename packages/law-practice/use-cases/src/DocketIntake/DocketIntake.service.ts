@@ -160,7 +160,8 @@ export class DocketIntakeConfig extends S.Opaque<DocketIntakeConfig, { readonly 
     maxAttempts: PositiveAttempts.pipe(
       S.withConstructorDefault(Effect.succeed(docketIntakeConfigMaxAttemptsDefault)),
       S.annotateKey({
-        description: "Attempts after which a message that keeps failing gets a needs-review entry instead.",
+        description:
+          "Attempts after which a message that keeps failing gets a needs-review entry instead; 24 times as many while its last failure is about a provider.",
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketIntakeConfigMaxAttemptsDefault))
     ),
@@ -192,7 +193,9 @@ const PositiveMessageCount = S.Int.check(S.isGreaterThan(0));
  *
  * `maxMessages` bounds a cycle to the oldest pending messages. The rest stay
  * pending for a later cycle, and the cursor never moves past a message that
- * was not processed, because it only advances over settled messages.
+ * was not processed, because it only advances over settled messages. A
+ * message that waits for the next practice day does not count towards
+ * `maxMessages`.
  *
  * **Example** (Bound a cycle to five messages)
  *
@@ -220,6 +223,14 @@ const unboundedPoll = DocketPollOptions.make({});
 /**
  * Counts of one poll cycle. It carries no message content.
  *
+ * **Details**
+ *
+ * `failed` counts every message of the poll window that is still failing when
+ * the cycle ends. That includes a message the cycle did not attempt, because
+ * the day's needs-review entries for messages that could not be processed are
+ * used up or because `maxMessages` was reached. `failed` can therefore be
+ * larger than `processed`.
+ *
  * **Example** (Make a poll report)
  *
  * ```ts
@@ -235,10 +246,12 @@ const unboundedPoll = DocketPollOptions.make({});
 export class DocketPollReport extends S.Opaque<DocketPollReport, { readonly brand: unique symbol }>()(
   S.Struct({
     entered: S.Natural.annotateKey({ description: "Messages that got a dated entry this cycle." }),
-    failed: S.Natural.annotateKey({ description: "Messages that failed this cycle and will be retried." }),
+    failed: S.Natural.annotateKey({
+      description: "Messages still failing at the end of this cycle, attempted in it or not; all will be retried.",
+    }),
     needsReview: S.Natural.annotateKey({ description: "Messages that got a needs-review entry this cycle." }),
     notDocket: S.Natural.annotateKey({ description: "Messages found to need no entry this cycle." }),
-    processed: S.Natural.annotateKey({ description: "Messages processed this cycle." }),
+    processed: S.Natural.annotateKey({ description: "Messages attempted this cycle." }),
     seen: S.Natural.annotateKey({ description: "Messages the mailbox returned for the poll window." }),
   }).pipe($I.annoteSchema("DocketPollReport", { description: "Counts of one docket intake poll cycle." }))
 ) {}
@@ -292,9 +305,14 @@ export interface DocketIntakeShape {
   /**
    * Run one complete poll cycle. The cursor is saved only at its end. The options may bound the
    * cycle to the oldest pending messages; without them every pending message is processed.
+   *
+   * A message that keeps failing gets a needs-review entry, at most ten of them in one practice day.
+   * After the tenth, a message that has used up its attempts is tried once a practice day, until it
+   * succeeds or a day has room for its entry. Other messages go on. The practice day is read again for
+   * each message, so a cycle that runs past midnight counts its later entries on the new day.
    */
   readonly pollOnce: (
-    today: LocalDate,
+    currentDay: Effect.Effect<LocalDate>,
     options?: DocketPollOptions
   ) => Effect.Effect<DocketPollReport, DocketIntakeError>;
   /**
@@ -304,7 +322,11 @@ export interface DocketIntakeShape {
    * the current source text before any gate, so a stored result is never taken as a fresh verification.
    */
   readonly processMessage: (message: DocketMessage, today: LocalDate) => Effect.Effect<DocketIntakeOutcome>;
-  /** Write the digest entry for one day and record that the day is digested. */
+  /**
+   * Write the digest entry for one day and record that the day is digested. A message that has used up its
+   * attempts and still fails is listed whatever day it was last tried on, because the cycle that writes
+   * the digest of a day has tried it again before.
+   */
   readonly writeDigest: (day: LocalDate) => Effect.Effect<DocketDigest, DocketIntakeError>;
 }
 
@@ -1367,15 +1389,43 @@ const isFailed = S.is(DocketIntakeOutcome.cases.IntakeFailed);
 const isSettled = (record: O.Option<DocketLedgerRecord>): boolean =>
   O.exists(record, (value) => !isFailed(value.outcome) && O.isNone(value.review));
 
+const SERVICE_FAULT_ATTEMPT_FACTOR = 24;
+const MAX_PROCESSING_FAILED_ENTRIES_PER_DAY = 10;
+
+type MessageAttempt = {
+  readonly outcome: DocketIntakeOutcome;
+  readonly scope: DocketIntakeError["scope"];
+};
+
+// decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
+const attemptLimit = (config: DocketIntakeConfig, scope: DocketIntakeError["scope"]): number =>
+  scope === "service" ? config.maxAttempts * SERVICE_FAULT_ATTEMPT_FACTOR : config.maxAttempts;
+
+const isProcessingFailedEntry = (outcome: DocketIntakeOutcome): boolean =>
+  DocketIntakeOutcome.guards.DocketNeedsReview(outcome) && outcome.reason === "processing-failed";
+
+// decision: docket-provider-fault-gets-more-attempts-than-a-message-fault
+const isReviewDayFull = (state: DocketIntakeState, today: LocalDate): boolean =>
+  A.length(
+    A.filter(
+      R.values(state.ledger),
+      (record) => isProcessingFailedEntry(record.outcome) && sameDate(record.processedOn, today)
+    )
+  ) >= MAX_PROCESSING_FAILED_ENTRIES_PER_DAY;
+
+const waitsForReviewDay =
+  (config: DocketIntakeConfig) =>
+  (record: DocketLedgerRecord): boolean =>
+    isFailed(record.outcome) && record.outcome.stage !== "calendar" && record.attempts >= config.maxAttempts;
+
 // decision: docket-intake-never-drops-a-possible-deadline
 const settleExhausted = (
   ports: Ports,
   message: DocketMessage,
   today: LocalDate,
-  outcome: DocketIntakeOutcome,
-  attempts: number
+  { attempts, dayFull, outcome, scope }: MessageAttempt & { readonly attempts: number; readonly dayFull: boolean }
 ): Effect.Effect<DocketIntakeOutcome> =>
-  isFailed(outcome) && attempts >= ports.config.maxAttempts && outcome.stage !== "calendar"
+  isFailed(outcome) && outcome.stage !== "calendar" && !dayFull && attempts >= attemptLimit(ports.config, scope)
     ? writeNeedsReview(ports, message, today, {
         candidates: [],
         date: O.none(),
@@ -1437,18 +1487,22 @@ type PollProgress = {
 };
 
 const makeService = (ports: Ports): DocketIntakeShape => {
-  const processMessage: DocketIntakeShape["processMessage"] = Effect.fn("DocketIntake.processMessage")(
-    function* (message, today) {
-      const outcome = yield* processOrFail(ports, message, today).pipe(
-        Effect.catch((error) => Effect.succeed(IntakeFailed.make({ messageId: message.messageId, stage: error.stage })))
-      );
-      yield* Effect.annotateCurrentSpan({ docket_outcome: outcome._tag });
-      return outcome;
-    }
-  );
+  const attemptMessage = Effect.fn("DocketIntake.processMessage")(function* (message: DocketMessage, today: LocalDate) {
+    const attempt = yield* processOrFail(ports, message, today).pipe(
+      Effect.match({
+        onFailure: (error): MessageAttempt => ({
+          outcome: IntakeFailed.make({ messageId: message.messageId, stage: error.stage }),
+          scope: error.scope,
+        }),
+        onSuccess: (outcome): MessageAttempt => ({ outcome, scope: "message" }),
+      })
+    );
+    yield* Effect.annotateCurrentSpan({ docket_outcome: attempt.outcome._tag });
+    return attempt;
+  });
 
   return {
-    pollOnce: Effect.fn("DocketIntake.pollOnce")(function* (today, options = unboundedPoll) {
+    pollOnce: Effect.fn("DocketIntake.pollOnce")(function* (currentDay, options = unboundedPoll) {
       const loaded = yield* ports.store.load;
       const since = O.map(loaded.cursor, (cursor) => subtractMinutes(cursor, ports.config.overlapMinutes));
       const messages = yield* ports.mailbox.receivedSince(since);
@@ -1456,23 +1510,35 @@ const makeService = (ports: Ports): DocketIntakeShape => {
         Str.Order(left.receivedAt, right.receivedAt)
       );
       const unsettled = A.filter(ordered, (message) => !isSettled(R.get(loaded.ledger, message.messageId)));
-      const pending = O.match(options.maxMessages, {
-        onNone: () => unsettled,
-        onSome: (max) => A.take(unsettled, max),
-      });
 
       const final = yield* Effect.reduce(
-        pending,
+        unsettled,
         (): PollProgress => ({ outcomes: A.empty<DocketIntakeOutcome>(), state: loaded }),
         Effect.fnUntraced(function* (accumulator: PollProgress, message: DocketMessage) {
+          const known = R.get(accumulator.state.ledger, message.messageId);
+          const startedOn = yield* currentDay;
+          if (
+            O.exists(options.maxMessages, (max) => A.length(accumulator.outcomes) >= max) ||
+            (isReviewDayFull(accumulator.state, startedOn) &&
+              O.exists(
+                known,
+                (record) => waitsForReviewDay(ports.config)(record) && sameDate(record.processedOn, startedOn)
+              ))
+          ) {
+            return accumulator;
+          }
           const attempts =
-            O.match(R.get(accumulator.state.ledger, message.messageId), {
+            O.match(known, {
               onNone: () => 0,
               onSome: (record) => record.attempts,
             }) + 1;
-          const outcome = yield* processMessage(message, today).pipe(
-            Effect.flatMap((processed) => settleExhausted(ports, message, today, processed, attempts))
-          );
+          const attempt = yield* attemptMessage(message, startedOn);
+          const settledOn = yield* currentDay;
+          const outcome = yield* settleExhausted(ports, message, settledOn, {
+            ...attempt,
+            attempts,
+            dayFull: isReviewDayFull(accumulator.state, settledOn),
+          });
           // decision: docket-ledger-carries-unsettled-review-rounds
           const latest = yield* ports.store.load;
           const state = DocketIntakeState.make({
@@ -1484,7 +1550,7 @@ const makeService = (ports: Ports): DocketIntakeShape => {
               DocketLedgerRecord.make({
                 attempts,
                 outcome,
-                processedOn: today,
+                processedOn: settledOn,
                 receivedAt: message.receivedAt,
                 review: isFailed(outcome)
                   ? O.flatMap(R.get(latest.ledger, message.messageId), (record) => record.review)
@@ -1514,7 +1580,11 @@ const makeService = (ports: Ports): DocketIntakeShape => {
 
       const report = DocketPollReport.make({
         entered: count(final.outcomes, "DocketEntered"),
-        failed: count(final.outcomes, "IntakeFailed"),
+        failed: A.length(
+          A.filter(ordered, (message) =>
+            O.exists(R.get(final.state.ledger, message.messageId), (record) => isFailed(record.outcome))
+          )
+        ),
         needsReview: count(final.outcomes, "DocketNeedsReview"),
         notDocket: count(final.outcomes, "NotDocketItem"),
         processed: A.length(final.outcomes),
@@ -1529,12 +1599,12 @@ const makeService = (ports: Ports): DocketIntakeShape => {
       });
       return report;
     }),
-    processMessage,
+    processMessage: (message, today) => attemptMessage(message, today).pipe(Effect.map((attempt) => attempt.outcome)),
     writeDigest: Effect.fn("DocketIntake.writeDigest")(function* (day) {
       const state = yield* ports.store.load;
       const outcomes = pipe(
         R.values(state.ledger),
-        A.filter((record) => sameDate(record.processedOn, day)),
+        A.filter((record) => sameDate(record.processedOn, day) || waitsForReviewDay(ports.config)(record)),
         A.map((record) => record.outcome)
       );
       const entered = count(outcomes, "DocketEntered");

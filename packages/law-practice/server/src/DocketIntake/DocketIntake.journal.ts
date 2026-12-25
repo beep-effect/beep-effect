@@ -204,7 +204,7 @@ const encodeLine = (entry: DocketJournalEntry) => encodeJournalLine(entry);
 const decodeJournalLine = S.decodeUnknownEffect(JournalLine);
 const decodeLine = (line: string) => decodeJournalLine(line);
 
-const journalError = (cause: string) => () => DocketIntakeError.make({ cause, stage: "store" });
+const journalError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" });
 
 const textEncoder = new TextEncoder();
 

@@ -3125,13 +3125,13 @@
       "reason": "The test reads the committed fixtures/effect-vitest-406 tree and the package and repository roots resolved from import.meta.url. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the fixtures are seeded into memory and the roots are injected."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/explore-check.test.ts:14:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/explore-check.test.ts:15:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/explore-check.test.ts",
-      "line": 14,
-      "endLine": 14,
+      "line": 15,
+      "endLine": 15,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -3147,13 +3147,13 @@
       "reason": "The command scans temporary goal and exploration directories and writes packet event files. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/explore-graduate-plan.test.ts:13:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/explore-graduate-plan.test.ts:14:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/explore-graduate-plan.test.ts",
-      "line": 13,
-      "endLine": 13,
+      "line": 14,
+      "endLine": 14,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

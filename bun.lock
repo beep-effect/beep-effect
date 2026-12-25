@@ -67,33 +67,6 @@
         "vite": "catalog:",
       },
     },
-    "apps/docket-intake": {
-      "name": "@beep/docket-intake",
-      "version": "0.0.0",
-      "bin": {
-        "docket-intake": "./src/bin.ts",
-      },
-      "dependencies": {
-        "@beep/anthropic": "workspace:^",
-        "@beep/identity": "workspace:^",
-        "@beep/law-practice-domain": "workspace:^",
-        "@beep/law-practice-server": "workspace:^",
-        "@beep/law-practice-use-cases": "workspace:^",
-        "@beep/m365": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/xdg": "workspace:^",
-        "@effect/platform-bun": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/memfs": "workspace:^",
-        "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "apps/oip-web": {
       "name": "@beep/oip-web",
       "version": "0.1.4",
@@ -192,10 +165,14 @@
         "@types/node": "catalog:",
       },
     },
-    "apps/practice-review-hub": {
-      "name": "@beep/practice-review-hub",
+    "apps/practice-service": {
+      "name": "@beep/practice-service",
       "version": "0.0.0",
+      "bin": {
+        "practice-service": "./src/bin.ts",
+      },
       "dependencies": {
+        "@beep/anthropic": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/law-practice-domain": "workspace:^",
         "@beep/law-practice-server": "workspace:^",
@@ -204,11 +181,14 @@
         "@beep/mcp-kit": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
+        "@beep/xdg": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
+        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -2747,8 +2727,6 @@
 
     "@beep/data": ["@beep/data@workspace:packages/foundation/primitive/data"],
 
-    "@beep/docket-intake": ["@beep/docket-intake@workspace:apps/docket-intake"],
-
     "@beep/duckdb": ["@beep/duckdb@workspace:packages/drivers/duckdb"],
 
     "@beep/epistemics": ["@beep/epistemics@workspace:packages/foundation/modeling/epistemics"],
@@ -2855,7 +2833,7 @@
 
     "@beep/practice-kg-mcp": ["@beep/practice-kg-mcp@workspace:apps/practice-kg-mcp"],
 
-    "@beep/practice-review-hub": ["@beep/practice-review-hub@workspace:apps/practice-review-hub"],
+    "@beep/practice-service": ["@beep/practice-service@workspace:apps/practice-service"],
 
     "@beep/public-site": ["@beep/public-site@workspace:packages/foundation/modeling/public-site"],
 
