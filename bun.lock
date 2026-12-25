@@ -1783,7 +1783,6 @@
         "@beep/cli-kit": "workspace:^",
         "@beep/commands": "workspace:^",
         "@beep/config-file": "workspace:^",
-        "@beep/csv": "workspace:^",
         "@beep/epistemics": "workspace:^",
         "@beep/fc-runs": "workspace:^",
         "@beep/file-processing": "workspace:^",

@@ -2422,13 +2422,13 @@
       "reason": "The lane runner calls process.chdir(directory) and restores it, and reads the committed branch-protection contexts through import.meta.url. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the lane runner takes its working directory as a parameter."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts:44:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts:45:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts",
-      "line": 44,
-      "endLine": 44,
+      "line": 45,
+      "endLine": 45,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

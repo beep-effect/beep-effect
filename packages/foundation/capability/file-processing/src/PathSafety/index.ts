@@ -18,7 +18,7 @@ export * from "./PathSafety.errors.ts";
  */
 export * from "./PathSafety.policy.ts";
 /**
- * Filesystem-backed path resolution and atomic writes.
+ * Filesystem-backed path resolution.
  *
  * @category services
  * @since 0.0.0

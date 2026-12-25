@@ -641,15 +641,15 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  *
  * An entry names the one owner of the need: production code outside the
  * named package imports the package, never the Effect module. A module with
- * no entry is its own owner. The CSV, JSONC, TOML and YAML entries are
- * enforced by the `owned-format-encoding` import ban in `biome.jsonc`.
+ * no entry is its own owner. The CSV entry is enforced by the
+ * `owned-format-encoding` import ban in `biome.jsonc`.
  *
- * **Example** (Find the repo's home for versions)
+ * **Example** (Find the repo's home for CSV)
  *
- * ```ts import.meta.vitest name="Find the repo's home for versions"
+ * ```ts import.meta.vitest name="Find the repo's home for CSV"
  * import { BEEP_MODULE_OVERLAY } from "@beep/repo-cli/commands/EffectIdioms"
  *
- * BEEP_MODULE_OVERLAY["effect/SemVer"] // => "@beep/semver"
+ * BEEP_MODULE_OVERLAY["effect/encoding/Csv"] // => "@beep/csv"
  * ```
  *
  * @category configuration
@@ -664,17 +664,11 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "effect/cli/Command": "@beep/cli-kit",
   "effect/cli/Prompt": "@beep/cli-kit",
   "effect/encoding/Csv": "@beep/csv",
-  "effect/encoding/Jsonc": "@beep/jsonc",
   "effect/encoding/Ndjson": "@beep/jsonl",
-  "effect/encoding/Toml": "@beep/toml",
-  "effect/encoding/Yaml": "@beep/yaml",
-  "effect/Glob": "@beep/glob",
   "effect/persistence/UserDirectories": "@beep/xdg",
   "effect/process/ChildProcess": "@beep/commands",
   "effect/process/ChildProcessSpawner": "@beep/commands",
   "effect/Schema": "@beep/schema",
-  "effect/SemVer": "@beep/semver",
-  "effect/SemVerRange": "@beep/semver",
 };
 
 /**
@@ -687,7 +681,7 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
  * import { EFFECT_MODULE_TABLES } from "@beep/repo-cli/commands/EffectIdioms"
  * import * as R from "effect/Record"
  *
- * R.has(EFFECT_MODULE_TABLES.overlay, "effect/Glob") // => true
+ * R.has(EFFECT_MODULE_TABLES.overlay, "effect/encoding/Csv") // => true
  * ```
  *
  * @category configuration

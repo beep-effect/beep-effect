@@ -1,10 +1,5 @@
 import { CiCommandError } from "@beep/repo-cli/commands/Ci/Ci.errors";
 import {
-  CodexFindingsIngestError,
-  CodexFindingsRedactionError,
-  CodexPacketWriteError,
-} from "@beep/repo-cli/commands/Codex/Findings.errors";
-import {
   GoalManifestInvalidError,
   GoalPacketNotFoundError,
   GoalPlanInputError,
@@ -59,7 +54,6 @@ import {
 } from "@beep/repo-cli/commands/Worktree/Worktree.errors";
 import { YeetCommandError } from "@beep/repo-cli/commands/Yeet/Yeet.errors";
 import { CliJsonError, CliReportedExit, FsGuardError, StdinDocumentError } from "@beep/repo-cli/test/Cli";
-import { CodexSecurityError } from "@beep/repo-cli/test/Codex";
 import { RegistrationGeometryError } from "@beep/repo-cli/test/DeletePackage";
 import { PacketCasConflictError, PacketStreamError } from "@beep/repo-cli/test/Goals";
 import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process";
@@ -91,79 +85,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CiCommandError, first, second, different);
-  });
-  it("compares CodexFindingsIngestError by declared fields", () => {
-    const first = CodexFindingsIngestError.make({
-      reason: "payload-invalid",
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = CodexFindingsIngestError.make({
-      reason: "payload-invalid",
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = CodexFindingsIngestError.make({
-      reason: "payload-invalid",
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(CodexFindingsIngestError, first, second, different);
-  });
-  it("compares CodexSecurityError by declared fields", () => {
-    const first = CodexSecurityError.make({
-      message: "same",
-      exitCode: 2,
-      cause: "cause-a",
-    });
-    const second = CodexSecurityError.make({
-      message: "same",
-      exitCode: 2,
-      cause: "cause-b",
-    });
-    const different = CodexSecurityError.make({
-      message: "different",
-      exitCode: 2,
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(CodexSecurityError, first, second, different);
-  });
-  it("compares CodexFindingsRedactionError by declared fields", () => {
-    const first = CodexFindingsRedactionError.make({
-      message: "same",
-      surfaces: ["surface"],
-    });
-    const second = CodexFindingsRedactionError.make({
-      message: "same",
-      surfaces: ["surface"],
-    });
-    const different = CodexFindingsRedactionError.make({
-      message: "different",
-      surfaces: ["surface"],
-    });
-
-    expectDeclaredEquivalence(CodexFindingsRedactionError, first, second, different);
-  });
-  it("compares CodexPacketWriteError by declared fields", () => {
-    const first = CodexPacketWriteError.make({
-      reason: "packet-exists",
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = CodexPacketWriteError.make({
-      reason: "packet-exists",
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = CodexPacketWriteError.make({
-      reason: "packet-exists",
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(CodexPacketWriteError, first, second, different);
   });
   it("compares GoalPacketNotFoundError by declared fields", () => {
     const first = GoalPacketNotFoundError.make({
