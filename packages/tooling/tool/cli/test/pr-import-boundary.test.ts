@@ -1,23 +1,36 @@
 import * as ImportGraph from "@beep/test-utils/ImportGraph";
-import { describe, expect, it } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
+import * as Path from "effect/Path";
 import * as Str from "effect/String";
+import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const PR_SOURCES = ImportGraph.fromGlob(
-  import.meta.glob<string>("../src/commands/Pr/**/*.ts", { query: "?raw", import: "default", eager: true }),
-  { prefix: "../src/" }
-);
 const MOST_SOURCE_LINES = 1250;
 
-describe("the commands/Pr folder", () => {
+const prSources = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.resolve(import.meta.dirname, "../src/commands/Pr");
+  const names = yield* fs.readDirectory(folder, { recursive: true });
+  const texts = yield* Effect.forEach(
+    A.filter(names, Str.endsWith(".ts")),
+    (name) => Effect.map(fs.readFileString(path.join(folder, name)), (text) => [`commands/Pr/${name}`, text] as const),
+    { concurrency: 1 }
+  );
+  return HashMap.fromIterable(texts);
+});
+
+it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it) => {
   it.effect(
     "reaches no module of the CLI outside itself, so none of Ci, Quality, Worktree, Goals and Yeet",
     Effect.fnUntraced(function* () {
+      const sources = yield* prSources;
       const closures = yield* Effect.forEach(
-        HashMap.keys(PR_SOURCES),
-        (entry) => ImportGraph.closure({ sources: PR_SOURCES, entry }),
+        HashMap.keys(sources),
+        (entry) => ImportGraph.closure({ sources, entry }),
         { concurrency: 1 }
       );
       const packages = A.flatMap(closures, (closure) => closure.packages);
@@ -26,8 +39,12 @@ describe("the commands/Pr folder", () => {
     })
   );
 
-  it("stays within its size limit", () => {
-    const lines = A.flatMap(A.fromIterable(HashMap.values(PR_SOURCES)), Str.split("\n"));
-    expect(lines.length).toBeLessThanOrEqual(MOST_SOURCE_LINES);
-  });
+  it.effect(
+    "stays within its size limit",
+    Effect.fnUntraced(function* () {
+      const sources = yield* prSources;
+      const lines = A.flatMap(A.fromIterable(HashMap.values(sources)), Str.split("\n"));
+      expect(lines.length).toBeLessThanOrEqual(MOST_SOURCE_LINES);
+    })
+  );
 });
