@@ -55,7 +55,16 @@ class CodexSkillsConfig extends S.Opaque<CodexSkillsConfig, { readonly brand: un
 /**
  * Decodes the `[skills]` table from Codex config text, failing on invalid TOML or a missing table.
  *
- * @internal
+ * **Example** (Read back the rendered rows)
+ *
+ * ```ts
+ * import { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "@beep/repo-cli/commands/Skills"
+ * import * as Effect from "effect/Effect"
+ *
+ * const config = Effect.runSync(decodeCodexSkillsConfig(renderCodexConfigWithSkills("", ["improve"])))
+ * console.log(config.skills.config[0]?.name) // improve
+ * ```
+ *
  * @category decoding
  * @since 0.0.0
  */

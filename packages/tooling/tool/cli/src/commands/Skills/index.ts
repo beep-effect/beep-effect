@@ -11,7 +11,7 @@
  * @category utilities
  * @since 0.0.0
  */
-export { renderCodexConfigWithSkills } from "./CodexSkillsConfig.ts";
+export { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "./CodexSkillsConfig.ts";
 /**
  * Report models for the Agent Skills frontmatter check.
  *
