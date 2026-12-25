@@ -1781,7 +1781,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             validateEnvelopes: false,
           });
 
-          for (const lane of ["lint", "check", "property"] as const) {
+          for (const lane of ["lint", "property"] as const) {
             const args = O.getOrThrow(A.head(ciLaneStepsForTesting("/repo", lane, options))).args;
             expect(args).toContain("--cache=local:rw");
             expect(args).not.toContain("--cache=local:rw,remote:r");

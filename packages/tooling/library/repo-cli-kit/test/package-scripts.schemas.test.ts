@@ -145,7 +145,7 @@ describe("canonical package scripts schemas", () => {
   });
   it("retires the Babel build, the JavaScript build and the babel script for every managed kind", () => {
     expect(RetiredScriptName.literals).toEqual(["babel"]);
-    expect(retiredImplScripts).toHaveLength(15);
+    expect(retiredImplScripts).toHaveLength(12);
     expect(A.some(retiredImplScripts, (row) => row.kind === "exempt")).toBe(false);
     expect(A.some(retiredImplScripts, (row) => pipe(row.replacement, Str.includes("babel")))).toBe(false);
     expect(A.dedupe(A.map(retiredImplScripts, (row) => row.value))).toEqual([

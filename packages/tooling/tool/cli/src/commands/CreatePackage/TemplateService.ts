@@ -7,14 +7,11 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { DomainError } from "@beep/repo-utils";
-import { Str, thunkEmptyRecord, thunkEmptyStr } from "@beep/utils";
+import { thunkEmptyRecord } from "@beep/utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { flow, identity } from "effect/Function";
-import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
 import Handlebars from "handlebars";
 
 const $I = $RepoCliId.create("commands/CreatePackage/TemplateService");
@@ -135,33 +132,6 @@ export type TemplateServiceShape = {
  */
 export class TemplateService extends Context.Service<TemplateService, TemplateServiceShape>()($I`TemplateService`) {}
 
-const UnknownToTemplateHelperString = S.Unknown.pipe(
-  S.decodeTo(
-    S.String,
-    SchemaTransformation.transform({
-      decode: (value) => O.fromNullishOr(value).pipe(O.map(String), O.getOrElse(thunkEmptyStr)),
-      encode: identity,
-    })
-  ),
-  $I.annoteSchema("UnknownToTemplateHelperString", {
-    description: "Schema transformation that normalizes helper arguments to template-safe strings.",
-  })
-);
-
-const decodeTemplateHelperString = S.decodeUnknownOption(UnknownToTemplateHelperString);
-const toHelperValue = flow(decodeTemplateHelperString, O.getOrElse(thunkEmptyStr));
-
-const createHandlebarsEnvironment = () => {
-  const hbs = Handlebars.create();
-
-  hbs.registerHelper("camelCase", flow(toHelperValue, Str.camelCase));
-  hbs.registerHelper("pascalCase", flow(toHelperValue, Str.pascalCase));
-  hbs.registerHelper("kebabCase", flow(toHelperValue, Str.kebabCase));
-  hbs.registerHelper("snakeCase", flow(toHelperValue, Str.snakeCase));
-
-  return hbs;
-};
-
 /**
  * Construct the default template service implementation.
  *
@@ -179,7 +149,7 @@ const createHandlebarsEnvironment = () => {
  * @since 0.0.0
  */
 export const createTemplateService = (): TemplateServiceShape => {
-  const hbs = createHandlebarsEnvironment();
+  const hbs = Handlebars.create();
 
   const renderTemplates: TemplateServiceShape["renderTemplates"] = Effect.fn(function* (
     request: TemplateRenderRequest
