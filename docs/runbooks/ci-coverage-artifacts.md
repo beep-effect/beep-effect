@@ -126,8 +126,12 @@ zero counters; they are not assigned invented 100% coverage.
 V8 can also report zero units for an immutable alias of an imported member.
 Such an entry must already be present in the raw report, match the restricted
 import-alias syntax, and independently produce zero units through the actual
-configured V8 provider. Missing V8 entries and executable initializers still
-fail validation.
+configured V8 provider. An executable initializer still fails validation.
+
+A V8 entry may be missing from one shard's report only when that shard's sealed
+manifest lists the source as left out. The collector fails when no shard of the
+package reported the source. A package that runs in one piece must report every
+configured source itself.
 
 The existing package/per-file floors, minimums and ratchet remain authoritative.
 Report consumption does not authorize writing or weakening the baseline.

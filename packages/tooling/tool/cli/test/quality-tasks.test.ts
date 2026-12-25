@@ -10658,11 +10658,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               yield* fs.writeFileString(path.join(packageDirectory, "package.json"), packageManifest);
             });
             yield* addPackage("empty", generated);
+            yield* addPackage("cased", generated, "test/Integration/one.test.ts");
             yield* addPackage("folder", generated, "test/integration/one.test.ts");
             yield* addPackage("nested", generated, "test/other/test/integration-two.test.ts");
             yield* addPackage("strict", { ...generated, "beep:test:integration": "vitest run test/integration" });
             const everyOwner = yield* unsplitIntegrationTaskArgsForTesting(root, []);
             expect(everyOwner).toEqual([
+              "--filter=@beep/cased",
               "--filter=@beep/folder",
               "--filter=@beep/nested",
               "--filter=@beep/strict",
@@ -10675,7 +10677,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "--filter=!@beep/empty",
               "--affected",
             ]);
-            for (const name of ["folder", "nested", "strict"]) {
+            for (const name of ["cased", "folder", "nested", "strict"]) {
               yield* fs.remove(path.join(root, "packages", name), { recursive: true });
             }
             const noIntegration = yield* encodeJson({ name: "@beep/unsplit", private: true, scripts: {} });

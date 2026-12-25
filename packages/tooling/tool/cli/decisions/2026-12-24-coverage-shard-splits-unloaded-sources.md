@@ -19,3 +19,6 @@ Each shard now reports the sources its tests loaded and the others whose path
 hash falls on its index. The merged report is the same, because a zero adds
 nothing to another shard's counts. A shard lists what it left out, and the
 collector fails when no shard reported a source.
+
+Rejected: one shard that reports every unloaded source, which makes that
+shard the slowest and so sets the time of the lane.

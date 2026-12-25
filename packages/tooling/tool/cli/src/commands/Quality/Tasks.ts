@@ -713,7 +713,7 @@ const hasNoIntegrationTest = Effect.fn("QualityTasks.hasNoIntegrationTest")(func
     Effect.flatMap((exists) => (exists ? fs.readDirectory(testDir, { recursive: true }) : Effect.succeed(A.empty()))),
     QualityTaskConfigurationError.mapError(`Failed to list the tests of ${owner.packageName}`)
   );
-  return !A.some(testPaths, (testPath) => Str.includes(INTEGRATION_TEST_FILTER)(`test/${testPath}`));
+  return !A.some(testPaths, (testPath) => Str.includes(INTEGRATION_TEST_FILTER)(Str.toLowerCase(`test/${testPath}`)));
 });
 
 const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTaskArgs")(function* (
