@@ -1,11 +1,10 @@
 /**
- * The configured matter authority and the source-text resolver walled by it.
+ * The configured matter authority and the matter wall of a single-user host.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { SourceTextResolver, SourceTextResolverError } from "@beep/file-processing/SourceText";
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope";
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
@@ -268,27 +267,6 @@ export const MatterAuthorityLayer = (config: MatterAuthorityConfig): Layer.Layer
   Layer.succeed(MatterAuthority, makeMatterAuthority(config));
 
 /**
- * The matter authority over {@link MatterAuthorityConfigFromEnv}; an unset
- * variable denies every walled path.
- *
- * **Example** (Provide the configured authority)
- *
- * ```ts
- * import { MatterAuthorityLive } from "@beep/law-practice-server/MatterAuthority"
- * import * as Layer from "effect/Layer"
- *
- * console.log(Layer.isLayer(MatterAuthorityLive)) // true
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const MatterAuthorityLive: Layer.Layer<MatterAuthority, Config.ConfigError> = Layer.effect(
-  MatterAuthority,
-  Effect.map(MatterAuthorityConfigFromEnv, makeMatterAuthority)
-);
-
-/**
  * The principal a single-user host runs as, read from
  * `BEEP_LAW_PRACTICE_PRINCIPAL`; `None` when the variable is unset.
  *
@@ -342,53 +320,5 @@ export const MatterWallLive: Layer.Layer<MatterAuthority | LawPrincipal, Config.
     return Context.make(MatterAuthority, makeMatterAuthority(config)).pipe(
       Context.add(LawPrincipal, { principal: O.getOrElse(principal, () => unconfiguredPrincipal) })
     );
-  })
-);
-
-/**
- * Walls source retrieval: the resolver asks the matter authority for
- * `source-retrieval` on the requested scope before it delegates.
- *
- * **Details**
- *
- * A denial fails with the `scope-unavailable` reason an absent scope already
- * gets, so a denial does not reveal that the scope exists.
- *
- * **Example** (Wall the source resolver)
- *
- * ```ts
- * import { AuthorizedSourceTextResolver } from "@beep/law-practice-server/MatterAuthority"
- * import * as Layer from "effect/Layer"
- *
- * console.log(Layer.isLayer(AuthorizedSourceTextResolver)) // true
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const AuthorizedSourceTextResolver: Layer.Layer<
-  SourceTextResolver,
-  never,
-  SourceTextResolver | MatterAuthority | LawPrincipal
-> = Layer.effect(
-  SourceTextResolver,
-  Effect.gen(function* () {
-    const inner = yield* SourceTextResolver;
-    const authority = yield* MatterAuthority;
-    const { principal } = yield* LawPrincipal;
-    return SourceTextResolver.of({
-      resolve: Effect.fn("MatterAuthority.resolveSourceText")(function* (request) {
-        const access = yield* authority.authorize({
-          principal,
-          scope: request.identity.scopeRef,
-          access: "source-retrieval",
-        });
-        return yield* MatterAccess.match(access, {
-          Granted: () => inner.resolve(request),
-          Denied: () =>
-            Effect.fail(SourceTextResolverError.new("scope-unavailable", "The source-text scope is unavailable.")),
-        });
-      }),
-    });
   })
 );

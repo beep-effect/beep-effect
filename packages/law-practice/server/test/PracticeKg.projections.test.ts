@@ -1,7 +1,7 @@
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
 import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope";
 import {
-  attributeDocuments,
+  attributeCatalogRows,
   buildDuckDb,
   buildPracticeKgBundle,
   indexDuckDbDocuments,
@@ -29,7 +29,6 @@ import {
   verifyPracticeKgBundle,
 } from "@beep/law-practice-server";
 import { runPracticeKgSelfCheck } from "@beep/law-practice-server/PracticeKgHost";
-import { DbSchema } from "@beep/law-practice-tables";
 import { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall";
 import {
   PracticeKgMatterLookupRequest,
@@ -44,7 +43,6 @@ import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertSome, assertTrue } from "@effect/vitest/utils";
-import { getColumns } from "drizzle-orm";
 import * as A from "effect/Array";
 import { McpServerClient } from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
@@ -57,7 +55,6 @@ import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
@@ -109,6 +106,8 @@ class IriRow extends S.Opaque<IriRow, { readonly brand: unique symbol }>()(
 class ColumnRow extends S.Opaque<ColumnRow, { readonly brand: unique symbol }>()(
   S.Struct({
     columnName: S.String,
+    dataType: S.String,
+    isNullable: S.String,
   }).annotate({ identifier: "ColumnRow" })
 ) {}
 
@@ -140,12 +139,6 @@ const decodePracticeKgOptions = S.decodeEffect(PracticeKgOptions);
 
 const decodePracticeKgToolResult = S.decodeEffect(PracticeKgToolResult);
 const decodeUnknownPracticeKgToolResult = S.decodeUnknownEffect(PracticeKgToolResult);
-const declaredColumnNames = (columns: Readonly<Record<string, { readonly name: string }>>): ReadonlyArray<string> =>
-  A.sort(
-    A.map(R.values(columns), (column) => column.name),
-    Order.String
-  );
-
 const fixtureMatterWall = matterWallGrantingLayer(
   GrantedScopes.make({
     scopeRefs: HashSet.empty(),
@@ -1354,24 +1347,60 @@ describe("practice KG projections", () => {
       { timeout: "2 minutes" }
     )((it) => {
       it.effect(
-        "keeps the hand-written bundle DDL equal to the Drizzle read-model declarations",
+        "creates the bundle graph tables with their exact columns, types and nullability",
         Effect.fnUntraced(function* () {
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
           yield* Effect.forEach(
             [
-              ["kg_build", declaredColumnNames(getColumns(DbSchema.kgBuild))],
-              ["kg_edge", declaredColumnNames(getColumns(DbSchema.kgEdge))],
-              ["kg_node", declaredColumnNames(getColumns(DbSchema.kgNode))],
+              [
+                "kg_build",
+                [
+                  ["built_at", "text", "NO"],
+                  ["built_from_runs", "text", "NO"],
+                  ["bundle_version", "text", "NO"],
+                  ["corpus_snapshot_at", "text", "NO"],
+                  ["counts", "jsonb", "NO"],
+                ],
+              ],
+              [
+                "kg_edge",
+                [
+                  ["epistemic_status", "text", "NO"],
+                  ["object_iri", "text", "NO"],
+                  ["predicate", "text", "NO"],
+                  ["provenance_kind", "text", "NO"],
+                  ["provenance_ref", "text", "NO"],
+                  ["subject_iri", "text", "NO"],
+                ],
+              ],
+              [
+                "kg_node",
+                [
+                  ["attribution_source", "text", "NO"],
+                  ["client", "text", "YES"],
+                  ["docket_family", "text", "YES"],
+                  ["epistemic_status", "text", "NO"],
+                  ["iri", "text", "NO"],
+                  ["kind", "text", "NO"],
+                  ["label", "text", "NO"],
+                  ["natural_key", "text", "NO"],
+                  ["payload", "jsonb", "NO"],
+                  ["provenance_kind", "text", "NO"],
+                  ["provenance_ref", "text", "NO"],
+                ],
+              ],
             ] as const,
-            ([tableName, declared]) =>
+            ([tableName, columns]) =>
               Effect.gen(function* () {
                 const columnRows = yield* sql
                   .unsafe(
-                    `SELECT column_name AS "columnName" FROM information_schema.columns WHERE table_name = $1 ORDER BY column_name`,
+                    `SELECT column_name AS "columnName", data_type AS "dataType", is_nullable AS "isNullable" FROM information_schema.columns WHERE table_name = $1 ORDER BY column_name`,
                     [tableName]
                   )
                   .pipe(Effect.flatMap(decodeColumnRows));
-                expect(A.map(columnRows, (row) => row.columnName)).toStrictEqual(declared);
+                expect(A.map(columnRows, (row) => [row.columnName, row.dataType, row.isNullable])).toStrictEqual(
+                  columns
+                );
               }),
             { concurrency: 1 }
           );
@@ -1969,7 +1998,7 @@ describe("family attribution fallback contracts", () => {
     PracticeKgDocketReferenceRow.make({ digest, docket, client: "12345", family: "20001" });
 
   it("inherits a unanimous client for an unreferenced family document", () => {
-    const result = attributeDocuments(
+    const result = attributeCatalogRows(
       PracticeKgAttributeDocumentsInput.make({
         catalogRows: [row("a"), row("b", { docket: null })],
         docketReferences: [reference("a", "20001US01")],
@@ -1982,7 +2011,7 @@ describe("family attribution fallback contracts", () => {
   });
 
   it("accepts all family-level references and isolates other-docket citations", () => {
-    const result = attributeDocuments(
+    const result = attributeCatalogRows(
       PracticeKgAttributeDocumentsInput.make({
         catalogRows: [row("a", { docket: null }), row("b", { client: "67890" })],
         docketReferences: [reference("a", "20001US02"), reference("b", "20001US010")],
@@ -2013,7 +2042,7 @@ describe("patent-only filename anchors", () => {
       sourceLabel: "fixture",
       sourceRelativePath: "patent.pdf",
     });
-    const attributions = attributeDocuments(
+    const attributions = attributeCatalogRows(
       PracticeKgAttributeDocumentsInput.make({
         catalogRows: [row],
         docketReferences: [

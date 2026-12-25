@@ -1,5 +1,4 @@
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
-import { ResolvedSourceText, ResolveSourceTextRequest, SourceTextResolver } from "@beep/file-processing/SourceText";
 import {
   LawPrincipalId,
   MailFolderBinding,
@@ -14,29 +13,17 @@ import {
   PracticeKgProjectionsLive,
   PracticeKgToolkitLayer,
 } from "@beep/law-practice-server";
-import {
-  AuthorizedSourceTextResolver,
-  MatterAuthorityConfig,
-  MatterAuthorityLayer,
-  MatterWallLive,
-} from "@beep/law-practice-server/MatterAuthority";
+import { MatterAuthorityConfig, MatterWallLive } from "@beep/law-practice-server/MatterAuthority";
 import {
   loadPracticeKgBundleContext,
   makePracticeKgHostResourcesLayer,
 } from "@beep/law-practice-server/PracticeKgHost";
 import { NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice";
-import { LawPrincipal } from "@beep/law-practice-use-cases/MatterWall";
 import { PracticeKgToolResult } from "@beep/law-practice-use-cases/server";
 import * as Pglite from "@beep/pglite";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
 import { it } from "@beep/test-runner";
 import { fcRuns, provideScopedLayer } from "@beep/test-utils";
-import {
-  SourceTextDigest,
-  SourceTextExtractor,
-  SourceTextIdentity,
-  SourceTextLocator,
-} from "@beep/text/SourceTextIdentity";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
@@ -56,9 +43,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { serviceOf } from "./MatterWall.fixtures.ts";
 
-const OFFICE_ACTION_FIXTURE = "An office action shared by two matters.";
 const matterA = LawPractice.MatterId.make(1);
 const matterB = LawPractice.MatterId.make(2);
 const principalA = LawPrincipalId.make(7);
@@ -82,51 +67,13 @@ const scopeFor = (matter: LawPractice.MatterId, scopeRef: string, client: string
     mailFolders: HashSet.make(MailFolderBinding.make({ archive, folderPrefix: folder })),
   });
 
-const wallConfig = (extraScopes: ReadonlyArray<MatterScope> = []) =>
-  MatterAuthorityConfig.make({
-    scopes: [
-      scopeFor(matterA, scopeA, clients.a, "Matters/A"),
-      scopeFor(matterB, scopeB, clients.b, "Matters/B"),
-      ...extraScopes,
-    ],
-    grants: [
-      MatterGrant.make({ principal: principalA, matters: HashSet.make(matterA) }),
-      MatterGrant.make({ principal: principalAB, matters: HashSet.make(matterA, matterB) }),
-    ],
-  });
-
-const wallFor = (principal: LawPrincipalId, config: MatterAuthorityConfig = wallConfig()) =>
-  Layer.merge(MatterAuthorityLayer(config), Layer.succeed(LawPrincipal, { principal }));
-
-const sha256Of = (text: string) =>
-  SourceTextDigest.make(
-    `sha256:${process.getBuiltinModule("node:crypto").createHash("sha256").update(text).digest("hex")}`
-  );
-
-const officeActionIn = (scopeRef: ScopeRef) =>
-  SourceTextIdentity.make({
-    scopeRef,
-    sourceRef: "office-action.txt",
-    locator: SourceTextLocator.make("office-action.txt"),
-    sourceDigest: sha256Of(OFFICE_ACTION_FIXTURE),
-    textDigest: sha256Of(OFFICE_ACTION_FIXTURE),
-    extractor: SourceTextExtractor.make({ name: "utf8", version: "1" }),
-    normalizationVersion: "raw/1",
-  });
-
-const identicalBytes = SourceTextResolver.of({
-  resolve: Effect.fn("TwoMatterTest.identicalBytes")(function* (request) {
-    return ResolvedSourceText.make({ identity: request.identity, text: OFFICE_ACTION_FIXTURE });
-  }),
+const wallConfig = MatterAuthorityConfig.make({
+  scopes: [scopeFor(matterA, scopeA, clients.a, "Matters/A"), scopeFor(matterB, scopeB, clients.b, "Matters/B")],
+  grants: [
+    MatterGrant.make({ principal: principalA, matters: HashSet.make(matterA) }),
+    MatterGrant.make({ principal: principalAB, matters: HashSet.make(matterA, matterB) }),
+  ],
 });
-
-const authorizedResolverFor = (principal: LawPrincipalId) =>
-  serviceOf(SourceTextResolver)(
-    AuthorizedSourceTextResolver.pipe(
-      Layer.provide(Layer.succeed(SourceTextResolver, identicalBytes)),
-      Layer.provide(wallFor(principal))
-    )
-  );
 
 class CatalogFile extends S.Opaque<CatalogFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -412,7 +359,7 @@ const asPrincipal =
     Effect.gen(function* () {
       const context = yield* loadPracticeKgBundleContext(bundle.bundleDir, bundle.corpusRoot);
       const resources = makePracticeKgHostResourcesLayer(context);
-      const authority = yield* encodeHostAuthority(wallConfig());
+      const authority = yield* encodeHostAuthority(wallConfig);
       const config = ConfigProvider.fromUnknown({
         BEEP_LAW_PRACTICE_PRINCIPAL: `${principal}`,
         BEEP_LAW_PRACTICE_MATTER_AUTHORITY: authority,
@@ -465,32 +412,6 @@ const searchReads = Effect.fn("TwoMatterTest.searchReads")(function* () {
 });
 
 describe("MatterWall two matters with identical bytes", () => {
-  it.effect("MatterWall 1 source retrieval returns A's capture and refuses B's identical bytes to pA", () =>
-    Effect.gen(function* () {
-      const resolverA = yield* authorizedResolverFor(principalA);
-      const resolverAB = yield* authorizedResolverFor(principalAB);
-      const request = (scopeRef: ScopeRef) => ResolveSourceTextRequest.make({ identity: officeActionIn(scopeRef) });
-      const granted = yield* resolverA.resolve(request(scopeA));
-      const denied = yield* resolverA.resolve(request(scopeB)).pipe(Effect.flip);
-      const both = yield* Effect.forEach([scopeA, scopeB], (scope) => resolverAB.resolve(request(scope)), {
-        concurrency: 1,
-      });
-      expect(granted.text).toBe(OFFICE_ACTION_FIXTURE);
-      expect(denied.reason).toBe("scope-unavailable");
-      expect(A.map(both, (resolved) => resolved.identity.scopeRef)).toEqual([scopeA, scopeB]);
-    })
-  );
-
-  it.effect("MatterWall 5 cache lookup keeps each request's own scope for identical bytes under pAB", () =>
-    Effect.gen(function* () {
-      const resolver = yield* authorizedResolverFor(principalAB);
-      const underA = yield* resolver.resolve(ResolveSourceTextRequest.make({ identity: officeActionIn(scopeA) }));
-      const underB = yield* resolver.resolve(ResolveSourceTextRequest.make({ identity: officeActionIn(scopeB) }));
-      expect([underA.identity.scopeRef, underB.identity.scopeRef]).toEqual([scopeA, scopeB]);
-      expect(underA.text).toBe(underB.text);
-    })
-  );
-
   it.effect("MatterWall 6 draft assembly carries only a subject and a body", () =>
     Effect.gen(function* () {
       expect(R.keys(NoticeMessage.fields)).toEqual(["subject", "body"]);

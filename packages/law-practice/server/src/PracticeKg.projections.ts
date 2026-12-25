@@ -8,9 +8,6 @@
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { mint } from "@beep/identity/Registry";
-import { KG_BUILD_TABLE_NAME } from "@beep/law-practice-tables/entities/KgBuild";
-import { KG_EDGE_TABLE_NAME } from "@beep/law-practice-tables/entities/KgEdge";
-import { KG_NODE_TABLE_NAME } from "@beep/law-practice-tables/entities/KgNode";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
@@ -217,6 +214,10 @@ SELECT
   CAST((SELECT COUNT(*) FROM corpus_enrichment WHERE status = 'resolved') AS DOUBLE)
     AS "familyAnchors",
   COALESCE((SELECT MAX(mtime_iso) FROM corpus_source_files), '1970-01-01T00:00:00.000Z') AS "snapshotIso"`;
+
+const KG_NODE_TABLE_NAME = "kg_node";
+const KG_EDGE_TABLE_NAME = "kg_edge";
+const KG_BUILD_TABLE_NAME = "kg_build";
 
 // decision: bundle-kg-store-raw-ddl-not-migrations
 const createKgTables = [
