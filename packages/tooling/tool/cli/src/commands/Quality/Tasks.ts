@@ -155,8 +155,6 @@ import {
   readTurboLaneDigest,
   readTurboLaneLedger,
   TURBO_LANE_LEDGER_ENV,
-  turboLaneDigestCacheable,
-  turboLaneDigestPackages,
 } from "./internal/TurboLaneDigest.ts";
 import { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Quality.errors.ts";
 import {
@@ -168,8 +166,6 @@ import {
   VITEST_MAX_WORKERS_ENV,
 } from "./Quality.plan.ts";
 import {
-  GatePrecisionClass,
-  GateRedSchedulingDecision,
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GITHUB_CHECK_RUN_REPORT_PREFIX,
   GithubCheckFailurePolicy,
@@ -2310,24 +2306,12 @@ const collectStreamingStepFailures = Effect.fn("QualityTasks.collectStreamingSte
  * @category models
  * @since 0.0.0
  */
-export type QualityTaskLaneInput = readonly [
-  id: string,
-  step: QualityTaskStep,
-  inputDigest: O.Option<string>,
-  redSchedulingDecision?: GateRedSchedulingDecision,
-];
-
-type LaneInputResolution = {
-  readonly inputDigest: O.Option<string>;
-  readonly inputPackages: ReadonlyArray<string>;
-  readonly inputsCacheable: boolean;
-};
+export type QualityTaskLaneInput = readonly [id: string, step: QualityTaskStep, inputDigest: O.Option<string>];
 
 const qualityTaskLaneRunFromOutcome = (
   id: string,
-  inputs: LaneInputResolution,
-  outcome: StreamingStepOutcome,
-  redSchedulingDecision: O.Option<GateRedSchedulingDecision> = O.none()
+  inputDigest: O.Option<string>,
+  outcome: StreamingStepOutcome
 ): QualityTaskLaneRun =>
   QualityTaskLaneRun.make({
     id,
@@ -2343,10 +2327,7 @@ const qualityTaskLaneRunFromOutcome = (
         O.getOrElse(() => 0)
       )
     ),
-    inputDigest: inputs.inputDigest,
-    inputPackages: inputs.inputPackages,
-    inputsCacheable: inputs.inputsCacheable,
-    redSchedulingDecision: O.isSome(outcome.failure) ? redSchedulingDecision : O.none(),
+    inputDigest,
     commandText: O.some(commandText(outcome.step.command, outcome.step.args)),
   });
 
@@ -2367,44 +2348,6 @@ const appendSkippedQualityTaskLaneRun = Effect.fn("QualityTasks.appendSkippedLan
   return laneRun;
 });
 
-const stopAfterRed = (): GateRedSchedulingDecision => GateRedSchedulingDecision.Enum["stop-after-red"];
-const continueAfterImpreciseRed = (): GateRedSchedulingDecision =>
-  GateRedSchedulingDecision.Enum["continue-after-imprecise-red"];
-
-/**
- * Decide whether a red lane stops the local proof wave.
- *
- * **Details**
- *
- * An unseeded lane and a lane whose seed row is `precise` stop scheduling
- * after a red; only an explicitly `imprecise` lane lets the wave continue.
- *
- * **Example** (Stop after an unseeded red)
- *
- * ```ts
- * import { redSchedulingDecision } from "@beep/repo-cli/test/Quality"
- * import * as O from "effect/Option"
- *
- * console.log(redSchedulingDecision(O.none())) // "stop-after-red"
- * ```
- *
- * @param estimate - The lane's gate-order seed row, when the seed covers it.
- * @returns The scheduling decision applied when the lane turns red.
- * @category policies
- * @since 0.0.0
- */
-export const redSchedulingDecision = (
-  estimate: GithubCheckLaneWaveSpec["lanes"][number]["orderEstimate"]
-): GateRedSchedulingDecision =>
-  O.match(estimate, {
-    onNone: stopAfterRed,
-    onSome: (value) =>
-      GatePrecisionClass.match(value.precision, {
-        precise: stopAfterRed,
-        imprecise: continueAfterImpreciseRed,
-      }),
-  });
-
 type QualityTaskLaneRunObserver = (
   laneRun: QualityTaskLaneRun
 ) => Effect.Effect<void, QualityTaskConfigurationError, Digest.Digest | FileSystem.FileSystem | Path.Path>;
@@ -2413,25 +2356,10 @@ const ignoreQualityTaskLaneRun: QualityTaskLaneRunObserver = () => Effect.void;
 
 const digestValue = (digest: TurboLaneDigest): string => digest.digest;
 
-const unscopedLaneInputs = (inputDigest: O.Option<string>): LaneInputResolution => ({
-  inputDigest,
-  inputPackages: A.empty<string>(),
-  inputsCacheable: false,
-});
-
-const laneInputsFromTurboDigest = (digest: O.Option<TurboLaneDigest>): LaneInputResolution => ({
-  inputDigest: O.map(digest, digestValue),
-  inputPackages: O.match(digest, { onNone: A.empty<string>, onSome: turboLaneDigestPackages }),
-  inputsCacheable: O.exists(digest, turboLaneDigestCacheable),
-});
-
-const readLaneInputs = <Failure, Requirements>(
+const readLaneInputDigest = <Failure, Requirements>(
   read: Effect.Effect<O.Option<TurboLaneDigest>, Failure, Requirements>
-): Effect.Effect<LaneInputResolution, never, Requirements> =>
-  read.pipe(
-    Effect.map(laneInputsFromTurboDigest),
-    Effect.orElseSucceed(() => unscopedLaneInputs(O.none()))
-  );
+): Effect.Effect<O.Option<string>, never, Requirements> =>
+  read.pipe(Effect.map(O.map(digestValue)), Effect.orElseSucceed(O.none<string>));
 
 const resolveLaneInputDigestSource = Effect.fn("QualityTasks.resolveLaneInputDigestSource")(function* (
   outcome: StreamingStepOutcome,
@@ -2439,17 +2367,17 @@ const resolveLaneInputDigestSource = Effect.fn("QualityTasks.resolveLaneInputDig
   ledger: O.Option<string>
 ) {
   if (O.isSome(declared)) {
-    return unscopedLaneInputs(declared);
+    return declared;
   }
   if (isWrapperLaneStep(outcome.step)) {
     return yield* O.match(ledger, {
-      onNone: () => O.none().pipe(unscopedLaneInputs, Effect.succeed),
-      onSome: (ledgerPath) => readLaneInputs(readTurboLaneLedger(ledgerPath)),
+      onNone: () => Effect.succeed(O.none<string>()),
+      onSome: (ledgerPath) => readLaneInputDigest(readTurboLaneLedger(ledgerPath)),
     });
   }
   return yield* O.match(directTurboTaskNames(outcome.step), {
-    onNone: () => O.none().pipe(unscopedLaneInputs, Effect.succeed),
-    onSome: (tasks) => readLaneInputs(readTurboLaneDigest(outcome.step.cwd, outcome.startedAt, tasks)),
+    onNone: () => Effect.succeed(O.none<string>()),
+    onSome: (tasks) => readLaneInputDigest(readTurboLaneDigest(outcome.step.cwd, outcome.startedAt, tasks)),
   });
 });
 
@@ -2481,18 +2409,18 @@ const collectQualityTaskLaneRuns = Effect.fn("QualityTasks.collectQualityTaskLan
   concurrency = 1,
   onLaneRun: QualityTaskLaneRunObserver = appendQualityTaskLaneRun
 ) {
-  const resolved = MutableHashMap.empty<number, LaneInputResolution>();
+  const resolved = MutableHashMap.empty<number, O.Option<string>>();
   const steps = yield* laneStepsWithLedgers(lanes);
   const outcomes = yield* collectStreamingStepOutcomes(label, steps, concurrency, (outcome, index) =>
     pipe(
       A.get(lanes, index),
       O.match({
         onNone: () => Effect.void,
-        onSome: ([id, , inputDigest, decision]) =>
+        onSome: ([id, , inputDigest]) =>
           resolveLaneInputDigest(outcome, inputDigest).pipe(
-            Effect.flatMap((inputs) => {
-              MutableHashMap.set(resolved, index, inputs);
-              return onLaneRun(qualityTaskLaneRunFromOutcome(id, inputs, outcome, O.fromUndefinedOr(decision)));
+            Effect.flatMap((digest) => {
+              MutableHashMap.set(resolved, index, digest);
+              return onLaneRun(qualityTaskLaneRunFromOutcome(id, digest, outcome));
             })
           ),
       })
@@ -2501,12 +2429,11 @@ const collectQualityTaskLaneRuns = Effect.fn("QualityTasks.collectQualityTaskLan
   return {
     report: QualityTaskLaneRunReport.make({
       schemaVersion: "quality-task-lane-run/v1",
-      lanes: A.map(A.zip(lanes, outcomes), ([[id, , inputDigest, decision], outcome], index) =>
+      lanes: A.map(A.zip(lanes, outcomes), ([[id, , inputDigest], outcome], index) =>
         qualityTaskLaneRunFromOutcome(
           id,
-          O.getOrElse(MutableHashMap.get(resolved, index), () => unscopedLaneInputs(inputDigest)),
-          outcome,
-          O.fromUndefinedOr(decision)
+          O.getOrElse(MutableHashMap.get(resolved, index), () => inputDigest),
+          outcome
         )
       ),
     }),
@@ -2746,7 +2673,6 @@ type GithubCheckLaneOutcome = {
   readonly laneRun: O.Option<QualityTaskLaneRun>;
   readonly failures: ReadonlyArray<QualityTaskFailed>;
   readonly reused: boolean;
-  readonly stopAfterRed: boolean;
 };
 
 const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function* (
@@ -2768,7 +2694,6 @@ const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function
       }),
       failures: A.empty<QualityTaskFailed>(),
       reused: false,
-      stopAfterRed: false,
     } satisfies GithubCheckLaneOutcome;
   }
   const reusable = O.exists(session, (prepared) => hasReusableLaneProof(prepared, lane.id));
@@ -2793,26 +2718,21 @@ const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function
       }),
       failures: A.empty<QualityTaskFailed>(),
       reused: true,
-      stopAfterRed: false,
     } satisfies GithubCheckLaneOutcome;
   }
 
   yield* Console.log(`[beep-cli] ${label}: running lane ${lane.id}`);
   const result = yield* collectQualityTaskLaneRuns(
     `${label}:${lane.id}`,
-    [[lane.id, lane.step, O.none(), redSchedulingDecision(lane.orderEstimate)]],
+    [[lane.id, lane.step, O.none()]],
     1,
     ignoreQualityTaskLaneRun
   );
-  const laneRun = A.head(result.report.lanes);
   return {
     lane,
-    laneRun,
+    laneRun: A.head(result.report.lanes),
     failures: result.failures,
     reused: false,
-    stopAfterRed:
-      A.isReadonlyArrayNonEmpty(result.failures) &&
-      O.exists(laneRun, (run) => O.exists(run.redSchedulingDecision, GateRedSchedulingDecision.is["stop-after-red"])),
   } satisfies GithubCheckLaneOutcome;
 });
 
@@ -2961,7 +2881,9 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
         stop
           ? Effect.succeed(O.none<GithubCheckLaneOutcome>())
           : runGithubCheckLane(label, lane, session, reportOnly).pipe(
-              Effect.tap((outcome) => (failFast && outcome.stopAfterRed ? Ref.set(stopRequested, true) : Effect.void)),
+              Effect.tap((outcome) =>
+                failFast && A.isReadonlyArrayNonEmpty(outcome.failures) ? Ref.set(stopRequested, true) : Effect.void
+              ),
               Effect.asSome
             )
       ),
@@ -3203,9 +3125,9 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  *
  * **Details**
  *
- * Fail-fast works per lane: after a precise red, lanes not yet started are
- * skipped and running lanes finish; imprecise reds continue, and the collect-all
- * policy schedules every lane. The report lists results in declaration order
+ * Fail-fast works per lane: after a red, lanes not yet started are skipped
+ * and running lanes finish; the collect-all policy schedules every lane. The
+ * report lists results in declaration order
  * whatever the completion order.
  *
  * Report-only selection only schedules possible skips: each lane still proves
@@ -3224,7 +3146,7 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  *
  * @param label - Group label rendered in CLI output.
  * @param waves - Static lane waves in execution order.
- * @param failurePolicy - Whether a precise red stops subsequent scheduling.
+ * @param failurePolicy - Whether a red stops subsequent scheduling.
  * @param concurrency - Lanes run at once inside one wave (D9: 4 for the cheap tier, 1 for pre-push).
  * @category execution
  * @since 0.0.0
@@ -3705,14 +3627,11 @@ const policyMediumTasks = [
 // staging an unchanged or ignored file changes the scan without changing a key.
 const policyTrackedDiscoveryTasks = [
   "lint:markdown-fences",
-  "lint:retired-effect-paths",
-  "lint:retired-iri-authorities",
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
   "lint:decisions",
   "lint:opaque-roundtrips",
-  "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
   "lint:effect-imports-markdown",
 ];
@@ -5795,25 +5714,17 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
 export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow;
 
 /**
- * Resolve a lane's input digest and package scope from its declared value, its
- * ledger, or its own summaries, exposed for tests.
+ * Resolve a lane's input digest from its declared value, its ledger, or its
+ * own summaries, exposed for tests.
  *
  * **Details**
  *
- * The resolution carries both halves of ruling 68: the digest a later attempt
- * can be reused by, and the workspace packages the Turbo tasks that digest
- * folds belong to. Only a lane whose Turbo digest was actually read carries
- * package names — a declared digest, a wrapper lane with no ledger and a
- * direct step that named no Turbo task all resolve an empty scope, matching
- * the lanes whose input source is `undeclared`. A failed step resolves through
- * the same path as a passed one (ruling 72), so it carries the digest and scope
- * of the work it ran.
+ * A wrapper lane with no ledger and a direct step that named no Turbo task
+ * resolve no digest. A failed step resolves through the same path as a passed
+ * one (ruling 72), so it carries the digest of the work it ran. A wrapper
+ * lane's ledger is removed once read, pass or fail.
  *
- * The resolution also says whether Turbo caches every task it folds. A lane with
- * no Turbo digest is never cacheable, and a wrapper lane's ledger is removed once
- * read, pass or fail.
- *
- * **Example** (A declared digest wins and carries no package scope)
+ * **Example** (A declared digest wins)
  *
  * ```ts
  * import { QualityTaskStep, resolveLaneInputDigestForTesting } from "@beep/repo-cli/commands/Quality"

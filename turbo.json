@@ -5970,44 +5970,6 @@
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
-    "//#lint:retired-effect-paths": {
-      "cache": false,
-      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
-      "outputs": [],
-      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
-      "inputs": [
-        "**/*",
-        "!.git/**",
-        "!**/.git/**",
-        "!.repos/**",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!**/coverage/**",
-        "!**/.next/**",
-        "!.claude/worktrees/**"
-      ]
-    },
-    "//#lint:retired-iri-authorities": {
-      "cache": false,
-      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
-      "outputs": [],
-      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
-      "inputs": [
-        "**/*",
-        "!.git/**",
-        "!**/.git/**",
-        "!.repos/**",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!**/coverage/**",
-        "!**/.next/**",
-        "!.claude/worktrees/**"
-      ]
-    },
     "//#lint:private-home-paths": {
       "cache": false,
       "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
@@ -6102,27 +6064,6 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!.claude/worktrees/**"
-      ]
-    },
-    "//#lint:schema-tag-idioms": {
-      "cache": false,
-      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
-      "outputs": [],
-      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
-      "inputs": [
-        "**/*.{ts,tsx,mts,cts,md,mdx}",
-        "!.git/**",
-        "!.repos/**",
-        "!**/node_modules/**",
-        "!**/.beep/**",
-        "!**/.turbo/**",
-        "!**/dist/**",
-        "!**/coverage/**",
-        "!**/.next/**",
-        "!**/_generated/**",
-        "!.claude/worktrees/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
-        "!{apps,packages,tooling}/**/docs/modules/**"
       ]
     },
     "//#lint:holds": {

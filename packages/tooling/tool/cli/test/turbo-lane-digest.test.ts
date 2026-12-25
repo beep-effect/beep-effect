@@ -10,12 +10,9 @@ import {
   resolveLaneInputDigestForTesting,
   TURBO_LANE_LEDGER_ENV,
   TurboLaneDigest,
-  TurboLaneTaskHash,
   TurboRunSummary,
   TurboSummaryTask,
-  turboLaneDigestCacheable,
   turboLaneDigestFromSummary,
-  turboLaneDigestPackages,
 } from "@beep/repo-cli/test/Quality";
 import { fcRuns } from "@beep/test-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -369,35 +366,25 @@ describe("Turbo lane digests", () => {
           O.getOrThrow
         );
         const resolved = yield* resolveLaneInputDigestForTesting(outcome(wrapper), O.none());
-        assertSome(resolved.inputDigest, declaredDigest);
-        // TTC ruling 68: a root-task-only lane folds `//#lint:typos`, which names no workspace.
-        expect(resolved.inputPackages).toStrictEqual([]);
+        assertSome(resolved, declaredDigest);
         // The ledger directory is consumed once read; a wrapper without one reports no digest at all.
         const exists13 = yield* fs.exists(path.dirname(ledger));
         expect(exists13).toBe(false);
         const bare = QualityTaskStep.make({ label: "quality:lint", command: "bun", args: wrapperArgs, cwd: root });
         const bareResolved = yield* resolveLaneInputDigestForTesting(outcome(bare), O.none());
-        assertNone(bareResolved.inputDigest);
-        expect(bareResolved.inputPackages).toStrictEqual([]);
-        // A declared digest is taken as given, so it carries no package scope of its own.
+        assertNone(bareResolved);
         const declaredResolved = yield* resolveLaneInputDigestForTesting(outcome(wrapper), O.some("declared"));
-        assertSome(declaredResolved.inputDigest, "declared");
-        expect(declaredResolved.inputPackages).toStrictEqual([]);
+        assertSome(declaredResolved, "declared");
         // A direct step still selects only its own task rows from the shared runs directory.
         const directResolved = yield* resolveLaneInputDigestForTesting(outcome(child), O.none());
-        assertSome(directResolved.inputDigest, declaredDigest);
-        expect(directResolved.inputPackages).toStrictEqual([]);
+        assertSome(directResolved, declaredDigest);
       })
     );
   });
 
-  // TTC ruling 68 (C5): a lane run carries the workspace packages of the Turbo tasks its
-  // digest folds, by both the wrapper-ledger path and the direct `turbo run --summarize`
-  // path, with root tasks contributing nothing. The proof ledger's changed-package
-  // tripwire intersects that scope with the attempt's changed packages.
-  it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 seconds" })("package scope", (it) => {
+  it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 seconds" })("one digest", (it) => {
     it.effect(
-      "resolves a lane's package scope from its folded Turbo task ids by both digest paths",
+      "resolves the same digest from a direct step, its wrapper ledger and a failed step",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -431,10 +418,8 @@ describe("Turbo lane digests", () => {
           cwd: root,
         });
 
-        // The direct path reads its own summaries and carries the same scope.
         const direct = yield* resolveLaneInputDigestForTesting(outcome(child), O.none());
-        assertSome(O.map(direct.inputDigest, Str.isNonEmpty), true);
-        expect(direct.inputPackages).toStrictEqual(["@beep/x", "@beep/y"]);
+        assertSome(O.map(direct, Str.isNonEmpty), true);
 
         // The wrapper path reads the same digest back out of the lane ledger its child wrote.
         const ledger = path.join(root, "lane-scope", "ledger.jsonl");
@@ -452,30 +437,8 @@ describe("Turbo lane digests", () => {
           env: { [TURBO_LANE_LEDGER_ENV]: ledger },
         });
         const wrapped = yield* resolveLaneInputDigestForTesting(outcome(wrapper), O.none());
-        expect(wrapped.inputDigest).toEqual(direct.inputDigest);
-        expect(wrapped.inputPackages).toStrictEqual(["@beep/x", "@beep/y"]);
+        expect(wrapped).toEqual(direct);
 
-        // The scope is derived from the digest's own rows, so it reads the same off the digest.
-        const folded = yield* readTurboLaneDigest(root, startedAtIso, ["check", "test", "lint:policy"]);
-        assertSome(O.map(folded, turboLaneDigestPackages), ["@beep/x", "@beep/y"]);
-
-        // Review round 1: the root node spells itself `//`, which is not a workspace, so a
-        // digest folding only root tasks names no package at all.
-        expect(
-          turboLaneDigestPackages(
-            TurboLaneDigest.make({
-              digest: "root-only",
-              summaryIds: ["run"],
-              tasks: [
-                TurboLaneTaskHash.make({ taskId: "//#lint:policy", hash: "h1", cacheStatus: "HIT" }),
-                TurboLaneTaskHash.make({ taskId: "//#lint:typos", hash: "h2", cacheStatus: "MISS" }),
-              ],
-            })
-          )
-        ).toStrictEqual([]);
-
-        // TTC ruling 72: a failed step resolves through the same path as a pass, so it carries the
-        // digest and package scope of the work it ran — the tripwire now sees a failed lane's scope.
         const failed = yield* resolveLaneInputDigestForTesting(
           {
             ...outcome(child),
@@ -483,87 +446,8 @@ describe("Turbo lane digests", () => {
           },
           O.none()
         );
-        const fromOption15 = yield* Effect.fromOption(direct.inputDigest);
-        assertSome(failed.inputDigest, fromOption15);
-        expect(failed.inputPackages).toStrictEqual(["@beep/x", "@beep/y"]);
-      })
-    );
-  });
-
-  // TTC ruling 69's lock: a lane is cacheable only when Turbo's resolved definition caches every
-  // task it folds; an uncacheable task, or a row Turbo wrote without a definition, makes it not.
-  it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 seconds" })("cacheability", (it) => {
-    it.effect(
-      "carries Turbo's cache flag from the run summary onto the lane's inputs",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "turbo-lane-cacheable-" });
-        const runs = path.join(root, ".turbo", "runs");
-        yield* fs.makeDirectory(runs, { recursive: true });
-        const startedAtIso = "2026-11-02T04:00:00.000Z";
-        const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe(startedAtIso));
-        const defined = (taskId: string, hash: string, cache: boolean) =>
-          TurboSummaryTask.make({ ...task(taskId, hash, "MISS"), resolvedTaskDefinition: { cache } });
-        yield* Effect.flatMap(
-          encodeSummary(
-            summary("cacheable", startedAt + 1_000, [
-              defined("@beep/x#check", "hx1", true),
-              defined("//#lint:schema-first", "hr1", true),
-              defined("//#fallow:audit:check", "hf1", false),
-              task("//#lint:typos", "ht1", "MISS"),
-            ])
-          ),
-          (text) => fs.writeFileString(path.join(runs, "cacheable.json"), text)
-        );
-        const resolve = (args: ReadonlyArray<string>) =>
-          resolveLaneInputDigestForTesting(
-            {
-              durationMs: 1,
-              startedAt: startedAtIso,
-              endedAt: "2026-11-02T04:00:05.000Z",
-              failure: O.none(),
-              step: QualityTaskStep.make({
-                label: "ci:lane",
-                command: "bunx",
-                args: ["turbo", "run", ...args, "--summarize"],
-                cwd: root,
-              }),
-            },
-            O.none()
-          );
-
-        expect((yield* resolve(["check", "lint:schema-first"])).inputsCacheable).toBe(true);
-        // One uncacheable task decides the lane.
-        expect((yield* resolve(["check", "fallow:audit:check"])).inputsCacheable).toBe(false);
-        // A row with no resolved definition is read as uncacheable, the conservative side.
-        expect((yield* resolve(["lint:typos"])).inputsCacheable).toBe(false);
-        // A declared digest has no Turbo definition behind it.
-        expect(
-          (yield* resolveLaneInputDigestForTesting(
-            {
-              durationMs: 1,
-              startedAt: startedAtIso,
-              endedAt: "2026-11-02T04:00:05.000Z",
-              failure: O.none(),
-              step: QualityTaskStep.make({ label: "ci:declared", command: "true", args: [], cwd: root }),
-            },
-            O.some("declared")
-          )).inputsCacheable
-        ).toBe(false);
-
-        // The flag survives the wrapper lane ledger's encode and decode.
-        const folded = yield* readTurboLaneDigest(root, startedAtIso, ["check", "lint:schema-first"]);
-        assertSome(O.map(folded, turboLaneDigestCacheable), true);
-        const ledger = path.join(root, "lane-cacheable", "ledger.jsonl");
-        const fromOption16 = yield* Effect.fromOption(folded);
-        yield* appendTurboLaneLedger(ledger, fromOption16);
-        yield* closeTurboLaneLedger(ledger, 1);
-        const readTurboLaneLedger17 = yield* readTurboLaneLedger(ledger);
-        assertSome(O.map(readTurboLaneLedger17, turboLaneDigestCacheable), true);
-
-        // A digest with no tasks names nothing Turbo caches.
-        expect(turboLaneDigestCacheable(TurboLaneDigest.make({ digest: "e", summaryIds: [], tasks: [] }))).toBe(false);
+        const fromOption15 = yield* Effect.fromOption(direct);
+        assertSome(failed, fromOption15);
       })
     );
   });
@@ -627,8 +511,7 @@ describe("Turbo lane digests", () => {
             ["check"]
           );
           const green = yield* Effect.fromOption(turboLaneDigestFromSummary19);
-          assertSome(resolved.inputDigest, green.digest);
-          expect(resolved.inputPackages).toStrictEqual(["@beep/x"]);
+          assertSome(resolved, green.digest);
         })
       );
     }

@@ -94,46 +94,6 @@ export * from "./PrivateHomePaths.model.ts";
  */
 export * from "./PrivateHomePaths.ts";
 /**
- * Retired Effect module path law schemas, mapping table, and allowlist.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./RetiredEffectPaths.model.ts";
-/**
- * Retired Effect module path law: pure scanner and repository runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./RetiredEffectPaths.ts";
-/**
- * Retired IRI authority law schemas, host data, and scope.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./RetiredIriAuthorities.model.ts";
-/**
- * Retired IRI authority law: pure scanners and repository runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./RetiredIriAuthorities.ts";
-/**
- * @category models
- * @since 0.0.0
- */
-export * from "./SchemaTagIdioms.model.ts";
-/**
- * Schema tag idiom law: pure scanner and repository runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./SchemaTagIdioms.ts";
-/**
  * Tracked shell allowlist law schemas and the allowed roots and files.
  *
  * @category models

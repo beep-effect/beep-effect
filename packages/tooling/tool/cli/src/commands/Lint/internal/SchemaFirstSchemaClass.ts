@@ -390,8 +390,8 @@ const scanSourceFile = (sourceFile: ts.SourceFile): SchemaClassSourceScan => {
  *
  * **Details**
  *
- * Mirrors the codemod's generated-file rule: only the comments before the
- * first statement, within the first 800 characters, are inspected.
+ * Only the comments before the first statement, within the first 800
+ * characters, are inspected.
  *
  * **Example** (Detect a generated header)
  *
@@ -483,8 +483,8 @@ const missingIdentityAnnotationOffsets = (fileName: string, content: string): Re
  * `plainDataEntry` turns an `S.Class` / `S.TaggedClass` with no instance
  * members, no class-level `to*` Declaration hooks and no `.extend` /
  * subclass / `instanceof` / `new` / `S.instanceOf` reference anywhere in the
- * project into a `plain-data-schema-class` candidate (D1, D3); the codemod's
- * keep-class reasons the scan cannot see are inventory exceptions.
+ * project into a `plain-data-schema-class` candidate (D1, D3); reasons
+ * to keep a class that the scan cannot see are inventory exceptions.
  * `missingIdentityAnnotationOffsets` finds tooling schema classes without
  * `$I.annote(...)` / `$I.annoteSchema(...)` metadata, parsing type arguments
  * so brands and nested generics never hide a class.

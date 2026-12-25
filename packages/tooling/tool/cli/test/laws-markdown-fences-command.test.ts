@@ -245,6 +245,17 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     );
 
     it.effect(
+      "leaves a surface file that holds a NUL byte unread",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeFixtureCheckout(true, `\u0000${guide}`);
+
+        const summary = yield* runMarkdownFences(MarkdownFencesOptions.make({ cwd: root, strictCheck: true }));
+
+        expect([summary.scannedFiles, summary.fenceFiles, summary.strictFailure]).toEqual([2, 1, false]);
+      })
+    );
+
+    it.effect(
       "narrows a run to a path prefix and passes a report run",
       Effect.fnUntraced(function* () {
         const root = yield* makeFixtureCheckout(true);

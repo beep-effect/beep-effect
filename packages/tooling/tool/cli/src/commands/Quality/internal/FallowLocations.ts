@@ -126,31 +126,22 @@ export const filesTouchSource: (files: ReadonlyArray<string>) => boolean = A.som
 const blockingClone = ({ finding }: RuleFinding): boolean =>
   filesTouchSource(A.map(finding.instances ?? A.empty<FallowPlace>(), ({ file = "" }) => file));
 
-const blockingClones = (document: unknown, inheritedClones: ReadonlyArray<number>): ReadonlyArray<RuleFinding> =>
-  pipe(
-    decodeItems(propertyOf(propertyOf(document, "duplication"), "clone_groups")),
-    O.getOrElse(A.empty<unknown>),
-    A.filter((_, position) => !A.contains(inheritedClones, position)),
-    (groups) => A.filter(findingsAt("duplication", groups), blockingClone)
-  );
+const blockingClones = (document: unknown): ReadonlyArray<RuleFinding> =>
+  A.filter(findingsAt("duplication", propertyOf(propertyOf(document, "duplication"), "clone_groups")), blockingClone);
 
-const auditFindings = (document: unknown, inheritedClones: ReadonlyArray<number>): ReadonlyArray<RuleFinding> =>
+const auditFindings = (document: unknown): ReadonlyArray<RuleFinding> =>
   A.filter(
     [
       ...findingsAt("complexity", propertyOf(propertyOf(document, "complexity"), "findings")),
       ...everyRule(propertyOf(document, "dead_code")),
-      ...blockingClones(document, inheritedClones),
+      ...blockingClones(document),
     ],
     ({ finding }) => finding.introduced !== false
   );
 
-const findingsOf = (
-  feature: FallowFeature,
-  document: unknown,
-  inheritedClones: ReadonlyArray<number>
-): ReadonlyArray<RuleFinding> =>
+const findingsOf = (feature: FallowFeature, document: unknown): ReadonlyArray<RuleFinding> =>
   FallowFeatureFamily.match(feature, {
-    audit: () => auditFindings(document, inheritedClones),
+    audit: () => auditFindings(document),
     "dead-code": () => everyRule(document),
     health: () => findingsAt("complexity", propertyOf(document, "findings")),
     boundaries: A.empty<RuleFinding>,
@@ -214,10 +205,9 @@ const locationLine = ({ rule, finding }: RuleFinding): O.Option<string> =>
  *
  * **Details**
  *
- * An audit's inherited findings, its clones between tests and the clones it
- * accepts as codemod renames are left out, because they do not block. Past
- * {@link FALLOW_LOCATIONS_MAX} lines, a last line counts the rest. A feature
- * that never blocks has no line.
+ * An audit's inherited findings and its clones between tests are left out,
+ * because they do not block. Past {@link FALLOW_LOCATIONS_MAX} lines, a last
+ * line counts the rest. A feature that never blocks has no line.
  *
  * **Example** (Locate a complexity finding)
  *
@@ -225,22 +215,21 @@ const locationLine = ({ rule, finding }: RuleFinding): O.Option<string> =>
  * import { fallowFindingLocations } from "@beep/repo-cli/test/Quality"
  *
  * const document = { findings: [{ path: "src/a.ts", line: 3, name: "run", cognitive: 14, cyclomatic: 9 }] }
- * const lines = fallowFindingLocations(document, "health", [])
+ * const lines = fallowFindingLocations(document, "health")
  * lines // => ["  - src/a.ts:3 complexity run (cognitive 14, cyclomatic 9)"]
  * ```
  *
  * @param document - The raw report, decoded from JSON.
  * @param feature - The Fallow feature that printed the report.
- * @param inheritedClones - Positions in the report's clone groups the audit accepts as codemod renames.
  * @returns The located findings, in report order.
  * @category utilities
  * @since 0.0.0
  */
 export const fallowFindingLocations: {
-  (feature: FallowFeature, inheritedClones: ReadonlyArray<number>): (document: unknown) => ReadonlyArray<string>;
-  (document: unknown, feature: FallowFeature, inheritedClones: ReadonlyArray<number>): ReadonlyArray<string>;
-} = dual(3, (document: unknown, feature: FallowFeature, inheritedClones: ReadonlyArray<number>) => {
-  const lines = A.getSomes(A.map(findingsOf(feature, document, inheritedClones), locationLine));
+  (feature: FallowFeature): (document: unknown) => ReadonlyArray<string>;
+  (document: unknown, feature: FallowFeature): ReadonlyArray<string>;
+} = dual(2, (document: unknown, feature: FallowFeature) => {
+  const lines = A.getSomes(A.map(findingsOf(feature, document), locationLine));
   const more = lines.length - FALLOW_LOCATIONS_MAX;
   return more > 0 ? A.append(A.take(lines, FALLOW_LOCATIONS_MAX), `  - and ${more} more`) : lines;
 });

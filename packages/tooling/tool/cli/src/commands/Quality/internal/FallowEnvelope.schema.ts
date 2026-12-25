@@ -1,11 +1,8 @@
 /**
  * Shared Fallow report-envelope schema.
  *
- * Single source of truth for the Fallow report envelope wire shape so the
- * envelope producer (`FallowQuality.command.ts`) and the Yeet advisory consumer
- * (`FallowFeedback.ts`) decode and encode the same codec. Any field added here
- * is visible on both sides, eliminating silent drift between producer and
- * consumer.
+ * Single source of truth for the Fallow report envelope wire shape that
+ * `FallowQuality.command.ts` writes and reads back.
  *
  * @internal
  * @packageDocumentation
@@ -360,19 +357,6 @@ export class FallowReportBaseResolutionFailed extends S.Opaque<
     })
   )
 ) {}
-
-/**
- * Failure variant union for Fallow report envelopes.
- *
- * @internal
- * @category schema
- * @since 0.0.0
- */
-export type FallowFailureEnvelope =
-  | FallowReportToolFailed
-  | FallowReportInvalidJson
-  | FallowReportInvalidReport
-  | FallowReportBaseResolutionFailed;
 
 /**
  * @internal

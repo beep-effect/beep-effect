@@ -91,8 +91,6 @@ import {
   FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH,
   FlakeQuarantineArtifactJson,
   foldTurboLaneDigests,
-  GateOrderSeed,
-  GateOrderSeedRow,
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GITHUB_CHECK_RUN_REPORT_PREFIX,
   GithubCheckFailurePolicy,
@@ -194,7 +192,6 @@ import {
   resolveTurboCachePlan,
   turboCachePlanArgs,
 } from "@beep/repo-cli/test/SharedInternals";
-import { DEFAULT_GATE_ORDER_SEED, WaveOrder } from "@beep/repo-cli/test/Yeet";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
@@ -253,7 +250,7 @@ import { initializeLaneProofRepository, laneProofTestLane, runGit } from "./supp
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
 import type { PolicySweepProgram } from "@beep/repo-cli/commands/Quality";
-import type { GateOrderLaneClass, GithubCheckLaneWave, QualityTaskInvocation } from "@beep/repo-cli/test/Quality";
+import type { GithubCheckLaneWave, QualityTaskInvocation } from "@beep/repo-cli/test/Quality";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
@@ -536,40 +533,14 @@ const bunScriptStep = (label: string, source: string) =>
     cwd: process.cwd(),
   });
 
-const githubCheckTestLane = (
-  id: string,
-  wave: GithubCheckLaneWave,
-  source: string,
-  orderEstimate: O.Option<GateOrderSeedRow> = O.none()
-): GithubCheckLaneSpec =>
+const githubCheckTestLane = (id: string, wave: GithubCheckLaneWave, source: string): GithubCheckLaneSpec =>
   GithubCheckLaneSpec.make({
     blockedBy: [],
     id,
-    orderEstimate,
     stage: "repo-quality",
     step: bunScriptStep(id, source),
     tier: "pre-push",
     wave,
-  });
-
-const githubCheckTestEstimate = (
-  laneId: string,
-  costP50Seconds: number,
-  precision: "precise" | "imprecise" = "precise",
-  laneClass: GateOrderLaneClass = "policy-preflight"
-): GateOrderSeedRow =>
-  GateOrderSeedRow.make({
-    laneId,
-    laneClass,
-    laneClassBasis: "Test fixture partition.",
-    costP50Seconds,
-    durationBasis: "Test fixture duration.",
-    durationPointer: "/test/duration",
-    redProbability: 0,
-    firstRedBasis: "Test fixture probability.",
-    firstRedPointer: "/test/redProbability",
-    precision,
-    precisionBasis: "Test fixture precision.",
   });
 
 // Prepends a `git` shim to PATH: the shim runs `prelude` (which may exit to
@@ -1485,12 +1456,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:effect-imports",
         "lint:effect-imports-markdown",
         "lint:markdown-fences",
-        "lint:retired-effect-paths",
-        "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
-        "lint:schema-tag-idioms",
         "lint:holds",
         "lint:schema-first",
         "lint:effect-vitest",
@@ -1523,12 +1491,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "lint:markdown-fences")).toEqual(
         expectedTurboArgs("lint:markdown-fences", ["--summarize"])
       );
-      expect(qualityLaneArgs(lanes, "lint:retired-effect-paths")).toEqual(
-        expectedTurboArgs("lint:retired-effect-paths", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:retired-iri-authorities")).toEqual(
-        expectedTurboArgs("lint:retired-iri-authorities", ["--summarize"])
-      );
       expect(qualityLaneArgs(lanes, "lint:private-home-paths")).toEqual(
         expectedTurboArgs("lint:private-home-paths", ["--summarize"])
       );
@@ -1537,9 +1499,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(qualityLaneArgs(lanes, "lint:no-tracked-python")).toEqual(
         expectedTurboArgs("lint:no-tracked-python", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:schema-tag-idioms")).toEqual(
-        expectedTurboArgs("lint:schema-tag-idioms", ["--summarize"])
       );
       // The scan rides the cached root Turbo task (the same one Lint Policy runs), not a direct CLI lane.
       expect(qualityLaneArgs(lanes, "lint:effect-vitest")).toEqual(
@@ -1743,32 +1702,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.every(githubCheckCheapGateLanes("/repo"), (entry) => entry.isolation === "shared")).toBe(true);
     });
 
-    it("folds consecutive same-wave lanes of an evidence order into one wave", () => {
-      const lane = (id: string, wave: "preflight" | "heavy" | "test") =>
-        githubCheckLanePlan.githubCheckLane(
-          id,
-          "pre-push",
-          "repo-quality",
-          wave,
-          githubCheckLanePlan.bunRunLane("/repo", id, ["run", id])
-        );
-      const waves = githubCheckLanePlan.githubCheckOrderedLaneWaves([
-        lane("a", "preflight"),
-        lane("b", "preflight"),
-        lane("c", "heavy"),
-        lane("d", "preflight"),
-        lane("e", "test"),
-        lane("f", "test"),
-      ]);
-      expect(A.map(waves, (wave) => [wave.wave, A.map(wave.lanes, (entry) => entry.id)])).toEqual([
-        ["preflight", ["a", "b"]],
-        ["heavy", ["c"]],
-        ["preflight", ["d"]],
-        ["test", ["e", "f"]],
-      ]);
-      expect(githubCheckLanePlan.githubCheckOrderedLaneWaves([])).toEqual([]);
-    });
-
     // ship-velocity B1: a local green must mean what a hosted green means, so the
     // pre-push collector dispatches the hosted lane bodies verbatim instead of
     // running cousin root commands that only approximate them.
@@ -1927,15 +1860,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         assertNone(legacy.durationMs);
         assertNone(legacy.exitCode);
         assertNone(legacy.inputDigest);
-        assertNone(legacy.redSchedulingDecision);
-        // TTC ruling 68: `inputPackages` arrived after `quality-task-lane-run/v1`
-        // shipped, so a report written before it still decodes, with an empty scope.
-        expect(legacy.inputPackages).toStrictEqual([]);
 
         const legacyReport = yield* decodeQualityTaskLaneRunReportJson(
           '{"schemaVersion":"quality-task-lane-run/v1","lanes":[{"id":"check","label":"ci:check","status":"passed"}]}'
         );
-        expect(legacyReport.lanes[0]?.inputPackages).toStrictEqual([]);
+        expect(legacyReport.lanes).toEqual([legacy]);
 
         const encoded = yield* encodeQualityTaskLaneRunReport(
           QualityTaskLaneRunReport.make({
@@ -1944,7 +1873,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           })
         );
         expect(encoded.lanes[0]?.inputDigest).toBeNull();
-        expect(encoded.lanes[0]?.inputPackages).toStrictEqual([]);
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
@@ -2301,8 +2229,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               },
               O.none()
             );
-            assertSome(resolved.inputDigest, expected.digest);
-            expect(resolved.inputPackages).toStrictEqual(["@beep/x"]);
+            assertSome(resolved, expected.digest);
           }),
           Effect.provideServiceEffect(Console.Console, TestConsole.make)
         )
@@ -2555,106 +2482,15 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
     }
 
-    it.effect(
-      "must-fail fixture: changing the seed changes order and unknown lanes retain declaration order",
-      flow(
-        Effect.fnUntraced(function* () {
-          const lanes = [
-            githubCheckTestLane("seed:a", "preflight", "process.exit(0)"),
-            githubCheckTestLane("unknown:z", "preflight", "process.exit(0)"),
-            githubCheckTestLane("seed:b", "preflight", "process.exit(0)"),
-            githubCheckTestLane("unknown:y", "preflight", "process.exit(0)"),
-          ];
-          const seed = (aCost: number, bCost: number) =>
-            GateOrderSeed.make({
-              ...DEFAULT_GATE_ORDER_SEED,
-              lanes: [githubCheckTestEstimate("seed:a", aCost), githubCheckTestEstimate("seed:b", bCost)],
-            });
-          const original = yield* WaveOrder.make(seed(1, 2));
-          const changed = yield* WaveOrder.make(seed(2, 1));
-
-          expect(A.map(original.order(lanes), (lane) => lane.id)).toEqual([
-            "seed:a",
-            "seed:b",
-            "unknown:z",
-            "unknown:y",
-          ]);
-          expect(A.map(changed.order(lanes), (lane) => lane.id)).toEqual([
-            "seed:b",
-            "seed:a",
-            "unknown:z",
-            "unknown:y",
-          ]);
-        }),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "keeps policy and preflight gates ahead of cheaper heavy work",
-      flow(
-        Effect.fnUntraced(function* () {
-          const lanes = [
-            githubCheckTestLane("heavy:cheap", "heavy", "process.exit(0)"),
-            githubCheckTestLane("policy:expensive", "preflight", "process.exit(0)"),
-          ];
-          const seed = GateOrderSeed.make({
-            ...DEFAULT_GATE_ORDER_SEED,
-            lanes: [
-              githubCheckTestEstimate("heavy:cheap", 1, "precise", "heavy"),
-              githubCheckTestEstimate("policy:expensive", 100),
-            ],
-          });
-          const waveOrder = yield* WaveOrder.make(seed);
-
-          expect(A.map(waveOrder.order(lanes), (lane) => lane.id)).toEqual(["policy:expensive", "heavy:cheap"]);
-        }),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "orders a precise gate before an imprecise gate when their evidence ties",
-      flow(
-        Effect.fnUntraced(function* () {
-          const lanes = [
-            githubCheckTestLane("policy:imprecise", "preflight", "process.exit(0)"),
-            githubCheckTestLane("policy:precise", "preflight", "process.exit(0)"),
-          ];
-          const seed = GateOrderSeed.make({
-            ...DEFAULT_GATE_ORDER_SEED,
-            lanes: [
-              githubCheckTestEstimate("policy:imprecise", 1, "imprecise"),
-              githubCheckTestEstimate("policy:precise", 1),
-            ],
-          });
-          const waveOrder = yield* WaveOrder.make(seed);
-
-          expect(A.map(waveOrder.order(lanes), (lane) => lane.id)).toEqual(["policy:precise", "policy:imprecise"]);
-        }),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect("stops after a precise red and marks the unlaunched tail", () =>
+    it.effect("stops after a red and marks the unlaunched tail", () =>
       collectGithubCheckLaneWavesForTesting(
         "pre-push",
         [
           GithubCheckLaneWaveSpec.make({
             wave: "preflight",
             lanes: [
-              githubCheckTestLane(
-                "preflight:a",
-                "preflight",
-                "process.exit(2)",
-                O.some(githubCheckTestEstimate("preflight:a", 1))
-              ),
-              githubCheckTestLane(
-                "preflight:b",
-                "preflight",
-                "process.exit(3)",
-                O.some(githubCheckTestEstimate("preflight:b", 2))
-              ),
+              githubCheckTestLane("preflight:a", "preflight", "process.exit(2)"),
+              githubCheckTestLane("preflight:b", "preflight", "process.exit(3)"),
             ],
           }),
           GithubCheckLaneWaveSpec.make({
@@ -2679,12 +2515,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           assertSome(report.firstRed, "preflight:a");
           expect(report.skippedAfterRed).toBe(2);
           (laneReport.lanes[0]?.startedAt ?? O.none()).pipe(O.isSome, assertTrue);
-          {
-            const optionUnderTest = laneReport.lanes[0]?.redSchedulingDecision;
-            const expectedOptionValue = "stop-after-red";
-            assertDefined(optionUnderTest);
-            assertSome(optionUnderTest, expectedOptionValue);
-          }
           {
             const optionUnderTest = laneReport.lanes[1]?.inputDigest;
             assertDefined(optionUnderTest);
@@ -2763,12 +2593,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                   lanes: [
                     githubCheckTestLane("pool:slow", "preflight", "await Bun.sleep(3000)"),
                     githubCheckTestLane("pool:fast", "preflight", "process.exit(0)"),
-                    githubCheckTestLane(
-                      "pool:red",
-                      "preflight",
-                      "process.exit(2)",
-                      O.some(githubCheckTestEstimate("pool:red", 1))
-                    ),
+                    githubCheckTestLane("pool:red", "preflight", "process.exit(2)"),
                     githubCheckTestLane("pool:tail", "preflight", `await Bun.write("${tailMarker}", "ran")`),
                   ],
                 }),
@@ -2855,48 +2680,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     );
 
-    it.effect("continues after an imprecise red under fail-fast", () =>
-      collectGithubCheckLaneWavesForTesting(
-        "pre-push",
-        [
-          GithubCheckLaneWaveSpec.make({
-            wave: "preflight",
-            lanes: [
-              githubCheckTestLane(
-                "preflight:imprecise",
-                "preflight",
-                "process.exit(1)",
-                O.some(githubCheckTestEstimate("preflight:imprecise", 1, "imprecise"))
-              ),
-              githubCheckTestLane(
-                "preflight:precise",
-                "preflight",
-                "process.exit(0)",
-                O.some(githubCheckTestEstimate("preflight:precise", 2))
-              ),
-            ],
-          }),
-        ],
-        "fail-fast"
-      ).pipe(
-        Effect.map(({ laneReport, report }) => {
-          expect(A.map(report.lanes, (lane) => lane.status)).toEqual(["failed", "passed"]);
-          assertSome(report.firstRed, "preflight:imprecise");
-          expect(report.skippedAfterRed).toBe(0);
-          {
-            const optionUnderTest = laneReport.lanes[0]?.redSchedulingDecision;
-            const expectedOptionValue = "continue-after-imprecise-red";
-            assertDefined(optionUnderTest);
-            assertSome(optionUnderTest, expectedOptionValue);
-          }
-        }),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make),
-        TestClock.withLive
-      )
-    );
-
-    it.effect("stops later quality-mode waves after an estimate-less red", () =>
+    it.effect("stops later quality-mode waves after a red", () =>
       collectGithubCheckLaneWavesForTesting(
         "quality",
         [
@@ -2911,16 +2695,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         ],
         "fail-fast"
       ).pipe(
-        Effect.map(({ laneReport, report }) => {
+        Effect.map(({ report }) => {
           expect(A.map(report.lanes, (lane) => lane.status)).toEqual(["failed", "not-run-early-stop"]);
           assertSome(report.firstRed, "preflight:unclassified");
           expect(report.skippedAfterRed).toBe(1);
-          {
-            const optionUnderTest = laneReport.lanes[0]?.redSchedulingDecision;
-            const expectedOptionValue = "stop-after-red";
-            assertDefined(optionUnderTest);
-            assertSome(optionUnderTest, expectedOptionValue);
-          }
         }),
         Effect.provideServiceEffect(Console.Console, TestConsole.make),
         Effect.provideServiceEffect(Console.Console, TestConsole.make),
@@ -4141,12 +3919,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(result.stdout).toContain("new file mode");
         expect(result.stdout).toContain("rename from tracked.ts");
         expect(result.stdout).toContain("rename to renamed.ts");
-
-        const codemodResult = yield* collectAuditDiffInputForTesting(repoRoot, "HEAD", 0, true);
-        expect(codemodResult.exitCode).toBe(0);
-        expect(codemodResult.stdout).not.toContain("rename from");
-        expect(codemodResult.stdout).toContain("deleted file mode");
-        expect(codemodResult.stdout).toContain("+export const tracked = 1;");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
@@ -4763,14 +4535,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:identity-registry",
         "lint:typos",
         "lint:markdown-fences",
-        "lint:retired-effect-paths",
-        "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:decisions",
         "lint:opaque-roundtrips",
-        "lint:schema-tag-idioms",
         "lint:jsdoc-module-tags",
         "lint:effect-imports-markdown",
       ]);
@@ -4826,14 +4595,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "jsdoc:inventory:check",
         "jsdoc:ratchet:check",
         "lint:markdown-fences",
-        "lint:retired-effect-paths",
-        "lint:retired-iri-authorities",
         "lint:private-home-paths",
         "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:decisions",
         "lint:opaque-roundtrips",
-        "lint:schema-tag-idioms",
         "lint:jsdoc-module-tags",
         "lint:effect-imports-markdown",
       ]);
@@ -4960,14 +4726,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:effect-vitest",
           "lint:opaque-roundtrips",
           "lint:markdown-fences",
-          "lint:retired-effect-paths",
-          "lint:retired-iri-authorities",
           "lint:private-home-paths",
           "lint:tracked-shell-allowlist",
           "lint:no-tracked-python",
           "lint:decisions",
           "lint:comment-law",
-          "lint:schema-tag-idioms",
           "lint:holds",
           "quality:test-tsgo",
           "knowledge:doctor",

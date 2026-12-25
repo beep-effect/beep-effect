@@ -51,10 +51,7 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "lint:markdown-fences",
   "lint:no-tracked-python",
   "lint:reflection-artifacts",
-  "lint:retired-effect-paths",
-  "lint:retired-iri-authorities",
   "lint:roadmap-refs",
-  "lint:schema-tag-idioms",
   "lint:tracked-shell-allowlist",
   "lint:typos",
 ] as const;

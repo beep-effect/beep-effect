@@ -120,7 +120,6 @@ const isolatedSuites = [
   "test/laws-markdown-fences-command.test.ts",
   "test/laws-no-tracked-python.test.ts",
   "test/laws-private-home-paths-command.test.ts",
-  "test/laws-schema-tag-idioms-command.test.ts",
   "test/laws-tracked-shell-allowlist.test.ts",
   "test/lint-command.test.ts",
   "test/lint-coverage-owners.test.ts",

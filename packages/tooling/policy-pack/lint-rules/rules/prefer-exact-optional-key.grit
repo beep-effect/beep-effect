@@ -14,8 +14,6 @@ language js
 //   S.optional(X)               ->  S.optionalKey(X)
 //   S.withDecodingDefault(d)    ->  S.withDecodingDefaultKey(d)
 //   S.OptionFromOptional(X)     ->  S.OptionFromOptionalKey(X)
-//
-// Mechanical migration: `bun run beep lint schema-parity-codemod --rule exact-optional-keys --write`.
 
 pattern retired_member() {
   or {
@@ -89,7 +87,7 @@ or {
   `$ns.$member` as $ref where {
     $member <: retired_member(),
     $ref <: schema_reference($ns),
-    register_diagnostic(span=$ref, message="Rule: schema fields use exact optional keys (EF-40). Why: `S.optional`, `S.withDecodingDefault` and `S.OptionFromOptional` admit a present key holding `undefined`, put `| undefined` back into the field type under exactOptionalPropertyTypes, and `S.optional`'s JSON Schema advertises a `null` the decoder rejects. Fix: use `S.optionalKey`, `S.withDecodingDefaultKey` or `S.OptionFromOptionalKey` (codemod: `bun run beep lint schema-parity-codemod --rule exact-optional-keys --write`); a field whose decoder really receives `undefined` from third-party code is `S.optionalKey(S.UndefinedOr(X))`.", severity="error")
+    register_diagnostic(span=$ref, message="Rule: schema fields use exact optional keys (EF-40). Why: `S.optional`, `S.withDecodingDefault` and `S.OptionFromOptional` admit a present key holding `undefined`, put `| undefined` back into the field type under exactOptionalPropertyTypes, and `S.optional`'s JSON Schema advertises a `null` the decoder rejects. Fix: replace `S.optional` with `S.optionalKey`, `S.withDecodingDefault` with `S.withDecodingDefaultKey`, and `S.OptionFromOptional` with `S.OptionFromOptionalKey`; a field whose decoder really receives `undefined` from third-party code is `S.optionalKey(S.UndefinedOr(X))`.", severity="error")
   },
   TsQualifiedName(left=$ns, right=$member) as $ref where {
     $member <: r"^(?:optional|withDecodingDefault|OptionFromOptional)$",
