@@ -87,8 +87,9 @@ Prefer these, so prompts read the same across sessions:
   `/goal` must not stop, until it verifies or an operator ruling closes it.
 - `Delete the <slug> folder (Recommended)` — after the closeout verifies. Move
   each durable decision to the owning package's `decisions/` first, then delete
-  `goals/<slug>/` and the exploration it came from in one PR. Git history keeps
-  them, so leave nothing in their place. Steps: `goals/README.md`, "Deletion".
+  `goals/<slug>/` in one PR. Delete the exploration it came from too, once every
+  goal that exploration produced is closed. Git history keeps them, so leave
+  nothing in their place. Steps: `goals/README.md`, "Deletion".
 - `Park it: record state and stop` — writes the state to memory or the packet
   and ends the turn.
 
