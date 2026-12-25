@@ -210,17 +210,16 @@
     "packages/drivers/exiftool",
     "packages/drivers/tesseract",
     "packages/drivers/poppler",
-    "apps/docket-intake",
     "packages/drivers/occt",
     "packages/drivers/pdf-tools",
     "apps/practice-claude-mod",
-    "apps/practice-review-hub",
     "packages/drivers/commands",
     "packages/drivers/git",
     "packages/drivers/github",
     "packages/drivers/github-actions",
     "apps/beep-effect-web",
     "packages/drivers/firecrawl",
-    "packages/drivers/sqlite"
+    "packages/drivers/sqlite",
+    "apps/practice-service"
   ]
 }

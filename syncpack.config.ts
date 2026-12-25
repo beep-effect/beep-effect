@@ -54,11 +54,9 @@ const config = {
     "packages/drivers/exiftool/package.json",
     "packages/drivers/tesseract/package.json",
     "packages/drivers/poppler/package.json",
-    "apps/docket-intake/package.json",
     "packages/drivers/occt/package.json",
     "packages/drivers/pdf-tools/package.json",
     "apps/practice-claude-mod/package.json",
-    "apps/practice-review-hub/package.json",
     "packages/drivers/commands/package.json",
     "packages/drivers/git/package.json",
     "packages/drivers/github/package.json",
@@ -66,6 +64,7 @@ const config = {
     "apps/beep-effect-web/package.json",
     "packages/drivers/firecrawl/package.json",
     "packages/drivers/sqlite/package.json",
+    "apps/practice-service/package.json",
   ],
   customTypes: {
     catalog: {

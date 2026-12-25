@@ -108,12 +108,6 @@
         ]
       },
       {
-        "name": "@beep/docket-intake",
-        "patterns": [
-          "apps/docket-intake/src/**"
-        ]
-      },
-      {
         "name": "@beep/duckdb",
         "patterns": [
           "packages/drivers/duckdb/src/**"
@@ -432,9 +426,9 @@
         ]
       },
       {
-        "name": "@beep/practice-review-hub",
+        "name": "@beep/practice-service",
         "patterns": [
-          "apps/practice-review-hub/src/**"
+          "apps/practice-service/src/**"
         ]
       },
       {
@@ -1010,37 +1004,6 @@
           "@beep/data",
           "@beep/test-runner",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/docket-intake",
-        "allow": [
-          "@beep/anthropic",
-          "@beep/docket-intake",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/xdg"
-        ],
-        "allowTypeOnly": [
-          "@beep/anthropic",
-          "@beep/docket-intake",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/xdg"
         ]
       },
       {
@@ -2141,30 +2104,38 @@
         ]
       },
       {
-        "from": "@beep/practice-review-hub",
+        "from": "@beep/practice-service",
         "allow": [
+          "@beep/anthropic",
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/practice-review-hub",
+          "@beep/memfs",
+          "@beep/practice-service",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
+          "@beep/test-utils",
+          "@beep/utils",
+          "@beep/xdg"
         ],
         "allowTypeOnly": [
+          "@beep/anthropic",
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/practice-review-hub",
+          "@beep/memfs",
+          "@beep/practice-service",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
+          "@beep/test-utils",
+          "@beep/utils",
+          "@beep/xdg"
         ]
       },
       {

@@ -1,6 +1,6 @@
 # Docket intake: Entra app registration
 
-The docket intake service (`apps/docket-intake`) reads one mailbox
+Docket intake, one loop of the practice service (`apps/practice-service`), reads one mailbox
 and writes to its calendar without anyone signed in. This runbook registers
 the application that lets it do so. It is run once, by someone who is both an
 Entra application administrator and an Exchange Online administrator of the
@@ -161,15 +161,16 @@ Role changes can take from 30 minutes to two hours to reach Microsoft Graph.
 ## 6. Hand back
 
 Tell the orchestrator session that the registration is done and how many rows
-step 5 showed in scope. Send no ids. The service's live smoke then reads the
-values through `op run`, lists a page of messages, creates one uniquely marked
+step 5 showed in scope. Send no ids. The `smoke --write` command of the
+practice service then reads the values through `op run`, lists a page of messages, creates one uniquely marked
 test event, and deletes it.
 
 ## Rotation and removal
 
 - **Rotate** before the certificate expires (two years): repeat step 1, upload
   the new certificate beside the old one, update the two `CERT` fields in
-  1Password, restart the service, then delete the old certificate in Entra.
+  1Password, restart the
+  [practice service](practice-service.md), then delete the old certificate in Entra.
 - **Revoke at once**: delete the certificate in Entra, or run
   `Remove-ManagementRoleAssignment` for the three assignments.
 - **Remove entirely**: remove this registration's three role assignments,

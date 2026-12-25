@@ -9,6 +9,7 @@ import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDea
 import { DocketAgentsOptions, makeDocketAgentsLayer } from "@beep/law-practice-server/DocketIntake";
 import {
   DocketMessage,
+  DocketModelAccess,
   DocketParalegal,
   DocketSecretary,
   DocketSourceDocument,
@@ -142,8 +143,32 @@ const realClockOneMillisecondRetryLayer = makeAgentsLayer(
   DocketAgentsOptions.make({ retryBaseDelay: Duration.millis(1) })
 );
 
+const modelFaults: ReadonlyArray<readonly [reason: AiError.AiErrorReason, scope: DocketIntakeError["scope"]]> = [
+  [AiError.AuthenticationError.make({ kind: "InvalidKey" }), "service"],
+  [AiError.InternalProviderError.make({ description: "fixture" }), "service"],
+  [
+    AiError.NetworkError.make({ method: "POST", reason: "TransportError", url: "https://model.fixture.invalid" }),
+    "service",
+  ],
+  [AiError.QuotaExhaustedError.make({}), "service"],
+  [AiError.RateLimitError.make({}), "service"],
+  [AiError.UnsupportedSchemaError.make({ description: "fixture" }), "service"],
+  [AiError.ContentPolicyError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidOutputError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidRequestError.make({}), "message"],
+  [AiError.InvalidResponseError.make({ description: "fixture" }), "message"],
+  [AiError.InvalidUserInputError.make({ description: "fixture" }), "message"],
+  [AiError.RequestRejectedError.make({ description: "fixture" }), "message"],
+  [AiError.StructuredOutputError.make({ description: "fixture", responseText: "fixture" }), "message"],
+  [AiError.UnknownError.make({}), "message"],
+];
+
 const realClockTinyTimeoutLayer = makeAgentsLayer(
-  DocketAgentsOptions.make({ paralegalTimeout: Duration.millis(20), secretaryTimeout: Duration.millis(40) })
+  DocketAgentsOptions.make({
+    checkTimeout: Duration.millis(20),
+    paralegalTimeout: Duration.millis(20),
+    secretaryTimeout: Duration.millis(40),
+  })
 );
 
 const failureOf = <A>(effect: Effect.Effect<A, DocketIntakeError>): Effect.Effect<O.Option<DocketIntakeError>> =>
@@ -399,21 +424,45 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
         );
         assertTrue(O.exists(unusable, (error) => Str.startsWith("model:")(error.cause)));
         assertSome(
-          O.map(defect, (error) => [error.stage, error.cause]),
-          ["review", "model-defect"]
+          O.map(defect, (error) => [error.stage, error.cause, error.scope]),
+          ["review", "model-defect", "message"]
         );
       })
     );
   });
 
-  it("limits the paralegal to 60 seconds and the secretary to 120, and waits half a second before a retry, by default", () => {
+  it.layer(realClockOneMillisecondRetryLayer, { excludeTestServices: true, timeout: "10 seconds" })((it) => {
+    it.effect(
+      "calls a model failure a service fault only when it says nothing about the message",
+      Effect.fnUntraced(function* () {
+        const scripted = yield* ScriptedModel;
+        const paralegal = yield* DocketParalegal;
+
+        const failures = yield* Effect.forEach(
+          modelFaults,
+          Effect.fnUntraced(function* ([reason]) {
+            yield* scripted.respondWith(aiFailure(reason));
+            return yield* failureOf(paralegal.enter(message));
+          }),
+          { concurrency: 1 }
+        );
+
+        expect(A.map(A.getSomes(failures), (error) => [error.cause, error.scope])).toStrictEqual(
+          A.map(modelFaults, ([reason, scope]) => [`model:${reason._tag}`, scope])
+        );
+      })
+    );
+  });
+
+  it("limits the check to 30 seconds, the paralegal to 60 and the secretary to 120, and waits half a second before a retry, by default", () => {
     const defaults = DocketAgentsOptions.make({});
 
     expect([
+      Duration.toSeconds(defaults.checkTimeout),
       Duration.toSeconds(defaults.paralegalTimeout),
       Duration.toSeconds(defaults.secretaryTimeout),
       Duration.toMillis(defaults.retryBaseDelay),
-    ]).toStrictEqual([60, 120, 500]);
+    ]).toStrictEqual([30, 60, 120, 500]);
   });
 
   it.layer(realClockTinyTimeoutLayer, { excludeTestServices: true, timeout: "10 seconds" })((it) => {
@@ -429,8 +478,8 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
         const reviewed = yield* failureOf(secretary.review({ documents: [pdf], entry: paralegalEntry, message }));
 
         assertSome(
-          O.map(entered, (error) => [error.stage, error.cause]),
-          ["enter", "timeout"]
+          O.map(entered, (error) => [error.stage, error.cause, error.scope]),
+          ["enter", "timeout", "message"]
         );
         assertSome(
           O.map(reviewed, (error) => [error.stage, error.cause]),
@@ -948,6 +997,84 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
           ["review", "model:InvalidRequestError"],
           ["review", "model:InvalidRequestError"],
         ]);
+      })
+    );
+  });
+});
+
+const checkFailure = Effect.gen(function* () {
+  const access = yield* DocketModelAccess;
+  return yield* Effect.flip(access.check);
+});
+
+describe("@beep/law-practice-server DocketIntake model check", () => {
+  it.layer(agentsLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "passes on the one-field object it asks for, with one short question and nothing else",
+      Effect.fnUntraced(function* () {
+        const scripted = yield* ScriptedModel;
+        const access = yield* DocketModelAccess;
+        yield* scripted.respondWith(json({ ok: true }));
+
+        const answer = yield* access.check;
+        const prompts = yield* scripted.prompts;
+        const fields = yield* Ref.get(scripted.answerFields);
+        const definitions = yield* Ref.get(scripted.answerDefinitions);
+
+        expect(answer).toBeUndefined();
+        expect(A.map(prompts, (prompt) => A.map(prompt.content, (part) => part.role))).toStrictEqual([["user"]]);
+        expect(fields).toStrictEqual([["ok"]]);
+        expect(definitions, "the answer schema stays flat, as the schemas of the agents do").toStrictEqual([0]);
+      })
+    );
+  });
+
+  it.layer(realClockOneMillisecondRetryLayer, { excludeTestServices: true, timeout: "10 seconds" })((it) => {
+    it.effect(
+      "reports a refused key as rejected and every other failure as unavailable, each after one call",
+      Effect.fnUntraced(function* () {
+        const scripted = yield* ScriptedModel;
+        const responses = [
+          aiFailure(AiError.AuthenticationError.make({ kind: "InvalidKey" })),
+          aiFailure(AiError.AuthenticationError.make({ kind: "InsufficientPermissions" })),
+          rejected,
+          rateLimited,
+          aiFailure(AiError.UnsupportedSchemaError.make({ description: "fixture" })),
+          Effect.succeed("Something else."),
+          Effect.die("fixture defect"),
+        ];
+
+        const failures = yield* Effect.forEach(
+          responses,
+          (response) => scripted.respondWith(response).pipe(Effect.andThen(checkFailure)),
+          { concurrency: 1 }
+        );
+        const prompts = yield* scripted.prompts;
+
+        expect(A.map(failures, (error) => [error.problem, error.cause])).toStrictEqual([
+          ["rejected", "model:AuthenticationError"],
+          ["rejected", "model:AuthenticationError"],
+          ["unavailable", "model:InvalidRequestError"],
+          ["unavailable", "model:RateLimitError"],
+          ["unavailable", "model:UnsupportedSchemaError"],
+          ["unavailable", "model:StructuredOutputError"],
+          ["unavailable", "model-defect"],
+        ]);
+        expect(prompts, "a failure that could be retried is not").toHaveLength(A.length(responses));
+      })
+    );
+  });
+
+  it.layer(realClockTinyTimeoutLayer, { excludeTestServices: true, timeout: "10 seconds" })((it) => {
+    it.effect(
+      "gives up at its time limit and reports the model as unavailable",
+      Effect.fnUntraced(function* () {
+        const scripted = yield* ScriptedModel;
+        yield* scripted.respondWith(Effect.never);
+
+        const failure = yield* checkFailure;
+
+        expect([failure.problem, failure.cause]).toStrictEqual(["unavailable", "timeout"]);
       })
     );
   });
