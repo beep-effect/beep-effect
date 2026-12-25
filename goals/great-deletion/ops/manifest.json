@@ -48,7 +48,7 @@
     { "id": "P1", "name": "Prepare", "status": "complete" },
     { "id": "P2", "name": "Bulk files", "status": "complete" },
     { "id": "P3", "name": "Easy code", "status": "complete" },
-    { "id": "P4", "name": "Database packages", "status": "pending" },
+    { "id": "P4", "name": "Database packages", "status": "complete" },
     { "id": "P5", "name": "Legal engines", "status": "in-progress" },
     { "id": "P6", "name": "CLI first cut", "status": "in-progress" },
     { "id": "P7", "name": "CLI core", "status": "pending" },
