@@ -6,6 +6,13 @@ import { HostPressureSpec } from "@beep/palantiri/HostPressure";
 import { LaneRedsSpec } from "@beep/palantiri/LaneReds";
 import { sessionCommand } from "@beep/repo-cli";
 import { parseProcStatStartTime } from "@beep/repo-cli/commands/Worktree";
+import {
+  layerSessionRouteProbeLive,
+  localT3EnvironmentId,
+  makeSessionRouteProbeLive,
+  T3ThreadRoute,
+  t3HomeDirectory,
+} from "@beep/repo-cli/test/Accounts";
 import { HotParcelId } from "@beep/repo-cli/test/Palantiri";
 import {
   CheckoutRepository,
@@ -16,10 +23,7 @@ import {
   layerSessionLedgerMemory,
   layerSessionPresenceStoreMemory,
   layerSessionResolver,
-  layerSessionRouteProbeLive,
-  localT3EnvironmentId,
   makeSessionPresenceStoreLive,
-  makeSessionRouteProbeLive,
   RouteReading,
   recordPresence,
   renderPeerSend,
@@ -36,8 +40,6 @@ import {
   SessionResolver,
   SessionRoute,
   sessionPresenceFileName,
-  T3ThreadRoute,
-  t3HomeDirectory,
   UnroutableRoute,
   ViaParentRoute,
 } from "@beep/repo-cli/test/Session";

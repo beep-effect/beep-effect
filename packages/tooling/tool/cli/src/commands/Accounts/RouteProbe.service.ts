@@ -22,9 +22,9 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { processStartTimeForPid } from "../../internal/repo-run/ProcessIdentity.ts";
-import { RouteProbeReading } from "./Route.schemas.ts";
+import { RouteProbeReading } from "./RouteProbe.schemas.ts";
 import type { CapturedStreams } from "@beep/repo-cli-kit/process/StepExec";
-import type { RouteLiveness, T3ThreadRoute } from "./Route.schemas.ts";
+import type { RouteLiveness, T3ThreadRoute } from "./RouteProbe.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Session/RouteProbe.service");
 
@@ -35,7 +35,7 @@ const $I = $RepoCliId.create("commands/Session/RouteProbe.service");
  * **Example** (Make a linked environment)
  *
  * ```ts
- * import { LinkedT3Environment } from "@beep/repo-cli/test/Session"
+ * import { LinkedT3Environment } from "@beep/repo-cli/test/Accounts"
  *
  * const environment = LinkedT3Environment.make({ environmentId: "env-2", label: "beep-worker", status: "reachable" })
  * console.log(environment.label) // "beep-worker"
@@ -57,7 +57,7 @@ export class LinkedT3Environment extends S.Opaque<LinkedT3Environment, { readonl
  * **Example** (Describe a peer probe)
  *
  * ```ts
- * import type { SessionRouteProbeShape } from "@beep/repo-cli/test/Session"
+ * import type { SessionRouteProbeShape } from "@beep/repo-cli/test/Accounts"
  *
  * const probePeer = (probe: SessionRouteProbeShape) => probe.claudePeer("5f0c2b8e")
  * console.log(probePeer.length) // 1
@@ -79,7 +79,7 @@ export interface SessionRouteProbeShape {
  * **Example** (Request the probe)
  *
  * ```ts
- * import { SessionRouteProbe } from "@beep/repo-cli/test/Session"
+ * import { SessionRouteProbe } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(Effect.gen(function* () { return yield* SessionRouteProbe }))) // true
@@ -141,7 +141,7 @@ const reading = (liveness: RouteLiveness, detail: string, currentName: O.Option<
  * **Example** (Read an optional variable)
  *
  * ```ts
- * import { nonBlankConfig } from "@beep/repo-cli/test/Session"
+ * import { nonBlankConfig } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(nonBlankConfig("T3CODE_HOME"))) // true
@@ -169,7 +169,7 @@ const readEnvironmentId = (fs: FileSystem.FileSystem, homeDir: string): Effect.E
  * **Example** (Build the lookup)
  *
  * ```ts
- * import { t3HomeDirectory } from "@beep/repo-cli/test/Session"
+ * import { t3HomeDirectory } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(t3HomeDirectory)) // true
@@ -192,7 +192,7 @@ export const t3HomeDirectory: Effect.Effect<O.Option<string>> = Effect.gen(funct
  * **Example** (Build the lookup)
  *
  * ```ts
- * import { localT3EnvironmentId } from "@beep/repo-cli/test/Session"
+ * import { localT3EnvironmentId } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(localT3EnvironmentId)) // true
@@ -221,7 +221,7 @@ export const localT3EnvironmentId: Effect.Effect<O.Option<string>, never, FileSy
  * **Example** (Build the lookup)
  *
  * ```ts
- * import { resolveT3Cli } from "@beep/repo-cli/test/Session"
+ * import { resolveT3Cli } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(resolveT3Cli)) // true
@@ -260,7 +260,7 @@ export const resolveT3Cli: Effect.Effect<O.Option<T3Cli>, never, FileSystem.File
  * **Example** (Build the live probe effect)
  *
  * ```ts
- * import { makeSessionRouteProbeLive } from "@beep/repo-cli/test/Session"
+ * import { makeSessionRouteProbeLive } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(makeSessionRouteProbeLive())) // true
@@ -402,7 +402,7 @@ export const makeSessionRouteProbeLive = Effect.fn("SessionRouteProbe.makeLive")
  * **Example** (Provide the live probe)
  *
  * ```ts
- * import { layerSessionRouteProbeLive, SessionRouteProbe } from "@beep/repo-cli/test/Session"
+ * import { layerSessionRouteProbeLive, SessionRouteProbe } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
  * const program = Effect.gen(function* () { return yield* SessionRouteProbe }).pipe(Effect.provide(layerSessionRouteProbeLive))

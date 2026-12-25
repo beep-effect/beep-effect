@@ -1,14 +1,14 @@
 /**
  * Infrastructure-failure classes readable from a GitHub job record alone.
  *
+ * **Details**
+ *
  * Some hosted failures are decidable without downloading a single log line,
  * because the *shape* of the job record already proves that the repository's
  * own work never started. Three such classes have live evidence in this repo:
  * GitHub's control plane failing to resolve action download info during the
  * implicit setup step, a runner that stopped reporting mid-job, and dependency
  * installation dying before any lane ran.
- *
- * **Details**
  *
  * Both are read from the fields `gh run view --json jobs` and the REST
  * `/actions/runs/{id}/jobs` endpoint already return, so a caller that has the
@@ -195,14 +195,6 @@ const stepIsFailedInstall = (step: GithubJobStepRecord): boolean =>
   INSTALL_STEP_NAME_PATTERN.test(normalizedStepName(step)) &&
   O.exists(githubConclusion(step.conclusion), (value) => value === "failure");
 
-/**
- * A step that carries no evidence about whether the repository's work ran.
- *
- * Runner cleanup — GitHub's `Post <action>` unwinds and the trailing
- * `Complete job` — concludes `success` even on a job that died at install, so
- * treating those as "a later step ran" would refuse every real install failure.
- * A `skipped` step is likewise the absence of work, not work that happened.
- */
 const stepIsInconsequentialAfterFailure = (step: GithubJobStepRecord): boolean =>
   CLEANUP_STEP_NAME_PATTERN.test(normalizedStepName(step)) ||
   O.match(githubConclusion(step.conclusion), { onNone: () => true, onSome: (value) => value === "skipped" });
@@ -218,9 +210,9 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  *
  * **When to use**
  *
- * Use before fetching any log. Every class describes a job whose repository
- * work never started, so the log a caller would download is either absent or
- * carries nothing but infrastructure noise.
+ * Use when no log has been fetched yet. Every class describes a job whose
+ * repository work never started, so the log a caller would download is either
+ * absent or carries nothing but infrastructure noise.
  *
  * **Details**
  *
@@ -238,6 +230,11 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  * all-null step shape as runner loss — fail-fast cancellation stops every step
  * before it concludes — so the job-level conclusion is the only thing that
  * separates them.
+ *
+ * Runner cleanup (GitHub's `Post <action>` unwinds and the trailing
+ * `Complete job`) concludes `success` even on a job that died at install, so
+ * neither it nor a `skipped` step counts as later work. Counting them would
+ * refuse every real install failure.
  *
  * A deterministic setup failure, such as a workflow naming an action version
  * that does not exist, matches `setup-5xx` too, and a broken lockfile matches
@@ -261,7 +258,7 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  *
  * @param job - One job record from either GitHub job API.
  * @returns The matched shape class, or `None` when the record proves neither.
- * @category detection
+ * @category diagnostics
  * @since 0.0.0
  */
 export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<GithubJobShapeClass> => {

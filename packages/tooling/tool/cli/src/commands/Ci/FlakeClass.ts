@@ -1,3 +1,11 @@
+/**
+ * Known flaky failure classes, read from the text of a hosted job log.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -6,7 +14,7 @@ import { dual, flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { detectNoLocationTs2589Flake } from "../../commands/Quality/internal/FlakeQuarantine.ts";
+import { detectNoLocationTs2589Flake } from "../Quality/internal/FlakeQuarantine.ts";
 import { githubConclusion } from "./JobShape.ts";
 import { replaceTestRuns } from "./TestRunLog.ts";
 
@@ -21,7 +29,7 @@ const $I = $RepoCliId.create("internal/github/FlakeClass");
  * `error TS2589` with no file location and never reproduces standalone.
  * `ci-timeout` is a heavy or property-based suite exceeding a runner limit that
  * it clears locally in seconds. The remaining three are shape classes shared
- * with the lane-timings collector and defined in `internal/github/JobShape`:
+ * with the lane-timings collector and defined in `commands/Ci/JobShape`:
  * `setup-5xx`, `runner-loss`, and `install-failure`.
  *
  * `ts2306-not-a-module` was a member while `tsc -b`/`tsgo -b` subgraph builds
@@ -142,6 +150,8 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  * console.log(classifyNormalizedLog("error TS2322: bad\tx\ty\nTest timed out in 5000ms"))
  * ```
  *
+ * @param normalized - Failed-step log text without per-line GitHub decoration.
+ * @returns The flake class the whole region supports, or none.
  * @category predicates
  * @since 0.0.0
  */

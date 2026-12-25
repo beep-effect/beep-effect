@@ -11,7 +11,8 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { ComputeProfile, ComputeProfileProbe, ComputeProfileResolution } from "../../internal/repo-run/index.ts";
+import { ComputeProfile, ComputeProfileResolution } from "../../internal/repo-run/ComputeProfile.schemas.ts";
+import { ComputeProfileProbe } from "../../internal/repo-run/ComputeProfile.ts";
 
 const encodeResolutionJson = S.encodeEffect(S.fromJsonString(ComputeProfileResolution));
 

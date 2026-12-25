@@ -21,6 +21,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { newestPerKey } from "../../internal/state/JsonLinesStore.ts";
 import { CheckoutRepository } from "../../internal/state/WorkstationState.ts";
+import { T3ThreadRoute } from "../Accounts/RouteProbe.schemas.ts";
+import { SessionRouteProbe } from "../Accounts/RouteProbe.service.ts";
 import { latestPresence, routesFor, SessionPresenceStore } from "./Presence.service.ts";
 import {
   FallbackStep,
@@ -29,14 +31,12 @@ import {
   SessionClaim,
   SessionResolution,
   SessionRoute,
-  T3ThreadRoute,
   ViaParentRoute,
 } from "./Route.schemas.ts";
-import { SessionRouteProbe } from "./RouteProbe.service.ts";
 import { SessionLedger } from "./SessionLedger.service.ts";
+import type { LinkedT3Environment, SessionRouteProbeShape } from "../Accounts/RouteProbe.service.ts";
 import type { PrNumber } from "../Yeet/internal/Provenance.ts";
 import type { SessionPresence } from "./Route.schemas.ts";
-import type { LinkedT3Environment, SessionRouteProbeShape } from "./RouteProbe.service.ts";
 import type { SessionLedgerError } from "./Session.errors.ts";
 import type { SessionLedgerRow } from "./Session.schemas.ts";
 
@@ -203,7 +203,8 @@ export const claimsFor: {
  * **Example** (Render a thread send)
  *
  * ```ts
- * import { renderT3Send, T3ThreadRoute } from "@beep/repo-cli/test/Session"
+ * import { T3ThreadRoute } from "@beep/repo-cli/test/Accounts"
+ * import { renderT3Send } from "@beep/repo-cli/test/Session"
  *
  * const route = T3ThreadRoute.make({ environmentId: "env-1", threadId: "thread-1", provider: "codex" })
  * console.log(renderT3Send(route))

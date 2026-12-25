@@ -35,7 +35,7 @@ import {
   ResolveDocgenWorkspacePackageOptions,
   resolveDocgenWorkspacePackage,
 } from "../../Docgen/internal/Operations.ts";
-import { requirePinnedCompiler } from "../../Toolchain/Toolchain.identity.ts";
+import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts";
 import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../../Yeet/internal/LocalShardPoison.ts";
 import { QualityScriptCommandError } from "../Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";

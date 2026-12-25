@@ -31,15 +31,11 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import {
-  FailedJobLogStep,
-  isolateFailedJobLogSteps,
-  monitorRerunWorkflowSupported,
-} from "../../internal/github/FlakeClass.ts";
-import { GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
-import { githubConclusion } from "../../internal/github/JobShape.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
+import { FailedJobLogStep, isolateFailedJobLogSteps, monitorRerunWorkflowSupported } from "./FlakeClass.ts";
+import { GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
+import { githubConclusion } from "./JobShape.ts";
 import { CiWorkflowJob, CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withCiGithub } from "./LaneTimings.ts";
 import {
   decideRunnerLossRerun,

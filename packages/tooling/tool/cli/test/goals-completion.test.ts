@@ -49,8 +49,8 @@ import {
   renderGoalCloseoutRecord,
   renderGoalCloseoutRecordView,
   renderGoalCloseoutView,
-  sha256Hex,
 } from "@beep/repo-cli/test/Goals";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { it } from "@beep/test-runner";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect } from "@effect/vitest";

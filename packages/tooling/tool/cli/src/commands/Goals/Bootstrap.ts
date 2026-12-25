@@ -13,6 +13,7 @@
  */
 
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
@@ -37,7 +38,7 @@ import { GoalPlanInputError, GoalPlanOperationalError } from "./Goals.errors.ts"
 import { GOAL_HANDOFF_CLAUSE, isCapabilitySlug } from "./Goals.schemas.ts";
 import { listExplorationPacketFiles, listGoalPackets } from "./Inventory.ts";
 import { materializeExpectFlag, materializeWriteFlag, requireOneMode, writeReviewedPlan } from "./Materialize.ts";
-import { canonicalJsonText, canonicalJsonTextPretty, sha256Hex } from "./PacketCore/PacketDigest.ts";
+import { canonicalJsonText, canonicalJsonTextPretty } from "./PacketCore/PacketDigest.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as PlatformError from "effect/PlatformError";
 import type { ExplorationPacketFile, PlanMode, PlanOwnership, ValidationRequirement } from "./Bootstrap.schemas.ts";

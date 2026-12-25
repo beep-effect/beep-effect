@@ -71,15 +71,15 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
 import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "../Laws/EffectImports.ts";
+import { coverageEnvironment, coverageNodeVersion } from "../VersionSync/internal/CoverageEnvironment.ts";
 import { withCheckoutMoveReport } from "./internal/CheckoutMove.ts";
 import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts";
-import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
 import { defaultJSDocTotalsBaselinePath } from "./internal/JSDocRatchet.ts";
 import { readJsonc } from "./internal/QualityArtifactSupport.ts";
 import type { LsTreeEntry } from "@beep/git/Git";
 
-export { coverageProducerEnvironment } from "./internal/CoverageEnvironment.ts";
+export { coverageProducerEnvironment } from "../VersionSync/internal/CoverageEnvironment.ts";
 
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { PACKAGE_CHECK_GATE_COMMAND } from "@beep/repo-cli-kit/package-scripts/CheckGate";
@@ -102,7 +102,7 @@ import { runCheckGate } from "../Gate/GateCheck.ts";
 import { recordRootRun } from "../Gate/GateRoot.ts";
 import { CapturedRun, captureRun, GateToolExit, splitAudienceArgs } from "../Gate/GateRuntime.ts";
 import { runTestGate } from "../Gate/GateTest.ts";
-import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
+import { requirePinnedCompiler } from "../Gate/Toolchain.identity.ts";
 import { CoverageProducerIdentity, resolveCoverageProducerIdentity } from "./internal/CoverageArtifacts.ts";
 import {
   cleanCoverageRegressionOutputs,
@@ -198,9 +198,9 @@ import type { DomainError, NoSuchFileError } from "@beep/repo-utils";
 import type { EnumerationFailure } from "@beep/repo-workspaces/internal/enumerate";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type { CheckProbeReadError, UnbuiltReferenceOutputs } from "../Gate/CheckProbe.ts";
 import type { PackageGateError } from "../Gate/GateTest.ts";
-import type { CompilerIdentityMismatch } from "../Toolchain/Toolchain.identity.ts";
-import type { CheckProbeReadError, UnbuiltReferenceOutputs } from "./CheckProbe.ts";
+import type { CompilerIdentityMismatch } from "../Gate/Toolchain.identity.ts";
 import type { CoverageSnapshotEntry } from "./internal/CoverageRegression.ts";
 import type { CoverageAffectedScope, CoverageBaselineRowDelta, CoverageScopeMode } from "./internal/CoverageScope.ts";
 import type { FlakeQuarantineTask } from "./internal/FlakeQuarantine.ts";

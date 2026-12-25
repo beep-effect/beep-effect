@@ -25,7 +25,6 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import {
   CiSupportJobName,
   ciCallerJobName,
@@ -44,6 +43,7 @@ import {
   CiLedgerRunRow,
   CiLedgerTestPlan,
 } from "./CostLedger.schemas.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "./JobLog.ts";
 import type { CiLaneId } from "./CiLane.ts";
 import type { CiLedgerLegTasks, CiLedgerRun } from "./CostLedger.schemas.ts";
 import type { CiWorkflowJob } from "./LaneTimings.ts";

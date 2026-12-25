@@ -29,8 +29,8 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "../../internal/github/FlakeClass.ts";
-import { replaceTestRuns } from "../../internal/github/TestRunLog.ts";
+import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "./FlakeClass.ts";
+import { replaceTestRuns } from "./TestRunLog.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiFailureCause");
 

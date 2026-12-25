@@ -44,8 +44,8 @@ import { ts } from "ts-morph";
 import { WORKSPACE_MANIFEST_WALK } from "../PackageTestImports.ts";
 import { PolicyRootFileRoute } from "../PolicyFingerprint.schemas.ts";
 import { OXLINT_CIRCULAR_CONFIG, OXLINT_DEPRECATED_APIS_CONFIG } from "./LintPackage.ts";
-import type { PolicyClosure, PolicyFingerprintError } from "../PolicyFingerprint.schemas.ts";
-import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts";
+import type { PolicyClosure, PolicyFingerprintError } from "../../Ci/PolicyFingerprintGraph.schemas.ts";
+import type { PolicySourceTree } from "../../Ci/PolicyFingerprintGraph.ts";
 
 /**
  * The root files every policy command loads: the root manifest and the

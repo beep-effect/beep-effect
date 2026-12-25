@@ -118,8 +118,8 @@ import {
   runRepoCommandCapture,
   safeOriginBranchFromBase,
 } from "../../../internal/repo-run/index.ts";
+import { runTmpfsReap } from "../../Janitor/internal/TmpfsReap.ts";
 import { recordSweepDone } from "../../Session/SessionLedger.service.ts";
-import { runTmpfsReap } from "../../Worktree/internal/TmpfsReap.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { artifactDirForContext, writeTextFile } from "./ArtifactPaths.ts";
 import { optionFromNonEmpty } from "./GitExec.ts";

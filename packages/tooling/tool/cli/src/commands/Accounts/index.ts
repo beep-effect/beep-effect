@@ -39,6 +39,11 @@ export * from "./Accounts.view.ts";
  */
 export * from "./Accounts.wire.schemas.ts";
 /**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsHeadroom.service.ts";
+/**
  * Subscription plan names and sizes.
  *
  * @category cli-commands
@@ -75,3 +80,13 @@ export * from "./AccountsServe.service.ts";
  * @since 0.0.0
  */
 export * from "./AccountsUsage.service.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./RouteProbe.schemas.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./RouteProbe.service.ts";

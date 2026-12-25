@@ -44,7 +44,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -57,15 +56,15 @@ import { ComputeProfileProbe } from "../../internal/repo-run/ComputeProfile.ts";
 import { QualityScheduler } from "../../internal/repo-run/QualityScheduler.service.ts";
 import { MemoryStats } from "../../internal/repo-run/QualityScheduler.ts";
 import { writePrivateFile } from "../../internal/state/PrivateFile.ts";
-import { checkoutRepositoryStateKey, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import { AccountGroup, AccountsStatusReport, AccountsStatusReportJson } from "../Accounts/Accounts.schemas.ts";
+import { checkoutRepositoryStateKey } from "../../internal/state/WorkstationState.ts";
+import { AccountsStatusReportJson } from "../Accounts/Accounts.schemas.ts";
 import {
-  AccountsUsage,
-  layerAccountsUsageLive,
-  loadAccountsReport,
-  refreshClaudeDetails,
-  reportAfter,
-} from "../Accounts/AccountsUsage.service.ts";
+  palantiriStateDir,
+  readAccountSnapshot,
+  SNAPSHOT_FILE,
+  stageAccountHeadroomReport,
+} from "../Accounts/AccountsHeadroom.service.ts";
+import { AccountsUsage, layerAccountsUsageLive, loadAccountsReport } from "../Accounts/AccountsUsage.service.ts";
 import { openSessionRows } from "../Session/Session.schemas.ts";
 import { layerSessionLedgerLive, SessionLedger, sessionCheckoutFacts } from "../Session/SessionLedger.service.ts";
 import { loadYeetInboxView } from "../Yeet/internal/InboxView.ts";
@@ -83,34 +82,12 @@ import type {
   LedgerSummary,
   ReserveSignal,
 } from "../../internal/github/GithubLedger.schemas.ts";
+import type { AccountsStatusReport } from "../Accounts/Accounts.schemas.ts";
 import type { SessionLedgerError } from "../Session/Session.errors.ts";
 import type { SessionCheckoutFacts } from "../Session/SessionLedger.service.ts";
 import type { YeetInboxRow } from "../Yeet/internal/Inbox.ts";
 import type { YeetInboxEntry } from "../Yeet/internal/InboxView.ts";
 import type { ProofJobRecord } from "../Yeet/internal/ProofJob.ts";
-
-const SNAPSHOT_FILE = "account-headroom.json";
-
-/**
- * Resolve the Palantiri state directory: `BEEP_PALANTIRI_STATE_ROOT`, else
- * `$XDG_STATE_HOME/beep/palantiri`, else `$HOME/.local/state/beep/palantiri`.
- *
- * **Example** (Build the lookup effect)
- *
- * ```ts
- * import { palantiriStateDir } from "@beep/repo-cli/test/Palantiri"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(palantiriStateDir)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const palantiriStateDir = resolveWorkstationStateDir({
-  override: "BEEP_PALANTIRI_STATE_ROOT",
-  store: "palantiri",
-});
 
 /**
  * Write a file only its owner can read, atomically. Moved to
@@ -121,113 +98,6 @@ export const palantiriStateDir = resolveWorkstationStateDir({
  * @since 0.0.0
  */
 export { writePrivateFile };
-
-const decodeLegacySnapshot = S.decodeUnknownOption(
-  S.fromJsonString(
-    S.Struct({
-      schemaVersion: S.tag("accounts-status/v2"),
-      generatedAt: S.DateTimeUtcFromString,
-      groups: S.Array(AccountGroup),
-    })
-  )
-);
-const decodeStoredSnapshot = (text: string) =>
-  AccountsStatusReportJson.decodeOption(text).pipe(
-    O.orElse(() =>
-      decodeLegacySnapshot(text).pipe(
-        O.map(({ generatedAt, groups }) => AccountsStatusReport.make({ generatedAt, groups }))
-      )
-    )
-  );
-
-const readAccountSnapshot = Effect.fnUntraced(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const stored = yield* fs.readFileString(file).pipe(Effect.map(decodeStoredSnapshot), Effect.orElseSucceed(O.none));
-  const now = yield* DateTime.now;
-  return O.map(stored, refreshClaudeDetails(now));
-});
-
-/**
- * Read the staged accounts report, if one decodes.
- *
- * **Details**
- *
- * A fresh accounts screen or `accounts status` starts from this report, so an
- * account whose poll fails at once still shows its last good reading, and an
- * account inside its provider's poll floor is not asked again. An unreadable
- * snapshot or state directory is `None`.
- *
- * **Example** (Build the read effect)
- *
- * ```ts
- * import { readAccountHeadroomSnapshot } from "@beep/repo-cli/test/Palantiri"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readAccountHeadroomSnapshot)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const readAccountHeadroomSnapshot = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const dir = yield* palantiriStateDir;
-  return yield* readAccountSnapshot(path.join(dir, SNAPSHOT_FILE));
-}).pipe(Effect.orElseSucceed(O.none<AccountsStatusReport>));
-
-/**
- * Stage a completed accounts report without changing its displayed result.
- * Failed rows retain their previous successful reading and original timestamp;
- * rejected logins remain definitive. Publication is private, atomic and best-effort.
- *
- * **Details**
- *
- * Another process may have staged a newer report than the one this report was made
- * after, so the poll is merged again over the stored snapshot. When that one began to
- * read its files after this report did, it stays as it is; see `reportAfter`. A snapshot
- * stamped later than now was stored before the clock was set back. Its times prove
- * nothing then, so this report counts as the newer one.
- *
- * **Example** (Build a staging effect)
- *
- * ```ts
- * import { AccountsStatusReport } from "@beep/repo-cli/test/Accounts"
- * import { stageAccountHeadroomReport } from "@beep/repo-cli/test/Palantiri"
- * import * as DateTime from "effect/DateTime"
- * import * as Effect from "effect/Effect"
- *
- * const report = AccountsStatusReport.make({ generatedAt: DateTime.makeUnsafe(0), groups: [] })
- * console.log(Effect.isEffect(stageAccountHeadroomReport(report))) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const stageAccountHeadroomReport = Effect.fn("Palantiri.stageAccountHeadroomReport")(
-  function* (report: AccountsStatusReport) {
-    const path = yield* Path.Path;
-    const dir = yield* palantiriStateDir;
-    const file = path.join(dir, SNAPSHOT_FILE);
-    const previous = yield* readAccountSnapshot(file);
-    const now = yield* DateTime.now;
-    const retained = O.match(previous, {
-      onNone: () => report,
-      onSome: (stored) =>
-        reportAfter(
-          report,
-          DateTime.isGreaterThan(stored.generatedAt, now)
-            ? AccountsStatusReport.make({ ...stored, readAt: report.readAt ?? report.generatedAt })
-            : stored
-        ),
-    });
-    yield* AccountsStatusReportJson.encode(retained).pipe(Effect.flatMap((text) => writePrivateFile(file, text)));
-  },
-  Effect.catchCause((cause) =>
-    Effect.logWarning("[palantiri] could not write the account-headroom snapshot", cause).pipe(
-      Effect.provideService(Logger.LogToStderr, true)
-    )
-  )
-);
 
 const sourceFailed = (detail: string) => SourceFailed.make({ parcel: AccountHeadroomSpec.id, detail });
 

@@ -11,6 +11,7 @@ import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 import { CheckoutRepository } from "../../internal/state/WorkstationState.ts";
+import { RouteLiveness, T3ThreadRoute } from "../Accounts/RouteProbe.schemas.ts";
 import { PrNumber, PrProvenanceEntrypoint, PrProvenanceHarness } from "../Yeet/internal/Provenance.ts";
 import { SessionLedgerState } from "./Session.schemas.ts";
 
@@ -39,66 +40,6 @@ export const SessionChildKind = LiteralKit(["agent-tool", "workflow", "t3-child"
  * @since 0.0.0
  */
 export type SessionChildKind = typeof SessionChildKind.Type;
-
-/**
- * How reachable a route is at the moment it is read. Never stored.
- *
- * **Details**
- *
- * `live` takes a message now; `dormant` is a T3 thread that a send wakes;
- * `unreachable` is an environment that does not answer; `dead` is a session
- * that no longer exists; `unknown` means the evidence could not be read and is
- * never treated as `dead`.
- *
- * **Example** (Narrow a liveness)
- *
- * ```ts
- * import { RouteLiveness } from "@beep/repo-cli/test/Session"
- *
- * console.log(RouteLiveness.is.unknown("unknown")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const RouteLiveness = LiteralKit(["live", "dormant", "unreachable", "dead", "unknown"]).pipe(
-  $I.annoteSchema("RouteLiveness", { description: "How reachable a session route is when it is read." })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type RouteLiveness = typeof RouteLiveness.Type;
-
-/**
- * A T3 thread on one environment: durable, and the only route that crosses
- * hosts. A send to an idle thread starts it.
- *
- * **Gotchas**
- *
- * Thread ids are opaque and can exceed 300 characters. Store and print them
- * verbatim; never parse or shorten them.
- *
- * **Example** (Make a thread route)
- *
- * ```ts
- * import { T3ThreadRoute } from "@beep/repo-cli/test/Session"
- *
- * const route = T3ThreadRoute.make({ environmentId: "env-1", threadId: "mcp:launch:abc", provider: "claude-code" })
- * console.log(route._tag) // "t3-thread"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class T3ThreadRoute extends S.Opaque<T3ThreadRoute, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("t3-thread", {
-    environmentId: S.NonEmptyString,
-    threadId: S.NonEmptyString,
-    provider: PrProvenanceHarness,
-  }).pipe($I.annoteSchema("T3ThreadRoute", { description: "A T3 thread address: environment id plus thread id." }))
-) {}
 
 /**
  * A Claude Code session on the same host, addressed by its session id. The
@@ -158,7 +99,8 @@ const SessionRouteRef = S.suspend((): S.Codec<SessionRoute.Type, SessionRoute.En
  * **Example** (Route a T3 child through its parent)
  *
  * ```ts
- * import { T3ThreadRoute, ViaParentRoute } from "@beep/repo-cli/test/Session"
+ * import { T3ThreadRoute } from "@beep/repo-cli/test/Accounts"
+ * import { ViaParentRoute } from "@beep/repo-cli/test/Session"
  *
  * const parent = T3ThreadRoute.make({ environmentId: "env-1", threadId: "parent", provider: "codex" })
  * const route = ViaParentRoute.make({ parent, childKind: "t3-child" })
@@ -395,35 +337,6 @@ export class SessionClaim extends S.Opaque<SessionClaim, { readonly brand: uniqu
   }).pipe(
     $I.annoteSchema("SessionClaim", {
       description: "A checkout's newest ledger row for a key and when it last named that key.",
-    })
-  )
-) {}
-
-/**
- * What a probe read about one route, before the send call is rendered.
- *
- * **Example** (Make an unknown reading)
- *
- * ```ts
- * import { RouteProbeReading } from "@beep/repo-cli/test/Session"
- * import * as O from "effect/Option"
- *
- * const reading = RouteProbeReading.make({ liveness: "unknown", detail: "index unreadable", currentName: O.none(), parentThreadId: O.none() })
- * console.log(reading.liveness) // "unknown"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class RouteProbeReading extends S.Opaque<RouteProbeReading, { readonly brand: unique symbol }>()(
-  S.Struct({
-    liveness: RouteLiveness,
-    detail: S.String,
-    currentName: S.OptionFromNullOr(S.String),
-    parentThreadId: S.OptionFromNullOr(S.String),
-  }).pipe(
-    $I.annoteSchema("RouteProbeReading", {
-      description: "A route's computed liveness, the evidence for it, and the names it found.",
     })
   )
 ) {}

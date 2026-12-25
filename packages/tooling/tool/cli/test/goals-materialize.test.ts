@@ -9,8 +9,8 @@ import {
   PlanEntry,
   publishBootstrapPlan,
   replacePinnedFile,
-  sha256Hex,
 } from "@beep/repo-cli/test/Goals";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue, strictEqual } from "@effect/vitest/utils";

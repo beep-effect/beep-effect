@@ -29,6 +29,7 @@ import {
   loadAccountsReport,
   rankAccounts,
   SignedInLogin,
+  stageAccountHeadroomReport,
   UsageWindow,
 } from "@beep/repo-cli/test/Accounts";
 import {
@@ -37,7 +38,6 @@ import {
   makeAccountHeadroomSourceLive,
   palantiriCommand,
   printParcel,
-  stageAccountHeadroomReport,
 } from "@beep/repo-cli/test/Palantiri";
 import { MemoryStats, QualitySchedulerLive } from "@beep/repo-cli/test/RepoRun";
 import { fcRuns } from "@beep/test-utils";

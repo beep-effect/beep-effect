@@ -58,3 +58,10 @@ export * from "./GateRuntime.ts";
  * @since 0.0.0
  */
 export * from "./GateTest.ts";
+/**
+ * The compiler identity every type-checking gate requires.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./Toolchain.identity.ts";

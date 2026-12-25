@@ -31,6 +31,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { findRepoRoot } from "@beep/repo-utils/Root";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { A, O, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
@@ -41,12 +42,11 @@ import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
-import { sha256Hex } from "../Goals/PacketCore/PacketDigest.ts";
-import { directoryOf, joinPath, makePolicyGraph } from "../Lint/internal/PolicyFingerprintGraph.ts";
-import { livePolicySourceTree, readPolicyWorkspaces } from "../Lint/PolicyFingerprint.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
+import { directoryOf, joinPath, makePolicyGraph } from "./PolicyFingerprintGraph.ts";
+import { livePolicySourceTree, readPolicyWorkspaces } from "./PolicySources.ts";
 import type * as Digest from "effect/crypto/Digest";
-import type { PolicySourceTree } from "../Lint/internal/PolicyFingerprintGraph.ts";
+import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiBinaryClosure");
 

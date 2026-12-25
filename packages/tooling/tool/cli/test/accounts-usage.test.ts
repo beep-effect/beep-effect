@@ -68,6 +68,7 @@ import {
   pollAccounts,
   rankAccount,
   rankAccounts,
+  readAccountHeadroomSnapshot,
   recentReading,
   renderAccountsBoard,
   renderHours,
@@ -78,7 +79,6 @@ import {
   watchAccounts,
   windowResetSince,
 } from "@beep/repo-cli/test/Accounts";
-import { readAccountHeadroomSnapshot } from "@beep/repo-cli/test/Palantiri";
 import { fcRuns } from "@beep/test-utils";
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import { NodeServices } from "@effect/platform-node";
