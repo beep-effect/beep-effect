@@ -89,7 +89,7 @@ const LAYOUTS: ReadonlyArray<Layout> = [
       [`unit-coverage-${RUN}-2-unit-a/manifest.json`, manifest("unit-a", RUN, 2)],
     ],
     verdict: "accepted",
-    after: [`${unitB(2)}/manifest.json`, `unit-coverage-${RUN}-2-unit-a/manifest.json`],
+    after: [`unit-coverage-${RUN}-2-unit-a/manifest.json`, `${unitB(2)}/manifest.json`],
   },
   {
     name: "three artifacts across two attempts in their own directories",
@@ -101,8 +101,8 @@ const LAYOUTS: ReadonlyArray<Layout> = [
     verdict: "accepted",
     after: [
       `${unitB(1)}/manifest.json`,
-      `${unitB(2)}/manifest.json`,
       `unit-coverage-${RUN}-2-repo-cli-1/manifest.json`,
+      `${unitB(2)}/manifest.json`,
     ],
   },
   {
