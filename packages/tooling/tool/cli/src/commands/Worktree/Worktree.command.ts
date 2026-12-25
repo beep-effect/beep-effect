@@ -31,13 +31,10 @@ import { constFalse, dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
-import {
-  adaptGitKitError,
-  ProcessPid,
-  patientGit,
-  runRepoCommandCapture,
-  runRepoCommandStreamingCapture,
-} from "../../internal/repo-run/index.ts";
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
+import { patientGit } from "../../internal/repo-run/PatientGit.ts";
+import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
+import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
 import { ReferenceWorkspace, referenceWorkspaceLayer } from "../Refs/index.ts";
 import { recordSweepDone } from "../Session/SessionLedger.service.ts";
 import { renderAttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.ts";

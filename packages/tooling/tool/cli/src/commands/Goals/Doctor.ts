@@ -50,7 +50,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { runRepoCommandCaptureRaw } from "../../internal/repo-run/index.ts";
+import { runRepoCommandCaptureRaw } from "../../internal/repo-run/RepoRun.executor.ts";
 import { reflectionFileNameIsArtifact, reflectionFrontmatterIsValid } from "../Lint/ReflectionArtifact.ts";
 import { GoalCloseoutCheckOutcome, readGoalCloseoutCheck } from "./CloseoutCheck.ts";
 import {

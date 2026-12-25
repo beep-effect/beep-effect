@@ -6,8 +6,9 @@ import {
   layerAccountsUsageLive,
   loadAccountsReport,
   pollAccounts,
+  readAccountHeadroomSnapshot,
+  stageAccountHeadroomReport,
 } from "@beep/repo-cli/test/Accounts";
-import { readAccountHeadroomSnapshot, stageAccountHeadroomReport } from "@beep/repo-cli/test/Palantiri";
 import { expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";

@@ -32,7 +32,7 @@ if (isCheckProbe) {
     import("@effect/platform-bun/BunPath"),
     import("effect/Effect"),
     import("effect/Layer"),
-    import("./commands/Quality/CheckProbe.ts"),
+    import("./commands/Gate/CheckProbe.ts"),
   ]);
   runMain(
     Layer.merge(BunFileSystem.layer, BunPath.layer).pipe(

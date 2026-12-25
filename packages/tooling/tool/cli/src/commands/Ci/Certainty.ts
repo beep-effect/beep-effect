@@ -24,6 +24,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { findRepoRoot } from "@beep/repo-utils";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { A, O, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
@@ -44,7 +45,6 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { sha256Hex } from "../Goals/PacketCore/PacketDigest.ts";
 import { YeetEconomicsOptions } from "../Yeet/internal/Economics.schemas.ts";
 import { collectYeetEconomicsReport, provideYeetEconomicsSources } from "../Yeet/internal/Economics.ts";
 import {

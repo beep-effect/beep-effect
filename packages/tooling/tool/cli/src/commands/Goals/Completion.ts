@@ -15,6 +15,7 @@ import { outstanding } from "@beep/github/ReviewThread";
 import { $RepoCliId } from "@beep/identity/packages";
 import { appendContainedFileString, readContainedFileStringNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { findRepoRoot } from "@beep/repo-utils";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
@@ -71,7 +72,7 @@ import {
   goalPullRequestRefs,
 } from "./Goals.schemas.ts";
 import { listGoalPackets, parseGoalManifestText } from "./Inventory.ts";
-import { canonicalJsonTextResult, sha256Hex } from "./PacketCore/PacketDigest.ts";
+import { canonicalJsonTextResult } from "./PacketCore/PacketDigest.ts";
 import { readGoalCompletionClaims } from "./RedAttribution.ts";
 import type { ReviewThreads } from "@beep/github/ReviewThread";
 import type { FsGuardError } from "@beep/repo-cli-kit/cli/FsGuards";

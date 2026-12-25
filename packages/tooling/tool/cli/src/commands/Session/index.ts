@@ -66,7 +66,6 @@ export * from "./Rehome.service.ts";
 export * from "./Resolve.command.ts";
 export * from "./Resolve.service.ts";
 export * from "./Route.schemas.ts";
-export * from "./RouteProbe.service.ts";
 /**
  * @category cli-commands
  * @since 0.0.0

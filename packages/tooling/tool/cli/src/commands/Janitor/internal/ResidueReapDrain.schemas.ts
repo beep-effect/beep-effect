@@ -10,9 +10,9 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as S from "effect/Schema";
-import { FleetCheckoutKind, FleetProbeReading } from "../Worktree.schemas.ts";
-import { FleetRegistryRow, FleetSeatRole } from "./FleetRegistry.schemas.ts";
-import { ConfiguredFleetRoots } from "./FleetRoots.schemas.ts";
+import { FleetRegistryRow, FleetSeatRole } from "../../Worktree/internal/FleetRegistry.schemas.ts";
+import { ConfiguredFleetRoots } from "../../Worktree/internal/FleetRoots.schemas.ts";
+import { FleetCheckoutKind, FleetProbeReading } from "../../Worktree/Worktree.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Worktree/internal/ResidueReapDrain.schemas");
 

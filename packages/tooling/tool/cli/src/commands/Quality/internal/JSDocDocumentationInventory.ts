@@ -49,7 +49,7 @@ import type { Git } from "@beep/git/Git";
 import type { JSDocSectionName } from "@beep/repo-utils/JSDoc/JSDocSections";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { ExportDeclaration, SourceFile } from "ts-morph";
-import type { GitCommandErrorAdapter } from "../../../internal/repo-run/index.ts";
+import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
 import type { WorkspacePackageInfo } from "./QualityArtifactSupport.ts";
 
 const $I = $RepoCliId.create("commands/Quality/internal/JSDocDocumentationInventory");

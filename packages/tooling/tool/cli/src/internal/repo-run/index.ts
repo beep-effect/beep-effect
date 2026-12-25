@@ -21,7 +21,6 @@ export * from "./GateRoute.schemas.ts";
 export * from "./GitExec.ts";
 export * from "./GitWorktree.ts";
 export * from "./JournalFile.ts";
-export { CgroupMemoryReading } from "./MemoryStats.schemas.ts";
 export * from "./PatientGit.ts";
 export * from "./ProcessAttachment.ts";
 export * from "./ProcessIdentity.ts";

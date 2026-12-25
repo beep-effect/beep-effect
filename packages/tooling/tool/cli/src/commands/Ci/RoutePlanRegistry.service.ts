@@ -166,6 +166,7 @@ const rules = RoutePlanRules.make({
           "packages/tooling/tool/cli/src/commands/Quality/Quality.schemas.ts",
           "packages/tooling/tool/cli/src/commands/Quality/Tasks.ts",
           "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
+          "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
           "packages/tooling/tool/cli/src/internal/repo-run/ChangedFiles.ts",
           "turbo.json",
           "tsconfig.base.json",
@@ -224,6 +225,14 @@ const rules = RoutePlanRules.make({
       },
     ],
     implementation: [
+      {
+        _tag: "Exact",
+        paths: [
+          "packages/tooling/tool/cli/src/commands/Ci/PolicyFingerprintGraph.schemas.ts",
+          "packages/tooling/tool/cli/src/commands/Ci/PolicyFingerprintGraph.ts",
+          "packages/tooling/tool/cli/src/commands/Ci/PolicySources.ts",
+        ],
+      },
       {
         _tag: "Prefix",
         prefixes: ["packages/tooling/policy-pack/", "packages/tooling/tool/cli/src/commands/Lint/"],

@@ -23,9 +23,10 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { palantiriStateDir } from "../Accounts/AccountsHeadroom.service.ts";
 import { parcelReadOptions, readParcel, renderFreshness } from "./Palantiri.runtime.ts";
 import { HotParcelId, HotParcelLine, HotParcels, HotParcelsJson, MAX_HOT_LINE_CARRIES } from "./Palantiri.schemas.ts";
-import { palantiriStateDir, writePrivateFile } from "./Palantiri.service.ts";
+import { writePrivateFile } from "./Palantiri.service.ts";
 import type { PalantiriClient, ParcelEnvelope } from "@beep/palantiri";
 import type * as Scope from "effect/Scope";
 

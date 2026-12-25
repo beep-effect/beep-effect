@@ -3738,13 +3738,13 @@
       "reason": "The GitLab-origin case runs native git against a real fixture checkout, and the session stores append to real JSON Lines files under a scoped temp state root; real path and file semantics are the subject. Owner: @beep/repo-cli. Exit: retire when git runs behind a scriptable service the test can stub."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/session-route-resolver.test.ts:45:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/session-route-resolver.test.ts:47:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/session-route-resolver.test.ts",
-      "line": 45,
-      "endLine": 45,
+      "line": 47,
+      "endLine": 47,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

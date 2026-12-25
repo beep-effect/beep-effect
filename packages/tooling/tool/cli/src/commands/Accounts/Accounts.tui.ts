@@ -36,7 +36,6 @@ import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
 import * as Terminal from "effect/Terminal";
-import { readAccountHeadroomSnapshot, stageAccountHeadroomReport } from "../Palantiri/Palantiri.service.ts";
 import {
   AccountsBoardLayout,
   accountsScreenInk,
@@ -44,6 +43,7 @@ import {
   renderHours,
   waitingForText,
 } from "./Accounts.view.ts";
+import { readAccountHeadroomSnapshot, stageAccountHeadroomReport } from "./AccountsHeadroom.service.ts";
 import { loadAccountsReport, nextClaudePollAt, rerankAccountsReport } from "./AccountsUsage.service.ts";
 import type { AccountsProgress, AccountsStatusReport } from "./Accounts.schemas.ts";
 

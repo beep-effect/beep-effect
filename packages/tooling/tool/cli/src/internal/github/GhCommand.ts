@@ -21,7 +21,7 @@
 
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { runRepoCommandCaptureSplit } from "../repo-run/index.ts";
+import { runRepoCommandCaptureSplit } from "../repo-run/RepoRun.executor.ts";
 
 /**
  * A classified `gh` invocation failure handed to a caller's error mapper.

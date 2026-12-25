@@ -57,7 +57,6 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import { resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import { resolveT3Cli } from "../Session/RouteProbe.service.ts";
 import { AccountsError } from "./Accounts.errors.ts";
 import {
   AccountOrigin,
@@ -116,6 +115,7 @@ import {
   ProxyAuthFileJson,
 } from "./Accounts.wire.schemas.ts";
 import { decodeAccountPoolManifestYaml } from "./AccountsPool.logic.ts";
+import { resolveT3Cli } from "./RouteProbe.service.ts";
 import type * as PlatformError from "effect/PlatformError";
 import type { AccountGroup, AccountSnapshot } from "./Accounts.schemas.ts";
 import type {
