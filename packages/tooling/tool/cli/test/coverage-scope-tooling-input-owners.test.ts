@@ -13,15 +13,7 @@ import * as A from "effect/Array";
 import * as Order from "effect/Order";
 import { rowFixtureOwners, rowFixtureReaders } from "./support/CoverageOwnerRows.ts";
 
-const CLAUDE_READERS = [
-  "@beep/ai-sync",
-  "@beep/palantiri",
-  "@beep/repo-ai-metrics",
-  "@beep/repo-cli",
-  "@beep/repo-cli-kit",
-  "@beep/repo-configs",
-];
-const LEDGER_READERS = ["@beep/palantiri", "@beep/repo-ai-metrics", "@beep/repo-cli"];
+const CLAUDE_READERS = ["@beep/ai-sync", "@beep/repo-cli", "@beep/repo-cli-kit", "@beep/repo-configs"];
 const REPO_CLI = ["@beep/repo-cli"];
 
 const unrelated = CoverageScopeOwner.make({
@@ -84,8 +76,6 @@ describe("coverage owners for root tooling inputs", () => {
       [".claude/skills/yeet/SKILL.md", CLAUDE_READERS],
       [".claude/skills/effect-first-development/SKILL.md", CLAUDE_READERS],
       ["skills-lock.json", REPO_CLI],
-      ["harness-ledger/rows/2026-11.jsonl", LEDGER_READERS],
-      ["harness-ledger/README.md", LEDGER_READERS],
       ["biome.identity.jsonc", REPO_CLI],
     ] as const)("selects exactly the scanned readers for %s", (file, readers) => {
       expect(planCoverageAffectedScope(owners, [file])).toEqual(selected(readers));
@@ -101,7 +91,6 @@ describe("coverage owners for root tooling inputs", () => {
       ".claude/settings.json",
       ".claude/skills-archive/explore/SKILL.md",
       "skills-lock.json.bak",
-      "harness-ledger.md",
       "biome.identity.jsonc.orig",
       "beep-effect.iml",
     ])("keeps the unmapped look-alike %s on the full fallback", (file) => {
@@ -120,13 +109,11 @@ describe("coverage owners for root tooling inputs", () => {
 
     it("falls back to full when a scanned reader cannot measure coverage", () => {
       const unmeasured = A.map(owners, (owner) =>
-        owner.packageName === "@beep/repo-ai-metrics"
-          ? CoverageScopeOwner.make({ ...owner, hasCoverage: false })
-          : owner
+        owner.packageName === "@beep/ai-sync" ? CoverageScopeOwner.make({ ...owner, hasCoverage: false }) : owner
       );
-      expect(planCoverageAffectedScope(unmeasured, ["harness-ledger/rows/2026-11.jsonl"])).toEqual({
+      expect(planCoverageAffectedScope(unmeasured, [".claude/skills/explore/SKILL.md"])).toEqual({
         _tag: "full",
-        reasons: ["harness-ledger/rows/2026-11.jsonl: configured repository fixture coverage owner is unavailable"],
+        reasons: [".claude/skills/explore/SKILL.md: configured repository fixture coverage owner is unavailable"],
       });
     });
   });
@@ -153,7 +140,7 @@ describe("coverage owners for root tooling inputs", () => {
       expect(coverageSourceReadsPath(source("a.ts", 'const domain = "skills";'), ".claude/skills")).toBe(true);
     });
 
-    it("reads the lock, the ledger and the Biome identity config by whole segment", () => {
+    it("reads the lock and the Biome identity config by whole segment", () => {
       expect(
         coverageSourceReadsPath(source("a.ts", 'path.join(repoRoot, "skills-lock.json")'), "skills-lock.json")
       ).toBe(true);
@@ -161,9 +148,6 @@ describe("coverage owners for root tooling inputs", () => {
         coverageSourceReadsPath(source("a.ts", 'path.join(repoRoot, "skills-lock.json.staging-t")'), "skills-lock.json")
       ).toBe(false);
       expect(coverageSourceReadsPath(source("a.ts", 'const tag = "skills-lock/v2";'), "skills-lock.json")).toBe(false);
-      expect(
-        coverageSourceReadsPath(source("a.ts", 'path.join(root, "harness-ledger", "rows")'), "harness-ledger")
-      ).toBe(true);
       expect(
         coverageSourceReadsPath(source("a.ts", 'path.resolve(root, "biome.identity.jsonc")'), "biome.identity.jsonc")
       ).toBe(true);
@@ -206,16 +190,12 @@ describe("coverage owners for root tooling inputs", () => {
     });
 
     it("reports a row whose reader is gone", () => {
-      const withoutLedger = A.map(readers, (reader) =>
-        reader.filePath === "packages/repo-ai-metrics/test/readers.test.ts"
-          ? source(reader.filePath, 'export const readers = [".claude"];\n')
-          : reader
-      );
-      expect(coverageOwnerDriftRows(owners, withoutLedger)).toEqual([
+      const withoutAiSync = A.filter(readers, (reader) => reader.filePath !== "packages/ai-sync/test/readers.test.ts");
+      expect(coverageOwnerDriftRows(owners, withoutAiSync)).toEqual([
         {
-          readerPath: "harness-ledger",
-          rowOwners: LEDGER_READERS,
-          scannedOwners: ["@beep/palantiri", "@beep/repo-cli"],
+          readerPath: ".claude",
+          rowOwners: CLAUDE_READERS,
+          scannedOwners: ["@beep/repo-cli", "@beep/repo-cli-kit", "@beep/repo-configs"],
         },
       ]);
     });

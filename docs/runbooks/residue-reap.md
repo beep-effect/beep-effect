@@ -49,10 +49,10 @@ paused, unknown, unverified, missing and malformed rulings are retained. A
 the source address; all other replay citations remain protection evidence.
 
 The command checks citations across tracked goals, explorations, research,
-harness-ledger, standards, docs, patterns and the agent guide. It also retains
-protected inboxes, drafts, packets and proof ledgers, dirty outer or nested
-checkouts, registered nested worktrees, live cwd/PID references, held files,
-and checkouts with operational `.beep` writes in the last seven days. The
+standards, docs, patterns and the agent guide. It also retains protected
+inboxes, drafts, packets and proof ledgers, dirty outer or nested checkouts,
+registered nested worktrees, live cwd/PID references, held files, and
+checkouts with operational `.beep` writes in the last seven days. The
 invoking process ancestry is excluded from the cwd observation; other writers
 remain protected. Retention and archive bookkeeping does not renew operational
 activity. Eligibility is rechecked immediately before each move.

@@ -43,7 +43,6 @@
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.10",
-    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "detailed-xml-validator": "2.1.0",
     "domutils": "^4.1.0",
     "next": "catalog:",
@@ -236,7 +235,6 @@
     "packages/drivers/onepassword-cli",
     "packages/drivers/sanity",
     "packages/drivers/hubspot",
-    "packages/drivers/phoenix",
     "packages/drivers/rdf-canonize",
     "packages/drivers/cosmos",
     "packages/drivers/oxigraph",
@@ -250,7 +248,6 @@
     "packages/drivers/m365",
     "packages/drivers/m365-mcp",
     "packages/drivers/graph-3d",
-    "packages/drivers/openclaw",
     "packages/drivers/obs",
     "packages/drivers/exiftool",
     "packages/drivers/tesseract",
@@ -269,7 +266,6 @@
     "packages/party/use-cases",
     "packages/party/server",
     "packages/drivers/firecrawl",
-    "packages/drivers/sqlite",
-    "packages/tooling/infra/infra-hosts"
+    "packages/drivers/sqlite"
   ]
 }

@@ -56,7 +56,7 @@ const errorOptionsFromInput = (options: DuckDbErrorContextInput): DuckDbErrorFro
  * @category errors
  * @since 0.0.0
  */
-export const DuckDbOperation = LiteralKit(["copyTableToParquet", "query", "run", "runMany", "withTransaction"]).pipe(
+export const DuckDbOperation = LiteralKit(["query", "run", "runMany", "withTransaction"]).pipe(
   $I.annoteSchema("DuckDbOperation", {
     description: "DuckDB driver operation names used in technical error diagnostics.",
   })

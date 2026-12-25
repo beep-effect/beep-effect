@@ -2962,13 +2962,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Publish refs/notes/history",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Publish refs/notes/history",
-      "timingsComponent": null
-    },
-    {
       "name": "Repo Sanity",
       "routeLane": "repo-sanity",
       "routeClass": "lane",
@@ -3141,13 +3134,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Skipped Static Context",
-      "timingsComponent": null
-    },
-    {
-      "name": "Sync Official Data",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Sync Official Data",
       "timingsComponent": null
     },
     {

@@ -74,9 +74,11 @@ Read `docs/runbooks/tbk-worker.md` in the Beep repository.
 ## dankserver
 
 Live inventory on 2026-10-23: Ubuntu 26.04.1, four physical cores/eight threads,
-16 GiB RAM. Existing monitoring, Phoenix and web services share this host.
-The operator chose bare metal rather than a VM. OpenClaw retirement and worker
-admission must be recorded separately; do not infer permission to erase its data.
+16 GiB RAM. Existing monitoring and web services share this host. The data
+volume of the stopped Phoenix service stays until the operator says otherwise:
+do not erase it. The operator chose bare metal rather than a VM. OpenClaw
+retirement and worker admission must be recorded separately; do not infer
+permission to erase its data.
 
 `ssh-dankserver-yubi -tt` is the existing administrative route. It forwards a
 privileged SSH identity and the account belongs to sudo and privileged Docker

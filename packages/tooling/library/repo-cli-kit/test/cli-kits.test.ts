@@ -14,7 +14,7 @@ import {
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { progressFraction, progressPercent, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
-import { RunMode, RunModeIs, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
+import { RunMode, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
 import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Timing";
 import {
   asRecord,
@@ -86,12 +86,12 @@ const patternedBytes = (size: number, seed: number): Uint8Array => {
 describe("cli/FailureRendering", () => {
   it("stays quiet by default so causes do not leak transcript paths", () => {
     expect(shouldRenderFailureCause([])).toBe(false);
-    expect(shouldRenderFailureCause(["ai-metrics", "forwarder", "run"])).toBe(false);
+    expect(shouldRenderFailureCause(["research", "nightly", "run"])).toBe(false);
   });
 
   it("opts in on --verbose anywhere in argv", () => {
     expect(shouldRenderFailureCause(["--verbose"])).toBe(true);
-    expect(shouldRenderFailureCause(["ai-metrics", "--verbose", "run"])).toBe(true);
+    expect(shouldRenderFailureCause(["research", "--verbose", "run"])).toBe(true);
   });
 
   it("opts in on a verbose --log-level in either spelling", () => {
@@ -137,8 +137,6 @@ describe("cli/RunMode", () => {
     Effect.gen(function* () {
       const decodedRunModeEffect = yield* decodeRunModeEffect("dry-run");
       expect(decodedRunModeEffect).toBe("dry-run");
-      expect(RunModeIs.write("write")).toBe(true);
-      expect(RunModeIs.write("check")).toBe(false);
     })
   );
 

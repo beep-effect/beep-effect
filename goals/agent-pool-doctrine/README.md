@@ -12,7 +12,7 @@ Apply [R16](history/2026-12-16-neon-astra.md) as amended by the
 [R16.6 thread handoff ruling](history/2026-12-21-thread-handoff.md),
 with the Opus pins from [R17](history/2026-12-21-opus-5-6.md),
 across model defaults, fallback order and review seats.
-Keep the Cursor pool measurable with pulse hooks, a committed deny list and reusable launch recipes.
+Keep the Cursor pool bounded with a committed deny list and reusable launch recipes.
 
 ## Launch
 

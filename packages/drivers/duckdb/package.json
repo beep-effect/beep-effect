@@ -1,7 +1,7 @@
 {
   "name": "@beep/duckdb",
   "version": "0.0.2",
-  "description": "Driver-level DuckDB runtime and Parquet export capability.",
+  "description": "Driver-level DuckDB runtime.",
   "license": "MIT",
   "private": true,
   "type": "module",

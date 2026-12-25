@@ -1,6 +1,6 @@
 # @beep/sqlite
 
-Driver-level SQLite runtime via @effect/sql-sqlite-bun with FTS5 and sqlite-vec extension loading
+Driver-level SQLite client via @effect/sql-sqlite-bun with typed failures
 
 ## Installation
 
@@ -13,25 +13,21 @@ bun add @beep/sqlite
 The driver runs on Bun only: `@effect/sql-sqlite-bun` opens databases through `bun:sqlite`.
 
 ```ts
-import { loadExtensions, makeLayer, probeFts5 } from "@beep/sqlite"
+import { make } from "@beep/sqlite"
 import * as Effect from "effect/Effect"
-
-const SqliteLive = makeLayer({ filename: "./.beep/memory.db" })
+import * as Reactivity from "effect/reactivity/Reactivity"
 
 const program = Effect.gen(function* () {
-  // FTS5 ships in Bun's bundled SQLite; the probe reports it as a boolean.
-  const fts5 = yield* probeFts5
-  // sqlite-vec loads from a shared-library path the caller supplies.
-  yield* loadExtensions(["./vendor/vec0.so"])
-  return fts5
-}).pipe(Effect.provide(SqliteLive))
+  const sql = yield* make({ filename: ":memory:" })
+  return yield* sql`SELECT 1 AS one`
+}).pipe(Effect.scoped, Effect.provide(Reactivity.layer))
 ```
 
-`SqliteTestLayer` is the same layer over `":memory:"` for tests. Driver failures surface as `SqliteError` with the failing `operation` (`connect`, `loadExtension`, `probeFts5`).
+The client stays open until its scope closes. A database that cannot be opened fails with `SqliteError`, whose `operation` is `connect`.
 
 ### Cleanup on touch
 
-`@beep/repo-cli`, `@beep/repo-ai-metrics` and `@beep/test-utils` import `@effect/sql-sqlite-bun` directly today. When you next change their SQLite wiring, move them onto `@beep/sqlite`.
+`@beep/repo-cli` and `@beep/test-utils` import `@effect/sql-sqlite-bun` directly today. When you next change their SQLite wiring, move them onto `@beep/sqlite`.
 
 ## Development
 

@@ -54,47 +54,6 @@ export class DuckDbConnectionOptions extends S.Opaque<DuckDbConnectionOptions, {
 ) {}
 
 /**
- * Request to export one DuckDB table to a Parquet file.
- *
- * **Details**
- *
- * The service quotes `tableName` and `filePath` before constructing DuckDB's
- * `COPY ... TO ... (FORMAT parquet)` statement. The request does not describe
- * filtering or projection; callers create the table shape they want before
- * exporting it.
- *
- * **Example** (Parquet export request)
- *
- * ```ts
- * import { DuckDbParquetExport } from "@beep/duckdb"
- *
- * const request = DuckDbParquetExport.make({
- *   filePath: "exports/table.parquet",
- *   tableName: "ai_metrics_ingest_runs"
- * })
- *
- * console.log(`${request.tableName} -> ${request.filePath}`)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DuckDbParquetExport extends S.Opaque<DuckDbParquetExport, { readonly brand: unique symbol }>()(
-  S.Struct({
-    filePath: S.String.annotateKey({
-      description: "Filesystem path where DuckDB writes the Parquet file.",
-    }),
-    tableName: S.NonEmptyString.annotateKey({
-      description: "DuckDB table identifier to export.",
-    }),
-  }).pipe(
-    $I.annoteSchema("DuckDbParquetExport", {
-      description: "Parquet export request for a DuckDB table.",
-    })
-  )
-) {}
-
-/**
  * **Details**
  *
  * The native row reader can produce arbitrary JavaScript values. The service

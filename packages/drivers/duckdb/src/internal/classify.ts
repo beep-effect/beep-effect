@@ -58,7 +58,6 @@ const OPERATION_MESSAGES: Readonly<Record<string, string>> = {
   beginTransaction: "Failed to begin transaction",
   commitTransaction: "Failed to commit transaction",
   rollbackTransaction: "Failed to roll back transaction",
-  copyTableToParquet: "Failed to export table to Parquet",
   appendRows: "Failed to append rows",
   checkpoint: "Failed to checkpoint database",
   loadExtension: "Failed to load extension",

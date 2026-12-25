@@ -179,31 +179,6 @@ export const detectCredentials = (text: string): ReadonlyArray<CredentialMatch> 
     return A.appendAll(complete, residue);
   });
 
-/**
- * Count a category on raw input for legacy counted-proof consumers, including markers.
- * **Example** (Count a near miss)
- * ```ts import.meta.vitest name="Count a near miss"
- * import * as CredentialPatternBank from "@beep/schema/CredentialPatternBank"
- * console.log(CredentialPatternBank.countCredentialCategory("public text", "auth-header"))
- * ```
- * @category utilities
- * @since 0.0.0
- */
-export const countCredentialCategory: {
-  (text: string, category: CredentialCategory): number;
-  (category: CredentialCategory): (text: string) => number;
-} = dual(2, (text: string, category: CredentialCategory) =>
-  pipe(
-    categoryRule(category),
-    O.map((grammar) =>
-      CredentialCategory.is["private-tag"](category)
-        ? A.length(privateMatches(text, grammar))
-        : A.length(A.fromIterable(rawMatches(text, grammar)))
-    ),
-    O.getOrElse(() => 0)
-  )
-);
-
 const renderAssignmentUnion = (text: string, grammar: CredentialRule, replacement: string): string => {
   let selected = O.none<RegExpMatchArray>();
   let cursor = 0;
@@ -257,43 +232,6 @@ export const replaceCredentialCategory: {
     O.getOrElse(() => text)
   )
 );
-
-/**
- * Replace assignment values outside complete header lines, preserving header rendering precedence.
- *
- * **Details**
- * Assignment and header matches still count independently on raw input. Metrics uses this
- * for final formatting after masking values with separators intact and redacting headers.
- * Surviving header lines retain their header-specific rendering.
- *
- * **Example** (Keep public text unchanged)
- * ```ts import.meta.vitest name="Keep public text unchanged"
- * import * as CredentialPatternBank from "@beep/schema/CredentialPatternBank"
- * console.log(CredentialPatternBank.replaceCredentialAssignmentsOutsideHeaders("public text", "$1=[REDACTED]"))
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const replaceCredentialAssignmentsOutsideHeaders: {
-  (text: string, replacement: string): string;
-  (replacement: string): (text: string) => string;
-} = dual(2, (text: string, replacement: string) => {
-  const headers = O.match(categoryRule("auth-header"), {
-    onNone: A.empty<RegExpMatchArray>,
-    onSome: (grammar) => A.fromIterable(rawMatches(text, grammar)),
-  });
-  let cursor = 0;
-  let output = "";
-  for (const header of headers) {
-    const start = offset(header);
-    const end = start + Str.length(capture(header, 0));
-    output += replaceCredentialCategory(Str.slice(cursor, start)(text), "secret-assignment", replacement);
-    output += Str.slice(start, end)(text);
-    cursor = end;
-  }
-  return output + replaceCredentialCategory(Str.slice(cursor)(text), "secret-assignment", replacement);
-});
 
 /**
  * Mask the union of overlapping original-coordinate spans, retaining no raw match.

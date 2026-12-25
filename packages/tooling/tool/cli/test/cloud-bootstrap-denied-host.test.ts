@@ -21,7 +21,7 @@ if [ -n "$FIXTURE_TIMEOUT_KIND" ]; then
 fi
 if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
   case "$*" in
-    "--kill-after=5s 60s bun add -g portless"|"--kill-after=5s 60s bun run beep history notes sync")
+    "--kill-after=5s 60s bun add -g portless")
       shift 2; exec "$real" --kill-after=1s 0.3s "$@" ;;
   esac
 fi
@@ -152,7 +152,6 @@ case "$1" in
   run)
     printf 'bun-run-%s\\n' "$2" >> "$FIXTURE/events"
     [ "$FIXTURE_BUN_FAIL" != "$2" ] || exit 1
-    case "$FIXTURE_HANG_OPTIONAL:$*" in 1:*"history notes sync") exec sleep 20 ;; esac
     ;;
 esac
 `,
@@ -632,7 +631,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
     );
   }
 
-  it.effect("ends hung optional steps at their deadline and still finishes after the required work", () =>
+  it.effect("ends a hung optional step at its deadline and still finishes after the required work", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -640,14 +639,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
       const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", hangOptional: "1" });
       expect(result.exitCode, result.stderr).toBe(0);
       expect(result.stderr).toContain("portless install timed out (exit 124)");
-      expect(result.stderr).toContain("history notes sync timed out (exit 124)");
       expect(result.stdout).toContain("ready: bun");
       const events = yield* fs.readFileString(path.join(fixture.root, "events"));
       expect(A.filter(Str.split("\n")(events), Str.startsWith("bun-"))).toEqual([
         "bun-install",
         "bun-run-prepare",
         "bun-add",
-        "bun-run-beep",
       ]);
     })
   );
@@ -686,8 +683,7 @@ done`;
       expect(pids).toMatch(/^\d+ \d+$/);
       const lockReleased = yield* optionalStepShell(fixture.root, "flock --timeout 5 optional.lock true");
       expect(lockReleased, "the command and its child each hold the lock until they exit").toBe(0);
-      const events = yield* fs.readFileString(path.join(fixture.root, "events"));
-      expect(events).not.toContain("bun-run-beep");
+      expect(result.stdout).not.toContain("ready: bun");
       const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"));
       expect(runDirectories).toEqual([]);
     })

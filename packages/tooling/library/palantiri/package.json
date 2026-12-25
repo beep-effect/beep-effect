@@ -64,7 +64,6 @@
   "dependencies": {
     "@beep/identity": "workspace:^",
     "@beep/observability": "workspace:^",
-    "@beep/repo-ai-metrics": "workspace:^",
     "@beep/schema": "workspace:^",
     "effect": "catalog:"
   },

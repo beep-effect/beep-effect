@@ -1,7 +1,7 @@
 {
   "name": "@beep/sqlite",
   "version": "0.0.0",
-  "description": "Driver-level SQLite runtime via @effect/sql-sqlite-bun with FTS5 and sqlite-vec extension loading",
+  "description": "Driver-level SQLite client via @effect/sql-sqlite-bun with typed failures",
   "license": "MIT",
   "private": true,
   "type": "module",

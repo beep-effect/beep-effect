@@ -5,11 +5,8 @@
  *
  * **Details**
  *
- * The repo catalog command merges this file with every other package's
- * `*.instruments.ts` file. `beep.provider` is declared by
- * `@beep/repo-ai-metrics`, so it is referenced here, never redeclared. Account
- * ordinals stay span-side: the gauge is labelled only by provider and window,
- * so its series stay bounded.
+ * Account ordinals stay span-side: the gauge is labelled only by provider and
+ * window, so its series stay bounded.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -63,6 +60,30 @@ export const ParcelFreshnessState = LiteralKit(["fresh", "unknown"]).pipe(
  * @since 0.0.0
  */
 export type ParcelFreshnessState = typeof ParcelFreshnessState.Type;
+
+/**
+ * **Example** (Read a provider spelling)
+ *
+ * ```ts
+ * import { AgentProvider } from "@beep/palantiri/Palantiri.instruments"
+ *
+ * console.log(AgentProvider.Enum.anthropic) // "anthropic"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const AgentProvider = LiteralKit(["anthropic", "openai", "xai", "cursor", "meta", "jetbrains"]).pipe(
+  $I.annoteSchema("AgentProvider", {
+    description: "Model provider an agent account belongs to.",
+  })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type AgentProvider = typeof AgentProvider.Type;
 
 /**
  * Attribute key naming the parcel a `Parcels.read` span read.
@@ -139,7 +160,7 @@ export const WindowAttribute = AttributeKeyName.make("beep.window");
 export const WindowScopeAttribute = AttributeKeyName.make("beep.window_scope");
 
 /**
- * Attribute key naming the model provider, declared by `@beep/repo-ai-metrics`.
+ * Attribute key naming the model provider a quota gauge series belongs to.
  *
  * **Example** (Read the provider key)
  *
@@ -261,16 +282,16 @@ export const HostPressureStall = MetricInstrument.make({
 
 /**
  * Palantiri declarations: `beep.parcel`, `beep.parcel_freshness`,
- * `beep.window`, `beep.window_scope` and `beep.resource`, plus the
- * `Parcels.read` span and the
- * `beep.accounts.window_remaining` and `beep.host.pressure_stall` gauges.
+ * `beep.provider`, `beep.window`, `beep.window_scope` and `beep.resource`,
+ * plus the `Parcels.read` span and the `beep.accounts.window_remaining` and
+ * `beep.host.pressure_stall` gauges.
  *
  * **Example** (List the Palantiri attribute keys)
  *
  * ```ts
  * import { PalantiriInstruments } from "@beep/palantiri/Palantiri.instruments"
  *
- * console.log(PalantiriInstruments.attributes.length) // 5
+ * console.log(PalantiriInstruments.attributes.length) // 6
  * console.log(PalantiriInstruments.instruments.length) // 3
  * ```
  *
@@ -298,6 +319,16 @@ export const PalantiriInstruments = InstrumentDeclarations.make({
       values: O.some(ParcelFreshnessState.literals),
       owner,
       description: "Whether the parcel read was fresh or unknown.",
+    }),
+    AttributeKey.make({
+      key: ProviderAttribute,
+      type: "string",
+      signals: [SignalKind.Enum.metric, SignalKind.Enum.span],
+      cardinality: "static",
+      minTier: "shape-only",
+      values: O.some(AgentProvider.literals),
+      owner,
+      description: "Model provider a quota reading belongs to.",
     }),
     AttributeKey.make({
       key: WindowAttribute,

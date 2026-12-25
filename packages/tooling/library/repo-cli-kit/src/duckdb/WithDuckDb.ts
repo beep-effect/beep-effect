@@ -3,15 +3,12 @@
  *
  * **Details**
  *
- * The command groups that read non-metrics DuckDB catalogs (Corpus, Research)
- * each open a connection with the same idiom: build {@link DuckDb.makeNodeLayer}
- * for a set of connection options, provide the resulting {@link DuckDb} service
- * to the work effect, and discharge the connection scope on completion. This
- * module hosts that idiom once, parameterized by the connection options so any
- * database path and native option map flows through. Callers keep their own
- * tagged error by mapping the failure channel after the wrapper — this variant
- * is deliberately schema-agnostic and imposes no metrics storage convention,
- * unlike `withAiMetricsDuckDb` in `@beep/repo-ai-metrics`.
+ * Building {@link DuckDb.makeNodeLayer} for a set of connection options,
+ * providing the resulting {@link DuckDb} service to the work effect and
+ * discharging the connection scope on completion is one idiom. This module
+ * hosts it, parameterized by the connection options so any database path and
+ * native option map flows through. Callers keep their own tagged error by
+ * mapping the failure channel after the wrapper.
  *
  * @packageDocumentation
  * @since 0.0.0

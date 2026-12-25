@@ -19,7 +19,6 @@ from different workloads together.
 | Enable JSDoc inventory's existing remote cache in Check | Enables identical-input reuse; realized savings depend on cache hits | Full inventory retained; protected writer environment, PR read-only policy and adapter cleanup tested |
 | Accept multiple package names in `quality package-verify` | Avoids one CLI startup per additional package; no whole-repo timing claim | Sequential execution, duplicate names run once, later packages still run after diagnostic failure, final failure retained |
 | Attribute generated governance metadata to its coverage consumers | The observed two-file metadata change selected all 190 packages before; the live planner now selects only `@beep/repo-cli` and `@beep/repo-cli-kit` | 304 planning tests pass; unknown inputs, unavailable consumers and coverage machinery changes retain full fallback; no elapsed-time claim |
-| Repair Phoenix inventory query with the current GraphQL field alias | Live doctor can read inventory again | Focused tests and live metadata query pass; no collector restart or instrumentation removal |
 | Reduce repeated always-loaded agent guidance | Approximately 5.8 KB removed from `AGENTS.md` | Model projection retained; launch recipes and retirement details remain linked from mandatory runbooks |
 
 The test-reference generator updated 172 overlays. It handles both
@@ -40,7 +39,7 @@ That local rule is not distributed by this repository.
 ```sh
 bun run beep tsconfig-sync --check
 bun run check
-bun run beep quality package-verify @beep/repo-cli @beep/repo-ai-metrics
+bun run beep quality package-verify @beep/repo-cli @beep/repo-cli-kit
 ```
 
 For a config-only edit, `--quick` limits package verification to lint and check.
@@ -104,7 +103,6 @@ unsafe cache/history shortcuts, and identified the early Storybook browser gate.
 | Test overlay dependency references | Implemented in the generator and generated overlays; retain own-source checking |
 | JSDoc repeated semantic-program construction | Implemented and full output parity measured |
 | JSDoc remote-cache omission | Implemented with the existing cache trust policy |
-| Broken Phoenix inventory query | Implemented; preserve live/local/remote attribution distinctions |
 | Interactive-shell startup tax | Corrected in the local rule with a backup and direct-toolchain probes |
 | Repeated always-loaded instructions | Condensed; retain portable pins, laws, model projection and runbook pointers |
 | Duplicate reviewer receipt | Fixed in the launcher: save the final response once; use closed stdin and bounded explicit-path searches |
@@ -122,7 +120,6 @@ unsafe cache/history shortcuts, and identified the early Storybook browser gate.
 | Shallow checkout as an immediate speedup | Rejected without merge-base proof; fetching the base tip alone does not guarantee an adequate shallow history |
 | Disable superseded-run cancellation | Rejected: can spend more resources validating obsolete heads; join cancellation receipts to push cadence first |
 | Restore the old Bun archive cache | Rejected: previous measured restore cost exceeded fresh frozen installs |
-| Restart or disable telemetry from an empty scorecard | Rejected: live consumers and protective holds exist; coordinate with the current observability owner |
 | Merge tool hooks or memoize session-start projections | Requires policy parity and complete invalidation; per-call timing alone does not establish a safe replacement |
 | Hard skill byte caps or a blanket decision-tail append ban | Rejected as naive enforcement: large useful references and valid post-marker sections require structural handling |
 
@@ -138,12 +135,12 @@ telemetry are excluded from tracked reports.
 
 - Root source/test graph: 342 successful check tasks after generating the overlays.
 - Config-only package handoff: all 172 affected packages passed quick verification.
-- Full final package handoff: CLI audit 157.4 seconds and docgen 38.3 seconds;
-  AI metrics audit 15.6 seconds and docgen 7.2 seconds, all successful.
+- Full final package handoff: CLI audit 157.4 seconds and docgen 38.3 seconds,
+  both successful.
 - CLI suite: 411 test files and 8,699 tests passed; one file and 10 existing
   tests skipped. This includes batch-verification and Storybook-selection cases.
 - CI security/selection tests, workflow policy, generated config drift and
-  policy-fingerprint checks pass. The focused metrics suite has 17 passing tests.
+  policy-fingerprint checks pass.
 - Full JSDoc inventory equivalence and the positive compiler diagnostic control
   are retained with the local timing receipts.
 

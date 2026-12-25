@@ -15,8 +15,8 @@ const $I = $SqliteId.create("Sqlite.errors");
 /**
  * **Details**
  *
- * `operation` names the step that failed: `connect`, `loadExtension` or
- * `probeFts5`. `cause` keeps the native failure and stays out of the error's
+ * `operation` names the step that failed; opening a client fails with
+ * `connect`. `cause` keeps the native failure and stays out of the error's
  * equivalence. Adapters translate this error into the error their port
  * declares; it never crosses a port as itself.
  *
@@ -46,12 +46,12 @@ export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: un
    * Builds a {@link SqliteError} for `operation` from whatever the native
    * call failed with.
    *
-   * **Example** (Wrap an extension load failure)
+   * **Example** (Wrap a failure without a native cause)
    *
    * ```ts
    * import { SqliteError } from "@beep/sqlite"
    *
-   * console.log(SqliteError.fromUnknown("loadExtension"))
+   * console.log(SqliteError.fromUnknown("connect"))
    * ```
    *
    * @category errors

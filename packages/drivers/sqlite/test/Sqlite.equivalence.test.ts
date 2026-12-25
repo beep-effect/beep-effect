@@ -11,7 +11,7 @@ describe("SqliteError declared-field equivalence", () => {
   it("treats field-equal errors as equivalent and field-different errors as distinct", () => {
     const a = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "connect" });
     const b = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "connect" });
-    const c = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "loadExtension" });
+    const c = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "query" });
     const d = SqliteError.make({ cause: O.some(new Error("other failure")), operation: "connect" });
 
     expect(sameSqliteError(a, b)).toBe(true);
@@ -20,10 +20,10 @@ describe("SqliteError declared-field equivalence", () => {
   });
 
   it("keeps the native failure as the cause and leaves both options empty without one", () => {
-    const cause = new Error("no such module: fts5");
-    assertSome(SqliteError.fromUnknown("probeFts5", cause).cause, cause);
+    const cause = new Error("unable to open database file");
+    assertSome(SqliteError.fromUnknown("connect", cause).cause, cause);
 
-    const bare = SqliteError.fromUnknown("loadExtension");
+    const bare = SqliteError.fromUnknown("connect");
     assertNone(bare.cause);
     assertNone(bare.message);
   });

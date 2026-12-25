@@ -5,59 +5,16 @@
  * @since 0.0.0
  */
 import { $EpistemicsId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
+import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
 const $I = $EpistemicsId.create("ClaimGate/ClaimGateResult.model");
-const ClaimGateSeverityBase = LiteralKit(["info", "warning", "violation"]);
 
-/**
- * Severity of a claim gate violation. Mirrors the bounded SHACL severity
- * vocabulary as a product-agnostic domain literal so the verdict carries no
- * dependency on the semantic-web engine.
- *
- * **Details**
- *
- * `fromUnknown` returns an Effect with schema failures in its error channel;
- * `decodeOption` remains available for non-throwing synchronous checks.
- *
- * **Example** (Decode severity value)
- *
- * ```ts
- * import { ClaimGateSeverity } from "@beep/epistemics/ClaimGate"
- * import * as Effect from "effect/Effect"
- * import * as S from "effect/Schema"
- *
- * const program = Effect.gen(function* () {
- *   const severity = yield* S.decodeUnknownEffect(ClaimGateSeverity)("violation")
- *   console.log(severity) // "violation"
- * })
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const ClaimGateSeverity = ClaimGateSeverityBase.pipe(
+const ClaimGateSeverity = LiteralKit(["info", "warning", "violation"]).pipe(
   $I.annoteSchema("ClaimGateSeverity", {
     description: "Severity of a claim gate violation.",
-  }),
-  SchemaUtils.withLiteralKitStatics(ClaimGateSeverityBase)
+  })
 );
-
-/**
- * **Example** (Satisfy severity type)
- *
- * ```ts
- * import type { ClaimGateSeverity } from "@beep/epistemics/ClaimGate"
- *
- * const severity = "violation" satisfies ClaimGateSeverity
- * console.log(severity)
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type ClaimGateSeverity = typeof ClaimGateSeverity.Type;
 
 /**
  * A single claim gate violation, projected from a SHACL validation violation

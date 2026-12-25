@@ -78,20 +78,15 @@
     ],
     "defaultMode": "default"
   },
-  "enabledMcpjsonServers": ["phoenix-docs", "ui-skills"],
-  "disabledMcpjsonServers": [
-    "chrome-devtools",
-    "phoenix",
-    "serena",
-    "webstorm"
-  ],
+  "enabledMcpjsonServers": ["ui-skills"],
+  "disabledMcpjsonServers": ["chrome-devtools", "serena", "webstorm"],
   "hooks": {
     "PreToolUse": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           },
           {
             "type": "command",
@@ -118,7 +113,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -128,7 +123,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -147,7 +152,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           }
         ]
       },
@@ -168,17 +173,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
-          }
-        ]
-      }
-    ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -188,7 +183,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           },
           {
             "type": "command",
@@ -237,15 +232,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\"",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-ledger.sh\"",
             "timeout": 5,
             "statusMessage": "Reading the session ledger"
@@ -256,10 +242,6 @@
     "Stop": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
-          },
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
@@ -274,7 +256,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook-pulse.sh\""
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission-notice.sh\""
           }
         ]
       }

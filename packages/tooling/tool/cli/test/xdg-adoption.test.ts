@@ -1,18 +1,4 @@
-/**
- * XDG env matrix for the repo-cli sites 4-X-A moves onto `@beep/xdg`
- * `XdgBase`: the beep cache root, the Fleet scanner cache, the HarnessLedger
- * hook-pulse directory, the ai-metrics command data root and the person-match
- * cache. `before` is the hand-written resolution, `after` the adopted one;
- * `null` means nothing resolves (none, or a failure).
- *
- * Divergent rows assert `after`; `before` stays as the record of the old answer
- * (committed and green against the hand-written body first).
- */
-
-import { AiMetricsDeployTarget } from "@beep/repo-ai-metrics";
-import { resolveDataRoot } from "@beep/repo-cli/commands/AIMetrics/internal/Programs";
 import { selectPersonMatchCacheRoot } from "@beep/repo-cli/test/Files";
-import { resolveHookPulseDir } from "@beep/repo-cli/test/HarnessLedger";
 import { resolveBeepCacheRoot } from "@beep/repo-cli/test/RepoRun";
 import { fleetScannerCacheRoot, selectFleetScannerDir } from "@beep/repo-cli/test/Worktree";
 import { afterEach, assert, it, vi } from "@effect/vitest";
@@ -200,60 +186,6 @@ it.layer(Path.layer, { timeout: "10 seconds" })("selectFleetScannerDir (live env
     })
   );
 });
-
-const hooks = "beep/agent-evidence/hook-events";
-
-matrix(
-  "resolveHookPulseDir",
-  (env) => resolveHookPulseDir.pipe(inEnv(env)),
-  [
-    ["the override wins", { BEEP_AGENT_EVIDENCE_ROOT: "/e", HOME: "/h" }, "/e/hook-events"],
-    ["the HOME default", { HOME: "/h" }, `/h/.local/state/${hooks}`],
-    ["XDG_STATE_HOME", { XDG_STATE_HOME: "/x", HOME: "/h" }, `/x/${hooks}`],
-    ["XDG_STATE_HOME without HOME", { XDG_STATE_HOME: "/x" }, `/x/${hooks}`],
-    ["a blank override falls through", { BEEP_AGENT_EVIDENCE_ROOT: "  ", HOME: "/h" }, `/h/.local/state/${hooks}`],
-    ["a trailing slash on XDG_STATE_HOME", { XDG_STATE_HOME: "/x/", HOME: "/h" }, `/x/${hooks}`],
-    ["a padded XDG_STATE_HOME is trimmed", { XDG_STATE_HOME: " /x", HOME: "/h" }, `/x/${hooks}`],
-    ["nothing set", {}, null],
-    ["a Windows drive HOME", { HOME: "C:\\Users\\dev" }, `C:\\Users\\dev/.local/state/${hooks}`],
-    ["a UNC XDG_STATE_HOME", { XDG_STATE_HOME: "\\\\srv\\state", HOME: "/h" }, `\\\\srv\\state/${hooks}`],
-  ],
-  [
-    [
-      "a relative XDG_STATE_HOME",
-      { XDG_STATE_HOME: "relative", HOME: "/h" },
-      `relative/${hooks}`,
-      `/h/.local/state/${hooks}`,
-    ],
-    ["a relative HOME", { HOME: "relative" }, `relative/.local/state/${hooks}`, null],
-  ]
-);
-
-it.effect("resolveHookPulseDir: an unreadable environment fails with HarnessLedgerInputError", () =>
-  Effect.gen(function* () {
-    const unreadable = ConfigProvider.make(() => Effect.fail(new ConfigProvider.SourceError({ message: "no env" })));
-    const error = yield* Effect.flip(
-      resolveHookPulseDir.pipe(Effect.provideService(ConfigProvider.ConfigProvider, unreadable))
-    );
-    assert.strictEqual(error._tag, "HarnessLedgerInputError");
-    assert.strictEqual(error.message, "Failed to read the state-home environment.");
-  })
-);
-
-matrix(
-  "resolveDataRoot (local target)",
-  (env) => resolveDataRoot(noFlag, AiMetricsDeployTarget.Enum.local).pipe(inEnv(env)),
-  [
-    ["the HOME default", { HOME: "/h" }, "/h/.local/state/beep/ai-metrics"],
-    ["XDG_STATE_HOME without HOME", { XDG_STATE_HOME: "/x" }, "/x/beep/ai-metrics"],
-    ["the environment root wins", { BEEP_AI_METRICS_DATA_ROOT: "/d", HOME: "/h" }, "/d"],
-    ["nothing set", {}, null],
-    ["a relative HOME", { HOME: "relative" }, null],
-    ["a Windows drive HOME", { HOME: "C:\\Users\\dev" }, "C:\\Users\\dev/.local/state/beep/ai-metrics"],
-    ["a Windows drive XDG_STATE_HOME", { XDG_STATE_HOME: "D:\\state", HOME: "/h" }, "D:\\state/beep/ai-metrics"],
-  ],
-  [["a relative XDG_STATE_HOME", { XDG_STATE_HOME: "relative", HOME: "/h" }, null, "/h/.local/state/beep/ai-metrics"]]
-);
 
 const photoFace = "beep/photo-face";
 

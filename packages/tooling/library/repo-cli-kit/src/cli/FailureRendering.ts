@@ -65,8 +65,8 @@ const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: nu
  * ```ts
  * import { shouldRenderFailureCause } from "@beep/repo-cli-kit/cli/FailureRendering"
  *
- * console.log(shouldRenderFailureCause(["ai-metrics", "--log-level=debug"])) // true
- * console.log(shouldRenderFailureCause(["ai-metrics"])) // false
+ * console.log(shouldRenderFailureCause(["research", "--log-level=debug"])) // true
+ * console.log(shouldRenderFailureCause(["research"])) // false
  * ```
  *
  * @param argv - The command-line arguments to inspect.
@@ -121,12 +121,6 @@ export const renderCliFailure =
     if (!Runtime.getErrorReported(error)) {
       return [];
     }
-    // The message leads; the cause follows only on request, because it carries
-    // absolute transcript paths and upstream stderr. Before the cause could be
-    // requested at all, every typed error rendered as one bare sentence with no
-    // errno, path, or stack at ANY log level, which is why the ai-metrics
-    // parquet-export regression sat unexplained for a month behind
-    // `Failed to read transcript input.`.
     if (P.hasProperty(error, "message") && P.isString(error.message)) {
       return shouldRenderFailureCause(argv) ? [error.message, Cause.pretty(details.cause)] : [error.message];
     }

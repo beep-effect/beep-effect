@@ -76,8 +76,8 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  *
  * **Details**
  *
- * The skill tree and its lock, the harness ledger and the generated Biome
- * identity config sit outside every workspace package, so before these rows a
+ * The skill tree and its lock and the generated Biome identity config sit
+ * outside every workspace package, so before these rows a
  * change to any of them fell through to the "no current workspace owner"
  * fallback and ran the full Test Unit matrix. Each row is
  * `[readerPath, ownerPattern, packageName]` and holds the scan's result.
@@ -106,21 +106,10 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  */
 export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ...A.map(
-    [
-      "@beep/ai-sync",
-      "@beep/palantiri",
-      "@beep/repo-ai-metrics",
-      "@beep/repo-cli",
-      "@beep/repo-cli-kit",
-      "@beep/repo-configs",
-    ],
+    ["@beep/ai-sync", "@beep/repo-cli", "@beep/repo-cli-kit", "@beep/repo-configs"],
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
-  ...A.map(
-    ["@beep/palantiri", "@beep/repo-ai-metrics", "@beep/repo-cli"],
-    (owner) => ["harness-ledger", "harness-ledger/**", owner] as const
-  ),
   ["biome.identity.jsonc", "biome.identity.jsonc", "@beep/repo-cli"],
 ];
 
@@ -135,7 +124,7 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
  * import { COVERAGE_SCANNED_OWNER_ROWS } from "@beep/repo-cli/test/Quality"
  * import * as A from "effect/Array"
  *
- * console.log(A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath)).length) // 11
+ * console.log(A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath)).length) // 8
  * ```
  *
  * @category constants
@@ -158,10 +147,9 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   [".claude/skills/yeet/SKILL.md", "@beep/repo-cli"],
   [".claude/skills/yeet/references/gates-and-proof.md", "@beep/repo-cli"],
   [".claude/hooks/yeet-inbox.sh", "@beep/repo-cli"],
-  [".claude/hooks/circuit-breaker.sh", "@beep/repo-ai-metrics"],
-  [".claude/hooks/hook-pulse.sh", "@beep/repo-ai-metrics"],
-  [".claude/hooks/hook-pulse-switch.sh", "@beep/repo-ai-metrics"],
-  [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-ai-metrics"],
+  [".claude/hooks/circuit-breaker.sh", "@beep/repo-cli"],
+  [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
+  [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-cli"],
   ["biome.jsonc", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
@@ -269,7 +257,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/ontology-server": 18.9,
   "@beep/ontology-ui": 6.2,
   "@beep/ontology-use-cases": 6.6,
-  "@beep/openclaw": 3.2,
   "@beep/oxigraph": 2.5,
   "@beep/package-json": 6.9,
   "@beep/palantiri": 3.2,
@@ -278,7 +265,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/party-use-cases": 2.3,
   "@beep/pdf-tools": 2.5,
   "@beep/pglite": 4.5,
-  "@beep/phoenix": 2.4,
   "@beep/poppler": 2.5,
   "@beep/postgres": 2.7,
   "@beep/practice-claude-mod": 6.6,
@@ -288,7 +274,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/qa-capture": 3.6,
   "@beep/rdf": 7.1,
   "@beep/rdf-canonize": 5.1,
-  "@beep/repo-ai-metrics": 148.4,
   "@beep/repo-cli": 1191.7,
   "@beep/repo-cli-kit": 37.3,
   "@beep/repo-configs": 3.9,

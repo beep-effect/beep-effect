@@ -1,5 +1,5 @@
 {
-  "description": "Checkout-local Yeet inbox backpressure and agent-effectiveness pulses.",
+  "description": "Checkout-local Yeet inbox backpressure and permission notices.",
   "hooks": {
     "SessionStart": [
       {
@@ -22,11 +22,6 @@
             "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/session-ledger.sh\" codex",
             "timeout": 5,
             "statusMessage": "Recording session routes"
-          },
-          {
-            "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\"",
-            "timeout": 5
           }
         ]
       }
@@ -36,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           },
           {
             "type": "command",
@@ -53,7 +48,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -72,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -82,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           }
         ]
       }
@@ -92,7 +87,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           },
           {
             "type": "command",
@@ -109,10 +104,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
-          },
-          {
-            "type": "command",
             "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
             "timeout": 2,
             "statusMessage": "Checking Yeet inbox"
@@ -125,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "BEEP_HOOK_PULSE_NOTIFIER_REV=desktop-ntfy-1 \"$(git rev-parse --show-toplevel)/.codex/hooks/hook-pulse.sh\""
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
           }
         ]
       }

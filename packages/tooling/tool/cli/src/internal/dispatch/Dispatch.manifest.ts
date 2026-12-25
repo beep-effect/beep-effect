@@ -90,14 +90,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "topo-sort", description: "Output workspace packages in topological dependency order" }, [
     "fs-utils",
   ])(() => import("../../commands/TopoSort/index.ts").then((module) => module.topoSortCommand)),
-  groupRoute(
-    { name: "agent-effectiveness", description: "Inspect and sync AI-agent effectiveness evidence" },
-    []
-  )(() => import("../../commands/AgentEffectiveness/index.ts").then((module) => module.agentEffectivenessCommand)),
-  groupRoute(
-    { name: "ai-metrics", description: "Collect, normalize, and plan deployment for AI-agent metrics" },
-    []
-  )(() => import("../../commands/AIMetrics/index.ts").then((module) => module.aiMetricsCommand)),
   groupRoute({ name: "architecture", description: "Schema-versioned architecture operation-plan utilities" }, [
     "fs-utils",
     "ts-morph",
@@ -165,17 +157,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),
   groupRoute(
-    {
-      name: "harness-ledger",
-      description: "Append-only harness evidence ledger (propose, disposition, list, prune-proposals, reconcile)",
-    },
-    []
-  )(() => import("../../commands/HarnessLedger/index.ts").then((module) => module.harnessLedgerCommand)),
-  groupRoute(
-    { name: "history", description: "Commit-message overlay published as git notes" },
-    []
-  )(() => import("../../commands/History/index.ts").then((module) => module.historyCommand)),
-  groupRoute(
     { name: "holds", description: "Temporary repo decisions as probe-backed holds" },
     []
   )(() => import("../../commands/Holds/index.ts").then((module) => module.holdsCommand)),
@@ -186,10 +167,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     []
   )(() => import("../../commands/Identity/index.ts").then((module) => module.identityCommand)),
-  groupRoute(
-    { name: "kb", description: "Validate and project a generic evidence ledger" },
-    []
-  )(() => import("../../commands/Kb/index.ts").then((module) => module.kbCommand)),
   groupRoute(
     { name: "refs", description: "Manage the manifest-defined reference workspace" },
     []

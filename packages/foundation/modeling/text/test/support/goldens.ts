@@ -44,10 +44,7 @@ export const citationQuoteKey = QuoteKey.make(
 
 const emptyDigest = SourceTextDigest.make("sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-/**
- * The receipt equivalent to the agent-memory node-event fixture (`fixtures.ts` of `@beep/agent-memory-store`):
- * `fact` at UTF-16 6 to 10 of a markdown note capture.
- */
+/** A receipt over a markdown note capture: `fact` at UTF-16 6 to 10. */
 export const memoryNote = anchoredOn(
   SourceTextIdentity.make({
     scopeRef: "memory",

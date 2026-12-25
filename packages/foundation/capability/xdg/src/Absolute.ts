@@ -69,28 +69,7 @@ export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(va
  */
 export const isAbsoluteWin32 = (value: string): boolean => win32Absolute.test(value);
 
-/**
- * The absolute-path pattern of either platform: a POSIX root, a drive root or a UNC share.
- *
- * **Details**
- *
- * The alternation of the two patterns behind {@link isAbsolutePosix} and
- * {@link isAbsoluteWin32}, built from their sources, as a pattern so a schema
- * check built on it also drives arbitrary generation.
- *
- * **Example** (Check values of either platform)
- *
- * ```ts
- * import { absolutePathPattern } from "@beep/xdg/Absolute";
- *
- * console.log(absolutePathPattern.test("/home/ada"), absolutePathPattern.test("D:/data")); // true true
- * console.log(absolutePathPattern.test("relative")); // false
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const absolutePathPattern: RegExp = new RegExp(`${posixAbsolute.source}|${win32Absolute.source}`);
+const absolutePathPattern = new RegExp(`${posixAbsolute.source}|${win32Absolute.source}`);
 
 /**
  * An absolute POSIX path: the form an `$XDG_*` value must take to count.

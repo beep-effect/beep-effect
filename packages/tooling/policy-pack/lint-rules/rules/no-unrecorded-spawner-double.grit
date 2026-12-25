@@ -1,6 +1,6 @@
 language js
 
-// repo-cli and ai-metrics
+// repo-cli
 // tests script child processes with `@beep/commands` `ScriptedSpawner`. A
 // hand-rolled `ChildProcessSpawner.make(...)` double stays only where the
 // script cannot express the behaviour (a decorator over the real spawner, a
@@ -12,8 +12,7 @@ language js
 // not a double (it stays: `ScriptCompletion` has no defect outcome) and
 // does not match.
 //
-// The root biome.jsonc scopes it to `packages/tooling/tool/cli/test/**` and
-// `packages/tooling/library/ai-metrics/test/**`.
+// The root biome.jsonc scopes it to `packages/tooling/tool/cli/test/**`.
 
 `ChildProcessSpawner.make($...)` as $double where {
   $double <: not `ChildProcessSpawner.make(() => Effect.die($message))`,

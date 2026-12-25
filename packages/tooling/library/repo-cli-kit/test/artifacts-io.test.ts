@@ -1,17 +1,10 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { formatJsonc, readArtifact, writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
-import {
-  assertExclusiveModeFlags,
-  checkGeneratedFile,
-  syncGeneratedFile,
-  writeGeneratedFile,
-} from "@beep/repo-cli-kit/artifacts/GeneratedFileDrift";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 
 const testLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
@@ -83,119 +76,6 @@ describe("artifacts/ArtifactIo readArtifact / writeArtifact", () => {
           }).pipe(Effect.flip);
 
           expect(failure).toBeInstanceOf(ArtifactTestError);
-        })
-      )
-    );
-  });
-});
-
-describe("artifacts/GeneratedFileDrift", () => {
-  it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "rejects the mutually-exclusive --write/--check combination",
-      Effect.fnUntraced(function* () {
-        const conflict = Effect.fail(ArtifactTestError.make({ message: "conflict" }));
-        const failure = yield* assertExclusiveModeFlags({
-          write: true,
-          check: true,
-          onConflict: conflict,
-        }).pipe(Effect.flip);
-        expect(failure.message).toBe("conflict");
-
-        yield* assertExclusiveModeFlags({
-          write: true,
-          check: false,
-          onConflict: conflict,
-        });
-      })
-    );
-
-    it.effect("writes rendered content and runs the post-write effect", () =>
-      withTempDir(
-        Effect.fnUntraced(function* (dir) {
-          const path = yield* Path.Path;
-          const fs = yield* FileSystem.FileSystem;
-          const filePath = path.join(dir, "generated", "catalog.jsonc");
-          const wrote = yield* Ref.make(false);
-
-          yield* writeGeneratedFile({
-            path: filePath,
-            content: "// generated\n{}\n",
-            onWrote: Ref.set(wrote, true),
-            onError: toArtifactError,
-          });
-
-          const readFileString1 = yield* fs.readFileString(filePath);
-          expect(readFileString1).toBe("// generated\n{}\n");
-          const got = yield* Ref.get(wrote);
-          expect(got).toBe(true);
-        })
-      )
-    );
-
-    it.effect("routes the current, stale, and missing branches of the check", () =>
-      withTempDir(
-        Effect.fnUntraced(function* (dir) {
-          const path = yield* Path.Path;
-          const fs = yield* FileSystem.FileSystem;
-          const filePath = path.join(dir, "catalog.jsonc");
-          const content = "// generated\n{}\n";
-
-          const missing = yield* checkGeneratedFile({
-            path: filePath,
-            content,
-            onMissing: Effect.fail(ArtifactTestError.make({ message: "missing" })),
-            onStale: Effect.fail(ArtifactTestError.make({ message: "stale" })),
-            onCurrent: Effect.void,
-            onError: toArtifactError,
-          }).pipe(Effect.flip);
-          expect(missing.message).toBe("missing");
-
-          yield* fs.writeFileString(filePath, '// generated\n{ "old": true }\n');
-          const stale = yield* checkGeneratedFile({
-            path: filePath,
-            content,
-            onMissing: Effect.fail(ArtifactTestError.make({ message: "missing" })),
-            onStale: Effect.fail(ArtifactTestError.make({ message: "stale" })),
-            onCurrent: Effect.void,
-            onError: toArtifactError,
-          }).pipe(Effect.flip);
-          expect(stale.message).toBe("stale");
-
-          yield* fs.writeFileString(filePath, content);
-          const current = yield* checkGeneratedFile({
-            path: filePath,
-            content,
-            onMissing: Effect.fail(ArtifactTestError.make({ message: "missing" })),
-            onStale: Effect.fail(ArtifactTestError.make({ message: "stale" })),
-            onCurrent: Effect.succeed("current"),
-            onError: toArtifactError,
-          });
-          expect(current).toBe("current");
-        })
-      )
-    );
-
-    it.effect("dispatches syncGeneratedFile to write mode when write is set", () =>
-      withTempDir(
-        Effect.fnUntraced(function* (dir) {
-          const path = yield* Path.Path;
-          const fs = yield* FileSystem.FileSystem;
-          const filePath = path.join(dir, "boundaries.jsonc");
-
-          yield* syncGeneratedFile({
-            write: true,
-            path: filePath,
-            content: "{}\n",
-            onWrote: Effect.void,
-            onMissing: Effect.fail(ArtifactTestError.make({ message: "missing" })),
-            onStale: Effect.fail(ArtifactTestError.make({ message: "stale" })),
-            onCurrent: Effect.void,
-            onError: toArtifactError,
-          });
-
-          const exists2 = yield* fs.exists(filePath);
-          expect(exists2).toBe(true);
         })
       )
     );

@@ -3,10 +3,10 @@
  *
  * **Details**
  *
- * The service boundary exposes SQL execution, read queries, transactions, and
- * table-to-Parquet export without leaking `@duckdb/node-api` connection types
- * into domain packages. The native implementation uses a shared connection and
- * serializes access so in-memory databases preserve state across operations.
+ * The service boundary exposes SQL execution, read queries, and transactions
+ * without leaking `@duckdb/node-api` connection types into domain packages. The
+ * native implementation uses a shared connection and serializes access so
+ * in-memory databases preserve state across operations.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -14,7 +14,6 @@
 
 import { $DuckdbId } from "@beep/identity/packages";
 import { A, O } from "@beep/utils";
-import { quotedIdentifier, quotedString } from "@duckdb/node-api";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -31,7 +30,7 @@ import { ignoreNativeClose, openLegacyInstance, releaseNativeConnection } from "
 import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts";
 import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from "@duckdb/node-api";
 import type { DuckDbOperation } from "./DuckDb.errors.ts";
-import type { DuckDbConnectionOptions, DuckDbParquetExport } from "./DuckDb.models.ts";
+import type { DuckDbConnectionOptions } from "./DuckDb.models.ts";
 
 const decodeDuckDbRows = S.decodeEffect(DuckDbRows);
 
@@ -72,7 +71,6 @@ export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBVa
  * import type { DuckDbAdapter, DuckDbRows } from "@beep/duckdb"
  * import * as Effect from "effect/Effect";
  * const client: DuckDbAdapter = {
- *   copyTableToParquet: () => Effect.void,
  *   query: (statement) => Effect.succeed([{ statement }] satisfies DuckDbRows),
  *   run: () => Effect.void,
  *   runMany: () => Effect.void,
@@ -91,20 +89,6 @@ export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBVa
  * @since 0.0.0
  */
 export interface DuckDbAdapter {
-  /**
-   * Export a table through DuckDB's Parquet writer.
-   *
-   * **Gotchas**
-   *
-   * Native implementations reject calls made from a transaction-scoped client
-   * because DuckDB writes the Parquet file outside the database transaction and
-   * cannot roll that filesystem side effect back.
-   *
-   * @effects
-   * Requests DuckDB to write a Parquet file at `request.filePath`.
-   * @since 0.0.0
-   */
-  readonly copyTableToParquet: (request: DuckDbParquetExport) => Effect.Effect<void, DuckDbError>;
   /**
    * Run a SQL statement that returns JSON-compatible rows.
    *
@@ -175,7 +159,6 @@ export interface DuckDbAdapter {
  * import type { DuckDbRows, DuckDbShape } from "@beep/duckdb"
  * import * as Effect from "effect/Effect";
  * const service: DuckDbShape = {
- *   copyTableToParquet: () => Effect.void,
  *   query: () => Effect.succeed([{ count: 1 }] satisfies DuckDbRows),
  *   run: () => Effect.void,
  *   runMany: () => Effect.void,
@@ -333,9 +316,6 @@ const acquireScopedSharedConnection = (options: DuckDbConnectionOptions, scope: 
   });
 };
 
-const copyStatement = (request: DuckDbParquetExport): string =>
-  `COPY ${quotedIdentifier(request.tableName)} TO ${quotedString(request.filePath)} (FORMAT parquet)`;
-
 const makeConnectionClient = (
   options: DuckDbConnectionOptions,
   useConnection: <A, R>(operation: DuckDbOperation, use: NativeUse<A, R>) => Effect.Effect<A, DuckDbError, R>,
@@ -378,29 +358,6 @@ const makeConnectionClient = (
       )
   );
 
-  const copyTableToParquet = Effect.fn("DuckDb.copyTableToParquet")(
-    (request: DuckDbParquetExport): Effect.Effect<void, DuckDbError> =>
-      (transactionScoped
-        ? Effect.fail(
-            DuckDbError.make({
-              databasePath: O.some(options.databasePath),
-              message:
-                "DuckDB Parquet export cannot run inside an active transaction because filesystem writes are not rolled back with database changes.",
-              operation: "copyTableToParquet",
-              statement: O.some(copyStatement(request)),
-            })
-          )
-        : run(copyStatement(request))
-      ).pipe(
-        Effect.withSpan("db.export", {
-          attributes: {
-            "db.operation": "copy_table_to_parquet",
-            "db.system": "duckdb",
-            "db.table": request.tableName,
-          },
-        })
-      )
-  );
   let client: DuckDbAdapter;
   const withTransaction = Effect.fn("DuckDb.withTransaction")(function* <A, R>(
     use: (transaction: DuckDbAdapter) => Effect.Effect<A, DuckDbError, R>
@@ -487,7 +444,6 @@ const makeConnectionClient = (
   });
 
   client = {
-    copyTableToParquet,
     query,
     run,
     runMany,
@@ -533,7 +489,6 @@ const makeNodeLayer = (options: DuckDbConnectionOptions): Layer.Layer<DuckDb> =>
  * import { DuckDb, type DuckDbAdapter, type DuckDbRows } from "@beep/duckdb"
  * import * as Effect from "effect/Effect";
  * const client: DuckDbAdapter = {
- *   copyTableToParquet: () => Effect.void,
  *   query: () => Effect.succeed([{ ok: true }] satisfies DuckDbRows),
  *   run: () => Effect.void,
  *   runMany: () => Effect.void,
@@ -567,7 +522,6 @@ export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
    * import { DuckDb, type DuckDbAdapter, type DuckDbRows } from "@beep/duckdb"
    * import * as Effect from "effect/Effect";
    * const client: DuckDbAdapter = {
-   *   copyTableToParquet: () => Effect.void,
    *   query: () => Effect.succeed([{ id: "run-1" }] satisfies DuckDbRows),
    *   run: () => Effect.void,
    *   runMany: () => Effect.void,

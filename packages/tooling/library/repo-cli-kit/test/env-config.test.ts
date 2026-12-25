@@ -30,7 +30,6 @@ import {
   envValue,
   intEnvValue,
   isUnresolvedSecretReference,
-  readOptionalConfigString,
   readOptionalRedactedConfigString,
   readTurboCacheEnvironment,
   renderTurboEnvironmentHealthWarnings,
@@ -167,7 +166,7 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
           Effect.provideService(
             ConfigProvider.ConfigProvider,
             ConfigProvider.fromUnknown({ TOKEN: value })
-          )(readOptionalConfigString("TOKEN"));
+          )(configStringOption("TOKEN"));
         const resolved3 = yield* withProvider("first");
         assertSome(resolved3, "first");
         const resolved4 = yield* withProvider("second");

@@ -9,11 +9,10 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
+import * as Reactivity from "effect/reactivity/Reactivity";
 import * as S from "effect/Schema";
-import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 
 class SqliteClientTestLoadError extends S.TaggedError<SqliteClientTestLoadError, { readonly brand: unique symbol }>()(
@@ -29,8 +28,6 @@ const loadDriver = Effect.tryPromise({
   catch: (cause) => SqliteClientTestLoadError.make({ cause }),
 });
 
-const DriverTestLayer = Layer.unwrap(Effect.map(loadDriver, (driver) => driver.SqliteTestLayer));
-
 describe("SqliteError", () => {
   it("normalizes an unknown failure into the tagged driver error", () => {
     const error = SqliteError.fromUnknown("connect", new Error("boom"));
@@ -43,11 +40,12 @@ describe("SqliteError", () => {
 });
 
 describe.skipIf(!isBunRuntime)("SqliteClient (Bun runtime)", () => {
-  it.layer(DriverTestLayer, { timeout: "30 seconds" })("in-memory test layer", (it) => {
+  it.layer(Reactivity.layer, { timeout: "30 seconds" })("make", (it) => {
     it.effect(
-      "executes select 1 through the generic SqlClient",
+      "executes select 1 through an in-memory client",
       Effect.fnUntraced(function* () {
-        const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+        const driver = yield* loadDriver;
+        const sql = (yield* driver.make({ filename: ":memory:" })).withoutTransforms();
         const rows = yield* SqlSchema.findAll({
           Request: S.Void,
           Result: S.Struct({ one: S.Finite }),
@@ -59,23 +57,13 @@ describe.skipIf(!isBunRuntime)("SqliteClient (Bun runtime)", () => {
     );
 
     it.effect(
-      "probes FTS5 support as a boolean without failing",
+      "fails a database it cannot open with a connect-scoped SqliteError",
       Effect.fnUntraced(function* () {
         const driver = yield* loadDriver;
-        const enabled = yield* driver.probeFts5;
-
-        expect(enabled).toBeTypeOf("boolean");
-      })
-    );
-
-    it.effect(
-      "fails loadExtensions with a loadExtension-scoped SqliteError",
-      Effect.fnUntraced(function* () {
-        const driver = yield* loadDriver;
-        const error = yield* Effect.flip(driver.loadExtensions(["/nonexistent"]));
+        const error = yield* Effect.flip(driver.make({ filename: "/nonexistent/store.sqlite" }));
 
         expect(error).toBeInstanceOf(SqliteError);
-        expect(error.operation).toBe("loadExtension");
+        expect(error.operation).toBe("connect");
       })
     );
   });

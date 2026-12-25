@@ -73,7 +73,6 @@ const config = {
     "packages/drivers/onepassword-cli/package.json",
     "packages/drivers/sanity/package.json",
     "packages/drivers/hubspot/package.json",
-    "packages/drivers/phoenix/package.json",
     "packages/drivers/rdf-canonize/package.json",
     "packages/drivers/cosmos/package.json",
     "packages/drivers/oxigraph/package.json",
@@ -87,7 +86,6 @@ const config = {
     "packages/drivers/m365/package.json",
     "packages/drivers/m365-mcp/package.json",
     "packages/drivers/graph-3d/package.json",
-    "packages/drivers/openclaw/package.json",
     "packages/drivers/obs/package.json",
     "packages/drivers/exiftool/package.json",
     "packages/drivers/tesseract/package.json",
@@ -107,7 +105,6 @@ const config = {
     "packages/party/server/package.json",
     "packages/drivers/firecrawl/package.json",
     "packages/drivers/sqlite/package.json",
-    "packages/tooling/infra/infra-hosts/package.json",
   ],
   customTypes: {
     catalog: {

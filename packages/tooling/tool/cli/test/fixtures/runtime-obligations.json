@@ -1,10 +1,5 @@
 {
-  "bun": [
-    "@beep/agent-memory-store",
-    "@beep/law-practice-server",
-    "@beep/repo-gate-run",
-    "@beep/sqlite"
-  ],
+  "bun": ["@beep/law-practice-server", "@beep/repo-gate-run", "@beep/sqlite"],
   "bun and node": [
     "@beep/agents-client",
     "@beep/agents-domain",
@@ -65,7 +60,6 @@
     "@beep/infra-ci-runners",
     "@beep/infra-cost-controls",
     "@beep/infra-github",
-    "@beep/infra-hosts",
     "@beep/infra-turbo-cache",
     "@beep/jsonc",
     "@beep/jsonl",
@@ -96,7 +90,6 @@
     "@beep/ontology-server",
     "@beep/ontology-ui",
     "@beep/ontology-use-cases",
-    "@beep/openclaw",
     "@beep/oxigraph",
     "@beep/package-json",
     "@beep/palantiri",
@@ -105,7 +98,6 @@
     "@beep/party-use-cases",
     "@beep/pdf-tools",
     "@beep/pglite",
-    "@beep/phoenix",
     "@beep/poppler",
     "@beep/postgres",
     "@beep/practice-claude-mod",
@@ -115,7 +107,6 @@
     "@beep/qa-capture",
     "@beep/rdf",
     "@beep/rdf-canonize",
-    "@beep/repo-ai-metrics",
     "@beep/repo-cli",
     "@beep/repo-cli-kit",
     "@beep/repo-configs",

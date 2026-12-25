@@ -2442,9 +2442,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
         "certainty-nightly.yml:Certainty Nightly Report",
-        // Post-merge publisher of the commit-message overlay ref; it proves the
-        // ref with `beep history notes --check` and grants no quality verdict.
-        "history-notes-publish.yml:Publish refs/notes/history",
         // Prod deploys of the Alchemy stacks; environment-gated, not local lanes.
         "deploy-beep-effect-web.yml:Deploy beep-effect-web (prod)",
         "deploy-cost-controls.yml:Deploy cost controls (prod)",

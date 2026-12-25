@@ -79,7 +79,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "workspace-domain",
 
   // Repository Tooling Packages
-  "repo-ai-metrics",
   "repo-cli",
   "repo-configs",
   "repo-docgen",
@@ -112,7 +111,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "onepassword-cli",
   "sanity",
   "hubspot",
-  "phoenix",
   "ai-sync",
   "rdf-canonize",
   "file-processing",
@@ -145,7 +143,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "graph-3d",
   "law-practice-tables",
   "practice-kg-mcp",
-  "openclaw",
   "obs",
   "exiftool",
   "qa-capture",
@@ -201,14 +198,12 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "firecrawl",
   "execution-authority-domain",
   "execution-authority-tables",
-  "agent-memory-store",
   "sqlite",
   "infra-turbo-cache",
   "alchemy-github-runners",
   "alchemy-aws-extras",
   "alchemy-vercel",
   "infra-cost-controls",
-  "infra-hosts",
   "infra-github",
   "contract-kit",
   "infra-ci-runners",
@@ -448,24 +443,6 @@ export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ 
 export const $UiId: Identity.IdentityComposer<"@beep/ui"> = /*#__PURE__*/ $I.create("ui");
 
 // --- tooling ---
-
-/**
- * Identity composer for the `@beep/repo-ai-metrics` package.
- *
- * **Example** (Make repo AI metrics ID)
- *
- * ```ts import.meta.vitest name="Make repo AI metrics ID"
- * import { $RepoAiMetricsId } from "@beep/identity/packages"
- *
- * const id = $RepoAiMetricsId.make("AgentTask")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $RepoAiMetricsId: Identity.IdentityComposer<"@beep/repo-ai-metrics"> = /*#__PURE__*/ $I.create(
-  "repo-ai-metrics"
-);
 
 /**
  * Identity composer for the `@beep/repo-cli` package.
@@ -1191,23 +1168,6 @@ export const $SanityId: Identity.IdentityComposer<"@beep/sanity"> = /*#__PURE__*
 export const $HubspotId: Identity.IdentityComposer<"@beep/hubspot"> = /*#__PURE__*/ $I.create("hubspot");
 
 /**
- * Identity composer for `@beep/phoenix`.
- *
- * **Example** (Make Phoenix package ID)
- *
- * ```ts
- * import { $PhoenixId } from "@beep/identity/packages"
- *
- * const id = $PhoenixId.make("Phoenix")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PhoenixId: Identity.IdentityComposer<"@beep/phoenix"> = /*#__PURE__*/ $I.create("phoenix");
-
-/**
  * Identity composer for `@beep/ai-sync`.
  *
  * **Example** (Make AI sync package ID)
@@ -1791,23 +1751,6 @@ export const $LawPracticeTablesId: Identity.IdentityComposer<"@beep/law-practice
 export const $PracticeKgMcpId: Identity.IdentityComposer<"@beep/practice-kg-mcp"> = /*#__PURE__*/ $I.create(
   "practice-kg-mcp"
 );
-
-/**
- * Identity composer for `@beep/openclaw`.
- *
- * **Example** (Make Openclaw package ID)
- *
- * ```ts import.meta.vitest name="Make Openclaw package ID"
- * import { $OpenclawId } from "@beep/identity/packages"
- *
- * const id = $OpenclawId.make("Openclaw")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $OpenclawId: Identity.IdentityComposer<"@beep/openclaw"> = /*#__PURE__*/ $I.create("openclaw");
 
 /**
  * Identity composer for `@beep/obs`.
@@ -2772,25 +2715,6 @@ export const $ExecutionAuthorityTablesId: Identity.IdentityComposer<"@beep/execu
   /*#__PURE__*/ $I.create("execution-authority-tables");
 
 /**
- * Identity composer for `@beep/agent-memory-store`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $AgentMemoryStoreId } from "@beep/identity/packages"
- *
- * const id = $AgentMemoryStoreId.make("AgentMemoryStore")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $AgentMemoryStoreId: Identity.IdentityComposer<"@beep/agent-memory-store"> = /*#__PURE__*/ $I.create(
-  "agent-memory-store"
-);
-
-/**
  * Identity composer for `@beep/sqlite`.
  *
  * **Example** (Make package ID)
@@ -2900,23 +2824,6 @@ export const $AlchemyVercelId: Identity.IdentityComposer<"@beep/alchemy-vercel">
 export const $InfraCostControlsId: Identity.IdentityComposer<"@beep/infra-cost-controls"> = /*#__PURE__*/ $I.create(
   "infra-cost-controls"
 );
-
-/**
- * Identity composer for `@beep/infra-hosts`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $InfraHostsId } from "@beep/identity/packages"
- *
- * const id = $InfraHostsId.make("InfraHosts")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $InfraHostsId: Identity.IdentityComposer<"@beep/infra-hosts"> = /*#__PURE__*/ $I.create("infra-hosts");
 
 /**
  * Identity composer for `@beep/infra-github`.

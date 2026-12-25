@@ -277,6 +277,14 @@ describe("GitCommand", () => {
     );
   });
 
+  it("configSet with add appends instead of replacing", () => {
+    assertGitCommand(
+      GitCommand.configSet("remote.origin.fetch", "refs/tags/*", undefined, true),
+      ["config", "--add", "remote.origin.fetch", "refs/tags/*"],
+      ["config", "--add", "remote.origin.fetch", "<redacted>"]
+    );
+  });
+
   it("add stages paths behind a literal --", () => {
     assertGitCommand(GitCommand.add([".gitmodules", ".repos/r"]), ["add", "--", ".gitmodules", ".repos/r"]);
   });
@@ -1071,22 +1079,6 @@ describe("GitCommand", () => {
         assertGitCommand(GitCommand.configList(undefined, scope), ["config", `--${scope}`, "--list", "-z"]);
       }
       assert.isFalse(S.is(GitConfigScope)("merged"));
-    });
-
-    it("configUnset picks --unset or --unset-all and pins a fixed value", () => {
-      assertGitCommand(GitCommand.configUnset("a.b"), ["config", "--unset", "a.b"]);
-      assertGitCommand(GitCommand.configUnset("a.b", ".gitmodules", true), [
-        "config",
-        "-f",
-        ".gitmodules",
-        "--unset-all",
-        "a.b",
-      ]);
-      assertGitCommand(
-        GitCommand.configUnset("a.b", undefined, true, "+x:y"),
-        ["config", "--unset-all", "--fixed-value", "a.b", "+x:y"],
-        ["config", "--unset-all", "--fixed-value", "a.b", "<redacted>"]
-      );
     });
 
     it("configRemoveSection places --remove-section ahead of the section, after an optional -f", () => {

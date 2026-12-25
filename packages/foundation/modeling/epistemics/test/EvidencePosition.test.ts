@@ -25,7 +25,7 @@ describe("independent evidence position and extraction observation", () => {
       const encoded = yield* S.encodeEffect(json)(value);
       const decoded = yield* S.decodeEffect(json)(encoded);
       expect(positionEquivalent(value, decoded)).toBe(true);
-      expect(TextAnchor.isInternallyConsistent(decoded.position)).toBe(true);
+      expect(decoded.position.endChar - decoded.position.startChar).toBe(Str.length(decoded.position.quote));
     })
   );
 
