@@ -394,10 +394,10 @@ describe("bundle graph", () => {
         const inputs = yield* assertBundleGraph(NodeURL.fileURLToPath(new URL("../src/bin.ts", import.meta.url)));
         expect(inputs).toBeGreaterThan(100);
         const refused = yield* Effect.flip(
-          assertBundleGraph(NodeURL.fileURLToPath(new URL("./fixtures/experimental-server-entry.ts", import.meta.url)))
+          assertBundleGraph(NodeURL.fileURLToPath(new URL("./fixtures/observability-server-entry.ts", import.meta.url)))
         );
         expect(refused).toBeInstanceOf(PackageFailure);
-        expect(Str.includes("observability/src/experimental/server/")(refused.message)).toBe(true);
+        expect(Str.includes("observability/src/server/")(refused.message)).toBe(true);
       }),
     { timeout: 120_000 }
   );

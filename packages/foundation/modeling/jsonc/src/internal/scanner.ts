@@ -203,7 +203,7 @@ const punctuationKind = (ch: number): SyntaxKind => punctuationKindPrecomputedPe
  *
  * **When to use**
  *
- * Use as the token source for the parser, formatter, navigator and visitor.
+ * Use as the token source for the parser, formatter and navigator.
  * With `ignoreTrivia` set, whitespace, line breaks and comments are skipped so
  * only structural tokens are returned.
  *

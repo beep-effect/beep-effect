@@ -1,7 +1,11 @@
+import { MemoryFileSystem } from "@beep/memfs";
 import { resolveExports, resolveExtendsTarget } from "@beep/repo-tsconfig/internal/extendsTarget";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
 import { fixtureLayer, tree } from "../support/fixtures.ts";
 
@@ -68,6 +72,7 @@ describe("extendsTarget boundary coverage", () => {
   const scenarios: ReadonlyArray<readonly [string, string, Record<string, string>]> = [
     ["missing relative json target", "./missing.json", {}],
     ["missing relative json retry", "./missing", {}],
+    ["target below a file (ENOTDIR)", "./base.json/strict", { "/project/base.json": "{}" }],
     ["missing package subpath", "pkg/base", {}],
     ["missing explicit json subpath", "pkg/base.json", {}],
     [
@@ -92,6 +97,27 @@ describe("extendsTarget boundary coverage", () => {
       );
     });
   }
+
+  const statDenied = PlatformError.systemError({
+    _tag: "PermissionDenied",
+    module: "FileSystem",
+    method: "stat",
+    pathOrDescriptor: "/project/base.json",
+  });
+  it.layer(
+    Layer.mergeAll(
+      MemoryFileSystem.layerWith({ "/project/base.json": "{}" }, { faults: { stat: () => Effect.fail(statDenied) } }),
+      Path.layer
+    ),
+    { timeout: "10 seconds" }
+  )("stat failure", (it) => {
+    it.effect("a stat failure that is not an absence stays a typed failure", () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(resolveExtendsTarget("./base.json", "/project/tsconfig.json"));
+        assert.strictEqual(error, statDenied);
+      })
+    );
+  });
 
   it.layer(fixtureLayer(tree(["/node_modules/@scope/pkg/base.json", "{}"])), { timeout: "10 seconds" })(
     "ancestor retry",

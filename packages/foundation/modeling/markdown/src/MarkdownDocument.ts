@@ -163,7 +163,7 @@ export class DocumentSection extends S.Opaque<DocumentSection, { readonly brand:
     ),
     range: MarkdownRange.pipe(
       $I.annoteKey("DocumentSection.range", {
-        description: "The whole section including its heading, as a span spliceable by MarkdownEdit",
+        description: "The whole section including its heading, as a source span",
       })
     ),
     children: S.Array(FlowContent).pipe(
@@ -497,8 +497,7 @@ const headingMatcher = (match: SectionHeadingMatch): ((section: DocumentSection)
  * **Details**
  *
  * The document is the lossless unit — `source` is retained so offsets on the
- * tree stay meaningful and so the edit and format layer can splice against
- * the exact bytes that were parsed.
+ * tree stay meaningful: each one points into the exact bytes that were parsed.
  *
  * `definitions` is an index over the {@link Definition} nodes that remain in
  * the tree, keyed by case-folded label with the first definition winning; it
@@ -797,9 +796,9 @@ export class MarkdownDocument extends S.Class<MarkdownDocument, { readonly brand
    * Only root-level headings delimit sections — a heading inside a
    * blockquote or list cannot mark a span of root-level source. Content
    * before the first heading (the preamble) and the frontmatter block belong
-   * to no section. Each {@link DocumentSection.range} is spliceable by the
-   * edit layer: it runs from the heading's start offset to the next
-   * boundary heading's start, or to the end of the source.
+   * to no section. Each {@link DocumentSection.range} runs from the heading's
+   * start offset to the next boundary heading's start, or to the end of the
+   * source.
    *
    * **Example** (Restrict section boundaries to root headings)
    *
@@ -953,18 +952,16 @@ export class MarkdownDocument extends S.Class<MarkdownDocument, { readonly brand
   }
 
   /**
-   * Find the first node matching a selector, in document pre-order — the
-   * same order {@link MarkdownVisitor} enters nodes, starting at the root
-   * itself.
+   * Find the first node matching a selector, in document pre-order, starting
+   * at the root itself.
    *
    * **Details**
    *
    * A string selector matches on the node's `type` tag and narrows the
    * result (`find("heading")` is `Heading | undefined`); a type-guard
    * predicate narrows the same way, and a plain predicate returns the wide
-   * `MarkdownNode` union. The returned node is the document's own — matched
-   * and returnable by identity, so it feeds `MarkdownFormat.modify`
-   * directly. Like the navigation getters, the walk is synchronous with no
+   * `MarkdownNode` union. The returned node is the document's own, matched
+   * by identity. Like the navigation getters, the walk is synchronous with no
    * error channel: a tree nested past the depth cap (reachable only via a
    * hand-built or foreign decoded tree) is a thrown defect.
    *
@@ -992,16 +989,16 @@ export class MarkdownDocument extends S.Class<MarkdownDocument, { readonly brand
   }
 
   /**
-   * Find every node matching a selector, in document pre-order — the same
-   * order {@link MarkdownVisitor} enters nodes, starting at the root itself.
+   * Find every node matching a selector, in document pre-order, starting at
+   * the root itself.
    *
    * **Details**
    *
    * Selector and narrowing semantics are `MarkdownDocument.find`'s; so is
    * the guard posture — an over-deep hand-built or foreign tree is a
    * thrown defect. Nodes are the document's own, matched by identity, so
-   * `findAll("heading")[1]` addresses the second heading for
-   * `MarkdownFormat.modify` without raw child indexing.
+   * `findAll("heading")[1]` addresses the second heading without raw child
+   * indexing.
    *
    * **Example** (Collect all headings in pre-order)
    *

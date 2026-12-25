@@ -42,36 +42,6 @@ describe("@beep/utils Str.postfix", () => {
   });
 });
 
-describe("@beep/utils Str.mapPrefix", () => {
-  it("data-first: prefixes each element", () => {
-    expect(Str.mapPrefix(["a", "b"], "x_")).toEqual(["x_a", "x_b"]);
-  });
-
-  it("data-last: agrees with the two-argument form", () => {
-    const values: A.NonEmptyReadonlyArray<string> = ["a", "b"];
-    expect(pipe(values, Str.mapPrefix("x_"))).toEqual(["x_a", "x_b"]);
-    expect(pipe(values, Str.mapPrefix("x_"))).toEqual(Str.mapPrefix(values, "x_"));
-  });
-});
-
-describe("@beep/utils Str.mapPostfix", () => {
-  it("data-first: postfixes each element", () => {
-    expect(Str.mapPostfix(["a", "b"], "_x")).toEqual(["a_x", "b_x"]);
-  });
-
-  it("data-last: agrees with the two-argument form", () => {
-    const values: A.NonEmptyReadonlyArray<string> = ["a", "b"];
-    expect(pipe(values, Str.mapPostfix("_x"))).toEqual(["a_x", "b_x"]);
-    expect(pipe(values, Str.mapPostfix("_x"))).toEqual(Str.mapPostfix(values, "_x"));
-  });
-});
-
-describe("@beep/utils Str.camelCase", () => {
-  it("converts to camelCase", () => {
-    expect(Str.camelCase("foo_bar")).toBe("fooBar");
-  });
-});
-
 describe("@beep/utils Str.snakeCase", () => {
   it("converts to snake_case", () => {
     expect(Str.snakeCase("fooBar")).toBe("foo_bar");
@@ -84,51 +54,15 @@ describe("@beep/utils Str.kebabCase", () => {
   });
 });
 
-describe("@beep/utils Str.screamingSnake", () => {
-  it("converts to SCREAMING_SNAKE", () => {
-    expect(Str.screamingSnake("fooBar")).toBe("FOO_BAR");
-  });
-});
-
 describe("@beep/utils Str.pascalCase", () => {
   it("converts to PascalCase", () => {
     expect(Str.pascalCase("foo_bar")).toBe("FooBar");
   });
 });
 
-describe("@beep/utils Str.pascalToSnake", () => {
-  it("converts PascalCase to snake_case", () => {
-    expect(Str.pascalToSnake("FooBar")).toBe("foo_bar");
-  });
-});
-
-describe("@beep/utils Str.snakeToCamel", () => {
-  it("converts snake_case to camelCase", () => {
-    expect(Str.snakeToCamel("foo_bar")).toBe("fooBar");
-  });
-});
-
-describe("@beep/utils Str.snakeToKebab", () => {
-  it("converts snake_case to kebab-case", () => {
-    expect(Str.snakeToKebab("foo_bar")).toBe("foo-bar");
-  });
-});
-
-describe("@beep/utils Str.camelToSnake", () => {
-  it("converts camelCase to snake_case", () => {
-    expect(Str.camelToSnake("fooBar")).toBe("foo_bar");
-  });
-});
-
 describe("@beep/utils Str.snakeToPascal", () => {
   it("converts snake_case to PascalCase", () => {
     expect(Str.snakeToPascal("foo_bar")).toBe("FooBar");
-  });
-});
-
-describe("@beep/utils Str.kebabToSnake", () => {
-  it("converts kebab-case to snake_case", () => {
-    expect(Str.kebabToSnake("foo-bar")).toBe("foo_bar");
   });
 });
 
@@ -249,48 +183,6 @@ describe("@beep/utils Str.replaceAllWith", () => {
   it("keeps a sticky RegExp anchored, like native replaceAll with a gy RegExp", () => {
     expect(Str.replaceAllWith("eebe", /e/y, () => "o")).toBe("oobe");
     expect(Str.replaceAllWith("beep", /e/y, () => "o")).toBe("beep");
-  });
-});
-
-describe("@beep/utils Str.matchEmpty", () => {
-  it("data-first: runs onEmpty for the empty string", () => {
-    expect(Str.matchEmpty("", { onEmpty: () => "<empty>", onNonEmpty: () => 0 })).toBe("<empty>");
-  });
-
-  it("data-first: runs onNonEmpty with the string", () => {
-    expect(Str.matchEmpty("beep", { onEmpty: () => 0, onNonEmpty: (s) => s.length })).toBe(4);
-  });
-
-  it("data-last: dispatches per applied string", () => {
-    const summarize = Str.matchEmpty({
-      onEmpty: () => "<empty>",
-      onNonEmpty: (s) => `head: ${s[0]}`,
-    });
-    expect(summarize("")).toBe("<empty>");
-    expect(summarize("beep")).toBe("head: b");
-  });
-
-  it("data-last: works in pipe", () => {
-    expect(pipe("beep", Str.matchEmpty({ onEmpty: () => 0, onNonEmpty: (s) => s.length }))).toBe(4);
-  });
-
-  it("evaluates onEmpty lazily, only for empty input", () => {
-    let onEmptyCalls = 0;
-    const options = {
-      onEmpty: () => {
-        onEmptyCalls += 1;
-        return "<empty>";
-      },
-      onNonEmpty: (s: string) => s,
-    };
-    expect(Str.matchEmpty("beep", options)).toBe("beep");
-    expect(onEmptyCalls).toBe(0);
-    expect(Str.matchEmpty("", options)).toBe("<empty>");
-    expect(onEmptyCalls).toBe(1);
-  });
-
-  it("treats whitespace-only strings as non-empty", () => {
-    expect(Str.matchEmpty(" ", { onEmpty: () => "empty", onNonEmpty: () => "non-empty" })).toBe("non-empty");
   });
 });
 

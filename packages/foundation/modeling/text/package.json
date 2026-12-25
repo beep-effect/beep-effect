@@ -1,7 +1,7 @@
 {
   "name": "@beep/text",
   "version": "0.0.0",
-  "description": "Text identity, anchors, selectors and occurrence identity",
+  "description": "Text identity, anchors, quote selectors and occurrence identity",
   "license": "MIT",
   "private": true,
   "type": "module",

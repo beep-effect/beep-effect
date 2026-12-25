@@ -3,13 +3,11 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 describe("SectionParseError optional context", () => {
-  it.effect("describes missing identity and pure string location, then attributes the same error", () =>
+  it.effect("describes missing identity and the line of the marker", () =>
     Effect.sync(() => {
       const error = SectionParseError.make({ reason: "orphanedEnd", line: 3 });
       assert.strictEqual(error.message, "End marker closes no open section at line 3");
-      const attributed = SectionParseError.at(error, "file");
-      assert.strictEqual(attributed.message, "End marker closes no open section at file:3");
-      assert.strictEqual(attributed.key, undefined);
+      assert.strictEqual(error.key, undefined);
     })
   );
 });

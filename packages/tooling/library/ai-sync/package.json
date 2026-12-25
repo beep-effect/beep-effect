@@ -1,7 +1,7 @@
 {
   "name": "@beep/ai-sync",
   "version": "0.0.2",
-  "description": "Schema-first AI agent configuration schemas, source metadata, drift checks, and validated transforms",
+  "description": "Schema-first AI agent configuration schemas, source metadata, and drift checks",
   "license": "MIT",
   "private": true,
   "type": "module",

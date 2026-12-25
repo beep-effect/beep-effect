@@ -20,6 +20,9 @@ root. Two upstream statements no longer hold here: a package-resolved `extends` 
 realpathed, and a `.d.ts`/`.ts`/`.js` export target is read as its `.json` sibling (README
 Port notes).
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/tsconfig-json/CLAUDE.md -->
 # @effected/tsconfig-json

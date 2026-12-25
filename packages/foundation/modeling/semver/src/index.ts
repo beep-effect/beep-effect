@@ -41,11 +41,3 @@ export {
   UnsatisfiableConstraintError,
 } from "./Range.ts";
 export { InvalidVersionError, SemVer, SemVerBump } from "./SemVer.ts";
-export {
-  EmptyCacheError,
-  UnsatisfiedRangeError,
-  VersionCache,
-  type VersionCacheShape,
-  VersionNotFoundError,
-} from "./VersionCache.ts";
-export { VersionDiff } from "./VersionDiff.ts";

@@ -1,6 +1,6 @@
 # @beep/tsconfig
 
-TypeScript tsconfig.json document model with tsc merge semantics and compiler-option codecs
+TypeScript tsconfig.json document model with tsc merge semantics
 
 ## Surface
 

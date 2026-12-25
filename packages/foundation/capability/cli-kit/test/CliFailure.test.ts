@@ -1,6 +1,5 @@
 import {
   Cancelled,
-  CliAudience,
   CliDoc,
   CliFailure,
   CliLinks,
@@ -9,8 +8,8 @@ import {
   Doc,
   NotInteractive,
   Render,
-  SchemaIssueRenderer,
 } from "@beep/cli-kit";
+import { issueEntries } from "@beep/cli-kit/internal/format";
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
 import { MemoryFileSystem } from "@beep/memfs";
 import { Audience, TerminalEnv } from "@beep/runtime-env";
@@ -220,23 +219,17 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
       return assert.fail("expected a typed failure");
     };
 
-    it.effect("is a Tree, in which every rejected value of today's renderer appears with its path", () =>
+    it.effect("is a Tree, in which every rejected value appears with its path", () =>
       Effect.gen(function* () {
         const error = failureOf({ owner: 1, groups: { g: { repos: ["r"], extra: 1 } }, ownr: "typo" });
         const doc = CliFailure.toDoc(Cause.fail(error));
         assert.deepStrictEqual(kinds(doc), ["Tree"]);
         const text = yield* plain(doc);
-        const lines = SchemaIssueRenderer.render(error.issue);
-        assert.isAbove(lines.length, 1);
-        for (const line of lines) {
-          const [message, path] = Str.split(line, " at ");
-          assert.include(text, message ?? "", line);
-          for (const segment of pipe(
-            path ?? "",
-            Str.split("."),
-            A.filter((s) => s !== "")
-          ))
-            assert.include(text, segment, line);
+        const entries = issueEntries(error.issue);
+        assert.isAbove(entries.length, 1);
+        for (const entry of entries) {
+          assert.include(text, entry.message);
+          for (const segment of entry.path) assert.include(text, segment, entry.message);
         }
         assert.match(text, /groups\n.*g\n.*extra: unknown key/, "the nesting is the path: g sits under groups");
       })
@@ -733,54 +726,45 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
       })
     );
 
-    it.effect("an audience flag decides the report's audience, and --log-level none does not silence the report", () =>
-      Effect.gen(function* () {
-        const runTool = Effect.fn("runTool")(function* (
-          argv: ReadonlyArray<string>,
-          env: Record<string, string> = { TERM: "xterm-256color" }
-        ) {
-          const { double, err } = capturing();
-          const tool = Command.make("tool").pipe(
-            Command.withSharedFlags(CliAudience.flags()),
-            Command.withSubcommands([Command.make("go", {}, () => Effect.fail(Boom.make({ message: "flagged" })))])
+    it.effect(
+      "the environment decides a command's report audience, and --log-level none does not silence the report",
+      () =>
+        Effect.gen(function* () {
+          const runTool = Effect.fn("runTool")(function* (
+            argv: ReadonlyArray<string>,
+            env: Record<string, string> = { TERM: "xterm-256color" }
+          ) {
+            const { double, err } = capturing();
+            const tool = Command.make("tool").pipe(
+              Command.withSubcommands([Command.make("go", {}, () => Effect.fail(Boom.make({ message: "disk full" })))])
+            );
+            yield* CliRuntime.main(Command.runWith(tool, { version: "1.0.0" })(argv), {
+              platform: platform(true),
+              env: {},
+            }).pipe(
+              Effect.exit,
+              Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env)),
+              Effect.provideService(Console.Console, double)
+            );
+            return A.join(err, "\n");
+          });
+          const person = yield* runTool(["go"]);
+          assert.include(person, "disk full");
+          assert.include(person, ESC, "the platform's colour terminal paints");
+          const agentEnv = { AI_AGENT: "x", TERM: "xterm-256color" };
+          const detected = yield* runTool(["go"], agentEnv);
+          assert.include(detected, "disk full");
+          assert.notInclude(detected, ESC, "a detected agent gets the plain report");
+          const silent = yield* runTool(["--log-level", "none", "go"], agentEnv);
+          assert.include(
+            silent,
+            "disk full",
+            "--log-level none silences the logger, not the report written outside that scope"
           );
-          yield* CliRuntime.main(CliAudience.runWith(tool, { version: "1.0.0" })(argv), {
-            platform: platform(true),
-            env: {},
-          }).pipe(
-            Effect.exit,
-            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env)),
-            Effect.provideService(Console.Console, double)
-          );
-          return A.join(err, "\n");
-        });
-        const flagged = yield* runTool(["--agent", "go"]);
-        assert.include(flagged, "flagged");
-        assert.notInclude(flagged, ESC);
-        const unflagged = yield* runTool(["go"]);
-        assert.include(unflagged, "flagged");
-        assert.include(
-          unflagged,
-          ESC,
-          "control: with no flag the platform's colour terminal paints; the command cannot replace it"
-        );
-        const agentEnv = { AI_AGENT: "x", TERM: "xterm-256color" };
-        const detected = yield* runTool(["go"], agentEnv);
-        assert.include(detected, "flagged");
-        assert.notInclude(detected, ESC, "control: a detected agent gets the plain report");
-        const human = yield* runTool(["--human", "go"], agentEnv);
-        assert.include(human, "flagged");
-        assert.include(human, ESC, "--human restores the painted report where the environment detected an agent");
-        const silent = yield* runTool(["--log-level", "none", "go"], agentEnv);
-        assert.include(
-          silent,
-          "flagged",
-          "--log-level none silences the logger, not the report written outside that scope"
-        );
-      })
+        })
     );
 
-    it.effect('--agent rewrites the report target and keeps stackFrames: "all"', () =>
+    it.effect('stackFrames: "all" shows an agent the frames "app" hides', () =>
       Effect.gen(function* () {
         const runTool = Effect.fn("runTool")(function* (stackFrames: "app" | "all") {
           const { double, err } = capturing();
@@ -789,25 +773,22 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
             error.stack = `Error: kaboom\n    at run (${USER}:3:4)\n    at vendor (/repo/node_modules/vendor/x.js:7:8)`;
             return Effect.die(error);
           });
-          const tool = Command.make("tool").pipe(
-            Command.withSharedFlags(CliAudience.flags()),
-            Command.withSubcommands([Command.make("go", {}, () => vendorDefect)])
-          );
-          yield* CliRuntime.main(CliAudience.runWith(tool, { version: "1.0.0" })(["--agent", "go"]), {
+          const tool = Command.make("tool").pipe(Command.withSubcommands([Command.make("go", {}, () => vendorDefect)]));
+          yield* CliRuntime.main(Command.runWith(tool, { version: "1.0.0" })(["go"]), {
             platform: platform(true),
             env: { stackFrames },
           }).pipe(
             Effect.exit,
             Effect.provideService(
               ConfigProvider.ConfigProvider,
-              ConfigProvider.fromUnknown({ TERM: "xterm-256color" })
+              ConfigProvider.fromUnknown({ AI_AGENT: "x", TERM: "xterm-256color" })
             ),
             Effect.provideService(Console.Console, double)
           );
           return A.join(err, "\n");
         });
         const all = yield* runTool("all");
-        assert.notInclude(all, ESC, "control: the flag made it an agent's report");
+        assert.notInclude(all, ESC, "control: it is an agent's report");
         assert.include(all, "node_modules/vendor/x.js:7:8");
         const resultTool = yield* runTool("app");
         assert.notInclude(resultTool, "node_modules/vendor", "control: app hides it");

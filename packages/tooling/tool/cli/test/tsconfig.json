@@ -104,9 +104,6 @@
       "path": "../../../../foundation/modeling/package-json/tsconfig.json"
     },
     {
-      "path": "../../../../foundation/modeling/rdf/tsconfig.json"
-    },
-    {
       "path": "../../../../foundation/modeling/schema/tsconfig.json"
     },
     {

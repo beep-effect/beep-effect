@@ -2,7 +2,7 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    103443, 103443, 103443, 103442, 103442, 103442, 103442, 103442, 103442,
+    103443, 103443, 103443, 103442, 103442, 103438, 103442, 103442, 103442,
     103442, 103442, 103443, 103442, 103442, 103442, 103443, 103443
   ],
   "shards": [
@@ -178,7 +178,6 @@
       "test/lint-subcommand-allowlist.test.ts",
       "test/models-manifest-errors.test.ts",
       "test/native-runtime-prefix.test.ts",
-      "test/pinned-vocabulary-vendored.test.ts",
       "test/process-identity.test.ts",
       "test/quality-step-timeout.test.ts",
       "test/session-ledger.test.ts",
@@ -832,7 +831,6 @@
     "test/palantiri-mcp-session.test.ts": 164,
     "test/palantiri-parcels-command.test.ts": 93,
     "test/permission-notice.test.ts": 2000,
-    "test/pinned-vocabulary-vendored.test.ts": 4,
     "test/policy-fingerprint-closure.test.ts": 367,
     "test/policy-fingerprint-turbo-inputs.test.ts": 43070,
     "test/process-attachment.test.ts": 255,

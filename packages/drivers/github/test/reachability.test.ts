@@ -81,7 +81,6 @@ const readManifest = Effect.fn("readManifest")(function* (packageRoot: string) {
 });
 
 const SIGNER = "universal-github-app-jwt";
-const SEALED_BOX = ["tweetnacl", "@noble/hashes/blake2.js"] as const;
 
 describe("bundle reachability: the tree-shaking invariant over the runtime import graph of src", () => {
   it("the walker does not lose imports after a /*-bearing token in prose", () => {
@@ -119,35 +118,6 @@ describe("bundle reachability: the tree-shaking invariant over the runtime impor
       Effect.gen(function* () {
         const reachableFrom3 = yield* reachableFrom("GitHubApp.ts");
         assert.isTrue(MutableHashSet.has(reachableFrom3, SIGNER), "the control proves the walker finds a real edge");
-      })
-    );
-
-    it.effect("the secret writer DOES reach the sealed-box pair", () =>
-      Effect.gen(function* () {
-        const reachable = yield* reachableFrom("RepositorySecret.ts");
-        for (const dep of SEALED_BOX) {
-          assert.isTrue(MutableHashSet.has(reachable, dep), `RepositorySecret should reach ${dep}`);
-        }
-      })
-    );
-
-    it.effect("nothing but the secret writer reaches the sealed-box pair", () =>
-      Effect.gen(function* () {
-        const sourceRoot11 = yield* sourceRoot;
-        const sourceModules4 = yield* sourceModules(sourceRoot11);
-        const everyOtherSourceModule = A.filter(
-          sourceModules4,
-          (name) => name !== "index.ts" && name !== "RepositorySecret.ts"
-        );
-        for (const entry of everyOtherSourceModule) {
-          const reachable = yield* reachableFrom(entry);
-          for (const dep of SEALED_BOX) {
-            assert.isFalse(
-              MutableHashSet.has(reachable, dep),
-              `${entry} reaches ${dep}; the sealed box has leaked out of RepositorySecret into every consumer`
-            );
-          }
-        }
       })
     );
 

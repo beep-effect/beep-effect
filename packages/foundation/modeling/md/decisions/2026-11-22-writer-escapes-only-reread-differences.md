@@ -10,6 +10,6 @@ enforcedBy: []
 
 `Md.render` escapes a character only where a CommonMark, GFM or pandoc-math parser would otherwise read the text back as a different document. `escapeMarkdownText` covers the block and inline markers, and an `&` that opens something shaped like a character reference is escaped so it stays literal.
 
-Strings no math recognizer reads (titles, alt text, admonition titles) take only that literal escape. Phrasing text also passes through the bridge's inline-math recognizer when math parsing is on, and GFM links bare URLs and email literals there, so it additionally escapes every `$` that could open math, every `http(s)` scheme colon and the `@` of an email literal.
+Strings no math recognizer reads (titles, alt text, admonition titles) take only that literal escape. A pandoc-math reader also looks for inline math in phrasing text, and GFM links bare URLs and email literals there, so it additionally escapes every `$` that could open math, every `http(s)` scheme colon and the `@` of an email literal.
 
-Rejected: escaping every punctuation character, which CommonMark permits and which needs no per-construct rule. It makes rendered Markdown unreadable and diverges from the minimal output the writer tests pin; render(parse(render(x))) must still equal render(x).
+Rejected: escaping every punctuation character, which CommonMark permits and which needs no per-construct rule. It makes rendered Markdown unreadable and diverges from the minimal output the writer tests pin.

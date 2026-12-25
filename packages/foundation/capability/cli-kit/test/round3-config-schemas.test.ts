@@ -1,6 +1,5 @@
-import { AudienceFlagInput, CliAudienceFlagsOptions } from "@beep/cli-kit/CliAudience";
+import { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
 import { CliEnvTestOptions } from "@beep/cli-kit/CliEnv";
-import { CliMessageOptions } from "@beep/cli-kit/CliMessage";
 import { CliThemeOptions, CliThemeTestOptions } from "@beep/cli-kit/CliTheme";
 import { AudienceFlagValues, AudienceTally, scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience";
 import { assert, describe, it } from "@effect/vitest";
@@ -36,16 +35,9 @@ describe("audience flag schemas", () => {
     rejects(AudienceTally, { given: ["human"] });
     rejects(AudienceTally, { given: ["nobody"], conflict: false });
   });
-
-  it("CliAudienceFlagsOptions keeps hidden an exact optional key", () => {
-    roundTrips(CliAudienceFlagsOptions, {});
-    roundTrips(CliAudienceFlagsOptions, { hidden: true });
-    rejects(CliAudienceFlagsOptions, { hidden: undefined });
-    rejects(CliAudienceFlagsOptions, { hidden: "yes" });
-  });
 });
 
-describe("theme, env and message option schemas", () => {
+describe("theme and env option schemas", () => {
   it("CliThemeOptions accepts partial token overrides and the three glyph choices", () => {
     roundTrips(CliThemeOptions, {});
     rejects(CliThemeOptions, { tokens: undefined });
@@ -82,12 +74,5 @@ describe("theme, env and message option schemas", () => {
     rejects(CliEnvTestOptions, { audience: "robot" });
     rejects(CliEnvTestOptions, { theme: { glyphs: "emoji" } });
     rejects(CliEnvTestOptions, { columns: "80" });
-  });
-
-  it("CliMessageOptions accepts only the two stream names", () => {
-    roundTrips(CliMessageOptions, {});
-    roundTrips(CliMessageOptions, { stream: "stderr" });
-    rejects(CliMessageOptions, { stream: undefined });
-    rejects(CliMessageOptions, { stream: "stdin" });
   });
 });

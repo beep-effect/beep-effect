@@ -45,7 +45,7 @@ so. It does not guess.
 
 These are real pnpm output, captured on 2026-09-27 on darwin-arm64. Each file
 is the full two-document YAML stream pnpm wrote: the env preamble first, then
-the lockfile. `PnpmEnvLockfile.test.ts` reads them.
+the lockfile. The version-gate guard in `Lockfile.test.ts` parses all of them.
 
 The input project for all three was a `package.json` declaring
 `devEngines.packageManager` (with `onFail: "download"`) and one dependency,
@@ -53,9 +53,9 @@ The input project for all three was a `package.json` declaring
 
 | Fixture | Command | Input difference | Pins |
 | --- | --- | --- | --- |
-| `pnpm/env-pnpm12` | `npx pnpm@12.6.0 --dir <d> install` | `devEngines.packageManager` only, no `configDependencies` | pnpm 12 writes the preamble on `devEngines.packageManager` alone. The `pnpm@12.6.0` snapshot lists one `@pnpm/exe.<target>` optional dependency per platform, so `nativeIntegrity` has one SRI entry per native, keyed without a version. |
-| `pnpm/env-pnpm11` | `npx pnpm@11.27.1 --dir <d> install` | `devEngines.packageManager` only, no `configDependencies` | pnpm 11 also writes the preamble on `devEngines.packageManager` alone. Its `pnpm@11.27.1` snapshot lists no natives, which hang off a separate `@pnpm/exe` entry, so `nativeIntegrity` is empty. |
-| `pnpm/env-configdeps` | `npx pnpm@12.6.0 --dir <d> install` | a `+sha512.<hex>` suffix on the declared pnpm version, plus one `configDependencies` entry (`@effected/pnpm-plugin-effect`, recorded at `0.11.1`) | `specifier` keeps its `+sha512` suffix verbatim, and a preamble carrying both `configDependencies` and `packageManagerDependencies` still yields the pinned manager. |
+| `pnpm/env-pnpm12` | `npx pnpm@12.6.0 --dir <d> install` | `devEngines.packageManager` only, no `configDependencies` | pnpm 12 writes the preamble on `devEngines.packageManager` alone. |
+| `pnpm/env-pnpm11` | `npx pnpm@11.27.1 --dir <d> install` | `devEngines.packageManager` only, no `configDependencies` | pnpm 11 also writes the preamble on `devEngines.packageManager` alone. |
+| `pnpm/env-configdeps` | `npx pnpm@12.6.0 --dir <d> install` | a `+sha512.<hex>` suffix on the declared pnpm version, plus one `configDependencies` entry (`@effected/pnpm-plugin-effect`, recorded at `0.11.1`) | A preamble carrying both `configDependencies` and `packageManagerDependencies` is still not the lockfile. |
 
 `pnpm/env-configdeps-pnpm11` and `pnpm/env-configdeps-pnpm12` were captured
 the same day from a second input project: a `package.json` depending on
@@ -80,7 +80,7 @@ majors write a main document holding `importers: {.: {}}` instead.
 
 | Fixture | Command | Input difference | Pins |
 | --- | --- | --- | --- |
-| `pnpm/env-configonly-pnpm11` | `npx pnpm@11.28.0 install --dir <d> --store-dir <tmp>` | no `package.json`, one bare `configDependencies` entry | The preamble is followed by an **empty** main document. By default `Lockfile.parse` fails it `noLockfileDocument`; with `configOnly` it reads as an empty lockfile versioned by the preamble. The env reader reads the preamble either way (effected#845). |
+| `pnpm/env-configonly-pnpm11` | `npx pnpm@11.28.0 install --dir <d> --store-dir <tmp>` | no `package.json`, one bare `configDependencies` entry | The preamble is followed by an **empty** main document. By default `Lockfile.parse` fails it `noLockfileDocument`; with `configOnly` it reads as an empty lockfile versioned by the preamble. |
 | `pnpm/env-configonly-pnpm12` | `npx pnpm@12.7.0 install --dir <d> --store-dir <tmp>` | as above | Byte-identical to the pnpm 11 capture. |
 
 `pnpm/unsupported-interrupted-pnpm12` was captured on 2026-09-27 on
@@ -95,11 +95,8 @@ the config dependency was installed, and left this file on disk.
 
 To regenerate one, recreate its input project in an empty directory `<d>`, run
 the command in its row, and copy `<d>/pnpm-lock.yaml` over the `.fixture` document
-unchanged. The assertions in `PnpmEnvLockfile.test.ts` pin exact versions and
-integrities, so a re-capture against a newer pnpm means updating them too.
-
-The failure cases in `PnpmEnvLockfile.test.ts` do not use these files. They
-build a preamble in the test itself and break one edge per test.
+unchanged. A re-capture against a newer pnpm also means updating the table
+above and `digests.json`.
 
 ## Fixtures with recorded provenance
 

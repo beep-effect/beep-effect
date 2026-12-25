@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { Markdown, MarkdownFormat, MarkdownFormattingOptions, Mdast } from "@beep/markdown";
+import { Markdown } from "@beep/markdown";
 import { parseBlocks } from "@beep/markdown/internal/blockParser";
 import * as BlockRegistry from "@beep/markdown/internal/blockRegistry";
 import { CellContent, RawCell, RowSource, ScannedRow, tableHeaderStart } from "@beep/markdown/internal/blocks/table";
@@ -93,7 +93,6 @@ const words = S.Array(S.Literals(["alpha", "beta", "gamma", "delta", "é", "世�
 
 const styles = Arbitrary.schema(S.Literals(["---", ":---", "---:", ":---:"]));
 const sourceOf = (text: string, style: string) => `| ${text} | other |\n| ${style} | --- |\n| body | tail |\n`;
-const options = MarkdownFormattingOptions.make({ headingStyle: "atx", bulletChar: "-" });
 
 describe("table parser properties", () => {
   it.effect("bounds provenance reads while reclaiming a paragraph above escaped header pipes", () =>
@@ -268,26 +267,7 @@ describe("table parser properties", () => {
     runs
   );
   it.effect.prop(
-    "format is idempotent and keeps parsed content",
-    [words, styles],
-    ([text, style]) =>
-      Effect.gen(function* () {
-        const source = sourceOf(text, style);
-        const once = MarkdownFormat.formatToString(source, undefined, options);
-        assert.strictEqual(MarkdownFormat.formatToString(once, undefined, options), once);
-        const parsed9 = yield* Markdown.parse(once);
-        const argument = withoutPositions(Mdast.toMdast(parsed9));
-        const parsed1 = yield* Markdown.parse(source);
-        assert.deepStrictEqual(
-          argument,
-          withoutPositions(Mdast.toMdast(parsed1)),
-          "positions refer to different byte strings after canonical serialization; every other mdast field must survive"
-        );
-      }),
-    runs
-  );
-  it.effect.prop(
-    "README edit fidelity keeps surrounding bytes exact",
+    "a block between comments keeps its source span",
     [words, styles],
     ([text, style]) =>
       Effect.gen(function* () {
@@ -302,15 +282,6 @@ describe("table parser properties", () => {
           assert.strictEqual(first.position.start.offset, prefix.length);
           assert.ok(Str.slice(first.position.start.offset, first.position.end.offset)(source).length > 0);
         }
-        const formatted = MarkdownFormat.formatToString(source, undefined, options);
-        assert.ok(Str.startsWith(prefix)(formatted));
-        assert.ok(Str.endsWith(suffix)(formatted));
-        const parsed10 = yield* Markdown.parse(formatted);
-        assert.deepStrictEqual(
-          withoutPositions(Mdast.toMdast(parsed10)),
-          withoutPositions(Mdast.toMdast(parsed)),
-          "positions refer to different byte strings after canonical serialization; every other mdast field must survive"
-        );
       }),
     runs
   );

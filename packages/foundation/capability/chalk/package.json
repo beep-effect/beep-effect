@@ -16,7 +16,6 @@
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage",
     "docgen": "bun run beep:docgen",
-    "doctest": "bun run beep:doctest",
     "lint": "bun run beep:lint",
     "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
     "lint:fix": "bun run beep:lint:fix",
@@ -39,12 +38,6 @@
     ".": "./src/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": "./src/internal/*.ts"
-  },
-  "browser": {
-    "./src/index.ts": "./src/Chalk.browser.ts",
-    "./src/Chalk.ts": "./src/Chalk.browser.ts",
-    "./dist/index.js": "./dist/Chalk.browser.js",
-    "./dist/Chalk.js": "./dist/Chalk.browser.js"
   },
   "files": [
     "src/**/*.ts",

@@ -1,14 +1,13 @@
 import { PosixPath } from "@beep/schema/PosixPath";
-import { anchoredOn } from "@beep/text/Arbitrary";
 import { OccurrenceId } from "@beep/text/Occurrence";
-import { QuoteKey } from "@beep/text/QuoteKey";
 import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "@beep/text/SourceTextIdentity";
 import * as Str from "effect/String";
+import { anchoredOn } from "./generators.ts";
 
 /** The source text of the existing `cm1` test: two occurrences of one citation after an astral character. */
 export const citationText = "😀 1 U.S. 1; 1 U.S. 1";
 
-/** The capture of {@link citationText}; its text digest is the SHA-256 of the text. */
+/** The source identity of {@link citationText}; its text digest is the SHA-256 of the text. */
 export const citationSource = SourceTextIdentity.make({
   scopeRef: "matter:example",
   sourceRef: "source:example",
@@ -37,14 +36,9 @@ export const secondCitationId = OccurrenceId.make(
   "sha256:2e5d4f58fb6a3f10d11c79aa2afe3f08960ee4a60b45df59830b5e977d3bd032"
 );
 
-/** `["quote-key/v1","nfkc-dehyphenate/v1","1 U.S. 1"]`. */
-export const citationQuoteKey = QuoteKey.make(
-  "sha256:4d35c407eaeb249dd409c6f6e33515178a35b09ce1bfc6f088dfdf459c69c7ab"
-);
-
 const emptyDigest = SourceTextDigest.make("sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-/** A receipt over a markdown note capture: `fact` at UTF-16 6 to 10. */
+/** A receipt over a markdown note: `fact` at UTF-16 6 to 10. */
 export const memoryNote = anchoredOn(
   SourceTextIdentity.make({
     scopeRef: "memory",

@@ -83,11 +83,10 @@ const EffortLevelKit = LiteralKit(["minimal", "low", "medium", "high", "xhigh", 
  * **Example** (Check the effort domain)
  *
  * ```ts
- * import { EffortLevel, EffortLevelOptions } from "@beep/ai-sync/ModelCatalog.schemas"
+ * import { EffortLevel } from "@beep/ai-sync/ModelCatalog.schemas"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(EffortLevel)("xhigh")) // true
- * console.log(EffortLevelOptions.includes("ultra")) // true
  * ```
  *
  * @category models
@@ -105,39 +104,6 @@ export const EffortLevel = EffortLevelKit.pipe(
  * @since 0.0.0
  */
 export type EffortLevel = typeof EffortLevel.Type;
-
-/**
- * Literal option tuple for {@link EffortLevel}.
- *
- * **Example** (Ordered effort ladder)
- *
- * ```ts
- * import { EffortLevelOptions } from "@beep/ai-sync/ModelCatalog.schemas"
- *
- * console.log(EffortLevelOptions[0]) // "minimal"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const EffortLevelOptions = EffortLevelKit.literals;
-
-/**
- * Derived per-literal guards for {@link EffortLevel}.
- *
- * **Example** (Test one effort guard)
- *
- * ```ts
- * import { EffortLevelIs } from "@beep/ai-sync/ModelCatalog.schemas"
- *
- * console.log(EffortLevelIs.ultra("ultra")) // true
- * console.log(EffortLevelIs.ultra("max")) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const EffortLevelIs = EffortLevelKit.is;
 
 const ProviderSectionKit = LiteralKit([
   "aistudio",
@@ -191,22 +157,6 @@ export const ProviderSection = ProviderSectionKit.pipe(
  */
 export type ProviderSection = typeof ProviderSection.Type;
 
-/**
- * Literal option tuple for {@link ProviderSection}.
- *
- * **Example** (Count known sections)
- *
- * ```ts
- * import { ProviderSectionOptions } from "@beep/ai-sync/ModelCatalog.schemas"
- *
- * console.log(ProviderSectionOptions.length) // 13
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const ProviderSectionOptions = ProviderSectionKit.literals;
-
 const CatalogSourceKit = LiteralKit(["router-for-me", "codex-cache", "grok-cache", "cursor-agent", "proxy-v1-models"]);
 
 /**
@@ -247,22 +197,6 @@ export const CatalogSource = CatalogSourceKit.pipe(
  * @since 0.0.0
  */
 export type CatalogSource = typeof CatalogSource.Type;
-
-/**
- * Literal option tuple for {@link CatalogSource}.
- *
- * **Example** (Enumerate catalog layers)
- *
- * ```ts
- * import { CatalogSourceOptions } from "@beep/ai-sync/ModelCatalog.schemas"
- *
- * console.log(CatalogSourceOptions.includes("router-for-me")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CatalogSourceOptions = CatalogSourceKit.literals;
 
 const absentOrNullKey = <Schema extends S.Top>(schema: Schema) => schema.pipe(S.NullOr, S.optionalKey);
 /**
@@ -422,23 +356,6 @@ export const CodexVisibility = CodexVisibilityKit.pipe(
  * @since 0.0.0
  */
 export type CodexVisibility = typeof CodexVisibility.Type;
-
-/**
- * Derived per-literal guards for {@link CodexVisibility}.
- *
- * **Example** (Keep only operator-selectable slugs)
- *
- * ```ts
- * import { CodexVisibilityIs } from "@beep/ai-sync/ModelCatalog.schemas"
- *
- * console.log(CodexVisibilityIs.list("list")) // true
- * console.log(CodexVisibilityIs.list("hide")) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const CodexVisibilityIs = CodexVisibilityKit.is;
 
 /**
  * **Details**

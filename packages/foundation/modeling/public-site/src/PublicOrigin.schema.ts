@@ -15,8 +15,8 @@ const $I = $PublicSiteId.create("PublicOrigin");
  * **Details**
  *
  * The apex hosts public projections only. Services and authenticated instances
- * live on subdomains and are not modeled here. Build hosted URLs with
- * `hostedUrl` instead of writing the origin as a string literal.
+ * live on subdomains and are not modeled here. Read the origin from this schema
+ * instead of writing it as a string literal.
  *
  * **Example** (Read the public origin)
  *

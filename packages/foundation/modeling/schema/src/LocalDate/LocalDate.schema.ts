@@ -136,23 +136,6 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   }
 }
 
-/**
- * Type guard for `LocalDate` instances.
- *
- * **Example** (Check LocalDate type guard)
- *
- * ```ts
- * import { LocalDate, isLocalDate } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
- * console.log(isLocalDate(date))
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isLocalDate = LocalDate.is;
-
 const localDateEquals = (self: LocalDate, that: Equal.Equal): boolean =>
   LocalDate.is(that) && self.year === that.year && self.month === that.month && self.day === that.day;
 
@@ -198,27 +181,6 @@ const encodeLocalDateFromString = (localDate: {
 };
 
 /**
- * Parse a `YYYY-MM-DD` string into a `LocalDate`, returning an `Effect` that fails for invalid input.
- *
- * **Example** (Parse ISO date string)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { fromString } from "@beep/schema/LocalDate"
- *
- * const program = fromString("2024-06-15")
- * const date = await Effect.runPromise(program)
- * console.log(date.toISOString())
- * ```
- *
- * @effects Parses an ISO local date string and fails with `SchemaError` when the input is not a valid calendar date.
- * @category constructors
- * @since 0.0.0
- */
-export const fromString = (dateString: string): Effect.Effect<LocalDate, S.SchemaError> =>
-  S.decodeEffect(LocalDateFromString)(dateString);
-
-/**
  * Create a `LocalDate` from a JavaScript `Date` using its UTC components.
  *
  * **Example** (Create from JavaScript Date)
@@ -242,23 +204,6 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
 );
 
 /**
- * Get today's date in UTC.
- *
- * **Example** (Get today's UTC date)
- *
- * ```ts
- * import { today } from "@beep/schema/LocalDate"
- *
- * const date = today()
- * console.log(date.year > 0)
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const today = (): LocalDate => DateTime.nowUnsafe().pipe(DateTime.toDate, fromDate);
-
-/**
  * Get today's UTC date as an `Effect` using the Clock service, testable with `TestClock`.
  *
  * **Example** (Get today via Effect)
@@ -279,31 +224,6 @@ export const todayEffect = pipe(
   Effect.clockWith((clock) => clock.currentTimeMillis),
   Effect.map((millis) => DateTime.makeUnsafe(Number(millis)).pipe(DateTime.toDate, fromDate))
 );
-
-/**
- * Create a `LocalDate` from a `DateTime` by extracting its UTC date components.
- *
- * **Example** (Create from DateTime)
- *
- * ```ts
- * import * as DateTime from "effect/DateTime";
- * import { fromDateTime } from "@beep/schema/LocalDate"
- *
- * const date = fromDateTime(DateTime.makeUnsafe("2024-06-15T10:30:00Z"))
- * console.log(date.toISOString())
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const fromDateTime = (dateTime: DateTime.DateTime): LocalDate => {
-  const parts = DateTime.toPartsUtc(dateTime);
-  return LocalDate.make({
-    year: parts.year,
-    month: parts.month,
-    day: parts.day,
-  });
-};
 
 /**
  * Chronological `Order` for `LocalDate` values.
@@ -452,30 +372,6 @@ export const addMonths: {
 );
 
 /**
- * Add years to a `LocalDate`.
- *
- * **Example** (Add years to date)
- *
- * ```ts
- * import { LocalDate, addYears } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
- * console.log(addYears(date, 1).toISOString())
- * ```
- *
- * @category combinators
- * @since 0.0.0
- */
-export const addYears: {
-  (years: number): (self: LocalDate) => LocalDate;
-  (self: LocalDate, years: number): LocalDate;
-} = dual(
-  2,
-  (self: LocalDate, years: number): LocalDate =>
-    pipe(self.toDate(), DateTime.fromDateUnsafe, DateTime.toUtc, DateTime.add({ years }), DateTime.toDate, fromDate)
-);
-
-/**
  * Get the difference in whole days between two `LocalDate` values.
  *
  * **Example** (Difference in whole days)
@@ -500,94 +396,6 @@ export const diffInDays: {
   const dateB = that.toDate();
   return Math.round((dateA.getTime() - dateB.getTime()) / msPerDay);
 });
-
-/**
- * Return the first day of the month for the given `LocalDate`.
- *
- * **Example** (Get first day of month)
- *
- * ```ts
- * import { LocalDate, startOfMonth } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
- * console.log(startOfMonth(date).toISOString())
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const startOfMonth = (date: LocalDate): LocalDate =>
-  LocalDate.make({
-    year: date.year,
-    month: date.month,
-    day: 1,
-  });
-
-/**
- * Return the last day of the month for the given `LocalDate`.
- *
- * **Example** (Get last day of month)
- *
- * ```ts
- * import { LocalDate, endOfMonth } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 2, day: 15 })
- * console.log(endOfMonth(date).toISOString())
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const endOfMonth = (date: LocalDate): LocalDate =>
-  LocalDate.make({
-    year: date.year,
-    month: date.month,
-    day: getDaysInMonth(date.year, date.month),
-  });
-
-/**
- * Return January 1st for the year of the given `LocalDate`.
- *
- * **Example** (Get first day of year)
- *
- * ```ts
- * import { LocalDate, startOfYear } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
- * console.log(startOfYear(date).toISOString())
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const startOfYear = (date: LocalDate): LocalDate =>
-  LocalDate.make({
-    year: date.year,
-    month: 1,
-    day: 1,
-  });
-
-/**
- * Return December 31st for the year of the given `LocalDate`.
- *
- * **Example** (Get last day of year)
- *
- * ```ts
- * import { LocalDate, endOfYear } from "@beep/schema/LocalDate"
- *
- * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
- * console.log(endOfYear(date).toISOString())
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const endOfYear = (date: LocalDate): LocalDate =>
-  LocalDate.make({
-    year: date.year,
-    month: 12,
-    day: 31,
-  });
 
 /**
  * Get the number of days in a given month, accounting for leap years.

@@ -67,8 +67,6 @@
       "@beep/observability": [
         "./packages/foundation/capability/observability/src/index.ts"
       ],
-      "@beep/colors": ["./packages/foundation/capability/colors/src/index.ts"],
-      "@beep/colors/*": ["./packages/foundation/capability/colors/src/*"],
       "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
       "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
       "@beep/repo-docgen": ["./packages/tooling/tool/docgen/src/index.ts"],
@@ -89,9 +87,6 @@
       ],
       "@beep/md/Md.render": [
         "./packages/foundation/modeling/md/src/Md.render.ts"
-      ],
-      "@beep/observability/experimental/server": [
-        "./packages/foundation/capability/observability/src/experimental/server/index.ts"
       ],
       "@beep/observability/server": [
         "./packages/foundation/capability/observability/src/server/index.ts"
@@ -194,38 +189,8 @@
       "@beep/repo-cli/test/Yeet": [
         "./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts"
       ],
-      "@beep/schema/Age": [
-        "./packages/foundation/modeling/schema/src/Age/index.ts"
-      ],
-      "@beep/schema/CardinalDirection": [
-        "./packages/foundation/modeling/schema/src/CardinalDirection/index.ts"
-      ],
-      "@beep/schema/Color": [
-        "./packages/foundation/modeling/schema/src/Color/index.ts"
-      ],
-      "@beep/schema/CryptoTxnHash": [
-        "./packages/foundation/modeling/schema/src/CryptoTxnHash/index.ts"
-      ],
-      "@beep/schema/CryptoWalletAddress": [
-        "./packages/foundation/modeling/schema/src/CryptoWalletAddress/index.ts"
-      ],
       "@beep/schema/Csp": [
         "./packages/foundation/modeling/schema/src/Csp/index.ts"
-      ],
-      "@beep/schema/DomCssProperties": [
-        "./packages/foundation/modeling/schema/src/DomCssProperties/index.ts"
-      ],
-      "@beep/schema/DomReactNode": [
-        "./packages/foundation/modeling/schema/src/DomReactNode/index.ts"
-      ],
-      "@beep/schema/EthAmount": [
-        "./packages/foundation/modeling/schema/src/EthAmount/index.ts"
-      ],
-      "@beep/schema/EthereumValidatorPublicKey": [
-        "./packages/foundation/modeling/schema/src/EthereumValidatorPublicKey/index.ts"
-      ],
-      "@beep/schema/EvmAddress": [
-        "./packages/foundation/modeling/schema/src/EvmAddress/index.ts"
       ],
       "@beep/schema/ExpectCt": [
         "./packages/foundation/modeling/schema/src/ExpectCt/index.ts"
@@ -238,9 +203,6 @@
       ],
       "@beep/schema/HttpHeaders": [
         "./packages/foundation/modeling/schema/src/HttpHeaders/index.ts"
-      ],
-      "@beep/schema/HttpProtocol": [
-        "./packages/foundation/modeling/schema/src/HttpProtocol/index.ts"
       ],
       "@beep/schema/NoOpen": [
         "./packages/foundation/modeling/schema/src/NoOpen/index.ts"
@@ -266,9 +228,6 @@
       "@beep/schema/SecureHeaderOptions": [
         "./packages/foundation/modeling/schema/src/SecureHeaderOptions/index.ts"
       ],
-      "@beep/schema/Sex": [
-        "./packages/foundation/modeling/schema/src/Sex/index.ts"
-      ],
       "@beep/schema/XssProtection": [
         "./packages/foundation/modeling/schema/src/XssProtection/index.ts"
       ],
@@ -293,15 +252,6 @@
       "@beep/schema/MappedLiteralKit": [
         "./packages/foundation/modeling/schema/src/MappedLiteralKit/index.ts"
       ],
-      "@beep/schema/BinaryFileExtension": [
-        "./packages/foundation/modeling/schema/src/BinaryFileExtension.ts"
-      ],
-      "@beep/schema/BufferEncoding": [
-        "./packages/foundation/modeling/schema/src/BufferEncoding.ts"
-      ],
-      "@beep/schema/CurrencyCode": [
-        "./packages/foundation/modeling/schema/src/CurrencyCode.ts"
-      ],
       "@beep/schema/Email": [
         "./packages/foundation/modeling/schema/src/Email.ts"
       ],
@@ -310,12 +260,6 @@
       ],
       "@beep/schema/FileName": [
         "./packages/foundation/modeling/schema/src/FileName.ts"
-      ],
-      "@beep/schema/Float16Array": [
-        "./packages/foundation/modeling/schema/src/Float16Array.ts"
-      ],
-      "@beep/schema/Float64Array": [
-        "./packages/foundation/modeling/schema/src/Float64Array.ts"
       ],
       "@beep/schema/Html": [
         "./packages/foundation/modeling/schema/src/Html.ts"
@@ -337,9 +281,6 @@
       ],
       "@beep/schema/SchemaUtils": [
         "./packages/foundation/modeling/schema/src/SchemaUtils/index.ts"
-      ],
-      "@beep/schema/SeverityLevel": [
-        "./packages/foundation/modeling/schema/src/SeverityLevel.ts"
       ],
       "@beep/schema/Sha256": [
         "./packages/foundation/modeling/schema/src/Sha256.ts"
@@ -376,8 +317,6 @@
       "@beep/repo-cli/commands/Yeet": [
         "./packages/tooling/tool/cli/src/commands/Yeet/index.ts"
       ],
-      "@beep/rdf": ["./packages/foundation/modeling/rdf/src/index.ts"],
-      "@beep/rdf/*": ["./packages/foundation/modeling/rdf/src/*"],
       "@beep/repo-cli/commands/Fallow": [
         "./packages/tooling/tool/cli/src/commands/Fallow/index.ts"
       ],
@@ -417,21 +356,6 @@
       "@beep/ui/themes/theme-provider": [
         "./packages/foundation/ui-system/ui/src/themes/theme-provider.tsx"
       ],
-      "@beep/schema/ContinentCode": [
-        "./packages/foundation/modeling/schema/src/ContinentCode.ts"
-      ],
-      "@beep/schema/ContinentName": [
-        "./packages/foundation/modeling/schema/src/ContinentName.ts"
-      ],
-      "@beep/schema/CountryName": [
-        "./packages/foundation/modeling/schema/src/CountryName.ts"
-      ],
-      "@beep/schema/TerritoryCode": [
-        "./packages/foundation/modeling/schema/src/TerritoryCode.ts"
-      ],
-      "@beep/schema/TerritoryName": [
-        "./packages/foundation/modeling/schema/src/TerritoryName.ts"
-      ],
       "@beep/lint-rules": [
         "./packages/tooling/policy-pack/lint-rules/src/index.ts"
       ],
@@ -456,10 +380,6 @@
       "@beep/md/Md.escape": [
         "./packages/foundation/modeling/md/src/Md.escape.ts"
       ],
-      "@beep/schema/Did": ["./packages/foundation/modeling/schema/src/Did.ts"],
-      "@beep/schema/AtURI": [
-        "./packages/foundation/modeling/schema/src/AtURI.ts"
-      ],
       "@beep/repo-cli/commands/Skills": [
         "./packages/tooling/tool/cli/src/commands/Skills/index.ts"
       ],
@@ -478,12 +398,6 @@
       ],
       "@beep/fc-runs": ["./packages/tooling/test-kit/fc-runs/src/index.ts"],
       "@beep/fc-runs/*": ["./packages/tooling/test-kit/fc-runs/src/*"],
-      "@beep/schema/Double": [
-        "./packages/foundation/modeling/schema/src/Double.ts"
-      ],
-      "@beep/schema/Float": [
-        "./packages/foundation/modeling/schema/src/Float.ts"
-      ],
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
       ],
@@ -505,7 +419,6 @@
       "@beep/ui/components/ui/*": [
         "./packages/foundation/ui-system/ui/src/components/ui/*"
       ],
-      "@beep/ui/hooks/*": ["./packages/foundation/ui-system/ui/src/hooks/*"],
       "@beep/ui/lib/*": ["./packages/foundation/ui-system/ui/src/lib/*"],
       "@beep/ui/themes/*": ["./packages/foundation/ui-system/ui/src/themes/*"],
       "@beep/html/Html.attributes": [
@@ -577,12 +490,6 @@
       "@beep/md/Md.conformance": [
         "./packages/foundation/modeling/md/src/Md.conformance.ts"
       ],
-      "@beep/rdf/SemanticSchemaConformance": [
-        "./packages/foundation/modeling/rdf/src/SemanticSchemaConformance.ts"
-      ],
-      "@beep/rdf/SemanticSchemaMetadata": [
-        "./packages/foundation/modeling/rdf/src/SemanticSchemaMetadata/index.ts"
-      ],
       "@beep/schema/Conformance": [
         "./packages/foundation/modeling/schema/src/Conformance/index.ts"
       ],
@@ -590,26 +497,8 @@
         "./packages/tooling/test-kit/test-utils/src/ConformanceLedger/index.ts"
       ],
       "@beep/html/Html": ["./packages/foundation/modeling/html/src/Html.ts"],
-      "@beep/observability/CauseDiagnostics": [
-        "./packages/foundation/capability/observability/src/CauseDiagnostics.ts"
-      ],
       "@beep/observability/CauseRedaction": [
         "./packages/foundation/capability/observability/src/CauseRedaction.ts"
-      ],
-      "@beep/observability/CoreConfig": [
-        "./packages/foundation/capability/observability/src/CoreConfig.ts"
-      ],
-      "@beep/observability/HttpError": [
-        "./packages/foundation/capability/observability/src/HttpError.ts"
-      ],
-      "@beep/observability/Metric": [
-        "./packages/foundation/capability/observability/src/Metric.ts"
-      ],
-      "@beep/observability/Observed": [
-        "./packages/foundation/capability/observability/src/Observed.ts"
-      ],
-      "@beep/schema/FileDiff": [
-        "./packages/foundation/modeling/schema/src/FileDiff.schema.ts"
       ],
       "@beep/schema/SafeRemoteHost": [
         "./packages/foundation/modeling/schema/src/SafeRemoteHost.ts"
@@ -622,9 +511,6 @@
       ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
-      ],
-      "@beep/mcp-kit/client.node": [
-        "./packages/foundation/capability/mcp-kit/src/client.node.ts"
       ],
       "@beep/mcp-kit/test/Conformance": [
         "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
@@ -641,9 +527,6 @@
       ],
       "@beep/repo-cli/commands/Refs": [
         "./packages/tooling/tool/cli/src/commands/Refs/index.ts"
-      ],
-      "@beep/schema/PatternOntology": [
-        "./packages/foundation/modeling/schema/src/PatternOntology/index.ts"
       ],
       "@beep/law-practice-domain/values/DocketDeadline": [
         "./packages/law-practice/domain/src/values/DocketDeadline/index.ts"
@@ -728,12 +611,6 @@
       ],
       "@beep/mcpb-kit": ["./packages/tooling/library/mcpb-kit/src/index.ts"],
       "@beep/mcpb-kit/*": ["./packages/tooling/library/mcpb-kit/src/*"],
-      "@beep/duckdb/DuckDbClient": [
-        "./packages/drivers/duckdb/src/DuckDbClient.service.ts"
-      ],
-      "@beep/duckdb/DuckDbMigrator": [
-        "./packages/drivers/duckdb/src/DuckDbMigrator.service.ts"
-      ],
       "@beep/commands": ["./packages/drivers/commands/src/index.ts"],
       "@beep/commands/*": ["./packages/drivers/commands/src/*"],
       "@beep/commands/internal/*": [
@@ -860,12 +737,6 @@
       "@beep/github-reporting/internal/*": [
         "./packages/foundation/modeling/github-reporting/src/internal/*"
       ],
-      "@beep/md/Md.parse": [
-        "./packages/foundation/modeling/md/src/Md.parse.ts"
-      ],
-      "@beep/md/Md.syntax": [
-        "./packages/foundation/modeling/md/src/Md.syntax.ts"
-      ],
       "@beep/md/internal/*": [
         "./packages/foundation/modeling/md/src/internal/*"
       ],
@@ -924,11 +795,6 @@
       "@beep/repo-workspaces/internal/*": [
         "./packages/tooling/library/repo-workspaces/src/internal/*"
       ],
-      "@beep/sbom": ["./packages/foundation/modeling/sbom/src/index.ts"],
-      "@beep/sbom/*": ["./packages/foundation/modeling/sbom/src/*"],
-      "@beep/sbom/internal/*": [
-        "./packages/foundation/modeling/sbom/src/internal/*"
-      ],
       "@beep/github-actions": [
         "./packages/drivers/github-actions/src/index.ts"
       ],
@@ -944,24 +810,6 @@
       ],
       "@beep/schema/CredentialPatternBank": [
         "./packages/foundation/modeling/schema/src/CredentialPatternBank/index.ts"
-      ],
-      "@beep/duckdb/DuckDbEventJournal": [
-        "./packages/drivers/duckdb/src/DuckDbEventJournal.service.ts"
-      ],
-      "@beep/duckdb/DuckDbEventLogServerEncrypted": [
-        "./packages/drivers/duckdb/src/DuckDbEventLogServerEncrypted.service.ts"
-      ],
-      "@beep/duckdb/DuckDbMessageStorage": [
-        "./packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts"
-      ],
-      "@beep/duckdb/DuckDbPersistedQueue": [
-        "./packages/drivers/duckdb/src/DuckDbPersistedQueue.service.ts"
-      ],
-      "@beep/duckdb/DuckDbPersistence": [
-        "./packages/drivers/duckdb/src/DuckDbPersistence.service.ts"
-      ],
-      "@beep/duckdb/DuckDbRunnerStorage": [
-        "./packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts"
       ],
       "@beep/repo-cli/commands/Holds": [
         "./packages/tooling/tool/cli/src/commands/Holds/index.ts"
@@ -1078,18 +926,12 @@
       ],
       "@beep/text": ["./packages/foundation/modeling/text/src/index.ts"],
       "@beep/text/*": ["./packages/foundation/modeling/text/src/*"],
-      "@beep/md/Md.anchors": [
-        "./packages/foundation/modeling/md/src/Md.anchors.ts"
-      ],
       "@beep/annotation": [
         "./packages/foundation/modeling/annotation/src/index.ts"
       ],
       "@beep/annotation/*": ["./packages/foundation/modeling/annotation/src/*"],
       "@beep/schema/Signal": [
         "./packages/foundation/modeling/schema/src/Signal.ts"
-      ],
-      "@beep/md/MdSections": [
-        "./packages/foundation/modeling/md/src/MdSections.ts"
       ],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"

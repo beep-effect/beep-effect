@@ -12,7 +12,6 @@ describe("the @beep/runtime-env entrypoint", () => {
         "AgentEnvKey",
         "Audience",
         "CurrentRuntimeEnv",
-        "EnvOverride",
         "RuntimeEnv",
         "TerminalEnv",
       ]);

@@ -115,8 +115,7 @@ export declare namespace AudienceTally {
 }
 
 /**
- * The one counting rule, shared by the resolver that runs on parsed flags and by {@link scanAudience}, so the two
- * cannot drift: every `--audience` value counts, and a boolean counts only when it is true (`--agent=false` and
+ * The one counting rule for the flags {@link scanAudience} finds: every `--audience` value counts, and a boolean counts only when it is true (`--agent=false` and
  * `--no-agent` mean "not given").
  *
  * **Example** (Count only enabled boolean flags)

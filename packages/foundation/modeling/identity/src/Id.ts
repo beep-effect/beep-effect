@@ -36,7 +36,6 @@ import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
 import { defect } from "./Defect.ts";
 import { BaseSegmentSchema, ModuleSegmentSchema, validateModuleSegment, validateSegment } from "./internal/Segment.ts";
@@ -1332,59 +1331,6 @@ const normalizeBaseValue = (value: string): string => {
     O.getOrElse(() => withoutNamespace)
   );
 };
-
-/**
- * Schema for package identity constructor input after `@beep` prefix normalization.
- *
- * **Details**
- *
- * Decoding strips an accepted `@beep/`, `@beep`, or bare `@` prefix, so
- * `"@beep/my-pkg"` and `"my-pkg"` normalize to the same base segment.
- *
- * **Example** (Normalize a scoped package name)
- *
- * ```ts import.meta.vitest name="Normalize a scoped package name"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- * import { BaseIdentityInput } from "@beep/identity/Id"
- *
- * const normalized = S.decodeUnknownOption(BaseIdentityInput)("@beep/my-pkg")
- * O.getOrElse(normalized, () => "invalid") // => "my-pkg"
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const BaseIdentityInput = S.String.pipe(
-  S.decodeTo(
-    BaseSegmentSchema,
-    SchemaTransformation.transform({
-      decode: normalizeBaseValue,
-      encode: Fn.identity,
-    })
-  )
-).annotate({
-  identifier: "@beep/identity/Id/BaseIdentityInput",
-  title: "Base Identity Input",
-  description: "Package identity constructor input normalized by stripping accepted @beep prefixes.",
-});
-
-/**
- * Runtime type for {@link BaseIdentityInput}.
- *
- * **Example** (Hold a normalized base segment)
- *
- * ```ts
- * import type { BaseIdentityInput } from "@beep/identity/Id"
- *
- * const base: BaseIdentityInput = "my-pkg"
- * console.log(base)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type BaseIdentityInput = typeof BaseIdentityInput.Type;
 
 const toIdentityString = <Value extends string>(value: Value): IdentityString<Value> => value as IdentityString<Value>;
 

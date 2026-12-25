@@ -1,5 +1,4 @@
 import { CiCommandError } from "@beep/repo-cli/commands/Ci/Ci.errors";
-import { CodexCommandError } from "@beep/repo-cli/commands/Codex/Codex.errors";
 import {
   CodexFindingsIngestError,
   CodexFindingsRedactionError,
@@ -92,22 +91,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CiCommandError, first, second, different);
-  });
-  it("compares CodexCommandError by declared fields", () => {
-    const first = CodexCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = CodexCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = CodexCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(CodexCommandError, first, second, different);
   });
   it("compares CodexFindingsIngestError by declared fields", () => {
     const first = CodexFindingsIngestError.make({

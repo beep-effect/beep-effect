@@ -6,7 +6,6 @@ import { DiagnosticKeyInput, diagnosticKey, fingerprint, ItemKey } from "@beep/g
 import { PolicyBreach } from "@beep/gate-report/Policy";
 import { IncompleteRunError, reduceEvents } from "@beep/gate-report/Reducer";
 import { StrayOutput } from "@beep/gate-report/StrayOutput";
-import { itemOutcomeFromTestState } from "@beep/gate-report/Widening";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFailure, assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -517,10 +516,10 @@ describe("reduceEvents — timeouts and unit faults (build-report retargeted)", 
     assert.strictEqual(report.reason, "failed");
   });
 
-  it("a pending test state is counted as skipped", () => {
+  it("a skipped test is counted as skipped", () => {
     const report = reduce([
       runStarted(),
-      finished(testItem({ name: "todo", outcome: itemOutcomeFromTestState("pending") })),
+      finished(testItem({ name: "todo", outcome: "skipped" })),
       finished(testItem({ name: "adds", outcome: "passed" })),
       runFinished(),
     ]);

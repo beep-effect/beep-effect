@@ -14,96 +14,6 @@
       "reason": "Next.js Metadata twitter fields accept undefined for omitted handles, so this helper is a React framework boundary adapter that preserves the required shape."
     },
     {
-      "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
-      "symbol": "layerMigrations",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 975,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlMessageStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
-      "symbol": "layerStorage",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1010,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlMessageStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
-      "symbol": "layerWith",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 1041,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlMessageStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
-      "symbol": "migrations",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 854,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlMessageStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts",
-      "symbol": "layerMigrations",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 345,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts",
-      "symbol": "layerStorage",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 378,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts",
-      "symbol": "layerWith",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 404,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts",
-      "symbol": "make",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 257,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
-      "file": "packages/drivers/duckdb/src/DuckDbRunnerStorage.service.ts",
-      "symbol": "migrations",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-fn-schema",
-      "line": 285,
-      "owner": "@beep/duckdb",
-      "reason": "Drop-in replacement for the effect 4.0.6 effect/cluster/SqlRunnerStorage export of the same name: the option bag (table prefixes, shard groups, migration hooks) mirrors the upstream signature verbatim so a consumer swaps one import (D63/D64, #2084). It configures DDL and layer wiring in memory and never crosses a decode or persistence boundary."
-    },
-    {
       "file": "packages/drivers/hubspot/src/HubSpot.errors.ts",
       "symbol": "HubSpotError.email",
       "kind": "schema-policy-advisory",
@@ -188,14 +98,6 @@
       "reason": "Internal kernel carrier of replicad WASM shape handles (one Shape3D plus its line style); not data, never encoded or persisted."
     },
     {
-      "file": "packages/foundation/capability/chalk/src/Chalk.browser.ts",
-      "symbol": "ChalkInstance",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/chalk",
-      "reason": "Mixed browser Chalk runtime: level is data-like, while the recursive styling surface and call signature are executable; color and option domains are already schema-backed."
-    },
-    {
       "file": "packages/foundation/capability/chalk/src/Chalk.ts",
       "symbol": "ChalkInstance",
       "kind": "exported-interface",
@@ -240,58 +142,14 @@
       "reason": "Golden MCP dispatch regression verifies annotated scalar/union/template fragments against exact valid and invalid tool messages. Arbitrary payloads would not establish the named-fragment compiler failure. Owner: @beep/mcp-kit. Exit: retire when template-fragment compiler property tests cover this named annotation boundary independently."
     },
     {
-      "file": "packages/foundation/modeling/schema/test/CurrencyCode.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 10,
-      "owner": "@beep/schema",
-      "reason": "Exception: CurrencyCode/CurrencyName are LiteralKit unions over the generated ISO 4217 enumeration; example-based assertions cover representative decode/reject and `.Options` membership, and S.toArbitrary over a finite literal union only re-samples already-enumerated members, so schema-derived property coverage would be vacuous."
-    },
-    {
       "file": "packages/foundation/modeling/schema/test/Fn.test.ts",
       "symbol": "schema-codec-tests",
       "kind": "schema-policy-advisory",
       "status": "exception",
       "ruleId": "SFV4-arbitrary-tests",
-      "line": 13,
+      "line": 23,
       "owner": "@beep/schema",
       "reason": "Exception: meta-test of the Fn/ThunkOf/AnyFn schema combinator over function values (declareConstructor with self-identity equivalence); no structural data for S.toArbitrary to generate or round-trip."
-    },
-    {
-      "file": "packages/foundation/modeling/schema/test/TerritoryCode.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 9,
-      "owner": "@beep/schema",
-      "reason": "Exception: TerritoryCode/TerritoryName and their code<->name MappedLiteralKit codecs are finite literal-union schemas over the generated CLDR enumeration; representative decode/encode and reversible-mapping cases are covered by example assertions, and S.toArbitrary over the finite enumeration adds no coverage beyond the enumerated members."
-    },
-    {
-      "file": "packages/foundation/ui-system/ui/src/components/knowledge-graph.tsx",
-      "symbol": "GraphLink",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/ui",
-      "reason": "Mixed D3 render contract: label and strength are data, while D3 mutates source/target from ids into live node references and owns inherited simulation state."
-    },
-    {
-      "file": "packages/foundation/ui-system/ui/src/components/knowledge-graph.tsx",
-      "symbol": "GraphNode",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/ui",
-      "reason": "Mixed D3 render contract: id, label, type, and display fields are data, while D3 mutates the inherited live simulation coordinates and velocities."
-    },
-    {
-      "file": "packages/foundation/ui-system/ui/src/components/tour.tsx",
-      "symbol": "Tour",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/ui",
-      "reason": "Mixed React render configuration: id is data, while each Step carries ReactNode content and Popover component-prop values consumed directly by TourProvider."
     },
     {
       "file": "packages/tooling/library/alchemy-vercel/src/Domain.ts",

@@ -72,10 +72,7 @@
       "!**/fixtures/f1/documents",
       // Captured certainty corpora replayed byte-for-byte by ci-certainty.test.ts.
       "!packages/tooling/tool/cli/test/fixtures/ci-certainty/*.json",
-      "!**/modeling/html/data",
-      // @beep/sbom: the CycloneDX JSON schema is an upstream byte copy pinned by
-      // sha256 in test/fixtures/VENDORED.md; reformatting it breaks that pin.
-      "!packages/foundation/modeling/sbom/test/fixtures/*.schema.json"
+      "!**/modeling/html/data"
     ]
   },
   "css": {
@@ -936,6 +933,7 @@
                   "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
                   "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
                   "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
                   "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
                   "tar": "Use `effect/encoding/Tar`.",
                   "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",

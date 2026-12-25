@@ -13,11 +13,8 @@
  */
 import { $AnnotationId } from "@beep/identity/packages";
 import { ActivityId } from "@beep/schema/ContentHash";
-import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { AnnotationId, GenerationPreimage, RunEntityId } from "./AnnotationId.ts";
-import type { PreimageMintError } from "@beep/jsonc/Mint";
-import type * as Digest from "effect/crypto/Digest";
+import { AnnotationId, RunEntityId } from "./AnnotationId.ts";
 
 const $I = $AnnotationId.create("Generation");
 
@@ -62,42 +59,3 @@ export class Generation extends S.Opaque<Generation, { readonly brand: unique sy
     })
   )
 ) {}
-
-/**
- * Mint the run-entity id of one (annotation content, activity) pair under
- * `generation/v1`.
- *
- * **Details**
- *
- * Requires core's `Digest.Digest` service. `GenerationPreimage.mintResult`
- * is the synchronous twin.
- *
- * **Example** (Mint the generation golden)
- *
- * ```ts
- * import { mintRunEntityId } from "@beep/annotation/Generation"
- * import { AnnotationId } from "@beep/annotation/AnnotationId"
- * import { ActivityId } from "@beep/schema/ContentHash"
- * import * as Digest from "effect/crypto/Digest"
- * import * as Effect from "effect/Effect"
- *
- * const run = mintRunEntityId(
- *   AnnotationId.make("sha256:8a816f6d07f571cb31aba23d9650d0cb67c72ce6832c12b6c89f388b6fd9ddb9"),
- *   ActivityId.make("sha256:2a2b259a63e6402ee336c2e1d4f1023b98bee9880bfa586fface844bca277388")
- * ).pipe(Effect.provide(Digest.layerWebCrypto))
- * console.log(typeof run)
- * ```
- *
- * @param content - The annotation content id.
- * @param activity - The generating activity's id.
- * @returns The run-entity id of the pair.
- * @category constructors
- * @since 0.0.0
- */
-export const mintRunEntityId = Effect.fn("Generation.mintRun")(function* (
-  content: AnnotationId,
-  activity: ActivityId
-): Effect.fn.Return<RunEntityId, PreimageMintError, Digest.Digest> {
-  const hash = yield* GenerationPreimage.mint([content, activity]);
-  return RunEntityId.make(hash);
-});

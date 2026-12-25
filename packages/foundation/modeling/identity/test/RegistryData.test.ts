@@ -21,15 +21,15 @@ describe("generated registry data", () => {
     expectTypeOf<Expand<"cito:cites", typeof RegistryVocab>>().toEqualTypeOf<"http://purl.org/spar/cito/cites">();
   });
 
-  it("binds the 7 test-runner identities and deprecates 145 retired IRIs", () => {
+  it("binds the 7 test-runner identities and deprecates 174 retired IRIs", () => {
     expect(R.keys(RegistryBindings)).toHaveLength(7);
     expect(A.every(R.values(RegistryBindings), (binding) => Str.startsWith("vitest:")(binding.curie))).toBe(true);
-    expect(R.keys(RegistryDeprecations)).toHaveLength(145);
+    expect(R.keys(RegistryDeprecations)).toHaveLength(174);
   });
 
-  it("publishes the term snapshot at release 5.0.0 with every term and namespace IRI", () => {
+  it("publishes the term snapshot at release 6.0.0 with every term and namespace IRI", () => {
     const decoded = Result.getOrThrow(S.decodeUnknownResult(TermSnapshot)(snapshot));
-    expect(decoded.release).toBe("5.0.0");
+    expect(decoded.release).toBe("6.0.0");
     expect(
       A.dedupe(
         A.appendAll(
@@ -37,7 +37,7 @@ describe("generated registry data", () => {
           A.map(decoded.deprecations, (row) => row.since)
         )
       )
-    ).toStrictEqual(["2.0.0", "5.0.0", "4.0.0", "3.0.0"]);
+    ).toStrictEqual(["2.0.0", "6.0.0", "5.0.0", "4.0.0", "3.0.0"]);
     expect(
       decoded.terms,
       "schema:Athlete left the schema shard before the first snapshot, so it is neither live nor deprecated."

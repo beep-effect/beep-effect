@@ -663,7 +663,6 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "effect/ai/McpServer": "@beep/mcp-kit",
   "effect/cli/Command": "@beep/cli-kit",
   "effect/cli/Prompt": "@beep/cli-kit",
-  "effect/ConfigProvider": "@beep/config-file",
   "effect/encoding/Csv": "@beep/csv",
   "effect/encoding/Jsonc": "@beep/jsonc",
   "effect/encoding/Ndjson": "@beep/jsonl",

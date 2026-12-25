@@ -115,12 +115,6 @@ extend-exclude = [
   # text (the SPDX license and exception lists).
   "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",
   "packages/foundation/modeling/spdx/src/internal/licenseMeta.ts",
-  # The SPDX license-id schema vendored for @beep/sbom's CycloneDX oracle:
-  # byte-faithful upstream text pinned by sha256 in test/fixtures/VENDORED.md.
-  "packages/foundation/modeling/sbom/test/fixtures/spdx.SNAPSHOT.schema.json",
-  # The CC BY-SA 3.0 legal code vendored beside the nanopublication schema:
-  # byte-faithful upstream text, recorded in its VENDORED.md.
-  "packages/foundation/modeling/rdf/data/vocab/nanopub-nschema/LICENSE",
   # The HTML5 named-character-reference table generated for @beep/markdown (entity names).
   "packages/foundation/modeling/markdown/src/internal/entityMap.ts",
   # Exploration capture files are verbatim, append-only human dumps

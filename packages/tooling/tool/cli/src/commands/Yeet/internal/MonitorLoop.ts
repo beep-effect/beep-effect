@@ -1277,7 +1277,6 @@ const decideMonitorAdmission = (snapshot: YeetStatusSnapshot, changedPaths: Read
     })
   );
 
-// The committer date of one commit (`GitHubCommit.get` projects it away).
 const CommitCommitterDate = S.Struct({
   commit: S.Struct({ committer: S.NullOr(S.Struct({ date: S.String.pipe(S.NullOr, S.optionalKey) })) }),
 });
@@ -1289,9 +1288,8 @@ const CommitCommitterDate = S.Struct({
  * **Details**
  *
  * One REST commit read (`GET /repos/{owner}/{repo}/commits/{ref}`, what
- * `gh api ... --jq .commit.committer.date` asked); `GitHubCommit.get` projects
- * the committer date away, so the read decodes its own schema. A failed read, or
- * a date that is not an instant, is `None`.
+ * `gh api ... --jq .commit.committer.date` asked), decoded with its own schema.
+ * A failed read, or a date that is not an instant, is `None`.
  *
  * **Example** (Build the read)
  *

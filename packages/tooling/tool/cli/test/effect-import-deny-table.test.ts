@@ -78,7 +78,7 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   {
     config: "biome.jsonc",
     includes: ["packages/foundation/capability/config-file/test/conformance/**"],
-    allowed: ["yaml", "smol-toml", "jsonc-parser"],
+    allowed: ["yaml", "jsonc-parser"],
   },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
   { config: "packages/foundation/modeling/yaml/biome.jsonc", includes: ["test/**"], allowed: ["yaml"] },

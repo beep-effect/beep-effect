@@ -397,8 +397,6 @@ const claimVocabulary = makeClaimCore({
     logicalKey: holdLogicalKey,
     scope: S.NonEmptyString,
     principal: HoldPrincipalId,
-    action: S.NonEmptyString,
-    revision: S.NonEmptyString,
   },
 });
 const reviewVocabulary = makeClaimReview({

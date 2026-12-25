@@ -11,6 +11,9 @@ Here the package is `@beep/semver` at `packages/foundation/modeling/semver`: ups
 commands map to `bun run test` / `bun run build` in the package, or
 `bun run beep quality package-verify @beep/semver` from the repository root.
 
+This package carries only the modules that its README names. The notes below describe the whole
+upstream package.
+
 ---
 <!-- packages/semver/CLAUDE.md -->
 # @effected/semver

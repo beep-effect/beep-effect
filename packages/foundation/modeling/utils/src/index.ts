@@ -44,36 +44,6 @@ export * as A from "./Array.ts";
  */
 export * as Bool from "./Bool.ts";
 /**
- * Struct utilities extending `effect/Struct` with dot-path access.
- *
- * **Example** (List struct object keys)
- *
- * ```ts
- * import * as Data from "@beep/utils/Data"
- *
- * class MyClass extends Data.TaggedClass("MyClass")<{ readonly id: number }> {}
- *
- *
- * console.log(new MyClass({ id: 1 }))
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export * as Data from "./Data.ts";
-/**
- * DrainableWorker - A queue-based worker that exposes a `drain()` effect.
- *
- * Wraps the common `Queue.unbounded` + `Effect.forever` pattern and adds
- * a signal that resolves when the queue is empty **and** the current item
- * has finished processing. This lets tests replace timing-sensitive
- * `Effect.sleep` calls with deterministic `drain()`.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./DrainableWorker.ts";
-/**
  * Equality utilities extending `effect/Equal`.
  *
  * **Example** (Compare values for equality)
@@ -135,13 +105,6 @@ export * as Err from "./Errors.ts";
  */
 export * as FileSystem from "./FileSystem.ts";
 /**
- * Global singleton value helper.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./GlobalValue.ts";
-/**
  * Host process platform and architecture references.
  *
  * **Example** (Read the current platform)
@@ -175,13 +138,13 @@ export * as Html from "./Html.ts";
 /**
  * Number utilities extending `effect/Number`.
  *
- * **Example** (Check integer number)
+ * **Example** (Add two numbers)
  *
  * ```ts
  * import * as N from "@beep/utils/Number"
  *
- * const whole = N.isInteger(42)
- * console.log(whole)
+ * const total = N.sum(40, 2)
+ * console.log(total)
  * ```
  *
  * @category utilities
@@ -205,21 +168,6 @@ export * as N from "./Number.ts";
  */
 export * as O from "./Option.ts";
 /**
- * Path utilities wrapping `node:path`, mirroring effect's `Path` service.
- *
- * **Example** (Join path segments)
- *
- * ```ts
- * import * as Path from "@beep/utils/Path"
- *
- * console.log(Path.join("a", "b"))
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export * as Path from "./Path.ts";
-/**
  * Predicate utilities extending `effect/Predicate`.
  *
  * **Example** (Test object predicate)
@@ -236,22 +184,7 @@ export * as Path from "./Path.ts";
  */
 export * as P from "./Predicate.ts";
 /**
- * Random value service helpers.
- *
- * **Example** (Access default RandomValues)
- *
- * ```ts
- * import { RandomValues } from "@beep/utils/Random"
- *
- * console.log(RandomValues.Default)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./Random.ts";
-/**
- * Record utilities extending `effect/Record` with dot-path access.
+ * Record utilities extending `effect/Record` with a prototype-safe property writer.
  *
  * **Example** (Convert record to entries)
  *
@@ -267,15 +200,15 @@ export * from "./Random.ts";
  */
 export * as R from "./Record.ts";
 /**
- * String utilities extending `effect/String` with typed case conversions.
+ * String utilities extending `effect/String` with type-preserving prefixes and case conversions.
  *
- * **Example** (Convert string to slug)
+ * **Example** (Convert string to kebab-case)
  *
  * ```ts
  * import * as Str from "@beep/utils/Str"
  *
- * const slug = Str.toSlug("Hello, Beep Effect!")
- * console.log(slug)
+ * const name = Str.kebabCase("beepEffect")
+ * console.log(name)
  * ```
  *
  * @category utilities
@@ -283,22 +216,7 @@ export * as R from "./Record.ts";
  */
 export * as Str from "./Str.ts";
 /**
- * Stream utilities extending `effect/Stream`.
- *
- * **Example** (Import Stream utilities)
- *
- * ```ts
- * import * as Stream from "@beep/utils/Stream"
- *
- * console.log(Stream)
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export * as Stream from "./Stream.ts";
-/**
- * Struct utilities extending `effect/Struct` with dot-path access.
+ * Struct utilities extending `effect/Struct` with typed string-key entries.
  *
  * **Example** (List struct object keys)
  *
@@ -345,10 +263,3 @@ export * as Text from "./Text.ts";
  * @since 0.0.0
  */
 export * from "./thunk.ts";
-/**
- * Miscellaneous runtime utilities re-exported from `effect/Utils`.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * as Utils from "./Utils.ts";

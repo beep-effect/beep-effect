@@ -1,6 +1,6 @@
 # @beep/github-reporting
 
-GitHub check-run reporting: check states, managed documents, check documents and the GitHub-flavored Markdown writer as Effect schemas
+The GitHub-flavored Markdown writer for pull request comments, check-run summaries and job summaries
 
 ## Surface
 

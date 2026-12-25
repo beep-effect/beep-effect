@@ -1,7 +1,7 @@
 import { ConfigEvents } from "@beep/config-file/ConfigEvent";
 import { ConfigFile, ConfigValidationError } from "@beep/config-file/ConfigFile";
 import { ConfigMatch } from "@beep/config-file/ConfigResolver";
-import { JsonCodec } from "@beep/config-file/JsonCodec";
+import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { MergeStrategy } from "@beep/config-file/MergeStrategy";
 import { MemoryFileSystem } from "@beep/memfs";
 import { assert, describe, it } from "@effect/vitest";
@@ -34,7 +34,7 @@ it.layer(platform, { timeout: "30 seconds" })((it) => {
               const context = yield* Layer.buildWithScope(
                 ConfigFile.testLayer(Service, {
                   schema: Document,
-                  codec: JsonCodec,
+                  codec: JsoncCodec,
                   strategy: MergeStrategy.firstMatch(),
                   files: { "nested/config.json": '{"port":4242}' },
                   validate: (value) =>
@@ -69,7 +69,7 @@ it.layer(platform, { timeout: "30 seconds" })((it) => {
 it.layer(
   ConfigFile.testLayer(Service, {
     schema: Document,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     files: {},
   }).pipe(Layer.provide(platform)),
@@ -87,7 +87,7 @@ it.layer(
 it.layer(
   ConfigFile.testLayer(Service, {
     schema: Document,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     files: { "config.json": '{"port":1}' },
     validate: () => Effect.fail(ConfigValidationError.make({ path: O.some("custom"), issue: "rejected" })),
@@ -107,7 +107,7 @@ it.layer(
 it.layer(
   ConfigFile.layer(Service, {
     schema: Document,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     resolvers: [],
     events: ConfigEvents,
@@ -120,7 +120,7 @@ it.layer(
       const fs = yield* FileSystem.FileSystem;
       yield* fs.makeDirectory("/app");
       yield* config.write({ port: 3 }, "/app/config.json");
-      const read4 = yield* ConfigFile.read("/app/config.json", { schema: Document, codec: JsonCodec });
+      const read4 = yield* ConfigFile.read("/app/config.json", { schema: Document, codec: JsoncCodec });
       assert.deepStrictEqual(read4, {
         port: 3,
       });
@@ -173,7 +173,7 @@ import * as PlatformError from "effect/PlatformError";
 it.layer(
   ConfigFile.layer(Service, {
     schema: Document,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     resolvers: [
       {
@@ -215,7 +215,7 @@ it.layer(MemoryFileSystem.layerWith({ "/input": "bad" }), { timeout: "30 seconds
       const error = yield* Effect.flip(
         ConfigFile.read("/input", {
           schema: Document,
-          codec: { name: "custom", parse: () => Effect.fail(previouslyPathed), stringify: JsonCodec.stringify },
+          codec: { name: "custom", parse: () => Effect.fail(previouslyPathed), stringify: JsoncCodec.stringify },
         })
       );
       assert.strictEqual(error, previouslyPathed);
@@ -227,7 +227,7 @@ it.layer(MemoryFileSystem.layerWith({ "/input": "bad" }), { timeout: "30 seconds
 it.layer(
   ConfigFile.layer(Service, {
     schema: S.Struct({ port: S.Finite.check(S.isGreaterThan(0)) }),
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     resolvers: [],
   }).pipe(Layer.provide(platform)),
@@ -252,7 +252,7 @@ const deniedDirectory = PlatformError.systemError({
 it.layer(
   ConfigFile.layer(Service, {
     schema: Document,
-    codec: JsonCodec,
+    codec: JsoncCodec,
     strategy: MergeStrategy.firstMatch(),
     resolvers: [],
     defaultPath: Effect.succeed("/blocked/config.json"),

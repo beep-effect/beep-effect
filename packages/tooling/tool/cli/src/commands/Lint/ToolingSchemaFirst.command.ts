@@ -37,8 +37,6 @@ const ALLOWED_NON_PASCAL_FILENAMES = HashSet.fromIterable(["index", "bin"]);
 
 const REQUIRED_TAGGED_UNIONS = [
   "GenerationAction",
-  "TsMorphMutation",
-  "TsMorphMutationOutcome",
   "DocsSection",
   "TsconfigSyncRunOptions",
   "TsconfigSyncChange",

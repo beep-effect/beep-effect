@@ -106,7 +106,7 @@ Examples worth reusing:
 - `FilePath`
 - `PosixPath`
 - `Email`
-- numeric helpers such as `Double.ts`, `Float.ts`, and `UnitInterval.ts`
+- numeric helpers such as `UnitInterval.ts`, `Percentage.ts`, and `Port.ts`
   (integers come from upstream `S.Int` and `S.isInt`)
 
 If the domain already exists there, reuse it or extend it instead of cloning the

@@ -26,7 +26,7 @@ import { isSqlError } from "effect/sql/SqlError";
 import { DuckDbError } from "./DuckDb.errors.ts";
 import { DuckDbRows } from "./DuckDb.models.ts";
 import { NativeGate } from "./internal/gate.ts";
-import { ignoreNativeClose, openLegacyInstance, releaseNativeConnection } from "./internal/native.ts";
+import { ignoreNativeClose, openInstance, releaseNativeConnection } from "./internal/native.ts";
 import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts";
 import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from "@duckdb/node-api";
 import type { DuckDbOperation } from "./DuckDb.errors.ts";
@@ -273,7 +273,7 @@ const acquireSharedConnection = (options: DuckDbConnectionOptions) => {
     (operation: DuckDbOperation): Effect.Effect<NativeConnection, DuckDbError> =>
       Effect.tryPromise({
         try: () => {
-          nativePromise ??= openLegacyInstance({
+          nativePromise ??= openInstance({
             databasePath: options.databasePath,
             databaseOptions: options.databaseOptions,
           })

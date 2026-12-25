@@ -3168,9 +3168,7 @@ describe("the unfiltered property lane's second step", () => {
     const fs = yield* FileSystem.FileSystem;
     for (const [name, script] of [
       ["repo-cli", "test:property"],
-      ["annotation", "test:property"],
       ["markdown", markdownScript],
-      ["rdf", "test:property"],
     ] as const) {
       yield* fs.makeDirectory(`packages/${name}/test`, { recursive: true });
       yield* fs.writeFileString(
@@ -3213,7 +3211,7 @@ describe("the unfiltered property lane's second step", () => {
       )
     );
 
-    it.effect("runs both steps of a deep slice at a quarter of the runs, from its own seed", () =>
+    it.effect("runs a deep slice at a quarter of the runs, from its own seed", () =>
       withSweepRepo({ firstExit: 0, secondExit: 0, receipt: false }, (commands) =>
         Effect.gen(function* () {
           yield* addSplitPackages("test");
@@ -3222,18 +3220,16 @@ describe("the unfiltered property lane's second step", () => {
           );
           expect(error.message).toBe("The property sweep did not execute every expected file.");
           const logged = yield* commands;
-          expect(logged).toHaveLength(2);
+          expect(logged).toHaveLength(1);
           expect(Str.startsWith("1073741901/250 ")(firstOf(logged))).toBe(true);
-          expect(Str.endsWith(" --filter=@beep/annotation --filter=@beep/rdf")(firstOf(logged))).toBe(true);
-          expect(Str.startsWith("1073741901/250 ")(lastOf(logged))).toBe(true);
-          expect(Str.endsWith(" --filter=@beep/markdown")(lastOf(logged))).toBe(true);
+          expect(Str.endsWith(" --filter=@beep/markdown")(firstOf(logged))).toBe(true);
         })
       )
     );
 
     for (const [sweepSlice, replay] of [
       ["cli-1", "--runs 1000 --seed 77 --filter @beep/repo-cli --shard 1/3"],
-      ["deep-1", "--runs 250 --seed 77 --filter @beep/annotation,@beep/markdown,@beep/rdf"],
+      ["deep-1", "--runs 250 --seed 77 --filter @beep/markdown"],
     ] as const) {
       it.effect(`is red when ${sweepSlice}'s property scripts are, and prints that slice's own replay command`, () =>
         withSweepRepo({ firstExit: 1, secondExit: 0, receipt: false }, () =>

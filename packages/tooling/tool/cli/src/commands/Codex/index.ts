@@ -10,13 +10,6 @@
  */
 export * from "./Codex.command.ts";
 /**
- * Public command module export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Codex.errors.ts";
-/**
  * Capture payload contract for the signed-in findings export.
  *
  * @category schemas

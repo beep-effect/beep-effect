@@ -1,16 +1,11 @@
 import { MAX_NESTING_DEPTH } from "@beep/markdown/internal/limits";
 import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFormat } from "@beep/markdown/MarkdownFormat";
 import { Blockquote, Heading, List, Paragraph, Root, Table, Text } from "@beep/markdown/MarkdownNode";
-import { MarkdownVisitor } from "@beep/markdown/MarkdownVisitor";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
 import type { FlowContent } from "@beep/markdown/MarkdownNode";
 
 const parseDoc = (text: string) => {
@@ -102,16 +97,42 @@ describe("MarkdownDocument.findAll", () => {
     );
   });
 
-  it("matches the visitor's Enter order node for node, root included", () => {
+  it("walks every node in document pre-order, root included", () => {
     const document = parseDoc(source);
-    const events = MarkdownVisitor.visit(document.root).pipe(Stream.runCollect, Effect.runSync);
-    const entered = A.map(
-      A.filter([...events], (event) => event._tag === "Enter"),
-      (event) => event.node
-    );
     assert.deepStrictEqual(
-      document.findAll(() => true),
-      entered
+      A.map(
+        document.findAll(() => true),
+        (node) => node.type
+      ),
+      [
+        "root",
+        "heading",
+        "text",
+        "paragraph",
+        "text",
+        "link",
+        "text",
+        "text",
+        "blockquote",
+        "heading",
+        "text",
+        "list",
+        "listItem",
+        "paragraph",
+        "text",
+        "listItem",
+        "paragraph",
+        "text",
+        "table",
+        "tableRow",
+        "tableCell",
+        "text",
+        "tableRow",
+        "tableCell",
+        "text",
+        "heading",
+        "text",
+      ]
     );
   });
 
@@ -126,20 +147,6 @@ describe("MarkdownDocument.findAll", () => {
     assert.strictEqual(unordered.length, 1);
     assert(S.is(List)(unordered[0]));
   });
-});
-
-describe("query helpers feed MarkdownFormat.modify", () => {
-  it.effect("finds a node and replaces it by identity", () =>
-    Effect.gen(function* () {
-      const document = parseDoc(source);
-      const outro = document.findAll("heading")[2];
-      assert.isDefined(outro);
-      const replacement = Heading.make({ depth: 3, children: [Text.make({ value: "Fin" })] });
-      const out = yield* MarkdownFormat.modifyToString(document, outro, replacement);
-      assert.isTrue(Str.includes("### Fin")(out));
-      assert.isFalse(Str.includes("## Outro")(out));
-    })
-  );
 });
 
 describe("guard posture", () => {

@@ -6,7 +6,7 @@ import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import { offsetOf } from "./support/offsets.ts";
-import type { MdxjsEsm } from "@beep/markdown/MarkdownMdx";
+import type { MdxjsEsm } from "@beep/markdown/internal/nodes";
 import type { FlowContent, Frontmatter, ListItem, Text } from "@beep/markdown/MarkdownNode";
 
 const itemsOf = (source: string, dialect: "commonmark" | "gfm" = "gfm"): ReadonlyArray<ListItem> => {

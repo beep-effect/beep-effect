@@ -1392,9 +1392,7 @@ export class Package extends S.Class<Package, { readonly brand: unique symbol }>
    * unchanged — resolution still succeeds. Fails with `@beep/npm-spec`'s
    * `CatalogAssemblyError` when catalog assembly failed, or
    * `DependencyResolutionError` when a resolver's mechanism failed; requires
-   * `CatalogResolver` and `WorkspaceResolver` in `R`. For fail-typed
-   * resolution over the tolerant model, see `@beep/npm-spec`'s
-   * `Manifest#resolve`.
+   * `CatalogResolver` and `WorkspaceResolver` in `R`.
    *
    * **Example** (Resolve catalog dependencies with no-op resolvers)
    *

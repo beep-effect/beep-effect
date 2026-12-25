@@ -9,12 +9,6 @@
   },
   "references": [
     {
-      "path": "../config-file/tsconfig.json"
-    },
-    {
-      "path": "../walker/tsconfig.json"
-    },
-    {
       "path": "../../modeling/identity/tsconfig.json"
     },
     {
