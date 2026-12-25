@@ -34,6 +34,7 @@ import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -82,6 +83,7 @@ const runtimeVersions = (bun: string | undefined) =>
     })
   );
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -664,7 +666,24 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           );
           yield* f.fs.writeFileString(manifestPath, encoded3);
           const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
-          expect(failure.message).toContain("package assignment differs");
+          expect(failure.message).toContain("package assignment differs for compound: @beep/example:invocation-1.");
+        })
+      );
+      it.effect("rejects a manifest that lists one assigned invocation twice", () =>
+        Effect.gen(function* () {
+          const f = yield* compoundFixture("node");
+          yield* f.write;
+          const manifestPath = f.path.join(f.root, ".beep/compound/one/manifest.json");
+          const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest));
+          const repeated = yield* encode(
+            CoverageProducerManifest.make({
+              ...manifest,
+              packages: A.appendAll(manifest.packages, A.take(manifest.packages, 1)),
+            })
+          );
+          yield* f.fs.writeFileString(manifestPath, repeated);
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          expect(failure.message).toContain("package assignment differs for compound: a repeated package.");
         })
       );
       it.effect("rejects duplicate invocation identities even when different runtimes are claimed", () =>
@@ -864,6 +883,85 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expect(failure.message).toContain(`missing source ${f.packagePath}/src/index.ts`);
           const readFileString4 = yield* f.fs.readFileString(barrel);
           expect(readFileString4).toContain("export const changed = 1");
+        })
+      );
+
+      it.effect(
+        "discovers the sources of an invocation once for all its shards, and not at all from a given census",
+        () =>
+          Effect.gen(function* () {
+            const f = yield* sealedFixture();
+            const commands = vi.spyOn(StepExec, "runCaptured");
+            const discoveries = () =>
+              A.length(
+                A.filter(commands.mock.calls, ([command]) =>
+                  A.some(command.args ?? [], Str.includes("runCoverageConfigRuntimeDiscovery"))
+                )
+              );
+            const discovered = yield* collectCoverageProducerArtifacts(f.root, f.options);
+            expect(discoveries()).toBe(1);
+            commands.mockClear();
+            const given = yield* collectCoverageProducerArtifacts(
+              f.root,
+              CoverageProducerCompareOptions.make({
+                ...f.options,
+                sourceCensus: {
+                  "@beep/example:0": [
+                    f.path.join(f.packageRoot, "src/choose.ts"),
+                    f.path.join(f.packageRoot, "src/index.ts"),
+                  ],
+                },
+              })
+            );
+            expect(discoveries()).toBe(0);
+            expect(given).toEqual(discovered);
+          })
+      );
+
+      for (const [name, sources, message] of [
+        ["lacks a source the shards sealed", ["src/choose.ts"], "stale source census"],
+        [
+          "holds an executable source the shards left out",
+          ["src/choose.ts", "src/excluded.ts", "src/index.ts"],
+          "missing executable source packages/example/src/excluded.ts",
+        ],
+        ["lacks a source the shards reported hits for", ["src/index.ts"], "unexpected coverage sources"],
+      ] as const) {
+        it.effect(`rejects sealed shards when the comparator's own census ${name}`, () =>
+          Effect.gen(function* () {
+            const f = yield* sealedFixture();
+            const failure = yield* collectCoverageProducerArtifacts(
+              f.root,
+              CoverageProducerCompareOptions.make({
+                ...f.options,
+                sourceCensus: { "@beep/example:0": A.map(sources, (source) => f.path.join(f.packageRoot, source)) },
+              })
+            ).pipe(Effect.flip);
+            expect(failure.message).toContain(message);
+          })
+        );
+      }
+
+      it.effect("validates the shards of one package side by side", () =>
+        Effect.gen(function* () {
+          const f = yield* sealedFixture();
+          const secondStarted = yield* Deferred.make<void>();
+          const receipt = (index: number) =>
+            f.path.join(f.root, `.beep/artifacts/shard-${index}`, f.entry.runtimeReceiptPath);
+          const meetingFs = FileSystem.make({
+            ...f.fs,
+            readFile: Effect.fnUntraced(function* (file: string) {
+              if (file === receipt(2)) yield* Deferred.succeed(secondStarted, void 0);
+              if (file === receipt(1)) yield* Deferred.await(secondStarted);
+              return yield* f.fs.readFile(file);
+            }),
+          });
+          const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(
+            Effect.provideService(FileSystem.FileSystem, meetingFs)
+          );
+          const met = yield* Deferred.isDone(secondStarted);
+          expect(met).toBe(true);
+          expect(snapshots).toHaveLength(1);
         })
       );
 

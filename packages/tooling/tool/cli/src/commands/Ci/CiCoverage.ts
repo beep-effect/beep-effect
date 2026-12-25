@@ -17,6 +17,8 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -31,9 +33,12 @@ import {
   CoverageProducerPartition,
   CoverageProducerWriteOptions,
   compareCoverageProducerArtifacts,
+  packageInvocationKey,
   verifyCoverageInvocationRun,
   writeCoverageProducerArtifact,
 } from "../Quality/internal/CoverageArtifacts.ts";
+import { CoverageCensusInvocation, CoverageCensusRequest } from "../Quality/internal/CoverageCensus.schemas.ts";
+import { coverageCensusKey, runCoverageCensus } from "../Quality/internal/CoverageCensus.ts";
 import { CoverageDiagnostic } from "../Quality/internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "../Quality/internal/CoverageDiagnostics.service.ts";
 import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts";
@@ -47,6 +52,7 @@ import {
 } from "../Quality/Tasks.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CI_LANE_PARTITIONS, ciLaneStartOrder, withCiLaneDefaultPlacements } from "./CiLanePartitions.ts";
+import type { CoverageCensusAnswer } from "../Quality/internal/CoverageCensus.schemas.ts";
 import type { CoverageScopeOwner } from "../Quality/internal/CoverageScope.ts";
 import type { CiCoverageArtifactPlan } from "../Quality/Tasks.ts";
 import type { CiLanePartitionProof, CiLaneRunOptions } from "./CiLane.ts";
@@ -176,6 +182,33 @@ const coverageTestCommands = Effect.fn("CiCoverage.testCommands")(function* (
   );
 });
 
+const testRuntimeOf = (command: CanonicalVitestInvocation) => (command.args[0] === "--bun" ? "bun" : "node");
+const coverageProviderOf = (testRuntime: CoverageProducerPackage["testRuntime"]) =>
+  testRuntime === "bun" ? "istanbul" : "v8";
+const resolvedTestFiles = (path: Path.Path, cwd: string, files: ReadonlyArray<string>) =>
+  A.sort(A.dedupe(A.map(files, (file) => normalize(path.resolve(cwd, file)))), Order.String);
+
+const requirePinnedRuntime = Effect.fn("CiCoverage.requirePinnedRuntime")(function* (
+  version: string,
+  packageName: string,
+  testRuntime: CoverageProducerPackage["testRuntime"]
+) {
+  if (testRuntime === "node" && version !== coverageNodeVersion) {
+    yield* reportCoverageDiagnostics(() => [
+      CoverageDiagnostic.cases["wrong-runtime"].make({
+        expectedVersion: coverageNodeVersion,
+        actualVersion: version,
+        packageName,
+      }),
+    ]);
+
+    return yield* CiCommandError.make({
+      message: `Coverage for ${packageName} requires Node ${coverageNodeVersion}, found ${version}. Put the pinned version first on PATH and rerun.`,
+    });
+  }
+  return version;
+});
+
 const coverageTestRuntimeVersion = Effect.fn("CiCoverage.testRuntimeVersion")(function* (
   command: CanonicalVitestInvocation,
   packageName: string,
@@ -193,20 +226,7 @@ const coverageTestRuntimeVersion = Effect.fn("CiCoverage.testRuntimeVersion")(fu
   if (version.exitCode !== 0 || version.truncated || Str.isEmpty(version.output)) {
     return yield* CiCommandError.make({ message: `Invalid test runtime version for ${packageName}.` });
   }
-  if (testRuntime === "node" && version.output !== coverageNodeVersion) {
-    yield* reportCoverageDiagnostics(() => [
-      CoverageDiagnostic.cases["wrong-runtime"].make({
-        expectedVersion: coverageNodeVersion,
-        actualVersion: version.output,
-        packageName,
-      }),
-    ]);
-
-    return yield* CiCommandError.make({
-      message: `Coverage for ${packageName} requires Node ${coverageNodeVersion}, found ${version.output}. Put the pinned version first on PATH and rerun.`,
-    });
-  }
-  return version.output;
+  return yield* requirePinnedRuntime(version.output, packageName, testRuntime);
 });
 
 const coverageTestInventory = Effect.fn("CiCoverage.testInventory")(function* (
@@ -232,8 +252,21 @@ const coverageTestInventory = Effect.fn("CiCoverage.testInventory")(function* (
   const files = yield* decodeTestFiles(result.output).pipe(
     CiCommandError.mapError(`Invalid Vitest test inventory for ${packageName}.`)
   );
-  return A.sort(A.dedupe(A.map(files, (file) => normalize(path.resolve(command.cwd, file.file)))), Order.String);
+  return resolvedTestFiles(
+    path,
+    command.cwd,
+    A.map(files, ({ file }) => file)
+  );
 });
+
+interface CoverageInventory {
+  readonly runtimeVersion: typeof coverageTestRuntimeVersion;
+  readonly testFiles: typeof coverageTestInventory;
+}
+const commandByCommandInventory: CoverageInventory = {
+  testFiles: coverageTestInventory,
+  runtimeVersion: coverageTestRuntimeVersion,
+};
 const sameCommands = S.toEquivalence(CanonicalVitestInvocation);
 const sameTestFiles = A.makeEquivalence(Str.Equivalence);
 const normalizedUnitCommand = (command: CanonicalVitestInvocation) =>
@@ -278,10 +311,11 @@ const resolveCoverageScript = Effect.fn("CiCoverage.resolveCoverageScript")(func
 const unitOnlyInvocation = Effect.fn("CiCoverage.unitOnlyInvocation")(function* (
   command: CanonicalVitestInvocation,
   packageName: string,
-  seen: ReadonlyArray<string>
+  seen: ReadonlyArray<string>,
+  inventory: CoverageInventory
 ) {
   const path = yield* Path.Path;
-  const files = yield* coverageTestInventory(command, packageName);
+  const files = yield* inventory.testFiles(command, packageName);
   if (packageName === "@beep/repo-cli" && !sameTestFiles(files, seen))
     return yield* CiCommandError.make({
       message: "CLI coverage test census differs from its canonical unit invocation.",
@@ -297,13 +331,13 @@ const unitOnlyInvocation = Effect.fn("CiCoverage.unitOnlyInvocation")(function* 
     preparationCommands: [],
     continuationScripts: [],
   });
-  const actual = yield* coverageTestInventory(extra, packageName);
+  const actual = yield* inventory.testFiles(extra, packageName);
   if (!sameTestFiles(missing, actual))
     return yield* CiCommandError.make({ message: `Disjoint unit coverage census differs for ${packageName}.` });
   return O.some({ command: extra, files: actual, testOnly: true });
 });
 
-const configuredInvocations = Effect.fn("CiCoverage.configuredInvocations")(function* (
+const configuredCommands = Effect.fn("CiCoverage.configuredCommands")(function* (
   scripts: Readonly<Record<string, string>>,
   packageName: string,
   cwd: string
@@ -323,10 +357,21 @@ const configuredInvocations = Effect.fn("CiCoverage.configuredInvocations")(func
   const runtimes = A.dedupe(A.map(coverage, (command) => command.args[0] === "--bun"));
   if (runtimes.length !== 1)
     return yield* CiCommandError.make({ message: `Mixed canonical coverage runtimes for ${packageName}.` });
+  const preparations = A.dedupeWith(
+    A.flatMap(A.appendAll(coverage, unit), (command) => command.preparationCommands),
+    A.makeEquivalence(Str.Equivalence)
+  );
+  return { packageName, unit, coverage, continuations, preparations };
+});
+
+const configuredInvocations = Effect.fn("CiCoverage.configuredInvocations")(function* (
+  { continuations, coverage, packageName, preparations, unit }: Effect.Success<ReturnType<typeof configuredCommands>>,
+  inventory: CoverageInventory
+) {
   let invocations = yield* Effect.forEach(
     coverage,
     Effect.fnUntraced(function* (command) {
-      return { command, files: yield* coverageTestInventory(command, packageName), testOnly: false };
+      return { command, files: yield* inventory.testFiles(command, packageName), testOnly: false };
     }),
     { concurrency: 1 }
   );
@@ -334,16 +379,12 @@ const configuredInvocations = Effect.fn("CiCoverage.configuredInvocations")(func
   if (A.length(seen) !== A.length(A.dedupe(seen)))
     return yield* CiCommandError.make({ message: `Overlapping canonical coverage invocations for ${packageName}.` });
   for (const command of unit) {
-    const extra = yield* unitOnlyInvocation(command, packageName, seen);
+    const extra = yield* unitOnlyInvocation(command, packageName, seen, inventory);
     if (O.isSome(extra)) {
       invocations = A.append(invocations, extra.value);
       seen = A.appendAll(seen, extra.value.files);
     }
   }
-  const preparations = A.dedupeWith(
-    A.flatMap(A.appendAll(coverage, unit), (command) => command.preparationCommands),
-    A.makeEquivalence(Str.Equivalence)
-  );
   return A.map(invocations, (invocation, index) => ({
     ...invocation,
     command: CanonicalVitestInvocation.make({
@@ -354,40 +395,55 @@ const configuredInvocations = Effect.fn("CiCoverage.configuredInvocations")(func
   }));
 });
 
-const discoverCoveragePackages = Effect.fn("CiCoverage.discoverCoveragePackages")(function* (
+const configuredOwners = Effect.fn("CiCoverage.configuredOwners")(function* (
   repoRoot: string,
-  owners: ReadonlyArray<CoverageScopeOwner>,
-  shard?: CiLanePartitionShard
+  owners: ReadonlyArray<CoverageScopeOwner>
 ) {
-  const path = yield* Path.Path;
   const workspaces = yield* workspaceManifests(repoRoot).pipe(
     CiCommandError.mapError("Failed to read coverage test owners.")
   );
-  const selections = yield* Effect.forEach(
+  return yield* Effect.forEach(
     owners,
     Effect.fnUntraced(function* (owner) {
       const workspace = yield* O.match(HashMap.get(workspaces, owner.packageName), {
         onNone: () => CiCommandError.make({ message: `Coverage owner ${owner.packageName} is not a workspace.` }),
         onSome: Effect.succeed,
       });
-      const invocations = yield* configuredInvocations(
+      const commands = yield* configuredCommands(
         toSortedRecord(workspace.manifest.scripts),
         owner.packageName,
         workspace.dir
       );
+      return { owner, commands };
+    }),
+    { concurrency: CI_COVERAGE_DISCOVERY_CONCURRENCY }
+  );
+});
+
+const selectInvocations = Effect.fn("CiCoverage.selectInvocations")(function* (
+  repoRoot: string,
+  configured: Effect.Success<ReturnType<typeof configuredOwners>>,
+  inventory: CoverageInventory,
+  shard?: CiLanePartitionShard
+) {
+  const path = yield* Path.Path;
+  const selections = yield* Effect.forEach(
+    configured,
+    Effect.fnUntraced(function* ({ commands, owner }) {
+      const invocations = yield* configuredInvocations(commands, inventory);
       return yield* Effect.forEach(
         invocations,
         Effect.fnUntraced(function* ({ command, files, testOnly }, index) {
           const reportDirectory = invocations.length === 1 ? "coverage" : `coverage/invocation-${index}`;
-          const testRuntime = command.args[0] === "--bun" ? "bun" : "node";
-          const testRuntimeVersion = yield* coverageTestRuntimeVersion(command, owner.packageName, testRuntime);
-          return CoverageProducerPackage.make({
+          const testRuntime = testRuntimeOf(command);
+          const testRuntimeVersion = yield* inventory.runtimeVersion(command, owner.packageName, testRuntime);
+          const selection = CoverageProducerPackage.make({
             packageName: owner.packageName,
             packagePath: owner.packagePath,
             invocationId: String(index),
             testRuntime,
             testOnly,
-            provider: testRuntime === "bun" ? "istanbul" : "v8",
+            provider: coverageProviderOf(testRuntime),
             testRuntimeVersion,
             testCommand: [command.command, ...command.args],
             continuationScripts: command.continuationScripts,
@@ -401,6 +457,7 @@ const discoverCoveragePackages = Effect.fn("CiCoverage.discoverCoveragePackages"
             testReportPath: `${reportDirectory}/unit-results.json`,
             ...(shard === undefined ? {} : { shard }),
           });
+          return { command, selection };
         }),
         { concurrency: 1 }
       );
@@ -408,6 +465,93 @@ const discoverCoveragePackages = Effect.fn("CiCoverage.discoverCoveragePackages"
     { concurrency: CI_COVERAGE_DISCOVERY_CONCURRENCY }
   );
   return A.flatten(selections);
+});
+
+const discoverCoveragePackages = Effect.fn("CiCoverage.discoverCoveragePackages")(function* (
+  repoRoot: string,
+  owners: ReadonlyArray<CoverageScopeOwner>,
+  shard?: CiLanePartitionShard
+) {
+  const configured = yield* configuredOwners(repoRoot, owners);
+  const selected = yield* selectInvocations(repoRoot, configured, commandByCommandInventory, shard);
+  return A.map(selected, ({ selection }) => selection);
+});
+
+const censusInvocation = (command: CanonicalVitestInvocation, packageName: string, withSources: boolean) => {
+  const testRuntime = testRuntimeOf(command);
+  return CoverageCensusInvocation.make({
+    packageName,
+    testRuntime,
+    testEnvironment: command.env,
+    request: CoverageCensusRequest.make({
+      cwd: command.cwd,
+      argv: testRuntime === "bun" ? A.drop(command.args, 1) : command.args,
+      ...(withSources ? { provider: coverageProviderOf(testRuntime) } : {}),
+    }),
+  });
+};
+
+// decision: coverage-census-warm-processes
+const recountCoveragePackages = Effect.fn("CiCoverage.recountCoveragePackages")(function* (
+  repoRoot: string,
+  owners: ReadonlyArray<CoverageScopeOwner>
+) {
+  const path = yield* Path.Path;
+  const configured = yield* configuredOwners(repoRoot, owners);
+  const answers = MutableHashMap.empty<string, CoverageCensusAnswer>();
+  const recount = Effect.fnUntraced(function* (invocations: ReadonlyArray<CoverageCensusInvocation>) {
+    const resolved = yield* runCoverageCensus(repoRoot, invocations).pipe(
+      Effect.mapError(coverageCommandError("Failed to recount the configured coverage tests and sources"))
+    );
+    for (const answer of resolved) MutableHashMap.set(answers, coverageCensusKey(answer.invocation), answer);
+  });
+  const withSources = A.flatMap(configured, ({ commands }) =>
+    A.map(commands.coverage, (command) => censusInvocation(command, commands.packageName, true))
+  );
+  const answeredWithSources = HashSet.fromIterable(A.map(withSources, coverageCensusKey));
+  const testsOnly = A.filter(
+    A.flatMap(configured, ({ commands }) =>
+      A.map(commands.unit, (command) => censusInvocation(command, commands.packageName, false))
+    ),
+    (invocation) => !HashSet.has(answeredWithSources, coverageCensusKey(invocation))
+  );
+  yield* recount([...withSources, ...testsOnly]);
+  const answerOf = Effect.fnUntraced(function* (command: CanonicalVitestInvocation, packageName: string) {
+    const invocation = censusInvocation(command, packageName, true);
+    const key = coverageCensusKey(invocation);
+    if (!MutableHashMap.has(answers, key)) yield* recount([invocation]);
+    return O.getOrThrow(MutableHashMap.get(answers, key));
+  });
+  const sourcesOf = Effect.fnUntraced(function* (command: CanonicalVitestInvocation, packageName: string) {
+    const answer = yield* answerOf(command, packageName);
+    if (answer.invocation.request.provider !== undefined) return answer.sources;
+    yield* recount([censusInvocation(command, packageName, true)]);
+    const recounted = yield* answerOf(command, packageName);
+    return recounted.sources;
+  });
+  const selected = yield* selectInvocations(repoRoot, configured, {
+    testFiles: Effect.fnUntraced(function* (command: CanonicalVitestInvocation, packageName: string) {
+      const answer = yield* answerOf(command, packageName);
+      return resolvedTestFiles(path, command.cwd, answer.testFiles);
+    }),
+    runtimeVersion: Effect.fnUntraced(function* (
+      command: CanonicalVitestInvocation,
+      packageName: string,
+      testRuntime: CoverageProducerPackage["testRuntime"]
+    ) {
+      const answer = yield* answerOf(command, packageName);
+      return yield* requirePinnedRuntime(answer.runtimeVersion, packageName, testRuntime);
+    }),
+  });
+  const sources = yield* Effect.forEach(
+    selected,
+    Effect.fnUntraced(function* ({ command, selection }) {
+      const files = yield* sourcesOf(command, selection.packageName);
+      return [packageInvocationKey(selection), files] as const;
+    }),
+    { concurrency: 1 }
+  );
+  return { packages: A.map(selected, ({ selection }) => selection), sourceCensus: R.fromEntries(sources) };
 });
 
 /**
@@ -794,7 +938,10 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
       )}.`,
     });
   }
-  const [discoveryDuration, discovered] = yield* discoverCoveragePackages(repoRoot, plan.owners).pipe(Effect.timed);
+  const [discoveryDuration, { packages: discovered, sourceCensus }] = yield* recountCoveragePackages(
+    repoRoot,
+    plan.owners
+  ).pipe(Effect.timed);
   yield* Effect.logInfo("Coverage expected test inventory resolved", {
     milliseconds: Duration.toMillis(discoveryDuration),
     packages: plan.owners.length,
@@ -821,6 +968,7 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
       identity: plan.identity,
       scoped: plan.scoped,
       ...(options.affected && Str.isNonEmpty(options.base) ? { base: options.base } : {}),
+      sourceCensus,
       expectedPartitions: A.append(
         expectedPartitions,
         CoverageProducerPartition.make({ partitionId: "labs", packages: labs })
