@@ -38,8 +38,8 @@ const unreadableLockGraceMillis = 10 * 60 * 1000;
  *
  * Raised for every failure to publish the lock other than an existing lock
  * (`EEXIST`), which means "held". `path` is the lock and `message` names the
- * platform error code. The writer maps it onto its typed `lock-unavailable`
- * refusal.
+ * platform error code. Each writer maps it onto its own typed
+ * `lock-unavailable` refusal.
  *
  * @category errors
  * @since 0.0.0
@@ -67,34 +67,6 @@ const parsePublicationProcessStat = (
   );
 };
 
-/**
- * Durable journal and owner-liveness primitives over one `FileSystem`.
- *
- * **Details**
- *
- * `writeDurable` creates a file exclusively, writes every byte and fsyncs it
- * before closing. `publishRecord` publishes one journal record as described in
- * the module notes. `currentOwner` names this process, or none without procfs.
- * `ownerAlive` is true while the named process still runs; a recorded owner
- * with an unreadable boot id now counts as alive, so recovery stays out of the
- * way of an anomaly. `discard` removes an entry and tolerates one that is
- * already gone. `recoveryLock` takes the exclusive per-journal lock
- * `<directory>/<id>.recovering` for the enclosing scope and answers whether it
- * is held.
- *
- * The lock's owner stamp is written and fsynced to a uniquely named sibling,
- * then published with `link`, so the lock is never visible without its
- * complete stamp. Only `EEXIST` means held; any other failure is
- * {@link PublicationLockUnavailable}. A held lock whose stamp names a dead
- * owner is reclaimed. A stamp that does not decode holds the lock for ten
- * minutes, measured against a fresh file's mtime on the same filesystem, and
- * is stale after that. A stale lock is renamed aside and reclaimed only when
- * the renamed bytes are still the stale bytes read, so a fresh lock taken in
- * the meantime is put back.
- *
- * @category services
- * @since 0.0.0
- */
 interface PublicationLedgerPrimitives {
   readonly currentOwner: Effect.Effect<O.Option<ModelsPublicationOwner>>;
   readonly discard: (entry: string) => Effect.Effect<void, PlatformError.PlatformError>;
@@ -120,6 +92,26 @@ interface PublicationLedgerPrimitives {
  * The primitives capture the `FileSystem` they were built with, so a writer
  * that wraps its file system (for example a crash fixture that halts after a
  * journal link) sees every journal write through its wrapper.
+ *
+ * `writeDurable` creates a file exclusively, writes every byte and fsyncs it
+ * before closing. `publishRecord` publishes one journal record as described in
+ * the module notes. `currentOwner` names this process, or none without procfs.
+ * `ownerAlive` is true while the named process still runs; a recorded owner
+ * with an unreadable boot id now counts as alive, so recovery stays out of the
+ * way of an anomaly. `discard` removes an entry and tolerates one that is
+ * already gone. `recoveryLock` takes the exclusive per-journal lock
+ * `<directory>/<id>.recovering` for the enclosing scope and answers whether it
+ * is held.
+ *
+ * The lock's owner stamp is written and fsynced to a uniquely named sibling,
+ * then published with `link`, so the lock is never visible without its
+ * complete stamp. Only `EEXIST` means held; any other failure is
+ * a `PublicationLockUnavailable` error. A held lock whose stamp names a dead
+ * owner is reclaimed. A stamp that does not decode holds the lock for ten
+ * minutes, measured against a fresh file's mtime on the same filesystem, and
+ * is stale after that. A stale lock is renamed aside and reclaimed only when
+ * the renamed bytes are still the stale bytes read, so a fresh lock taken in
+ * the meantime is put back.
  *
  * **Example** (Build the primitives)
  *
