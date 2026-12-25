@@ -240,19 +240,6 @@
         "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
       },
       {
-        "laneId": "quality:desktop-ipc",
-        "laneClass": "heavy",
-        "laneClassBasis": "SPEC B3 heavy partition; this lane performs build, test, or documentation work.",
-        "costP50Seconds": 69,
-        "redProbability": 0,
-        "precision": "precise",
-        "durationBasis": "A1 hosted required-context P50 for this lane family.",
-        "durationPointer": "/hosted/laneRows/15/p50DurationMs",
-        "firstRedBasis": "No exact lane row appears in A1 actionableLaneMix; zero of 832 was observed.",
-        "firstRedPointer": "/firstFailure/actionableLaneMix",
-        "precisionBasis": "No environment-only or indirect A4 attribution is assigned to this terminal red."
-      },
-      {
         "laneId": "quality:test-unit",
         "laneClass": "heavy",
         "laneClassBasis": "SPEC B3 heavy partition; this lane performs build, test, or documentation work.",
@@ -362,7 +349,7 @@
     {
       "rank": 0,
       "laneId": "fallow:audit",
-      "declarationIndex": 20,
+      "declarationIndex": 19,
       "decidedBy": null,
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -374,7 +361,7 @@
     {
       "rank": 1,
       "laneId": "fallow:dead-code",
-      "declarationIndex": 21,
+      "declarationIndex": 20,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -386,7 +373,7 @@
     {
       "rank": 2,
       "laneId": "fallow:health",
-      "declarationIndex": 22,
+      "declarationIndex": 21,
       "decidedBy": "first-red-share",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-proxy-row",
@@ -398,7 +385,7 @@
     {
       "rank": 3,
       "laneId": "quality:security",
-      "declarationIndex": 24,
+      "declarationIndex": 23,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -410,7 +397,7 @@
     {
       "rank": 4,
       "laneId": "quality:secrets",
-      "declarationIndex": 23,
+      "declarationIndex": 22,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -434,7 +421,7 @@
     {
       "rank": 6,
       "laneId": "quality:sast",
-      "declarationIndex": 25,
+      "declarationIndex": 24,
       "decidedBy": "cost-p50",
       "redScheduling": "continue-after-imprecise-red",
       "costBasis": "a1-lane-row",
@@ -553,18 +540,6 @@
     },
     {
       "rank": 16,
-      "laneId": "quality:desktop-ipc",
-      "declarationIndex": 17,
-      "decidedBy": "cost-p50",
-      "redScheduling": "stop-after-red",
-      "costBasis": "a1-lane-row",
-      "durationSourceKey": "Professional Desktop IPC Stdio",
-      "durationP50Ms": 69000,
-      "durationP95Ms": 111000,
-      "firstRedSourceLane": null
-    },
-    {
-      "rank": 17,
       "laneId": "quality:jsdoc-ratchet",
       "declarationIndex": 11,
       "decidedBy": "cost-p50",
@@ -576,7 +551,7 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 18,
+      "rank": 17,
       "laneId": "quality:doctest",
       "declarationIndex": 13,
       "decidedBy": "declaration-index",
@@ -588,7 +563,7 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 19,
+      "rank": 18,
       "laneId": "quality:docgen",
       "declarationIndex": 12,
       "decidedBy": "cost-p50",
@@ -600,9 +575,9 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 20,
+      "rank": 19,
       "laneId": "quality:test-integration",
-      "declarationIndex": 19,
+      "declarationIndex": 18,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -612,7 +587,7 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 21,
+      "rank": 20,
       "laneId": "quality:lint",
       "declarationIndex": 8,
       "decidedBy": "cost-p50",
@@ -624,7 +599,7 @@
       "firstRedSourceLane": "quality:lint"
     },
     {
-      "rank": 22,
+      "rank": 21,
       "laneId": "quality:lint-policy",
       "declarationIndex": 9,
       "decidedBy": "cost-p50",
@@ -636,7 +611,7 @@
       "firstRedSourceLane": "quality:lint-policy"
     },
     {
-      "rank": 23,
+      "rank": 22,
       "laneId": "quality:check",
       "declarationIndex": 10,
       "decidedBy": "cost-p50",
@@ -648,9 +623,9 @@
       "firstRedSourceLane": "quality:check"
     },
     {
-      "rank": 24,
+      "rank": 23,
       "laneId": "quality:test-unit",
-      "declarationIndex": 18,
+      "declarationIndex": 17,
       "decidedBy": "cost-p50",
       "redScheduling": "stop-after-red",
       "costBasis": "a1-lane-row",
@@ -660,7 +635,7 @@
       "firstRedSourceLane": null
     },
     {
-      "rank": 25,
+      "rank": 24,
       "laneId": "quality:coverage",
       "declarationIndex": 14,
       "decidedBy": "cost-p50",

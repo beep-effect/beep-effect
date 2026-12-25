@@ -12,7 +12,6 @@ export default defineConfig({
       "packages/*/*/vitest.config.ts",
       "packages/tooling/*/*/vitest.config.ts",
       "apps/*/vitest.config.ts",
-      "apps/labs/*/vitest.config.ts",
     ],
   },
 });

@@ -17,7 +17,7 @@ permissions:
 
 env:
   # Event facts only. The coverage lanes (Test Plan's unit plan, Test Unit,
-  # Labs, Coverage Regression) pass --event-base: the CLI diffs a pull request
+  # Coverage Regression) pass --event-base: the CLI diffs a pull request
   # against the first parent of the checked-out merge commit once HEAD is
   # proven to be it (GITHUB_SHA, two parents, the second the PR head), keeps
   # pull_request.base.sha when the proof fails, and uses GITHUB_SHA on push.
@@ -42,7 +42,6 @@ jobs:
       goals_only: ${{ steps.profile.outputs.goals_only }}
       codegen_relevant: ${{ steps.profile.outputs.codegen_relevant }}
       ecosystem_relevant: ${{ steps.profile.outputs.ecosystem_relevant }}
-      desktop_ipc_relevant: ${{ steps.profile.outputs.desktop_ipc_relevant }}
       sast_relevant: ${{ steps.profile.outputs.sast_relevant }}
       security_relevant: ${{ steps.profile.outputs.security_relevant }}
     steps:
@@ -535,168 +534,6 @@ jobs:
       BEEP_CI_LANE_NAME: Codegen Drift
     steps: *verification-steps
 
-  # Visible, permanently NON-required labs proof lane. Never add "Labs" to the required ruleset (10240248). It is
-  # a job of its own, not a verify matrix leg, because Coverage Regression
-  # consumes its artifact and `needs` can name a job but never one matrix leg.
-  labs:
-    name: Labs
-    needs: [change-profile, test-plan, admission]
-    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-
-      - name: Determine lane execution
-        id: lane-gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          should_run=true
-          docs_only="${{ needs.change-profile.outputs.docs_only }}"
-          if [[ "$docs_only" == "true" ]]; then
-            should_run=false
-          fi
-
-          # Labs build/check retain their direct-path gate. Coverage selection
-          # still runs for transitive lab dependents and emits an empty manifest
-          # when no lab test owners are selected.
-          labs_checks=true
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            changed_files="$(git diff --name-only "origin/${GITHUB_BASE_REF:-main}...HEAD")"
-            if ! grep -Eq '(^apps/labs/|^\.github/workflows/check\.yml$|^(bun\.lock|package\.json|turbo\.json)$)' <<< "$changed_files"; then
-              labs_checks=false
-            fi
-          fi
-          echo "labs_checks=$labs_checks" >> "$GITHUB_OUTPUT"
-
-          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
-
-      - name: Setup monorepo CI
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: ./.github/actions/setup-monorepo-ci
-        with:
-          node-version: "22.23.4"
-          free-disk: "true"
-          free-disk-min-gib: "64"
-          turbo-remote-cache: "true"
-          app-secrets: "true"
-          turbo-api: ${{ vars.TURBO_CACHE_API }}
-          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
-          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
-          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
-          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
-          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
-          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
-          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
-          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
-          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
-
-      # Labs pulls `^build` artifacts for the packages its apps use; pull
-      # requests take them from the newest main snapshot (heavy.yml saves it).
-      - name: Restore main Turbo build cache
-        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: ./.github/actions/turbo-build-cache
-        with:
-          operation: restore
-
-      - name: Run Labs lane
-        if: steps.lane-gate.outputs.should_run == 'true'
-        run: |
-          set -euo pipefail
-          # Same process-group reaping as the verify matrix: orphaned lane
-          # grandchildren must not wedge the job after the lane exits.
-          run_lane() {
-            setsid bun run beep "$@" < /dev/null &
-            local pgid=$!
-            local status=0
-            wait "$pgid" || status=$?
-            kill -TERM -- "-$pgid" 2>/dev/null || true
-            sleep 2
-            kill -KILL -- "-$pgid" 2>/dev/null || true
-            return "$status"
-          }
-
-          shape_args=(--event-base)
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected)
-          fi
-          shape_args+=(--summarize)
-
-          labs_args=()
-          if [[ "${{ steps.lane-gate.outputs.labs_checks }}" != "true" ]]; then
-            labs_args+=(--coverage-only)
-          fi
-          run_lane ci lane labs --coverage-output .beep/ci-coverage/labs "${labs_args[@]}" "${shape_args[@]}"
-
-      - name: Upload Labs coverage evidence
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-labs
-          path: .beep/ci-coverage/labs/
-          include-hidden-files: true
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Append Turbo summary
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        run: bun run beep ci append-turbo-summary
-
-      # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
-      # A measurement: it never decides the job, so it continues on error.
-      - name: Report gate records
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: ./.github/actions/gate-reports
-        with:
-          job-name: Labs
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-
-      - name: Upload gate reports and task outcomes
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-          path: ${{ runner.temp }}/gate-reports/
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: warn
-
-      - name: Upload trusted Turbo summaries
-        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
-          path: .turbo/runs/*.json
-          retention-days: 7
-          if-no-files-found: warn
-
-      - name: Skip lane
-        if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Labs for this change set."
-
-      - name: Stop R2 cache adapter
-        if: always()
-        shell: bash
-        run: |
-          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
-            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
-          fi
-
   lint-shard:
     name: Lint (${{ matrix.partition }})
     needs: [change-profile, test-plan, admission]
@@ -889,7 +726,7 @@ jobs:
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
       # The push throughput layout (CiPushLegs.ts): every partition above,
       # grouped into the legs a push runs.
-      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-3"], ["repo-cli-2", "repo-cli-6"], ["repo-cli-4", "repo-cli-9"], ["repo-cli-5", "repo-cli-8"], ["repo-cli-7"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
+      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-9"], ["repo-cli-2", "repo-cli-6"], ["repo-cli-3", "repo-cli-5"], ["repo-cli-4", "repo-cli-8"], ["repo-cli-7"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
       PUSH_TEST_INTEGRATION_LEGS: '[["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
@@ -1572,13 +1409,12 @@ jobs:
     # success (see the aggregates above) is a pass only beside a successful Test
     # Plan whose hosted and overflow halves each succeeded or, holding nothing,
     # were never allocated.
-    needs: [change-profile, admission, test-plan, test-unit, test-unit-shard, test-unit-overflow, labs]
+    needs: [change-profile, admission, test-plan, test-unit, test-unit-shard, test-unit-overflow]
     if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1630,70 +1466,6 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         run: bun install --frozen-lockfile --ignore-scripts
 
-      # The job waits for the Labs job, but its result is not trusted alone:
-      # the latest Labs execution must succeed even when a partial rerun leaves
-      # an older successful artifact available.
-      - name: Authenticate latest Labs execution
-        id: labs-producer
-        if: steps.lane-gate.outputs.should_run == 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          jobs_directory="$(mktemp -d "${RUNNER_TEMP}/coverage-producer-jobs.XXXXXX")"
-          jobs_file="${RUNNER_TEMP}/coverage-producer-jobs.json"
-          # Read every attempt explicitly: successful carried records have new
-          # attempt numbers, but the original execution must remain available.
-          # GitHub answers 502 to a 100-job page of a rerun attempt's listing,
-          # every time; pages of 30 succeed. Other 5xx answers are retried.
-          read_attempt_jobs() {
-            local attempt="$1" try
-            for try in 1 2 3 4; do
-              if gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${attempt}/jobs?per_page=30" > "${jobs_directory}/${attempt}.partial"; then
-                mv -- "${jobs_directory}/${attempt}.partial" "${jobs_directory}/${attempt}.json"
-                return 0
-              fi
-              rm -f -- "${jobs_directory}/${attempt}.partial"
-              if ((try < 4)); then sleep "$((try * 10))"; fi
-            done
-            echo "::error::The jobs of run ${GITHUB_RUN_ID} attempt ${attempt} could not be listed after 4 tries."
-            return 1
-          }
-          for ((attempt=1; attempt<=GITHUB_RUN_ATTEMPT; attempt++)); do
-            read_attempt_jobs "$attempt"
-          done
-          jq -s 'add' "${jobs_directory}/"*.json > "$jobs_file"
-          labs_attempt="$(jq -er --argjson current "$GITHUB_RUN_ATTEMPT" '
-            [.[].jobs[] | select(.name == "Labs")] as $jobs
-            | if ($jobs | length) == 0 or any($jobs[];
-                (.run_attempt | type) != "number" or .run_attempt < 1
-                or (.run_attempt | floor) != .run_attempt or .run_attempt > $current)
-              then error("Missing, malformed or future Labs execution") else $jobs end
-            | if (map(.run_attempt) | length) != (map(.run_attempt) | unique | length)
-              then error("Duplicate Labs attempt records") else . end
-            | (map(.run_attempt) | max) as $latest
-            | map(select(.run_attempt == $latest))
-            | if length != 1 then error("Ambiguous latest Labs execution") else .[0] end
-            | if .status != "completed" or .conclusion != "success"
-              then error("Latest Labs execution did not succeed") else . end
-            | . as $latestJob
-            | if (.started_at | type) != "string" or .started_at == ""
-                or (.completed_at | type) != "string" or .completed_at == ""
-              then error("Missing Labs execution timestamps") else . end
-            # Partial reruns can carry successful job records into a new
-            # attempt without executing or uploading again. Their timestamps
-            # identify the original execution whose artifact must be required.
-            | [$jobs[] | select(.started_at == $latestJob.started_at
-                and .completed_at == $latestJob.completed_at)] as $execution
-            | if any($execution[]; .status != "completed" or .conclusion != "success")
-              then error("Inconsistent carried Labs execution") else $execution end
-            | (map(.run_attempt) | min) as $producer
-            | map(select(.run_attempt == $producer))
-            | if length != 1 then error("Ambiguous original Labs execution") else .[0].run_attempt end
-          ' "$jobs_file")"
-          echo "attempt=$labs_attempt" >> "$GITHUB_OUTPUT"
-
       - name: Download coverage evidence
         if: steps.lane-gate.outputs.should_run == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1703,13 +1475,12 @@ jobs:
           merge-multiple: false
 
       # The action gives each artifact its own named directory only when two or
-      # more match: a lone match (Labs alone, when no Test Unit shard ran) is
+      # more match: a lone match (one planned Test Unit partition) is
       # extracted straight into the path (download-artifact v8.0.2,
       # src/download-artifact.ts). Move such files under the name the artifact
       # was uploaded with, rebuilt from the manifest's own partition and identity,
       # so the comparison below reads one layout. A manifest naming another run,
-      # an attempt not yet started or an unsafe partition is refused; the Labs
-      # check below still requires this run's exact producer attempt.
+      # an attempt not yet started or an unsafe partition is refused.
       - name: Normalize coverage evidence layout
         if: steps.lane-gate.outputs.should_run == 'true'
         shell: bash
@@ -1717,7 +1488,8 @@ jobs:
           set -euo pipefail
           inputs=.beep/ci-coverage-inputs
           # Several artifacts are already in named directories, and no artifact
-          # leaves no root manifest: the comparison then fails as it always has.
+          # leaves no root manifest: the comparison then fails only when the plan
+          # expected a partition.
           [[ -f "$inputs/manifest.json" ]] || exit 0
           shopt -s dotglob nullglob
           entries=("$inputs"/*)
@@ -1746,16 +1518,8 @@ jobs:
       - name: Compare coverage evidence
         if: steps.lane-gate.outputs.should_run == 'true'
         shell: bash
-        env:
-          LABS_PRODUCER_ATTEMPT: ${{ steps.labs-producer.outputs.attempt }}
         run: |
           set -euo pipefail
-          # Require the exact manifest authenticated above; an older successful
-          # Labs artifact cannot mask a failed or missing newer producer.
-          labs_manifest=".beep/ci-coverage-inputs/unit-coverage-${GITHUB_RUN_ID}-${LABS_PRODUCER_ATTEMPT}-labs/manifest.json"
-          jq -e --arg run "$GITHUB_RUN_ID" --argjson attempt "$LABS_PRODUCER_ATTEMPT" '
-            .partitionId == "labs" and .identity.runId == $run and .identity.runAttempt == $attempt
-          ' "$labs_manifest" > /dev/null
           shape_args=(--event-base)
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             shape_args+=(--affected)
@@ -1787,160 +1551,6 @@ jobs:
       - name: Skip comparison
         if: steps.lane-gate.outputs.should_run != 'true'
         run: echo "Coverage comparison passes without work for this change set."
-
-  professional-desktop-ipc-stdio:
-    name: Professional Desktop IPC Stdio
-    needs: [change-profile, test-plan, admission]
-    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.desktop_ipc_relevant != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 100
-          persist-credentials: false
-
-      # A depth-100 checkout fetches only the merge ref, so the base is fetched
-      # here. Checkout removed its credentials, and an anonymous fetch can be
-      # throttled (403): the token reaches git through the environment of the
-      # fetch alone, never argv or .git/config. Three attempts, 5 s then 15 s.
-      - name: Fetch pull request base
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          base="${GITHUB_BASE_REF:-main}"
-          for attempt in 1 2 3; do
-            if GIT_CONFIG_COUNT=1 \
-              GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
-              git fetch --quiet --no-tags --depth=100 origin "${base}:refs/remotes/origin/${base}"; then
-              exit 0
-            fi
-            case "$attempt" in 1) sleep 5 ;; 2) sleep 15 ;; esac
-          done
-          echo "::error::Fetching ${base} failed after 3 attempts"
-          exit 1
-
-      - name: Fetch beep CI binary
-        uses: ./.github/actions/fetch-beep-ci
-
-      - name: Determine lane execution
-        id: lane-gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          should_run=true
-          # desktop_rust_relevant (beep ci change-profile) gates the
-          # Tauri system packages and the cargo steps: only src-tauri or this
-          # workflow's changes compile the crate on pull requests; pushes
-          # always compile. The toolchain itself is provisioned whenever the
-          # lane runs (see "Setup Rust toolchain" below).
-          eval "$(beep ci change-profile)"
-          rust_should_run="$desktop_rust_relevant"
-
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            base_ref="origin/${GITHUB_BASE_REF:-main}"
-            changed_files="$(git diff --name-only --no-renames "${base_ref}...HEAD")"
-
-            # `lanes.desktop_ipc` in the change-profile pattern data; an absent row runs the lane.
-            pattern="$(jq -r '.lanes.desktop_ipc // empty' packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json)"
-            if [[ -z "$changed_files" ]]; then
-              should_run=false
-            elif [[ -n "$pattern" ]] && ! grep -Eq "$pattern" <<< "$changed_files"; then
-              should_run=false
-            fi
-          fi
-
-          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
-          echo "rust_should_run=$rust_should_run" >> "$GITHUB_OUTPUT"
-
-      # Tauri v2 Linux prerequisites (webkit2gtk 4.1, gtk, rsvg, appindicator)
-      # for the cargo steps; build.rs also compiles the WebKit web extension
-      # against webkit2gtk-web-extension-4.1.
-      - name: Install Tauri Linux system dependencies
-        if: steps.lane-gate.outputs.should_run == 'true' && steps.lane-gate.outputs.rust_should_run == 'true'
-        uses: ./.github/actions/apt-install
-        with:
-          deb-cache: "true"
-          packages: >-
-            libwebkit2gtk-4.1-dev
-            libgtk-3-dev
-            librsvg2-dev
-            libayatana-appindicator3-dev
-            libssl-dev
-            build-essential
-            pkg-config
-
-      # The IPC proof needs rustc on every run: build-sidecar.ts and
-      # sidecar-ipc-stdio.test.ts read the host target triple from `rustc -vV`,
-      # and the Rust that happens to ship on the hosted image is not a
-      # contract. The toolchain is therefore provisioned on should_run alone;
-      # the apt packages, the cargo steps and the build cache they use wait on
-      # the crate gate.
-      - name: Setup Rust toolchain
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
-        with:
-          toolchain: stable
-          components: clippy
-          # Restores and saves ~/.cargo and src-tauri/target (~500 MB, keyed on
-          # Cargo.lock) only when the cargo steps run; `rustc -vV` needs none.
-          cache: ${{ steps.lane-gate.outputs.rust_should_run }}
-          cache-workspaces: apps/professional-desktop/src-tauri
-
-      - name: Setup monorepo CI
-        if: steps.lane-gate.outputs.should_run == 'true'
-        uses: ./.github/actions/setup-monorepo-ci
-
-      # Builds the Bun sidecar first; tauri-build's build.rs requires the
-      # externalBin binary to exist, so the cargo steps run after this proof.
-      - name: Run desktop IPC stdio proof
-        if: steps.lane-gate.outputs.should_run == 'true'
-        run: bun run beep ci lane desktop-ipc
-
-      # release-desktop.yml builds the crate at tag time only, so this step
-      # compiles it on pull requests and pushes.
-      - name: Check Rust crate
-        if: steps.lane-gate.outputs.should_run == 'true' && steps.lane-gate.outputs.rust_should_run == 'true'
-        working-directory: apps/professional-desktop/src-tauri
-        run: cargo check --locked
-
-      - name: Lint Rust crate
-        if: steps.lane-gate.outputs.should_run == 'true' && steps.lane-gate.outputs.rust_should_run == 'true'
-        working-directory: apps/professional-desktop/src-tauri
-        run: cargo clippy --locked -- -D warnings
-
-      # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
-      # A measurement: it never decides the job, so it continues on error.
-      - name: Report gate records
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: ./.github/actions/gate-reports
-        with:
-          job-name: Professional Desktop IPC Stdio
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-
-      - name: Upload gate reports and task outcomes
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
-          path: ${{ runner.temp }}/gate-reports/
-          include-hidden-files: true
-          retention-days: 30
-          if-no-files-found: warn
-
-      - name: Skip lane
-        if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping desktop IPC stdio proof for this change set."
 
   property-laws-shard:
     # Schema property laws for affected packages at a 400-run floor. The
@@ -2680,7 +2290,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           bun run beep ci ruleset --check
-          bun run beep ci settings --check
           bun run beep ci held-group
 
   sast:

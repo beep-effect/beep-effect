@@ -2,15 +2,11 @@
   "$schema": "./node_modules/fallow/schema.json",
   // Library packages intentionally expose top-level src modules through package exports.
   // App workspaces are rooted at their framework entrypoints (Next App Router special
-  // files, Vite/Tauri main.tsx, proof-app index.ts) so app code is
+  // files, Vite main.tsx, proof-app index.ts) so app code is
   // reachable instead of invisible.
   "entry": [
     "packages/**/src/*.ts",
     "packages/**/src/*/index.ts",
-    // Standalone operator command invoked from the retention report runbook.
-    "packages/epistemic/server/scripts/retention-report.ts",
-    // Offline calibration command invoked by the frozen packet replay protocol.
-    "packages/epistemic/server/scripts/retention-calibrate.ts",
     // Alchemy stacks of the tooling `infra` kind: the CLI loads alchemy.run.ts;
     // the turbo cache's token handoff command is run by operators (runbook);
     // the cost-controls deploy workflow runs plan-check.ts between plan and deploy;
@@ -29,7 +25,7 @@
     // The OipWeb live write rehearsal stack, loaded by path (`alchemy deploy <file>`) before an arm.
     "apps/oip-web/test/live/rehearsal.alchemy.run.ts",
     "apps/*/src/main.tsx",
-    // The `service` AppKind's entry point; peer of the labs-depth glob below.
+    // The `service` AppKind's entry point.
     "apps/*/src/main.ts",
     "apps/*/src/index.ts",
     // The builder is invoked by plugin:build; its generated entry imports
@@ -55,32 +51,6 @@
     "apps/*/src/middleware.ts",
     "apps/*/src/proxy.ts",
     "apps/*/src/instrumentation.ts",
-    // Lab apps live one level deeper (apps/labs/<name>); mirror the framework
-    // entry globs at labs depth. Labs are full law citizens: they must NEVER
-    // be added to ignorePatterns (lab-apps-lifecycle D2, ratified row 13).
-    // Canonical labs path module: packages/tooling/library/repo-cli-kit/src/cli/Labs.
-    "apps/labs/*/src/main.tsx",
-    // `service` labs emit src/main.ts, not main.tsx (ratified row 13).
-    "apps/labs/*/src/main.ts",
-    "apps/labs/*/src/index.ts",
-    "apps/labs/*/next.config.ts",
-    "apps/labs/*/vite.config.ts",
-    "apps/labs/*/src/app/layout.tsx",
-    "apps/labs/*/src/app/page.tsx",
-    "apps/labs/*/src/app/**/layout.tsx",
-    "apps/labs/*/src/app/**/page.tsx",
-    "apps/labs/*/src/app/**/route.ts",
-    "apps/labs/*/src/app/**/loading.tsx",
-    "apps/labs/*/src/app/**/error.tsx",
-    "apps/labs/*/src/app/**/not-found.tsx",
-    "apps/labs/*/src/app/**/global-error.tsx",
-    "apps/labs/*/src/app/manifest.ts",
-    "apps/labs/*/src/app/robots.ts",
-    "apps/labs/*/src/app/sitemap.ts",
-    "apps/labs/*/src/mdx-components.tsx",
-    "apps/labs/*/src/middleware.ts",
-    "apps/labs/*/src/proxy.ts",
-    "apps/labs/*/src/instrumentation.ts",
     // Ecosystem-member tool-loaded roots: tstyche discovers the typetests file,
     // drizzle-kit receives the sqlite schema module via --schema, the perf
     // consumer compiles out of band, and the bundle consumer is a Bun.build
@@ -97,7 +67,6 @@
     // apply TypeScript's `.ts` -> `.tsx` source fallback. Keep the affected TSX
     // modules reachable without making every TSX file an entry point; the
     // matching specifiers are documented under ignoreUnresolvedImports below.
-    "packages/foundation/ui-system/ui/src/components/blocks/editor-00/plugins.tsx",
     "packages/ontology/ui/src/aggregates/Session/Session.changelog.tsx",
     "packages/ontology/ui/src/aggregates/Session/Session.document.tsx",
     "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx",
@@ -141,17 +110,6 @@
     // repetitive tuple/table output, not hand-authored source subject to
     // dead-code/duplication/complexity review.
     "packages/foundation/primitive/data/src/generated/**",
-    // @beep/acp: generator-emitted OpenAPI schema modules (one S.Struct per upstream
-    // schema) are intentionally repetitive, not hand-authored source subject to
-    // dead-code/duplication/complexity review; the acp resync regeneration surfaced
-    // 27 self-clone findings inside the single generated file.
-    "packages/drivers/acp/src/_generated/**",
-    // @beep/ecfr, @beep/govinfo, and @beep/runpod: generator-emitted OpenAPI
-    // modules are intentionally repetitive artifacts, not hand-authored source.
-    // Keep this package-specific so no authored source path is excluded.
-    "packages/drivers/ecfr/src/_generated/**",
-    "packages/drivers/govinfo/src/_generated/**",
-    "packages/drivers/runpod/src/_generated/**",
     // @beep/beep-effect-web: TanStack Router's generated route tree exports
     // module-augmentation types the app never imports by name.
     "apps/beep-effect-web/generated/**"
@@ -160,8 +118,6 @@
   // is TSX. Do not broaden this to `**/*.ts`: real unresolved imports must keep
   // failing Fallow. Remove these entries when Fallow supports the TS fallback.
   "ignoreUnresolvedImports": [
-    "**/content-editable.ts",
-    "**/App.ts",
     "**/Session.changelog.ts",
     "**/Session.document.ts",
     "**/Session.explorer.ts",
@@ -171,8 +127,7 @@
     "**/Session.source.ts",
     "**/Session.sparql.ts",
     "**/Session.validation.ts",
-    "**/Session.workbench.ts",
-    "**/plugins.ts"
+    "**/Session.workbench.ts"
   ],
   "ignoreDependencies": [
     // The host engine supplies claude-code and claude-code/testing at runtime.
@@ -180,9 +135,6 @@
     "@effect/vitest",
     "@effect/language-service",
     "babel-plugin-annotate-pure-calls",
-    // statelyai is the Stately CLI (`bunx statelyai scan|open`, see
-    // docs/runbooks/xstate-effect-statecharts.md): invoked as a binary, never imported.
-    "statelyai",
     // opentype.js: @beep/technical-drawing loads the font parser for its operator font-file
     // route through a non-literal dynamic import, so its DOM-typed declarations stay out of
     // the type program (same ignore in knip.jsonc); fallow cannot trace that import.
@@ -223,9 +175,6 @@
     "@mdx-js/react",
     // Next apps: loaded by Next when SharedNextConfig defaults reactCompiler: true.
     "babel-plugin-react-compiler",
-    // @beep/lexical-schema: unit tests exercise these Lexical dependencies.
-    "lexical",
-    "@lexical/list",
     // @beep/observability: OTel deps staged 2026-06-12 for in-flight tracing
     // work; remove from this list when the wiring lands.
     "@opentelemetry/resources",

@@ -454,7 +454,7 @@ head-close races, unique-head backstops) needs an **opt-in real-Postgres race
 lane** alongside its PGlite suite:
 
 - **Dedicated env var, not shared config.** The lane keys on its own
-  `BEEP_<SLICE>_PG_URL` (e.g. `BEEP_EPISTEMIC_PG_URL`) and the whole suite
+  `BEEP_<SLICE>_PG_URL` (e.g. `BEEP_PARTY_PG_URL`) and the whole suite
   no-ops with a logged skip when it is unset. CI runs it only where a real
   server is provisioned; local runs stay green without one.
 - **Config boot snapshot.** Read the URL once through a `Config` snapshot at
@@ -471,11 +471,6 @@ lane** alongside its PGlite suite:
   constraints that only fire on real Postgres because its check ordering
   differs from PGlite (a btree unique can fire before a partial or exclusion
   index that PGlite reports first).
-
-The reference implementation is
-`packages/epistemic/server/test/integration/EdgeAuthority.pg.test.ts` (races
-4/4 across repeated runs; found a real constraint-ordering gap PGlite could
-not see).
 
 ## Anti-Patterns
 

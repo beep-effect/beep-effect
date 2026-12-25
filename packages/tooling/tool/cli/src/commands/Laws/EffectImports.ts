@@ -383,10 +383,9 @@ const NESTED_WORKTREE_SEGMENT = "/.claude/worktrees/";
  * **Details**
  *
  * `build` holds bundler output such as a bundled package's `build`;
- * `coverage` and `storybook-static` hold test-coverage reports (lcov HTML plus
- * its `prettify.js` and `sorter.js`) and static Storybook bundles. All are
- * gitignored output the repository never tracks (a `git ls-files` count of
- * paths under any of them is 0). Both walks prune them,
+ * `coverage` holds test-coverage reports (lcov HTML plus its `prettify.js` and
+ * `sorter.js`). All are gitignored output the repository never tracks (a
+ * `git ls-files` count of paths under any of them is 0). Both walks prune them,
  * the code scope filter rejects an explicit path inside one, and both
  * `effect-imports` Turbo rows negate each name.
  *
@@ -408,7 +407,6 @@ export const EffectImportsGeneratedOrVendorDirectory = LiteralKit([
   "build",
   "vendor",
   "coverage",
-  "storybook-static",
 ]).pipe(
   $I.annoteSchema("EffectImportsGeneratedOrVendorDirectory", {
     description: "Generated or vendored directory names that no effect-imports corpus reads.",
@@ -1924,8 +1922,8 @@ const listGitVisiblePaths = Effect.fn("EffectImports.listGitVisiblePaths")(funct
  * family by default, or the explicit paths and prefixes) plus the foundation
  * `src` files the mapping phase resolves exports from; in `markdown` mode only
  * the foundation files remain. Generated and vendored directories
- * (`.repos`, `node_modules`, `dist`, `build`, `vendor`, `coverage`,
- * `storybook-static`, any `worktrees` directory, so
+ * (`.repos`, `node_modules`, `dist`, `build`, `vendor`, `coverage`, any
+ * `worktrees` directory, so
  * nested `.claude/worktrees` checkouts above all) are excluded, dot directories
  * are not entered, symbolic links are skipped and an unreadable entry is skipped. Paths are POSIX, deduplicated and sorted;
  * the per-run scope filter (`excludePaths`, deliberate exclusions, prefixes)

@@ -33,7 +33,6 @@
     "**/generated/**",
     "**/_generated/**",
     "**/*.gen.*",
-    "**/src-tauri/**",
     ".repos/**",
     ".codex/**",
     ".claude/**"

@@ -4,7 +4,6 @@ import { NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -13,11 +12,10 @@ import * as Stream from "effect/Stream";
 import * as TestConsole from "effect/testing/TestConsole";
 import { emitLabelGlyphs } from "../scripts/generate-label-glyphs.ts";
 
-const platform = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
 const GeneratorTestLayer = Layer.mergeAll(
-  platform,
+  NodeServices.layer,
   TestConsole.layer,
-  CodegenKit.layer().pipe(Layer.provide(platform))
+  CodegenKit.layer().pipe(Layer.provide(NodeServices.layer))
 );
 
 it.layer(GeneratorTestLayer, { timeout: "30 seconds" })("emitLabelGlyphs", (it) => {

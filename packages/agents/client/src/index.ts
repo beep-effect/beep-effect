@@ -7,7 +7,7 @@
  */
 
 /**
- * Desktop chat surface atoms backed by the `ChatRpcs` wire contract.
+ * Chat surface atoms backed by the `ChatRpcs` wire contract.
  *
  * **Example** (Serializable threads atoms)
  *
@@ -26,7 +26,7 @@
  */
 export * from "./Chat.atoms.ts";
 /**
- * Resolve the default browser or desktop-sidecar chat RPC endpoint.
+ * Resolve the default same-origin or loopback chat RPC endpoint.
  *
  * @category utilities
  * @since 0.0.0
@@ -34,7 +34,7 @@ export * from "./Chat.atoms.ts";
 export { resolveChatRpcHttpUrl } from "./Chat.layer.ts";
 /**
  * Env-gated client-side OTLP observability layer wired into the atom runtime so
- * the webview's rpc calls carry span context (joined traces).
+ * the client's rpc calls carry span context (joined traces).
  *
  * **Example** (Verify observability layer)
  *

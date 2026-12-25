@@ -15,17 +15,8 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
-import {
-  encodeLabManifestJson,
-  isLabsWorkspacePath,
-  LAB_MANIFEST_FILENAME,
-  LABS_WORKSPACE_GLOB,
-  LABS_WORKSPACE_ROOT,
-  LabManifest,
-  RETIRED_REGISTRY_PATH,
-  readRetiredPackageNames,
-} from "@beep/repo-cli-kit/cli/Labs/index";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
+import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
 import {
@@ -36,7 +27,6 @@ import {
 } from "@beep/repo-utils";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { LiteralKit } from "@beep/schema";
-import { today } from "@beep/schema/LocalDate";
 import { A, Str, Text, thunkFalse } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Console from "effect/Console";
@@ -59,16 +49,14 @@ import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas
 import {
   createFileGenerationPlanService,
   FileGenerationPlanInput,
-  PlannedAsset,
   PlannedFile,
   PlannedSymlink,
 } from "./FileGenerationPlanService.ts";
 import { registerMissingWorkspaceIdentityPackages } from "./internal/IdentityBulkRegistration.ts";
 import { CreatePackageIdentityRegistration } from "./internal/IdentityRegistration.ts";
-import { LabIdentitySegment } from "./internal/LabIdentitySegment.ts";
 import * as RetiredNameRegistry from "./internal/RetiredNameRegistry.ts";
-import { createTemplateService, StaticAssetSpec, TemplateRenderRequest, TemplateSpec } from "./TemplateService.ts";
-import type { PackageKind as ScriptsPackageKind } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { createTemplateService, TemplateRenderRequest, TemplateSpec } from "./TemplateService.ts";
+import type { PackageKind as PackageScriptsKind } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 
 const $I = $RepoCliId.create("commands/CreatePackage/CreatePackage.command");
 const {
@@ -128,7 +116,7 @@ export const resolveCreatePackageTemplateDir = Effect.fn(function* (
 });
 
 const VALID_TYPES = ["library", "tool", "app"] as const;
-const VALID_APP_KINDS = ["nextjs", "vite", "service", "tauri", "runtime-proof"] as const;
+const VALID_APP_KINDS = ["nextjs", "vite", "service", "runtime-proof"] as const;
 const VALID_FAMILIES = ["drivers", "ecosystem", "foundation", "tooling"] as const;
 const VALID_FOUNDATION_KINDS = ["primitive", "modeling", "capability", "ui-system"] as const;
 const VALID_TOOLING_KINDS = ["library", "tool", "policy-pack", "test-kit", "infra"] as const;
@@ -386,45 +374,6 @@ const NEXTJS_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom
   ["app-next-test-app.test.tsx.hbs", "test/app.test.tsx"],
 ]);
 
-const TAURI_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
-  ["app-tauri-tsconfig.json.hbs", "tsconfig.json"],
-  CHECK_TSCONFIG_TEMPLATE_PAIR,
-  BUNDLER_TURBO_TEMPLATE_PAIR,
-  ["app-tauri-index.html.hbs", "index.html"],
-  ["app-tauri-src-App.tsx.hbs", "src/App.tsx"],
-  ["app-tauri-src-main.tsx.hbs", "src/main.tsx"],
-  ["app-tauri-vite.config.ts.hbs", "vite.config.ts"],
-  ["app-tauri-vitest.config.ts.hbs", "vitest.config.ts"],
-  ["app-tauri-test-App.test.tsx.hbs", "test/App.test.tsx"],
-  ["app-tauri-src-tauri-Cargo.toml.hbs", "src-tauri/Cargo.toml"],
-  ["app-tauri-src-tauri-build.rs.hbs", "src-tauri/build.rs"],
-  ["app-tauri-src-tauri-tauri.conf.json.hbs", "src-tauri/tauri.conf.json"],
-  ["app-tauri-src-tauri-capabilities-default.json.hbs", "src-tauri/capabilities/default.json"],
-  ["app-tauri-src-tauri-src-main.rs.hbs", "src-tauri/src/main.rs"],
-  ["app-tauri-src-tauri-src-lib.rs.hbs", "src-tauri/src/lib.rs"],
-  ...REAL_APP_DOC_TEMPLATE_PAIRS,
-]);
-
-const TAURI_APP_ASSET_SPECS: ReadonlyArray<StaticAssetSpec> = A.of(
-  StaticAssetSpec.make({ assetName: "assets/tauri-icon.png", outputPath: "src-tauri/icons/icon.png" })
-);
-
-const NEXTJS_LAB_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
-  ["app-next-tsconfig.json.hbs", "tsconfig.json"],
-  CHECK_TSCONFIG_TEMPLATE_PAIR,
-  BUNDLER_TURBO_TEMPLATE_PAIR,
-  ["app-next-lab-tsconfig.next.json.hbs", "tsconfig.next.json"],
-  ["app-next-next-env.d.ts.hbs", "next-env.d.ts"],
-  ["app-next-lab-next.config.ts.hbs", "next.config.ts"],
-  ["app-next-lab-postcss.config.mjs.hbs", "postcss.config.mjs"],
-  ["app-next-lab-src-app-globals.css.hbs", "src/app/globals.css"],
-  ["app-next-src-app-layout.tsx.hbs", "src/app/layout.tsx"],
-  ["app-next-src-app-page.tsx.hbs", "src/app/page.tsx"],
-  ...REAL_APP_DOC_TEMPLATE_PAIRS,
-  ["app-next-vitest.config.ts.hbs", "vitest.config.ts"],
-  ["app-next-test-app.test.tsx.hbs", "test/app.test.tsx"],
-]);
-
 const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-vite-tsconfig.json.hbs", "tsconfig.json"],
   CHECK_TSCONFIG_TEMPLATE_PAIR,
@@ -439,11 +388,6 @@ const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ...REAL_APP_DOC_TEMPLATE_PAIRS,
 ]);
 
-const VITE_LAB_POSTCSS_TEMPLATE_SPEC = TemplateSpec.make({
-  templateName: "app-vite-postcss.config.mjs.hbs",
-  outputPath: "postcss.config.mjs",
-});
-
 const SERVICE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ["app-service-tsconfig.json.hbs", "tsconfig.json"],
   CHECK_TSCONFIG_TEMPLATE_PAIR,
@@ -456,47 +400,22 @@ const SERVICE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFro
   ...REAL_APP_DOC_TEMPLATE_PAIRS,
 ]);
 
-class ScaffoldShape extends S.Opaque<ScaffoldShape, { readonly brand: unique symbol }>()(
-  S.Struct({
-    appKind: S.OptionFromOptionalKey(AppKind),
-    lab: S.Boolean,
-  }).pipe(
-    $I.annoteSchema("ScaffoldShape", {
-      description: "Decoded scaffold-mode selector threaded through template, file, and manifest planning.",
-    })
-  )
-) {}
-
 const PACKAGE_TEST_TEMPLATE_SPEC = TemplateSpec.make({
   templateName: "test-index.test.ts.hbs",
   outputPath: PACKAGE_TEST_FILE,
 });
 
-const appTemplateSpecsFor = (shape: ScaffoldShape, kind: AppKind): ReadonlyArray<TemplateSpec> => {
-  if (appKindEquivalence(kind, "nextjs")) return shape.lab ? NEXTJS_LAB_APP_TEMPLATE_SPECS : NEXTJS_APP_TEMPLATE_SPECS;
-  if (appKindEquivalence(kind, "vite"))
-    return shape.lab ? A.append(VITE_APP_TEMPLATE_SPECS, VITE_LAB_POSTCSS_TEMPLATE_SPEC) : VITE_APP_TEMPLATE_SPECS;
+const appTemplateSpecsFor = (kind: AppKind): ReadonlyArray<TemplateSpec> => {
+  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_TEMPLATE_SPECS;
+  if (appKindEquivalence(kind, "vite")) return VITE_APP_TEMPLATE_SPECS;
   if (appKindEquivalence(kind, "service")) return SERVICE_APP_TEMPLATE_SPECS;
-  if (appKindEquivalence(kind, "tauri")) return TAURI_APP_TEMPLATE_SPECS;
   return A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC);
 };
 
-const templateSpecsFor = (shape: ScaffoldShape): ReadonlyArray<TemplateSpec> =>
-  pipe(
-    shape.appKind,
-    O.match({
-      onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
-      onSome: (kind) => appTemplateSpecsFor(shape, kind),
-    })
-  );
-
-const assetSpecsFor = (shape: ScaffoldShape): ReadonlyArray<StaticAssetSpec> =>
-  pipe(
-    shape.appKind,
-    O.filter((kind) => appKindEquivalence(kind, "tauri")),
-    O.map(() => TAURI_APP_ASSET_SPECS),
-    O.getOrElse(A.empty<StaticAssetSpec>)
-  );
+const templateSpecsFor: (appKind: O.Option<AppKind>) => ReadonlyArray<TemplateSpec> = O.match({
+  onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
+  onSome: appTemplateSpecsFor,
+});
 
 const PACKAGE_FILES = [
   "package.json",
@@ -532,50 +451,6 @@ const NEXTJS_APP_FILES = [
   "vitest.config.ts",
 ] as const;
 
-const TAURI_APP_FILES = [
-  "package.json",
-  "tsconfig.json",
-  "tsconfig.check.json",
-  "turbo.json",
-  "index.html",
-  "src/App.tsx",
-  "src/main.tsx",
-  "test/App.test.tsx",
-  "vite.config.ts",
-  "vitest.config.ts",
-  "src-tauri/Cargo.toml",
-  "src-tauri/build.rs",
-  "src-tauri/tauri.conf.json",
-  "src-tauri/capabilities/default.json",
-  "src-tauri/icons/icon.png",
-  "src-tauri/src/main.rs",
-  "src-tauri/src/lib.rs",
-  "LICENSE",
-  "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
-] as const;
-
-const NEXTJS_LAB_APP_FILES = [
-  "package.json",
-  "tsconfig.json",
-  "tsconfig.check.json",
-  "turbo.json",
-  "tsconfig.next.json",
-  "next-env.d.ts",
-  "next.config.ts",
-  "postcss.config.mjs",
-  "src/app/globals.css",
-  "src/app/layout.tsx",
-  "src/app/page.tsx",
-  "test/app.test.tsx",
-  "LICENSE",
-  "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
-  "vitest.config.ts",
-] as const;
-
 const VITE_APP_FILES = [
   "package.json",
   "tsconfig.json",
@@ -593,7 +468,6 @@ const VITE_APP_FILES = [
   "AGENTS.md",
   "CLAUDE.md -> AGENTS.md (symlink)",
 ] as const;
-const VITE_LAB_POSTCSS_FILE = "postcss.config.mjs" as const;
 
 const SERVICE_APP_FILES = [
   "package.json",
@@ -611,51 +485,32 @@ const SERVICE_APP_FILES = [
   "CLAUDE.md -> AGENTS.md (symlink)",
 ] as const;
 
-const LAB_EXTRA_FILES = [LAB_MANIFEST_FILENAME] as const;
-
-const appFilesFor = (shape: ScaffoldShape, kind: AppKind): ReadonlyArray<string> => {
-  if (appKindEquivalence(kind, "nextjs")) return shape.lab ? NEXTJS_LAB_APP_FILES : NEXTJS_APP_FILES;
-  if (appKindEquivalence(kind, "vite"))
-    return shape.lab ? A.append(VITE_APP_FILES, VITE_LAB_POSTCSS_FILE) : VITE_APP_FILES;
+const appFilesFor = (kind: AppKind): ReadonlyArray<string> => {
+  if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_FILES;
+  if (appKindEquivalence(kind, "vite")) return VITE_APP_FILES;
   if (appKindEquivalence(kind, "service")) return SERVICE_APP_FILES;
-  if (appKindEquivalence(kind, "tauri")) return TAURI_APP_FILES;
   return A.append(PACKAGE_FILES, NOEMIT_TURBO_FILE);
 };
 
-const filesFor = (shape: ScaffoldShape): ReadonlyArray<string> =>
-  pipe(
-    shape.appKind,
-    O.match({
-      onNone: () => A.map(PACKAGE_FILES, (file) => (file === PACKAGE_TEST_PLACEHOLDER_FILE ? PACKAGE_TEST_FILE : file)),
-      onSome: (kind) => appFilesFor(shape, kind),
-    }),
-    (files) => (shape.lab ? pipe(A.make(files, LAB_EXTRA_FILES), A.flatten) : files)
-  );
+const filesFor: (appKind: O.Option<AppKind>) => ReadonlyArray<string> = O.match({
+  onNone: () => A.map(PACKAGE_FILES, (file) => (file === PACKAGE_TEST_PLACEHOLDER_FILE ? PACKAGE_TEST_FILE : file)),
+  onSome: appFilesFor,
+});
 
 const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const;
 const NEXTJS_APP_DIRECTORIES = ["src", "src/app", "test"] as const;
-const TAURI_APP_DIRECTORIES = [
-  "src",
-  "test",
-  "src-tauri",
-  "src-tauri/capabilities",
-  "src-tauri/icons",
-  "src-tauri/src",
-] as const;
-
 const VITE_APP_DIRECTORIES = ["src", "src/styles", "test"] as const;
 const SERVICE_APP_DIRECTORIES = ["src", "src/runtime", "test"] as const;
 
-const directoriesFor = (shape: ScaffoldShape): ReadonlyArray<string> =>
+const directoriesFor = (appKind: O.Option<AppKind>): ReadonlyArray<string> =>
   pipe(
-    shape.appKind,
+    appKind,
     O.match({
       onNone: () => PACKAGE_DIRECTORIES,
       onSome: (kind) => {
         if (appKindEquivalence(kind, "nextjs")) return NEXTJS_APP_DIRECTORIES;
         if (appKindEquivalence(kind, "vite")) return VITE_APP_DIRECTORIES;
         if (appKindEquivalence(kind, "service")) return SERVICE_APP_DIRECTORIES;
-        if (appKindEquivalence(kind, "tauri")) return TAURI_APP_DIRECTORIES;
         return PACKAGE_DIRECTORIES;
       },
     })
@@ -706,14 +561,11 @@ export class TemplateContext extends S.Opaque<TemplateContext, { readonly brand:
     isApp: S.Boolean,
     isLibrary: S.Boolean,
     isNextjsApp: S.Boolean,
-    isTauriApp: S.Boolean,
     isViteApp: S.Boolean,
     isServiceApp: S.Boolean,
     isRuntimeProofApp: S.Boolean,
     isRealApp: S.Boolean,
-    isLab: S.Boolean,
     isEcosystem: S.Boolean,
-    portlessLabel: S.String,
     rootDirRelative: S.String,
     identityAccessor: S.String,
     effectLanguageServicePlugins: S.String,
@@ -835,39 +687,8 @@ const rootWorkspaceEntryNeeded = Effect.fn(function* (repoRoot: string, packageP
   return !isPathCoveredByWorkspacePatterns(WorkspacePatterns.fromManifest(packageJson), packagePath);
 });
 
-const portlessLabelFor = (name: string, lab: boolean): string => (lab ? `${name}.labs.beep` : `${name}.beep`);
-
 const toRootDirRelative = (rootRelative: string): string =>
   Str.endsWith("/")(rootRelative) ? Str.slice(0, Str.length(rootRelative) - 1)(rootRelative) : rootRelative;
-
-const labFlagRefusal = (options: {
-  readonly appKind: O.Option<AppKind>;
-  readonly description: string;
-  readonly packageType: PackageType;
-  readonly parentDirOverride: string;
-}): O.Option<string> =>
-  pipe(
-    [
-      [
-        !packageTypeEquivalence(options.packageType, "app"),
-        "--lab is only valid with --type app; labs are runnable app workspaces under apps/labs.",
-      ],
-      [
-        appKindIs(options.appKind, "runtime-proof"),
-        "--lab --app-kind runtime-proof is not supported: runtime-proof harnesses are package-like scaffolds, not runnable labs.",
-      ],
-      [
-        Str.isNonEmpty(options.parentDirOverride),
-        `--lab derives its parent directory (${LABS_WORKSPACE_ROOT}); omit --parent-dir.`,
-      ],
-      [
-        Str.isEmpty(Str.trim(options.description)),
-        "--lab requires a non-empty --description; it becomes the lab manifest purpose.",
-      ],
-    ] as const,
-    A.findFirst(([applies]) => applies),
-    O.map(([, message]) => message)
-  );
 
 const ensureRetiredNameAllowed = Effect.fn(function* (repoRoot: string, name: string, reuseRetiredName: boolean) {
   const retiredNames = yield* readRetiredPackageNames(repoRoot).pipe(
@@ -883,27 +704,6 @@ const ensureRetiredNameAllowed = Effect.fn(function* (repoRoot: string, name: st
   }
 
   return retired && reuseRetiredName;
-});
-
-const ensureLabsWorkspaceGlobCovers = Effect.fn(function* (repoRoot: string, packagePath: string) {
-  const missing = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath);
-  if (missing) {
-    return yield* DomainError.make({
-      message: `Root package.json workspaces are missing the "${LABS_WORKSPACE_GLOB}" glob, so "${packagePath}" would force per-lab root churn. Land the one-time labs membership change before scaffolding labs (lab-apps D5 zero-root-churn).`,
-    });
-  }
-});
-
-const labManifestPlannedFile = Effect.fn(function* (description: string) {
-  const manifest = LabManifest.make({
-    schemaVersion: "lab-manifest/v1",
-    purpose: description,
-    created: today(),
-    disposition: "active",
-    postgresSchema: O.none(),
-  });
-  const content = yield* encodeLabManifestJson(manifest);
-  return PlannedFile.make({ relativePath: LAB_MANIFEST_FILENAME, content: `${content}\n` });
 });
 
 const formatGeneratedPackage = Effect.fn("CreatePackage.formatGeneratedPackage")(function* (
@@ -1103,22 +903,12 @@ export const registerScaffoldedWorkspaces = Effect.fn("CreatePackage.registerSca
  * - Every create checks the retired-name registry, dry runs included. `--reuse-retired-name`
  *   reuses a retired name and removes its registry entry, since a live package listed as retired
  *   would also block a later `delete-package` of the recreated name.
- * - `--lab` mints a lab app below `apps/labs` and needs the root `apps/labs/*` workspace glob,
- *   because labs never add per-lab workspace entries. A path inside `apps/labs` without `--lab`
- *   is refused, since it would skip every lab rule and leave a misplaced workspace.
- * - A lab gets a `lab.manifest.json` (purpose from `--description`, created today, disposition
- *   `active`, no Postgres schema until edited by hand), the `<name>.labs.beep` portless label
- *   where other apps get `<name>.beep`, and no `coverage` script.
  * - A library ships one alias smoke test: its entry point starts as an empty barrel, and the
  *   per-package test typecheck fails without a test file. The runtime-proof app has no root
  *   package alias, so it keeps an empty `test/` placeholder.
  * - A scaffold whose build is the `noEmit` check declares `build.outputs: []` in its
  *   `turbo.json`, so Turbo does not warn "no output files found". It and every bundler app keep
  *   `check` off their own build.
- * - A Tauri app gets a generated binary `src-tauri/icons/icon.png`, copied verbatim and never
- *   clobbered: `tauri::generate_context!()` opens it while the macro expands, and no
- *   `bundle.icon` value, `[]` and `bundle.active: false` included, avoids that. Replace it in
- *   place.
  * - Each generated manifest declares only the dependencies its emitted files import, plus
  *   `bun-types`, which `tsconfig.test.json` lists.
  * - The written tree is biome-formatted, so the package passes its own `beep:lint` with no hand
@@ -1147,16 +937,8 @@ export const createPackageCommand = Command.make(
       Flag.withDefault("library")
     ),
     appKind: Flag.String("app-kind").pipe(
-      Flag.withDescription(
-        "App scaffold kind for --type app. Supports: nextjs, vite, service, tauri, or runtime-proof"
-      ),
+      Flag.withDescription("App scaffold kind for --type app. Supports: nextjs, vite, service, or runtime-proof"),
       Flag.withDefault("")
-    ),
-    lab: Flag.Boolean("lab").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Scaffold a lab app under apps/labs with a schema-validated lab manifest, the labs portless namespace, and the generated labs identity segment"
-      )
     ),
     reuseRetiredName: Flag.Boolean("reuse-retired-name").pipe(
       Flag.withDefault(false),
@@ -1198,7 +980,6 @@ export const createPackageCommand = Command.make(
       name,
       type,
       appKind: appKindOption,
-      lab,
       reuseRetiredName,
       parentDir: parentDirOverride,
       family: familyOption,
@@ -1224,7 +1005,7 @@ export const createPackageCommand = Command.make(
 
     if (packageTypeEquivalence(packageType, "app") && Str.isEmpty(appKindOption)) {
       return yield* DomainError.make({
-        message: `--type app requires --app-kind nextjs, vite, service, tauri, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`,
+        message: `--type app requires --app-kind nextjs, vite, service, or runtime-proof. Use --app-kind runtime-proof for package-like proof harnesses.`,
       });
     }
 
@@ -1237,13 +1018,6 @@ export const createPackageCommand = Command.make(
     const appKind: O.Option<AppKind> = Str.isNonEmpty(appKindOption)
       ? yield* Effect.asSome(decodeAppKindEffect(appKindOption))
       : O.none();
-
-    if (lab) {
-      const refusal = labFlagRefusal({ appKind, description, packageType, parentDirOverride });
-      if (O.isSome(refusal)) {
-        return yield* DomainError.make({ message: refusal.value });
-      }
-    }
 
     if (Str.isNonEmpty(familyOption) && P.not(isPackageFamily)(familyOption)) {
       return yield* DomainError.make({
@@ -1371,11 +1145,6 @@ export const createPackageCommand = Command.make(
         ),
         pipe(requestedPackageFamily, O.filter(PackageFamily.is.drivers), O.as("packages/drivers")),
         pipe(requestedPackageFamily, O.filter(PackageFamily.is.ecosystem), O.as("packages/ecosystem")),
-        pipe(
-          packageType,
-          O.liftPredicate((candidate) => lab && packageTypeEquivalence(candidate, "app")),
-          O.as(LABS_WORKSPACE_ROOT)
-        ),
         pipe(packageType, O.liftPredicate(PackageType.is.app), O.as("apps")),
       ] satisfies ReadonlyArray<O.Option<string>>,
       O.firstSomeOf,
@@ -1397,18 +1166,6 @@ export const createPackageCommand = Command.make(
 
     const retiredNameReused = yield* ensureRetiredNameAllowed(repoRoot, name, reuseRetiredName);
 
-    if (lab) {
-      yield* ensureLabsWorkspaceGlobCovers(repoRoot, packagePath);
-    }
-
-    if (!lab && isLabsWorkspacePath(packagePath)) {
-      return yield* DomainError.make({
-        message: `"${packagePath}" is inside the ${LABS_WORKSPACE_ROOT} root, which only lab apps may occupy. Pass --lab to mint it as a lab app, or choose a --parent-dir outside ${LABS_WORKSPACE_ROOT}.`,
-      });
-    }
-
-    const scaffoldShape = ScaffoldShape.make({ appKind, lab });
-
     const outputDir = path.join(repoRoot, packagePath);
 
     if (!dryRun) {
@@ -1422,11 +1179,11 @@ export const createPackageCommand = Command.make(
 
     if (dryRun) {
       const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath);
-      const identityLine = yield* lab
-        ? Effect.succeed(`Sync the generated labs identity segment (register "${name}" in generatedLabComposers)`)
-        : Effect.map(identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name), (missing) =>
-            missing ? `Register "${name}" and export ${toIdentityAccessorName(name)}` : "SKIP (already registered)"
-          );
+      const identityLine = yield* Effect.map(
+        identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name),
+        (missing) =>
+          missing ? `Register "${name}" and export ${toIdentityAccessorName(name)}` : "SKIP (already registered)"
+      );
 
       yield* Console.log(`[dry-run] Would create package @beep/${name} (type: ${type})`);
       if (O.isSome(appKind)) {
@@ -1446,7 +1203,7 @@ export const createPackageCommand = Command.make(
         ...(retiredNameReused ? [`[dry-run] Retired name: reusing "@beep/${name}" (--reuse-retired-name)`] : []),
         `[dry-run] Directory: ${outputDir}`,
         `[dry-run] Files:`,
-        ...A.map(filesFor(scaffoldShape), (file) => `  - ${file}`),
+        ...A.map(filesFor(appKind), (file) => `  - ${file}`),
         `[dry-run] Root bootstrap updates:`,
         `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
         `  - ${identityPackagesFilePath}: ${identityLine}`,
@@ -1459,7 +1216,7 @@ export const createPackageCommand = Command.make(
 
     const currentYear = `${DateTime.getPartUtc(DateTime.nowUnsafe(), "year")}`;
     const rootRelative = toRootRelative(packagePath);
-    const portlessLabel = portlessLabelFor(name, lab);
+    const portlessLabel = `${name}.beep`;
     const isEcosystem = O.exists(packageFamily, PackageFamily.is.ecosystem);
     const languageServicePluginProfiles =
       isEcosystem || appKindIs(appKind, "nextjs")
@@ -1479,14 +1236,11 @@ export const createPackageCommand = Command.make(
       isApp: packageTypeEquivalence(packageType, "app"),
       isLibrary: packageTypeEquivalence(packageType, "library"),
       isNextjsApp: appKindIs(appKind, "nextjs"),
-      isTauriApp: appKindIs(appKind, "tauri"),
       isViteApp: appKindIs(appKind, "vite"),
       isServiceApp: appKindIs(appKind, "service"),
       isRuntimeProofApp: appKindIs(appKind, "runtime-proof"),
       isRealApp: isRealAppKind(appKind),
-      isLab: lab,
       isEcosystem,
-      portlessLabel,
       rootDirRelative: toRootDirRelative(rootRelative),
       identityAccessor: toIdentityAccessorName(name),
       ...languageServicePluginProfiles,
@@ -1496,7 +1250,7 @@ export const createPackageCommand = Command.make(
     const templateFiles = yield* templateService.renderTemplates(
       TemplateRenderRequest.make({
         templateDir,
-        templates: templateSpecsFor(scaffoldShape),
+        templates: templateSpecsFor(appKind),
         context: { ...ctx },
       })
     );
@@ -1529,18 +1283,15 @@ export const createPackageCommand = Command.make(
       description,
       packagePath,
       packageMetadata,
-      scaffoldShape,
+      appKind,
       portlessLabel,
       ecosystemEffectPeerVersion
     );
-    const labManifestFiles = lab
-      ? yield* Effect.map(labManifestPlannedFile(description), A.of)
-      : A.empty<PlannedFile>();
 
     const plan = fileGenerationPlanService.createPlan(
       FileGenerationPlanInput.make({
         outputDir,
-        directories: directoriesFor(scaffoldShape),
+        directories: directoriesFor(appKind),
         files: pipe(
           A.make(
             A.of(
@@ -1555,16 +1306,9 @@ export const createPackageCommand = Command.make(
                 content: file.content,
               })
             ),
-            gitkeepFilesFor(appKind),
-            labManifestFiles
+            gitkeepFilesFor(appKind)
           ),
           A.flatten
-        ),
-        assets: A.map(assetSpecsFor(scaffoldShape), (asset) =>
-          PlannedAsset.make({
-            relativePath: asset.outputPath,
-            sourcePath: `${templateDir}/${asset.assetName}`,
-          })
         ),
         symlinks: A.of(
           PlannedSymlink.make({
@@ -1579,9 +1323,7 @@ export const createPackageCommand = Command.make(
     yield* formatGeneratedPackage(repoRoot, outputDir);
 
     const workspaceUpdated = yield* ensureRootWorkspaceEntry(repoRoot, packagePath);
-    const identityUpdated = yield* lab
-      ? Effect.map(LabIdentitySegment.syncLabIdentitySegment(repoRoot), ({ changed }) => changed)
-      : ensureIdentityPackageRegistration(identityPackagesFilePath, name);
+    const identityUpdated = yield* ensureIdentityPackageRegistration(identityPackagesFilePath, name);
     const syncResult = yield* syncTsconfigAtRoot(
       repoRoot,
       TsconfigSyncRunOptionsSync.make({
@@ -1601,7 +1343,7 @@ export const createPackageCommand = Command.make(
     yield* printLines([
       `Created package @beep/${name} at ${outputDir}`,
       `Files created:`,
-      ...A.map(filesFor(scaffoldShape), (file) => `  - ${file}`),
+      ...A.map(filesFor(appKind), (file) => `  - ${file}`),
     ]);
     if (
       workspaceUpdated ||
@@ -1619,11 +1361,7 @@ export const createPackageCommand = Command.make(
         yield* Console.log(`  - ${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/${name}"`);
       }
       if (identityUpdated) {
-        yield* Console.log(
-          lab
-            ? `  - ${identityPackagesFilePath}: synced the generated labs identity segment (registered "${name}")`
-            : `  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`
-        );
+        yield* Console.log(`  - ${identityPackagesFilePath}: registered "${name}" as ${toIdentityAccessorName(name)}`);
       }
       if (lockfileRefreshed) {
         yield* Console.log(`  - bun.lock: refreshed via "bun install --lockfile-only"`);
@@ -1649,11 +1387,6 @@ export const createPackageCommand = Command.make(
               'Run "bun install" to link the new app',
               'Run "bun run dev" from the app workspace',
               "Start building in src/app/page.tsx",
-            ]),
-            Match.when("tauri", () => [
-              'Run "bun install" to link the new app',
-              'Run "bun run dev" for the web shell or "bun run dev:tauri" for Tauri',
-              "Start building in src/App.tsx",
             ]),
             Match.when("vite", () => [
               'Run "bun install" to link the new app',
@@ -1737,7 +1470,6 @@ type BaseManifest = ReturnType<typeof baseManifestFor>;
 type AppManifestContext = {
   readonly baseManifest: BaseManifest;
   readonly portlessLabel: string;
-  readonly lab: boolean;
 };
 
 const portlessDev = (portlessLabel: string, command: string): string => `portless ${portlessLabel} ${command}`;
@@ -1745,26 +1477,12 @@ const portlessDev = (portlessLabel: string, command: string): string => `portles
 const portlessViteDev = (portlessLabel: string, defaultPort: string): string =>
   portlessDev(portlessLabel, `sh -c 'vite --host 127.0.0.1 --port "\${PORT:-${defaultPort}}" --strictPort'`);
 
-const appBaseScripts = (dev: string, build: string, lab: boolean) => ({
-  ...scaffoldPackageScripts(lab ? "lab" : "app", []),
+const appBaseScripts = (dev: string, build: string) => ({
+  ...scaffoldPackageScripts("app", []),
   dev,
   "beep:build": build,
-  ...(lab ? {} : { coverage: "bunx vitest run --coverage" }),
+  coverage: "bunx vitest run --coverage",
 });
-
-const NEXTJS_LAB_DEPENDENCIES: Readonly<Record<string, string>> = {
-  "@beep/repo-configs": "workspace:^",
-  "@beep/ui": "workspace:^",
-};
-
-const VITE_LAB_DEPENDENCIES: Readonly<Record<string, string>> = {
-  "@beep/ui": "workspace:^",
-};
-
-const labDependenciesFor = (
-  lab: boolean,
-  dependencies: Readonly<Record<string, string>>
-): Readonly<Record<string, string>> => (lab ? dependencies : {});
 
 const REACT_APP_DEV_DEPENDENCIES = {
   "@testing-library/dom": "catalog:",
@@ -1791,39 +1509,33 @@ const VITE_APP_DEV_DEPENDENCIES = {
 // failure moves whenever a dependency table changes.
 type AppManifestBuilder = (ctx: AppManifestContext) => unknown;
 
-const nextjsAppManifest: AppManifestBuilder = ({ baseManifest, lab, portlessLabel }: AppManifestContext) => ({
+const nextjsAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
   scripts: {
-    ...appBaseScripts(portlessDev(portlessLabel, "next dev --turbopack"), "next build --turbopack", lab),
+    ...appBaseScripts(portlessDev(portlessLabel, "next dev --turbopack"), "next build --turbopack"),
     start: "next start",
   },
   dependencies: {
     next: "catalog:",
     react: "catalog:",
     "react-dom": "catalog:",
-    ...labDependenciesFor(lab, NEXTJS_LAB_DEPENDENCIES),
   },
   devDependencies: REACT_APP_DEV_DEPENDENCIES,
 });
 
-const viteAppManifest: AppManifestBuilder = ({ baseManifest, lab, portlessLabel }: AppManifestContext) => ({
+const viteAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
-  scripts: appBaseScripts(portlessViteDev(portlessLabel, "5173"), "vite build", lab),
+  scripts: appBaseScripts(portlessViteDev(portlessLabel, "5173"), "vite build"),
   dependencies: {
     react: "catalog:",
     "react-dom": "catalog:",
-    ...labDependenciesFor(lab, VITE_LAB_DEPENDENCIES),
   },
   devDependencies: VITE_APP_DEV_DEPENDENCIES,
 });
 
-const serviceAppManifest: AppManifestBuilder = ({ baseManifest, lab, portlessLabel }: AppManifestContext) => ({
+const serviceAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
   ...baseManifest,
-  scripts: appBaseScripts(
-    portlessDev(portlessLabel, "sh -c 'bun --watch src/main.ts'"),
-    "tsrs -p tsconfig.check.json",
-    lab
-  ),
+  scripts: appBaseScripts(portlessDev(portlessLabel, "sh -c 'bun --watch src/main.ts'"), "tsrs -p tsconfig.check.json"),
   dependencies: {
     "@beep/identity": "workspace:^",
     "@effect/platform-bun": "catalog:",
@@ -1836,29 +1548,11 @@ const serviceAppManifest: AppManifestBuilder = ({ baseManifest, lab, portlessLab
   },
 });
 
-const tauriAppManifest: AppManifestBuilder = ({ baseManifest, lab, portlessLabel }: AppManifestContext) => ({
-  ...baseManifest,
-  scripts: {
-    ...appBaseScripts(portlessViteDev(portlessLabel, "1420"), "vite build", lab),
-    "dev:tauri": "tauri dev",
-  },
-  dependencies: {
-    "@tauri-apps/api": "catalog:",
-    react: "catalog:",
-    "react-dom": "catalog:",
-  },
-  devDependencies: {
-    ...VITE_APP_DEV_DEPENDENCIES,
-    "@tauri-apps/cli": "catalog:",
-  },
-});
-
 const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
   Match.value(kind).pipe(
     Match.when("nextjs", () => O.some(nextjsAppManifest)),
     Match.when("vite", () => O.some(viteAppManifest)),
     Match.when("service", () => O.some(serviceAppManifest)),
-    Match.when("tauri", () => O.some(tauriAppManifest)),
     // Bare `O.none` infers `None<unknown>` here, which docgen's tsc rejects
     // under `exactOptionalPropertyTypes`; the explicit type argument pins it
     // while keeping the direct helper reference.
@@ -1868,8 +1562,6 @@ const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
 
 const encodeManifestJson = (manifest: unknown): Effect.Effect<string, DomainError | S.SchemaError> =>
   Effect.map(encodePackageJsonCanonicalPrettyEffect(manifest), (json) => `${json}\n`);
-
-type PackageScriptsKind = Exclude<ScriptsPackageKind, "lab">;
 
 const packageScripts = (kind: PackageScriptsKind) => {
   const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration", "docgen"]);
@@ -1887,7 +1579,7 @@ const packageScripts = (kind: PackageScriptsKind) => {
  *
  * ```ts
  * import { CreatePackageScripts } from "@beep/repo-cli/commands/CreatePackage"
- * const scripts = CreatePackageScripts.app("portless api.beep bun src/main.ts", "tsrs -p tsconfig.check.json", false)
+ * const scripts = CreatePackageScripts.app("portless api.beep bun src/main.ts", "tsrs -p tsconfig.check.json")
  * console.log(scripts["beep:build"]) // "tsrs -p tsconfig.check.json"
  * ```
  *
@@ -1911,18 +1603,26 @@ const generatePackageJson: (
   description: string,
   packagePath: string,
   packageMetadata: O.Option<BeepPackageMetadata>,
-  shape: ScaffoldShape,
+  appKind: O.Option<AppKind>,
   portlessLabel: string,
   ecosystemEffectPeerVersion: O.Option<string>
 ) => Effect.Effect<string, DomainError | S.SchemaError> = Effect.fn(
-  function* (name, type, description, packagePath, packageMetadata, shape, portlessLabel, ecosystemEffectPeerVersion) {
-    const { appKind, lab } = shape;
+  function* (
+    name,
+    type,
+    description,
+    packagePath,
+    packageMetadata,
+    appKind,
+    portlessLabel,
+    ecosystemEffectPeerVersion
+  ) {
     const baseManifest = baseManifestFor(name, description, packagePath);
 
     const appManifest = pipe(
       appKind,
       O.flatMap(appManifestBuilderFor),
-      O.map((build) => build({ baseManifest, lab, portlessLabel }))
+      O.map((build) => build({ baseManifest, portlessLabel }))
     );
     if (O.isSome(appManifest)) {
       return yield* encodeManifestJson(appManifest.value);

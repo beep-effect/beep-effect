@@ -85,7 +85,6 @@ export const lintJsdocCommand = Command.make(
       GlobOptions.make({
         cwd: root,
         ignore: [
-          "apps/labs/**",
           "**/node_modules/**",
           "**/.context/**",
           ...workspaces.pipe(

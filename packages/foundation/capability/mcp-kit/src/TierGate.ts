@@ -9,9 +9,8 @@
  * every MCP list endpoint, not just `tools/list`). A client that already
  * knows a tool's name can call it even if that tool was filtered out of its
  * tool list. This module's dispatch wrapper is the real security boundary: a
- * `ClaimGate`-shaped (refusal-as-value, error channel `never`, fail-closed;
- * pattern: `packages/epistemic/use-cases/src/ClaimGate/ClaimGate.ports.ts:42-47`)
- * gate that wraps `tools/call` dispatch and produces a sanitized audit
+ * fail-closed gate (refusal-as-value, error channel `never`) that wraps
+ * `tools/call` dispatch and produces a sanitized audit
  * record — shaped for the `UsageRecord.metadata` jsonb sink
  * (`packages/epistemic/domain/src/entities/UsageRecord/UsageRecord.model.ts:95-97`;
  * persistence wiring is consumer-side) — for every gated or refused call.

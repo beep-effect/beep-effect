@@ -5,8 +5,8 @@
 > A workspace is therefore a value — and a value is something an agent can operate.
 
 - **Status:** Vision (canon) · **System name:** the dock kernel · **Intended packages:** `@beep/dock`, `@beep/dock-react`
-- **Product target:** `apps/professional-desktop` first; any beep app with panels after
-- **Companion docs:** [Prose-to-Proof Vision](../PROSE_TO_PROOF_VISION.md) · [Prose-to-Proof PRD](./prose-to-proof.md) · [Dock kernel README](../../packages/foundation/ui-system/dock/README.md) · Computable-geometry exploration
+- **Product target:** apps/professional-desktop first; any beep app with panels after
+- **Companion docs:** [Prose-to-Proof Vision](../PROSE_TO_PROOF_VISION.md) · [Prose-to-Proof PRD](./prose-to-proof.md) · Computable-geometry exploration
 
 ---
 
@@ -26,7 +26,7 @@ Now look outside software. An IP attorney runs a practice across Word, Excel, Au
 
 Two substrates make up a workspace, and in this codebase both are already, or are becoming, schema:
 
-- **Content: blocks.** [`@beep/md`](../../packages/foundation/modeling/md) is the canonical typed document tree. [`@beep/lexical-schema`](../../packages/foundation/modeling/lexical) separates a lossless compatibility wire from the strict grammar the editor may execute, so the file stays canonical and the editor stays a projection.
+- **Content: blocks.** [`@beep/md`](../../packages/foundation/modeling/md) is the canonical typed document tree. `@beep/lexical-schema` separates a lossless compatibility wire from the strict grammar the editor may execute, so the file stays canonical and the editor stays a projection.
 - **Space: docks.** The dock kernel models the spatial arrangement — tab groups, splits, floating panes, maximize — as a schema-decoded tree with invalid states removed by construction: a split always has exactly two children, a group is a non-empty zipper, ratios are exact basis points that cannot drift.
 
 The consequence is the thesis. When both substrates are schema, a workspace stops being an accident of what happens to be mounted in the DOM and becomes a **value**: persistable (a versioned `DockSnapshot` envelope), restorable (decode, validate, install), diffable and versionable (it is just data), and composable (a working set is a value you can name, save, and hand to someone — or something — else).
@@ -51,7 +51,7 @@ A DOM-first layout library cannot make this promise, because its state lives in 
 
 ## 5. The dock kernel
 
-**What exists.** The kernel is real and proven in [`packages/foundation/ui-system/dock`](../../packages/foundation/ui-system/dock) + [`packages/foundation/ui-system/dock-react`](../../packages/foundation/ui-system/dock-react): the schema-first domain algebra with constructor defaults and global identity invariants; a transactional reducer (validate → evaluate → validate → publish exactly once); a versioned snapshot envelope; the full Tier-1 command algebra including whole-group moves and cross-group placement; geometry as a pure derived projection with exact-partition rounding; hidden groups and maximize with dockview-parity auto-exit rules; floating groups as first-class topology; a replaceable-policy engine layer (proven, not claimed, via `lockedGroupsPolicy`); the lossless outcome feed; and a hook-free React adapter with a kernel-owned renderer registry, DOM keep-alive panel portals, and a full gesture compiler. Roughly eighty tests across both modules are green.
+**What exists.** The kernel is real and proven in `@beep/dock` + `@beep/dock-react`: the schema-first domain algebra with constructor defaults and global identity invariants; a transactional reducer (validate → evaluate → validate → publish exactly once); a versioned snapshot envelope; the full Tier-1 command algebra including whole-group moves and cross-group placement; geometry as a pure derived projection with exact-partition rounding; hidden groups and maximize with dockview-parity auto-exit rules; floating groups as first-class topology; a replaceable-policy engine layer (proven, not claimed, via `lockedGroupsPolicy`); the lossless outcome feed; and a hook-free React adapter with a kernel-owned renderer registry, DOM keep-alive panel portals, and a full gesture compiler. Roughly eighty tests across both modules are green.
 
 **Why not dockview-the-library.** [Dockview](https://dockview.dev) is the acknowledged inspiration — it more or less *is* the look, feel, and interaction grammar we want, and its source is cloned locally for study. But adopting it would dig exactly the hole this document exists to prevent. A workspace agents operate must be schema **all the way down**: typed commands in, typed outcomes out, state decodable and encodable at every boundary. Dockview is a DOM-first class hierarchy whose serialized format is a JSON blob shaped by implementation history; retrofitting an effect-native, schema-decoded command surface onto it means wrapping every mutation path and re-deriving every invariant we would rather own. We rebuilt the kernel for the same reason we built `@beep/md` instead of adopting an AST library and `@beep/lexical-schema` instead of trusting editor state: **schema is truth, and behavior precipitates from it.** The kernel's recursive knot even follows the `@beep/md` pattern directly.
 

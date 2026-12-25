@@ -146,54 +146,6 @@ Annotation, PROV-O, SKOS, XSD datatypes, OWL 2, RDF, RDFS, SHACL and VoID) carry
 no SPDX-identifiable notice of their own and are recorded as `LicenseRef-W3C-Document`: W3C liability, trademark and
 document use rules apply (https://www.w3.org/Consortium/Legal/2015/doc-license).
 
-## T3 Tools Inc. (t3code) — MIT material
-
-Upstream repository: <https://github.com/pingdotgg/t3code>
-
-- `packages/effect-acp`
-  - Pinned commit: [`31dcc7c51309697af5fd5584d507a1359e0fb62f`](https://github.com/pingdotgg/t3code/commit/31dcc7c51309697af5fd5584d507a1359e0fb62f)
-  - Affected material: the `@beep/acp` driver (`packages/drivers/acp`), including
-    its JSON-RPC transport, protocol, client, agent, error model, ACP v1/v2
-    compatibility layer, RPC groups, schema normalization in its code
-    generator, and ported test cases and fixtures. The material is adapted to
-    this repository's schema-first and Effect conventions.
-  - Affected material: the ACP schema transforms of `@beep/codegen-kit`
-    (`packages/tooling/library/codegen-kit/src/internal/transforms.ts`:
-    `notDiscriminatorPattern`, `unevaluatedPropertiesOpen`,
-    `uniqueDiscriminatorOneOfAsAnyOf` and `distributeAllOf`), which adapt the
-    schema normalizations of `packages/effect-acp/scripts/generate.ts` into
-    registered, opt-in generator transforms, and their test cases.
-- `packages/provider-acp`
-  - Pinned commit: [`e64766c56ac6fc1678e6107052feb0047a35337f`](https://github.com/pingdotgg/t3code/commit/e64766c56ac6fc1678e6107052feb0047a35337f)
-  - Affected material: `@beep/acp/stderr` and `@beep/acp/terminals`
-    (`packages/drivers/acp/src/AcpStderr.models.ts`,
-    `packages/drivers/acp/src/AcpClientTerminals.service.ts`), adapted from
-    `src/server/stderr.ts`, `src/server/clientTerminals.ts` and the stderr
-    enrichment of `src/server/AcpSessionRuntime.ts`, with their ported test
-    cases.
-
-MIT License
-
-Copyright (c) 2026 T3 Tools Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 ## Vendored UI agent skills — MIT and Apache-2.0 material
 
 These agent skills are copies of their upstream trees with local changes.

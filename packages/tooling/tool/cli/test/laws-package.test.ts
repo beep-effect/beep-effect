@@ -35,7 +35,7 @@ const fixture = Effect.fn("LawsPackageTest.fixture")(function* (directory: strin
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "laws-package-" });
   yield* write(root, "tsconfig.json", '{"include":["unrelated/**/*.ts"]}');
   yield* write(root, "unrelated/root.ts", "export const rootOnly = new Set();");
-  yield* write(root, `${directory}/package.json`, '{"name":"@beep/fixture","beep":{"kind":"lab"}}');
+  yield* write(root, `${directory}/package.json`, '{"name":"@beep/fixture","beep":{"kind":"tooling"}}');
   yield* write(
     root,
     `${directory}/${overlay ? "tsconfig.test.json" : "tsconfig.json"}`,
@@ -162,7 +162,7 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
     );
   });
 
-  for (const directory of ["apps/demo", "apps/labs/demo", "infra"]) {
+  for (const directory of ["apps/demo", "infra"]) {
     it.layer(TSMorphServiceLive, { concurrent: false, timeout: "30 seconds" })((it) => {
       it.effect(
         `omits package test imports for ${directory}`,

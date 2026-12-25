@@ -443,11 +443,9 @@ const workbenchState = <A>(initialValue: A) => Atom.keepAlive(Atom.make(initialV
  *
  * **Details**
  *
- * The professional-desktop sidecar materializes the pizza tutorial at this
- * path on boot (never overwriting an existing file), so it is the one
- * document a fresh install is guaranteed to have. The Document toolbar's
- * path draft and the first-run auto-open bootstrap both derive from this
- * constant.
+ * A server that seeds the pizza tutorial writes it at this path on boot and
+ * never overwrites an existing file. The Document toolbar's path draft and the
+ * first-run auto-open bootstrap both derive from this constant.
  *
  * **Example** (Log the seeded tutorial path)
  *

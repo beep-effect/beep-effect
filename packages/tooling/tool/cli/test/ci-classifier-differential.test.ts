@@ -54,12 +54,10 @@ const CorpusPaths = S.Struct({
 });
 const decodePaths = S.decodeUnknownEffect(S.fromJsonString(CorpusPaths));
 const decodeOperationalPatterns = S.decodeUnknownEffect(S.fromJsonString(CiOperationalPatterns));
-const decodeLaneShellPatterns = S.decodeUnknownEffect(
-  S.Struct({ codegen: S.String, ecosystem: S.String, desktop_ipc: S.String })
-);
+const decodeLaneShellPatterns = S.decodeUnknownEffect(S.Struct({ codegen: S.String, ecosystem: S.String }));
 const ProfilePathSet = S.Array(
   S.Tuple([
-    S.Literals(["docs", "goals/example", "packages/example", "apps/labs/example", ".github/workflows", "scripts"]),
+    S.Literals(["docs", "goals/example", "packages/example", "apps/example", ".github/workflows", "scripts"]),
     S.Literals([
       "README.md",
       "SPEC.md",
@@ -196,22 +194,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             )
           );
         });
-        const labsGate = yield* readLaneGate("labs");
         const verifyGate = yield* readLaneGate("verify");
         expect(verifyGate).toContain("codegen|ecosystem)");
         expect(verifyGate).toContain(".lanes[$lane] // empty");
-        const desktopGate = yield* readLaneGate("professional-desktop-ipc-stdio");
-        expect(desktopGate).toContain(".lanes.desktop_ipc // empty");
-        const labsPattern = yield* decodeString(/grep -Eq '([^']+)'/.exec(labsGate)?.[1]);
-
-        const workflowLabs = yield* grepMatches(labsPattern, files);
         const shellPatterns = yield* fs
           .readFileString(path.join(root, "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"))
           .pipe(Effect.flatMap(decodeOperationalPatterns));
         const laneShellPatterns = yield* decodeLaneShellPatterns(shellPatterns.lanes);
         const workflowCodegen = yield* grepMatches(laneShellPatterns.codegen, files);
         const workflowEcosystem = yield* grepMatches(laneShellPatterns.ecosystem, files);
-        const workflowDesktop = yield* grepMatches(laneShellPatterns.desktop_ipc, files);
         const docsPolicyIf = yield* decodeString(yamlAt(workflow, ["jobs", "docs-policy", "if"]));
         expect(docsPolicyIf).toContain("needs.change-profile.outputs.docs_only == 'true'");
         const testPlan = yield* decodeSteps(yamlAt(workflow, ["jobs", "test-plan", "steps"]));
@@ -240,11 +231,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             scripts: workspace.manifest.scripts,
           }))
         );
-        const taskOwners = (task: string) =>
-          A.filter(
-            workspacesByPath,
-            ({ directory, scripts }) => HashMap.has(scripts, task) && !Str.startsWith("apps/labs/")(directory)
-          );
+        const taskOwners = (task: string) => A.filter(workspacesByPath, ({ scripts }) => HashMap.has(scripts, task));
         const unit = taskOwners("test");
         const integration = taskOwners("test:integration:parallel");
         const unitNames = A.map(unit, ({ name }) => name);
@@ -333,7 +320,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           const workflowLanes = [
             ["codegen", profile.lanes.codegen, workflowCodegen],
             ["ecosystem", profile.lanes.ecosystem, workflowEcosystem],
-            ["desktop-ipc", profile.lanes.desktop_ipc, workflowDesktop],
           ] as const;
           const profileLanes = [
             ["sast", profile.lanes.sast],
@@ -355,7 +341,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
               heavy: !A.contains(heavySkips, "docgen"),
               mode: docgenLaneModeForChangedPaths(paths) !== "none",
             }),
-            ...disagreement("labs", { route: route.get("labs") === true, workflow: codeRoute(workflowLabs(paths)) }),
             ...A.flatMap(workflowLanes, ([lane, profile, matches]) =>
               disagreement(lane, {
                 route: route.get(lane) === true,

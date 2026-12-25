@@ -12,8 +12,10 @@ import {
   registerScaffoldedWorkspaces,
 } from "@beep/repo-cli/commands/CreatePackage";
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
+import * as RetiredNameRegistry from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry";
 import { syncTsconfigAtRoot, TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/commands/TsconfigSync";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
+import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
@@ -266,26 +268,6 @@ const ExpectedNextjsAppScripts = {
   start: "next start",
   test: "bun run beep:test",
 } as const;
-const ExpectedTauriAppScripts = {
-  dev: "portless desktop-shell.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-1420}\" --strictPort'",
-  "dev:tauri": "tauri dev",
-  "beep:build": "vite build",
-  "beep:check": DECLARATION_CHECK_COMMAND,
-  "beep:lint": "biome check .",
-  "beep:lint:fix": "biome check . --write",
-  "beep:test": "bunx --bun vitest run",
-  build: "bun run beep:build",
-  check: "beep-cli gate run check",
-  coverage: "bunx vitest run --coverage",
-  "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
-  "lint:jsdoc": "beep-cli lint jsdoc --package .",
-  "lint:laws": "beep-cli lint laws --package .",
-  "package-test-typecheck": "beep-cli quality test-tsgo-package",
-  lint: "bun run beep:lint",
-  "lint:fix": "bun run beep:lint:fix",
-  test: "bun run beep:test",
-} as const;
-
 it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   describe("create-package script writers", () => {
     it("renders the literal canonical block for library, tool and ecosystem packages", () => {
@@ -298,46 +280,12 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
         pipe(ExpectedGeneratedQualityScripts, R.remove("test:integration"), R.remove("beep:test:integration"))
       );
     });
-    it("renders application and lab blocks without codegen placeholders or unneeded derived tasks", () => {
+    it("renders application blocks without codegen placeholders or unneeded derived tasks", () => {
       expect({
-        ...CreatePackageScripts.app(
-          "portless marketing-web.beep next dev --turbopack",
-          "next build --turbopack",
-          false
-        ),
+        ...CreatePackageScripts.app("portless marketing-web.beep next dev --turbopack", "next build --turbopack"),
         start: "next start",
       }).toEqual(ExpectedNextjsAppScripts);
-      expect({
-        ...CreatePackageScripts.app(
-          "portless desktop-shell.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-1420}\" --strictPort'",
-          "vite build",
-          false
-        ),
-        "dev:tauri": "tauri dev",
-      }).toEqual(ExpectedTauriAppScripts);
-      expect(
-        CreatePackageScripts.app("portless example.labs.beep bun src/main.ts", "tsrs -p tsconfig.check.json", true)
-      ).toEqual({
-        dev: "portless example.labs.beep bun src/main.ts",
-        "beep:build": "tsrs -p tsconfig.check.json",
-        "beep:check": DECLARATION_CHECK_COMMAND,
-        "beep:coverage": "bunx vitest run --coverage --exclude=test/integration/**",
-        "beep:lint": "biome check .",
-        "beep:lint:fix": "biome check . --write",
-        "beep:test": "bunx --bun vitest run",
-        build: "bun run beep:build",
-        check: "beep-cli gate run check",
-        coverage: "bun run beep:coverage",
-        lint: "bun run beep:lint",
-        "lint:fix": "bun run beep:lint:fix",
-        "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
-        "lint:laws": "beep-cli lint laws --package .",
-        "package-test-typecheck": "beep-cli quality test-tsgo-package",
-        test: "bun run beep:test",
-      });
-      expect(
-        CreatePackageScripts.app("portless api.beep bun src/main.ts", "tsrs -p tsconfig.check.json", false)
-      ).toEqual({
+      expect(CreatePackageScripts.app("portless api.beep bun src/main.ts", "tsrs -p tsconfig.check.json")).toEqual({
         ...R.remove(ExpectedNextjsAppScripts, "start"),
         dev: "portless api.beep bun src/main.ts",
         "beep:build": "tsrs -p tsconfig.check.json",
@@ -400,29 +348,6 @@ ${A.join(
 export default config;
 `
     );
-
-  const IdentityRegistryWithLabMarkers = `import * as Identity from "./Id.ts";
-
-export const $I = {
-  compose: (..._segments: ReadonlyArray<string>) => ({}) as Record<string, Identity.IdentityComposer<string>>,
-  create: (slug: string) => \`@beep/\${slug}\` as Identity.IdentityComposer<string>,
-};
-
-const generatedComposers = /*#__PURE__*/ $I.compose(
-  "identity"
-);
-
-// GENERATED LAB COMPOSERS START
-const generatedLabComposers = /*#__PURE__*/ $I.compose();
-// GENERATED LAB COMPOSERS END
-
-export type RegisteredComposers = typeof generatedComposers & typeof generatedLabComposers;
-
-// GENERATED LAB EXPORTS START
-// GENERATED LAB EXPORTS END
-
-export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PURE__*/ $I.create("identity");
-`;
 
   const withBunShim = <A, E, R>(binDir: string, argsFilePath: string, use: Effect.Effect<A, E, R>) =>
     Effect.acquireUseRelease(
@@ -518,9 +443,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     readonly rootDir: string;
   };
 
-  // See create-package-lab.test.ts: without a root biome config the fixture gets
-  // biome's default tab indentation, which desynchronizes generated JSON from the
-  // repo's canonical two-space renderer.
   const TestRootBiomeConfig = {
     formatter: { enabled: true, lineWidth: 120, indentStyle: "space", indentWidth: 2 },
     json: {
@@ -704,12 +626,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const binDir = path.join(rootDir, ".bin");
             const bunArgsPath = path.join(rootDir, "bun-args.txt");
             yield* bootstrapIdentityWorkspace(rootDir);
-            // A registry with the four generated-labs markers bulk registration requires
-            // and no Notes composer, so the test always starts from missing ones.
-            yield* writeTextFile(
-              path.join(rootDir, "packages/foundation/modeling/identity/src/packages.ts"),
-              IdentityRegistryWithLabMarkers
-            );
             yield* fs.makeDirectory(binDir, { recursive: true });
             yield* writeBunShim(binDir);
             // Two packages another scaffolder wrote outside the workspace globs.
@@ -762,10 +678,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const binDir = path.join(rootDir, ".bin");
             const bunArgsPath = path.join(rootDir, "bun-args.txt");
             yield* bootstrapIdentityWorkspace(rootDir);
-            yield* writeTextFile(
-              path.join(rootDir, "packages/foundation/modeling/identity/src/packages.ts"),
-              IdentityRegistryWithLabMarkers
-            );
             const kit = path.join(rootDir, "packages/foundation/modeling/contract-kit");
             yield* writeJsonFile(path.join(kit, "package.json"), { name: "@beep/contract-kit", version: "0.0.0" });
             yield* writeJsonFile(path.join(kit, "tsconfig.json"), { include: ["src"] });
@@ -906,13 +818,96 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               })
             );
 
-            expect(result).toContain("--type app requires --app-kind nextjs, vite, service, tauri, or runtime-proof");
+            expect(result).toContain("--type app requires --app-kind nextjs, vite, service, or runtime-proof");
           })
         ).pipe(
           Effect.provideServiceEffect(Console.Console, TestConsole.make),
           Effect.orDie,
           Effect.provideServiceEffect(Console.Console, TestConsole.make)
         ),
+      CreatePackageTestTimeoutMs
+    );
+
+    it.effect(
+      "gates every create on the retired-packages registry, dry-run included",
+      () =>
+        withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+          Effect.gen(function* () {
+            yield* bootstrapIdentityWorkspace(rootDir);
+            yield* writeJsonFile(path.join(rootDir, RETIRED_REGISTRY_PATH), {
+              packages: [{ name: "@beep/probe", rationale: "Retired to keep historical changesets resolvable." }],
+            });
+
+            const refusal = yield* runCreatePackageCommand(["probe", "--description", "Recreated probe"]).pipe(
+              Effect.match({
+                onFailure: toFailureMessage,
+                onSuccess: () => "success",
+              })
+            );
+            expect(refusal).toContain("retired package name");
+            expect(refusal).toContain("--reuse-retired-name");
+
+            const dryRunRefusal = yield* runCreatePackageCommand([
+              "probe",
+              "--description",
+              "Recreated probe",
+              "--dry-run",
+            ]).pipe(
+              Effect.match({
+                onFailure: toFailureMessage,
+                onSuccess: () => "success",
+              })
+            );
+            expect(dryRunRefusal).toContain("retired package name");
+
+            yield* runCreatePackageCommand([
+              "probe",
+              "--description",
+              "Recreated probe",
+              "--dry-run",
+              "--reuse-retired-name",
+            ]);
+            const logLines29 = yield* TestConsole.logLines;
+            const dryRunOutput = A.join(A.map(logLines29, String), "\n");
+            expect(dryRunOutput).toContain('[dry-run] Retired name: reusing "@beep/probe" (--reuse-retired-name)');
+
+            const afterDryRun = yield* fs.readFileString(path.join(rootDir, RETIRED_REGISTRY_PATH));
+            expect(afterDryRun).toContain("@beep/probe");
+
+            yield* runCreatePackageCommand(["probe", "--description", "Recreated probe", "--reuse-retired-name"]);
+            const exists30 = yield* fs.exists(
+              path.join(rootDir, "packages", "tooling", "library", "probe", "package.json")
+            );
+            expect(exists30).toBe(true);
+
+            const registryAfterCreate = yield* fs.readFileString(path.join(rootDir, RETIRED_REGISTRY_PATH));
+            expect(registryAfterCreate).not.toContain("@beep/probe");
+            const logLines31 = yield* TestConsole.logLines;
+            const createOutput = A.join(A.map(logLines31, String), "\n");
+            expect(createOutput).toContain(`${RETIRED_REGISTRY_PATH}: removed the retired entry for "@beep/probe"`);
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      CreatePackageTestTimeoutMs
+    );
+
+    it.effect(
+      "leaves the retired registry untouched when the name is absent",
+      () =>
+        withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+          Effect.gen(function* () {
+            const registryPath = path.join(rootDir, RETIRED_REGISTRY_PATH);
+            yield* writeJsonFile(registryPath, {
+              packages: [{ name: "@beep/other", rationale: "Retired to keep historical changesets resolvable." }],
+            });
+            const before = yield* fs.readFileString(registryPath);
+
+            const removed = yield* RetiredNameRegistry.removeRetiredPackageName(rootDir, "@beep/absent");
+
+            expect(removed).toBe(false);
+            const readFileString32 = yield* fs.readFileString(registryPath);
+            expect(readFileString32).toBe(before);
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs
     );
 
@@ -933,7 +928,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ]);
 
             const packageDir = path.join(rootDir, "apps", "occupied-app");
-            const sentinel = path.join(packageDir, "src-tauri", "icons", "icon.png");
+            const sentinel = path.join(packageDir, "public", "icon.png");
             yield* fs.makeDirectory(path.dirname(sentinel), { recursive: true });
             yield* fs.writeFileString(sentinel, "author-replaced");
 
@@ -942,7 +937,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "--type",
               "app",
               "--app-kind",
-              "tauri",
+              "nextjs",
               "--description",
               "Second scaffold over the first",
             ]).pipe(
@@ -953,12 +948,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             );
 
             expect(result).toContain("Directory already exists");
-            // This refusal is what keeps the plan's `copy-asset` action safe to
-            // write unconditionally: a generated asset can never land on top of
-            // one an author edited, because a second scaffold never runs. If this
-            // guard is ever relaxed, the overwrite in
-            // `FileGenerationPlanService` becomes reachable and needs its own
-            // skip-if-present branch.
             const readFileString14 = yield* fs.readFileString(sentinel);
             expect(readFileString14).toBe("author-replaced");
           })
@@ -1033,89 +1022,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     );
 
     it.effect(
-      "creates Tauri apps without package API boilerplate",
-      () =>
-        withBootstrappedRootConfig(IdentityOnlyRootConfig, ({ fs, path, rootDir }) =>
-          Effect.gen(function* () {
-            yield* bootstrapIdentityWorkspace(rootDir);
-
-            yield* runCreatePackageCommand([
-              "desktop-shell",
-              "--type",
-              "app",
-              "--app-kind",
-              "tauri",
-              "--description",
-              "A Tauri desktop shell",
-            ]);
-
-            const packageDir = path.join(rootDir, "apps", "desktop-shell");
-            const readJsonFile20 = yield* readJsonFile(path.join(packageDir, "package.json"));
-            const generatedPackage = yield* decodeGeneratedPackageManifest(readJsonFile20);
-
-            expect(generatedPackage.scripts).toEqual(ExpectedTauriAppScripts);
-            const bundlerTurbo = yield* readJsonFile(path.join(packageDir, "turbo.json"));
-            expect(bundlerTurbo).toEqual(BundlerTurboConfig);
-            expect(generatedPackage.scripts.docgen).toBeUndefined();
-            expect(generatedPackage.exports).toBeUndefined();
-            expect(generatedPackage.files).toBeUndefined();
-            expect(generatedPackage.publishConfig).toBeUndefined();
-            expect(generatedPackage.dependencies).toMatchObject({
-              "@tauri-apps/api": "catalog:",
-              react: "catalog:",
-              "react-dom": "catalog:",
-            });
-
-            const exists21 = yield* fs.exists(path.join(packageDir, "src", "index.ts"));
-            expect(exists21).toBe(false);
-            const exists22 = yield* fs.exists(path.join(packageDir, "docgen.json"));
-            expect(exists22).toBe(false);
-            const exists23 = yield* fs.exists(path.join(packageDir, "src", "App.tsx"));
-            expect(exists23).toBe(true);
-            const exists24 = yield* fs.exists(path.join(packageDir, "src-tauri", "tauri.conf.json"));
-            expect(exists24).toBe(true);
-
-            // `tauri::generate_context!()` opens this icon while the macro expands, so
-            // a Tauri crate without it does not compile. Assert the PNG signature
-            // rather than mere existence: the asset path exists precisely because a
-            // Handlebars string round-trip would corrupt these high bytes.
-            const iconBytes = yield* fs.readFile(path.join(packageDir, "src-tauri", "icons", "icon.png"));
-            expect(A.take(A.fromIterable(iconBytes), 8)).toStrictEqual([
-              0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-            ]);
-            expect(iconBytes.length).toBeGreaterThan(1024);
-
-            const tauriConf = yield* fs.readFileString(path.join(packageDir, "src-tauri", "tauri.conf.json"));
-            expect(tauriConf).toContain(`"icon": ["icons/icon.png"]`);
-            // The webview must load the same portless route the `dev` script serves.
-            expect(tauriConf).toContain(`"devUrl": "http://desktop-shell.beep.localhost:1355"`);
-
-            const appTsconfigDocument = yield* readJsoncFile(path.join(packageDir, "tsconfig.json"));
-            const appTsconfig = yield* decodeTsconfigPaths(appTsconfigDocument);
-            expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain(
-              "../../vitest.aliases.generated.json"
-            );
-            expect(appTsconfig.compilerOptions.paths).toMatchObject({
-              "@/*": ["./src/*"],
-            });
-
-            const viteConfig = yield* fs.readFileString(path.join(packageDir, "vite.config.ts"));
-            const vitestConfig = yield* fs.readFileString(path.join(packageDir, "vitest.config.ts"));
-            expect(viteConfig).toContain(`"@": fileURLToPath(new URL("./src", import.meta.url))`);
-            expect(vitestConfig).toContain(`"@": fileURLToPath(new URL("./src", import.meta.url))`);
-
-            const readJsoncFile25 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
-            const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile25);
-            expect(rootTsconfig.compilerOptions.paths["@beep/desktop-shell"]).toBeUndefined();
-            expect(rootTsconfig.compilerOptions.paths["@beep/desktop-shell/*"]).toBeUndefined();
-
-            yield* expectIdentityRegistration({ fs, path, rootDir }, "desktop-shell", "DesktopShell");
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      CreatePackageTestTimeoutMs
-    );
-
-    it.effect(
       "creates Vite apps without package API boilerplate and skips workspace append when apps/* covers the path",
       () =>
         withBootstrappedRootConfig(
@@ -1177,7 +1083,14 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain(
                 "../../vitest.aliases.generated.json"
               );
-              expect(appTsconfig).toMatchObject({ compilerOptions: { rootDir: "../.." } });
+              expect(appTsconfig).toMatchObject({
+                compilerOptions: { rootDir: "../..", paths: { "@/*": ["./src/*"] } },
+              });
+
+              const viteConfig = yield* fs.readFileString(path.join(packageDir, "vite.config.ts"));
+              const vitestConfig = yield* fs.readFileString(path.join(packageDir, "vitest.config.ts"));
+              expect(viteConfig).toContain(`"@": fileURLToPath(new URL("./src", import.meta.url))`);
+              expect(vitestConfig).toContain(`"@": fileURLToPath(new URL("./src", import.meta.url))`);
 
               yield* expectIdentityRegistration({ fs, path, rootDir }, "vite-shell", "ViteShell");
             })
@@ -1511,20 +1424,14 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             Effect.gen(function* () {
               yield* bootstrapIdentityWorkspace(rootDir);
 
-              yield* runCreatePackageCommand([
-                "runpod",
-                "--family",
-                "drivers",
-                "--description",
-                "Runpod API driver package",
-              ]);
+              yield* runCreatePackageCommand(["tika", "--family", "drivers", "--description", "Tika driver package"]);
 
               const readJsonFile50 = yield* readJsonFile(path.join(rootDir, "package.json"));
               const rootPackage = yield* decodeRootPackage(readJsonFile50);
               expect(rootPackage.workspaces).toEqual(["packages/foundation/*/*", "packages/drivers/*"]);
 
               const readJsonFile51 = yield* readJsonFile(
-                path.join(rootDir, "packages", "drivers", "runpod", "package.json")
+                path.join(rootDir, "packages", "drivers", "tika", "package.json")
               );
               const generatedPackage = yield* decodeDriverPackageMetadata(readJsonFile51);
               expect(generatedPackage.beep).toEqual({
@@ -1538,15 +1445,15 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               const readJsoncFile52 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
               const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile52);
               expect(rootTsconfig.compilerOptions.paths).toMatchObject({
-                "@beep/runpod": ["./packages/drivers/runpod/src/index.ts"],
-                "@beep/runpod/*": ["./packages/drivers/runpod/src/*"],
+                "@beep/tika": ["./packages/drivers/tika/src/index.ts"],
+                "@beep/tika/*": ["./packages/drivers/tika/src/*"],
               });
 
               const syncpackConfig = yield* fs.readFileString(path.join(rootDir, "syncpack.config.ts"));
               expect(syncpackConfig).toContain(`"packages/drivers/*/package.json"`);
-              expect(syncpackConfig).not.toContain(`"packages/drivers/runpod/package.json"`);
+              expect(syncpackConfig).not.toContain(`"packages/drivers/tika/package.json"`);
 
-              yield* expectIdentityRegistration({ fs, path, rootDir }, "runpod", "Runpod");
+              yield* expectIdentityRegistration({ fs, path, rootDir }, "tika", "Tika");
             })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs

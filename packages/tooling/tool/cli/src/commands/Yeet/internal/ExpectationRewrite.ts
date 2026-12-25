@@ -359,7 +359,7 @@ const segmentEnvAssignments = (segment: string): R.ReadonlyRecord<string, string
 
 /**
  * The environment assignments that prefix the vitest segment replaying one
- * test file, such as `BEEP_TEST_SIDECAR_IPC=1`.
+ * test file, such as `BEEP_GATE_CONTINUES=1`.
  *
  * **Details**
  *

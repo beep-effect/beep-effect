@@ -356,10 +356,6 @@ it.layer(VersionSyncTestLayer, { timeout: "30 seconds" })("VersionSync Effect Ca
               "    steps:",
               "      - with:",
               '          node-version: "22.23.4"',
-              "  labs:",
-              "    steps:",
-              "      - with:",
-              '          node-version: "22.23.4"',
               "  coverage-regression:",
               "    steps:",
               "      - with:",
@@ -382,7 +378,7 @@ it.layer(VersionSyncTestLayer, { timeout: "30 seconds" })("VersionSync Effect Ca
               "    steps:",
               "      - with:",
               '          node-version: "22.23.4"',
-              "  labs:",
+              "  lint:",
               "    steps:",
               "      - with:",
               '          node-version: "22.23.4"',
@@ -396,7 +392,7 @@ it.layer(VersionSyncTestLayer, { timeout: "30 seconds" })("VersionSync Effect Ca
             A.map(pinned.workflowLocations, (location) => location.jobName),
             Str.Order
           )
-        ).toEqual(["labs", "ordinary-check"]);
+        ).toEqual(["lint", "ordinary-check"]);
         expect(buildNodeReport(pinned).items).toHaveLength(2);
         yield* fs.remove(path.join(workflowDir, "shard-overflow.yml"));
 

@@ -270,8 +270,8 @@ acceptance test.
 Run `bun run beep create-package` from the repository root to create a workspace
 package and register its composer. For existing workspaces, inspect registration
 with `bun run beep lint identity-registry`; use its `--fix` option to repair
-registration drift. The CLI's registration writers own these updates, including
-marker-delimited lab registrations in [packages.ts](src/packages.ts).
+registration drift. The CLI's registration writers own these updates in
+[packages.ts](src/packages.ts).
 
 The registry is intentionally centralized. Preserve registered names and their
 literal types when changing its layout; consumers and compatibility tests rely

@@ -16,8 +16,8 @@ import { cn } from "@beep/ui/lib/utils";
 ```
 
 Components live at `src/components/` and are exported via the `./components/*` subpath
-(`@beep/ui/components/<name>`). A few pristine primitives also live under
-`src/components/ui/` (`@beep/ui/components/ui/<name>`) and are consumed by apps directly.
+(`@beep/ui/components/<name>`). A second, pristine button lives at
+`src/components/ui/button.tsx` (`@beep/ui/components/ui/button`).
 
 ## Adding a shadcn component
 

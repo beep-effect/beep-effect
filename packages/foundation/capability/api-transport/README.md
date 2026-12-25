@@ -1,28 +1,10 @@
 # @beep/api-transport
 
-Shared hand-authored HTTP transport transformer (auth, rate-limit, retry) for
-gov/legal data drivers, built on native `effect/http` primitives
-(`HttpClient.mapRequest`, `HttpClient.withRateLimiter`, `HttpClient.retryTransient`
-with a jittered exponential `Schedule`). Codegen never emits transport — value
-models + operation descriptors stay in each driver's `src/_generated/*`, and
-transport is composed here and applied via `HttpApiClient.make`'s `transformClient`
-seam (keyed drivers) or over a raw `HttpClient` (keyless drivers).
+The shared error for a governed HTTP boundary that refuses a destination.
 
-## Promotion record
+## Consumer
 
-This capability was **incubated** inside `@beep/govinfo` and **promoted** to
-`foundation/capability` under the `standards/architecture/07-non-slice-families.md`
-gate once a second driver imported it. It passes the negative gate (no product
-semantics, no external-engine/SDK wrapping, no tooling purpose, no UI role) and
-the ≥2-current-consumers requirement:
-
-| Consumer | Imports | Uses it for |
-| --- | --- | --- |
-| `@beep/govinfo` | `makeApiTransport`, `ApiAuth`, `RateLimitSnapshot` | Applies the transformer via `HttpApiClient.make`'s `transformClient` for the keyed GovInfo search client (api.data.gov `api_key` query-param auth). |
-| `@beep/ecfr` | `makeApiTransport`, `ApiAuth`, `RateLimitSnapshot` | Applies the transformer over a raw `HttpClient` (with `HttpClient.mapRequest` base-URL prefixing) for the keyless eCFR versioner client (`ApiAuth.NoAuth`). |
-
-Both importers are grep-verifiable:
-`rg -n "@beep/api-transport" packages/drivers/govinfo/src packages/drivers/ecfr/src`.
+`packages/ontology/server` imports `EgressDenied`.
 
 ## Egress denial vocabulary
 
@@ -32,14 +14,12 @@ the bounded denial reason stays with the refusing policy's own record keeping
 and the server log, never the agent-facing channel. This package is its home
 as shared transport *vocabulary*, not as an enforcement seam.
 
-| Party | Package | Role |
-| --- | --- | --- |
-| Producer | `packages/execution-authority/server` | `GovernedEgressLive` installs a `FetchHttpClient.Fetch` that rejects a non-allowlisted destination with `EgressDenied` after appending its own write-ahead decision row to the execution ledger. |
-| Consumer | `packages/ontology/server` | The `ontology_publish_provenance` handler matches `EgressDenied` inside the `TransportError` cause and returns a typed refusal through its existing `failureMode: "return"` envelope — byte-identical to a tier-gate refusal, so a destination denial cannot be told apart from an operation denial. |
-
-Neither side names the other; the binding happens at the app entrypoint
-(`apps/professional-desktop/server/OntologyMcpTransport.ts`), which provides
-the policy `fetch` via the `FetchHttpClient.Fetch` reference.
+The `ontology_publish_provenance` handler in `packages/ontology/server` matches
+`EgressDenied` inside the `TransportError` cause and returns a typed refusal
+through its `failureMode: "return"` envelope. The refusal is byte-identical to a
+tier-gate refusal, so a destination denial cannot be told apart from an
+operation denial. An application supplies the policy `fetch` through the
+`FetchHttpClient.Fetch` reference.
 
 ## Installation
 
@@ -50,20 +30,11 @@ bun add @beep/api-transport
 ## Usage
 
 ```ts
-import * as Effect from "effect/Effect";
-import * as RateLimiter from "effect/persistence/RateLimiter"
-import { ApiAuth, ApiTransportOptions, makeApiTransport } from "@beep/api-transport"
+import { EgressDenied } from "@beep/api-transport"
 
-const program = Effect.gen(function* () {
-  const transport = yield* makeApiTransport(ApiTransportOptions.make({
-    auth: ApiAuth.NoAuth(),
-    key: "example",
-    rateLimit: { limit: 1000, window: "1 hour" },
-  }))
-  return transport.transformClient
-}).pipe(Effect.provide(RateLimiter.layerStoreMemory))
+const denial = EgressDenied.make({})
 
-void program
+console.log(EgressDenied.is(denial)) // true
 ```
 
 ## Development

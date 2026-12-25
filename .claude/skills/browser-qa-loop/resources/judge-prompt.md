@@ -54,7 +54,7 @@ Motion/interaction (each maps to a `lens` value in your output):
 - `focus-ring` — missing/incorrect focus-visible indication in frames
   following recorded keyboard focus events.
 - `cursor-affordance` — the rendered cursor indicator disagrees with the
-  expected affordance (e.g. col-resize over a sash).
+  expected affordance (e.g. col-resize over a resize handle).
 
 ## Judge routing
 

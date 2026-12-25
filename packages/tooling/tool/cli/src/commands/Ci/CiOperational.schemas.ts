@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "desktop_ipc", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -93,7 +93,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
   S.Struct({
     codegen: relevancePattern("codegen"),
     ecosystem: relevancePattern("ecosystem"),
-    desktop_ipc: relevancePattern("desktop_ipc"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
   }).pipe(
@@ -112,7 +111,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
  * import { CiOperationalPatterns } from "@beep/repo-cli/commands/Ci"
  * const patterns = CiOperationalPatterns.make({
  *   goals: "^goals/",
- *   desktop: "^apps/",
  *   docs: "^docs/",
  *   codeRoots: "^(packages|apps)/"
  * })
@@ -125,7 +123,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
 export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { readonly brand: unique symbol }>()(
   S.Struct({
     goals: S.NonEmptyString.annotateKey({ description: "Convention-owned goal prose pattern." }),
-    desktop: S.NonEmptyString.annotateKey({ description: "Desktop Cargo and gate-owner pattern." }),
     docs: S.NonEmptyString.annotateKey({ description: "Additional Heavy docs-only paths." }),
     codeRoots: S.NonEmptyString.annotateKey({ description: "Roots whose paths are never docs-only." }),
     lanes: S.optionalKey(
@@ -290,8 +287,8 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  *
  * **Details**
  *
- * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift, Ecosystem Contracts,
- * and Professional Desktop IPC Stdio are the path gates those jobs applied after
+ * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift and Ecosystem Contracts
+ * are the path gates those jobs applied after
  * checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
  * `@beep/repo-cli` workspace closure that dispatches it. Security reads every dependency-graph
  * manifest, the OSV configuration, the workflows and the same closure, which implements its GitHub
@@ -318,8 +315,6 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
 export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
-  desktop:
-    "^(apps/professional-desktop/src-tauri/|\\.github/workflows/check\\.yml$|packages/tooling/tool/cli/src/commands/Ci/(CiBootstrap\\.command\\.ts$|CiOperational|RoutePlanRegistry\\.(schemas|service)\\.ts$))",
   // Goal packets include temporary helpers; root governance inventories retain verification.
   docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
   codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns, ...ciTestedDocumentPatterns], "|"),
@@ -337,26 +332,10 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // Root dependency resolution changes the resolved generator or formatter, so the root
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
-    codegen: relevance(
-      // Each driver's manifest defines its `generate:check` script.
-      "^packages/drivers/(acp|ecfr|govinfo|runpod)/(package\\.json$|openapi[^/]*\\.json|spec/|scripts/|src/_generated/)",
-      "^packages/_internal/db-admin/drizzle/",
-      "^apps/professional-desktop/(package\\.json|scripts/sync-migration-bundle\\.ts|src/runtime/Migrations\\.gen\\.ts)$",
-      "^\\.gitattributes$",
-      // The generators import codegen-kit, identity, schema and utils, and the job's merge-driver
-      // bootstrap runs `beep worktree prepare`; both workspace closures sit inside the CLI closure,
-      // which ci-docs-policy.test.ts checks.
-      REPO_CLI_RUNTIME_CLOSURE
-    ),
+    codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
-    desktop_ipc: relevance(
-      "^apps/professional-desktop/",
-      "^packages/(foundation/|(agents|workspace|shared|epistemic)(/|-)|drivers/(pglite|postgres)/)",
-      "^\\.github/actions/setup-monorepo-ci/",
-      "^(bun\\.lock|package\\.json|turbo\\.json)$"
-    ),
     // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
     // dispatches it are inputs too.
     sast: relevance(
@@ -461,39 +440,6 @@ export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationa
 export type CiGoalDocument = typeof CiGoalDocument.Type;
 
 /**
- * Desktop Cargo inputs and their hosted gate owners.
- *
- * **Example** (Classify Cargo input)
- *
- * ```ts
- * import { CiDesktopInput } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- * console.log(S.is(CiDesktopInput)("apps/professional-desktop/src-tauri/Cargo.toml")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CiDesktopInput = S.String.check(S.isPattern(new RegExp(ciOperationalPatterns.desktop, "u"))).pipe(
-  $I.annoteSchema("CiDesktopInput", { description: "Paths affecting the desktop Rust gate." })
-);
-/**
- * Desktop Cargo inputs and their hosted gate owners.
- *
- * **Example** (Classify Cargo input)
- *
- * ```ts
- * import { CiDesktopInput } from "@beep/repo-cli/commands/Ci"
- * import * as S from "effect/Schema"
- * console.log(S.is(CiDesktopInput)("apps/professional-desktop/src-tauri/Cargo.toml")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type CiDesktopInput = typeof CiDesktopInput.Type;
-
-/**
  * Safe resource lane names used as metric basenames.
  *
  * **Example** (Guard a lane name)
@@ -534,9 +480,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * ```ts
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const all = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
- * })
+ * const all = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
  * console.log(all.sast) // true
  * ```
  *
@@ -547,7 +491,6 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
   S.Struct({
     codegen: S.Boolean,
     ecosystem: S.Boolean,
-    desktop_ipc: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
   }).pipe($I.annoteSchema("CiLaneRelevance", { description: "Job-level relevance of each check.yml relevance lane." }))
@@ -561,19 +504,17 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * ```ts
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
- * })
- * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, desktopRustRelevant: true, lanes }).goalsOnly)
+ * const lanes = CiLaneRelevance.make({ codegen: true, ecosystem: true, sast: true, security: true })
+ * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, lanes }).goalsOnly)
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 export class CiChangeProfile extends S.Opaque<CiChangeProfile, { readonly brand: unique symbol }>()(
-  S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, desktopRustRelevant: S.Boolean, lanes: CiLaneRelevance }).pipe(
+  S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, lanes: CiLaneRelevance }).pipe(
     $I.annoteSchema("CiChangeProfile", {
-      description: "Hosted goals, docs-only, Rust and per-lane execution profile.",
+      description: "Hosted goals, docs-only and per-lane execution profile.",
     })
   )
 ) {}

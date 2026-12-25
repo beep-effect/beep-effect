@@ -31,9 +31,7 @@ const graphIdentity = $BeepId.create("practice-kg");
 
 describe("kept internal values preserve stored composer bytes and stable instance namespaces", () => {
   it("declares the claim gate terms and instance base with their stored bytes", () => {
-    expect(iri("epistemic:Claim"), "packages/epistemic/use-cases/src/ClaimGate/ClaimGate.service.ts").toBe(
-      $EpistemicId.create("Claim").iri
-    );
+    expect(iri("epistemic:Claim")).toBe($EpistemicId.create("Claim").iri);
     expect(iri("epistemic:hasEvidenceQuote")).toBe($EpistemicId.create("hasEvidenceQuote").iri);
     expect(iri("epistemic:claim")).toBe($EpistemicId.create("claim").iri);
     assertSuccess(

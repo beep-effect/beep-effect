@@ -1,9 +1,8 @@
-# one-round-loop P1 (D3): nightly full property-law sweep. Runs EVERY
-# property test file (no --affected) at a 1000-run floor so
-# seed-dependent law failures surface here instead of detonating on
-# unrelated PRs. Failures open/update ONE tracking issue (stable title,
-# label property-laws-nightly); triage owner is the packet operator
-# until P4, then the repo default.
+# Nightly full property-law sweep. Runs EVERY property test file (no
+# --affected) at a 1000-run floor so seed-dependent law failures surface
+# here instead of detonating on unrelated PRs. Failures open/update ONE
+# tracking issue (stable title, label property-laws-nightly); the repo's
+# default owner triages it.
 #
 # One job per slice since 2026-12-24: as a single job the sweep ran for 26 to
 # 42 minutes. `cli-*` are Vitest shards of @beep/repo-cli, `deep-*` share the

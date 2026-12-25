@@ -358,7 +358,7 @@ it.effect(
       });
       assert.deepEqual(yamlAt(workflow, ["jobs", job, "needs"]), ["change-profile", shard]);
     }
-    for (const job of ["lint-shard", "labs", "fallow-advisory"]) {
+    for (const job of ["lint-shard", "fallow-advisory"]) {
       assert.deepEqual(yamlAt(workflow, ["jobs", job, "needs"]), afterShardsNeeds);
       assert.strictEqual(yamlAt(workflow, ["jobs", job, "if"]), afterShardsDocsGuard);
     }

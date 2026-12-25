@@ -88,7 +88,6 @@ describe("lint:laws manifest walk census", () => {
           "coverage",
           "dist",
           "node_modules",
-          "storybook-static",
         ]);
         yield* Effect.forEach(
           visibleManifests,
@@ -122,7 +121,6 @@ describe("lint:laws manifest walk census", () => {
           reference,
           (manifest) => !A.some(Str.split("/")(manifest), (segment) => A.contains(negatedDirectories, segment))
         );
-        // The census: seven manifests read once each, against fifteen in the unpruned tree.
         expect(census).toEqual(
           A.sort(
             A.map(visibleManifests, (directory) => `${directory}/${MANIFEST}`),
@@ -130,7 +128,7 @@ describe("lint:laws manifest walk census", () => {
           )
         );
         expect(A.length(census)).toBe(7);
-        expect(A.length(reference)).toBe(15);
+        expect(A.length(reference)).toBe(14);
         expect(census).toEqual(sealed);
         expect(A.difference(reference, census)).toEqual(
           A.map(A.sort(negatedDirectories, Order.String), (directory) => `packages/a/${directory}/inner/${MANIFEST}`)

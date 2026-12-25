@@ -102,7 +102,6 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
   const goals = searchFor(patterns.goals);
   const docs = searchFor(patterns.docs);
   const codeRoot = searchFor(patterns.codeRoots);
-  const desktop = searchFor(patterns.desktop);
   const changed = A.isReadonlyArrayNonEmpty(paths);
   const relevant = (lane: CiRelevanceLane): boolean =>
     O.match(O.fromUndefinedOr(patterns.lanes?.[lane]), {
@@ -112,11 +111,9 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
   return CiChangeProfile.make({
     goalsOnly: isGoalsOnly(patterns, paths),
     docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
-    desktopRustRelevant: changed && A.some(paths, desktop),
     lanes: CiLaneRelevance.make({
       codegen: relevant("codegen"),
       ecosystem: relevant("ecosystem"),
-      desktop_ipc: relevant("desktop_ipc"),
       sast: relevant("sast"),
       security: relevant("security"),
     }),

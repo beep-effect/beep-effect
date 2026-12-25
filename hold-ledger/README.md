@@ -12,8 +12,8 @@ carries the probe that would show it is no longer needed.
 
 ```sh
 bun run beep holds list
-bun run beep holds why statelyai
-bun run beep holds probe statelyai-model-testing-404 --dry-run
+bun run beep holds why alchemy
+bun run beep holds probe alchemy-aws-lambda-permissions-boundary --dry-run
 bun run beep holds update --dry-run  # the deps:update pre-step
 bun run beep holds lint          # cheap gate: config and ledger agree
 bun run beep holds lint --write  # tombstone orphans, regenerate the held list

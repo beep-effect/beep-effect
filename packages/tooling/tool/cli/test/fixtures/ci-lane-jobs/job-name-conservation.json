@@ -78,15 +78,6 @@
       "heavyRoute": false
     },
     {
-      "lane": "desktop-ipc",
-      "contextName": "Professional Desktop IPC Stdio",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Professional Desktop IPC Stdio"],
-      "shardFamilies": ["Professional Desktop IPC Stdio"],
-      "heavyRoute": false
-    },
-    {
       "lane": "docgen",
       "contextName": "Heavy / Docgen",
       "workflow": "heavy",
@@ -138,15 +129,6 @@
       "required": true,
       "reportingNames": ["JSDoc Ratchet"],
       "shardFamilies": ["JSDoc Ratchet"],
-      "heavyRoute": false
-    },
-    {
-      "lane": "labs",
-      "contextName": "Labs",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Labs"],
-      "shardFamilies": ["Labs"],
       "heavyRoute": false
     },
     {
@@ -2273,13 +2255,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Desktop release draft ready",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Desktop release draft ready",
-      "timingsComponent": null
-    },
-    {
       "name": "Docgen",
       "routeLane": null,
       "routeClass": "unknown",
@@ -2770,27 +2745,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Labs",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs",
-      "timingsComponent": null
-    },
-    {
-      "name": "Labs (probe)",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Labs / Probe",
-      "routeLane": "labs",
-      "routeClass": "lane",
-      "timingsLane": "Labs / Probe",
-      "timingsComponent": null
-    },
-    {
       "name": "Lane Probe (${{ inputs.lane }})",
       "routeLane": null,
       "routeClass": "unknown",
@@ -2928,27 +2882,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Plan Vercel deploys",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio (probe)",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Professional Desktop IPC Stdio / Probe",
-      "routeLane": "desktop-ipc",
-      "routeClass": "lane",
-      "timingsLane": "Professional Desktop IPC Stdio / Probe",
       "timingsComponent": null
     },
     {
@@ -3817,13 +3750,6 @@
       "routeLane": "test-unit",
       "routeClass": "lane",
       "timingsLane": "Test Unit / Probe",
-      "timingsComponent": null
-    },
-    {
-      "name": "Validate desktop release inputs",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Validate desktop release inputs",
       "timingsComponent": null
     },
     {

@@ -109,13 +109,13 @@ export const isStricterTier: {
  * import { PackageFamily } from "@beep/observability/catalog"
  *
  * PackageFamily.is.foundation("foundation") // => true
- * PackageFamily.literals.length // => 7
+ * PackageFamily.literals.length // => 6
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export const PackageFamily = LiteralKit(["slice", "foundation", "driver", "tooling", "ecosystem", "app", "lab"]).pipe(
+export const PackageFamily = LiteralKit(["slice", "foundation", "driver", "tooling", "ecosystem", "app"]).pipe(
   $I.annoteSchema("PackageFamily", {
     description: "Repository package family, derived from the owning package path.",
   })

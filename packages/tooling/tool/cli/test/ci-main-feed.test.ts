@@ -586,22 +586,22 @@ describe("main feed lookup", () => {
             ? { total_count: 0, artifacts: [] }
             : Str.endsWith("-expired")(name)
               ? artifactNamed(name, 3, true)
-              : Str.endsWith("-labs-single")(name)
+              : Str.endsWith("-sast-single")(name)
                 ? artifactNamed(name, 2)
                 : artifactNamed(name, 1),
-        zip: (id) => (id === "2" ? zipSync({ "record.json": bytes(v1Json("Labs")) }) : unitE),
+        zip: (id) => (id === "2" ? zipSync({ "record.json": bytes(v1Json("SAST")) }) : unitE),
       })
     );
     return Effect.gen(function* () {
       const found = yield* lookupMainFeed(
-        request({ jobs: ["test-unit-shard-unit-e", "gone", "labs-single", "lint-expired"], gates: ["test"] })
+        request({ jobs: ["test-unit-shard-unit-e", "gone", "sast-single", "lint-expired"], gates: ["test"] })
       );
       const result = hitOf(found);
       deepStrictEqual(
         A.map(result.jobs, (job) => [job.job, job.reports.length]),
         [
           ["test-unit-shard-unit-e", 1],
-          ["labs-single", 0],
+          ["sast-single", 0],
         ]
       );
       deepStrictEqual(result.missing, ["gone", "lint-expired"]);
@@ -650,7 +650,7 @@ describe("feed artifact reader", () => {
       const bomb = yield* Effect.flip(
         readFeedArchive(
           zipSync({
-            "record.json": bytes(v1Json("Labs")),
+            "record.json": bytes(v1Json("SAST")),
             ...R.fromEntries(A.makeBy(8, (index) => [`pad-${index}.json`, padding] as const)),
           }),
           "bomb",
@@ -665,7 +665,7 @@ describe("feed artifact reader", () => {
     Effect.gen(function* () {
       const payload = bytes(Str.repeat(600 * 1024)(" "));
       const zip = zipSync({
-        "record.json": bytes(v1Json("Labs")),
+        "record.json": bytes(v1Json("SAST")),
         ...R.fromEntries(A.makeBy(3, (index) => [`pad-${index}.json`, [payload, { level: 0 }]] as const)),
       });
       const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
@@ -676,7 +676,7 @@ describe("feed artifact reader", () => {
       A.forEach(centralHeaders, (offset) => view.setUint32(offset + CENTRAL_ORIGINAL_SIZE_OFFSET, 2, true));
       strictEqual(centralHeaders.length, 4);
       const feed = yield* readFeedArchive(zip, "stored", () => true);
-      strictEqual(feed.record.job, "Labs");
+      strictEqual(feed.record.job, "SAST");
     })
   );
 

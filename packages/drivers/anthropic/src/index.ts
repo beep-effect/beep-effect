@@ -1,6 +1,5 @@
 /**
- * Public Anthropic Claude driver entry point for configuration, layers, repair
- * helpers, and typed technical errors.
+ * Public Anthropic Claude driver entry point for configuration and layers.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -14,20 +13,6 @@
  * @since 0.0.0
  */
 export * from "./Anthropic.config.ts";
-/**
- * Typed technical errors surfaced by the Anthropic repair boundary.
- *
- * @category errors
- * @since 0.0.0
- */
-export * from "./Anthropic.errors.ts";
-/**
- * Product-neutral Anthropic forced-tool repair utilities.
- *
- * @category combinators
- * @since 0.0.0
- */
-export * from "./Anthropic.repair.ts";
 /**
  * Effect AI client, language-model layer, and acquisition retry-plan exports.
  *

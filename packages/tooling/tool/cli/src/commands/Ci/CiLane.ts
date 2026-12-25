@@ -3,9 +3,9 @@
  *
  * Every `.github/workflows/check.yml` lane body lives here as
  * {@link QualityTaskStep} plans so hosted CI and local replays execute the
- * same commands. GitHub-context orchestration (the desktop-IPC path filter,
- * commitlint range computation, fallow envelope
- * validation and artifact upload) stays in the workflow and arrives as flags.
+ * same commands. GitHub-context orchestration (commitlint range computation,
+ * fallow envelope validation and artifact upload) stays in the workflow and
+ * arrives as flags.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -25,11 +25,6 @@ import {
   turboEnvExtendsAmbient,
   turboEnvOverrides,
 } from "@beep/repo-cli-kit/cli/EnvConfig";
-import {
-  isLabsWorkspaceDir,
-  LABS_TURBO_EXCLUDE_FILTER,
-  LABS_TURBO_SELECT_FILTER,
-} from "@beep/repo-cli-kit/cli/Labs/index";
 import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache";
 import { runCaptured, runToExit } from "@beep/repo-cli-kit/process/StepExec";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
@@ -72,13 +67,7 @@ import {
   runQualityTaskStreamingStepGroup,
 } from "../Quality/Tasks.ts";
 import { CiCommandError, CiLanePartitionError, reportCiCommandError } from "./Ci.errors.ts";
-import {
-  ciCoveragePlan,
-  ciCoverageTestArgs,
-  runCiCoverageComparison,
-  runCiCoveragePartition,
-  runCiLabsCoverage,
-} from "./CiCoverage.ts";
+import { ciCoveragePlan, ciCoverageTestArgs, runCiCoverageComparison, runCiCoveragePartition } from "./CiCoverage.ts";
 import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts";
 import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
 import {
@@ -476,7 +465,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--compare-only", "--coverage-input"],
     notes:
-      "The Check artifact consumer compares Bun/Istanbul unit and Labs receipts. Legacy callers without --compare-only retain the standalone producer until the old reusable workflow retires.",
+      "The Check artifact consumer compares Bun/Istanbul unit receipts. Legacy callers without --compare-only retain the standalone producer until the old reusable workflow retires.",
   }),
   CiLaneDescriptor.make({
     id: "docgen",
@@ -515,16 +504,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [],
-  }),
-  CiLaneDescriptor.make({
-    id: "desktop-ipc",
-    contextName: "Professional Desktop IPC Stdio",
-    required: false,
-    laneClass: "workflow-gated",
-    replay: "exact",
-    flags: [],
-    notes:
-      "Path filter, Rust toolchain setup, and the src-tauri cargo check + clippy steps (gated on desktop_rust_relevant from `beep ci change-profile`) stay in the workflow; the lane body builds the sidecar and runs the IPC proof.",
   }),
   CiLaneDescriptor.make({
     id: "fallow",
@@ -616,16 +595,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     notes:
       "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds); lands non-required, flips to required at P4 after a stable green history. Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
   }),
-  CiLaneDescriptor.make({
-    id: "labs",
-    contextName: "Labs",
-    required: false,
-    laneClass: "workflow-gated",
-    replay: "exact",
-    flags: ["--summarize"],
-    notes:
-      "Path-gated in the workflow to direct apps/labs/** changes on PRs; push and local replays run the full labs glob. Zero labs => zero tasks (green).",
-  }),
 ];
 
 /**
@@ -680,7 +649,6 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     coverageOutput: S.optionalKey(S.String),
     coverageInput: S.optionalKey(S.String),
     compareOnly: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-    coverageOnly: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     dryRun: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     force: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     docsOnly: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
@@ -1105,7 +1073,7 @@ const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCover
  *
  * **Details**
  *
- * The proof checks the entire current non-labs workspace task inventory before
+ * The proof checks the entire current workspace task inventory before
  * considering the requested Turbo shape. An executable package the table does
  * not name takes its `ciLaneDefaultPlacements` bin first, so a new workspace
  * needs no table edit. The proof then fails closed for duplicate, stale, or
@@ -1131,7 +1099,7 @@ const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCover
  * @param laneId - Partitioned lane being proved.
  * @param partitionId - Requested partition for the lane.
  * @param workspacePackageNames - Every package currently in the workspace.
- * @param taskPackageNames - Every current non-labs workspace package with the lane task.
+ * @param taskPackageNames - Every current workspace package with the lane task.
  * @param selectedTaskPackageNames - Executable packages selected by Turbo's shaped dry run.
  * @param affected - Whether Turbo may select only packages affected relative to the base.
  * @param table - Schema-backed table to validate; injectable for focused failure tests.
@@ -1238,7 +1206,7 @@ const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =
  * ```
  *
  * @param laneId - Partitioned lane being planned.
- * @param taskPackageNames - Every current non-labs workspace package with the lane task.
+ * @param taskPackageNames - Every current workspace package with the lane task.
  * @param selectedTaskPackageNames - Executable packages selected by Turbo's shaped dry run.
  * @param table - Schema-backed table to plan from; injectable for focused tests.
  * @returns The needed partition ids, in table order.
@@ -1288,7 +1256,7 @@ const partitionedLaneTask = (laneId: PartitionedCiLane): string =>
 const partitionDryRunArgs = (laneId: PartitionedCiLane, options: CiLaneRunOptions): ReadonlyArray<string> =>
   directTurboArgs(
     [partitionedLaneTask(laneId)],
-    [...(options.affected ? ["--affected"] : A.empty<string>()), LABS_TURBO_EXCLUDE_FILTER, "--only", "--dry-run=json"]
+    [...(options.affected ? ["--affected"] : A.empty<string>()), "--only", "--dry-run=json"]
   );
 
 const shardPassThroughArgs = (shard: O.Option<CiLanePartitionShard>): ReadonlyArray<string> =>
@@ -1308,7 +1276,6 @@ const partitionExecutionArgs = (
     [
       "--only",
       HOSTED_16GB_TURBO_CONCURRENCY_ARG,
-      LABS_TURBO_EXCLUDE_FILTER,
       ...A.map(packages, (name) => `--filter=${name}`),
       ...(options.force || options.coverageOutput !== undefined ? ["--force"] : A.empty<string>()),
       ...(options.summarize ? ["--summarize"] : A.empty<string>()),
@@ -1470,7 +1437,7 @@ export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonl
  * ```
  *
  * @param laneId - Partitioned lane being proved.
- * @param taskPackageNames - Every current non-labs workspace package with the lane task.
+ * @param taskPackageNames - Every current workspace package with the lane task.
  * @returns Zero or one log lines.
  * @category testing
  * @since 0.0.0
@@ -1630,28 +1597,6 @@ const doctestLaneSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
   doctestLaneStep(repoRoot, "ci:doctest:other-packages", `!${LONGEST_DOCTEST_PACKAGE_NAME}`),
 ];
 
-const CODEGEN_DRIVER_PACKAGE_DIRS = LiteralKit([
-  "packages/drivers/acp",
-  "packages/drivers/ecfr",
-  "packages/drivers/govinfo",
-  "packages/drivers/runpod",
-]);
-
-type CodegenDriverPackageDir = typeof CODEGEN_DRIVER_PACKAGE_DIRS.Type;
-
-const codegenDriverPackageName = Str.replace("packages/drivers/", "");
-
-const codegenDriverStep = (repoRoot: string, packageDir: CodegenDriverPackageDir): QualityTaskStep =>
-  QualityTaskStep.make({
-    label: `ci:codegen:${codegenDriverPackageName(packageDir)}`,
-    command: "bun",
-    args: ["run", "--cwd", packageDir, "generate:check"],
-    cwd: repoRoot,
-  });
-
-const codegenDriverSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> =>
-  A.map(CODEGEN_DRIVER_PACKAGE_DIRS.literals, (packageDir) => codegenDriverStep(repoRoot, packageDir));
-
 const FALLOW_BLOCKING_LANES = ["audit", "dead-code", "health"] as const;
 const FALLOW_ADVISORY_LANES = ["boundaries", "flags", "security", "fix-preview"] as const;
 const FALLOW_ENVELOPE_REQUIRED_FIELDS = "schemaVersion,status,command,exitStatus,baseRef,rawOutputRef";
@@ -1747,8 +1692,6 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  * @category testing
  * @since 0.0.0
  */
-// decision: codegen-bundle-check-ungated
-// decision: labs-full-glob
 // decision: lint-lane-scope
 // decision: docs-policy-lane
 // decision: repo-sanity-lane-body
@@ -1763,11 +1706,10 @@ export const ciLaneStepsForTesting: {
       build: () => [turboRootLaneStep(repoRoot, "build", "build", A.empty<string>(), options)],
       check: () => [turboRootLaneStep(repoRoot, "check", "check", [qualityCheckConcurrencyArg()], options)],
       codegen: () => [
-        ...codegenDriverSteps(repoRoot),
         QualityTaskStep.make({
-          label: "ci:codegen:desktop-migration-bundle",
+          label: "ci:codegen:html",
           command: "bun",
-          args: ["run", "--cwd", "apps/professional-desktop", "codegen:check"],
+          args: ["run", "--cwd", "packages/foundation/modeling/html", "generate:check"],
           cwd: repoRoot,
         }),
       ],
@@ -1790,14 +1732,6 @@ export const ciLaneStepsForTesting: {
               }),
             ],
       coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
-      "desktop-ipc": () => [
-        QualityTaskStep.make({
-          label: "ci:desktop-ipc",
-          command: "bun",
-          args: ["run", "--cwd", "apps/professional-desktop", "beep:test:integration:ipc"],
-          cwd: repoRoot,
-        }),
-      ],
       docgen: () => docgenLaneSteps(repoRoot, options),
       doctest: () => doctestLaneSteps(repoRoot),
       // Target the first ecosystem member explicitly. Generalize member
@@ -1828,30 +1762,7 @@ export const ciLaneStepsForTesting: {
             onSome: (inventoryPath) => [jsdocRatchetStep(repoRoot, inventoryPath)],
           })
         ),
-      labs: () => [
-        QualityTaskStep.make({
-          label: "ci:labs",
-          command: "bunx",
-          args: directTurboArgs(
-            ["check", "lint", "test"],
-            [
-              LABS_TURBO_SELECT_FILTER,
-              HOSTED_16GB_TURBO_CONCURRENCY_ARG,
-              ...(options.summarize ? ["--summarize"] : A.empty<string>()),
-            ]
-          ),
-          cwd: repoRoot,
-        }),
-      ],
-      lint: () => [
-        turboTaskLaneStep(
-          repoRoot,
-          "lint",
-          "lint",
-          [HOSTED_16GB_TURBO_CONCURRENCY_ARG, LABS_TURBO_EXCLUDE_FILTER],
-          options
-        ),
-      ],
+      lint: () => [turboTaskLaneStep(repoRoot, "lint", "lint", [HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)],
       "lint-policy": () => [
         bunRunStep(repoRoot, "ci:lint-policy", [
           "beep",
@@ -2753,7 +2664,6 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
       )
     )
   );
-  const path = yield* Path.Path;
   const workspaceEntries = workspaces.pipe(HashMap.entries, A.fromIterable);
   const workspacePackageNames = pipe(
     workspaceEntries,
@@ -2762,10 +2672,7 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
   );
   const taskPackageNames = pipe(
     workspaceEntries,
-    A.filter(([, workspace]) => {
-      const relativeDir = normalizeSlashes(path.relative(repoRoot, workspace.dir));
-      return !isLabsWorkspaceDir(relativeDir) && HashMap.has(workspace.manifest.scripts, task);
-    }),
+    A.filter(([, workspace]) => HashMap.has(workspace.manifest.scripts, task)),
     A.map(([name]) => name),
     A.sort(Order.String)
   );
@@ -2778,10 +2685,7 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
           A.dedupe(
             A.appendAll(
               selectedTaskPackages,
-              A.map(
-                A.filter(coveragePlan.owners, (owner) => !isLabsWorkspaceDir(owner.packagePath)),
-                (owner) => owner.packageName
-              )
+              A.map(coveragePlan.owners, (owner) => owner.packageName)
             )
           ),
           Order.String
@@ -2923,16 +2827,8 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
   laneId: CiLaneId,
   options: CiLaneRunOptions
 ) {
-  if (options.coverageOutput !== undefined && !A.contains(["test-unit", "labs"], laneId)) {
-    return yield* CiCommandError.make({
-      message: "--coverage-output requires a Test Unit partition or the Labs lane.",
-    });
-  }
-  if (options.coverageOnly && (laneId !== "labs" || options.coverageOutput === undefined)) {
-    return yield* CiCommandError.make({ message: "--coverage-only requires Labs with --coverage-output." });
-  }
-  if (options.coverageOutput !== undefined && laneId === "test-unit" && options.partition === undefined) {
-    return yield* CiCommandError.make({ message: "Instrumented Test Unit execution requires --partition." });
+  if (options.coverageOutput !== undefined && (laneId !== "test-unit" || options.partition === undefined)) {
+    return yield* CiCommandError.make({ message: "--coverage-output requires a Test Unit partition." });
   }
 });
 
@@ -2987,13 +2883,6 @@ export const runCiLane = Effect.fn("CiLane.runCiLane")(function* (
   }
   if (laneId === "coverage" && options.compareOnly) {
     yield* runCiCoverageComparison(repoRoot, options);
-    return;
-  }
-  if (laneId === "labs" && options.coverageOutput !== undefined) {
-    const checks = A.map(ciLaneStepsForTesting(repoRoot, "labs", options), (step) =>
-      QualityTaskStep.make({ ...step, args: A.filter(step.args, (arg) => arg !== "test") })
-    );
-    yield* runCiLabsCoverage(repoRoot, options, checks);
     return;
   }
   yield* pipe(
@@ -3157,7 +3046,7 @@ export const ciLaneCommand = Command.make(
       Flag.optional
     ),
     coverageOutput: Flag.String("coverage-output").pipe(
-      Flag.withDescription("Seal instrumented unit/Labs coverage in this artifact directory"),
+      Flag.withDescription("Seal instrumented unit coverage in this artifact directory"),
       Flag.optional
     ),
     coverageInput: Flag.String("coverage-input").pipe(
@@ -3167,10 +3056,6 @@ export const ciLaneCommand = Command.make(
     compareOnly: Flag.Boolean("compare-only").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Coverage lane: validate and compare artifacts without running tests")
-    ),
-    coverageOnly: Flag.Boolean("coverage-only").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Labs artifact execution: skip the separately gated check/lint tasks")
     ),
     dryRun: Flag.Boolean("dry-run").pipe(
       Flag.withDefault(false),
@@ -3202,7 +3087,6 @@ export const ciLaneCommand = Command.make(
     coverageOutput,
     coverageInput,
     compareOnly,
-    coverageOnly,
     dryRun,
     filter,
     force,
@@ -3278,7 +3162,6 @@ export const ciLaneCommand = Command.make(
         sweepSlice,
       }),
       compareOnly,
-      coverageOnly,
       to,
       last,
       validateEnvelopes,
@@ -3367,13 +3250,11 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "build",
   "test-unit",
   "ecosystem",
-  "labs",
   "test-integration",
   "property",
   "docgen",
   "doctest",
   "coverage",
-  "desktop-ipc",
   "fallow",
 ];
 
@@ -3434,7 +3315,6 @@ export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand:
   )
 ) {}
 
-// decision: labs-full-glob
 const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArray<string> => {
   const affectedFlags = plan.affected ? ["--affected", "--base", plan.base] : A.empty<string>();
   const turboShapeFlags = [...affectedFlags, "--summarize"];
@@ -3445,14 +3325,12 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     codegen: A.empty<string>,
     commitlint: () => ["--from", plan.base],
     coverage: () => turboShapeFlags,
-    "desktop-ipc": A.empty<string>,
     docgen: () => ["--mode", plan.affected ? "auto" : "full", "--base", plan.base],
     "docs-policy": () => ["--base", plan.base],
     doctest: A.empty<string>,
     ecosystem: A.empty<string>,
     fallow: () => ["--base", plan.base, "--validate-envelopes"],
     "jsdoc-ratchet": A.empty<string>,
-    labs: () => ["--summarize"],
     lint: () => turboShapeFlags,
     "lint-policy": () => turboShapeFlags,
     property: () => turboShapeFlags,

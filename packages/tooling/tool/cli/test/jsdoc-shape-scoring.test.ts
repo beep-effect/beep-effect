@@ -148,7 +148,7 @@ describe("documentationShapeViolations", () => {
 describe("JSDoc cleanup-on-touch path predicate", () => {
   it("includes hand-authored package source and excludes generated source", () => {
     const hand = "packages/shared/schema/src/Kits.ts";
-    const generated = "packages/drivers/acp/src/_generated/schema.gen.ts";
+    const generated = "packages/drivers/box/src/_generated/Box.models.gen.ts";
     expect(isPackageSourceFile(hand)).toBe(true);
     expect(isPackageSourceFile(generated)).toBe(false);
     expect(isPackageSourceFileIncludingGenerated(hand)).toBe(true);
@@ -157,8 +157,8 @@ describe("JSDoc cleanup-on-touch path predicate", () => {
   });
 
   it("includes apps source files in both zero-legacy scopes", () => {
-    const appHand = "apps/professional-desktop/src/sync/Sync.atoms.ts";
-    const appGenerated = "apps/professional-desktop/src/runtime/Migrations.gen.ts";
+    const appHand = "apps/beep-effect-web/src/router.tsx";
+    const appGenerated = "apps/beep-effect-web/src/routeTree.gen.ts";
     expect(isPackageSourceFile(appHand)).toBe(true);
     expect(isPackageSourceFileIncludingGenerated(appHand)).toBe(true);
     expect(isPackageSourceFileIncludingGenerated(appGenerated)).toBe(true);

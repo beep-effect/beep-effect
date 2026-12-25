@@ -4,7 +4,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/openapi-generator` | Generate Effect Schema types, HTTP clients, and HttpApi modules from OpenAPI specifications | `@beep/codegen-kit` |
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |

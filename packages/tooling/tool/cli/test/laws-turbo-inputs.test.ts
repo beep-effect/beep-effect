@@ -272,16 +272,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         const lawHashes6 = yield* lawHashes(root, binary);
         expect(lawHashes6, `${file}: changed artifact`).toEqual(baseline);
       }
-      for (const directory of [
-        "node_modules",
-        "dist",
-        "build",
-        ".next",
-        "coverage",
-        "storybook-static",
-        ".turbo",
-        ".beep",
-      ]) {
+      for (const directory of ["node_modules", "dist", "build", ".next", "coverage", ".turbo", ".beep"]) {
         const manifest = `packages/unrelated/${directory}/nested/package.json`;
         yield* writeJson(root, manifest, { name: "generated-artifact" });
         const lawHashes7 = yield* lawHashes(root, binary);

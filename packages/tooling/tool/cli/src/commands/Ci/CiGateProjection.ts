@@ -449,7 +449,7 @@ const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omit
  * ```ts
  * import { CiProjectionRequest, renderCiProjection } from "@beep/repo-cli/commands/Ci"
  *
- * const projection = renderCiProjection(CiProjectionRequest.make({ records: [], artifact: "task-outcomes-1-1-labs" }))
+ * const projection = renderCiProjection(CiProjectionRequest.make({ records: [], artifact: "task-outcomes-1-1-lint" }))
  * console.log(projection.log) // ""
  * ```
  *

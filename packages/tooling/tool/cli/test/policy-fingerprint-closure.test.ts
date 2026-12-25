@@ -133,7 +133,6 @@ describe("policy fingerprint import graph", () => {
       "!**/coverage/**/package.json",
       "!**/dist/**/package.json",
       "!**/node_modules/**/package.json",
-      "!**/storybook-static/**/package.json",
       "packages/**/package.json",
     ];
     // The walk's span and its nested `.walk` span both name the family.

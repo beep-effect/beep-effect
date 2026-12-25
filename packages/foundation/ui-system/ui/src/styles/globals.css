@@ -75,8 +75,6 @@
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-rating: var(--rating);
-  /* Rich-text keyword emphasis (Lexical KeywordNode): purple-900 light / purple-300 dark. */
-  --color-keyword: var(--keyword);
   --color-canvas: Canvas;
   --color-canvas-text: CanvasText;
   /* Bubble surfaces derived from the active theme's primary/secondary/muted, resolved per element. */
@@ -90,7 +88,6 @@
   --text-2xs: 0.6875rem;
   --text-xs-plus: 0.8rem;
   --text-sm-plus: 0.9375rem;
-  --leading-code: 1.53;
 
   /* Radius steps the controls use. */
   --radius-checkbox: 0.25rem;
@@ -102,9 +99,6 @@
 
   /* Structural sizes with no spacing-scale step. */
   --height-switch: 1.15rem;
-  --height-full-minus-px: calc(100% - 1px);
-  --height-full-minus-2px: calc(100% - 2px);
-  --width-full-minus-2px: calc(100% - 2px);
   --width-sidebar-icon-floating: calc(var(--sidebar-width-icon) + var(--spacing) * 4 + 2px);
   --min-height-sidebar-inset: calc(100svh - var(--spacing) * 4);
   --min-width-combobox-popup: calc(var(--anchor-width) + var(--spacing) * 7);
@@ -116,17 +110,12 @@
   --spacing-addon-kbd: 0.15rem;
   --gap-toggle-group: calc(var(--spacing) * var(--gap));
   --translate-switch-thumb: calc(100% - 2px);
-  --translate-tooltip-arrow: calc(-50% - 2px);
 
   /* Grid templates. */
-  --grid-template-columns-auto-fr: auto 1fr;
   --grid-template-columns-fr-auto: 1fr auto;
-  --grid-template-rows-auto-fr: auto 1fr;
   --grid-template-rows-auto-auto: auto auto;
-  --grid-template-rows-auto-auto-fr: auto auto 1fr;
   --grid-template-columns-emoji: repeat(var(--frimousse-list-columns), 2rem);
   --grid-template-columns-key-value: 70px minmax(0, 1fr);
-  --grid-template-columns-triage: minmax(15rem, 0.8fr) minmax(34rem, 2fr) minmax(19rem, 1fr);
   --grid-template-columns-workbench-lg: 260px minmax(320px, 1fr);
   --grid-template-columns-workbench-xl: 300px minmax(360px, 1fr) 340px;
 
@@ -147,12 +136,6 @@
   /* Effects. */
   --shadow-sidebar-outline: 0 0 0 1px var(--sidebar-border);
   --shadow-sidebar-outline-hover: 0 0 0 1px var(--sidebar-accent);
-
-  /* Nested ordered-list markers for the rich-text editor. */
-  --list-style-type-upper-roman: upper-roman;
-  --list-style-type-lower-roman: lower-roman;
-  --list-style-type-upper-alpha: upper-alpha;
-  --list-style-type-lower-alpha: lower-alpha;
 }
 
 :root {
@@ -201,7 +184,6 @@
   --highlight: oklch(0.879 0.169 91.605);
   --highlight-foreground: oklch(0.279 0.077 45.635);
   --rating: oklch(0.828 0.189 84.429);
-  --keyword: oklch(0.381 0.176 304.987);
   --bubble-tinted-l: 0.93;
   --bubble-tinted-hover-l: 0.88;
 }
@@ -250,7 +232,6 @@
   --highlight: oklch(0.828 0.189 84.429);
   --highlight-foreground: oklch(0.279 0.077 45.635);
   --rating: oklch(0.828 0.189 84.429);
-  --keyword: oklch(0.827 0.119 306.383);
   --bubble-tinted-l: 0.3;
   --bubble-tinted-hover-l: 0.35;
 }
@@ -550,15 +531,6 @@
 
 @utility intrinsic-size-auto-40 {
   contain-intrinsic-size: auto calc(var(--spacing) * 40);
-}
-
-@utility underline-line-through {
-  text-decoration-line: underline line-through;
-}
-
-/* Lexical reads the indent step from this variable on the editor root. */
-@utility editor-indent-base {
-  --lexical-indent-base-value: calc(var(--spacing) * 10);
 }
 
 /* Day-cell geometry the calendar's own classes read through `size-(--cell-size)` and

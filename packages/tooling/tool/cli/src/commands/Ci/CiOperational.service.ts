@@ -82,11 +82,9 @@ const diffUnavailable = Console.error(
 const fullProfile = CiChangeProfile.make({
   goalsOnly: false,
   docsOnly: false,
-  desktopRustRelevant: true,
   lanes: CiLaneRelevance.make({
     codegen: true,
     ecosystem: true,
-    desktop_ipc: true,
     sast: true,
     security: true,
   }),
@@ -114,7 +112,7 @@ const inherited = { stdin: "inherit", stdout: "inherit", stderr: "inherit" } as 
  *
  * @param patterns - The pattern data the checkout carries.
  * @param paths - Repo-relative changed paths, one per `git diff --name-only --no-renames` line.
- * @returns The goals-only, docs-only, Rust and per-lane profile.
+ * @returns The goals-only, docs-only and per-lane profile.
  * @category utilities
  * @since 0.0.0
  */
@@ -123,14 +121,11 @@ export const classifyChangeProfile: {
   (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile;
 } = dual(2, routePlanRegistry.changeProfile);
 
-// The GitHub output and shell `eval` text: the three retired-adapter lines, then one
-// `<lane>_relevant` line per relevance lane in declaration order.
 const renderChangeProfile = (profile: CiChangeProfile): string =>
   A.join(
     [
       `goals_only=${profile.goalsOnly}`,
       `docs_only=${profile.docsOnly}`,
-      `desktop_rust_relevant=${profile.desktopRustRelevant}`,
       ...A.map(CI_RELEVANCE_LANE_VALUES, (lane) => `${lane}_relevant=${profile.lanes[lane]}`),
       "",
     ],

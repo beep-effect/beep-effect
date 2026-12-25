@@ -1,7 +1,7 @@
 # Ontology Workbench
 
 > Status: P6 hardening implemented locally; host verification and reflection
-> remain open. Product target: `apps/professional-desktop`.
+> remain open. Product target: apps/professional-desktop.
 
 The ontology workbench is a desktop Turtle authoring surface for user
 ontology documents. It adds an `ontology` vertical slice with RDF-backed

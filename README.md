@@ -35,8 +35,6 @@ write its code.
 - **Review findings block the merge.** Every actionable finding, from a bot
   reviewer or a human, any severity, is fixed in the PR before it lands, and
   whoever merges re-reads the review threads first ([`AGENTS.md`](AGENTS.md)).
-- **Agents get default-deny authority.** A tool call needs a grant, and every
-  verdict, including a refusal, lands in a hash-chained, append-only record.
 - **Machine output has zero citation authority.** A quote crosses only when
   the proposed span reproduces the source
   ([`docs/product/citation-grounding.md`](docs/product/citation-grounding.md)).
@@ -45,15 +43,14 @@ write its code.
   columns ([`EntityKit.ts`](packages/shared/domain/src/entity/EntityKit.ts)).
 - **Third-party SDKs live only in drivers.** Retries, rate limits and error
   translation stop at that boundary; the domain never imports a vendor
-  ([`03-driver-boundaries.md`](standards/architecture/03-driver-boundaries.md),
-  56 driver packages so far).
+  ([`03-driver-boundaries.md`](standards/architecture/03-driver-boundaries.md)).
 - **Errors are typed and translated at every boundary**, so an API client or an
   MCP tool never sees a stack trace or somebody else's identifier
   ([`09-errors-across-boundaries.md`](standards/architecture/09-errors-across-boundaries.md)).
 - **A read-only MCP server over the practice graph**, with tool declarations in
   use-cases and only the process in the app
   ([`apps/practice-kg-mcp`](apps/practice-kg-mcp/README.md)).
-- Scale, for what it is worth: about 200 packages, 3,400+ test files, one
+- Scale, for what it is worth: about 160 packages, 2,900+ test files, one
   maintainer.
 
 ---
@@ -98,9 +95,8 @@ Only proof gets you across.
 
 - **Not a chatbot with a gavel emoji.** A confident model is not an attorney.
 - **Not a vault upload.** Practice files and the local store stay in the
-  attorney's control. The desktop calls a configured model provider (Anthropic
-  today) for chat turns and extraction when a key is present. That is an
-  explicit, configured egress, not a silent sync.
+  attorney's control. Text reaches a model provider only when that provider
+  is configured. That is an explicit egress, not a silent sync.
 - **Not an autonomous lawyer.** Legal advice, filings, and anything a client
   sees wait behind an explicit approval gate.
 - **Not a replacement for email, billing, docketing, or the USPTO.** Those
@@ -119,7 +115,6 @@ Honest status, not a launch deck.
 
 | Surface | What it actually is |
 | --- | --- |
-| [`apps/professional-desktop`](apps/professional-desktop) | Tauri workbench. Today a local chat shell on PGlite. Becoming the document portal. |
 | [`apps/practice-kg-mcp`](apps/practice-kg-mcp) | Read-only local MCP server over a portable practice graph. First-user front: Claude Desktop asks the archive; the corpus never enters this repo. |
 | [`apps/oip-web`](apps/oip-web) | Public site for Oppold IP Law. Decoupled from the first-user metric. |
 
@@ -167,9 +162,6 @@ made once.
 - **Matter walls.** A matter wall is authorization at every access path, not
   a graph name. Cross-matter reads for conflict checks are a specific, bounded
   question under an explicit grant, not "the model has context."
-- **Workspace as data.** Panels, splits, and documents are schema values, so
-  an agent arranges the desk through the same kernel the mouse uses. See
-  [`docs/product/workspace-substrate.md`](docs/product/workspace-substrate.md).
 
 ---
 
@@ -229,8 +221,8 @@ research/       machine intel. It proposes; it does not append itself
 ```
 
 If this concerns you, remember: the alternative was me doing it manually at
-2am. I do not trust the agents either. That is what the gates, the authority
-record and review on every PR are for.
+2am. I do not trust the agents either. That is what the gates and review on
+every PR are for.
 
 Shipping that recursion without lying to git is
 [`bun run beep yeet`](packages/tooling/tool/cli/README.md). Feature branch.
@@ -253,7 +245,7 @@ Dev servers go through portless hostnames, never raw `localhost:3000`:
 
 ```bash
 # examples, see each app's package.json
-# http://professional-desktop.beep.localhost:1355
+# http://beep-effect-web.beep.localhost:1355
 # http://oip-web.beep.localhost:1355
 ```
 

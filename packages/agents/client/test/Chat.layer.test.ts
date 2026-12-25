@@ -10,7 +10,7 @@ describe("chat HTTP endpoint resolution", () => {
     expect(resolveChatRpcHttpUrl(runtimeAt("https://app.example"))).toBe("https://app.example/rpc");
   });
 
-  it("falls back to the sidecar for custom, missing, and malformed origins", () => {
+  it("falls back to the loopback server for custom, missing, and malformed origins", () => {
     expect(resolveChatRpcHttpUrl(runtimeAt("tauri://localhost"))).toBe("http://127.0.0.1:3939/rpc");
     expect(resolveChatRpcHttpUrl(runtimeAt("http://tauri.localhost"))).toBe("http://127.0.0.1:3939/rpc");
     expect(resolveChatRpcHttpUrl(runtimeAt("https://tauri.localhost"))).toBe("http://127.0.0.1:3939/rpc");

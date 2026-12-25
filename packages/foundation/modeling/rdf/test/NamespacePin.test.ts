@@ -1,7 +1,8 @@
 import { IdentityAuthority } from "@beep/identity/Authority";
 import { namespaceOf, RegistryVocab } from "@beep/identity/Registry";
-import { NamespacePins, namespacePins } from "@beep/rdf/NamespacePin";
 import { NamespacePinRows } from "@beep/rdf/Vocab/generated/NamespacePins.data";
+import { SpecificationRevision } from "@beep/schema/Conformance";
+import { SpdxExpression } from "@beep/spdx/SpdxExpression";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -9,13 +10,15 @@ import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
+import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-const pins = Result.getOrThrow(namespacePins());
+const decodeLicense = S.decodeUnknownResult(SpdxExpression.FromString);
+const decodeRevision = S.decodeUnknownResult(SpecificationRevision);
 
 const termsDigest = Effect.fn("termsDigest")(function* (terms: ReadonlyArray<string>) {
   const crypto = yield* Digest.Digest;
@@ -27,7 +30,7 @@ const termsDigest = Effect.fn("termsDigest")(function* (terms: ReadonlyArray<str
 it.layer(Digest.layerWebCrypto)("namespace pin digests", (it) => {
   it.effect("matches each pin's terms digest to the registry terms of its namespace", () =>
     Effect.gen(function* () {
-      for (const pin of pins) {
+      for (const pin of NamespacePinRows) {
         const [, entry] = O.getOrThrow(A.findFirst(R.toEntries(RegistryVocab), ([prefix]) => prefix === pin.prefix));
         const digest = yield* termsDigest(entry.terms);
         expect(digest, pin.prefix).toBe(pin.termsDigest);
@@ -37,27 +40,19 @@ it.layer(Digest.layerWebCrypto)("namespace pin digests", (it) => {
 });
 
 describe("namespace pins", () => {
-  it("pins every external registry namespace under its registry IRI with a license and a byte digest", () => {
+  it("pins every external registry namespace under its registry IRI with a license, a revision and a byte digest", () => {
     const external = A.filter(
       R.keys(RegistryVocab),
       (prefix) => !Str.startsWith(IdentityAuthority)(RegistryVocab[prefix].iri)
     );
-    expect(A.map(pins, (pin) => pin.prefix)).toStrictEqual(A.sort(external, Str.Order));
-    expect(A.map(pins, (pin) => pin.prefix)).toContain("semapv");
-    for (const pin of pins) {
+    expect(A.map(NamespacePinRows, (pin) => pin.prefix)).toStrictEqual(A.sort(external, Str.Order));
+    expect(A.map(NamespacePinRows, (pin) => pin.prefix)).toContain("semapv");
+    for (const pin of NamespacePinRows) {
       const namespace = O.getOrThrow(namespaceOf(pin.prefix));
       expect(namespace.iri, pin.prefix).toBe(pin.namespace);
-      expect(pin.license.toString().length, pin.prefix).toBeGreaterThan(0);
+      assertTrue(pipe(pin.license, decodeLicense, Result.isSuccess));
+      assertTrue(pipe(pin.source.revision, decodeRevision, Result.isSuccess));
       expect(pin.digest, pin.prefix).toMatch(/^sha256:[a-f0-9]{64}$/u);
     }
-  });
-
-  it("refuses unsorted or duplicate prefixes and an invalid license", () => {
-    const decode = S.decodeUnknownResult(NamespacePins);
-    const [first, second] = NamespacePinRows;
-    assertTrue(decode([first, second]).pipe(Result.isSuccess));
-    assertTrue(decode([second, first]).pipe(Result.isFailure));
-    assertTrue(decode([first, first]).pipe(Result.isFailure));
-    assertTrue(decode([{ ...first, license: "Not A License" }]).pipe(Result.isFailure));
   });
 });

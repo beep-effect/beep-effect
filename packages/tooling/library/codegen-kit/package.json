@@ -1,7 +1,7 @@
 {
   "name": "@beep/codegen-kit",
   "version": "0.0.0",
-  "description": "Shared OpenAPI/JSON Schema codegen kit: fetch, patch, generate via @effect/openapi-generator, post-process, format, drift-check",
+  "description": "Drift check that compares rendered TypeScript modules with the committed generated files",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -65,13 +65,11 @@
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@effect/openapi-generator": "catalog:",
-    "@effect/platform-node": "catalog:",
-    "effect": "catalog:",
-    "ts-morph": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

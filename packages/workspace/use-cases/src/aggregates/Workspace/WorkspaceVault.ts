@@ -10,7 +10,6 @@ import * as WorkspaceIdentity from "@beep/shared-domain/identity/Workspace";
 import { WorkspaceVaultRootPath } from "@beep/workspace-domain/entities/Workspace";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
 import * as S from "effect/Schema";
 import type * as EffectType from "effect/Effect";
 
@@ -204,8 +203,6 @@ export class WorkspaceVaultActionError extends S.TaggedError<
   })
 ) {
   static readonly new = (message: string) => WorkspaceVaultActionError.make({ message });
-
-  static readonly failEffect = flow(this.new, Effect.fail);
 }
 
 /**

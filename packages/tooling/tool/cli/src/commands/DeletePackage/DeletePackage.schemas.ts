@@ -166,11 +166,6 @@ export class DeletePackageAcknowledgements extends S.Opaque<
  *   livePromotionRecord: false,
  *   cascadeClosureAllowed: false,
  *   catalogUniquenessProven: false,
- *   dropData: false,
- *   allowNonLocalData: false,
- *   dataResourceDeclared: false,
- *   dataConnectionNonLocal: false,
- *   dataOwnershipProven: false,
  * })
  * console.log(policy.cascade) // false
  * ```
@@ -191,11 +186,6 @@ export class DeletePackagePolicy extends S.Opaque<DeletePackagePolicy, { readonl
     livePromotionRecord: S.Boolean,
     cascadeClosureAllowed: S.Boolean,
     catalogUniquenessProven: S.Boolean,
-    dropData: S.Boolean,
-    allowNonLocalData: S.Boolean,
-    dataResourceDeclared: S.Boolean,
-    dataConnectionNonLocal: S.Boolean,
-    dataOwnershipProven: S.Boolean,
     acknowledgements: S.OptionFromOptionalKey(DeletePackageAcknowledgements).pipe(
       S.withConstructorDefault(Effect.succeedNone)
     ),
@@ -229,8 +219,6 @@ export const DeletePackageRefusalKind = LiteralKit([
   "ci-skip-baselines",
   "catalog-uniqueness",
   "packet-claim",
-  "data-non-local",
-  "data-ownership",
   "acknowledgement",
 ]).pipe(
   $I.annoteSchema("DeletePackageRefusalKind", {

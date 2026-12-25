@@ -13,9 +13,7 @@
 import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
 import { ActionEvent, decodeActionEventJson, RoundNumber, SessionId, SessionStore } from "@beep/qa-capture";
-import { LABS_WORKSPACE_ROOT } from "@beep/repo-cli-kit/cli/Labs/index";
 import { runCaptured } from "@beep/repo-cli-kit/process/index";
-import { LiteralKit } from "@beep/schema";
 import { A, O, Str, thunkEmptyReadonlyRecord } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -92,138 +90,22 @@ export const qaRootPath: {
 } = dual(2, (path: Path.Path, cwd: string): string => path.join(cwd, ".beep", "qa"));
 
 /**
- * **Example** (Reading a namespace literal)
- *
- * ```ts
- * import { AppNamespace } from "@beep/repo-cli/commands/Qa/Qa.session"
- *
- * console.log(AppNamespace.Enum.labs) // "labs"
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const AppNamespace = LiteralKit(["apps", "labs"]).pipe(
-  $I.annoteSchema("AppNamespace", {
-    description: "Workspace family a portless app name resolves under.",
-  })
-);
-
-/**
- * **Example** (Typing a namespace value)
- *
- * ```ts
- * import { AppNamespace } from "@beep/repo-cli/commands/Qa/Qa.session"
- * import type { AppNamespace as AppNamespaceValue } from "@beep/repo-cli/commands/Qa/Qa.session"
- *
- * const namespace: AppNamespaceValue = AppNamespace.Enum.apps
- * console.log(namespace) // "apps"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type AppNamespace = typeof AppNamespace.Type;
-
-/**
- * **Example** (Creating an AppHostTarget)
- *
- * ```ts
- * import { AppHostTarget } from "@beep/repo-cli/commands/Qa/Qa.session"
- *
- * const target = AppHostTarget.make({ name: "oip-web", namespace: "apps" })
- * console.log(target.namespace) // "apps"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class AppHostTarget extends S.Opaque<AppHostTarget, { readonly brand: unique symbol }>()(
-  S.Struct({
-    name: S.NonEmptyString.pipe(
-      $I.annoteKey("AppHostTarget.name", {
-        description: "Portless app name; the leading host segment.",
-      })
-    ),
-    namespace: AppNamespace.pipe(
-      $I.annoteKey("AppHostTarget.namespace", {
-        description: "apps produces <name>.beep.localhost; labs produces <name>.labs.beep.localhost.",
-      })
-    ),
-  }).pipe(
-    $I.annoteSchema("AppHostTarget", {
-      description: "Decoded portless target: app name plus the workspace family that fixes its host shape.",
-    })
-  )
-) {}
-
-/**
  * Portless URL of a repo dev-server app.
  *
- * **Details**
- *
- * The namespace fixes the host shape: `apps` targets serve on
- * `<name>.beep.localhost`, `labs` targets on `<name>.labs.beep.localhost`.
- *
- * **Example** (Building both portless host shapes)
+ * **Example** (Building a portless URL)
  *
  * ```ts
- * import { AppHostTarget, portlessUrlForApp } from "@beep/repo-cli/commands/Qa/Qa.session"
+ * import { portlessUrlForApp } from "@beep/repo-cli/commands/Qa/Qa.session"
  *
- * console.log(portlessUrlForApp(AppHostTarget.make({ name: "oip-web", namespace: "apps" })))
- * // "http://oip-web.beep.localhost:1355"
- * console.log(portlessUrlForApp(AppHostTarget.make({ name: "kg-scratch", namespace: "labs" })))
- * // "http://kg-scratch.labs.beep.localhost:1355"
+ * console.log(portlessUrlForApp("oip-web")) // "http://oip-web.beep.localhost:1355"
  * ```
  *
- * @param target - Decoded app target naming the app and its workspace family.
+ * @param app - Portless app name; the leading host segment.
  * @returns The app's canonical portless dev-server URL.
  * @category utilities
  * @since 0.0.0
  */
-export const portlessUrlForApp = (target: AppHostTarget): string =>
-  AppNamespace.match(target.namespace, {
-    apps: () => `http://${target.name}.beep.localhost:${PORTLESS_PORT}`,
-    labs: () => `http://${target.name}.labs.beep.localhost:${PORTLESS_PORT}`,
-  });
-
-/**
- * Resolve which workspace family a portless `--app` name serves under.
- *
- * **Details**
- *
- * A real `apps/<name>` workspace wins over `apps/labs/<name>`; names matching
- * neither fall back to the `apps` host shape so non-workspace portless labels
- * (spike hosts, worktree lanes) keep resolving exactly as before. A missing
- * `apps/labs` directory means "not a lab", never an error.
- *
- * **Example** (Resolving an app host target)
- *
- * ```ts
- * import { resolveAppHostTarget } from "@beep/repo-cli/commands/Qa/Qa.session"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(resolveAppHostTarget("/repo", "oip-web"))) // true
- * ```
- *
- * @param cwd - Checkout root the `apps/` tree is probed under.
- * @param app - Portless app name as supplied on the command line.
- * @returns An Effect resolving the decoded app host target.
- * @category use-cases
- * @since 0.0.0
- */
-export const resolveAppHostTarget = Effect.fn("QaSession.resolveAppHostTarget")(function* (
-  cwd: string,
-  app: string
-): Effect.fn.Return<AppHostTarget, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dirExists = (root: string) => fs.exists(path.join(cwd, root, app)).pipe(Effect.orElseSucceed(() => false));
-  const [isApp, isLab] = yield* Effect.all([dirExists("apps"), dirExists(LABS_WORKSPACE_ROOT)], { concurrency: 2 });
-  return AppHostTarget.make({
-    name: app,
-    namespace: !isApp && isLab ? AppNamespace.Enum.labs : AppNamespace.Enum.apps,
-  });
-});
+export const portlessUrlForApp = (app: string): string => `http://${app}.beep.localhost:${PORTLESS_PORT}`;
 
 /**
  * The page a capture round drives, with the CORS origins its witness may post from.
@@ -312,9 +194,8 @@ export class CaptureTargetRequest extends S.Opaque<CaptureTargetRequest, { reado
  *
  * **Details**
  *
- * `--url` wins when both are supplied; `--app` resolves its workspace family
- * through {@link resolveAppHostTarget} against `cwd` and expands through the
- * portless naming mandate rather than a numeric localhost port.
+ * `--url` wins when both are supplied; `--app` expands through
+ * {@link portlessUrlForApp} rather than a numeric localhost port.
  *
  * **Example** (Resolving from app flag)
  *
@@ -323,29 +204,22 @@ export class CaptureTargetRequest extends S.Opaque<CaptureTargetRequest, { reado
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option"
  *
- * const program = resolveCaptureTarget("/repo", CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.none() }))
+ * const program = resolveCaptureTarget(CaptureTargetRequest.make({ app: O.some("oip-web"), url: O.none() }))
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param cwd - Checkout root `--app` namespace resolution probes under.
  * @param options - The --url / --app pair as supplied on the command line.
  * @returns An Effect resolving the capture target, failing when neither flag yields a usable URL.
  * @category use-cases
  * @since 0.0.0
  */
 export const resolveCaptureTarget = Effect.fn("QaSession.resolveCaptureTarget")(function* (
-  cwd: string,
   options: CaptureTargetRequest
-): Effect.fn.Return<CaptureTarget, QaCommandError, FileSystem.FileSystem | Path.Path> {
+): Effect.fn.Return<CaptureTarget, QaCommandError> {
   const raw = yield* pipe(
     options.url,
+    O.orElse(() => O.map(options.app, portlessUrlForApp)),
     O.map(Effect.succeed),
-    O.orElse(() =>
-      pipe(
-        options.app,
-        O.map((app) => Effect.map(resolveAppHostTarget(cwd, app), portlessUrlForApp))
-      )
-    ),
     O.getOrElse(() =>
       Effect.fail(
         QaCommandError.make({

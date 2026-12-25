@@ -262,7 +262,7 @@ describe("thin lint workers", { concurrent: false }, () => {
     // single-run selection, and holds them to an exact, disjoint cover before proving ownership.
     const partitionFiles = {
       "foundation-tooling": ["packages/tooling/tool/cli/src/commands/Lint/Lint.errors.ts"],
-      "drivers-apps": ["packages/drivers/acp/src/AcpAgent.service.ts"],
+      "drivers-apps": ["packages/drivers/git/src/Git.ts"],
       remainder: ["packages/law-practice/server/src/index.ts"],
     };
     const inventoryPartition = (args: ReadonlyArray<string>) =>
@@ -334,7 +334,7 @@ describe("thin lint workers", { concurrent: false }, () => {
         "overlapping partitions",
         {
           partitions: {
-            remainder: ["packages/law-practice/server/src/index.ts", "packages/drivers/acp/src/AcpAgent.service.ts"],
+            remainder: ["packages/law-practice/server/src/index.ts", "packages/drivers/git/src/Git.ts"],
           },
         },
         "partitions overlap",
@@ -359,14 +359,14 @@ describe("thin lint workers", { concurrent: false }, () => {
     }
 
     it.effect(
-      "fails closed on every unmatched TypeScript extension, including labs",
+      "fails closed on every unmatched TypeScript extension",
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
         const files = [
-          "apps/labs/example-lab/nested/seed.ts",
-          "apps/labs/example-lab/view.tsx",
-          "apps/labs/example-lab/entry.mts",
-          "apps/labs/example-lab/entry.cts",
+          "apps/example/nested/seed.ts",
+          "apps/example/view.tsx",
+          "apps/example/entry.mts",
+          "apps/example/entry.cts",
         ];
         captured.mockImplementation(() =>
           Effect.succeed(
@@ -374,7 +374,7 @@ describe("thin lint workers", { concurrent: false }, () => {
               exitCode: 0,
               output: `2026/10/14 17:01:42.524785 Done assigning files to programs. Total programs: 0. Unmatched files: 6\n${A.join(
                 A.map(
-                  [...files, "apps/labs/example-lab/readme.md", "apps/labs/example-lab/data.json"],
+                  [...files, "apps/example/readme.md", "apps/example/data.json"],
                   (file) => `2026/10/14 17:01:42.524790   Unmatched file: ${root}/${file}`
                 ),
                 "\n"
@@ -383,7 +383,7 @@ describe("thin lint workers", { concurrent: false }, () => {
             })
           )
         );
-        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]).pipe(Effect.flip);
+        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/example`]).pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "LintProgramAssignmentError", files: A.sort(files, Order.String) });
         for (const file of files) expect(error).toMatchObject({ message: expect.stringContaining(file) });
       })
@@ -804,21 +804,17 @@ describe("thin lint workers", { concurrent: false }, () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "keeps both lab and non-lab packages under the bounded native profile",
+      "keeps a package under the bounded native profile",
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
-        yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]);
+        yield* run(["deprecated-apis", "--package", `${root}/apps/example`]);
         expect(captured.mock.calls[0]?.[0].args).toEqual([
           "--config",
           `${root}/.oxlintrc.deprecated-apis.jsonc`,
           "--disable-nested-config",
           oxlintThreadsArg,
-          "--no-error-on-unmatched-pattern",
-          "apps/labs/example-lab",
+          "apps/example",
         ]);
-        captured.mockClear();
-        yield* run(["deprecated-apis", "--package", `${root}/apps/labsx/member`]);
-        expect(captured.mock.calls[0]?.[0].args).not.toContain("--no-error-on-unmatched-pattern");
       })
     );
   });
@@ -863,7 +859,7 @@ describe("thin lint workers", { concurrent: false }, () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "selects root docs outside workspace directories and labs, and skips an empty selection",
+      "selects root docs outside workspace directories, and skips an empty selection",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const fixtureRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lint-workers-" });
@@ -873,7 +869,7 @@ describe("thin lint workers", { concurrent: false }, () => {
           workspaces: ["packages/*", "apps/*"],
         });
         yield* fs.writeFileString(argument, jsonStringifyPretty1);
-        for (const dir of ["packages/member", "packages/unowned", "apps/labs/orphan"]) {
+        for (const dir of ["packages/member", "packages/unowned"]) {
           yield* fs.makeDirectory(`${fixtureRoot}/${dir}`, { recursive: true });
           yield* fs.writeFileString(`${fixtureRoot}/${dir}/example.ts`, "export {};\n");
         }

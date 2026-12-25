@@ -636,28 +636,3 @@ export const logRedactedCause: {
     return yield* logAtRedactedCauseLevel(options.level, options.message).pipe(Effect.annotateLogs(attributes));
   })
 );
-
-/**
- * Observe every failing exit of an Effect with sanitized Cause logging while
- * preserving the original Cause unchanged.
- *
- * **Example** (Tap failures with redacted logs)
- *
- * ```typescript
- * import { LogRedactedCauseOptions, tapRedactedCause } from "@beep/observability/CauseRedaction"
- * import * as Effect from "effect/Effect";
- * const program = Effect.fail("boom").pipe(
- *   tapRedactedCause(LogRedactedCauseOptions.make({ message: "operation failed" }))
- * )
- * console.log(program)
- * ```
- *
- * @category observability
- * @since 0.0.0
- */
-export const tapRedactedCause: {
-  <A, E, R>(effect: Effect.Effect<A, E, R>, options: LogRedactedCauseOptions): Effect.Effect<A, E, R>;
-  (options: LogRedactedCauseOptions): <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
-} = dual(2, <A, E, R>(effect: Effect.Effect<A, E, R>, options: LogRedactedCauseOptions) =>
-  effect.pipe(Effect.tapCause(logRedactedCause(options)))
-);

@@ -270,7 +270,7 @@ describe("ProofLedger", () => {
               [
                 input(),
                 input({ laneId: "quality:check", key: "check-key" }),
-                input({ laneId: "quality:labs", key: "labs-key", inputSource: "undeclared" }),
+                input({ laneId: "quality:sast", key: "sast-key", inputSource: "undeclared" }),
                 input({ laneId: "quality:lint", key: "lint-key" }),
               ],
               NOW
@@ -278,7 +278,7 @@ describe("ProofLedger", () => {
             expect(decisions).toStrictEqual([
               ProofReuseHit.make({ key: "proof-key", factRecordedAt: "2026-09-03T12:00:00.000Z" }),
               ProofReuseMiss.make({ key: "check-key", reason: "prior-failed" }),
-              ProofReuseMiss.make({ key: "labs-key", reason: "undeclared-inputs" }),
+              ProofReuseMiss.make({ key: "sast-key", reason: "undeclared-inputs" }),
               ProofReuseMiss.make({ key: "lint-key", reason: "no-fact" }),
             ]);
             const lookupAll17 = yield* ledger.lookupAll([], NOW);
