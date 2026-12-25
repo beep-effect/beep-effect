@@ -18,7 +18,7 @@ protocol its host serves (`rg -n '"@beep/mcp-kit' --glob package.json`):
 
 | Consumer | Uses it for | Protocol state |
 | --- | --- | --- |
-| `packages/drivers/m365-mcp` | `statelessMcpProtocols` + `sanitizedToolkit` (`Server.ts`), `annotateFourHints` (`M365Tools.ts`); `conformance2026` and a kit-client-framed stdio test | `v2026_07_28` only |
+| `packages/drivers/m365-mcp` | `sanitizedToolkit` (`OutboxServer.ts`), `annotateFourHints` (`OutboxTools.ts`); `conformance2026` and a kit-client-framed stdio test | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/server` (+ `apps/practice-kg-mcp`) | `handshakeMcpProtocols` (as `practiceKgMcpProtocols`), `composeGatedLayers`, `SourceAuthRegistration`, `sanitizedToolkit`, `CurrentMcpCaller` in tool handlers; `conformance2026` over a fixture bundle, compiled `.mcpb` smoke speaks `server/discover` and `initialize` | `v2026_07_28` first, plus the handshake-era adapters |
 | `packages/law-practice/use-cases` | `annotateFourHints` on the practice-kg toolkit | n/a (toolkit definitions) |
 | `packages/ontology/use-cases` | `annotateFourHints` on the ontology toolkit | n/a (toolkit definitions) |

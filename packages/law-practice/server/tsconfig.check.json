@@ -3,9 +3,6 @@
   "extends": "./tsconfig.json",
   "references": [
     {
-      "path": "../../drivers/box/tsconfig.json"
-    },
-    {
       "path": "../../drivers/duckdb/tsconfig.json"
     },
     {
@@ -19,9 +16,6 @@
     },
     {
       "path": "../../drivers/postgres/tsconfig.json"
-    },
-    {
-      "path": "../../drivers/uspto/tsconfig.json"
     },
     {
       "path": "../../foundation/capability/file-processing/tsconfig.json"

@@ -48,7 +48,7 @@ import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { Platform } from "./MailTagging.adapters.fixture.ts";
+import { Platform } from "./ServerAdapters.fixture.ts";
 import type { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
 import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake";
 import type { PracticeKgMatterMatchedOn } from "@beep/law-practice-use-cases/server";

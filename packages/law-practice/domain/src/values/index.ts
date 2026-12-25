@@ -165,13 +165,6 @@ export * from "./LegalScopeContext/index.ts";
  */
 export * from "./LegalVerdictFamily/index.ts";
 /**
- * Mail-tagging taxonomy, matching, ledger, and report value-object exports.
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./MailTagging/index.ts";
-/**
  * Matter scope bindings and staffing grants.
  *
  * @category value-objects
@@ -244,13 +237,6 @@ export * from "./PracticeKgEpistemicStatus/index.ts";
  */
 export * from "./PracticeKgProvenanceKind/index.ts";
 /**
- * Practice profile value-object exports (onboarding interview outcome).
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./PracticeProfile/index.ts";
-/**
  * @category value-objects
  * @since 0.0.0
  */
@@ -277,13 +263,6 @@ export * from "./Question/index.ts";
  * @since 0.0.0
  */
 export * from "./ReviewItem/index.ts";
-/**
- * Setup requirement value-object exports (workstation setup doctor).
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./SetupRequirement/index.ts";
 /**
  * **Example** (Import the source norm reference value objects)
  *

@@ -142,5 +142,5 @@ const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory:
 export const liveWiring = {
   dryRun: makeDocketDryRunAppLayer,
   intake: makeDocketIntakeAppLayer,
-  mailbox: (config: DocketIntakeAppConfig) => Layer.merge(makeM365Layer(config), BunCrypto.layer),
+  mailbox: makeM365Layer,
 };

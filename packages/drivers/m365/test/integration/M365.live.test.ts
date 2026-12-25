@@ -1,11 +1,4 @@
-import {
-  M365,
-  M365ConfigInput,
-  M365DownloadDriveItemContentRequest,
-  M365DownloadedContent,
-  M365GetMessageRequest,
-  M365ListDrivesRequest,
-} from "@beep/m365";
+import { M365, M365ConfigInput, M365GetMessageRequest } from "@beep/m365";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
@@ -27,10 +20,7 @@ const resolvedEnvText = (name: string): O.Option<string> =>
 
 const liveEnv = O.all({
   clientId: resolvedEnvText("M365_CLIENT_ID"),
-  driveId: resolvedEnvText("M365_LIVE_DRIVE_ID"),
-  itemId: resolvedEnvText("M365_LIVE_ITEM_ID"),
   messageId: resolvedEnvText("M365_LIVE_MESSAGE_ID"),
-  siteId: resolvedEnvText("M365_LIVE_SITE_ID"),
   tenantId: resolvedEnvText("M365_TENANT_ID"),
   tokenCachePath: resolvedEnvText("M365_TOKEN_CACHE_PATH"),
 });
@@ -59,15 +49,9 @@ pipe(
 
         it.layer(LiveLayer, { timeout: "60 seconds" })((it) => {
           it.effect(
-            "lists a document library, downloads a file, and reads a message",
+            "reads a message",
             Effect.fnUntraced(function* () {
               const m365 = yield* M365;
-              yield* Effect.logInfo("M365 live: listing drives");
-              const drives = yield* m365.listDrives(M365ListDrivesRequest.make({ siteId: O.some(env.siteId) }));
-              yield* Effect.logInfo("M365 live: downloading content");
-              const download = yield* m365.downloadDriveItemContent(
-                M365DownloadDriveItemContentRequest.make({ driveId: env.driveId, itemId: env.itemId })
-              );
               yield* Effect.logInfo("M365 live: reading message");
               const message = yield* m365.getMessage(
                 M365GetMessageRequest.make({ messageId: env.messageId, userId: liveUserId })
@@ -75,14 +59,7 @@ pipe(
 
               yield* Effect.logInfo("M365 live: requests completed");
 
-              expect(drives.value.length).toBeGreaterThan(0);
               expect(message.id.length).toBeGreaterThan(0);
-              if (download._tag === "M365DownloadedContent") {
-                expect(S.is(M365DownloadedContent)(download)).toBe(true);
-                expect(download.bytes.byteLength).toBeGreaterThan(0);
-              } else {
-                expect(download.reason.length).toBeGreaterThan(0);
-              }
             })
           );
         });

@@ -209,15 +209,12 @@ const FakeM365 = Layer.succeed(
     createResponseDraft: unused,
     deleteDraftMessage: unused,
     deleteEvent: unused,
-    deltaDriveItems: unused,
-    downloadDriveItemContent: unused,
     downloadMessageAttachment: Effect.fnUntraced(function* (request) {
       return M365AttachmentContent.make({ bytes: encoder.encode(CONTENT[request.attachmentId] ?? "") });
     }),
     ensureMasterCategories: unused,
     findEventsByIdempotencyKey: unused,
     getEvent: unused,
-    getListItem: unused,
     getMailFolder: unused,
     getMessage: Effect.fnUntraced(function* (request) {
       const found = MESSAGES[request.messageId];
@@ -227,10 +224,6 @@ const FakeM365 = Layer.succeed(
       return yield* decodeMessage(found).pipe(Effect.orDie);
     }),
     getMessageAuthoredText: unused,
-    getSite: unused,
-    listDriveItemVersions: unused,
-    listDrives: unused,
-    listEvents: unused,
     listMasterCategories: unused,
     listMessageAttachments: Effect.fnUntraced(function* (request) {
       const value = yield* decodeAttachments(ATTACHMENTS[request.messageId] ?? []).pipe(Effect.orDie);
@@ -245,7 +238,6 @@ const FakeM365 = Layer.succeed(
     listMessages: Effect.fnUntraced(function* (request) {
       return yield* listing(request).pipe(Effect.catchTag("SchemaError", Effect.die));
     }),
-    listSites: unused,
     sendDraftMessage: unused,
     updateDraftMessage: unused,
     updateEvent: unused,

@@ -16,7 +16,6 @@ import {
   M365EventPatch,
   M365FindEventsByIdempotencyKeyRequest,
   M365GetMailFolderRequest,
-  M365ListDrivesRequest,
   M365ListMessageAttachmentsRequest,
   M365ListMessagesRequest,
   M365MasterCategoryDraft,
@@ -322,7 +321,6 @@ describe("@beep/m365 app-only lane and write verbs", () => {
           [
             failureOf(m365.createEvent(M365CreateEventRequest.make({ event: draft }))),
             failureOf(m365.listMessages(M365ListMessagesRequest.make({}))),
-            failureOf(m365.listDrives(M365ListDrivesRequest.make({}))),
             failureOf(
               m365.updateMessageCategories(M365UpdateMessageCategoriesRequest.make({ categories: [], messageId: "m" }))
             ),

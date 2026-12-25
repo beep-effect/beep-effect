@@ -37,7 +37,7 @@ import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { oneRun, Platform, temporaryDirectory } from "./MailTagging.adapters.fixture.ts";
+import { oneRun, Platform, temporaryDirectory } from "./ServerAdapters.fixture.ts";
 
 const recordedAt = DateTime.makeUnsafe(1_760_400_000_000);
 

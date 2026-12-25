@@ -1,23 +1,11 @@
 # @beep/m365-mcp
 
-Model Context Protocol servers for Microsoft 365 over stdio. Both expose
+Model Context Protocol server for Microsoft 365 over stdio. It exposes
 `@beep/m365` driver verbs as schema-first MCP tools.
 
 | Server | Executable | Lane | Does |
 | --- | --- | --- | --- |
-| `beep-m365` | `src/bin.ts` | Delegated, read-only | Reads drives, sites, mail and calendar. |
 | `beep-m365-outbox` | `src/bin-outbox.ts` | App-only, one mailbox | Prepares mail with attachments and writes calendar events. Automated sending is disabled. |
-
-## Read-only server
-
-- OneDrive and SharePoint read tools for drives, sites, drive item deltas,
-  downloads, list item fields, and versions.
-- Outlook read tools for mail messages and calendar events.
-- No write tools, HTTP transport, SSE transport, ingestion wiring, Teams, Excel,
-  or Graph query logic.
-
-`src/bin.ts` launches `makeServerLayer` with `NodeStdio.layer` and the live
-`M365.layer`; authentication and Graph transport remain owned by `@beep/m365`.
 
 ## Outbox server
 
@@ -280,12 +268,10 @@ missing variable. Registration of the Entra application:
 
 ## Protocol versions
 
-Both servers answer MCP `2026-07-28` first and also the handshake-era versions
+The server answers MCP `2026-07-28` first and also the handshake-era versions
 `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`, so a client may open
 with `initialize` or call tools directly. Claude Code and Claude Desktop open
-with `initialize`; a host that lists only `2026-07-28` refuses it. The
-read-only server gained the handshake-era versions on 2026-10-06; its tools,
-instructions and handlers did not change.
+with `initialize`; a host that lists only `2026-07-28` refuses it.
 
 ## Development
 

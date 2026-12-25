@@ -1,48 +1,29 @@
 /**
- * Microsoft 365 Model Context Protocol stdio server.
+ * Microsoft 365 outbox Model Context Protocol stdio server.
  *
  * **Details**
  *
- * This package exposes read-only Microsoft 365 driver verbs as schema-first MCP
- * tools. It intentionally delegates Graph auth, transport, decoding, and
- * redaction to `@beep/m365`.
+ * The server (`bin-outbox.ts`) prepares mail and writes calendar events for
+ * one configured mailbox. Graph auth, transport, decoding, and redaction stay
+ * in `@beep/m365`.
  *
- * A second server, the outbox (`bin-outbox.ts`), prepares and sends mail and
- * writes calendar events for one configured mailbox. Its tools, send guard,
- * attachment source and audit log are the `Outbox*` modules; the read-only
- * toolkit gains no write tool.
- *
- * **Example** (Launch M365 MCP server)
+ * **Example** (Build the outbox server layer)
  *
  * ```ts
- * import { makeServerLayer, M365McpServerConfig } from "@beep/m365-mcp"
- * import { M365 } from "@beep/m365"
- * import { NodeRuntime, NodeStdio } from "@effect/platform-node"
- * import * as Layer from "effect/Layer";
- * Layer.launch(
- *   makeServerLayer(
- *     M365McpServerConfig.make({ name: "beep-m365", version: "0.1.0" }),
- *   ).pipe(Layer.provide(NodeStdio.layer), Layer.provide(M365.layer)),
- * ).pipe(NodeRuntime.runMain)
+ * import { M365McpServerConfig, makeOutboxServerLayer, OutboxHandlerSettings } from "@beep/m365-mcp"
+ * import * as Layer from "effect/Layer"
+ *
+ * const layer = makeOutboxServerLayer(
+ *   M365McpServerConfig.make({ name: "beep-m365-outbox", version: "0.1.0" }),
+ *   OutboxHandlerSettings.make({ mailbox: "mailbox@example.test" })
+ * )
+ * console.log(Layer.isLayer(layer))
+ * // true
  * ```
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-/**
- * Microsoft 365 MCP tool handlers.
- *
- * @category handlers
- * @since 0.0.0
- */
-export * from "./M365Handlers.ts";
-/**
- * Schema-first Microsoft 365 MCP tool declarations.
- *
- * @category tools
- * @since 0.0.0
- */
-export * from "./M365Tools.ts";
 /**
  * Local attachment source of the outbox server.
  *
@@ -94,7 +75,7 @@ export * from "./OutboxHandlers.ts";
  */
 export * from "./OutboxSendGuard.ts";
 /**
- * Outbox server layer constructors.
+ * Outbox server configuration and layer constructors.
  *
  * @category layers
  * @since 0.0.0
@@ -114,16 +95,9 @@ export * from "./OutboxStoredAttachments.ts";
  * @since 0.0.0
  */
 export * from "./OutboxTools.ts";
-/**
- * Microsoft 365 MCP server configuration and layer constructors.
- *
- * @category layers
- * @since 0.0.0
- */
-export * from "./Server.ts";
 
 /**
- * Package version, sent as the MCP `serverInfo.version` by both server bins.
+ * Package version, sent as the MCP `serverInfo.version`.
  *
  * **Details**
  *

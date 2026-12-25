@@ -19,7 +19,6 @@ import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
-import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import {
   DocketCandidateDateSource,
@@ -27,7 +26,7 @@ import {
   DocketIntakeOutcome,
   DocketNeedsReviewReason,
 } from "./DocketIntake.schemas.ts";
-import { DocketQuestionEmail, DocketQuestionItemId } from "./DocketQuestions.schemas.ts";
+import { DocketQuestionEmail } from "./DocketQuestions.schemas.ts";
 import type { ReviewItemId } from "@beep/law-practice-domain";
 import type { LocalDate } from "@beep/schema/LocalDate";
 import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts";
@@ -41,8 +40,6 @@ const MAX_OPTIONS = 5;
 const ID_HEX_LENGTH = 32;
 const DEFAULT_TITLE = "Docket deadline";
 const textEncoder = new TextEncoder();
-
-const decodeItemId = S.decodeUnknownOption(DocketQuestionItemId);
 
 const digestWith = (crypto: Digest.Digest["Service"], messageId: string): Effect.Effect<string> =>
   crypto
@@ -318,136 +315,6 @@ export const docketQuestion: {
       questionFor(input, needsReview, itemId)
     )
 );
-
-/**
- * Whether a docket question already says which email it is about.
- *
- * **Details**
- *
- * True when one of its facts is the sentence naming the email
- * (`The email is …` or `The email was …`) or the link that opens it in
- * Outlook. Every question raised from an outcome that carries the day of
- * receipt has one; older questions do not.
- *
- * **Example** (Check a question raised without the email)
- *
- * ```ts
- * import {
- *   DocketNeedsReview,
- *   DocketQuestionInput,
- *   DocketWrittenEntry,
- *   docketQuestion,
- *   docketQuestionNamesEmail
- * } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as O from "effect/Option"
- *
- * const outcome = DocketNeedsReview.make({
- *   entry: DocketWrittenEntry.make({ eventId: "event-1" }),
- *   flags: [],
- *   messageId: "message-1",
- *   reason: "no-usable-date"
- * })
- * const question = docketQuestion(DocketQuestionInput.make({ outcome }), "docket-intake:example")
- * console.log(O.map(question, docketQuestionNamesEmail)) // Some(false)
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const docketQuestionNamesEmail = (item: QuestionReviewItem): boolean =>
-  A.some(
-    item.facts,
-    ({ text }) => Str.startsWith(EMAIL_IS)(text) || Str.startsWith(EMAIL_WAS)(text) || Str.startsWith(OPEN_EMAIL)(text)
-  );
-
-const namedQuestion = (item: QuestionReviewItem, email: DocketQuestionEmail): QuestionReviewItem =>
-  ReviewItem.cases.question.make({
-    itemId: item.itemId,
-    text: O.match(decodeItemId(item.itemId), {
-      onNone: () => item.text,
-      onSome: ([, reason]) => questionText(reason, email.subject),
-    }),
-    label: item.label,
-    sourceRefs: item.sourceRefs,
-    facts: [...emailFacts(email), ...item.facts],
-    options: item.options,
-    docket: item.docket,
-    conversationId: item.conversationId,
-  });
-
-/**
- * A stored docket question rewritten to say which email it is about.
- *
- * **Details**
- *
- * The facts naming the email and its Outlook link are put before the
- * question's other facts, and the question text is asked again for the
- * reason in the item id, naming the email by its subject. The item id, the
- * options, the other facts, the source references, the docket and the
- * thread are kept, so an answer recorded against the question still
- * matches. A question that already names its email comes back unchanged,
- * and one whose id is not a docket question id keeps its text.
- *
- * **Example** (Name the email of a stored question)
- *
- * ```ts
- * import { QuestionOption, ReviewItem } from "@beep/law-practice-domain"
- * import { DocketQuestionEmail, withDocketQuestionEmail } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as O from "effect/Option"
- *
- * const stored = ReviewItem.cases.question.make({
- *   itemId: "docket-intake:no-usable-date:0123456789abcdef0123456789abcdef",
- *   text: "Docket intake found no date it could use in a message. What is the deadline?",
- *   sourceRefs: [],
- *   facts: [],
- *   options: [
- *     QuestionOption.make({ optionId: "handle-myself", label: "I'll find the date and enter it" }),
- *     QuestionOption.make({ optionId: "not-a-deadline", label: "Not a deadline" })
- *   ]
- * })
- * const named = withDocketQuestionEmail(stored, DocketQuestionEmail.make({ subject: O.some("Office action response") }))
- * console.log(named.text)
- * // Docket intake found no date it could use in the email "Office action response". What is the deadline?
- * ```
- *
- * @category mapping
- * @since 0.0.0
- */
-export const withDocketQuestionEmail: {
-  (email: DocketQuestionEmail): (item: QuestionReviewItem) => QuestionReviewItem;
-  (item: QuestionReviewItem, email: DocketQuestionEmail): QuestionReviewItem;
-} = dual(
-  2,
-  (item: QuestionReviewItem, email: DocketQuestionEmail): QuestionReviewItem =>
-    docketQuestionNamesEmail(item) ? item : namedQuestion(item, shownEmail(email))
-);
-
-/**
- * The digest a docket question's item id carries for a message: the first 32
- * hex digits of the SHA-256 of its provider id.
- *
- * **Details**
- *
- * The same message always gives the same digest, so a message id from the
- * write journal can be matched to the question raised for it. Digesting
- * cannot fail.
- *
- * **Example** (Digest a message id)
- *
- * ```ts
- * import { docketQuestionDigest } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as Digest from "effect/crypto/Digest"
- * import * as Effect from "effect/Effect"
- *
- * const program = docketQuestionDigest("message-1").pipe(Effect.provide(Digest.layerWebCrypto))
- * Effect.runPromise(program).then(console.log) // "9deb880b43bdf6f465a0afb130aed71b"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const docketQuestionDigest = (messageId: string): Effect.Effect<string, never, Digest.Digest> =>
-  Effect.flatMap(Digest.Digest, (crypto) => digestWith(crypto, messageId));
 
 /**
  * Service shape of the docket question producer.

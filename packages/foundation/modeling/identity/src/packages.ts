@@ -140,7 +140,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "oxigraph",
   "shacl",
   "tsgo-shim",
-  "doc-text",
   "documents-tables",
   "agents-tables",
   "graph-3d",
@@ -157,15 +156,11 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "tesseract",
   "poppler",
   "docket-intake",
-  "practice-mail-tagging",
   "occt",
   "pdf-tools",
   "technical-drawing",
   "practice-claude-mod",
-  "windows-secrets",
-  "practice-gateway",
   "mcpb-kit",
-  "practice-setup",
   "practice-review-hub",
   "palantiri",
   "jsonc",
@@ -1722,23 +1717,6 @@ export const $ShaclId: Identity.IdentityComposer<"@beep/shacl"> = /*#__PURE__*/ 
 export const $TsgoShimId: Identity.IdentityComposer<"@beep/tsgo-shim"> = /*#__PURE__*/ $I.create("tsgo-shim");
 
 /**
- * Identity composer for `@beep/doc-text`.
- *
- * **Example** (Make doc text package ID)
- *
- * ```ts import.meta.vitest name="Make doc text package ID"
- * import { $DocTextId } from "@beep/identity/packages"
- *
- * const id = $DocTextId.make("DocText")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $DocTextId: Identity.IdentityComposer<"@beep/doc-text"> = /*#__PURE__*/ $I.create("doc-text");
-
-/**
  * Identity composer for `@beep/documents-tables`.
  *
  * **Example** (Make documents tables package ID)
@@ -2007,25 +1985,6 @@ export const $DocketIntakeId: Identity.IdentityComposer<"@beep/docket-intake"> =
 );
 
 /**
- * Identity composer for `@beep/practice-mail-tagging`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PracticeMailTaggingId } from "@beep/identity/packages"
- *
- * const id = $PracticeMailTaggingId.make("PracticeMailTagging")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PracticeMailTaggingId: Identity.IdentityComposer<"@beep/practice-mail-tagging"> = /*#__PURE__*/ $I.create(
-  "practice-mail-tagging"
-);
-
-/**
  * Identity composer for `@beep/occt`.
  *
  * **Example** (Make package ID)
@@ -2133,44 +2092,6 @@ export const $PracticeReviewHubId: Identity.IdentityComposer<"@beep/practice-rev
 export const $PalantiriId: Identity.IdentityComposer<"@beep/palantiri"> = /*#__PURE__*/ $I.create("palantiri");
 
 /**
- * Identity composer for `@beep/windows-secrets`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $WindowsSecretsId } from "@beep/identity/packages"
- *
- * const id = $WindowsSecretsId.make("WindowsSecrets")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $WindowsSecretsId: Identity.IdentityComposer<"@beep/windows-secrets"> = /*#__PURE__*/ $I.create(
-  "windows-secrets"
-);
-
-/**
- * Identity composer for `@beep/practice-gateway`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PracticeGatewayId } from "@beep/identity/packages"
- *
- * const id = $PracticeGatewayId.make("PracticeGateway")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PracticeGatewayId: Identity.IdentityComposer<"@beep/practice-gateway"> = /*#__PURE__*/ $I.create(
-  "practice-gateway"
-);
-
-/**
  * Identity composer for `@beep/mcpb-kit`.
  *
  * **Example** (Make package ID)
@@ -2186,25 +2107,6 @@ export const $PracticeGatewayId: Identity.IdentityComposer<"@beep/practice-gatew
  * @since 0.0.0
  */
 export const $McpbKitId: Identity.IdentityComposer<"@beep/mcpb-kit"> = /*#__PURE__*/ $I.create("mcpb-kit");
-
-/**
- * Identity composer for `@beep/practice-setup`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PracticeSetupId } from "@beep/identity/packages"
- *
- * const id = $PracticeSetupId.make("PracticeSetup")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PracticeSetupId: Identity.IdentityComposer<"@beep/practice-setup"> = /*#__PURE__*/ $I.create(
-  "practice-setup"
-);
 
 /**
  * Identity composer for `@beep/jsonc`.
