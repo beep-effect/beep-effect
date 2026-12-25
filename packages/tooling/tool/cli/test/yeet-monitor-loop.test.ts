@@ -727,26 +727,25 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
   };
   const stoppedJob = { ...killedJob, completed_at: "2026-12-24T12:02:22Z", databaseId: 993, name: "Fallow" };
   const failedJob = { ...stoppedJob, conclusion: "failure", databaseId: 994, name: "Check" };
-  const waitingJob = {
-    conclusion: "cancelled",
-    databaseId: 992,
-    name: "Lint",
-    started: false,
-    status: "completed",
-  };
+  const waitingJob = { ...killedJob, databaseId: 992, name: "Lint", started: false };
   const cancelledRun = { conclusion: "cancelled", databaseId: 7, headSha: "abc123", status: "completed" };
   const replacement = { conclusion: "success", databaseId: 8, headSha: "abc123", status: "completed" };
 
   it.effect.each([
-    { title: "reports the job a kill limit ended", jobs: [killedJob], names: ["Repo Sanity"], runs: [cancelledRun] },
     {
-      title: "leaves out a job that was stopped in its third minute",
+      title: "reports the job of a cancelled run that a kill limit ended",
+      jobs: [killedJob],
+      names: ["Repo Sanity"],
+      runs: [cancelledRun],
+    },
+    {
+      title: "leaves out a job of a cancelled run that was stopped in its third minute",
       jobs: [killedJob, stoppedJob],
       names: ["Repo Sanity"],
       runs: [cancelledRun],
     },
     {
-      title: "reports a killed and a failed job beside one that never got a runner",
+      title: "reports a killed and a failed job of a cancelled run beside one that never got a runner",
       jobs: [killedJob, waitingJob, failedJob],
       names: ["Repo Sanity", "Check"],
       runs: [cancelledRun],
@@ -757,8 +756,25 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
       names: [],
       runs: [cancelledRun],
     },
-    { title: "ignores a run a newer one replaced", jobs: [killedJob], names: [], runs: [replacement, cancelledRun] },
-  ])("$title when the run reads cancelled", ({ jobs, names, runs }) =>
+    {
+      title: "ignores a cancelled run that a newer one replaced",
+      jobs: [killedJob],
+      names: [],
+      runs: [replacement, cancelledRun],
+    },
+    {
+      title: "reports only the killed and the failed job of a run that is still being cancelled",
+      jobs: [killedJob, stoppedJob, waitingJob, failedJob],
+      names: ["Repo Sanity", "Check"],
+      runs: [{ ...cancelledRun, conclusion: null, status: "in_progress" }],
+    },
+    {
+      title: "reports every cancelled job of a run that failed",
+      jobs: [stoppedJob, failedJob],
+      names: ["Fallow", "Check"],
+      runs: [{ ...cancelledRun, conclusion: "failure" }],
+    },
+  ])("$title", ({ jobs, names, runs }) =>
     Effect.gen(function* () {
       const found = yield* collectYeetMonitorFailedJobs(monitorContext, "abc123");
 

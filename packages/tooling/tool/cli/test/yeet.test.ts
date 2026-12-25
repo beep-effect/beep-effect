@@ -2872,16 +2872,19 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
     });
 
     it("lists a cancelled job of a cancelled run only when it ran to a kill limit", () => {
-      const killed = "(.steps | length) > 0 and (.completedAt | fromdate) - (.startedAt | fromdate) >= 300";
-      expect(yeetRerunJobListingCommand({ conclusion: "cancelled", databaseId: 123 })).toContain(killed);
-      expect(yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 })).not.toContain(killed);
+      expect(yeetRerunJobListingCommand({ conclusion: "cancelled", databaseId: 123 })).toBe(
+        `gh run view 123 --json jobs --jq '.jobs[] | select((.conclusion | IN("failure", "timed_out")) or (.conclusion == "cancelled" and (.steps | length) > 0 and (.completedAt | fromdate) - (.startedAt | fromdate) >= 300)) | [.databaseId, .name] | @tsv'`
+      );
+      expect(yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 })).toBe(
+        `gh run view 123 --json jobs --jq '.jobs[] | select(.conclusion | IN("failure", "timed_out", "cancelled")) | [.databaseId, .name] | @tsv'`
+      );
     });
 
     it("leaves the decision on a cancelled run to its job listing", () => {
       const decision = yeetRerunDecisionText({ conclusion: "cancelled", name: "check" });
       expect(decision).not.toContain("red detected");
       expect(decision).toContain("rerun a job the listing names with `gh run rerun --job <databaseId>`");
-      expect(decision).toContain("when it names none, the run was stopped by hand");
+      expect(decision).toContain("when it names none, no job in it failed or ran for five minutes");
     });
   });
 

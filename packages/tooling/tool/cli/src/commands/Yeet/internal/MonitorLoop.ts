@@ -997,7 +997,9 @@ const classifyJob = Effect.fn("YeetMonitorLoop.classifyJob")(function* (
  * concludes a run that way when a job reached its kill limit and no other job
  * failed. Each of its jobs is judged alone. A failed one counts, and so does a
  * cancelled one that ran for five minutes or more. One that never started, or
- * ran for less, was stopped with the run and is left out.
+ * ran for less, was stopped with the run and is left out. The same holds for
+ * a run that has not finished, because it may be in the middle of being
+ * cancelled.
  *
  * **Example** (Build the collector effect)
  *
@@ -1030,7 +1032,11 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
     candidateRuns,
     (run) =>
       runJobs(run.databaseId).pipe(
-        Effect.map((found) => (run.conclusion === "cancelled" ? A.filter(found, wasNotStoppedWithTheRun) : found)),
+        Effect.map((found) =>
+          run.status !== "completed" || run.conclusion === "cancelled"
+            ? A.filter(found, wasNotStoppedWithTheRun)
+            : found
+        ),
         Effect.map(
           A.map((job) => ({
             job: monitorJobRecord(job),

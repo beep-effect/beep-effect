@@ -1238,7 +1238,7 @@ export const yeetRerunDecisionText = ({
   name,
 }: Pick<GhStatusWorkflowRun, "conclusion" | "name">): string =>
   conclusion === "cancelled"
-    ? `${name} was cancelled at this SHA; rerun a job the listing names with \`gh run rerun --job <databaseId>\`, never \`--failed\`; when it names none, the run was stopped by hand and no job in it failed`
+    ? `${name} was cancelled at this SHA; rerun a job the listing names with \`gh run rerun --job <databaseId>\`, never \`--failed\`; when it names none, no job in it failed or ran for five minutes`
     : `same-SHA red detected for ${name}; rerun one job with \`gh run rerun --job <databaseId>\`, never \`--failed\``;
 
 // Use the shared pushed-branch REST lookup after any failed GraphQL read.

@@ -377,13 +377,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
           steps,
         });
         const killedStep = { name: "Run lane", number: 2, status: "completed", conclusion: "cancelled" };
+        const failedUpload = { name: "Upload coverage", number: 3, status: "completed", conclusion: "failure" };
+        const stoppedJob = cancelledJob(
+          4,
+          "Stopped after two minutes",
+          [killedStep, failedUpload],
+          "2026-12-24T12:02:22Z"
+        );
         const jobsOfRun = {
-          501: [
-            cancelledJob(1, "Repo Sanity", [killedStep]),
-            cancelledJob(2, "Waiting for a runner", []),
-            cancelledJob(4, "Stopped after two minutes", [killedStep], "2026-12-24T12:02:22Z"),
-          ],
+          501: [cancelledJob(1, "Repo Sanity", [killedStep]), cancelledJob(2, "Waiting for a runner", []), stoppedJob],
           700: [cancelledJob(3, "Never started", [])],
+          800: [stoppedJob],
         };
         const transport = restRoutes((url) => {
           if (isPath("/pulls/78")(url)) return { json: { head: { sha: HEAD } } };
@@ -396,12 +400,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
                   runWire(600, { workflow_id: 2, conclusion: "cancelled" }),
                   runWire(601, { workflow_id: 2, conclusion: "success" }),
                   runWire(700, { workflow_id: 3, conclusion: "cancelled", name: "Heavy Admit" }),
+                  runWire(800, { workflow_id: 4, conclusion: null, name: "Preview", status: "in_progress" }),
                 ],
               },
             };
           }
           if (isPath("/runs/501/jobs")(url)) return { json: { total_count: 3, jobs: jobsOfRun[501] } };
           if (isPath("/runs/700/jobs")(url)) return { json: { total_count: 1, jobs: jobsOfRun[700] } };
+          if (isPath("/runs/800/jobs")(url)) return { json: { total_count: 1, jobs: jobsOfRun[800] } };
           if (isPath("/artifacts")(url)) return { json: { total_count: 0, artifacts: [] } };
           return { json: { message: "Not Found" }, status: 404 };
         });
@@ -425,11 +431,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
             [
               ["Repo Sanity", "Run lane", "failed"],
               ["Waiting for a runner", "job", "skipped"],
-              ["Stopped after two minutes", "Run lane", "skipped"],
+              ["Stopped after two minutes", "job", "skipped"],
             ]
           );
           assertInclude(text, "run 700 attempt 2 (Heavy Admit)");
           assertInclude(text, ": cancelled, and no job in it failed or ran to a kill limit");
+          assertInclude(text, `run 800 attempt 2 (Preview) at ${HEAD}: no failed job`);
           assertTrue(!Str.includes("run 500 ")(text));
           assertTrue(!Str.includes("run 600 ")(text));
         }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
