@@ -8,7 +8,7 @@ import type { WorkspaceRootNotFoundError, WorkspaceRootShape } from "../Workspac
 const $I = $RepoWorkspacesId.create("internal/layerRoot");
 
 /**
- * Shares the layer-level options every root-consuming service reads its root from.
+ * The layer-level options the workspace root is looked up from.
  *
  * **Example** (Leave the ambient directory unresolved)
  *

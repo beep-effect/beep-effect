@@ -1,5 +1,5 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { exists, FsUtils, FsUtilsLive, findNearestPackageDir } from "@beep/repo-utils/FsUtils";
+import { exists, FsUtils, FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { normalizePath } from "@beep/schema";
 import { it as rootIt } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
@@ -8,7 +8,6 @@ import { describe, expect, vi } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import * as Fs from "effect/FileSystem";
-import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -585,58 +584,6 @@ describe("FsUtils", () => {
         const present = yield* fs.makeTempDirectoryScoped();
         const exists18 = yield* exists(present);
         expect(exists18).toBe(true);
-      })
-    );
-  });
-
-  rootIt.layer(MemoryTestLayer, { timeout: "10 seconds" })("findNearestPackageDir", (it) => {
-    it.effect(
-      "should find the nearest ancestor directory containing a package.json",
-      Effect.fn(function* () {
-        const fs = yield* Fs.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const canonicalRoot = yield* fs.realPath(tmpDir);
-        const pkgDir = `${canonicalRoot}/packages/pkg-a`;
-        const nested = `${pkgDir}/src/nested`;
-
-        yield* fs.makeDirectory(nested, { recursive: true });
-        yield* fs.writeFileString(`${pkgDir}/package.json`, '{ "name": "@mock/pkg-a" }');
-
-        const owning = yield* findNearestPackageDir(nested, canonicalRoot);
-        assertSome(owning, pkgDir);
-      })
-    );
-
-    it.effect(
-      "should treat the stopAt boundary as exclusive",
-      Effect.fn(function* () {
-        const fs = yield* Fs.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const canonicalRoot = yield* fs.realPath(tmpDir);
-        const nested = `${canonicalRoot}/packages/pkg-a`;
-
-        yield* fs.makeDirectory(nested, { recursive: true });
-        yield* fs.writeFileString(`${canonicalRoot}/package.json`, '{ "name": "@mock/root" }');
-
-        const boundaryPackageJsonExcluded = yield* findNearestPackageDir(nested, canonicalRoot);
-        assertNone(boundaryPackageJsonExcluded);
-      })
-    );
-
-    it.effect(
-      "should support the data-last form",
-      Effect.fn(function* () {
-        const fs = yield* Fs.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const canonicalRoot = yield* fs.realPath(tmpDir);
-        const pkgDir = `${canonicalRoot}/packages/pkg-b`;
-        const nested = `${pkgDir}/src`;
-
-        yield* fs.makeDirectory(nested, { recursive: true });
-        yield* fs.writeFileString(`${pkgDir}/package.json`, '{ "name": "@mock/pkg-b" }');
-
-        const owning = yield* pipe(nested, findNearestPackageDir(canonicalRoot));
-        assertSome(owning, pkgDir);
       })
     );
   });

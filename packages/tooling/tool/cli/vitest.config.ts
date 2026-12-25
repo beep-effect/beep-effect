@@ -123,7 +123,6 @@ const isolatedSuites = [
   "test/lint-tsconfig-overlay.test.ts",
   "test/lint-workers.test.ts",
   "test/native-runtime.test.ts",
-  "test/owner-checkpoint.test.ts",
   "test/package-verify.test.ts",
   "test/process-identity.test.ts",
   "test/proof-job.test.ts",

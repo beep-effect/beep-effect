@@ -19,7 +19,6 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./JSDoc/models/tag-values": "./src/JSDoc/models/tag-values/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": null
   },
@@ -36,7 +35,6 @@
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./JSDoc/models/tag-values": "./dist/JSDoc/models/tag-values/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null
     }
@@ -59,7 +57,7 @@
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --exclude=test/TsNativeApi.test.ts && BEEP_GATE_CONTINUES=1 bunx vitest run test/TsNativeApi.test.ts",
+    "beep:test": "bunx --bun vitest run",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
@@ -72,9 +70,6 @@
     "@beep/walker": "workspace:^",
     "@biomejs/biome": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/tsgo": "catalog:",
-    "@standard-schema/spec": "catalog:",
-    "@typescript/native": "catalog:",
     "effect": "catalog:",
     "ts-morph": "catalog:"
   },

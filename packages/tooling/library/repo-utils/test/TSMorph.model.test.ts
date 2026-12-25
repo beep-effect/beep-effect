@@ -4,10 +4,6 @@ import {
   ColumnNumber,
   ContentHash,
   ContentHashFromSourceText,
-  FilePathToTsConfigFilePath,
-  FilePathToTypeScriptDeclarationFilePath,
-  FilePathToTypeScriptFilePath,
-  FilePathToTypeScriptImplementationFilePath,
   LineNumber,
   makeProjectCacheKey,
   makeProjectScopeId,
@@ -22,10 +18,8 @@ import {
   SymbolFilePath,
   SymbolId,
   SymbolIdentityParts,
-  SymbolIdParts,
   SymbolInit,
   SymbolKind,
-  SymbolKindToCategory,
   SymbolNameSegment,
   SymbolQualifiedName,
   symbolCategoryFromKind,
@@ -49,11 +43,6 @@ import {
   TypeScriptImplementationFilePathToSymbolFilePath,
   WorkspaceDirectoryPath,
 } from "@beep/repo-utils/TSMorph/index";
-import {
-  InternalTsMorphNode,
-  InternalTsMorphProject,
-  InternalTsMorphSourceFile,
-} from "@beep/repo-utils/TSMorph/TSMorph.model";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -64,16 +53,10 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { Project } from "ts-morph";
 
 const decodeContentHashFromSourceText = S.decodeEffect(ContentHashFromSourceText);
-const decodeFilePathToTsConfigFilePath = S.decodeEffect(FilePathToTsConfigFilePath);
-const decodeFilePathToTypeScriptDeclarationFilePath = S.decodeEffect(FilePathToTypeScriptDeclarationFilePath);
-const decodeFilePathToTypeScriptFilePath = S.decodeEffect(FilePathToTypeScriptFilePath);
-const decodeFilePathToTypeScriptImplementationFilePath = S.decodeEffect(FilePathToTypeScriptImplementationFilePath);
 const decodeProjectIdentityParts = S.decodeEffect(ProjectIdentityParts);
 const decodeSymbolIdentityParts = S.decodeEffect(SymbolIdentityParts);
-const decodeSymbolKindToCategory = S.decodeEffect(SymbolKindToCategory);
 const decodeTypeScriptImplementationFilePathToSymbolFilePath = S.decodeEffect(
   TypeScriptImplementationFilePathToSymbolFilePath
 );
@@ -91,7 +74,6 @@ const decodeSymbolFilePath = S.decodeUnknownEffect(SymbolFilePath);
 const decodeSymbolKind = S.decodeUnknownEffect(SymbolKind);
 const decodeSymbolCategory = S.decodeUnknownEffect(SymbolCategory);
 const decodeSymbolId = S.decodeUnknownEffect(SymbolId);
-const decodeSymbolIdParts = S.decodeUnknownEffect(SymbolIdParts);
 const decodeProjectScopeId = S.decodeUnknownEffect(ProjectScopeId);
 const decodeProjectScopeIdParts = S.decodeUnknownEffect(ProjectScopeIdParts);
 const decodeLineNumber = S.decodeUnknownEffect(LineNumber);
@@ -108,9 +90,6 @@ const decodeTsMorphSymbolSearchResult = S.decodeUnknownEffect(TsMorphSymbolSearc
 const decodeTsMorphSymbolSourceResult = S.decodeUnknownEffect(TsMorphSymbolSourceResult);
 const decodeTsMorphDiagnostic = S.decodeUnknownEffect(TsMorphDiagnostic);
 const decodeTsMorphDiagnosticsResult = S.decodeUnknownEffect(TsMorphDiagnosticsResult);
-const decodeInternalProject = S.decodeUnknownEffect(InternalTsMorphProject);
-const decodeInternalSourceFile = S.decodeUnknownEffect(InternalTsMorphSourceFile);
-const decodeInternalNode = S.decodeUnknownEffect(InternalTsMorphNode);
 const encodeSymbol = S.encodeEffect(Symbol);
 
 const baseSymbolInput = SymbolInit.make({
@@ -205,20 +184,8 @@ describe("TSMorph model taxonomy", () => {
 
   describe("pure transformations", () => {
     it.effect(
-      "refines generic file paths into stricter TypeScript path schemas",
+      "refines an implementation file path into a symbol file path",
       Effect.fnUntraced(function* () {
-        const decodedFilePathToTsConfigFilePath = yield* decodeFilePathToTsConfigFilePath(
-          "packages/tooling/library/repo-utils/tsconfig.json"
-        );
-        expect(decodedFilePathToTsConfigFilePath).toBe("packages/tooling/library/repo-utils/tsconfig.json");
-        const decodedFilePathToTypeScriptImplementationFilePath =
-          yield* decodeFilePathToTypeScriptImplementationFilePath("src/main.ts");
-        expect(decodedFilePathToTypeScriptImplementationFilePath).toBe("src/main.ts");
-        const decodedFilePathToTypeScriptDeclarationFilePath =
-          yield* decodeFilePathToTypeScriptDeclarationFilePath("src/types.d.ts");
-        expect(decodedFilePathToTypeScriptDeclarationFilePath).toBe("src/types.d.ts");
-        const decodedFilePathToTypeScriptFilePath = yield* decodeFilePathToTypeScriptFilePath("src/types.d.ts");
-        expect(decodedFilePathToTypeScriptFilePath).toBe("src/types.d.ts");
         const decodedTypeScriptImplementationFilePathToSymbolFilePath =
           yield* decodeTypeScriptImplementationFilePathToSymbolFilePath("src/main.ts");
         expect(decodedTypeScriptImplementationFilePathToSymbolFilePath).toBe("src/main.ts");
@@ -231,19 +198,17 @@ describe("TSMorph model taxonomy", () => {
         expect(symbolCategoryFromKind("FunctionDeclaration")).toBe(SymbolCategory.Enum.function);
         expect(symbolCategoryFromKind("Constructor")).toBe(SymbolCategory.Enum.member);
         expect(symbolCategoryFromKind("EnumDeclaration")).toBe(SymbolCategory.Enum.type);
-        const decodedSymbolKindToCategory = yield* decodeSymbolKindToCategory("MethodDeclaration");
-        expect(decodedSymbolKindToCategory).toBe("member");
+        expect(symbolCategoryFromKind("MethodDeclaration")).toBe(SymbolCategory.Enum.member);
         const decodedSymbolCategory = yield* decodeSymbolCategory("member");
         expect(decodedSymbolCategory).toBe("member");
       })
     );
 
     it.effect(
-      "roundtrips symbol ids and scope ids through parsed tuple parts",
+      "decodes symbol ids and roundtrips scope ids through parsed tuple parts",
       Effect.fnUntraced(function* () {
         const symbolId = yield* decodeSymbolId("src/main.ts::UserService.login#MethodDeclaration");
-        const decodedSymbolIdParts = yield* decodeSymbolIdParts(symbolId);
-        expect(decodedSymbolIdParts).toEqual(["src/main.ts", "::", "UserService.login", "#", "MethodDeclaration"]);
+        expect(symbolId).toBe("src/main.ts::UserService.login#MethodDeclaration");
 
         const scopeId = makeProjectScopeId(
           ProjectIdentityParts.make({
@@ -320,31 +285,6 @@ describe("TSMorph model taxonomy", () => {
     );
   });
 
-  describe("runtime instance schemas", () => {
-    it.effect(
-      "accepts live ts-morph runtime instances and rejects plain objects",
-      Effect.fnUntraced(function* () {
-        const project = new Project({ useInMemoryFileSystem: true });
-        const sourceFile = project.createSourceFile(
-          "src/main.ts",
-          "export class UserService { login(id: string) { return id; } }",
-          { overwrite: true }
-        );
-        const classDeclaration = sourceFile.getClassOrThrow("UserService");
-
-        const decodedInternalProject = yield* decodeInternalProject(project);
-        expect(decodedInternalProject).toBe(project);
-        const decodedInternalSourceFile = yield* decodeInternalSourceFile(sourceFile);
-        expect(decodedInternalSourceFile).toBe(sourceFile);
-        const decodedInternalNode = yield* decodeInternalNode(classDeclaration);
-        expect(decodedInternalNode).toBe(classDeclaration);
-        (yield* Effect.exit(decodeInternalProject({}))).pipe(Exit.isFailure, assertTrue);
-        (yield* Effect.exit(decodeInternalSourceFile({}))).pipe(Exit.isFailure, assertTrue);
-        (yield* Effect.exit(decodeInternalNode({}))).pipe(Exit.isFailure, assertTrue);
-      })
-    );
-  });
-
   describe("symbol primitives", () => {
     it.effect(
       "accepts strict qualified names and exact kinds",
@@ -373,8 +313,6 @@ describe("TSMorph model taxonomy", () => {
         Effect.gen(function* () {
           const decoded = yield* decodeSymbolId(symbolId);
           expect(decoded).toBe(symbolId);
-          const decodedSymbolIdParts8 = yield* decodeSymbolIdParts(symbolId);
-          expect(decodedSymbolIdParts8).toEqual([...(yield* decodeSymbolIdParts(decoded))]);
 
           return true;
         }),
