@@ -17,10 +17,10 @@ import { threadsCommand } from "./Threads.command.ts";
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { prCommand } from "@beep/repo-cli/commands/Pr/Pr.command"
  *
- * console.log(prCommand.name) // pr
+ * prCommand.name // => "pr"
  * ```
  *
  * @category cli-commands

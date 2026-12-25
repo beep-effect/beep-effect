@@ -163,10 +163,10 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { readyCommand } from "@beep/repo-cli/commands/Pr/Ready.command"
  *
- * console.log(readyCommand.name) // ready
+ * readyCommand.name // => "ready"
  * ```
  *
  * @category cli-commands

@@ -47,10 +47,10 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { threadsCommand } from "@beep/repo-cli/commands/Pr/Threads.command"
  *
- * console.log(threadsCommand.name) // threads
+ * threadsCommand.name // => "threads"
  * ```
  *
  * @category cli-commands

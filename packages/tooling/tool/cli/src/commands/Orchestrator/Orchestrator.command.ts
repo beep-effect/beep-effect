@@ -175,10 +175,10 @@ const handoverCommand = Command.make(
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { orchestratorCommand } from "@beep/repo-cli/commands/Orchestrator/Orchestrator.command"
  *
- * console.log(orchestratorCommand.name) // orchestrator
+ * orchestratorCommand.name // => "orchestrator"
  * ```
  *
  * @category cli-commands

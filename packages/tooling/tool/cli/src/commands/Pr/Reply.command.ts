@@ -127,10 +127,10 @@ const answerThreads = Effect.fn("Pr.answerThreads")(function* (cwd: string, { dr
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { replyCommand } from "@beep/repo-cli/commands/Pr/Reply.command"
  *
- * console.log(replyCommand.name) // reply
+ * replyCommand.name // => "reply"
  * ```
  *
  * @category cli-commands

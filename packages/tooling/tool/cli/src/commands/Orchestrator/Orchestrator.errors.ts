@@ -17,11 +17,11 @@ const $I = $RepoCliId.create("commands/Orchestrator/Orchestrator.errors");
  *
  * **Example** (Refuse a change)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a change"
  * import { OrchestratorError } from "@beep/repo-cli/commands/Orchestrator/Orchestrator.errors"
  *
  * const error = OrchestratorError.make({ message: "Another session changed the role first." })
- * console.log(error.message) // Another session changed the role first.
+ * error.message // => "Another session changed the role first."
  * ```
  *
  * @category errors

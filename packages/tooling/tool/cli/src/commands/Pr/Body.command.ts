@@ -29,10 +29,10 @@ const changeBody = Effect.fn("Pr.changeBody")(function* (cwd: string, number: nu
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { bodyCommand } from "@beep/repo-cli/commands/Pr/Body.command"
  *
- * console.log(bodyCommand.name) // body
+ * bodyCommand.name // => "body"
  * ```
  *
  * @category cli-commands

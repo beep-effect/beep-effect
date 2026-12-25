@@ -79,10 +79,10 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { openCommand } from "@beep/repo-cli/commands/Pr/Open.command"
  *
- * console.log(openCommand.name) // open
+ * openCommand.name // => "open"
  * ```
  *
  * @category cli-commands

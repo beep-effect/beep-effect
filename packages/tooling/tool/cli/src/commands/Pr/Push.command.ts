@@ -67,10 +67,10 @@ const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
  *
  * **Example** (Read the command name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the command name"
  * import { pushCommand } from "@beep/repo-cli/commands/Pr/Push.command"
  *
- * console.log(pushCommand.name) // push
+ * pushCommand.name // => "push"
  * ```
  *
  * @category cli-commands

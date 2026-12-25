@@ -24,7 +24,7 @@ import * as Stream from "effect/Stream";
  *
  * **Example** (Read the state of a pull request)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the state of a pull request"
  * import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
  * import { gh } from "@beep/repo-cli/commands/Pr/Gh"
  * import * as Effect from "effect/Effect"
@@ -33,7 +33,7 @@ import * as Stream from "effect/Stream";
  * const state = gh("/repo", ["pr", "view", "7", "--json", "state", "--jq", ".state"], "").pipe(
  *   Effect.provide(spawner.layer)
  * )
- * console.log(await Effect.runPromise(state)) // OPEN
+ * await Effect.runPromise(state) // => "OPEN"
  * ```
  *
  * @param cwd - A folder inside the checkout, from which `gh` finds the repository.
