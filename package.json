@@ -356,17 +356,16 @@
     "packages/drivers/pglite",
     "packages/drivers/m365",
     "packages/drivers/m365-mcp",
-    "apps/docket-intake",
     "packages/drivers/occt",
     "packages/drivers/pdf-tools",
     "apps/practice-claude-mod",
-    "apps/practice-review-hub",
     "packages/drivers/commands",
     "packages/drivers/git",
     "packages/drivers/github",
     "packages/drivers/github-actions",
     "apps/beep-effect-web",
-    "packages/drivers/sqlite"
+    "packages/drivers/sqlite",
+    "apps/practice-service"
   ],
   "trustedDependencies": [
     "lefthook",

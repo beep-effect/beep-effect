@@ -3075,165 +3075,6 @@
         }
       }
     },
-    "@beep/docket-intake": {
-      "path": "apps/docket-intake",
-      "lines": 98.6,
-      "statements": 98.67,
-      "branches": 100,
-      "functions": 97.32,
-      "uncovered": {
-        "lines": 4,
-        "statements": 4,
-        "branches": 0,
-        "functions": 3
-      },
-      "files": {
-        "apps/docket-intake/src/Commands.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Config.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Cycle.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Digest.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/DryRun.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Errors.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Main.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Questions.ts": {
-          "lines": 81.81,
-          "statements": 81.81,
-          "branches": 100,
-          "functions": 66.66,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 2
-          }
-        },
-        "apps/docket-intake/src/Smoke.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/Undo.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/bin.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "apps/docket-intake/src/runtime/Layer.ts": {
-          "lines": 96.42,
-          "statements": 96.42,
-          "branches": 100,
-          "functions": 93.33,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        }
-      }
-    },
     "@beep/duckdb": {
       "path": "packages/drivers/duckdb",
       "lines": 97.15,
@@ -12456,20 +12297,20 @@
         }
       }
     },
-    "@beep/practice-review-hub": {
-      "path": "apps/practice-review-hub",
-      "lines": 72.97,
-      "statements": 71.79,
+    "@beep/practice-service": {
+      "path": "apps/practice-service",
+      "lines": 98.4,
+      "statements": 98.48,
       "branches": 100,
-      "functions": 69.23,
+      "functions": 96.72,
       "uncovered": {
-        "lines": 10,
-        "statements": 11,
+        "lines": 5,
+        "statements": 5,
         "branches": 0,
         "functions": 4
       },
       "files": {
-        "apps/practice-review-hub/src/Config.ts": {
+        "apps/practice-service/src/Commands.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -12481,7 +12322,7 @@
             "functions": 0
           }
         },
-        "apps/practice-review-hub/src/Notice.ts": {
+        "apps/practice-service/src/Errors.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -12493,19 +12334,139 @@
             "functions": 0
           }
         },
-        "apps/practice-review-hub/src/main.ts": {
+        "apps/practice-service/src/Main.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/bin.ts": {
           "lines": 0,
           "statements": 0,
           "branches": 100,
-          "functions": 0,
+          "functions": 100,
           "uncovered": {
-            "lines": 9,
-            "statements": 10,
+            "lines": 1,
+            "statements": 1,
             "branches": 0,
-            "functions": 3
+            "functions": 0
           }
         },
-        "apps/practice-review-hub/src/runtime/Layer.ts": {
+        "apps/practice-service/src/docket/Config.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/docket/Cycle.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/docket/Digest.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/docket/DryRun.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/docket/Layer.ts": {
+          "lines": 96.42,
+          "statements": 96.42,
+          "branches": 100,
+          "functions": 93.33,
+          "uncovered": {
+            "lines": 1,
+            "statements": 1,
+            "branches": 0,
+            "functions": 1
+          }
+        },
+        "apps/practice-service/src/docket/Questions.ts": {
+          "lines": 81.81,
+          "statements": 81.81,
+          "branches": 100,
+          "functions": 66.66,
+          "uncovered": {
+            "lines": 2,
+            "statements": 2,
+            "branches": 0,
+            "functions": 2
+          }
+        },
+        "apps/practice-service/src/docket/Smoke.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/docket/Undo.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/hub/Config.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "apps/practice-service/src/hub/Layer.ts": {
           "lines": 92.3,
           "statements": 92.85,
           "branches": 100,
@@ -12515,6 +12476,18 @@
             "statements": 1,
             "branches": 0,
             "functions": 1
+          }
+        },
+        "apps/practice-service/src/notice/Notice.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
           }
         }
       }

@@ -43,17 +43,16 @@ const config = {
     "packages/drivers/pglite/package.json",
     "packages/drivers/m365/package.json",
     "packages/drivers/m365-mcp/package.json",
-    "apps/docket-intake/package.json",
     "packages/drivers/occt/package.json",
     "packages/drivers/pdf-tools/package.json",
     "apps/practice-claude-mod/package.json",
-    "apps/practice-review-hub/package.json",
     "packages/drivers/commands/package.json",
     "packages/drivers/git/package.json",
     "packages/drivers/github/package.json",
     "packages/drivers/github-actions/package.json",
     "apps/beep-effect-web/package.json",
     "packages/drivers/sqlite/package.json",
+    "apps/practice-service/package.json",
   ],
   customTypes: {
     catalog: {

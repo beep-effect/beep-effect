@@ -1,6 +1,6 @@
 {
   "version": "term-snapshot/v1",
-  "release": "4.0.0",
+  "release": "5.0.0",
   "namespaces": [
     {
       "prefix": "annotation",
@@ -803,7 +803,7 @@
   "deprecations": [
     {
       "term": "https://beep-effect.com/ns/contracts/qa-inventory/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
@@ -827,79 +827,79 @@
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/actionId",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/clockOffsetMs",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/commitSha",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/scenarioName",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/sessionId",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/sourceVideo",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/1.0/toolVersions",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/cited-artifact-exists/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/cited-event-id-exists/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/declared-round-coherent/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/evidence-cross-check/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/judge-output-inventory/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/accepted/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/delivered/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/persisted/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/recovery-attempt/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/semantically-applied/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/verifiers/judge-settlement/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/",
@@ -1433,31 +1433,31 @@
     },
     {
       "term": "https://beep-effect.com/ns/schemas/qa-judge-input/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/schemas/qa-judge-settlement/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/semantic-web/identity/curie",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/semantic-web/identity/identifier",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/failure/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-summary/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/test-utils/Vitest/PositiveTimeoutMillis",

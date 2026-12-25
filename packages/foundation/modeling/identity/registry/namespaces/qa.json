@@ -8,47 +8,47 @@
   "deprecations": [
     {
       "term": "https://beep-effect.com/ns/qa/evidence/cited-artifact-exists/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/cited-event-id-exists/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/declared-round-coherent/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/evidence-cross-check/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/evidence/judge-output-inventory/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/accepted/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/delivered/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/persisted/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/recovery-attempt/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/receipts/semantically-applied/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/qa/verifiers/judge-settlement/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     }
   ]
 }

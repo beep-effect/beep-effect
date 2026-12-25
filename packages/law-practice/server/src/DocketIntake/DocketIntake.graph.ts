@@ -14,6 +14,7 @@
 
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
 import {
   DocketCalendar,
   DocketIntakeError,
@@ -38,10 +39,13 @@ import {
   M365UpdateMessageCategoriesRequest,
   m365AllDayWindow,
 } from "@beep/m365";
+import { LiteralKit } from "@beep/schema";
 import { isAfter, LocalDate } from "@beep/schema/LocalDate";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
@@ -193,17 +197,42 @@ export const withDocketCategory: {
     A.contains(existing, category) ? existing : A.append(existing, category)
 );
 
+const GraphServiceFault = LiteralKit(["auth", "config", "throttled", "transport"]).pipe(
+  $I.annoteSchema("GraphServiceFault", {
+    description: "Reasons of a Graph error that are about the connection to Graph, never about one message.",
+  })
+);
+const isGraphServiceFault = S.is(GraphServiceFault);
+
+const UNAUTHORIZED = 401;
+const FIRST_SERVER_ERROR = 500;
+
+const isServiceStatus = (status: number): boolean => status === UNAUTHORIZED || status >= FIRST_SERVER_ERROR;
+
+const faultScope = (error: M365Error): DocketIntakeError["scope"] =>
+  isGraphServiceFault(error.reason) || (error.reason === "response status" && O.exists(error.status, isServiceStatus))
+    ? "service"
+    : "message";
+
 const portError =
   (stage: DocketIntakeStage) =>
   (error: M365Error): DocketIntakeError =>
     DocketIntakeError.make({
       ambiguousWrite: stage === "calendar" && error.reason === "ambiguous write",
       cause: error.reason,
+      scope: faultScope(error),
       stage,
     });
 
 const mailboxError = portError("mailbox");
 const calendarError = portError("calendar");
+
+const categoryError =
+  (stage: DocketIntakeStage) =>
+  (error: M365Error): DocketIntakeError =>
+    DocketIntakeError.make({ cause: error.reason, scope: "service", stage });
+
+type BeforeWrite = (stage: DocketIntakeStage) => Effect.Effect<void, DocketIntakeError>;
 
 const lowerCase = Str.toLowerCase;
 
@@ -232,40 +261,6 @@ const isInbound =
     Str.isNonEmpty(message.id) &&
     !O.contains(message.isDraft, true) &&
     !O.exists(senderAddress(message), (address) => lowerCase(address) === lowerCase(mailbox));
-
-/**
- * The calendar day an instant falls on in a time zone.
- *
- * **Details**
- *
- * This is the only date the Graph adapters derive. It answers "which day did
- * this arrive on, at the practice", so a message received late in the evening
- * is not dated to the next day because UTC has already rolled over.
- *
- * **Example** (Read the practice day of an instant)
- *
- * ```ts
- * import { docketDayInZone } from "@beep/law-practice-server/DocketIntake";
- * import * as DateTime from "effect/DateTime";
- * import * as O from "effect/Option";
- *
- * const day = O.map(
- *   O.all({ instant: DateTime.make("2030-01-10T03:30:00Z"), zone: DateTime.zoneMakeNamed("America/Chicago") }),
- *   ({ instant, zone }) => docketDayInZone(instant, zone).toISOString()
- * );
- * console.log(day); // Some("2030-01-09")
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const docketDayInZone: {
-  (zone: DateTime.TimeZone): (instant: DateTime.DateTime) => LocalDate;
-  (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate;
-} = dual(2, (instant: DateTime.DateTime, zone: DateTime.TimeZone): LocalDate => {
-  const parts = DateTime.toParts(DateTime.setZone(instant, zone));
-  return LocalDate.make({ day: parts.day, month: parts.month, year: parts.year });
-});
 
 const receivedInstant = (message: GraphMessage): O.Option<DateTime.DateTime> =>
   O.flatMap(message.receivedDateTime, DateTime.make);
@@ -418,7 +413,7 @@ const toEventDraft = (entry: DocketCalendarEntry, timeZone: string): M365EventDr
 
 const latestAllDayEventStart = LocalDate.make({ year: 9999, month: 12, day: 30 });
 
-const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: MailboxFolders) => {
+const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: MailboxFolders, beforeWrite: BeforeWrite) => {
   const userId = O.some(config.mailbox);
   const zone = config.timeZone;
 
@@ -458,6 +453,7 @@ const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: Mailbo
 
   return DocketMailbox.of({
     markEntered: Effect.fn("DocketGraph.markEntered")(function* (message) {
+      yield* beforeWrite("mailbox");
       yield* rewriteMessageCategories({
         edit: withDocketCategory(ENTERED_CATEGORY),
         m365,
@@ -519,7 +515,7 @@ const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: Mailbo
   });
 };
 
-const makeCalendar = (m365: M365Shape, config: DocketGraphConfig) => {
+const makeCalendar = (m365: M365Shape, config: DocketGraphConfig, beforeWrite: BeforeWrite) => {
   const userId = O.some(config.mailbox);
 
   return DocketCalendar.of({
@@ -528,6 +524,7 @@ const makeCalendar = (m365: M365Shape, config: DocketGraphConfig) => {
       if (isAfter(entry.date, latestAllDayEventStart)) {
         return yield* DocketIntakeError.make({ cause: "all-day-date-out-of-range", stage: "calendar" });
       }
+      yield* beforeWrite("calendar");
       const event = yield* m365
         .createEvent(
           M365CreateEventRequest.make({
@@ -568,6 +565,16 @@ const resolveFolders = Effect.fnUntraced(function* (
   return { excluded: HashSet.fromIterable(excluded), marked: HashMap.fromIterable(marked) };
 });
 
+const ensureCategories = Effect.fn("DocketGraph.ensureCategories")(function* (
+  m365: M365Shape,
+  config: DocketGraphConfig
+) {
+  const ensured = yield* m365.ensureMasterCategories(
+    M365EnsureMasterCategoriesRequest.make({ categories: masterCategories, userId: O.some(config.mailbox) })
+  );
+  yield* Effect.annotateCurrentSpan({ docket_categories_created: A.length(ensured.created) });
+});
+
 const portsLayer = (mailbox: DocketMailboxShape, calendar: DocketCalendarShape) =>
   Layer.merge(Layer.succeed(DocketMailbox, mailbox), Layer.succeed(DocketCalendar, calendar));
 
@@ -577,16 +584,18 @@ const portsLayer = (mailbox: DocketMailboxShape, calendar: DocketCalendarShape) 
  *
  * **Details**
  *
- * Building the layer makes sure the six `Docket - *` master categories exist
- * in the mailbox; existing categories are never changed. It also resolves the
- * ids of the Sent Items, Drafts, Outbox, Junk Email and Deleted Items folders
- * once. Mail in Sent Items, Drafts and Outbox is never handed to the
- * pipeline. Mail in Junk Email and Deleted Items is handed over with its
- * `sourceFolder` set to `junk` or `deleted`, so it is docketed and the entry
- * says where it was found. A failed folder lookup fails the build at stage
- * `mailbox`. On a message the
- * adapter only ever adds `Docket - entered`, and it writes the category list
- * back with every other category in place.
+ * Building the layer only reads: it resolves the ids of the Sent Items,
+ * Drafts, Outbox, Junk Email and Deleted Items folders once. Mail in Sent
+ * Items, Drafts and Outbox is never handed to the pipeline. Mail in Junk Email
+ * and Deleted Items is handed over with its `sourceFolder` set to `junk` or
+ * `deleted`, so it is docketed and the entry says where it was found. A failed
+ * folder lookup fails the build at stage `mailbox`.
+ *
+ * The first write makes sure the six `Docket - *` master categories exist in
+ * the mailbox; existing categories are never changed. If that fails, the write
+ * is not sent, the error has scope `service`, and the next write tries again.
+ * On a message the adapter only ever adds `Docket - entered`, and it writes the
+ * category list back with every other category in place.
  *
  * **Example** (Make the Graph ports layer)
  *
@@ -615,18 +624,19 @@ export const makeDocketGraphLayer = (
   Layer.unwrap(
     Effect.gen(function* () {
       const m365 = yield* M365;
-      const ensured = yield* m365
-        .ensureMasterCategories(
-          M365EnsureMasterCategoriesRequest.make({ categories: masterCategories, userId: O.some(config.mailbox) })
-        )
-        .pipe(Effect.mapError(mailboxError));
       const folders = yield* resolveFolders(m365, config);
-      yield* Effect.annotateCurrentSpan({ docket_categories_created: A.length(ensured.created) });
-      return portsLayer(makeMailbox(m365, config, folders), makeCalendar(m365, config));
+      const ensure = ensureCategories(m365, config);
+      const ensureOnce = yield* Effect.cachedWithTTL(ensure, (exit) =>
+        Exit.isSuccess(exit) ? Duration.infinity : Duration.zero
+      );
+      const beforeWrite: BeforeWrite = (stage) => ensureOnce.pipe(Effect.mapError(categoryError(stage)));
+      return portsLayer(makeMailbox(m365, config, folders, beforeWrite), makeCalendar(m365, config, beforeWrite));
     }).pipe(Effect.withSpan("DocketGraph.make"))
   );
 
-const readOnly = (stage: DocketIntakeStage) => () => Effect.fail(DocketIntakeError.make({ cause: "read-only", stage }));
+const refuseWrite: BeforeWrite = Effect.fnUntraced(function* (stage: DocketIntakeStage) {
+  return yield* DocketIntakeError.make({ cause: "read-only", stage });
+});
 
 /**
  * Build Graph-backed mailbox and calendar ports that only read, for a dry run.
@@ -634,10 +644,10 @@ const readOnly = (stage: DocketIntakeStage) => () => Effect.fail(DocketIntakeErr
  * **Details**
  *
  * The ports read mail, attachments and calendar entries exactly as the
- * ports of {@link makeDocketGraphLayer} do, but building the layer creates no
- * master category, and `markEntered` and `create` fail with cause
- * `read-only` instead of writing. A dry run replaces those two with recording
- * versions; if it ever reached them, nothing would be written.
+ * ports of {@link makeDocketGraphLayer} do, but `markEntered` and `create` fail
+ * with cause `read-only` before they send anything, so no master category is
+ * created either. A dry run replaces those two with recording versions; if it
+ * ever reached them, nothing would be written.
  *
  * **Example** (Make the read-only Graph ports layer)
  *
@@ -667,9 +677,6 @@ export const makeDocketGraphReadOnlyLayer = (
     Effect.gen(function* () {
       const m365 = yield* M365;
       const folders = yield* resolveFolders(m365, config);
-      return portsLayer(
-        { ...makeMailbox(m365, config, folders), markEntered: readOnly("mailbox") },
-        { ...makeCalendar(m365, config), create: readOnly("calendar") }
-      );
+      return portsLayer(makeMailbox(m365, config, folders, refuseWrite), makeCalendar(m365, config, refuseWrite));
     }).pipe(Effect.withSpan("DocketGraph.makeReadOnly"))
   );

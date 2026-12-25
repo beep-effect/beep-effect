@@ -8,15 +8,15 @@
   "deprecations": [
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/failure/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1",
-      "since": "4.0.0"
+      "since": "5.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-summary/v2",
-      "since": "4.0.0"
+      "since": "5.0.0"
     }
   ]
 }

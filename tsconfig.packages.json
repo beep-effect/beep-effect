@@ -10,9 +10,6 @@
       "path": "apps/beep-effect-web"
     },
     {
-      "path": "apps/docket-intake"
-    },
-    {
       "path": "apps/oip-web"
     },
     {
@@ -22,7 +19,7 @@
       "path": "apps/practice-kg-mcp"
     },
     {
-      "path": "apps/practice-review-hub"
+      "path": "apps/practice-service"
     },
     {
       "path": "packages/drivers/anthropic"

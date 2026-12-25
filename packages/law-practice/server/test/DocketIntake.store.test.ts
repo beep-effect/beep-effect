@@ -245,6 +245,117 @@ const state = DocketIntakeState.make({
 
 const sameState = S.toEquivalence(DocketIntakeState);
 
+const parseJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
+
+const STATE_WRITTEN_BY_AN_EARLIER_RELEASE = `{
+  "cursor": "2030-01-09T10:01:00.000Z",
+  "digestedThrough": "2030-01-08",
+  "ledger": {
+    "m-dismissed": {
+      "attempts": 1,
+      "outcome": { "_tag": "NotDocketItem", "messageId": "m-dismissed" },
+      "processedOn": "2030-01-09",
+      "receivedAt": "2030-01-09T10:00:00.000Z"
+    },
+    "m-entered": {
+      "attempts": 2,
+      "outcome": {
+        "_tag": "DocketEntered",
+        "dueDate": { "basis": "agreed", "computed": "2030-04-08", "date": "2030-04-08", "stated": "2030-04-08" },
+        "entry": { "eventId": "event-1", "webLink": "https://outlook.fixture.invalid/calendar/1" },
+        "flags": ["matter-unverified"],
+        "messageId": "m-entered",
+        "reminders": [{ "eventId": "event-2" }],
+        "review": {
+          "finalScore": 1,
+          "maxRounds": 3,
+          "rounds": 1,
+          "status": "accepted",
+          "threshold": 0.85,
+          "trace": [
+            {
+              "agreedFields": ["mail-date"],
+              "criticDocketItem": true,
+              "defendedFields": [],
+              "disagreedFields": [],
+              "extractorDocketItem": true,
+              "failedChecks": [],
+              "findings": [{ "field": "title", "severity": "P3" }],
+              "gatePassed": true,
+              "index": 1,
+              "revisedFields": [],
+              "score": 1
+            }
+          ]
+        }
+      },
+      "processedOn": "2030-01-09",
+      "receivedAt": "2030-01-09T10:01:00.000Z"
+    },
+    "m-review": {
+      "attempts": 5,
+      "outcome": {
+        "_tag": "DocketNeedsReview",
+        "candidateDates": [{ "date": "2030-04-08", "source": "extractor" }],
+        "conversationId": "thread-1",
+        "docket": "FIX-0001",
+        "entry": { "eventId": "event-3" },
+        "flags": ["matter-not-found"],
+        "matter": "Synthetic matter summary",
+        "messageId": "m-review",
+        "messageLink": "https://outlook.fixture.invalid/mail/3",
+        "reason": "agents-disagree",
+        "receivedDate": "2030-01-09",
+        "sender": "sender@fixture.invalid",
+        "subject": "Fixture subject",
+        "title": "Fixture response due"
+      },
+      "processedOn": "2030-01-09",
+      "receivedAt": "2030-01-09T10:02:00.000Z"
+    },
+    "m-failed": {
+      "attempts": 1,
+      "outcome": { "_tag": "IntakeFailed", "messageId": "m-failed", "stage": "review" },
+      "processedOn": "2030-01-09",
+      "receivedAt": "2030-01-09T10:03:00.000Z",
+      "review": {
+        "rounds": [
+          {
+            "agreement": [{ "agreed": true, "field": "mail-date" }],
+            "checks": [
+              {
+                "check": "cited-span-exists",
+                "provenance": "current",
+                "result": { "_tag": "Unknown", "reason": "document-text-unavailable" },
+                "side": "extractor"
+              }
+            ],
+            "entry": {
+              "_tag": "ParalegalDocketEntry",
+              "mailDate": "2030-01-08",
+              "matterReferences": ["FIX-0001"],
+              "rationale": "States a response period.",
+              "responsePeriod": { "amount": 3, "unit": "months" },
+              "title": "Fixture response due"
+            },
+            "extractorResponse": [],
+            "findings": [{ "field": "title", "reason": "Names no date type.", "severity": "P3" }],
+            "index": 1,
+            "reading": {
+              "isDocketItem": true,
+              "mailDate": "2030-01-08",
+              "matterReferences": ["FIX-0001"],
+              "notes": "Read the attached fixture action.",
+              "readFromSourceDocument": true
+            },
+            "score": 0.5
+          }
+        ]
+      }
+    }
+  }
+}`;
+
 const GeneratedLedger = S.Struct({
   attempts: S.Natural,
   cursor: S.NonEmptyString,
@@ -341,6 +452,33 @@ describe("@beep/law-practice-server DocketIntake file store", () => {
 
   it.layer(storeLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
+      "loads a state file in the format on disk, with every kind of outcome, and saves the same content",
+      Effect.fnUntraced(function* () {
+        const store = yield* DocketIntakeStore;
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.writeFileString(STATE_PATH, STATE_WRITTEN_BY_AN_EARLIER_RELEASE);
+
+        const loaded = yield* store.load;
+        yield* store.save(loaded);
+        const saved = yield* fs.readFileString(STATE_PATH);
+        const before = yield* parseJson(STATE_WRITTEN_BY_AN_EARLIER_RELEASE);
+        const after = yield* parseJson(saved);
+
+        assertSome(loaded.cursor, "2030-01-09T10:01:00.000Z");
+        expect(R.map(loaded.ledger, (record) => [record.outcome._tag, record.attempts])).toStrictEqual({
+          "m-dismissed": ["NotDocketItem", 1],
+          "m-entered": ["DocketEntered", 2],
+          "m-failed": ["IntakeFailed", 1],
+          "m-review": ["DocketNeedsReview", 5],
+        });
+        assertTrue(O.exists(R.get(loaded.ledger, "m-failed"), (record) => O.isSome(record.review)));
+        expect(after).toStrictEqual(before);
+      })
+    );
+  });
+
+  it.layer(storeLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
       "writes a day's digest beside the state file",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -372,8 +510,8 @@ describe("@beep/law-practice-server DocketIntake file store", () => {
         const failure = yield* failureOf(store.load);
 
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause]),
-          ["store", "decode"]
+          O.map(failure, (error) => [error.stage, error.cause, error.scope]),
+          ["store", "decode", "service"]
         );
         const readFileString11 = yield* fs.readFileString(statePath);
         expect(readFileString11).toBe('{"ledger":{"m1":{"attempts":"many"}}');
@@ -552,8 +690,8 @@ describe("@beep/law-practice-server DocketIntake file store", () => {
           retakenRightAfterMove,
         ]) {
           assertSome(
-            O.map(failure, (error) => [error.stage, error.cause]),
-            ["store", "state-locked"]
+            O.map(failure, (error) => [error.stage, error.cause, error.scope]),
+            ["store", "state-locked", "service"]
           );
         }
         assertSome(afterReplacedLockPutBack, OTHER_HOLDER);

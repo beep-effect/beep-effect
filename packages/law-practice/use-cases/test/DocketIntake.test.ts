@@ -18,6 +18,7 @@ import {
   DocketMailbox,
   DocketMatterLookup,
   DocketMessage,
+  DocketNeedsReview,
   DocketParalegal,
   DocketPollOptions,
   DocketReviewConfig,
@@ -66,6 +67,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type {
   DocketCalendarEntry,
+  DocketIntakeStage,
+  DocketNeedsReviewReason,
   DocketParalegalShape,
   DocketSecretaryShape,
   DocketSourceFolder,
@@ -76,6 +79,8 @@ import type {
 
 const TODAY = LocalDate.make({ year: 2030, month: 1, day: 10 });
 const RECEIVED = LocalDate.make({ year: 2030, month: 1, day: 9 });
+const onToday = Effect.succeed(TODAY);
+const onTomorrow = Effect.succeed(addDays(TODAY, 1));
 
 const TestCrypto = Digest.layerWebCrypto;
 
@@ -1041,10 +1046,10 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const harness = yield* Harness;
         const bounded = DocketPollOptions.make({ maxMessages: O.some(2) });
 
-        const first = yield* intake.pollOnce(TODAY, bounded);
+        const first = yield* intake.pollOnce(onToday, bounded);
         const got28 = yield* Ref.get(harness.saves);
         const afterFirst = A.last(got28);
-        const second = yield* intake.pollOnce(TODAY, bounded);
+        const second = yield* intake.pollOnce(onToday, bounded);
         const got29 = yield* Ref.get(harness.saves);
         const afterSecond = A.last(got29);
 
@@ -1083,14 +1088,14 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const intake = yield* DocketIntake;
         const harness = yield* Harness;
 
-        const first = yield* intake.pollOnce(TODAY);
+        const first = yield* intake.pollOnce(onToday);
         const got30 = yield* Ref.get(harness.saves);
         const afterFirst = O.flatMap(A.last(got30), (state) => state.cursor);
-        const second = yield* intake.pollOnce(TODAY);
-        const third = yield* intake.pollOnce(TODAY);
+        const second = yield* intake.pollOnce(onToday);
+        const third = yield* intake.pollOnce(onToday);
         const got31 = yield* Ref.get(harness.saves);
         const afterThird = O.flatMap(A.last(got31), (state) => state.cursor);
-        const fourth = yield* intake.pollOnce(TODAY);
+        const fourth = yield* intake.pollOnce(onToday);
         const sinceSeen = yield* Ref.get(harness.sinceSeen);
 
         expect([first.entered, first.failed, first.processed, first.seen]).toStrictEqual([2, 1, 3, 3]);
@@ -1265,8 +1270,8 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const intake = yield* DocketIntake;
         const harness = yield* Harness;
 
-        const first = yield* intake.pollOnce(TODAY);
-        const second = yield* intake.pollOnce(TODAY);
+        const first = yield* intake.pollOnce(onToday);
+        const second = yield* intake.pollOnce(onToday);
         const digest = yield* intake.writeDigest(TODAY).pipe(Effect.flip);
         const sinceSeen = yield* Ref.get(harness.sinceSeen);
 
@@ -1288,13 +1293,13 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const intake = yield* DocketIntake;
         const harness = yield* Harness;
 
-        yield* intake.pollOnce(TODAY);
+        yield* intake.pollOnce(onToday);
         const digest = yield* intake.writeDigest(TODAY);
         yield* Ref.update(harness.script, (script) => ({
           ...script,
           messages: [messageAt("m-later", "2030-01-10T15:00:00Z")],
         }));
-        yield* intake.pollOnce(addDays(TODAY, 1));
+        yield* intake.pollOnce(onTomorrow);
         const got41 = yield* Ref.get(harness.saves);
         const ledger = O.map(A.last(got41), (state) => R.keys(state.ledger));
 
@@ -1586,7 +1591,7 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const intake = yield* DocketIntake;
         const harness = yield* Harness;
 
-        const report = yield* intake.pollOnce(TODAY);
+        const report = yield* intake.pollOnce(onToday);
         const digest = yield* intake.writeDigest(TODAY);
         const entries = yield* entriesOf;
         const flagged = A.head(kinds(entries, "needs-review"));
@@ -1749,9 +1754,9 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
         const intake = yield* DocketIntake;
         const harness = yield* Harness;
 
-        const first = yield* intake.pollOnce(TODAY);
+        const first = yield* intake.pollOnce(onToday);
         const interrupted = yield* ledgerRecord("m1");
-        const second = yield* intake.pollOnce(TODAY);
+        const second = yield* intake.pollOnce(onToday);
         const settled = yield* ledgerRecord("m1");
 
         expect(
@@ -1817,8 +1822,8 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
           }),
         ]);
 
-        const report = yield* intake.pollOnce(TODAY);
-        const again = yield* intake.pollOnce(TODAY);
+        const report = yield* intake.pollOnce(onToday);
+        const again = yield* intake.pollOnce(onToday);
 
         expect([report.processed, report.entered]).toStrictEqual([1, 1]);
         expect(again.processed).toBe(0);
@@ -1989,9 +1994,9 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
       Effect.fnUntraced(function* () {
         const intake = yield* DocketIntake;
 
-        const killed = yield* Effect.exit(intake.pollOnce(TODAY));
+        const killed = yield* Effect.exit(intake.pollOnce(onToday));
         const interrupted = yield* ledgerRecord("m1");
-        const resumed = yield* intake.pollOnce(TODAY);
+        const resumed = yield* intake.pollOnce(onToday);
         const settled = yield* ledgerRecord("m1");
 
         killed.pipe(Exit.isFailure, assertTrue);
@@ -2506,7 +2511,7 @@ describe("@beep/law-practice-use-cases DocketIntake needs-review identity", () =
       Effect.fnUntraced(function* () {
         const intake = yield* DocketIntake;
 
-        const report = yield* intake.pollOnce(TODAY);
+        const report = yield* intake.pollOnce(onToday);
         const ledgerRecord78 = yield* ledgerRecord("m-named");
         const record = yield* Effect.fromOption(ledgerRecord78);
         const outcome = yield* Effect.fromOption(
@@ -2635,7 +2640,7 @@ describe("@beep/law-practice-use-cases DocketIntake needs-review identity", () =
       Effect.fnUntraced(function* () {
         const intake = yield* DocketIntake;
 
-        const report = yield* intake.pollOnce(TODAY);
+        const report = yield* intake.pollOnce(onToday);
         const ledgerRecord79 = yield* ledgerRecord("m-named");
         const record = yield* Effect.fromOption(ledgerRecord79);
         const outcome = yield* Effect.fromOption(
@@ -2744,5 +2749,379 @@ describe("DocketMessage JSON Schema key annotations", () => {
         },
       },
     });
+  });
+});
+
+const failing = (scope: DocketIntakeError["scope"], stage: DocketIntakeStage = "review") =>
+  Effect.fail(DocketIntakeError.make({ cause: "timeout", scope, stage }));
+
+const switchTo = Effect.fnUntraced(function* (changes: Partial<Script>) {
+  const harness = yield* Harness;
+  yield* Ref.update(harness.script, (script) => ({ ...script, ...changes }));
+});
+
+const YESTERDAY = addDays(TODAY, -1);
+const TOMORROW = addDays(TODAY, 1);
+
+const stillFailing = (
+  failed: DocketMessage,
+  attempts: number,
+  {
+    processedOn = YESTERDAY,
+    stage = "review",
+  }: { readonly processedOn?: LocalDate; readonly stage?: DocketIntakeStage } = {}
+) =>
+  DocketLedgerRecord.make({
+    attempts,
+    outcome: IntakeFailed.make({ messageId: failed.messageId, stage }),
+    processedOn,
+    receivedAt: failed.receivedAt,
+  });
+
+const tenReviewEntries = ({
+  processedOn = TODAY,
+  reason = "processing-failed",
+}: {
+  readonly processedOn?: LocalDate;
+  readonly reason?: DocketNeedsReviewReason;
+} = {}) =>
+  A.makeBy(10, (index) =>
+    DocketLedgerRecord.make({
+      attempts: 3,
+      outcome: DocketNeedsReview.make({ entry: written(`e${index}`), flags: [], messageId: `e${index}`, reason }),
+      processedOn,
+      receivedAt: "2030-01-09T10:00:00Z",
+    })
+  );
+
+const startFrom = Effect.fnUntraced(function* (records: ReadonlyArray<DocketLedgerRecord>) {
+  const harness = yield* Harness;
+  const ledger = R.fromIterableWith(records, (record) => [record.outcome.messageId, record]);
+  yield* Ref.update(harness.saves, A.append(DocketIntakeState.make({ ledger })));
+});
+
+const rowOf = Effect.fnUntraced(function* (messageId: string) {
+  const record = yield* ledgerRecord(messageId);
+  return O.map(record, (row) => `${row.outcome._tag} after ${row.attempts}`);
+});
+
+const cursorNow = Effect.gen(function* () {
+  const harness = yield* Harness;
+  const saves = yield* Ref.get(harness.saves);
+  return O.flatMap(A.last(saves), (state) => state.cursor);
+});
+
+type BudgetCase = {
+  readonly attempt: number;
+  readonly scope: DocketIntakeError["scope"];
+  readonly settles: boolean;
+  readonly stage?: DocketIntakeStage;
+};
+
+const budgets: ReadonlyArray<BudgetCase> = [
+  { attempt: 2, scope: "message", settles: false },
+  { attempt: 3, scope: "message", settles: true },
+  { attempt: 3, scope: "service", settles: false },
+  { attempt: 71, scope: "service", settles: false },
+  { attempt: 72, scope: "service", settles: true },
+  { attempt: 500, scope: "message", settles: false, stage: "calendar" },
+  { attempt: 500, scope: "service", settles: false, stage: "calendar" },
+];
+
+describe("the retry budget of a docket message", () => {
+  it("takes a port error to be about the message unless the adapter says otherwise", () => {
+    expect(DocketIntakeError.make({ cause: "timeout", stage: "review" }).scope).toBe("message");
+  });
+
+  for (const { attempt, scope, settles, stage = "review" } of budgets) {
+    it.layer(testLayer({ review: () => failing(scope, stage) }), { timeout: "5 seconds" })((it) => {
+      it.effect(
+        `${settles ? "asks for a review" : "keeps trying"} at attempt ${attempt} when stage ${stage} fails with a ${scope} fault`,
+        Effect.fnUntraced(function* () {
+          const intake = yield* DocketIntake;
+          yield* startFrom([stillFailing(message("m1"), attempt - 1, { stage })]);
+
+          const report = yield* intake.pollOnce(onToday);
+          const row = yield* rowOf("m1");
+          const entries = yield* entriesOf;
+
+          expect([report.processed, report.needsReview, report.failed]).toStrictEqual(settles ? [1, 1, 0] : [1, 0, 1]);
+          assertSome(row, `${settles ? "DocketNeedsReview" : "IntakeFailed"} after ${attempt}`);
+          expect(A.map(entries, (entry) => entry.kind)).toStrictEqual(settles ? ["needs-review"] : []);
+        })
+      );
+    });
+  }
+
+  it.layer(testLayer({ review: () => failing("service") }), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "asks for a review at the first fault about the message once service faults have used up the smaller budget",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        const cycles = A.range(1, 4);
+
+        const during = yield* Effect.forEach(cycles, () => intake.pollOnce(onToday), { concurrency: 1 });
+        const entriesDuring = yield* entriesOf;
+        yield* switchTo({ review: () => failing("message") });
+        const after = yield* intake.pollOnce(onToday);
+        const row = yield* rowOf("m1");
+
+        expect(A.map(during, (report) => report.failed)).toStrictEqual([1, 1, 1, 1]);
+        expect(entriesDuring).toStrictEqual([]);
+        expect([after.needsReview, after.failed]).toStrictEqual([1, 0]);
+        assertSome(row, "DocketNeedsReview after 5");
+      })
+    );
+  });
+
+  it.layer(testLayer({ calendarDown: true, review: () => failing("service") }), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "keeps a message failing at its own stage when the entry of the last attempt cannot be written, and writes it later",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom([stillFailing(message("m1"), 71)]);
+
+        const down = yield* intake.pollOnce(onToday);
+        const during = yield* ledgerRecord("m1");
+        yield* switchTo({ calendarDown: false });
+        const up = yield* intake.pollOnce(onToday);
+        const row = yield* rowOf("m1");
+
+        expect([down.needsReview, down.failed]).toStrictEqual([0, 1]);
+        assertSome(
+          O.map(during, (record) => (record.outcome._tag === "IntakeFailed" ? record.outcome.stage : "unexpected")),
+          "review"
+        );
+        expect([up.needsReview, up.failed]).toStrictEqual([1, 0]);
+        assertSome(row, "DocketNeedsReview after 73");
+      })
+    );
+  });
+});
+
+const elevenFailing = A.makeBy(11, (index) => message(`f${index + 1}`, index + 1));
+const olderFailing = A.makeBy(21, (index) => message(`f${index + 1}`, index + 1));
+const reviewFailsForF: Script["review"] = (messageId) =>
+  Str.startsWith("f")(messageId) ? failing("message") : Effect.succeed(agreeingReview);
+
+describe("the daily limit of processing-failed entries", () => {
+  it.layer(testLayer({ messages: olderFailing, review: reviewFailsForF }), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "counts an entry written after midnight on the new practice day when one cycle runs past it",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        const harness = yield* Harness;
+        yield* startFrom(A.map(olderFailing, (failed) => stillFailing(failed, 3)));
+        const midnightInTheFifthReview = Effect.map(Ref.get(harness.reviews), (reviews) =>
+          reviews < 5 ? TODAY : TOMORROW
+        );
+
+        const overnight = yield* intake.pollOnce(midnightInTheFifthReview);
+        const records = yield* Effect.forEach(olderFailing, (failed) => ledgerRecord(failed.messageId), {
+          concurrency: 1,
+        });
+        const nextDay = yield* intake.pollOnce(onTomorrow);
+        const outcomesOn = (day: LocalDate) =>
+          A.map(
+            A.filter(A.getSomes(records), (record) => sameDate(record.processedOn, day)),
+            (record) => record.outcome._tag
+          );
+
+        expect([overnight.processed, overnight.needsReview, overnight.failed]).toStrictEqual([21, 14, 7]);
+        expect(outcomesOn(TODAY)).toStrictEqual(A.replicate("DocketNeedsReview", 4));
+        expect(outcomesOn(TOMORROW)).toStrictEqual([
+          ...A.replicate("DocketNeedsReview", 10),
+          ...A.replicate("IntakeFailed", 7),
+        ]);
+        expect([nextDay.processed, nextDay.needsReview, nextDay.failed]).toStrictEqual([0, 0, 7]);
+      })
+    );
+  });
+
+  it.layer(testLayer({ messages: [...elevenFailing, message("m12", 12)], review: reviewFailsForF }), {
+    timeout: "5 seconds",
+  })((it) => {
+    it.effect(
+      "writes ten entries, takes other mail in between, and writes the eleventh on the next practice day",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        const harness = yield* Harness;
+        yield* startFrom(A.map(elevenFailing, (failed) => stillFailing(failed, 2)));
+
+        const first = yield* intake.pollOnce(onToday);
+        const eleventhAfterFirst = yield* rowOf("f11");
+        const cursorAfterFirst = yield* cursorNow;
+        const reviewsAfterFirst = yield* Ref.get(harness.reviews);
+        yield* switchTo({ messages: [...elevenFailing, message("m12", 12), message("m13", 13)] });
+        const second = yield* intake.pollOnce(onToday);
+        const eleventhAfterSecond = yield* rowOf("f11");
+        const cursorAfterSecond = yield* cursorNow;
+        const reviewsAfterSecond = yield* Ref.get(harness.reviews);
+        const digest = yield* intake.writeDigest(TODAY);
+        const nextDay = yield* intake.pollOnce(onTomorrow);
+        const eleventhNextDay = yield* rowOf("f11");
+        const cursorNextDay = yield* cursorNow;
+        const entries = yield* entriesOf;
+
+        expect([first.processed, first.entered, first.needsReview, first.failed]).toStrictEqual([12, 1, 10, 1]);
+        assertSome(eleventhAfterFirst, "IntakeFailed after 3");
+        assertSome(cursorAfterFirst, "2030-01-09T10:10:00Z");
+        expect(
+          [second.seen, second.processed, second.entered, second.needsReview, second.failed],
+          "the waiting message is not attempted, yet it still counts as failing"
+        ).toStrictEqual([13, 1, 1, 0, 1]);
+        expect(reviewsAfterSecond - reviewsAfterFirst).toBe(1);
+        assertSome(eleventhAfterSecond, "IntakeFailed after 3");
+        assertSome(cursorAfterSecond, "2030-01-09T10:10:00Z");
+        expect([digest.entered, digest.needsReview, digest.failed]).toStrictEqual([2, 10, 1]);
+        assertTrue(Str.includes("- still failing at stage review; will be retried")(digest.bodyText));
+        expect([nextDay.processed, nextDay.needsReview, nextDay.failed]).toStrictEqual([1, 1, 0]);
+        assertSome(eleventhNextDay, "DocketNeedsReview after 4");
+        assertSome(cursorNextDay, "2030-01-09T10:13:00Z");
+        expect(kinds(entries, "needs-review")).toHaveLength(11);
+      })
+    );
+  });
+
+  it.layer(testLayer({ messages: [...olderFailing, message("m22", 22)], review: reviewFailsForF }), {
+    timeout: "5 seconds",
+  })((it) => {
+    it.effect(
+      "tries every waiting message once on a new practice day, so older failing mail never hides one that would succeed",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom(A.map([...olderFailing, message("m22", 22)], (waiting) => stillFailing(waiting, 3)));
+
+        const first = yield* intake.pollOnce(onToday);
+        const second = yield* intake.pollOnce(onToday);
+        const tenth = yield* rowOf("f10");
+        const lastOlder = yield* rowOf("f21");
+        const newer = yield* rowOf("m22");
+        const entries = yield* entriesOf;
+        const digest = yield* intake.writeDigest(YESTERDAY);
+
+        expect([first.processed, first.entered, first.needsReview, first.failed]).toStrictEqual([22, 1, 10, 11]);
+        expect([second.processed, second.failed], "none is tried twice on a full day").toStrictEqual([0, 11]);
+        assertSome(tenth, "DocketNeedsReview after 4");
+        assertSome(lastOlder, "IntakeFailed after 4");
+        assertSome(newer, "DocketEntered after 4");
+        expect(kinds(entries, "needs-review")).toHaveLength(10);
+        expect(
+          [digest.entered, digest.needsReview, digest.failed],
+          "the digest of the day before still lists the waiting messages, although they were tried again since"
+        ).toStrictEqual([0, 0, 11]);
+      })
+    );
+  });
+
+  it.layer(
+    testLayer({
+      messages: [message("f1", 1), message("f2", 2), message("m3", 3), message("m4", 4)],
+      review: reviewFailsForF,
+    }),
+    { timeout: "5 seconds" }
+  )((it) => {
+    it.effect(
+      "leaves alone on a full day only the messages that would get such an entry",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom([
+          ...tenReviewEntries(),
+          stillFailing(message("f1", 1), 3, { processedOn: TODAY }),
+          stillFailing(message("f2", 2), 1),
+          stillFailing(message("m3", 3), 3, { stage: "calendar" }),
+        ]);
+
+        const first = yield* intake.pollOnce(onToday);
+        const second = yield* intake.pollOnce(onToday);
+        const third = yield* intake.pollOnce(onToday);
+        const waiting = yield* rowOf("f1");
+        const reachedItsBudget = yield* rowOf("f2");
+        const calendarWasDown = yield* rowOf("m3");
+        const cursor = yield* cursorNow;
+
+        expect([first.processed, first.entered, first.failed]).toStrictEqual([3, 2, 2]);
+        expect([second.processed, second.needsReview, second.failed]).toStrictEqual([1, 0, 2]);
+        expect([third.processed, third.failed]).toStrictEqual([0, 2]);
+        assertSome(waiting, "IntakeFailed after 3");
+        assertSome(reachedItsBudget, "IntakeFailed after 3");
+        assertSome(calendarWasDown, "DocketEntered after 4");
+        assertNone(cursor);
+      })
+    );
+  });
+
+  const daysWithRoom: ReadonlyArray<readonly [title: string, records: ReadonlyArray<DocketLedgerRecord>]> = [
+    ["nine entries were written today", A.take(tenReviewEntries(), 9)],
+    ["ten entries were written yesterday", tenReviewEntries({ processedOn: YESTERDAY })],
+    ["ten entries of today have another reason", tenReviewEntries({ reason: "no-usable-date" })],
+  ];
+  for (const [title, entriesBefore] of daysWithRoom) {
+    it.layer(testLayer({ review: () => failing("message") }), { timeout: "5 seconds" })((it) => {
+      it.effect(
+        `still writes an entry when ${title}`,
+        Effect.fnUntraced(function* () {
+          const intake = yield* DocketIntake;
+          yield* startFrom([...entriesBefore, stillFailing(message("m1"), 3)]);
+
+          const report = yield* intake.pollOnce(onToday);
+
+          expect([report.processed, report.needsReview, report.failed]).toStrictEqual([1, 1, 0]);
+        })
+      );
+    });
+  }
+
+  it.layer(
+    testLayer({
+      messages: [message("f1", 1), message("f2", 2), message("f3", 3), message("m4", 4)],
+      review: reviewFailsForF,
+    }),
+    { timeout: "5 seconds" }
+  )((it) => {
+    it.effect(
+      "does not let a waiting message use up maxMessages, and counts the failing ones behind the limit",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom([
+          ...tenReviewEntries(),
+          stillFailing(message("f1", 1), 3, { processedOn: TODAY }),
+          stillFailing(message("f2", 2), 1),
+          stillFailing(message("f3", 3), 1),
+        ]);
+
+        const report = yield* intake.pollOnce(onToday, DocketPollOptions.make({ maxMessages: O.some(1) }));
+        const attempted = yield* rowOf("f2");
+        const behindTheLimit = yield* rowOf("f3");
+        const notReached = yield* rowOf("m4");
+
+        expect([report.seen, report.processed, report.failed]).toStrictEqual([4, 1, 3]);
+        assertSome(attempted, "IntakeFailed after 2");
+        assertSome(behindTheLimit, "IntakeFailed after 1");
+        assertNone(notReached);
+      })
+    );
+  });
+
+  it.layer(testLayer(), { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "lists every message that has used up its attempts in the digest, and no other row of another day",
+      Effect.fnUntraced(function* () {
+        const intake = yield* DocketIntake;
+        yield* startFrom([
+          ...tenReviewEntries(),
+          stillFailing(message("waiting"), 3),
+          stillFailing(message("within-budget"), 2),
+          stillFailing(message("calendar-down"), 3, { stage: "calendar" }),
+          stillFailing(message("later-day"), 3, { processedOn: TOMORROW }),
+        ]);
+
+        const digest = yield* intake.writeDigest(TODAY);
+
+        expect([digest.entered, digest.needsReview, digest.failed]).toStrictEqual([0, 10, 2]);
+        assertTrue(Str.includes("Still failing: 2.")(digest.bodyText));
+        assertTrue(Str.includes("- still failing at stage review; will be retried")(digest.bodyText));
+      })
+    );
   });
 });
