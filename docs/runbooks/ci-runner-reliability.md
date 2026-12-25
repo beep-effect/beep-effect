@@ -55,8 +55,8 @@ purchase model. Admission controls which runs enter the queue.
 
 ## Documentation and planning changes
 
-A PR confined to `docs/`, goal packet folders (`goals/<packet>/`),
-`explorations/` and `research/` takes the shared documentation route
+A PR confined to `docs/`, goal packet folders (`goals/<packet>/`) and
+`explorations/` takes the shared documentation route
 (`docs_only`). Markdown outside `packages/` and `apps/` takes it too,
 including `standards/ARCHITECTURE.md`. Goal diagrams,
 attachments, prose and data files belong to that route. Root-level goal doctor

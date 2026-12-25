@@ -144,7 +144,7 @@ drivers    = external engines, SDKs, and service boundaries
 foundation = repo-owned substrate the repo increasingly owns
 ```
 
-If the code wraps SQLite, Tika, browser APIs, or another
+If the code wraps SQLite, browser APIs, or another
 third-party engine behind a dev-safe boundary, it belongs in `drivers`.
 
 If the repo owns the implementation as internal substrate, it belongs in

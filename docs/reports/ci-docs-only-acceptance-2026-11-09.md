@@ -57,7 +57,7 @@ are not acceptance.
 ## Policy boundaries
 
 Changes confined to `docs/`, goal packet folders (`goals/<packet>/`),
-`explorations/` and `research/` use the
+`explorations/` and the top-level research folder use the
 planning/documentation route, including temporary goal helpers and verifier
 inputs. Root goal governance baselines, leases, promotions and compiler
 configuration retain verification. Standards Markdown is documentation; standards inventories and

@@ -3,16 +3,12 @@
 > **Status:** Draft · **Codename:** Prose-to-Proof · **Architecture:** BeepGraph
 > **Product target:** apps/professional-desktop · **Owner:** @beep-team
 > **Scope of this PRD:** the **next buildable increment** — turning today's chat app into
-> the document portal — framed by the full [Vision](../PROSE_TO_PROOF_VISION.md).
+> the document portal.
 >
-> Reading order: [Vision](../PROSE_TO_PROOF_VISION.md) → [For Tom](../PROSE_TO_PROOF_FOR_TOM.md) →
-> [User Story](../PROSE_TO_PROOF_USER_STORY.md) → [Architecture Map](../PROSE_TO_PROOF_ARCHITECTURE_MAP.md) → **this**.
 > Sibling substrate: [Workspace Substrate](./workspace-substrate.md) — how the workbench is *inhabited* (docks + blocks + agent-operated panels).
-> See also the [Visualization](../PROSE_TO_PROOF_VISUALIZATION.html).
 > Governing specs: goals/agentic-professional-runtime/SPEC.md,
 > goals/agentic-professional-runtime/docs/runtime-data-loop.md and
-> goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md, and
-> `docs/BEEPGRAPH_ARCHITECTURE.md`.
+> goals/agentic-professional-runtime/docs/approval-and-autonomy-policy.md.
 
 ---
 
@@ -187,8 +183,7 @@ Gemini's grounding model and Perplexity's inline citations are the consumer refe
 
 Internal: goals/agentic-professional-runtime/{SPEC.md, docs/product-vision-law-practice.md,
 docs/runtime-data-loop.md, docs/approval-and-autonomy-policy.md} · the deleted
-`ip-law-knowledge-graph` packet SPEC (git history) · [goals/oppold-corpus-pipeline/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/oppold-corpus-pipeline/SPEC.md) · `docs/BEEPGRAPH_ARCHITECTURE.md` · the
-[Architecture Map](../PROSE_TO_PROOF_ARCHITECTURE_MAP.md).
+`ip-law-knowledge-graph` packet SPEC (git history) · [goals/oppold-corpus-pipeline/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/oppold-corpus-pipeline/SPEC.md).
 
 External (market context):
 [1] harvey.ai/platform · [2] legal.thomsonreuters.com/.../cocounsel-legal · [3] robinai.com (Word add-in)
