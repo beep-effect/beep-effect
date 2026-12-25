@@ -334,7 +334,7 @@ export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> =
  *
  * ```ts import.meta.vitest name="Inspect the allowlist"
  * import { MonitorRerunWorkflow } from "@beep/repo-cli/test/SharedInternals"
- * MonitorRerunWorkflow.literals.length // => 6
+ * MonitorRerunWorkflow.literals.length // => 5
  * ```
  *
  * @category models
@@ -346,7 +346,6 @@ export const MonitorRerunWorkflow = LiteralKit([
   "Vercel Deploy",
   "Job Context Contract PR",
   "Hub pipe security",
-  "Skills Update Train",
 ]).pipe(
   $I.annoteSchema("MonitorRerunWorkflow", {
     description:
