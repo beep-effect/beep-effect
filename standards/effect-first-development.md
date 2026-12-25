@@ -255,9 +255,7 @@ export class MyService extends Context.Service<MyService, {
   platform-tagged locator is unwrapped by the dispatcher, before the call.
 - Lift by what the member returns: `X.use(...)` for an `Effect`,
   `Stream.unwrap(X.useSync(...))` for a `Stream`, `X.useSync(...)` for a plain
-  value. Live sites: `DateTimes` in
-  `packages/foundation/modeling/utils/src/DateTime.ts`, `CuidState` in
-  `packages/foundation/modeling/schema/src/Cuid.ts`.
+  value.
 - Boundary: an accessor reads its own service only. A static that needs a
   second service is orchestration and belongs in a function or another service.
 
@@ -940,8 +938,7 @@ const runIsolated = program.pipe(
   `X.annotate(...)` returns a plain schema without the statics, so annotate the
   Struct inside the pipe.
 - `S.Class`, `S.TaggedClass`, `S.Error`, and `S.TaggedError` stay for errors,
-  persisted entities (built on `@beep/effect-drizzle`), schemas with instance
-  members (getters or methods), and `.extend` chains. `bun run beep lint
+  schemas with instance members (getters or methods), and `.extend` chains. `bun run beep lint
   schema-first` flags a plain-data `S.Class` outside those cases.
 - Every `S.Class` / `S.TaggedClass` / `S.Error` / `S.TaggedError` / `S.Opaque`
   declaration carries `{ readonly brand: unique symbol }` as its brand type

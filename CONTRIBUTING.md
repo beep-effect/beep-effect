@@ -11,8 +11,7 @@ and drive-by refactors are not accepted.
 2. Work on a feature branch. `main` is PR-only.
 3. Do not add empty workspace packages to reserve a name. Recreate a driver
    only in the same PR as its first real surface.
-4. Use `bun run beep create-package` / `bun run beep architecture` instead of
-   hand-authoring topology.
+4. Use `bun run beep create-package` instead of hand-authoring topology.
 5. Publish through Yeet: `bun run beep yeet publish --message "type(scope): summary"`.
 6. Keep commit and squash-merge bodies wrapped under 100 characters
    (commitlint applies to GitHub merge messages too).

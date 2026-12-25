@@ -7,6 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-A visible family context such as Ecosystem Contracts lands non-required; promotion into ruleset 10240248 is a later branch-ruleset action once the context has a stable green history, and Heavy / Build waits for that history.
+A new lane's visible context lands non-required; promotion into ruleset 10240248 is a later branch-ruleset action once the context has a stable green history, and Heavy / Build waits for that history.
 
 Rejected: required-on-landing contexts, which turn a new lane's early flakes into merge blocks.

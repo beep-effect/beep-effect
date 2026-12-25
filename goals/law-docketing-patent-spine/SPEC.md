@@ -42,9 +42,8 @@ Higher sources outrank lower sources when they conflict.
   filing-event, deadline, and pure versioned policy models.
 - `packages/law-practice/use-cases` for intake, approval, comparison,
   reconciliation, persistence, and scheduling ports/workflows.
-- `packages/law-practice/tables` for durable records and audit projections.
-- `packages/law-practice/server` for live repositories, orchestration, and
-  adapter composition.
+- `packages/law-practice/server` for durable records, audit projections, live
+  repositories, orchestration, and adapter composition.
 - Existing `@beep/uspto`, `@beep/pglite`, and `@beep/m365` driver boundaries,
   changed only as required by the named slice.
 - Focused fixtures, tests, packet evidence, and documentation.

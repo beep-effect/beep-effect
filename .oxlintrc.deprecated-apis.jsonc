@@ -31,7 +31,6 @@
     "**/vendor/**",
     "**/*.gen.*",
     "**/*.d.ts",
-    "**/typetests/**/*.tst.ts",
     "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
   ],
   "overrides": [

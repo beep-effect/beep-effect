@@ -917,10 +917,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       expect(parity.args).toEqual(["run", "beep", "ci", "local", "--affected", "--base", "origin/main"]);
       expect(parity.verification).toBe("installed-merge-preview-pr-posture");
       expect(parity.env).toMatchObject({
-        BEEP_TEST_DATABASE_DRIVER: undefined,
-        BEEP_TEST_DATABASE_URL: undefined,
+        AUTH_SECRET: undefined,
         CI: "true",
-        DATABASE_URL: undefined,
         GITHUB_ACTIONS: "true",
         TURBO_CACHE: "local:rw",
       });

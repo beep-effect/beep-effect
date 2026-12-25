@@ -36,12 +36,8 @@
     ".": "./src/index.ts",
     "./public": "./src/public.ts",
     "./server": "./src/server.ts",
-    "./CandorPolicy": "./src/CandorPolicy/index.ts",
-    "./CandorRecord": "./src/CandorRecord/index.ts",
     "./DailyNotice": "./src/DailyNotice/index.ts",
     "./DocketIntake": "./src/DocketIntake/index.ts",
-    "./LegalPositionRecord": "./src/LegalPositionRecord/index.ts",
-    "./LegalPositionRelatorPolicy": "./src/LegalPositionRelatorPolicy/index.ts",
     "./MatterWall": "./src/MatterWall/index.ts",
     "./QuestionQueue": "./src/QuestionQueue/index.ts",
     "./ReviewHub": "./src/ReviewHub/index.ts",
@@ -60,13 +56,11 @@
   ],
   "sideEffects": [],
   "dependencies": {
-    "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/law-practice-domain": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/shared-domain": "workspace:^",
-    "@beep/text": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

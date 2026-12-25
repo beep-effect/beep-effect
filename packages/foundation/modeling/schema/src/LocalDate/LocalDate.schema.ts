@@ -167,7 +167,7 @@ const localDateToDateTime = (self: LocalDate): DateTime.Utc =>
 
 const localDateToDate = (self: LocalDate): Date => DateTime.toDateUtc(localDateToDateTime(self));
 
-const isLeapYearInternal = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
 const daysInNonFebruaryMonth: (month: number) => number = Match.type<number>().pipe(
   Match.whenOr(4, 6, 9, 11, () => 30),
@@ -175,7 +175,7 @@ const daysInNonFebruaryMonth: (month: number) => number = Match.type<number>().p
 );
 
 const getDaysInMonth = (year: number, month: number): number =>
-  month === 2 ? (isLeapYearInternal(year) ? 29 : 28) : daysInNonFebruaryMonth(month);
+  month === 2 ? (isLeapYear(year) ? 29 : 28) : daysInNonFebruaryMonth(month);
 
 const calendarDayToParts = (
   day: CalendarDay
@@ -588,22 +588,6 @@ export const endOfYear = (date: LocalDate): LocalDate =>
     month: 12,
     day: 31,
   });
-
-/**
- * Check whether a year is a leap year.
- *
- * **Example** (Check leap year)
- *
- * ```ts
- * import { isLeapYear } from "@beep/schema/LocalDate"
- *
- * console.log(isLeapYear(2024))
- * ```
- *
- * @category predicates
- * @since 0.0.0
- */
-export const isLeapYear = (year: number): boolean => isLeapYearInternal(year);
 
 /**
  * Get the number of days in a given month, accounting for leap years.

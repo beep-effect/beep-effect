@@ -4,7 +4,7 @@ date: 2026-11-23
 reversal: Consult the docket register before folder-path and text-reference evidence, or let its client vote in family consensus.
 governs:
   - src/PracticeKg.families.ts#directClientLookup
-  - src/PracticeKg.families.ts#attributeDocuments
+  - src/PracticeKg.families.ts#attributeCatalogRows
 enforcedBy: []
 ---
 

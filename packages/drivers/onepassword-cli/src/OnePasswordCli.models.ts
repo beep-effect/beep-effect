@@ -7,9 +7,9 @@
 
 import { $OnepasswordCliId } from "@beep/identity";
 import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { OnePasswordReference } from "@beep/shared-domain/values/OnePasswordReference";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
+import { OnePasswordReference } from "./OnePasswordReference.model.ts";
 
 const $I = $OnepasswordCliId.create("OnePasswordCli.models");
 const OnePasswordReferenceProbeStatusBase = LiteralKit(["resolved", "missing"]);

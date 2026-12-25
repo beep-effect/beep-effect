@@ -37,11 +37,6 @@ export * from "./ContinentCode.ts";
  * @since 0.0.0
  * @category validation
  */
-export * from "./CountryCode.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./CountryName.ts";
 /**
  * Versioned credential/private-tag detection grammar.
@@ -108,11 +103,6 @@ export * from "./Float.ts";
  * @category validation
  */
 export * from "./Float16Array.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./Float32Array.ts";
 /**
  * @since 0.0.0
  * @category validation

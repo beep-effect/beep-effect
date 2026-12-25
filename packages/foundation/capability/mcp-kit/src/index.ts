@@ -3,13 +3,12 @@
  *
  * **Details**
  *
- * Curated barrel for the seven kit deliverables: the {@link SourceAuth}
+ * Curated barrel for the six kit deliverables: the {@link SourceAuth}
  * credential-gate registry, {@link ToolkitComposition} credential-keyed
- * layer composition, the {@link ApiKeyRequired} envelope, the
- * {@link TierGate} dispatch wrapper, {@link FieldTier} progressive
- * projection, the {@link SanitizedSpan} wrapper, and
- * {@link ToolAnnotations}' four-hint helper. See the package README for the
- * consumer plan.
+ * layer composition, the {@link ApiKeyRequired} envelope,
+ * {@link FieldTier} progressive projection, the {@link SanitizedSpan}
+ * wrapper, and {@link ToolAnnotations}' four-hint helper. See the package
+ * README for the consumer plan.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -58,15 +57,6 @@ export * from "./SanitizedSpan.ts";
  * @category configuration
  */
 export * from "./SourceAuth.ts";
-/**
- * Tier-gate dispatch wrapper: the fail-closed, refusal-as-value security
- * boundary for `tools/call`, plus its `EnabledWhen` list-filter helper and
- * sanitized audit record schema.
- *
- * @since 0.0.0
- * @category policies
- */
-export * from "./TierGate.ts";
 /**
  * Four-hint annotation helper: applies `readOnly`/`destructive`/`idempotent`/
  * `openWorld` MCP tool hints in one call.

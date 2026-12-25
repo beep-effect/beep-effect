@@ -51,7 +51,6 @@ const fixture = Effect.fn("LawsPackageTest.fixture")(function* (directory: strin
         'import { value } from "../../upstream/src/index.ts";',
         "export const helper = { onNone: () => A.empty<string>() };",
         "export const native = new Set();",
-        "export const grants = FrozenGrantSet.make([]);",
         "export const load = () => Effect.gen(function* () { return value; });",
       ],
       "\n"
@@ -103,7 +102,6 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
         expect(A.map(report.findings, (finding) => [finding.law, finding.findingCount])).toEqual([
           ["terse-effect", 1],
           ["native-runtime", 1],
-          ["frozen-grant-set", 1],
           ["effect-fn", 1],
           ["package-test-imports", 1],
         ]);
@@ -171,7 +169,7 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
           const report = yield* scanLawsPackage(scope);
           expect(report.projectSourceFileCount).toBe(2);
           expect(A.map(report.findings, (finding) => finding.law)).toEqual(
-            LawsPackageLaw.pick(["terse-effect", "native-runtime", "frozen-grant-set", "effect-fn"]).literals
+            LawsPackageLaw.pick(["terse-effect", "native-runtime", "effect-fn"]).literals
           );
         })
       );
@@ -183,11 +181,11 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
       "uses a package config when the test overlay is absent and adds root-owned TSX",
       Effect.fnUntraced(function* () {
         const scope = yield* fixture("packages/fixture", false);
-        yield* write(scope.repoRoot, "packages/fixture/setup.tsx", "export const setup = FrozenGrantSet.make([]);");
+        yield* write(scope.repoRoot, "packages/fixture/setup.tsx", "export const setup = new Set();");
         const report = yield* scanLawsPackage(scope);
         expect(scope.overlayPath).toBe("packages/fixture/tsconfig.json");
         expect(report.projectSourceFileCount).toBe(3);
-        const finding = A.findFirst(report.findings, (finding) => finding.law === "frozen-grant-set");
+        const finding = A.findFirst(report.findings, (finding) => finding.law === "native-runtime");
         assertSome(finding, LawsPackageFinding.make({ ...O.getOrThrow(finding), findingCount: 2 }));
       })
     );
@@ -204,15 +202,15 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
           'import { value } from "../../../upstream/src/index.ts";'
         );
         const report = yield* scanLawsPackage(scope);
-        expect(A.map(report.findings, (finding) => finding.findingCount)).toEqual([0, 0, 1, 1, 1]);
-        expect(report.findings[4]?.diagnostics[0]).toContain("@beep/upstream");
+        expect(A.map(report.findings, (finding) => finding.findingCount)).toEqual([0, 0, 1, 1]);
+        expect(report.findings[3]?.diagnostics[0]).toContain("@beep/upstream");
       })
     );
   });
 
   it.layer(TSMorphServiceLive, { concurrent: false, timeout: "30 seconds" })((it) => {
     it.effect(
-      "skips the four syntax laws but retains test-import ownership for an empty package",
+      "skips the three syntax laws but retains test-import ownership for an empty package",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "laws-empty-" });

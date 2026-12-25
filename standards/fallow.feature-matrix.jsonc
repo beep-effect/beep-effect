@@ -277,7 +277,7 @@
           "doctrineRefs": [
             "standards/ARCHITECTURE.md#package-dependency-graph"
           ],
-          "catalogRefs": ["standards/repo-exports.catalog.jsonc"],
+          "catalogRefs": [],
           "promotionEligible": true
         },
         {

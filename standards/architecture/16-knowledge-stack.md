@@ -158,8 +158,8 @@ modules and the occurrence, selector and re-anchoring modules beside them. The
 former provenance package, which held the first three before, is retired and
 has no alias. The package is text identity and anchoring, not PROV; PROV-O
 stays in `@beep/rdf`. It has no `Context` service: every function is pure or
-needs only core's `Digest.Digest`, and reading the text of a capture stays the
-`SourceTextResolver` port of `@beep/file-processing`.
+needs only core's `Digest.Digest`, and reading the text of a capture stays with
+the caller.
 
 **Denotes.** What a source text is and how to point into it with proof. It
 carries no semantics, no confidence and no PROV, and it stays rdf-free so a
@@ -275,8 +275,7 @@ form, and preserves `resolve`).
 
 ### L3 · Taxonomy and alignments
 
-**Owner.** `@beep/ontology`. OWL authoring with a reasoner remains the
-ontology slice (`packages/ontology`).
+**Owner.** `@beep/ontology`. OWL authoring with a reasoner has no owner today.
 
 **Denotes.** Alignments between vocabularies: SSSOM mapping sets, gUFO typing,
 and the assembly fold that emits RDFS and OWL declarations.
@@ -288,24 +287,20 @@ the type of type (`Kind`, `SubKind`, `Role`, `Phase`, `Category`, `Mixin`,
 `RoleMixin`, `PhaseMixin`), the category of its instances (`Object`,
 `Relator`, `Quality`, `Event`; gUFO 1.0.0 declares no `Mode`), and, for a
 `Relator`, the role terms it mediates, each with the minimum number of
-individuals it connects. The audit rules of `L3-3` read it, and an untyped term
-is skipped. `MappingSet` (`Mapping.ts`) and the gUFO typing (`Gufo.ts`)
+individuals it connects. `MappingSet` (`Mapping.ts`) and the gUFO typing (`Gufo.ts`)
 landed in P5.
 
 **Arrows.** The fold to an RDF `Dataset` as the only serialization path;
 `checkMappingCoherence` over a mapping set's SKOS closure against a gUFO
-typing; `audit` over the typed subset of terms, a function since P5, which
-the ontology session runs since P6 on every term an agent batch adds quads
-about, before the batch is saved.
+typing.
 
-**Laws.** `L3-2` (profile: mapping sets are coherent and consistent), `L3-3`
-(the audit is sound on the typed subset and silent on untyped terms).
+**Laws.** `L3-2` (profile: mapping sets are coherent and consistent).
 
 ### L4 · Claims
 
 **Owner.** `@beep/epistemics`, with a nanopublication codec in the adapter
-subpath `@beep/epistemics/rdf/NanopubCodec`. The epistemic slice keeps its product records, tables and
-`ClaimLifecycle.advance`; `ClaimLifecycle` stays in `shared/domain`.
+subpath `@beep/epistemics/rdf/NanopubCodec`. `ClaimLifecycle` stays in
+`shared/domain`.
 
 **Denotes.** Tenant-free vocabulary for what someone asserts, on what evidence,
 with what stance and when: an immutable hashed core plus records that point at
@@ -326,7 +321,7 @@ decoded, a deduplicated array sorted by the encoded string when encoded.
 Records that point at a core: `Stance`, `Challenge` (cycles allowed),
 `Admission`, and a retraction record (claim, actor, reason, time). The actor
 of an admission, of a challenge by a person and of a retraction is the
-slice-supplied principal id, not an `AgentRef`. `makeClaimEnvelope` and its `ClaimVersion` were deleted in P4: the party,
+slice-supplied principal id, not an `AgentRef`. `makeClaimEnvelope` and its `ClaimVersion` were deleted in P4: the
 knowledge-base and holds ledgers store a `makeClaimCore` core plus the separate
 records, and rows that store a `ClaimVersion` keep their bytes behind private,
 format-named read-time readers that return a `LegacyClaimImported` record
@@ -341,9 +336,8 @@ can type a mapping confidence without depending on the claims layer.
 **Arrows.** `promote` from candidate annotations, verified anchors, a
 proposition and an activity to a core with stance `proposed`; `admit` from a
 core, a grounding witness and a human token to an `Admission`; the nanopub codec (`makeNanopubCodec`: encode, decode and normalize over a
-restricted four-graph profile); a pure checker over a log for the partition clauses below. The Postgres
-exclusion constraint in the epistemic server remains the enforcement of
-valid-time overlap.
+restricted four-graph profile); a pure checker over a log for the partition
+clauses below.
 
 **Laws.** `L4-1` (the log is append-ordered in knowledge time: an append whose
 knowledge start is earlier than that of the log's last record is refused, and
@@ -424,7 +418,7 @@ namespace's pin is tested in `@beep/rdf`.
 ### L7 · Agent surface
 
 L7 is a contract across every layer, stated in section 12. It has no
-catalogue row; its acceptance test is the write-tool test named there.
+catalogue row.
 
 ## 3. The dependency DAG
 
@@ -511,16 +505,8 @@ Identity has two regimes joined by minting.
   amendment in [`DECISIONS.md`](DECISIONS.md) allows that against chapter 11
   rule 5 for the packages it names. Where rows are stored, the stored-format
   law governs: bytes are not rewritten, and an incompatible change is a
-  declared read-time transform proved by a frozen old-format fixture. The
-  stored anchor columns take that route: `epistemic_evidence.span` stored an
-  `EvidenceSpan` (anchor fields plus confidence) and keeps those bytes: since
-  P4 the epistemic domain `EvidenceRow` reads the current and legacy shapes and
-  returns an `EvidencePosition`, a text position plus an extractor-confidence
-  signal, and new rows are written only in the `evidence-position/v2` shape.
-  Three stored columns hold an anchor shape (`epistemic_evidence.span`, and a
-  verification receipt in `epistemic_evidence_verification.verified_anchor` and
-  `law_practice_patent_citation_event.grounding`); a `VerifiedTextAnchor` is
-  runtime-only and is never stored. A parallel encoding kept beside the new one
+  declared read-time transform proved by a frozen old-format fixture. A
+  `VerifiedTextAnchor` is runtime-only and is never stored. A parallel encoding kept beside the new one
   is not allowed. Canonical JSON for every preimage stays in `@beep/jsonc`.
 
 ## 5. Occurrence identity
@@ -529,12 +515,7 @@ An occurrence is one place in one text capture. `OccurrenceId` is the digest of
 the versioned tuple: scope, source reference, locator, source digest, text
 digest, extractor name and version, normalization version, offset unit, start,
 end and quote. It is the only text-occurrence identity in the repository. The
-five non-canonical anchor encodings are deleted in the phase that owns each:
-the `@beep/rdf` selector schemas and the `TextSpan` case of the party-domain
-`EvidenceAnchor` were deleted in P2, and the former nlp package's Handoff and Graph spans
-were deleted in P3, and the epistemics `EvidenceSpan` in P4. The party union keeps its three non-text
-cases and points at text through a `TextOccurrence` case that holds an
-`Anchored`, and its record identifier is `ArtifactOccurrenceId`, so the name
+other anchor encodings the repository once held are deleted, so the name
 `OccurrenceId` belongs to `@beep/text` alone. The cli knowledge-base `Selector`
 keeps its text-quote case: no stack package consumes it, its stored rows carry
 the case, it mints no identity, and it validates through `@beep/text`;
@@ -584,7 +565,7 @@ What a record says and who produced it are kept apart.
 
 `Stance` is the admission workflow position of a claim record: `verbatim`
 (what the source says), `proposed` (what a machine or a person put forward)
-and `admitted`. It is not the epistemic `SemanticStance` stem of the verdict
+and `admitted`. It is not the `SemanticStance` stem of the verdict
 law, and it does not decide whether two claims may be compared; that is a
 separate, open question. Implemented in P4.
 
@@ -624,14 +605,9 @@ must handle. A gate is an owner-defined predicate over the carrier. The
 foundation supplies the law harness (`L4-6`); each owner supplies its
 coordinates, value schemas, order per coordinate and transitions. Implemented in P4.
 
-The status census covers eight sites. `ReviewState`,
-`ClaimDispositionStatus`, `ClaimEvidenceReviewStatus` and `ClaimLifecycle` are
-coordinates; `ReviewTag` is a projection of `ReviewState`; `StructuralVerdict`
-duplicated `ClaimGateResult` and was deleted in P4 under the verdict law;
-`ReviewerDisposition` is the value schema of the reviewer signal, not a status.
-`ClaimLifecycle` stays in
-`shared/domain`, its transitions stay in the epistemic slice, and
-`ClaimDispositionStatus` keeps its bytes.
+`ReviewState` and `ClaimLifecycle` are coordinates. `ReviewerDisposition` is
+the value schema of the reviewer signal, not a status. `ClaimLifecycle` stays in
+`shared/domain`.
 
 ## 10. External vocabularies
 
@@ -647,8 +623,8 @@ consumer. P1 registered six namespaces (`prov:`, `oa:`, `nif:`, `xsd:`,
 `@beep/identity` list the terms, and
 `src/Vocab/generated/NamespacePins.data.ts` in `@beep/rdf` holds the pins. No
 command acquires the artifacts. SHACL `sh:` and VoID `void:` are registered
-unpinned, holding the terms the repo uses, and every SHACL and VoID constant
-imports `@beep/rdf/Vocab/Shacl` or `@beep/rdf/Vocab/Void`. LKIF and ELI are
+unpinned, holding the terms the repo uses, and every SHACL constant imports
+`@beep/rdf/Vocab/Shacl`. LKIF and ELI are
 candidate entries with no commitment, like OntoLex `lexicog`, and enter when a
 decision names their first consumer. The license and digest test over every
 external namespace is `NamespacePin.test.ts` in `@beep/rdf`.
@@ -685,8 +661,8 @@ access path calls it with a caller-independent principal:
 Identical bytes in two matters never grant cross-matter access. Comparing two
 caller-supplied scope values is a consistency check, not authorization. The
 proof is `packages/law-practice/server/test/MatterWall.two-matter.test.ts`: it
-loads identical bytes into two matters with distinct decisions and checks
-source retrieval, scoped cache reads, graph access, search and draft assembly.
+loads identical bytes into two matters and checks graph access, search and
+draft assembly.
 The Practice KG hosts provide the principal and `MatterAuthority` from their
 environment and deny every walled path when unconfigured; the operational
 bundle rebuild and the operator grants configuration run outside the repo.
@@ -695,11 +671,8 @@ bundle rebuild and the operator grants configuration run outside the repo.
 
 - **Schemas are the tool contract.** MCP tool input and output schemas are the
   same Effect schemas the layers export; `@beep/mcp-kit` derives tool JSON
-  Schema from them, and a same-schemas property over the four toolkits checks
-  it on the wire. Prompts are not rendered from schema annotations.
-- **Write tools emit proposed records only.** The `TierGate` in `@beep/mcp-kit` controls dispatch.
-- **Proposed terms are linted.** The ontology session runs the L3 audit on every
-  term an agent batch adds quads about and refuses the save on a finding.
+  Schema from them, and a same-schemas property checks it on the wire. Prompts are not rendered from schema annotations.
+- **Write tools emit proposed records only.**
 - **Attorney-facing output.** Every emitted quotation and citation has
   verified source evidence; every attributed factual assertion has evidence or
   a visible unresolved flag; original argument is labelled as proposed with

@@ -1,16 +1,14 @@
-import { makeClaimReview, ReviewTag, ValidTime, validAt } from "@beep/epistemics/Claim";
+import { makeClaimReview, ValidTime } from "@beep/epistemics/Claim";
 import { $EpistemicsId } from "@beep/identity/packages";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect, it } from "@effect/vitest";
-import { assertFalse, assertTrue } from "@effect/vitest/utils";
+import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as S from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 
 const bind = (path: string) =>
   makeClaimReview({
@@ -34,10 +32,6 @@ const disposition = (value: string) => ({
 });
 
 describe("Claim review vocabulary", () => {
-  it("derives every review tag from the review-state union", () => {
-    expect([...ReviewTag.literals].sort()).toEqual([...Struct.keys(review.ReviewState.cases)].sort());
-  });
-
   it("gives each binding its own schema identifiers", () => {
     const other = bind("test/ClaimReviewB");
     expect(SchemaAST.resolveIdentifier(review.ReviewState.ast)).not.toBe(
@@ -99,15 +93,12 @@ describe("ValidTime", () => {
     })
   );
 
-  it("never selects unknown valid time", () => {
-    assertFalse(validAt(ValidTime.cases.Unknown.make({}), DateTime.makeUnsafe(0)));
-  });
-
-  it.effect("selects instants inside a half-open interval", () =>
+  it.effect("accepts an unknown valid time and a forward Interval", () =>
     Effect.gen(function* () {
+      const unknown = yield* S.decodeEffect(ValidTime)({ _tag: "Unknown" });
       const interval = yield* S.decodeEffect(ValidTime)({ _tag: "Interval", validFrom: 10, validTo: 20 });
-      assertTrue(validAt(interval, DateTime.makeUnsafe(10)));
-      assertFalse(validAt(DateTime.makeUnsafe(20))(interval));
+      expect(unknown).toEqual({ _tag: "Unknown" });
+      expect(interval._tag).toBe("Interval");
     })
   );
 });

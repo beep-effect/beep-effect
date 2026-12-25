@@ -13,10 +13,6 @@ Shared may contain:
   language
 - `shared/domain` driver-neutral primitives that multiple slices deliberately
   share
-- `shared/domain` product-entity kits when they encode shared product semantics
-  such as tenant organization scoping, actor provenance, identity, and
-  source-kind vocabulary; these may compose the metadata-only
-  `@beep/effect-drizzle` schema kit but must not expose database execution
 - future `shared/config` contracts and config vocabulary that multiple slices
   deliberately agree on
 - promoted `shared/use-cases` application contracts when multiple slices
@@ -24,9 +20,9 @@ Shared may contain:
   boundary contracts, client-safe application errors, facade interfaces, or
   ultra-high-bar product ports, with each export subject to a promotion record
   per the appendix below
-- `shared/tables`, and future `shared/client`, `shared/server`, or `shared/ui`
-  packages, only when they encode deliberate cross-slice product semantics and
-  only with a promotion record per the appendix below
+- future `shared/client`, `shared/server`, or `shared/ui` packages, only when
+  they encode deliberate cross-slice product semantics and only with a promotion
+  record per the appendix below
 
 Shared should feel boring, small, and carefully named.
 
@@ -47,35 +43,24 @@ Shared should not contain:
 - technical wrappers or external drivers
 - repo tooling or runtime-specific assistant wiring
 
-`shared/domain` may expose the promoted `ProductEntity` kit because its fields
-encode agreed product semantics; the underlying effect-drizzle dependency is
-limited to schema and SQL metadata. `shared/tables` may project those models
-with `toPgTable` when the resulting tables encode shared product language. It must
-not grow live database execution, transaction management, migration tooling, or
-repository helpers; those belong in drivers and server packages.
-
 If a concept belongs to `iam`, keep it in `iam`. Promote only when the concept is
 truly shared and the owning teams/slices accept the coupling.
 
 ## Shared Is A Cross-Slice Slice
 
 `shared` is not a special horizontal bucket. It is the canonical cross-slice
-slice with a deliberately reduced spine. The active package directories today
-are `domain/`, `use-cases/`, and `tables/`:
+slice with a deliberately reduced spine. The only active package directory
+today is `domain/`:
 
 ```txt
 packages/<kernel>/
   domain/
-  use-cases/ # contract-only; promotion record required per export
-  tables/ # promotion record required per appendix
 ```
 
-Reserved role names are `config/`, `client/`, `server/`, and `ui/`; create one
-only when real exported behavior clears the promotion bar. `shared/use-cases`
-now exists as a contract-only exception because the tenant-bound
-`PromotionGate` contract cleared that bar.
+Reserved role names are `use-cases/`, `config/`, `client/`, `server/`, and
+`ui/`; create one only when real exported behavior clears the promotion bar.
 
-The `shared/use-cases` package is contract-only. It may hold cross-slice
+A `shared/use-cases` package is contract-only. It may hold cross-slice
 commands, queries, driver-neutral DTOs, driver-neutral boundary contracts,
 client-safe application errors, facade interfaces, and ultra-high-bar product
 ports. Product ports are exceptional even inside this exception: the promotion
@@ -96,9 +81,8 @@ suggestion.
 
 Meaningful exports in `shared/*` packages requiring a promotion record must
 include one in the affected package README before or alongside the export, per
-the schema in the appendix below. This applies to active `shared/tables` and to
-`shared/use-cases` and any future `shared/client`, `shared/server`, or `shared/ui`
-package. It also applies when a normal shared package adds a new durable product
+the schema in the appendix below. This applies to any future `shared/use-cases`,
+`shared/client`, `shared/server`, or `shared/ui` package. It also applies when a normal shared package adds a new durable product
 concept whose coupling is not already obvious from existing README policy.
 
 The record must state:
@@ -152,10 +136,10 @@ language as a durable contract?"
 
 A rich `LocalDate` value object can belong in shared if multiple slices need the
 same calendar semantics. It should own driver-neutral shape and pure behavior.
-It should not know about database columns, browser date pickers, or Postgres
+It should not know about database columns, browser date pickers, or database
 time zones.
 
-Those adapter concerns belong in tables, UI, client, server, or drivers.
+Those adapter concerns belong in UI, client, server, or drivers.
 
 By contrast, generic date/time parsing helpers, schema brands, and technical
 formatting helpers belong in `foundation`, not `shared`, because they do not

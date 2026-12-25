@@ -38,9 +38,6 @@ write its code.
 - **Machine output has zero citation authority.** A quote crosses only when
   the proposed span reproduces the source
   ([`docs/product/citation-grounding.md`](docs/product/citation-grounding.md)).
-- **Tenancy and audit are schema, not convention.** Tenant scope is a typed,
-  indexed capability that product entities compose, next to actor and source
-  columns ([`EntityKit.ts`](packages/shared/domain/src/entity/EntityKit.ts)).
 - **Third-party SDKs live only in drivers.** Retries, rate limits and error
   translation stop at that boundary; the domain never imports a vendor
   ([`03-driver-boundaries.md`](standards/architecture/03-driver-boundaries.md)).
@@ -50,7 +47,7 @@ write its code.
 - **A read-only MCP server over the practice graph**, with tool declarations in
   use-cases and only the process in the app
   ([`apps/practice-kg-mcp`](apps/practice-kg-mcp/README.md)).
-- Scale, for what it is worth: about 160 packages, 2,900+ test files, one
+- Scale, for what it is worth: about 110 packages, 2,500+ test files, one
   maintainer.
 
 ---
@@ -150,9 +147,8 @@ matter have to fail before merge, not in a retrospective.
 
 It has compile errors.
 
-Tenant scope is a typed, indexed capability product entities compose, not a
-column someone hand-rolls. If a third-party contract is violated, the schema
-throws. The backlog stays small because the states I can encode do not merge.
+If a third-party contract is violated, the schema throws. The backlog stays
+small because the states I can encode do not merge.
 
 Every type constraint is a promise that a mistake I have already made stays
 made once.
@@ -238,7 +234,7 @@ read, and the onboarding doc, not a four-command fantasy.
 ```bash
 bun install
 bun run beep yeet verify          # the real quality bar
-bun run beep architecture         # the generator surface
+bun run beep create-package --help # how a workspace package starts
 ```
 
 Dev servers go through portless hostnames, never raw `localhost:3000`:
@@ -253,9 +249,7 @@ If something does not work, it is probably Docker. It is always Docker.
 
 Newcomers who came for the *shape* of the monorepo, not the product: start at
 [`standards/architecture/13-onboarding-the-minimum-viable-slice.md`](standards/architecture/13-onboarding-the-minimum-viable-slice.md).
-The executable architecture proof lives in `packages/architecture-lab/*` with
-the `apps/architecture-lab-proof` harness. Binding law:
-[`standards/ARCHITECTURE.md`](standards/ARCHITECTURE.md).
+Binding law: [`standards/ARCHITECTURE.md`](standards/ARCHITECTURE.md).
 
 ---
 

@@ -1,5 +1,5 @@
 import { Literal, makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
-import { OWL_CLASS } from "@beep/rdf/Vocab/Owl";
+import { OWL_NAMESPACE } from "@beep/rdf/Vocab/Owl";
 import { RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
 import {
   SH_DATATYPE,
@@ -21,6 +21,7 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 
 const material = makeNamedNode("https://example.test/materials#Material");
+const owlClass = makeNamedNode(`${OWL_NAMESPACE}Class`);
 const marker = makeNamedNode("https://example.test/marker");
 const markerValue = makeNamedNode("https://example.test/marker-value");
 const shape = makeNamedNode("urn:shape:material-class");
@@ -31,7 +32,7 @@ const shapesDataset = makeDataset([
   makeQuad(shape, SH_TARGET_NODE, material),
   makeQuad(shape, SH_PROPERTY, property),
   makeQuad(property, SH_PATH, RDF_TYPE),
-  makeQuad(property, SH_HAS_VALUE, OWL_CLASS),
+  makeQuad(property, SH_HAS_VALUE, owlClass),
   makeQuad(property, SH_MIN_COUNT, Literal.typed("1", XSD_INTEGER.value)),
 ]);
 
@@ -89,7 +90,7 @@ it.layer(ShaclValidationServiceLive, { timeout: "30 seconds" })("@beep/shacl rea
   it.effect(
     "returns zero violations for a conforming data graph",
     Effect.fnUntraced(function* () {
-      const result = yield* runValidation(validationRequest(makeDataset([makeQuad(material, RDF_TYPE, OWL_CLASS)])));
+      const result = yield* runValidation(validationRequest(makeDataset([makeQuad(material, RDF_TYPE, owlClass)])));
 
       pipe(result.conforms, assertTrue);
       expect(result.violations).toHaveLength(0);

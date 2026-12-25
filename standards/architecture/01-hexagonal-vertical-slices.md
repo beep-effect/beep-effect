@@ -74,10 +74,10 @@ Decision numbers name rulings of the 2026-11-18 record in `DECISIONS.md`: the
 context as the unit (D2), the four packages (D3), the contract over a catalog
 (D9 as amended), the file grammar (D10) and facts between contexts (D11, D33).
 
-### Legacy seven-package slices
+### Legacy slices
 
-Slices built before the model-first shape use seven packages and stay legal
-until their own migration. No new slice, and no new migration to
+Slices built before the model-first shape use one package per role and stay
+legal until their own migration. No new slice, and no new migration to
 `@alchemy.run/domain`, starts on this shape (D17).
 
 ```txt
@@ -87,7 +87,6 @@ packages/iam/
   config/
   server/
   client/
-  tables/
   ui/
 ```
 
@@ -112,9 +111,9 @@ composition are not. Client imports from config must stay public/browser-safe;
 server-only config, secrets, and live server config Layers stay out of the
 browser.
 
-Slice-to-slice direct imports across `domain`, `use-cases`, `server`, `tables`,
+Slice-to-slice direct imports across `domain`, `use-cases`, `server`,
 `client`, or `ui` packages of *different* slices are forbidden. Cross-slice
-integration goes through emitted events or, after a real promotion, the existing
+integration goes through emitted events or, after a real promotion, a
 `shared/use-cases` contract package.
 
 ## Same Module, Different Closure
@@ -134,7 +133,7 @@ model. The package is the dependency closure, and the suffix is the kind. A
 person or an agent changing how claims are accepted needs `Claim/` in the
 contract and `Claim/` in the model, and nothing else.
 
-A legacy slice repeats a concept folder across its seven packages instead:
+A legacy slice repeats a concept folder across its role packages instead:
 
 ```txt
 domain/src/entities/Membership/Membership.policy.ts

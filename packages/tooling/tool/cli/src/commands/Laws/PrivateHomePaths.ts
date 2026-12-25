@@ -14,8 +14,8 @@
  * tooling writes into project and scratchpad directory names. Separators may
  * be forward slashes, escaped solidi, one to four backslashes, or URL-encoded
  * (`%2F`, `%5C`, with a `%3A` drive colon). A user from the placeholder vocabulary
- * passes, a scoped fleet account passes in its listed files, and any other
- * user is a finding unless the file is listed with its exact count.
+ * passes, and any other user is a finding unless the file is listed with its
+ * exact count.
  *
  * **Gotchas**
  *
@@ -85,7 +85,6 @@ import {
   PlaceholderHomeUser,
   PrivateHomePathFinding,
   PrivateHomePathsSummary,
-  privateHomePathScopedUsers,
 } from "./PrivateHomePaths.model.ts";
 import type { Git } from "@beep/git/Git";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -135,29 +134,20 @@ const ENCODED_HOME_PATTERN = /(?<![\w-])((?:[A-Za-z]-)?-(?:home|Users)-)([\p{L}\
 const HOME_PREFILTER = /home|[Uu]sers|USERS|[Ss]ettings/u;
 
 const PRIVATE_HOME_PATH_SUGGESTION =
-  "record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), a privateHomePathScopedUsers row (a fleet account in named files), or a privateHomePathExemptions row with the exact count (a sealed archive)";
+  "record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), or a privateHomePathExemptions row with the exact count (a sealed archive)";
 
 const isPlaceholderHomeUser = S.is(PlaceholderHomeUser);
 
 const isHomeRouteSegment = S.is(HomeRouteSegment);
 
-const scopedHomeUsers = HashMap.fromIterable(
-  A.map(privateHomePathScopedUsers, (row) => [row.user, HashSet.fromIterable(row.files)] as const)
-);
-
-const isAllowedHomeUser =
-  (file: string) =>
-  (user: string): boolean =>
-    isPlaceholderHomeUser(user) ||
-    isHomeRouteSegment(user) ||
-    O.exists(HashMap.get(scopedHomeUsers, user), HashSet.has(file));
+const isAllowedHomeUser = (user: string): boolean => isPlaceholderHomeUser(user) || isHomeRouteSegment(user);
 
 const trimTrailingDots = (user: string): string => F.pipe(user, Str.replace(/\.+$/u, ""));
 
 const firstEncodedSegment = (tail: string): string => A.headNonEmpty(F.pipe(tail, Str.split("-")));
 
-const isAllowedEncodedTail = (allowed: (user: string) => boolean, tail: string): boolean =>
-  allowed(firstEncodedSegment(tail)) ||
+const isAllowedEncodedTail = (tail: string): boolean =>
+  isAllowedHomeUser(firstEncodedSegment(tail)) ||
   A.some(PlaceholderHomeUser.literals, (user) => tail === user || F.pipe(tail, Str.startsWith(`${user}-`)));
 
 const PROJECT_STORE_ENTRY = /(?:^|[^\w.-])projects[\\/]$/u;
@@ -174,18 +164,18 @@ type HomePathMatch = {
   readonly leaked: boolean;
 };
 
-const homePathMatches = (content: string, allowed: (user: string) => boolean): ReadonlyArray<HomePathMatch> =>
+const homePathMatches = (content: string): ReadonlyArray<HomePathMatch> =>
   A.getSomes(
     A.map(A.fromIterable(F.pipe(content, Str.matchAll(HOME_PATH_PATTERN))), (match) =>
       O.map(O.all([O.fromNullishOr(match.index), O.fromNullishOr(match[1])]), ([index, user]) => ({
         index,
         text: trimTrailingDots(match[0]),
-        leaked: !allowed(trimTrailingDots(user)),
+        leaked: !isAllowedHomeUser(trimTrailingDots(user)),
       }))
     )
   );
 
-const encodedHomeMatches = (content: string, allowed: (user: string) => boolean): ReadonlyArray<HomePathMatch> =>
+const encodedHomeMatches = (content: string): ReadonlyArray<HomePathMatch> =>
   A.getSomes(
     A.map(A.fromIterable(F.pipe(content, Str.matchAll(ENCODED_HOME_PATTERN))), (match) =>
       O.map(
@@ -196,7 +186,7 @@ const encodedHomeMatches = (content: string, allowed: (user: string) => boolean)
           return {
             index,
             text: `${prefix}${firstEncodedSegment(tail)}`,
-            leaked: isPathComponent && !isAllowedEncodedTail(allowed, tail),
+            leaked: isPathComponent && !isAllowedEncodedTail(tail),
           };
         }
       )
@@ -246,12 +236,8 @@ export const scanPrivateHomePathText: {
   if (!HOME_PREFILTER.test(content)) {
     return A.empty();
   }
-  const allowed = isAllowedHomeUser(file);
   const leaked = A.sort(
-    A.filter(
-      A.appendAll(homePathMatches(content, allowed), encodedHomeMatches(content, allowed)),
-      (match) => match.leaked
-    ),
+    A.filter(A.appendAll(homePathMatches(content), encodedHomeMatches(content)), (match) => match.leaked),
     byIndex
   );
   if (A.isReadonlyArrayEmpty(leaked)) {

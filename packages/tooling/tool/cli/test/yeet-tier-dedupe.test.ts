@@ -177,7 +177,7 @@ describe("same-attempt CI parity reuse (M12)", () => {
     const posture = proofEnvironmentPosture({ CI: "true", AUTH_SECRET: "s3cr3t", TURBO_CACHE: undefined });
     expect(posture.CI).toBe("true");
     expect(posture.AUTH_SECRET).toBe("set");
-    expect(posture.DATABASE_URL).toBe("unset");
+    expect(posture.EMAIL_RESEND_API_KEY).toBe("unset");
     expect(posture.TURBO_CACHE).toBe("unset");
   });
 

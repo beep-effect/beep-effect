@@ -18,7 +18,6 @@ import {
   configStringOption,
   configStringOptionSync,
   isCiSync,
-  isUnresolvedSecretReference,
   readTurboCacheEnvironmentSync,
   renderTurboEnvironmentHealthWarnings,
   turboEnvExtendsAmbient,
@@ -54,7 +53,6 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
-import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, identity, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
@@ -202,10 +200,8 @@ import type { CaptureCommandTimedOutError } from "@beep/repo-cli-kit/process/ind
 import type { ContractGate } from "@beep/repo-gate-run/RepoPointers";
 import type { DomainError, NoSuchFileError } from "@beep/repo-utils";
 import type { EnumerationFailure } from "@beep/repo-workspaces/internal/enumerate";
-import type { PgliteTestcontainerResource } from "@beep/test-utils";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type * as Scope from "effect/Scope";
 import type { PackageGateError } from "../Gate/GateTest.ts";
 import type { CompilerIdentityMismatch } from "../Toolchain/Toolchain.identity.ts";
 import type { CheckProbeReadError, UnbuiltReferenceOutputs } from "./CheckProbe.ts";
@@ -688,7 +684,7 @@ const workspaceTaskFilters = Effect.fn("QualityTasks.workspaceTaskFilters")(func
   return pipe(owners, A.filter(ownerDefinesScript(script)), A.map(ownerFilter));
 });
 
-const SPLIT_INTEGRATION_SCRIPTS = ["test:integration:parallel", "test:integration:serial"];
+const SPLIT_INTEGRATION_SCRIPT = "test:integration:parallel";
 
 const INTEGRATION_TEST_FILTER = "test/integration";
 
@@ -721,8 +717,7 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
   args: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<string>, QualityTaskConfigurationError, FileSystem.FileSystem | Path.Path> {
   const owners = yield* workspaceTaskOwners(repoRoot);
-  const isSplit = (owner: WorkspaceTaskOwner): boolean =>
-    A.some(SPLIT_INTEGRATION_SCRIPTS, (script) => ownerDefinesScript(script)(owner));
+  const isSplit = ownerDefinesScript(SPLIT_INTEGRATION_SCRIPT);
   const unsplit = A.filter(owners, (owner) => ownerDefinesScript("test:integration")(owner) && !isSplit(owner));
   const emptyOwners = yield* Effect.filter(unsplit, hasNoIntegrationTest, { concurrency: 8 });
   const excluded = [...A.filter(owners, isSplit), ...emptyOwners];
@@ -740,8 +735,8 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
  *
  * **Details**
  *
- * A package that still ships a plain `test:integration`, without the parallel and
- * serial split, runs in the root integration lane beside the bounded-parallel
+ * A package that ships a plain `test:integration`, without a
+ * `test:integration:parallel` script, runs in the root integration lane beside the bounded-parallel
  * packages instead of being dropped from it. A package whose generated script would find
  * no integration test file is left out.
  *
@@ -818,13 +813,6 @@ const commandText = formatCommandLine;
 
 const isTurboConcurrencyArg = (arg: string): boolean =>
   arg === "--concurrency" || Str.startsWith("--concurrency=")(arg);
-
-// The serial integration phase always pins --concurrency=1 (shared-SQL tests
-// serialize by design); a caller-supplied concurrency flag would reach turbo
-// twice, which it rejects as a duplicate argument.
-const withoutTurboConcurrencyArgs: (args: ReadonlyArray<string>) => ReadonlyArray<string> = A.filter(
-  (arg) => !isTurboConcurrencyArg(arg)
-);
 
 const isExplicitTurboScopeArg = (arg: string): boolean =>
   Str.startsWith("--filter")(arg) || Str.startsWith("--since")(arg);
@@ -1642,16 +1630,6 @@ const lintFixChangedStep = (repoRoot: string, files: ReadonlyArray<string>) =>
     args: insertEndOfOptions(BIOME_FIX_CHANGED_ARGS, files),
     cwd: repoRoot,
   });
-
-const usableSqlConnectionUri = (value: string | undefined): O.Option<string> =>
-  pipe(
-    O.fromUndefinedOr(value),
-    O.filter(Str.isNonEmpty),
-    O.filter((uri) => !isUnresolvedSecretReference(uri))
-  );
-
-const sqlIntegrationConnectionUriFromEnv = (env: Record<string, string | undefined>): O.Option<string> =>
-  usableSqlConnectionUri(env.BEEP_TEST_DATABASE_URL);
 
 const carriedStepProps = (step: QualityTaskStep) => ({
   ...optionalProp("env", O.fromUndefinedOr(step.env)),
@@ -3629,197 +3607,6 @@ const bunxStep = (cwd: string, label: string, args: ReadonlyArray<string>) =>
 const repoCliStep = (cwd: string, label: string, args: ReadonlyArray<string>) =>
   bunRunStep(cwd, label, [REPO_CLI_ENTRY_PATH, "--", ...args]);
 
-type SqlIntegrationChildCommand = {
-  readonly args: ReadonlyArray<string>;
-  readonly command: string;
-};
-
-type SqlIntegrationLaneResource = Pick<PgliteTestcontainerResource, "connectionUri">;
-
-type SqlIntegrationLaneOptions = {
-  readonly acquireResource: Effect.Effect<SqlIntegrationLaneResource, QualityTaskConfigurationError, Scope.Scope>;
-  readonly args: ReadonlyArray<string>;
-  readonly childCommand?: SqlIntegrationChildCommand;
-  readonly repoRoot: string;
-};
-
-const sqlIntegrationEnv = (connectionUri: string): Record<string, string> => ({
-  BEEP_TEST_DATABASE_CONNECT_TIMEOUT_MS: "5000",
-  BEEP_TEST_DATABASE_DRIVER: "pg-external",
-  BEEP_TEST_DATABASE_ISOLATION: "schema",
-  BEEP_TEST_DATABASE_MAX_CONNECTIONS: "1",
-  BEEP_TEST_DATABASE_SCHEMA_PREFIX: "beep_test",
-  BEEP_TEST_DATABASE_SSL: "false",
-  BEEP_TEST_DATABASE_URL: connectionUri,
-});
-
-const sqlIntegrationChildCommand = (
-  args: ReadonlyArray<string>,
-  audience: AudienceKind
-): SqlIntegrationChildCommand => ({
-  command: "bunx",
-  args: turboRunArgs(["test:integration:serial"], ["--concurrency=1", ...withoutTurboConcurrencyArgs(args)], audience),
-});
-
-const withRyukDisabledDuringAcquire = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-  Effect.acquireUseRelease(
-    Effect.sync(() => {
-      const env = globalThis.process.env;
-      const previous = env.TESTCONTAINERS_RYUK_DISABLED;
-      if (previous === undefined) {
-        env.TESTCONTAINERS_RYUK_DISABLED = "true";
-      }
-      return previous;
-    }),
-    () => effect,
-    (previous) =>
-      Effect.sync(() => {
-        const env = globalThis.process.env;
-        if (previous === undefined) {
-          delete env.TESTCONTAINERS_RYUK_DISABLED;
-        } else {
-          env.TESTCONTAINERS_RYUK_DISABLED = previous;
-        }
-      })
-  );
-
-const sqlIntegrationStep = (
-  repoRoot: string,
-  args: ReadonlyArray<string>,
-  resource: SqlIntegrationLaneResource,
-  childCommand?: SqlIntegrationChildCommand,
-  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
-) => {
-  const audience = taskAudience();
-  const child = childCommand ?? sqlIntegrationChildCommand(args, audience);
-  return withHostBudgetEnv(
-    QualityTaskStep.make({
-      label: "test:integration:serial",
-      command: child.command,
-      args: child.args,
-      cwd: repoRoot,
-      env: { ...sqlIntegrationEnv(resource.connectionUri), ...audienceStepEnv(audience) },
-    }),
-    plan
-  );
-};
-
-const loadTestUtilsModule = Effect.tryPromise({
-  try: () => import("@beep/test-utils"),
-  catch: (cause) =>
-    QualityTaskConfigurationError.new(
-      `Failed to load @beep/test-utils SQL integration helpers: ${Inspectable.toStringUnknown(cause, 0)}`
-    ),
-});
-
-const acquireTestcontainersSqlIntegrationResource = withRyukDisabledDuringAcquire(
-  Effect.flatMap(loadTestUtilsModule, ({ makePgliteTestcontainerResource }) => makePgliteTestcontainerResource())
-).pipe(QualityTaskConfigurationError.mapError("Failed to start shared PGLite SQL integration database"));
-
-const acquireExternalSqlIntegrationResource = (connectionUri: string): Effect.Effect<SqlIntegrationLaneResource> =>
-  Effect.succeed({ connectionUri });
-
-const acquireDefaultSqlIntegrationResource = Effect.gen(function* () {
-  const beepTestDatabaseUrl = yield* configStringOption("BEEP_TEST_DATABASE_URL");
-  const databaseUrl = yield* configStringOption("DATABASE_URL");
-  const databaseUrlUnpooled = yield* configStringOption("DATABASE_URL_UNPOOLED");
-
-  return yield* pipe(
-    sqlIntegrationConnectionUriFromEnv({
-      BEEP_TEST_DATABASE_URL: O.getOrUndefined(beepTestDatabaseUrl),
-      DATABASE_URL: O.getOrUndefined(databaseUrl),
-      DATABASE_URL_UNPOOLED: O.getOrUndefined(databaseUrlUnpooled),
-    }),
-    O.match({
-      onNone: () => acquireTestcontainersSqlIntegrationResource,
-      onSome: acquireExternalSqlIntegrationResource,
-    })
-  );
-});
-
-const runSqlIntegrationTestLane = Effect.fn("QualityTasks.runSqlIntegrationTestLane")(function* (
-  options: SqlIntegrationLaneOptions
-) {
-  yield* Effect.scoped(
-    Effect.gen(function* () {
-      const resource = yield* options.acquireResource;
-      yield* runStep(sqlIntegrationStep(options.repoRoot, options.args, resource, options.childCommand));
-    })
-  );
-});
-
-type SqlIntegrationStepForTestingOptions = {
-  readonly connectionUri: string;
-};
-
-/**
- * Build the SQL integration test subprocess step. Exposed for focused unit tests.
- *
- * **Example** (Run a quality task)
- *
- * ```ts
- * import { sqlIntegrationStepForTesting } from "@beep/repo-cli/commands/Quality"
- *
- * const step = sqlIntegrationStepForTesting("/repo", ["--filter", "@beep/db"], {
- *   connectionUri: "postgres://localhost:5432/test"
- * })
- * console.log(step.label) // "test:integration"
- * ```
- *
- * @param repoRoot - Repository root directory.
- * @param args - Turbo passthrough arguments.
- * @param options - Shared PostgreSQL-compatible test database options.
- * @returns Planned SQL integration subprocess step.
- * @category utilities
- * @since 0.0.0
- */
-export const sqlIntegrationStepForTesting: {
-  (repoRoot: string, args: ReadonlyArray<string>, options: SqlIntegrationStepForTestingOptions): QualityTaskStep;
-  (args: ReadonlyArray<string>, options: SqlIntegrationStepForTestingOptions): (repoRoot: string) => QualityTaskStep;
-} = dual(3, (repoRoot: string, args: ReadonlyArray<string>, options: SqlIntegrationStepForTestingOptions) =>
-  sqlIntegrationStep(repoRoot, args, options)
-);
-
-/**
- * Run the SQL integration lane with an injected resource and child command.
- * Exposed for lifecycle-focused unit tests.
- *
- * **Example** (Run a quality task)
- *
- * ```ts
- * import { runSqlIntegrationTestLaneForTesting } from "@beep/repo-cli/commands/Quality"
- * import * as Effect from "effect/Effect";
- * const program = runSqlIntegrationTestLaneForTesting({
- *   acquireResource: Effect.die("provide a real SQL resource acquisition"),
- *   args: [],
- *   repoRoot: "/repo"
- * })
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const runSqlIntegrationTestLaneForTesting = runSqlIntegrationTestLane;
-
-/**
- * Resolve the SQL integration database connection URI from environment variables.
- * Exposed for focused unit tests.
- *
- * **Example** (Run a quality task)
- *
- * ```ts
- * import { sqlIntegrationConnectionUriFromEnvForTesting } from "@beep/repo-cli/commands/Quality"
- *
- * const result = sqlIntegrationConnectionUriFromEnvForTesting({ DATABASE_URL: "postgres://localhost/beep" })
- * console.log(result) // rendered command output
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const sqlIntegrationConnectionUriFromEnvForTesting = sqlIntegrationConnectionUriFromEnv;
-
 const optionalQualityTaskStep = ({ enabled, step }: OptionalQualityTaskStep): ReadonlyArray<QualityTaskStep> =>
   enabled ? A.of(step()) : A.empty();
 
@@ -3915,7 +3702,6 @@ const policyCheapTasks = [
   "lint:deprecated-imports",
   "lint:policy-fingerprint",
   "lint:tsgo-rules",
-  "lint:ecosystem-polarity",
   "lint:allowlist",
   "goals:index-check",
   "lint:reflection-artifacts",
@@ -3940,7 +3726,6 @@ const policyMediumTasks = [
 const policyTrackedDiscoveryTasks = [
   "lint:markdown-fences",
   "lint:retired-effect-paths",
-  "lint:entity-kit-freeze",
   "lint:retired-iri-authorities",
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
@@ -5604,7 +5389,6 @@ const runRootCheckTask = Effect.fn("QualityTasks.runRootCheckTask")(function* (
   yield* failRootGateLanes("check", gateExit, streamedFailures);
 });
 
-// decision: integration-database-starts-with-the-lane
 const collectRootIntegrationFailures = Effect.fn("QualityTasks.collectRootIntegrationFailures")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>,
@@ -5612,21 +5396,14 @@ const collectRootIntegrationFailures = Effect.fn("QualityTasks.collectRootIntegr
 ) {
   const parallelArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:parallel", args);
   const unsplitArgs = yield* unsplitIntegrationTaskArgs(repoRoot, args);
-  const serialArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:serial", args);
-  const database = yield* Effect.forkScoped(acquireDefaultSqlIntegrationResource);
-  const parallelFailures = yield* collectStreamingStepFailures("test:integration:parallel", [
+  return yield* collectStreamingStepFailures("test:integration:parallel", [
     boundedRootTurboStep(repoRoot, "test:integration:parallel", ["test:integration:parallel"], parallelArgs, plan),
     ...optionalQualityTaskStep({
       enabled: A.isReadonlyArrayNonEmpty(unsplitArgs),
       step: () => boundedRootTurboStep(repoRoot, "test:integration", ["test:integration"], unsplitArgs, plan),
     }),
   ]);
-  const resource = yield* Fiber.join(database);
-  const serialFailures = yield* collectStreamingStepFailures("test:integration:serial", [
-    sqlIntegrationStep(repoRoot, serialArgs, resource, undefined, plan),
-  ]);
-  return A.appendAll(parallelFailures, serialFailures);
-}, Effect.scoped);
+});
 
 const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
   repoRoot: string,

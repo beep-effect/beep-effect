@@ -91,25 +91,21 @@ const collectWorkspacePackageJsonFiles = Effect.fn("CatalogUsage.collectWorkspac
  *
  * **Details**
  *
- * `beep create-package` and `beep architecture` write package manifests from
- * these sources, so a catalog entry they name stays live even before any
- * generated package exists.
+ * `beep create-package` writes package manifests from these sources, so a
+ * catalog entry they name stays live even before any generated package exists.
  *
  * **Example** (Read the scanned generator sources)
  *
  * ```ts
  * import { CATALOG_USAGE_TEMPLATE_SOURCES } from "@beep/repo-cli/commands/Quality/CatalogUsage"
  *
- * console.log(CATALOG_USAGE_TEMPLATE_SOURCES.length) // 2
+ * console.log(CATALOG_USAGE_TEMPLATE_SOURCES.length) // 1
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const CATALOG_USAGE_TEMPLATE_SOURCES = [
-  "packages/tooling/tool/cli/src/commands/CreatePackage",
-  "packages/tooling/tool/cli/src/commands/Architecture/internal/PackageShell.ts",
-] as const;
+export const CATALOG_USAGE_TEMPLATE_SOURCES = ["packages/tooling/tool/cli/src/commands/CreatePackage"] as const;
 
 type SourceEnvironment =
   | FileSystem.FileSystem

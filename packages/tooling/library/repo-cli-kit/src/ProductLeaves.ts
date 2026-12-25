@@ -3,9 +3,8 @@
  *
  * **Details**
  *
- * The product leaves are the law-practice, documents, workspace and
- * architecture-lab slices, the legal and office drivers, and the apps that
- * depend on them. A checkout that removes them (a downstream fork, a trimmed
+ * The product leaves are the law-practice slice, the legal and office drivers,
+ * and the apps that depend on them. A checkout that removes them (a downstream fork, a trimmed
  * cloud lane) must still install, typecheck, lint and test. Checks that read a
  * real repository file skip only for a subject listed here whose directory is
  * gone (see `CheckoutSubject.ts`); every other absent subject still fails.
@@ -42,26 +41,12 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
     [
       ["@beep/law-practice-domain", "packages/law-practice/domain"],
       ["@beep/law-practice-server", "packages/law-practice/server"],
-      ["@beep/law-practice-tables", "packages/law-practice/tables"],
       ["@beep/law-practice-use-cases", "packages/law-practice/use-cases"],
-      ["@beep/documents-domain", "packages/documents/domain"],
-      ["@beep/documents-tables", "packages/documents/tables"],
-      ["@beep/workspace-domain", "packages/workspace/domain"],
-      ["@beep/workspace-tables", "packages/workspace/tables"],
-      ["@beep/workspace-use-cases", "packages/workspace/use-cases"],
-      ["@beep/architecture-lab-client", "packages/architecture-lab/client"],
-      ["@beep/architecture-lab-config", "packages/architecture-lab/config"],
-      ["@beep/architecture-lab-domain", "packages/architecture-lab/domain"],
-      ["@beep/architecture-lab-server", "packages/architecture-lab/server"],
-      ["@beep/architecture-lab-tables", "packages/architecture-lab/tables"],
-      ["@beep/architecture-lab-ui", "packages/architecture-lab/ui"],
-      ["@beep/architecture-lab-use-cases", "packages/architecture-lab/use-cases"],
       ["@beep/uspto", "packages/drivers/uspto"],
       ["@beep/hubspot", "packages/drivers/hubspot"],
       ["@beep/box", "packages/drivers/box"],
       ["@beep/m365", "packages/drivers/m365"],
       ["@beep/m365-mcp", "packages/drivers/m365-mcp"],
-      ["@beep/architecture-lab-proof", "apps/architecture-lab-proof"],
       ["@beep/docket-intake", "apps/docket-intake"],
       ["@beep/oip-web", "apps/oip-web"],
       ["@beep/practice-claude-mod", "apps/practice-claude-mod"],

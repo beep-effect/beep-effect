@@ -1,6 +1,6 @@
 # @beep/epistemics
 
-Tenant-free epistemic vocabulary: evidence positions, claim records, claim gates, edge identity, contradictions and intervals.
+Tenant-free epistemic vocabulary: claim records and logs, admission, assessments, reported confidence and intervals.
 
 ## Surface
 

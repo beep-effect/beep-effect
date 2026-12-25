@@ -36,7 +36,6 @@ packages/iam/server/src/Layer.ts
   composes iam use-cases
   composes iam config when present
   composes iam product port implementations
-  composes iam tables
   composes repo drivers
 ```
 
@@ -48,9 +47,9 @@ top-level application entrypoint composition decides which Layers to provide.
 `use-cases` and `shared/use-cases` stop at the contract
 surface; they do not export live Layer values.
 
-Slice-to-slice direct imports across `domain`, `use-cases`, `server`, `tables`,
+Slice-to-slice direct imports across `domain`, `use-cases`, `server`,
 `client`, or `ui` packages of *different* slices are forbidden. Cross-slice
-integration goes through emitted events or, after a real promotion, the existing
+integration goes through emitted events or, after a real promotion, a
 `shared/use-cases` contract package.
 
 ## Context.Service Shape

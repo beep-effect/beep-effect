@@ -35,7 +35,6 @@ import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
-import * as Inspectable from "effect/Inspectable";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -2438,66 +2437,15 @@ const renderTsgoRuleDiagnostics = (label: string, diagnostics: ReadonlyArray<str
     ? [`${label}:`, ...A.map(diagnostics, (diagnostic) => `  - ${diagnostic}`)]
     : [];
 
-const isDirectEffectDrizzleTsconfig = (filePath: string): boolean => {
-  const segments = Str.split(normalizePath(filePath), "/");
-  return (
-    A.length(segments) === 4 &&
-    O.exists(A.get(segments, 0), Str.equivalence("packages")) &&
-    O.exists(A.get(segments, 1), Str.equivalence("ecosystem")) &&
-    O.exists(A.get(segments, 2), Str.equivalence("effect-drizzle")) &&
-    O.exists(A.get(segments, 3), isTsconfigFileName)
-  );
-};
-
 const findDiagnosticSeverityMap = (
   plugin: Readonly<Record<string, unknown>>
 ): O.Option<Readonly<Record<string, unknown>>> =>
   pipe(unknownRecordProperty(plugin, "diagnosticSeverity"), O.flatMap(decodeUnknownRecordOption));
 
-const collectEffectDrizzleSeverityDiffDiagnostics = (
-  file: string,
-  baseSeverity: Readonly<Record<string, unknown>>,
-  severity: Readonly<Record<string, unknown>>
-): ReadonlyArray<string> => {
-  const baseRuleNames = pipe(R.keys(baseSeverity), A.sort(Order.String));
-  const configuredRuleNames = pipe(R.keys(severity), A.sort(Order.String));
-  const missing = pipe(
-    baseRuleNames,
-    A.filter((ruleName) => !A.contains(configuredRuleNames, ruleName)),
-    A.map((ruleName) => `${file}: Effect Drizzle diagnosticSeverity is missing rule ${ruleName}`)
-  );
-  const unexpected = pipe(
-    configuredRuleNames,
-    A.filter((ruleName) => !A.contains(baseRuleNames, ruleName)),
-    A.map((ruleName) => `${file}: Effect Drizzle diagnosticSeverity has unexpected rule ${ruleName}`)
-  );
-  const mismatched = pipe(
-    baseRuleNames,
-    A.filter((ruleName) => {
-      const expectedSeverity = pipe(R.get(baseSeverity, ruleName), O.getOrUndefined);
-      const actualSeverity = pipe(R.get(severity, ruleName), O.getOrUndefined);
-      return actualSeverity !== undefined && actualSeverity !== expectedSeverity;
-    }),
-    A.map((ruleName) => {
-      const expectedSeverity = pipe(R.get(baseSeverity, ruleName), O.getOrUndefined);
-      const actualSeverity = pipe(R.get(severity, ruleName), O.getOrUndefined);
-      return `${file}: Effect Drizzle diagnosticSeverity.${ruleName} must be ${Inspectable.toStringUnknown(expectedSeverity, 0)}; found ${Inspectable.toStringUnknown(actualSeverity, 0)}`;
-    })
-  );
-  return A.appendAll(A.appendAll(missing, unexpected), mismatched);
-};
-
 interface LocalEffectPluginResolution {
   readonly diagnostics: ReadonlyArray<string>;
   readonly plugin: O.Option<Readonly<Record<string, unknown>>>;
 }
-
-const extendsSiblingTsconfig = (config: unknown): boolean =>
-  pipe(
-    findTsconfigExtends(config),
-    O.map(A.some((extended) => Str.startsWith("./")(extended) && isTsconfigFileName(Str.slice(2)(extended)))),
-    O.getOrElse(thunkFalse)
-  );
 
 const localEffectPluginResolution = (file: string, config: unknown): LocalEffectPluginResolution => {
   const localPluginsProperty = pipe(
@@ -2505,13 +2453,7 @@ const localEffectPluginResolution = (file: string, config: unknown): LocalEffect
     O.flatMap((compilerOptions) => unknownRecordProperty(compilerOptions, "plugins"))
   );
   if (O.isNone(localPluginsProperty)) {
-    return {
-      diagnostics:
-        isDirectEffectDrizzleTsconfig(file) && !extendsSiblingTsconfig(config)
-          ? A.of(`Effect Drizzle tsconfig ${file} is missing its explicit @effect/language-service profile`)
-          : A.empty(),
-      plugin: O.none(),
-    };
+    return { diagnostics: A.empty(), plugin: O.none() };
   }
   if (O.isNone(decodeUnknownArrayOption(localPluginsProperty.value))) {
     return { diagnostics: A.of(`${file}: compilerOptions.plugins must be an array`), plugin: O.none() };
@@ -2544,32 +2486,16 @@ const localEffectPluginResolution = (file: string, config: unknown): LocalEffect
 const collectPluginMismatchDiagnostics = (
   file: string,
   plugin: Readonly<Record<string, unknown>>,
-  basePlugin: Readonly<Record<string, unknown>>,
-  baseSeverity: Readonly<Record<string, unknown>>
-): ReadonlyArray<string> => {
-  if (Equal.equals(plugin, basePlugin)) {
-    return A.empty();
-  }
-  if (!isDirectEffectDrizzleTsconfig(file)) {
-    return A.of(`${file}: local @effect/language-service profile must exactly match tsconfig.base.json`);
-  }
-
-  const severityDiagnostics = O.match(findDiagnosticSeverityMap(plugin), {
-    onNone: () => A.of(`${file}: Effect Drizzle @effect/language-service profile is missing diagnosticSeverity`),
-    onSome: (configured) => collectEffectDrizzleSeverityDiffDiagnostics(file, baseSeverity, configured),
-  });
-  return A.isReadonlyArrayNonEmpty(severityDiagnostics)
-    ? severityDiagnostics
-    : A.of(
-        `${file}: Effect Drizzle @effect/language-service profile differs from tsconfig.base.json beyond diagnosticSeverity`
-      );
-};
+  basePlugin: Readonly<Record<string, unknown>>
+): ReadonlyArray<string> =>
+  Equal.equals(plugin, basePlugin)
+    ? A.empty()
+    : A.of(`${file}: local @effect/language-service profile must exactly match tsconfig.base.json`);
 
 const collectLocalPluginProfileDiagnostics = (
   file: string,
   config: unknown,
-  basePlugin: Readonly<Record<string, unknown>>,
-  baseSeverity: Readonly<Record<string, unknown>>
+  basePlugin: Readonly<Record<string, unknown>>
 ): ReadonlyArray<string> => {
   if (file === "tsconfig.base.json") {
     return A.empty();
@@ -2578,7 +2504,7 @@ const collectLocalPluginProfileDiagnostics = (
   const resolution = localEffectPluginResolution(file, config);
   return O.match(resolution.plugin, {
     onNone: () => resolution.diagnostics,
-    onSome: (plugin) => collectPluginMismatchDiagnostics(file, plugin, basePlugin, baseSeverity),
+    onSome: (plugin) => collectPluginMismatchDiagnostics(file, plugin, basePlugin),
   });
 };
 
@@ -2588,10 +2514,8 @@ const collectPluginProfileDiagnostics = (
 ): ReadonlyArray<string> =>
   O.match(findDiagnosticSeverityMap(basePlugin), {
     onNone: () => A.of("tsconfig.base.json is missing the root @effect/language-service diagnosticSeverity map"),
-    onSome: (baseSeverity) =>
-      A.flatMap(configs, ([file, config]) =>
-        collectLocalPluginProfileDiagnostics(file, config, basePlugin, baseSeverity)
-      ),
+    onSome: () =>
+      A.flatMap(configs, ([file, config]) => collectLocalPluginProfileDiagnostics(file, config, basePlugin)),
   });
 
 const isExcludedTsgoProfileTsconfig = (file: string): boolean =>

@@ -632,40 +632,6 @@ export const attributeCatalogRows = (
   return A.map(catalogRows, attributeRow);
 };
 
-/**
- * Attribute every catalogued document, ordered by digest and then by document
- * key.
- *
- * **Details**
- *
- * The attributions of {@link attributeCatalogRows}, sorted for stable output.
- *
- * **Example** (Attribute an empty catalog)
- *
- * ```ts
- * import { attributeDocuments } from "../../src/PracticeKg.families.ts"
- *
- * import { PracticeKgAttributeDocumentsInput } from "../../src/PracticeKg.families.ts"
- *
- * console.log(attributeDocuments(PracticeKgAttributeDocumentsInput.make({ catalogRows: [], docketReferences: [] })).length) // 0
- * ```
- *
- * @param input - Catalog rows, one per filed copy, the client-prefixed references scanned from them, and register rows.
- * @returns One attribution per catalog row, ordered by digest, then document key.
- * @category use-cases
- * @since 0.0.0
- */
-export const attributeDocuments = (
-  input: PracticeKgAttributeDocumentsInput
-): ReadonlyArray<PracticeKgDocumentAttribution> =>
-  A.sort(
-    attributeCatalogRows(input),
-    Order.combine(
-      Order.mapInput(Order.String, (attribution: PracticeKgDocumentAttribution) => attribution.digest),
-      Order.mapInput(Order.String, practiceKgDocumentKey)
-    )
-  );
-
 const splitList = (value: string): ReadonlyArray<string> =>
   A.filter(A.map(Str.split(value, " | "), Str.trim), Str.isNonEmpty);
 
@@ -886,7 +852,7 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
  * console.log(resolveAnchors(PracticeKgResolveAnchorsInput.make({ anchors: [], attributions: [], numberMentions: [] })).length) // 0
  * ```
  *
- * @param input - Reconciled anchors, the number mentions scanned from docket documents, and the document attributions from {@link attributeDocuments}.
+ * @param input - Reconciled anchors, the number mentions scanned from docket documents, and the document attributions from {@link attributeCatalogRows}.
  * @returns One resolution per anchor, in anchor order.
  * @category use-cases
  * @since 0.0.0

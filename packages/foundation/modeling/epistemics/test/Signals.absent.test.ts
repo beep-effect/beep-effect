@@ -1,10 +1,8 @@
 import { makeClaimReview } from "@beep/epistemics/Claim";
 import { Confidence, ReportedConfidence } from "@beep/epistemics/Confidence";
-import { EvidencePosition, ExtractorConfidence } from "@beep/epistemics/EvidencePosition.schema";
 import { $EpistemicsId } from "@beep/identity/packages";
-import { AbsenceReason } from "@beep/schema/Signal";
+import { AbsenceReason, makeSignal } from "@beep/schema/Signal";
 import { it } from "@beep/test-runner";
-import { TextAnchor } from "@beep/text/TextAnchor";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, strictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -21,10 +19,9 @@ const roundTripJson = <Codec extends S.Top & { readonly DecodingServices: never;
   return flow(S.encodeEffect(json), Effect.flatMap(S.decodeEffect(json)));
 };
 
+const ExtractorConfidence = makeSignal(ReportedConfidence);
 const extractorRoundTrip = roundTripJson(ExtractorConfidence);
-const positionRoundTrip = roundTripJson(EvidencePosition);
 const extractorEquivalent = S.toEquivalence(ExtractorConfidence);
-const anchor = TextAnchor.make({ startChar: S.Natural.make(0), endChar: S.Natural.make(4), quote: "fact" });
 const review = makeClaimReview({
   $I: $EpistemicsId.create("test/SignalsAbsent"),
   ids: {
@@ -47,7 +44,7 @@ const numericReading = ExtractorConfidence.match({
 });
 
 describe("L4-7 absent signals stay absent", () => {
-  it.effect("L4-7 every absence reason survives the extractor, position and review codecs", () =>
+  it.effect("L4-7 every absence reason survives the extractor and review codecs", () =>
     Effect.forEach(
       AbsenceReason.literals,
       Effect.fnUntraced(function* (reason) {
@@ -55,10 +52,6 @@ describe("L4-7 absent signals stay absent", () => {
         const decoded = yield* extractorRoundTrip(absent);
         expect(decoded).toEqual(absent);
         assertNone(numericReading(decoded));
-
-        const position = EvidencePosition.make({ position: anchor, extractorConfidence: absent });
-        const reread = yield* positionRoundTrip(position);
-        expect(reread.extractorConfidence).toEqual(absent);
 
         const wire = { _tag: "Absent", reason } as const;
         const signals = {

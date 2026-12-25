@@ -52,20 +52,3 @@ export const RDFS_LABEL = makeNamedNode(`${RDFS_NAMESPACE}label`);
  * @since 0.0.0
  */
 export const RDFS_COMMENT = makeNamedNode(`${RDFS_NAMESPACE}comment`);
-
-/**
- * `rdfs:Class`
- *
- * **Example** (Inspect RDFS_CLASS NamedNode)
- *
- * ```ts import.meta.vitest name="Inspect RDFS_CLASS NamedNode"
- * import { RDFS_CLASS } from "@beep/rdf/Vocab/Rdfs"
- *
- * RDFS_CLASS.value // => "http://www.w3.org/2000/01/rdf-schema#Class"
- * RDFS_CLASS.termType // => "NamedNode"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const RDFS_CLASS = makeNamedNode(`${RDFS_NAMESPACE}Class`);

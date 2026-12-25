@@ -24,8 +24,8 @@ const COMMENT_LINE = /^\s*(?:\*|\/\/|\/\*)/u;
 const MODULE_SPECIFIER = /\bfrom\s+(["'`])[^"'`]*\1|^\s*import\s+(["'`])[^"'`]*\2|\bimport\(\s*(["'`])[^"'`]*\3\s*\)/gu;
 const RELATIVE_READ = /["'`]((?:\.\.\/)+[^"'`\s),$]*)/gu;
 const INTEGRATION_SOURCE = /\/test\/integration\//u;
-const DRIZZLE = "packages/_internal/db-admin/drizzle";
-const DRIZZLE_READERS: ReadonlyArray<string> = ["packages/architecture-lab/server", "packages/law-practice/server"];
+const MANAGED_SECTION = "packages/foundation/modeling/managed-section/src";
+const MANAGED_SECTION_READERS: ReadonlyArray<string> = ["packages/foundation/modeling/github-reporting"];
 
 class CrossPackageRead extends S.Opaque<CrossPackageRead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -129,16 +129,16 @@ const CrossPackageFactsLive = Layer.effect(
 it.layer(Layer.provideMerge(CrossPackageFactsLive, Layer.provideMerge(Git.layer, NodeServices.layer)), {
   timeout: "120 seconds",
 })("cross-package test read census", (it) => {
-  it.effect("finds the db-admin migration folder read from every server package that replays it", () =>
+  it.effect("finds the managed-section source folder read from the package that walks it", () =>
     Effect.gen(function* () {
       const { reads } = yield* CrossPackageFacts;
       const readers = pipe(
-        A.filter(reads, (read) => read.target === DRIZZLE),
+        A.filter(reads, (read) => read.target === MANAGED_SECTION),
         A.map((read) => read.reader),
         A.dedupe,
         A.sort(Str.Order)
       );
-      expect(readers).toEqual(DRIZZLE_READERS);
+      expect(readers).toEqual(MANAGED_SECTION_READERS);
     })
   );
 

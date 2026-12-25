@@ -21,11 +21,6 @@ full Turbo doctest fleet. The doctest lane descriptor lists no `--mode` flag
 (`bun run beep ci lane --list`); the shared `ci lane` command still parses
 `--mode` for the docgen lane, and the doctest lane ignores the value.
 
-The executable proof target for the architecture is `packages/architecture-lab/*`
-with `apps/architecture-lab-proof`. It carries focused runtime tests for
-boundary subpaths, package shape, and strict port-to-action error translation
-(the tstyche type-test surface was retired 2026-08-03 — see DECISIONS.md).
-
 ## Domain In Isolation
 
 Domain functions are pure. Pure-Effect domain functions have no requirement
@@ -130,8 +125,7 @@ control more than two methods, prefer `Layer.succeed` for clarity.
 Use-case tests must cover the boundary translator as well as the happy path: a
 stubbed port failure such as `MembershipRepositoryNotFound` should become the
 public action error promised by the use-case contract, such as
-`MembershipNotFound`. The `architecture-lab/WorkItem` use-case test is the
-canonical compile-ready example.
+`MembershipNotFound`.
 
 `MembershipService.revoke` depends on `MembershipAccess` (authorization port)
 and `MembershipRepository` (persistence port). The revoke test stubs both:
@@ -377,7 +371,7 @@ declare const MembershipRepositoryContract: (layer: Layer.Layer<MembershipReposi
 // import { MembershipRepositoryContract } from "@beep/iam-use-cases/test";
 // import { MembershipRepositoryLive } from "@beep/iam-server/test";
 
-MembershipRepositoryContract(MembershipRepositoryLive, "live (drizzle test db)");
+MembershipRepositoryContract(MembershipRepositoryLive, "live (test db)");
 ````
 
 ````ts
@@ -429,7 +423,7 @@ A slice's tests must run with only:
 - that slice's Layers (`@beep/<slice>-domain/test`, `@beep/<slice>-use-cases/test`,
   `@beep/<slice>-server/test`, etc.)
 - foundation `test-kit` Layers
-- driver test Layers (e.g., a Drizzle test database, an in-memory event log)
+- driver test Layers (e.g., a test database, an in-memory event log)
 
 A slice's tests must not need to boot another slice's `Layer.ts`, nor any
 `apps/<app>/src/runtime/Layer.ts`. If a slice test currently requires another
@@ -443,34 +437,6 @@ This isolation is what lets a slice be removed, rewritten, or forked without
 breaking the rest of the repo. It is the test-time enforcement of the
 optionality promise made by `01-hexagonal-vertical-slices.md` and
 `05-layer-composition.md`.
-
-## Opt-In Real-Postgres Race Lanes
-
-PGlite proves behavior; it cannot prove concurrency. It is effectively
-single-connection, so lock contention, `SELECT ... FOR UPDATE` loser paths, and
-constraint-check ordering under real parallel transactions never occur there.
-A repository whose contract includes concurrent-writer behavior (supersession,
-head-close races, unique-head backstops) needs an **opt-in real-Postgres race
-lane** alongside its PGlite suite:
-
-- **Dedicated env var, not shared config.** The lane keys on its own
-  `BEEP_<SLICE>_PG_URL` (e.g. `BEEP_PARTY_PG_URL`) and the whole suite
-  no-ops with a logged skip when it is unset. CI runs it only where a real
-  server is provisioned; local runs stay green without one.
-- **Config boot snapshot.** Read the URL once through a `Config` snapshot at
-  layer boot — never `process.env` inside test bodies (see Anti-Patterns).
-- **Two repository instances.** Build two independent client/repository stacks
-  over the same database so the race is between real connections, not two
-  fibers sharing one pool slot.
-- **`pg_sleep` choreography, not `Effect.sleep`.** Inside `layer()` testers the
-  `TestClock` swallows `Effect.sleep`, so fiber interleaving never happens on
-  wall time. Hold locks across a window with `SELECT pg_sleep(...)` inside the
-  transaction you want to lose the race.
-- **Expect mapped conflicts, not raw driver errors.** The race lane exists to
-  prove constraint-to-typed-error mapping under contention — including
-  constraints that only fire on real Postgres because its check ordering
-  differs from PGlite (a btree unique can fire before a partial or exclusion
-  index that PGlite reports first).
 
 ## Anti-Patterns
 

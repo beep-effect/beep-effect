@@ -41,7 +41,6 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "@effect/platform-bun": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
   "@effect/platform-node": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
   "@effect/platform-node-shared": ["wiring", "files-processes", "network", "distributed", "crypto"],
-  "@effect/sql-pg": ["storage"],
   "@effect/sql-pglite": ["storage"],
   "@effect/sql-sqlite-bun": ["storage"],
   "@effect/sql-sqlite-node": ["storage"],
@@ -658,7 +657,6 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  */
 export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "@effect/ai-anthropic": "@beep/anthropic",
-  "@effect/sql-pg": "@beep/postgres",
   "@effect/sql-pglite": "@beep/pglite",
   "@effect/sql-sqlite-bun": "@beep/sqlite",
   "@effect/vitest": "@beep/test-runner",

@@ -1,10 +1,5 @@
 # Canonical Frontend Service Pattern
 
-Canonical in-repo example: `packages/agents/client/src/Chat.atoms.ts`. Prefer
-reading and mirroring that file over the prose below — it is the living
-reference for runtime creation, query atoms, and `runtime.fn` mutation atoms
-in this repo.
-
 ## Table of Contents
 
 - [Step 1: Define the service](#step-1-define-the-service)

@@ -21,9 +21,6 @@
       "path": "../text/tsconfig.json"
     },
     {
-      "path": "../utils/tsconfig.json"
-    },
-    {
       "path": "../../../tooling/test-kit/test-runner/tsconfig.json"
     },
     {

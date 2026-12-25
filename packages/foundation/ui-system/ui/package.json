@@ -79,6 +79,7 @@
     "@types/d3": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
     "next": "catalog:",
     "tailwindcss": "catalog:"
   },

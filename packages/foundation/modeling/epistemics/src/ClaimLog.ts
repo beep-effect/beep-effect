@@ -13,7 +13,7 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import { ValidTime } from "./Claim/index.ts";
-import { AppendResult, ClaimKnowledgeInterval, ClaimLogViolation } from "./ClaimLog.schema.ts";
+import { AppendResult, ClaimLogViolation } from "./ClaimLog.schema.ts";
 import type { ClaimId } from "./ClaimCore.schema.ts";
 import type { ClaimLogEntry } from "./ClaimLog.schema.ts";
 
@@ -220,45 +220,6 @@ export const checkClaimLog = (log: ReadonlyArray<ClaimLogEntry>): ReadonlyArray<
   );
   return violations;
 };
-
-/**
- * End a claim's knowledge interval only at its explicit superseder's start.
- *
- * **Details**
- *
- * A superseder that starts before the claim itself is a log violation, so the claim has no
- * interval and `claimsAt` never selects it.
- *
- * **Example** (Select a missing claim)
- *
- * ```ts
- * import { knowledgeInterval } from "@beep/epistemics/ClaimLog"
- * import { ClaimId } from "@beep/epistemics/ClaimCore.schema"
- * import * as O from "effect/Option"
- * console.log(O.isNone(knowledgeInterval([], ClaimId.make("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))))
- * ```
- *
- * @category projections
- * @since 0.0.0
- */
-export const knowledgeInterval: {
-  (other: ClaimId): (self: ReadonlyArray<ClaimLogEntry>) => O.Option<ClaimKnowledgeInterval>;
-  (self: ReadonlyArray<ClaimLogEntry>, other: ClaimId): O.Option<ClaimKnowledgeInterval>;
-} = dual(
-  2,
-  (log: ReadonlyArray<ClaimLogEntry>, claim: ClaimId): O.Option<ClaimKnowledgeInterval> =>
-    O.flatMap(
-      A.findFirst(log, (row) => Eq.equals(row.claim, claim)),
-      (row) =>
-        ClaimKnowledgeInterval.makeOption({
-          start: row.knowledgeStart,
-          end: O.map(
-            A.findFirst(log, (next) => O.contains(next.supersedes, claim)),
-            (next) => next.knowledgeStart
-          ),
-        })
-    )
-);
 
 /**
  * Select cores on half-open knowledge bounds at an explicit time.

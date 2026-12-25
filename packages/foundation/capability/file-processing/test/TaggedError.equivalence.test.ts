@@ -1,6 +1,5 @@
 import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import { PathSafetyError } from "@beep/file-processing/PathSafety";
-import { SourceTextResolverError } from "@beep/file-processing/SourceText";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as O from "effect/Option";
@@ -28,7 +27,7 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
     );
   });
 
-  it("ignores opaque causes in path-safety and source-text errors", () => {
+  it("ignores opaque causes in path-safety errors", () => {
     expectDeclaredEquivalence(
       PathSafetyError,
       PathSafetyError.make({
@@ -55,12 +54,6 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
         resolved: O.none(),
         root: "/srv/data",
       })
-    );
-    expectDeclaredEquivalence(
-      SourceTextResolverError,
-      SourceTextResolverError.new("source-unavailable", "Source unavailable", { side: "left" }),
-      SourceTextResolverError.new("source-unavailable", "Source unavailable", { side: "right" }),
-      SourceTextResolverError.new("text-unavailable", "Text unavailable", { side: "left" })
     );
   });
 });

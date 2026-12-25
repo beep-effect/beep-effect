@@ -1,5 +1,5 @@
 import { KnowledgeInterval, KnowledgeIntervalFields, knownAt } from "@beep/epistemics/KnowledgeInterval";
-import { holdsAt, ValidInterval, ValidIntervalFields } from "@beep/epistemics/ValidInterval";
+import { ValidInterval, ValidIntervalFields } from "@beep/epistemics/ValidInterval";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
@@ -28,31 +28,12 @@ describe("ValidInterval", () => {
     })
   );
 
-  it.effect("holds on [validFrom, validTo)", () =>
-    Effect.gen(function* () {
-      const closed = yield* decode({ validFrom: 1_000, validTo: 2_000 });
-      expect(holdsAt(closed, at(999))).toBe(false);
-      expect(holdsAt(closed, at(1_000))).toBe(true);
-      expect(holdsAt(closed, at(1_999))).toBe(true);
-      expect(holdsAt(closed, at(2_000))).toBe(false);
-      expect(holdsAt(at(1_500))(closed)).toBe(true);
-    })
-  );
-
-  it.effect("holds from validFrom onward when the upper bound is open", () =>
-    Effect.gen(function* () {
-      const open = yield* decode({ validFrom: 1_000, validTo: null });
-      expect(holdsAt(open, at(999))).toBe(false);
-      expect(holdsAt(open, at(4_102_444_800_000))).toBe(true);
-    })
-  );
-
   it.effect("exposes its fields for spreading into flat rows", () =>
     Effect.gen(function* () {
       const Row = S.Struct({ ...ValidIntervalFields, name: S.String });
       const encoded = { name: "fact", validFrom: 1_000, validTo: null };
       const row = yield* S.decodeEffect(Row)(encoded);
-      expect(holdsAt(row, at(1_000))).toBe(true);
+      expect(row.validFrom).toEqual(at(1_000));
       const value3 = yield* S.encodeEffect(Row)(row);
       expect(value3).toStrictEqual(encoded);
     })
