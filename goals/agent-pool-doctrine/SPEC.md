@@ -89,6 +89,9 @@ Agents use API or CLI first, then paste the password and one-time code in the br
 with `op-clip`. Ask through the native tool when an interactive challenge blocks sign-in.
 The workstation service account writes agent vaults, and the block states the production
 and hard-stop boundaries for standing authority.
+[Ruling R18](./history/2026-12-24-one-hour-default.md) amends R14. After one hour without an
+answer, an agent takes its recommended option if every option is easy to undo. It also asks
+before one job starts more than 50 helpers.
 
 ## Acceptance Criteria
 
@@ -231,6 +234,17 @@ names, so a run never records findings under a model that did not produce them.
 Keep `junie.volume` on `claude-opus-5-5`, and keep `claude-opus-5-6` accepted as an account-pool model.
 
 Reverse: Restore claude-opus-5-5 in Models.seed.ts and the workstation manifest, re-project with beep models, then restore the pins listed under Reversal
+
+### R18: One-hour default for questions that are easy to undo, and a question before 50 helpers, 2026-12-24
+
+After one hour without an answer, an agent takes its recommended option if every option is easy to undo, records it
+and tells Benjamin. Spending, deleting, production and access always wait for him. An agent asks before one job
+starts more than 50 helpers.
+The R18 record, `goals/agent-pool-doctrine/history/2026-12-24-one-hour-default.md`, holds the rulings and the test.
+
+Lane docs/asking-timed-answer
+
+Reverse: Restore the R14 text in the canonical Asking Benjamin block and re-project it with beep models
 
 <!-- beep:decisions:end -->
 

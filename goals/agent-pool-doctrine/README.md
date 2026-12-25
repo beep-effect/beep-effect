@@ -52,7 +52,9 @@ Keep the Cursor pool measurable with pulse hooks, a committed deny list and reus
 14. The [R16.6 amendment](./history/2026-12-21-thread-handoff.md) covers unrelated goals
     after three or more thread compactions.
 15. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
-16. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
+16. [R18](./history/2026-12-24-one-hour-default.md) sets the one-hour default for questions that are
+    easy to undo, and the question before 50 helpers.
+17. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
     [decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D22. The
     [archived packet](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool)
     has the research, including the hooks smoke test and the Codex meter proof.
