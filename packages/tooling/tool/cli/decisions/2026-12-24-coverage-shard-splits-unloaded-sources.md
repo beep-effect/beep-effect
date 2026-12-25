@@ -6,8 +6,8 @@ governs:
   - src/commands/Ci/CiCoverage.shardProvider.ts#ShardCoverageProvider
   - src/commands/Ci/CiCoverage.ts#coverageProviderArguments
 enforcedBy:
-  - test/ci-coverage-shard-provider.test.ts
-  - test/coverage-artifacts.test.ts
+  - "test/ci-coverage-shard-provider.test.ts#gives the same merged report as shards that each report every source"
+  - "test/coverage-artifacts.test.ts#rejects a V8 source that no shard reported"
 ---
 
 Vitest's V8 provider writes a zero for every configured source that no test

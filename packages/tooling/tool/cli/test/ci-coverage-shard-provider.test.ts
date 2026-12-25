@@ -1,15 +1,18 @@
-import shardCoverageModule from "@beep/repo-cli/commands/Ci/CiCoverage.shardProvider";
-import { StepExec } from "@beep/repo-cli/test/PackageScripts";
+import shardCoverageModule, { ShardCoverageProvider } from "@beep/repo-cli/commands/Ci/CiCoverage.shardProvider";
 import { CoverageRawFile } from "@beep/repo-cli/test/Quality";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { createVitest } from "vitest/node";
 import { hostNodeExecutable } from "./helpers/native-node.ts";
@@ -46,7 +49,9 @@ const fixture = Effect.fnUntraced(function* () {
       ])
     ),
   };
-  yield* Effect.forEach(R.toEntries(files), ([name, text]) => fs.writeFileString(path.join(root, name), text));
+  yield* Effect.forEach(R.toEntries(files), ([name, text]) => fs.writeFileString(path.join(root, name), text), {
+    concurrency: 1,
+  });
   const sources = sorted(A.map(["shared.ts", ...unloadedNames], (name) => path.join(root, "src", name)));
   return { fs, path, repoRoot, root, sources };
 });
@@ -69,78 +74,83 @@ const mergedHits = (reports: ReadonlyArray<Readonly<Record<string, CoverageRawFi
       )
   );
 
-it.layer(NodeServices.layer, { timeout: "60 seconds" })("shard coverage provider", (it) => {
-  it.effect("divides the sources no test loaded between the shards, each reported exactly once", () =>
-    Effect.gen(function* () {
-      const f = yield* fixture();
-      const untested = Effect.fnUntraced(function* (shard: string | undefined, loaded: Array<string>) {
-        const context = yield* Effect.acquireRelease(
-          Effect.promise(() =>
-            createVitest({
-              root: f.root,
-              watch: false,
-              ...(shard === undefined ? {} : { shard }),
-              coverage: { enabled: true, provider: "v8", include: ["src/**/*.ts"], clean: false },
-            })
-          ),
-          (value) => Effect.promise(() => value.close())
-        );
-        const provider = yield* Effect.promise(async () => shardCoverageModule.getProvider());
-        yield* Effect.promise(async () => provider.initialize(context));
-        const found: unknown = yield* Effect.promise(async () =>
-          Reflect.get(provider, "getUntestedFiles").call(provider, loaded)
-        );
-        return yield* S.decodeUnknownEffect(S.Array(S.String))(found);
-      });
-      expect(sorted(yield* untested(undefined, []))).toEqual(f.sources);
-      const shares = yield* Effect.forEach(["1/3", "2/3", "3/3"], (shard) => untested(shard, []), { concurrency: 1 });
-      expect(A.every(shares, (share) => A.length(share) < A.length(f.sources))).toBe(true);
-      expect(sorted(A.flatten(shares))).toEqual(f.sources);
-      const loaded = f.path.join(f.root, "src/shared.ts");
-      const others = yield* Effect.forEach(["1/3", "2/3", "3/3"], (shard) => untested(shard, [loaded]), {
-        concurrency: 1,
-      });
-      expect(sorted(A.flatten(others))).toEqual(A.filter(f.sources, (source) => source !== loaded));
-    })
-  );
-
-  it.effect("gives the same merged report as shards that each report every source", () =>
-    Effect.gen(function* () {
-      const f = yield* fixture();
-      const node = yield* hostNodeExecutable;
-      const run = Effect.fnUntraced(function* (provider: ReadonlyArray<string>, name: string, shard: number) {
-        const directory = `coverage-${name}-${shard}`;
-        const result = yield* StepExec.runCaptured({
-          command: node,
-          args: [
-            f.path.join(f.repoRoot, "node_modules/vitest/vitest.mjs"),
-            "run",
-            "--maxWorkers=1",
-            ...provider,
-            `--coverage.reportsDirectory=${directory}`,
-            `--shard=${shard}/2`,
-          ],
-          cwd: f.root,
-          extendEnv: true,
+it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 seconds" })(
+  "shard coverage provider",
+  (it) => {
+    it.effect("divides the sources no test loaded between the shards, each reported exactly once", () =>
+      Effect.gen(function* () {
+        const f = yield* fixture();
+        const untested = Effect.fnUntraced(function* (shard: string | undefined, loaded: Array<string>) {
+          const context = yield* Effect.acquireRelease(
+            Effect.promise(() =>
+              createVitest({
+                root: f.root,
+                watch: false,
+                ...(shard === undefined ? {} : { shard }),
+                coverage: { enabled: true, provider: "v8", include: ["src/**/*.ts"], clean: false },
+              })
+            ),
+            (value) => Effect.promise(() => value.close())
+          );
+          const provider = yield* Effect.promise(() => Promise.resolve(shardCoverageModule.getProvider()));
+          if (!(provider instanceof ShardCoverageProvider)) {
+            return yield* Effect.die("The module must supply the shard provider.");
+          }
+          provider.initialize(context);
+          const found = yield* Effect.promise(() => provider.getUntestedFiles(loaded));
+          return sorted(found);
         });
-        expect(result.exitCode, result.output).toBe(0);
-        return yield* f.fs
-          .readFileString(f.path.join(f.root, directory, "coverage-final.json"))
-          .pipe(Effect.flatMap(decodeReport));
-      });
-      const shardProvider = f.path.join(
-        f.repoRoot,
-        "packages/tooling/tool/cli/src/commands/Ci/CiCoverage.shardProvider.ts"
-      );
-      const custom = ["--coverage.provider=custom", `--coverage.customProviderModule=${shardProvider}`];
-      const full = yield* Effect.forEach([1, 2], (shard) => run(["--coverage.provider=v8"], "full", shard), {
-        concurrency: 1,
-      });
-      const split = yield* Effect.forEach([1, 2], (shard) => run(custom, "split", shard), { concurrency: 1 });
-      expect(A.map(full, R.size)).toEqual([13, 13]);
-      expect(A.reduce(A.map(split, R.size), 0, (total, size) => total + size)).toBe(14);
-      expect(A.every(split, (report) => A.some(R.keys(report), Str.endsWith("src/shared.ts")))).toBe(true);
-      expect(mergedHits(split)).toEqual(mergedHits(full));
-    })
-  );
-});
+        const whole = yield* untested(undefined, []);
+        expect(whole).toEqual(f.sources);
+        const shares = yield* Effect.forEach(["1/3", "2/3", "3/3"], (shard) => untested(shard, []), { concurrency: 1 });
+        expect(A.every(shares, (share) => A.length(share) < A.length(f.sources))).toBe(true);
+        expect(sorted(A.flatten(shares))).toEqual(f.sources);
+        const loaded = f.path.join(f.root, "src/shared.ts");
+        const others = yield* Effect.forEach(["1/3", "2/3", "3/3"], (shard) => untested(shard, [loaded]), {
+          concurrency: 1,
+        });
+        expect(sorted(A.flatten(others))).toEqual(A.filter(f.sources, (source) => source !== loaded));
+      })
+    );
+
+    it.effect("gives the same merged report as shards that each report every source", () =>
+      Effect.gen(function* () {
+        const f = yield* fixture();
+        const node = yield* hostNodeExecutable;
+        const run = Effect.fnUntraced(function* (provider: ReadonlyArray<string>, name: string, shard: number) {
+          const directory = `coverage-${name}-${shard}`;
+          const child = yield* ChildProcess.make(
+            node,
+            [
+              f.path.join(f.repoRoot, "node_modules/vitest/vitest.mjs"),
+              "run",
+              "--maxWorkers=1",
+              ...provider,
+              `--coverage.reportsDirectory=${directory}`,
+              `--shard=${shard}/2`,
+            ],
+            { cwd: f.root, extendEnv: true }
+          );
+          const output = yield* child.all.pipe(Stream.decodeText(), Stream.mkString);
+          const exitCode = yield* child.exitCode;
+          expect(exitCode, output).toBe(0);
+          return yield* f.fs
+            .readFileString(f.path.join(f.root, directory, "coverage-final.json"))
+            .pipe(Effect.flatMap(decodeReport));
+        });
+        const shardProvider = yield* f.path.fromFileUrl(
+          new URL("../src/commands/Ci/CiCoverage.shardProvider.ts", import.meta.url)
+        );
+        const custom = ["--coverage.provider=custom", `--coverage.customProviderModule=${shardProvider}`];
+        const full = yield* Effect.forEach([1, 2], (shard) => run(["--coverage.provider=v8"], "full", shard), {
+          concurrency: 1,
+        });
+        const split = yield* Effect.forEach([1, 2], (shard) => run(custom, "split", shard), { concurrency: 1 });
+        expect(A.map(full, R.size)).toEqual([13, 13]);
+        expect(A.reduce(A.map(split, R.size), 0, (total, size) => total + size)).toBe(14);
+        expect(A.every(split, (report) => A.some(R.keys(report), Str.endsWith("src/shared.ts")))).toBe(true);
+        expect(mergedHits(split)).toEqual(mergedHits(full));
+      })
+    );
+  }
+);
