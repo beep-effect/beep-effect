@@ -6,7 +6,7 @@ governs:
   - src/commands/Ci/CiCoverage.shardProvider.ts#ShardCoverageProvider
   - src/commands/Ci/CiCoverage.ts#coverageProviderArguments
 enforcedBy:
-  - "test/ci-coverage-shard-provider.test.ts#gives the same merged report as shards that each report every source"
+  - "test/ci-coverage-shard-provider.test.ts#gives the same merged report as shards that each report every source, in shared and in isolated workers"
   - "test/coverage-artifacts.test.ts#rejects a V8 source that no shard reported"
 ---
 

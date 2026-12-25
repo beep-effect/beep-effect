@@ -71,6 +71,13 @@ export class ShardCoverageProvider extends V8CoverageProvider {
 /**
  * Module Vitest loads through `coverage.customProviderModule`.
  *
+ * **Gotchas**
+ *
+ * Vitest evaluates this module again whenever it resets a worker's modules,
+ * which it does between starting and taking the coverage of an isolated file.
+ * The inspector session therefore has to stay in the V8 module, which Node
+ * keeps loaded, and never in this object.
+ *
  * **Example** (Read the provider name)
  *
  * ```ts import.meta.vitest name="Read the provider name"
@@ -85,7 +92,9 @@ export class ShardCoverageProvider extends V8CoverageProvider {
  * @since 0.0.0
  */
 const shardCoverageModule: CoverageProviderModule = {
-  ...v8CoverageModule,
+  startCoverage: (options) => v8CoverageModule.startCoverage?.(options),
+  takeCoverage: (options) => v8CoverageModule.takeCoverage?.(options),
+  stopCoverage: (options) => v8CoverageModule.stopCoverage?.(options),
   getProvider: () => new ShardCoverageProvider(),
 };
 

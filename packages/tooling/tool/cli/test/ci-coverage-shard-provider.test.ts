@@ -21,6 +21,7 @@ const encode = S.encodeEffect(S.fromJsonString(S.Unknown));
 const decodeReport = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, CoverageRawFile)));
 const sorted = (files: ReadonlyArray<string>) => A.sort(files, Order.String);
 
+const workerNames = ["shared-first", "shared-second", "isolated-first", "isolated-second"];
 const unloadedNames = A.makeBy(12, (index) => `unloaded-${index}.ts`);
 
 const fixture = Effect.fnUntraced(function* () {
@@ -34,7 +35,7 @@ const fixture = Effect.fnUntraced(function* () {
   const files = {
     "package.json": '{"type":"module"}',
     "vitest.config.mjs":
-      'export default { test: { include: ["*.test.ts"], coverage: { enabled: true, include: ["src/**/*.ts"], reporter: ["json"] } } };',
+      'export default { test: { projects: [{ extends: true, test: { name: "shared", include: ["*-shared-*.test.ts"], isolate: false } }, { extends: true, test: { name: "isolated", include: ["*-isolated-*.test.ts"], isolate: true } }], coverage: { enabled: true, include: ["src/**/*.ts"], reporter: ["json"] } } };',
     "src/shared.ts": "export const pick = (flag: boolean) => {\n  if (flag) return 1;\n  return 2;\n};\n",
     ...R.fromEntries(
       A.map(unloadedNames, (name): [string, string] => [
@@ -43,8 +44,8 @@ const fixture = Effect.fnUntraced(function* () {
       ])
     ),
     ...R.fromEntries(
-      A.map([true, false], (flag): [string, string] => [
-        `${flag}.test.ts`,
+      A.map(A.cartesian([true, false], workerNames), ([flag, name]): [string, string] => [
+        `${flag}-${name}.test.ts`,
         `import { expect, test } from ${vitest};\nimport { pick } from "./src/shared.ts";\ntest("picks", () => { expect(pick(${flag})).toBe(${flag ? 1 : 2}); });\n`,
       ])
     ),
@@ -125,44 +126,47 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
       })
     );
 
-    it.effect("gives the same merged report as shards that each report every source", () =>
-      Effect.gen(function* () {
-        const f = yield* fixture();
-        const node = yield* hostNodeExecutable;
-        const run = Effect.fnUntraced(function* (provider: ReadonlyArray<string>, name: string, shard: number) {
-          const directory = `coverage-${name}-${shard}`;
-          const child = yield* ChildProcess.make(
-            node,
-            [
-              f.path.join(f.repoRoot, "node_modules/vitest/vitest.mjs"),
-              "run",
-              "--maxWorkers=1",
-              ...provider,
-              `--coverage.reportsDirectory=${directory}`,
-              `--shard=${shard}/2`,
-            ],
-            { cwd: f.root, extendEnv: true }
+    it.effect(
+      "gives the same merged report as shards that each report every source, in shared and in isolated workers",
+      () =>
+        Effect.gen(function* () {
+          const f = yield* fixture();
+          const node = yield* hostNodeExecutable;
+          const run = Effect.fnUntraced(function* (provider: ReadonlyArray<string>, name: string, shard: number) {
+            const directory = `coverage-${name}-${shard}`;
+            const child = yield* ChildProcess.make(
+              node,
+              [
+                f.path.join(f.repoRoot, "node_modules/vitest/vitest.mjs"),
+                "run",
+                "--maxWorkers=1",
+                ...provider,
+                `--coverage.reportsDirectory=${directory}`,
+                `--shard=${shard}/2`,
+              ],
+              { cwd: f.root, extendEnv: true }
+            );
+            const output = yield* child.all.pipe(Stream.decodeText(), Stream.mkString);
+            const exitCode = yield* child.exitCode;
+            expect(exitCode, output).toBe(0);
+            expect(output).toContain("4 passed (4)");
+            return yield* f.fs
+              .readFileString(f.path.join(f.root, directory, "coverage-final.json"))
+              .pipe(Effect.flatMap(decodeReport));
+          });
+          const shardProvider = yield* f.path.fromFileUrl(
+            new URL("../src/commands/Ci/CiCoverage.shardProvider.ts", import.meta.url)
           );
-          const output = yield* child.all.pipe(Stream.decodeText(), Stream.mkString);
-          const exitCode = yield* child.exitCode;
-          expect(exitCode, output).toBe(0);
-          return yield* f.fs
-            .readFileString(f.path.join(f.root, directory, "coverage-final.json"))
-            .pipe(Effect.flatMap(decodeReport));
-        });
-        const shardProvider = yield* f.path.fromFileUrl(
-          new URL("../src/commands/Ci/CiCoverage.shardProvider.ts", import.meta.url)
-        );
-        const custom = ["--coverage.provider=custom", `--coverage.customProviderModule=${shardProvider}`];
-        const full = yield* Effect.forEach([1, 2], (shard) => run(["--coverage.provider=v8"], "full", shard), {
-          concurrency: 1,
-        });
-        const split = yield* Effect.forEach([1, 2], (shard) => run(custom, "split", shard), { concurrency: 1 });
-        expect(A.map(full, R.size)).toEqual([13, 13]);
-        expect(A.reduce(A.map(split, R.size), 0, (total, size) => total + size)).toBe(14);
-        expect(A.every(split, (report) => A.some(R.keys(report), Str.endsWith("src/shared.ts")))).toBe(true);
-        expect(mergedHits(split)).toEqual(mergedHits(full));
-      })
+          const custom = ["--coverage.provider=custom", `--coverage.customProviderModule=${shardProvider}`];
+          const full = yield* Effect.forEach([1, 2], (shard) => run(["--coverage.provider=v8"], "full", shard), {
+            concurrency: 1,
+          });
+          const split = yield* Effect.forEach([1, 2], (shard) => run(custom, "split", shard), { concurrency: 1 });
+          expect(A.map(full, R.size)).toEqual([13, 13]);
+          expect(A.reduce(A.map(split, R.size), 0, (total, size) => total + size)).toBe(14);
+          expect(A.every(split, (report) => A.some(R.keys(report), Str.endsWith("src/shared.ts")))).toBe(true);
+          expect(mergedHits(split)).toEqual(mergedHits(full));
+        })
     );
   }
 );
