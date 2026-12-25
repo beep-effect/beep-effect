@@ -16,6 +16,11 @@ import { CiCoverageArtifactPlan, QualityTaskStep } from "@beep/repo-cli/commands
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   CoverageArtifacts,
+  CoverageCensus,
+  CoverageCensusEntry,
+  CoverageCensusInvocation,
+  CoverageCensusReceipt,
+  CoverageCensusRequest,
   CoverageDiagnostics,
   CoverageProducerIdentity,
   CoverageScopeOwner,
@@ -26,10 +31,12 @@ import {
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils";
+import { fcRuns } from "@beep/test-utils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, beforeEach, expect, it } from "@effect/vitest";
-import { assertDefined } from "@effect/vitest/utils";
+import { assertDefined, assertTrue } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -46,6 +53,7 @@ import * as Str from "effect/String";
 import { vi } from "vitest";
 import { parseCLI } from "vitest/node";
 import runtimeObligations from "./fixtures/runtime-obligations.json" with { type: "json" };
+import { hostNodeExecutable } from "./helpers/native-node.ts";
 import type { CoverageDiagnostic, CoverageProducerPackage } from "@beep/repo-cli/test/Quality";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
@@ -54,7 +62,59 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
 
 const nativeRunCaptured = StepExec.runCaptured;
-const runVitestInventory = (vitest: string, input: Parameters<typeof nativeRunCaptured>[0]) => {
+type CapturedCommand = Parameters<typeof nativeRunCaptured>[0];
+const captured = (output: string) => ({ output, exitCode: 0, truncated: false });
+
+const decodeCensusRequest = S.decodeEffect(S.fromJsonString(CoverageCensusRequest));
+const encodeCensusRequest = S.encodeEffect(S.fromJsonString(CoverageCensusRequest));
+const decodeCensusReceipt = S.decodeEffect(S.fromJsonString(CoverageCensusReceipt));
+const encodeCensusReceipt = S.encodeEffect(S.fromJsonString(CoverageCensusReceipt));
+const sameCensusRequest = S.toEquivalence(CoverageCensusRequest);
+const sameCensusReceipt = S.toEquivalence(CoverageCensusReceipt);
+const isCensus = ({ args = [] }: CapturedCommand) => A.some(args, Str.includes("runCoverageCensusProcess"));
+const censusRequests = ({ args = [] }: CapturedCommand) =>
+  Effect.forEach(
+    A.drop(
+      A.dropWhile(args, (arg) => arg !== "--"),
+      1
+    ),
+    (request) => decodeCensusRequest(request),
+    { concurrency: 1 }
+  );
+const answerCensus = (
+  input: CapturedCommand,
+  filesOf: (request: CoverageCensusRequest) => ReadonlyArray<string>,
+  alter: (receipt: CoverageCensusReceipt) => CoverageCensusReceipt = identityFunction
+) =>
+  censusRequests(input).pipe(
+    Effect.map((requests) =>
+      alter(
+        CoverageCensusReceipt.make({
+          testRuntime: input.command === "bun" ? "bun" : "node",
+          runtimeVersion: input.command === "bun" ? "1.4.3" : coverageNodeVersion,
+          entries: A.map(requests, (request) =>
+            CoverageCensusEntry.cases.listed.make({
+              testFiles: A.map(filesOf(request), (file) => `${request.cwd}/${file}`),
+              sources: request.provider === undefined ? [] : [`${request.cwd}/src/${request.provider}.ts`],
+            })
+          ),
+        })
+      )
+    ),
+    Effect.flatMap(encodeCensusReceipt),
+    Effect.map(captured)
+  );
+const realCensus = Effect.fnUntraced(function* (input: CapturedCommand) {
+  const command = input.command === "node" ? yield* hostNodeExecutable : input.command;
+  const result = yield* nativeRunCaptured({ ...input, command });
+  expect(result.exitCode, result.output).toBe(0);
+  const receipt = yield* decodeCensusReceipt(result.output);
+  return receipt.testRuntime === "node"
+    ? CoverageCensusReceipt.make({ ...receipt, runtimeVersion: coverageNodeVersion })
+    : receipt;
+});
+
+const runVitestInventory = (vitest: string, input: CapturedCommand) => {
   const args = input.args ?? [];
   const onBun = args[0] === "--bun";
   return nativeRunCaptured({
@@ -63,9 +123,22 @@ const runVitestInventory = (vitest: string, input: Parameters<typeof nativeRunCa
     args: [vitest, ...A.drop(args, onBun ? 2 : 1)],
   });
 };
+const discoverForReal = (vitest: string) => (input: CapturedCommand) =>
+  isCensus(input)
+    ? realCensus(input).pipe(Effect.flatMap(encodeCensusReceipt), Effect.map(captured))
+    : input.command === "bunx"
+      ? runVitestInventory(vitest, input)
+      : input.command === "node"
+        ? Effect.succeed(captured(coverageNodeVersion))
+        : nativeRunCaptured(input);
 const nodeCoverageReplacesBunReplay: ReadonlyArray<string> =
   runtimeObligations["node (eligible to replace Bun replay)"];
-const decodeListedTestFiles = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.Struct({ file: S.String }))));
+
+const literalTest = /^test\/[^*]+\.test\.ts$/u;
+const configuredTests = (args: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const literal = A.filter(args, (arg) => literalTest.test(arg));
+  return A.isReadonlyArrayNonEmpty(literal) ? literal : ["test/b.test.ts", "test/a.test.ts", "test/a.test.ts"];
+};
 
 const testScriptRuntimes = (script: string, packageName: string) =>
   A.map(Str.split(" && ")(script), (segment) => {
@@ -82,6 +155,13 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   compare: vi.fn<typeof CoverageArtifacts.compareCoverageProducerArtifacts>(),
 }));
+const recordedCommands = () => A.map(mocks.discover.mock.calls, (call): CapturedCommand => call[0]);
+const recordedCensusRequests = Effect.fnUntraced(function* () {
+  const requests = yield* Effect.forEach(A.filter(recordedCommands(), isCensus), (input) => censusRequests(input), {
+    concurrency: 1,
+  });
+  return A.flatten(requests);
+});
 
 const encode = S.encodeEffect(UnknownJson);
 const layer = Layer.provideMerge(
@@ -103,6 +183,14 @@ const owner = (packageName = "@beep/repo-cli", packagePath = "packages/tool") =>
   CoverageScopeOwner.make({ packageName, packagePath, hasCoverage: true });
 const plan = (owners: ReadonlyArray<CoverageScopeOwner>) =>
   CiCoverageArtifactPlan.make({ identity, owners, scoped: true });
+const unitProof = (packageName: string) =>
+  CiLanePartitionProof.make({
+    laneId: "test-unit",
+    partition: "unit-b",
+    selectedTaskCount: 1,
+    partitionTaskCount: 1,
+    packages: [packageName],
+  });
 const options = (values: Partial<CiLaneRunOptions> = {}) =>
   CiLaneRunOptions.make({
     affected: true,
@@ -171,30 +259,14 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       });
       yield* fs.writeFileString(argument2, encoded2);
     }
-    mocks.discover.mockImplementation(
-      ({
-        cwd,
-        command,
-        args,
-      }: {
-        readonly cwd: string;
-        readonly command: string;
-        readonly args: ReadonlyArray<string>;
-      }) =>
-        command !== "bunx"
-          ? Effect.succeed({ output: command === "bun" ? "1.4.3" : coverageNodeVersion, exitCode: 0, truncated: false })
-          : encode(
-              A.some(args, (arg) => /^test\/[^*]+\.test\.ts$/u.test(arg))
-                ? A.map(
-                    A.filter(args, (arg) => /^test\/[^*]+\.test\.ts$/u.test(arg)),
-                    (file) => ({ file: path.join(cwd, file) })
-                  )
-                : [
-                    { file: path.join(cwd, "test/b.test.ts") },
-                    { file: path.join(cwd, "test/a.test.ts") },
-                    { file: path.join(cwd, "test/a.test.ts") },
-                  ]
-            ).pipe(Effect.map((output) => ({ output, exitCode: 0, truncated: false })))
+    mocks.discover.mockImplementation((input: CapturedCommand) =>
+      isCensus(input)
+        ? answerCensus(input, (request) => configuredTests(request.argv))
+        : input.command === "bunx"
+          ? encode(
+              A.map(configuredTests(input.args ?? []), (file) => ({ file: path.join(input.cwd ?? root, file) }))
+            ).pipe(Effect.map(captured))
+          : Effect.succeed(captured(input.command === "bun" ? "1.4.3" : coverageNodeVersion))
     );
     mocks.plan.mockReturnValue(Effect.succeed(plan(entries)));
     return { fs, path, root };
@@ -330,10 +402,10 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
-  it.effect("compares all twenty-four unit partitions and selected Labs without running a producer", () =>
+  it.effect("compares all seventeen unit partitions and selected Labs without running a producer", () =>
     Effect.gen(function* () {
       const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
-      const { root } = yield* fixture(entries);
+      const { root, path } = yield* fixture(entries);
       yield* runCiCoverageComparison(root, options());
       const input = mocks.compare.mock.calls[0]?.[1];
       assertDefined(input);
@@ -348,14 +420,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "repo-cli-7",
         "repo-cli-8",
         "repo-cli-9",
-        "law-practice-1",
-        "law-practice-2",
-        "law-practice-3",
-        "law-practice-4",
-        "law-practice-5",
-        "law-practice-6",
-        "law-practice-7",
-        "law-practice-8",
+        "law-practice",
         "unit-a",
         "unit-b",
         "unit-c",
@@ -366,10 +431,14 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "labs",
       ]);
       const ninths = A.map(A.take(input.expectedPartitions, 9), (partition) => partition.packages[0]?.shard);
-      const lab = input.expectedPartitions[24]?.packages[0];
+      const lab = input.expectedPartitions[17]?.packages[0];
       assertDefined(lab);
       expect(ninths).toEqual(A.map(A.range(1, 9), (index) => ({ index, total: 9 })));
       expect(lab.packageName).toBe("@beep/example-lab");
+      expect(input.sourceCensus).toEqual({
+        "@beep/repo-cli:0": [path.join(root, "packages/tool/src/v8.ts")],
+        "@beep/example-lab:0": [path.join(root, "apps/labs/example-lab/src/v8.ts")],
+      });
       expect(mocks.run).not.toHaveBeenCalled();
       expect(mocks.write).not.toHaveBeenCalled();
     })
@@ -480,7 +549,143 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         expect(mocks.compare).not.toHaveBeenCalled();
       })
     );
+    it.effect(`refuses ${name} producer discovery before test execution or artifact sealing`, () =>
+      Effect.gen(function* () {
+        const entry = owner();
+        const { root } = yield* fixture([entry]);
+        mocks.discover.mockReturnValue(Effect.succeed(result));
+        const error = yield* runCiCoveragePartition(
+          root,
+          options(),
+          plan([entry]),
+          unitProof(entry.packageName),
+          undefined
+        ).pipe(Effect.flip);
+        expect(error._tag).toBe("CiCommandError");
+        expect(mocks.run).not.toHaveBeenCalled();
+        expect(mocks.write).not.toHaveBeenCalled();
+      })
+    );
   }
+
+  const censusFaults: ReadonlyArray<{
+    readonly alter: (receipt: CoverageCensusReceipt) => CoverageCensusReceipt;
+    readonly message: RegExp;
+    readonly name: string;
+  }> = [
+    {
+      name: "from another runtime",
+      alter: (receipt) => CoverageCensusReceipt.make({ ...receipt, testRuntime: "bun" }),
+      message: /expected 1 node entries for @beep\/mcpb-kit, received 1 from bun/u,
+    },
+    {
+      name: "with fewer answers than commands",
+      alter: (receipt) => CoverageCensusReceipt.make({ ...receipt, entries: [] }),
+      message: /expected 1 (?:bun|node) entries for @beep\/mcpb-kit, received 0/u,
+    },
+    {
+      name: "that could not read a package's configuration",
+      alter: (receipt) =>
+        CoverageCensusReceipt.make({
+          ...receipt,
+          entries: A.map(receipt.entries, () =>
+            CoverageCensusEntry.cases.refused.make({ message: "Cannot resolve vitest.config.ts" })
+          ),
+        }),
+      message: /@beep\/mcpb-kit: Cannot resolve vitest\.config\.ts/u,
+    },
+  ];
+  it.effect.each(censusFaults)("refuses a census $name instead of comparing without it", (fault) =>
+    Effect.gen(function* () {
+      const { root } = yield* fixture([owner("@beep/mcpb-kit", "packages/tool")]);
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(input, (request) => configuredTests(request.argv), fault.alter)
+      );
+      const error = yield* Effect.flip(runCiCoverageComparison(root, options()));
+      expect(error._tag).toBe("CiCommandError");
+      expect(error.message).toMatch(fault.message);
+      expect(mocks.compare).not.toHaveBeenCalled();
+    })
+  );
+
+  it.effect.prop(
+    "keeps every census request and receipt unchanged across the process boundary",
+    [Arbitrary.schema(CoverageCensusRequest), Arbitrary.schema(CoverageCensusReceipt)],
+    ([request, receipt]) =>
+      Effect.gen(function* () {
+        const sentRequest = yield* encodeCensusRequest(request);
+        const readRequest = yield* decodeCensusRequest(sentRequest);
+        assertTrue(sameCensusRequest(readRequest, request));
+        const sentReceipt = yield* encodeCensusReceipt(receipt);
+        const readReceipt = yield* decodeCensusReceipt(sentReceipt);
+        assertTrue(sameCensusReceipt(readReceipt, receipt));
+      }),
+    { arbitrary: fcRuns(30) }
+  );
+
+  it.effect("refuses a census that ran under an off-pin Node", () =>
+    Effect.gen(function* () {
+      const entry = owner("@beep/mcpb-kit", "packages/tool");
+      const { root } = yield* fixture([entry]);
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(
+          input,
+          (request) => configuredTests(request.argv),
+          (receipt) =>
+            receipt.testRuntime === "node"
+              ? CoverageCensusReceipt.make({ ...receipt, runtimeVersion: "24.22.1" })
+              : receipt
+        )
+      );
+      const rows: Array<CoverageDiagnostic> = [];
+      const error = yield* runCiCoverageComparison(root, options()).pipe(
+        Effect.provideService(CoverageDiagnostics, {
+          record: (batch) =>
+            Effect.sync(() => {
+              rows.push(...batch);
+            }),
+        }),
+        Effect.flip
+      );
+      expect(rows).toEqual([
+        {
+          _tag: "wrong-runtime",
+          packageName: entry.packageName,
+          expectedVersion: coverageNodeVersion,
+          actualVersion: "24.22.1",
+        },
+      ]);
+      expect(error.message).toContain(`requires Node ${coverageNodeVersion}, found 24.22.1`);
+      expect(mocks.compare).not.toHaveBeenCalled();
+    })
+  );
+
+  it.effect("shares one census process among at most twenty-four commands of the same launch", () =>
+    Effect.gen(function* () {
+      const { root, path } = yield* fixture([]);
+      const invocation = (index: number, testEnvironment: Readonly<Record<string, string>>) =>
+        CoverageCensusInvocation.make({
+          packageName: `@beep/example-${index}`,
+          testRuntime: "node",
+          testEnvironment,
+          request: CoverageCensusRequest.make({
+            cwd: path.join(root, `packages/example-${index}`),
+            argv: ["vitest", "run"],
+          }),
+        });
+      const invocations = [
+        ...A.map(A.range(1, 50), (index) => invocation(index, {})),
+        invocation(51, { MODE: "unit" }),
+      ];
+      const answers = yield* CoverageCensus.runCoverageCensus(root, invocations);
+      const requests = yield* Effect.forEach(recordedCommands(), (input) => censusRequests(input), { concurrency: 1 });
+      expect(A.sort(A.map(requests, A.length), Order.Number)).toEqual([1, 2, 24, 24]);
+      expect(A.filter(recordedCommands(), (input) => input.env?.MODE === "unit")).toHaveLength(1);
+      expect(A.map(answers, (answer) => answer.invocation)).toEqual(invocations);
+      for (const answer of answers)
+        expect(answer.testFiles).toContain(path.join(answer.invocation.request.cwd, "test/a.test.ts"));
+    })
+  );
 
   it.effect("surfaces a typed seal diagnostic and preserves its original cause without rendering its stack", () =>
     Effect.gen(function* () {
@@ -815,15 +1020,10 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       const workspaceCoverageScopeOwners4 = yield* workspaceCoverageScopeOwners(repoRoot);
       const owners = A.filter(workspaceCoverageScopeOwners4, (entry) => entry.hasCoverage);
       mocks.plan.mockReturnValue(Effect.succeed(plan(owners)));
-      mocks.discover.mockImplementation(({ command, cwd }: { readonly command: string; readonly cwd: string }) =>
-        command === "bunx"
-          ? encode([{ file: path.join(cwd, "test/census.test.ts") }]).pipe(
-              Effect.map((output) => ({ output, exitCode: 0, truncated: false }))
-            )
-          : Effect.succeed({ output: command === "bun" ? "1.4.3" : coverageNodeVersion, exitCode: 0, truncated: false })
-      );
+      mocks.discover.mockImplementation((input: CapturedCommand) => answerCensus(input, () => ["test/census.test.ts"]));
       yield* runCiCoverageComparison(repoRoot, options());
       expect(owners.length).toBeGreaterThan(100);
+      expect(mocks.discover.mock.calls.length).toBeLessThan(owners.length / 4);
       expect(mocks.compare).toHaveBeenCalledOnce();
       expect(mocks.run).not.toHaveBeenCalled();
     })
@@ -875,26 +1075,27 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         expect(A.map(owners, (owner) => owner.packageName)).toEqual(nodeCoverageReplacesBunReplay);
         mocks.plan.mockReturnValue(Effect.succeed(plan(owners)));
         const bunFiles = MutableHashMap.empty<string, ReadonlyArray<string>>();
-        const vitest = path.join(root, "node_modules/vitest/vitest.mjs");
-        mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
+        mocks.discover.mockImplementation((input: CapturedCommand) =>
           Effect.gen(function* () {
-            if (input.command === "node") {
-              return { output: coverageNodeVersion, exitCode: 0, truncated: false };
+            if (!isCensus(input)) {
+              expect(path.isAbsolute(input.command), input.command).toBe(true);
+              return yield* nativeRunCaptured(input);
             }
-            expect(input.command).toBe("bunx");
-            const result = yield* runVitestInventory(vitest, input);
-            if (input.args?.[0] === "--bun" && result.exitCode === 0 && !result.truncated) {
-              const files = yield* decodeListedTestFiles(result.output);
-              MutableHashMap.set(
-                bunFiles,
-                input.cwd ?? root,
-                A.sort(
-                  A.map(files, ({ file }) => path.relative(root, file)),
-                  Order.String
-                )
-              );
+            const receipt = yield* realCensus(input);
+            const requests = yield* censusRequests(input);
+            for (const [request, entry] of A.zip(requests, receipt.entries)) {
+              if (receipt.testRuntime === "bun" && entry._tag === "listed")
+                MutableHashMap.set(
+                  bunFiles,
+                  request.cwd,
+                  A.sort(
+                    A.map(entry.testFiles, (file) => path.relative(root, file)),
+                    Order.String
+                  )
+                );
             }
-            return result;
+            const output = yield* encodeCensusReceipt(receipt);
+            return captured(output);
           })
         );
         for (const owner of owners) {
@@ -935,7 +1136,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   );
 
   it.effect(
-    "discovers the real legacy integration/config census and adds only disjoint Unit files",
+    "discovers the real legacy integration/config census, adds only disjoint Unit files and agrees with the producer's own listing",
     () =>
       Effect.gen(function* () {
         const entry = owner("@beep/mcpb-kit", "packages/tool");
@@ -968,13 +1169,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         });
         yield* fs.writeFileString(argument8, encoded8);
         const vitest = path.resolve(import.meta.dirname, "../../../../../node_modules/vitest/vitest.mjs");
-        mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
-          input.command === "bunx"
-            ? runVitestInventory(vitest, input)
-            : input.command === "node"
-              ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
-              : nativeRunCaptured(input)
-        );
+        mocks.discover.mockImplementation(discoverForReal(vitest));
         yield* runCiCoverageComparison(root, options());
         const compared = mocks.compare.mock.calls[0]?.[1];
         assertDefined(compared);
@@ -1002,8 +1197,14 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         expect(A.map(selected, (invocation) => invocation.continuationScripts)).toEqual([[], ["test:lambda"]]);
         expect(mocks.run).not.toHaveBeenCalled();
         expect(mocks.write).not.toHaveBeenCalled();
+        expect(A.some(recordedCommands(), (input) => input.command === "bunx")).toBe(false);
+        yield* runCiCoveragePartition(root, options(), plan([entry]), unitProof(entry.packageName), undefined);
+        expect(A.some(recordedCommands(), (input) => input.command === "bunx")).toBe(true);
+        const sealed = mocks.write.mock.calls[0]?.[1];
+        assertDefined(sealed);
+        expect(sealed.packages).toEqual(selected);
       }),
-    { timeout: 30_000 }
+    { timeout: 60_000 }
   );
 
   for (const [name, scripts] of R.toEntries({
@@ -1072,18 +1273,38 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   it.effect("rejects a Unit-only rediscovery that still overlaps legacy tests", () =>
     Effect.gen(function* () {
       const entry = owner("@beep/mcpb-kit", "packages/tool");
-      const { root, path } = yield* fixture([entry]);
-      mocks.discover.mockImplementation(({ cwd, args }: Parameters<typeof nativeRunCaptured>[0]) =>
-        encode(
-          A.map(A.contains(args ?? [], "--coverage") ? ["a"] : ["a", "b"], (name) => ({
-            file: path.join(cwd ?? root, `test/${name}.test.ts`),
-          }))
-        ).pipe(Effect.map((output) => ({ output, exitCode: 0, truncated: false })))
+      const { root } = yield* fixture([entry]);
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(input, (request) =>
+          A.contains(request.argv, "--coverage") ? ["test/a.test.ts"] : ["test/a.test.ts", "test/b.test.ts"]
+        )
       );
       const failure = yield* runCiCoverageComparison(root, options()).pipe(Effect.flip);
       expect(failure.message).toContain("Disjoint unit coverage census differs");
       expect(mocks.run).not.toHaveBeenCalled();
       expect(mocks.compare).not.toHaveBeenCalled();
+    })
+  );
+
+  it.effect("counts the sources of a Unit command whose tests the coverage command lists none of", () =>
+    Effect.gen(function* () {
+      const entry = owner("@beep/mcpb-kit", "packages/tool");
+      const { root, path } = yield* fixture([entry]);
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(input, (request) => (A.contains(request.argv, "--coverage") ? [] : ["test/a.test.ts"]))
+      );
+      yield* runCiCoverageComparison(root, options());
+      const compared = mocks.compare.mock.calls[0]?.[1];
+      assertDefined(compared);
+      const selected = A.flatMap(compared.expectedPartitions, (partition) => partition.packages);
+      expect(A.map(selected, (invocation) => invocation.expectedTestFiles)).toEqual([
+        [],
+        ["packages/tool/test/a.test.ts"],
+      ]);
+      expect(compared.sourceCensus).toEqual({
+        "@beep/mcpb-kit:0": [path.join(root, "packages/tool/src/v8.ts")],
+        "@beep/mcpb-kit:1": [path.join(root, "packages/tool/src/istanbul.ts")],
+      });
     })
   );
 
@@ -1363,15 +1584,15 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   const outsidePlanProof = (...packageNames: ReadonlyArray<string>) =>
     CiLanePartitionProof.make({
       laneId: "test-unit",
-      partition: "law-practice-4",
+      partition: "repo-cli-4",
       selectedTaskCount: A.length(packageNames),
       partitionTaskCount: A.length(packageNames),
       packages: packageNames,
-      shard: CiLanePartitionShard.make({ index: 4, total: 8 }),
+      shard: CiLanePartitionShard.make({ index: 4, total: 9 }),
     });
   const outsidePlanStep = (root: string, ...packageNames: ReadonlyArray<string>) =>
     QualityTaskStep.make({
-      label: "ci:test-unit:law-practice-4",
+      label: "ci:test-unit:repo-cli-4",
       command: "bunx",
       cwd: root,
       args: [
@@ -1382,7 +1603,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         "--force",
         "--",
         "--coverage",
-        "--shard=4/8",
+        "--shard=4/9",
       ],
     });
 
@@ -1446,14 +1667,14 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         ]);
         for (const segment of ["0", "1"]) {
           expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:${segment}`, [
-            expect.objectContaining({ args: expect.arrayContaining(["--coverage", "--shard=4/8"]) }),
+            expect.objectContaining({ args: expect.arrayContaining(["--coverage", "--shard=4/9"]) }),
           ]);
         }
         expect(mocks.verify).toHaveBeenCalledTimes(2);
         expect(mocks.write).toHaveBeenCalledWith(
           root,
           expect.objectContaining({
-            partitionId: "law-practice-4",
+            partitionId: "repo-cli-4",
             packages: [],
             unsealedRuns: [
               expect.objectContaining({ actualTestFiles: [] }),
@@ -1479,7 +1700,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       expect(labels).toEqual(["ci:coverage:compound-prerequisites", `ci:test:${entry.packageName}:0`]);
       expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:0`, [
         expect.objectContaining({
-          args: expect.arrayContaining(["vitest", "run", "--passWithNoTests", "--coverage", "--shard=4/8"]),
+          args: expect.arrayContaining(["vitest", "run", "--passWithNoTests", "--coverage", "--shard=4/9"]),
         }),
       ]);
       expect(mocks.verify).toHaveBeenCalledTimes(1);
@@ -1497,15 +1718,15 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         plan([]),
         CiLanePartitionProof.make({
           laneId: "test-unit",
-          partition: "law-practice-4",
+          partition: "law-practice",
           selectedTaskCount: 1,
           partitionTaskCount: 1,
           packages: [entry.packageName],
         }),
-        QualityTaskStep.make({ ...step, args: A.filter(step.args, (arg) => arg !== "--shard=4/8") })
+        QualityTaskStep.make({ ...step, args: A.filter(step.args, (arg) => arg !== "--shard=4/9") })
       );
       expect(mocks.run).toHaveBeenCalledWith(`ci:test:${entry.packageName}:0`, [
-        expect.objectContaining({ args: expect.not.arrayContaining(["--shard=4/8"]) }),
+        expect.objectContaining({ args: expect.not.arrayContaining(["--shard=4/9"]) }),
       ]);
       expect(mocks.write).toHaveBeenCalledWith(
         root,
@@ -1584,18 +1805,23 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("keeps optional JSON output switch last so a positional test filter cannot become an output path", () =>
     Effect.gen(function* () {
-      const { root } = yield* fixture(
-        [owner("@beep/mcpb-kit", "packages/tool")],
-        "bunx vitest run test/TsNativeApi.test.ts"
-      );
+      const entry = owner("@beep/mcpb-kit", "packages/tool");
+      const { root } = yield* fixture([entry], "bunx vitest run test/TsNativeApi.test.ts");
       yield* runCiCoverageComparison(root, options());
+      expect(mocks.run).not.toHaveBeenCalled();
+      const requests = yield* recordedCensusRequests();
+      expect(A.map(requests, (request) => request.argv)).toEqual([
+        ["vitest", "run", "test/TsNativeApi.test.ts", "--coverage"],
+        ["vitest", "run", "test/TsNativeApi.test.ts"],
+      ]);
+      mocks.discover.mockClear();
+      yield* runCiCoveragePartition(root, options(), plan([entry]), unitProof(entry.packageName), undefined);
       expect(mocks.discover).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({
           args: ["vitest", "list", "--filesOnly", "test/TsNativeApi.test.ts", "--coverage", "--json"],
         })
       );
-      expect(mocks.run).not.toHaveBeenCalled();
     })
   );
 
@@ -1644,11 +1870,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     );
   it.effect("refuses runtime-dependent CLI test census differences even with equivalent literal arguments", () =>
     Effect.gen(function* () {
-      const { root, path } = yield* fixture();
-      mocks.discover.mockImplementationOnce(() =>
-        encode([{ file: path.join(root, "packages/tool/test/bun-only.test.ts") }]).pipe(
-          Effect.map((output) => ({ output, exitCode: 0, truncated: false }))
-        )
+      const { root } = yield* fixture();
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(input, () => [input.command === "bun" ? "test/bun-only.test.ts" : "test/a.test.ts"])
       );
       const failure = yield* runCiCoverageComparison(root, options()).pipe(Effect.flip);
       expect(failure.message).toContain("CLI coverage test census differs");
@@ -1693,17 +1917,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         'export default { test: { include: ["test/**/*.test.ts"] } };'
       );
       const vitest = path.resolve(import.meta.dirname, "../../../../../node_modules/vitest/vitest.mjs");
-      mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
-        input.command === "bunx"
-          ? nativeRunCaptured({
-              ...input,
-              command: input.args?.[0] === "--bun" ? "bun" : "node",
-              args: [vitest, ...A.drop(input.args ?? [], input.args?.[0] === "--bun" ? 2 : 1)],
-            })
-          : input.command === "node"
-            ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
-            : nativeRunCaptured(input)
-      );
+      mocks.discover.mockImplementation(discoverForReal(vitest));
       yield* runCiCoverageComparison(root, options());
       const compared = mocks.compare.mock.calls[0]?.[1];
       assertDefined(compared);
@@ -1712,9 +1926,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       expect(packages[0]?.testOnly).toBe(false);
       expect(packages[0]?.expectedTestFiles).toHaveLength(8);
       expect(packages[0]?.testCommand).toEqual(["bunx", "vitest", "run", "--coverage", ...files, integration]);
-      expect(mocks.discover).not.toHaveBeenCalledWith(
-        expect.objectContaining({ args: expect.arrayContaining(["test/*.test.ts"]) })
-      );
+      const requests = yield* recordedCensusRequests();
+      expect(requests).toHaveLength(2);
+      for (const request of requests) expect(request.argv).not.toContain("test/*.test.ts");
     })
   );
   A.forEach(
@@ -1732,9 +1946,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           yield* fs.makeDirectory(path.join(root, "packages/tool/test"), { recursive: true });
           yield* fs.writeFileString(path.join(root, "packages/tool/test/present.test.ts"), "");
           yield* runCiCoverageComparison(root, options());
-          expect(mocks.discover).toHaveBeenCalledWith(
-            expect.objectContaining({ args: expect.arrayContaining([scenario.expected]) })
-          );
+          const requests = yield* recordedCensusRequests();
+          expect(requests).toHaveLength(2);
+          for (const request of requests) expect(request.argv).toContain(scenario.expected);
         })
       )
   );
@@ -1767,11 +1981,11 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       expect(shell.exitCode).toBe(0);
       expect(shell.output).toBe("<test/a first.test.ts>\n<test/z last.test.ts>");
       yield* runCiCoverageComparison(root, options());
-      expect(mocks.discover).toHaveBeenCalledWith(
-        expect.objectContaining({
-          args: ["vitest", "list", "--filesOnly", "test/a first.test.ts", "test/z last.test.ts", "--json"],
-        })
-      );
+      const requests = yield* recordedCensusRequests();
+      expect(A.map(requests, (request) => request.argv)).toEqual([
+        ["vitest", "run", "--coverage", "test/a first.test.ts", "test/z last.test.ts"],
+        ["vitest", "run", "test/a first.test.ts", "test/z last.test.ts"],
+      ]);
     })
   );
   A.forEach(
@@ -1852,8 +2066,28 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   for (const variant of scriptVariants) {
     it.effect(`discovers ${variant.name} unit census while preserving canonical coverage runtime without a shell`, () =>
       Effect.gen(function* () {
-        const { root } = yield* fixture([owner("@beep/mcpb-kit", "packages/tool")], variant.script);
+        const entry = owner("@beep/mcpb-kit", "packages/tool");
+        const { root } = yield* fixture([entry], variant.script);
         yield* runCiCoverageComparison(root, options());
+        for (const bun of variant.runtimes) {
+          expect(mocks.discover).toHaveBeenCalledWith(
+            expect.objectContaining({
+              command: bun ? "bun" : "node",
+              args: expect.arrayContaining(["--input-type=module", "--eval", "--"]),
+              env: expect.objectContaining(variant.env),
+              extendEnv: true,
+            })
+          );
+        }
+        const compared = mocks.compare.mock.calls[0]?.[1];
+        assertDefined(compared);
+        const selected = A.flatMap(compared.expectedPartitions, (partition) => partition.packages);
+        expect(selected.length).toBeGreaterThan(0);
+        expect(
+          A.every(selected, (invocation) => invocation.testRuntime === "node" && invocation.provider === "v8")
+        ).toBe(true);
+        expect(mocks.run).not.toHaveBeenCalled();
+        yield* runCiCoveragePartition(root, options(), plan([entry]), unitProof(entry.packageName), undefined);
         for (const bun of variant.runtimes) {
           expect(mocks.discover).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -1866,12 +2100,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
             })
           );
         }
-        const compared = mocks.compare.mock.calls[0]?.[1];
-        assertDefined(compared);
-        const selected = A.flatMap(compared.expectedPartitions, (partition) => partition.packages);
-        expect(selected.length).toBeGreaterThan(0);
-        expect(A.every(selected, (entry) => entry.testRuntime === "node" && entry.provider === "v8")).toBe(true);
-        expect(mocks.run).not.toHaveBeenCalled();
+        const sealed = mocks.write.mock.calls[0]?.[1];
+        assertDefined(sealed);
+        expect(sealed.packages).toEqual(selected);
       })
     );
   }
@@ -1884,13 +2115,20 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       `refuses invalid runtime provenance ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(invalidVersion), identityFunction)}`,
       () =>
         Effect.gen(function* () {
-          const { root } = yield* fixture();
-          mocks.discover.mockImplementation(({ command }: { readonly command: string }) =>
-            Effect.succeed(command === "bunx" ? { output: "[]", exitCode: 0, truncated: false } : invalidVersion)
+          const entry = owner();
+          const { root } = yield* fixture([entry]);
+          mocks.discover.mockImplementation(({ command }: CapturedCommand) =>
+            Effect.succeed(command === "bunx" ? captured("[]") : invalidVersion)
           );
-          const failure = yield* runCiCoverageComparison(root, options()).pipe(Effect.flip);
+          const failure = yield* runCiCoveragePartition(
+            root,
+            options(),
+            plan([entry]),
+            unitProof(entry.packageName),
+            undefined
+          ).pipe(Effect.flip);
           expect(failure.message).toContain("Invalid test runtime version");
-          expect(mocks.compare).not.toHaveBeenCalled();
+          expect(mocks.write).not.toHaveBeenCalled();
           expect(mocks.run).not.toHaveBeenCalled();
         })
     );
@@ -1929,4 +2167,15 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       expect(mocks.discover).not.toHaveBeenCalled();
     })
   );
+});
+
+it("sizes the census from the host's cores and its memory limit before installed memory, and always runs one process", () => {
+  const bytes = (gibibytes: number | undefined) => () => (gibibytes === undefined ? undefined : gibibytes * 1024 ** 3);
+  const width = (cores: number, installed: number | undefined, limit?: number) =>
+    CoverageCensus.coverageCensusWidth({
+      cores,
+      memory: { constrainedMemoryBytes: bytes(limit), totalMemoryBytes: bytes(installed), residentBytes: () => 0 },
+    });
+  expect([width(4, 16), width(2, 16), width(16, 7), width(4, 1)]).toEqual([4, 2, 3, 1]);
+  expect([width(16, 64, 7), width(4, 16, 16), width(4, undefined, 6), width(4, undefined)]).toEqual([3, 4, 3, 1]);
 });

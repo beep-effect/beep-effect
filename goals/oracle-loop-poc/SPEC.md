@@ -29,7 +29,7 @@ POC only; it leaves the sibling inversion's scope unchanged.
   (effected-promotion D-02 holds).
 - POC code in a product app; any change to `apps/professional-desktop` for the POC.
 - Re-implementing antecedent-basis or claim-dependency rules;
-  `goals/claim-element-antecedent-check` owns them and the POC consumes its findings.
+  goals/claim-element-antecedent-check owns them and the POC consumes its findings.
 - Vendoring or hardening parse5 (gated goal `html-spoke-parser`).
 - The declarative rule DSL and its OWL 2 / SHACL projections (gated goal
   `rule-dsl-projections`).

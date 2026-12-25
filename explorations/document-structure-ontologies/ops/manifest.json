@@ -9,7 +9,6 @@
     "sources": ["research/SOURCES.md"],
     "links": {
       "goals": [
-        "goals/patent-document-schema",
         "goals/document-ast-pattern-classification",
         "goals/spar-document-annotation-wire",
         "goals/folio-lynx-taxonomy-browse"

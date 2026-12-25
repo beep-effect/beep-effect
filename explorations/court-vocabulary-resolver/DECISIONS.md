@@ -14,7 +14,7 @@ optional follow-ons, not unresolved alignment questions.
 ## 2026-07-25 — SUPERSEDING — Raw artifact home and ingestion boundary
 
 The generated raw artifact home is
-`packages/law-practice/domain/src/internal/generated/free-law-project/`, not
+packages/law-practice/domain/src/internal/generated/free-law-project/, not
 `packages/foundation/primitive/data/src/generated/`. This supersedes only the
 raw-artifact location in Q5; public stable vocabulary and pure product semantics
 remain owned by law-practice domain.
@@ -81,7 +81,7 @@ drift that reports rather than silently mutates. The resolver follows; fuzzy and
 SKOS remain optional later tiers.
 
 **Rationale:** Live citation models already expect reporters-db normalization in
-`packages/law-practice/domain/src/values/Citation/Citation.models.ts`. Court and
+packages/law-practice/domain/src/values/Citation/Citation.models.ts. Court and
 reporter identity therefore form one compatibility substrate. Goal 1 unblocks
 `citation-extraction-engine` scaffolding before resolver behavior is complete.
 
@@ -120,7 +120,7 @@ The pre-draft's unconditional `re2js` + `fuzzball.js` selection is overturned.
 resolution, and hosted integration?
 
 **Answer:** Sync targets live in
-`packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/`; raw generated
+packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/; raw generated
 artifacts are package-private in
 `packages/foundation/primitive/data/src/generated/`; stable IDs, canonical
 domain vocabulary, and the pure resolver live in `law-practice/domain` values

@@ -2680,10 +2680,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        "cache-warm.yml:Warm Turbo cache",
         // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.
         "certainty-nightly.yml:Certainty Nightly Report",
-        "data-sync.yml:Sync Official Data",
         // Post-merge publisher of the commit-message overlay ref; it proves the
         // ref with `beep history notes --check` and grants no quality verdict.
         "history-notes-publish.yml:Publish refs/notes/history",
@@ -2699,6 +2697,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
+        "fleet-missed-event-check.yml:Fleet Missed-Event First Read",
+        "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",
@@ -4089,6 +4089,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       }
     })
   );
+  it.effect("summarizes every Turbo run of a heavy lane, because a lane may start several", () =>
+    Effect.gen(function* () {
+      const policy = yield* readCredentialPolicySources();
+      expect(policy.heavyWorkflowText).toContain("run: bun run beep ci append-turbo-summary --all\n");
+    })
+  );
   it.effect("keeps coverage comparison separate from Heavy and validates same-run producer artifacts", () =>
     Effect.gen(function* () {
       const policy = yield* readCredentialPolicySources();
@@ -4118,7 +4124,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow);
       expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false);
       expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features");
-      expect(policy.heavyWorkflowText).not.toContain("append-turbo-summary --all");
       const download = stepByName(comparison, "Download coverage evidence");
       expect(download.uses).toBe("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333");
       expect(download.with).toMatchObject({

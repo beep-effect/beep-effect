@@ -145,13 +145,29 @@ const FIXTURE_GIT_STEPS: ReadonlyArray<ReadonlyArray<string>> = [
   ["add", "-A"],
 ];
 
-// A repository-locating variable inherited from a git hook or a linked worktree would point the fixture's
-// `git init`/`git add` at the real checkout, and an inherited object directory would make `git add` write
-// blobs into another store. With `extendEnv: true`, an `undefined` value removes the variable from the
-// child environment (Effect `ChildProcess` `env` docs; the Node spawner deletes the key), so the rest of
-// the inherited environment stays. The removed keys match the repository-locating keys of ai-metrics
-// `git-root-evidence.ts`; its `GIT_OPTIONAL_LOCKS=0` is left out because the fixture writes.
-const FIXTURE_GIT_ENV = {
+/**
+ * Child environment without the variables git uses to locate a repository.
+ *
+ * **Details**
+ *
+ * A repository-locating variable inherited from a git hook or a linked worktree would point a fixture's
+ * `git init`/`git add` at the real checkout, and an inherited object directory would make `git add` write
+ * blobs into another store. With `extendEnv: true`, an `undefined` value removes the variable from the
+ * child environment (Effect `ChildProcess` `env` docs; the Node spawner deletes the key), so the rest of
+ * the inherited environment stays. The removed keys match the repository-locating keys of ai-metrics
+ * `git-root-evidence.ts`; its `GIT_OPTIONAL_LOCKS=0` is left out because fixtures write.
+ *
+ * **Example** (Name a removed variable)
+ * ```ts
+ * import { FIXTURE_GIT_ENV } from "./CommandTest.ts";
+ *
+ * console.log("GIT_DIR" in FIXTURE_GIT_ENV) // true
+ * ```
+ *
+ * @category testing
+ * @since 0.0.0
+ */
+export const FIXTURE_GIT_ENV = {
   GIT_DIR: undefined,
   GIT_WORK_TREE: undefined,
   GIT_INDEX_FILE: undefined,

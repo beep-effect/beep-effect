@@ -51,7 +51,7 @@ const isText = S.is(S.String);
 const isStepList = S.is(S.Array(S.Unknown));
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const decodeJobs = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
-const PLAN = ["repo-cli-1", "repo-cli-2", "law-practice-1", "unit-a"];
+const PLAN = ["repo-cli-1", "repo-cli-2", "law-practice", "unit-a"];
 
 const facts = (overrides: Partial<ShardOverflowFacts> = {}): ShardOverflowFacts =>
   ShardOverflowFacts.make({
@@ -85,7 +85,7 @@ describe("decideShardOverflow", () => {
     const decision = decideShardOverflow(facts({ queue: busy(140, 46) }));
     expect(decision.reason).toBe("routed");
     expect(decision.overflow).toStrictEqual(["repo-cli-1", "repo-cli-2"]);
-    expect(decision.hosted).toStrictEqual(["law-practice-1", "unit-a"]);
+    expect(decision.hosted).toStrictEqual(["law-practice", "unit-a"]);
     assertSome(decision.freeVms, 2);
   });
 
@@ -540,7 +540,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       // Every runner that is not a GitHub-hosted image, by file, job and label. A new self-hosted job
       // must be added here on purpose; check.yml reaches the overflow pool only through shard-overflow.yml.
       expect(selfHosted).toStrictEqual([
-        "cache-warm.yml:warm:beep-fleet-heavy",
         "fleet-lane-probe.yml:lane-probe:${{ inputs.target_label }}",
         "heavy.yml:verify:beep-fleet-heavy",
         "heavy.yml:check:beep-fleet-heavy",

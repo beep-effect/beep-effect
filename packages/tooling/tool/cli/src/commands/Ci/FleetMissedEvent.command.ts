@@ -18,6 +18,11 @@
  * service counted, and exits non-zero on any alert. It
  * never redelivers, cancels, reruns or writes: the remedies are printed.
  *
+ * `--first-read` takes only the first org-runner read and writes it as the
+ * `first_read` output. A check that finds that text in `FLEET_FIRST_READ`
+ * sleeps only what is left of the 300 seconds and reads the runners once; a
+ * missing, unreadable or old read makes it take both reads itself.
+ *
  * `--guard` runs the workflow's guard instead: it reads the previous
  * checking run (the newest earlier run of the workflow, from any event, that
  * ran its check job, looking past guard-skipped runs) and writes `run=false`
@@ -57,6 +62,8 @@ import {
   FLEET_THRESHOLDS,
   FleetCheckJob,
   FleetDeliveryEvidence,
+  FleetFirstRead,
+  FleetFirstReadDecision,
   FleetGuardDecision,
   FleetGuardInput,
   FleetHookSource,
@@ -72,6 +79,8 @@ import {
   earlierFleetRuns,
   fleetAlerts,
   fleetCheckReport,
+  fleetCheckStart,
+  fleetFirstReadDecision,
   fleetGuardDecision,
   fleetJobFinding,
   fleetPreviousRun,
@@ -82,6 +91,8 @@ import {
   productionFleetPools,
   queuedFleetJobs,
   renderFleetCheckSummary,
+  renderFleetFirstRead,
+  renderFleetFirstReadDecision,
   renderFleetGuardDecision,
 } from "./FleetMissedEvent.ts";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -92,6 +103,7 @@ import type {
   FleetDeliveryId,
   FleetHookDelivery,
   FleetJob,
+  FleetPoolCap,
   FleetQueuedJob,
   FleetRunner,
 } from "./FleetMissedEvent.schemas.ts";
@@ -513,7 +525,8 @@ const previousCheckingRun = (
 const currentCheckStart = (
   context: FleetRunReads,
   currentRunId: O.Option<number>,
-  previous: O.Option<FleetCheckingRun>
+  previous: O.Option<FleetCheckingRun>,
+  reusedFirstRead: boolean
 ): Effect.Effect<O.Option<number>> =>
   O.isNone(previous)
     ? Effect.succeedNone
@@ -525,7 +538,7 @@ const currentCheckStart = (
             .pipe(
               Effect.map(
                 FleetCheckJob.match({
-                  Ran: ({ startedAt }) => O.some(startedAt),
+                  Ran: (ran) => O.some(fleetCheckStart({ ...ran, reusedFirstRead })),
                   NotRan: () => O.none<number>(),
                 })
               ),
@@ -533,9 +546,113 @@ const currentCheckStart = (
             ),
       });
 
+const makeReadContext = Effect.gen(function* () {
+  const reads = yield* FleetGithubReads;
+  const { sleep } = yield* FleetSleep;
+  const notes = yield* Ref.make<ReadonlyArray<string>>(A.empty());
+  const context: FleetReadContext = { notes, reads, retry: retried(sleep), sleep };
+  return context;
+});
+
+const takeFirstRead = Effect.fnUntraced(function* (context: FleetReadContext) {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const runners = yield* readRunners(context).pipe(Effect.mapError(asCommandError));
+  return FleetFirstRead.make({
+    startedAt,
+    endedAt: yield* Clock.currentTimeMillis,
+    runners,
+    listingNotes: yield* Ref.get(context.notes),
+    githubRequests: yield* context.reads.requestCount,
+  });
+});
+
+interface SettledFirstRead {
+  readonly gapLeft: number;
+  readonly read: FleetFirstRead;
+  readonly requestsBefore: number;
+  readonly reused: boolean;
+}
+
+// decision: fleet-gap-waits-without-a-runner
+const settleFirstRead = Effect.fnUntraced(function* (context: FleetReadContext, saved: O.Option<string>) {
+  const readHere = Effect.map(
+    takeFirstRead(context),
+    (read): SettledFirstRead => ({
+      read,
+      gapLeft: Duration.toMillis(FLEET_RUNNER_READ_GAP),
+      requestsBefore: 0,
+      reused: false,
+    })
+  );
+  if (O.isNone(saved)) {
+    return yield* readHere;
+  }
+  const decision = fleetFirstReadDecision({ now: yield* Clock.currentTimeMillis, saved: saved.value });
+  yield* Console.log(renderFleetFirstReadDecision(decision));
+  if (FleetFirstReadDecision.guards.ReadBoth(decision)) {
+    return yield* readHere;
+  }
+  const { gapLeft, read } = decision;
+  yield* Ref.update(context.notes, (notes) => A.appendAll(read.listingNotes, notes));
+  const reused: SettledFirstRead = { read, gapLeft, requestsBefore: read.githubRequests, reused: true };
+  return reused;
+});
+
+/**
+ * Take the first org-runner read on its own, print one line about it, and
+ * write it as the `first_read` step output when asked, for the check job of
+ * the same workflow run.
+ *
+ * **Details**
+ *
+ * The read keeps only the runners of the given pools: the check judges no
+ * other runner, and a step's environment is printed in a public log.
+ *
+ * **Example** (Build a first read)
+ *
+ * ```ts import.meta.vitest name="Build a first read"
+ * import { productionFleetPools, runFleetFirstRead } from "@beep/repo-cli/commands/Ci"
+ * import * as Effect from "effect/Effect"
+ *
+ * const read = runFleetFirstRead({ pools: productionFleetPools, githubOutput: false })
+ * Effect.isEffect(read) // => true
+ * ```
+ *
+ * @param input - The pools to keep, and whether to write the read to `$GITHUB_OUTPUT`.
+ * @returns The runners of those pools, with when the read started and ended.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const runFleetFirstRead = Effect.fn("Ci.runFleetFirstRead")(function* (input: {
+  readonly githubOutput: boolean;
+  readonly pools: ReadonlyArray<FleetPoolCap>;
+}): Effect.fn.Return<FleetFirstRead, CiCommandError, FleetGithubReads | FleetSleep | ActionOutputs> {
+  const orgRead = yield* Effect.flatMap(makeReadContext, takeFirstRead);
+  const read = FleetFirstRead.make({
+    ...orgRead,
+    runners: A.filter(orgRead.runners, (runner) =>
+      A.some(input.pools, (pool) => A.contains(runner.labels, pool.label))
+    ),
+  });
+  yield* Console.log(renderFleetFirstRead(read));
+  if (input.githubOutput) {
+    const outputs = yield* ActionOutputs;
+    yield* outputs
+      .setJson("first_read", read, FleetFirstRead)
+      .pipe(CiCommandError.mapError("Failed to append the first runner read to $GITHUB_OUTPUT."));
+  }
+  return read;
+});
+
 /**
  * Run the check once: read, judge, print the summary, and append it to
  * `$GITHUB_STEP_SUMMARY` when that is set.
+ *
+ * **Details**
+ *
+ * A check that reuses the saved first read writes `first_read_reused=true` to
+ * `$GITHUB_OUTPUT` when asked, before it waits, so its job can record the
+ * reuse for later runs even when the check then fails.
  *
  * **Example** (Build a run)
  *
@@ -563,26 +680,35 @@ const currentCheckStart = (
 export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")(function* (
   input: FleetMissedEventInput
 ): Effect.fn.Return<FleetCheckReport, CiCommandError, FleetGithubReads | FleetSleep | ActionOutputs> {
-  const reads = yield* FleetGithubReads;
-  const { sleep } = yield* FleetSleep;
-  const notes = yield* Ref.make<ReadonlyArray<string>>(A.empty());
-  const context: FleetReadContext = { notes, reads, retry: retried(sleep), sleep };
-  const firstReadAt = yield* Clock.currentTimeMillis;
-  const firstRead = yield* readRunners(context).pipe(Effect.mapError(asCommandError));
-  yield* sleep(FLEET_RUNNER_READ_GAP);
+  const context = yield* makeReadContext;
+  const first = yield* settleFirstRead(context, input.savedFirstRead);
+  if (first.reused && input.githubOutput) {
+    const outputs = yield* ActionOutputs;
+    yield* outputs
+      .set("first_read_reused", "true")
+      .pipe(CiCommandError.mapError("Failed to append the reused first read to $GITHUB_OUTPUT."));
+  }
+  yield* context.sleep(Duration.millis(first.gapLeft));
   const secondRead = yield* readRunners(context).pipe(Effect.mapError(asCommandError));
   const queryAt = yield* Clock.currentTimeMillis;
   const labels = HashSet.fromIterable(A.map(input.pools, (pool) => pool.label));
   const { jobs, lookbackRunIds } = yield* readPoolJobs(context, labels, queryAt).pipe(Effect.mapError(asCommandError));
   const now = yield* Clock.currentTimeMillis;
   const observations = A.map(input.pools, (pool) =>
-    observeFleetPool({ pool, firstReadAt, firstRead, secondRead, jobs, now })
+    observeFleetPool({
+      pool,
+      firstReadAt: first.read.startedAt,
+      firstRead: first.read.runners,
+      secondRead,
+      jobs,
+      now,
+    })
   );
   const queued = queuedFleetJobs({ observations, jobs, lookbackRunIds, hookSources: input.hookSources, now });
   const evidence = yield* collectEvidence(context, queued, now);
   const previousRun = yield* previousCheckingRun(context, input.workflowFile, input.currentRunId).pipe(
     Effect.flatMap((previous) =>
-      Effect.map(currentCheckStart(context, input.currentRunId, previous), (currentStartedAt) =>
+      Effect.map(currentCheckStart(context, input.currentRunId, previous, first.reused), (currentStartedAt) =>
         fleetPreviousRun({ previous, currentStartedAt, jobs, checkedAt: now })
       )
     ),
@@ -596,8 +722,8 @@ export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")
     pools: observations,
     findings: A.map(queued, (entry) => fleetJobFinding(entry, HashMap.get(evidence, entry.job.id))),
     previousRun,
-    githubRequests: yield* reads.requestCount,
-    listingNotes: yield* Ref.get(notes),
+    githubRequests: first.requestsBefore + (yield* context.reads.requestCount),
+    listingNotes: yield* Ref.get(context.notes),
   });
   const summary = renderFleetCheckSummary(report);
   yield* Console.log(summary);
@@ -611,9 +737,9 @@ export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")
 });
 
 /**
- * Run the workflow's guard once: decide whether this run's check job runs,
- * print the decision, and write `run=true` or `run=false` to
- * `$GITHUB_OUTPUT` when asked.
+ * Run the workflow's guard once: decide whether this run checks, print the
+ * decision, and write `run=true` or `run=false` to `$GITHUB_OUTPUT` when
+ * asked.
  *
  * **Details**
  *
@@ -725,6 +851,8 @@ const resolveInput = Effect.fn("Ci.resolveFleetMissedEventInput")(function* (fla
   });
   const summaryPath = yield* optionalEnv("GITHUB_STEP_SUMMARY");
   const stepSummary = O.isSome(summaryPath);
+  const savedFirstRead = yield* optionalEnv("FLEET_FIRST_READ");
+  const outputPath = yield* optionalEnv("GITHUB_OUTPUT");
   return FleetMissedEventInput.make({
     repository,
     workflowFile: flags.workflowFile,
@@ -732,18 +860,19 @@ const resolveInput = Effect.fn("Ci.resolveFleetMissedEventInput")(function* (fla
     stepSummary,
     pools: productionFleetPools,
     hookSources: fleetHookSources,
+    savedFirstRead,
+    githubOutput: O.isSome(outputPath),
   });
 });
 
 const resolveGuardInput = Effect.fn("Ci.resolveFleetGuardInput")(function* (input: FleetMissedEventInput) {
   const event = yield* optionalEnv("GITHUB_EVENT_NAME");
-  const outputPath = yield* optionalEnv("GITHUB_OUTPUT");
   return FleetGuardInput.make({
     repository: input.repository,
     workflowFile: input.workflowFile,
     currentRunId: input.currentRunId,
     event: O.getOrElse(event, () => "local"),
-    githubOutput: O.isSome(outputPath),
+    githubOutput: input.githubOutput,
   });
 });
 
@@ -806,6 +935,12 @@ export const ciFleetMissedEventCheckCommand = Command.make(
         "Run the workflow's guard: write run=false to GITHUB_OUTPUT when a check started less than 8 minutes ago"
       )
     ),
+    firstRead: Flag.Boolean("first-read").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription(
+        "Take only the first org-runner read and write it to GITHUB_OUTPUT as first_read, for the check's FLEET_FIRST_READ"
+      )
+    ),
   },
   (flags) =>
     pipe(
@@ -816,7 +951,9 @@ export const ciFleetMissedEventCheckCommand = Command.make(
             ? Effect.provideContext(Effect.flatMap(resolveGuardInput(input), runFleetMissedEventGuard), context).pipe(
                 Effect.asVoid
               )
-            : Effect.provideContext(Effect.flatMap(runFleetMissedEventCheck(input), failOnFleetAlerts), context)
+            : flags.firstRead
+              ? Effect.provideContext(runFleetFirstRead(input), context).pipe(Effect.asVoid)
+              : Effect.provideContext(Effect.flatMap(runFleetMissedEventCheck(input), failOnFleetAlerts), context)
         ).pipe(Effect.scoped)
       ),
       Effect.catchTag("CiCommandError", reportCiCommandError)

@@ -19,10 +19,7 @@
     "exploration": "explorations/document-structure-ontologies",
     "graduated": "2026-08-13"
   },
-  "dependencies": [
-    "goals/patent-document-schema",
-    "goals/document-ast-pattern-classification"
-  ],
+  "dependencies": ["goals/document-ast-pattern-classification"],
   "blockedBy": [],
   "completionGate": {
     "operator": "yeet",

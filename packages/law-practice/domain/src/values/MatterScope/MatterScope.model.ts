@@ -18,8 +18,10 @@
 import { $LawPracticeDomainId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet";
+import { EntityIdValue } from "@beep/shared-domain/entity/EntityId";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
 import * as Shared from "@beep/shared-domain/identity/Shared";
+import { SourceTextIdentity } from "@beep/text/SourceTextIdentity";
 import * as A from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -27,14 +29,62 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
-import { ScopeRef } from "../LawClaim/LawClaim.model.ts";
 
 const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model");
 
 /**
- * The kind of access a walled path asks for: the seven SPEC paths in order,
- * then the two claim writes.
+ * The capture scope reference bound to a matter.
  *
+ * **Example** (Check a scope reference)
+ *
+ * ```ts
+ * import { ScopeRef } from "@beep/law-practice-domain/values/MatterScope"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(ScopeRef)("matter:example")) // true
+ * ```
+ *
+ * @category value-objects
+ * @since 0.0.0
+ */
+export const ScopeRef = SourceTextIdentity.fields.scopeRef;
+
+/**
+ * Type of {@link ScopeRef}.
+ *
+ * @category value-objects
+ * @since 0.0.0
+ */
+export type ScopeRef = typeof ScopeRef.Type;
+
+/**
+ * **Details**
+ *
+ * The decoded type is `Shared.UserId`'s, so a host's user id passes as is.
+ *
+ * **Example** (Brand a principal)
+ *
+ * ```ts
+ * import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope"
+ *
+ * console.log(LawPrincipalId.make(7)) // 7
+ * ```
+ *
+ * @category value-objects
+ * @since 0.0.0
+ */
+export const LawPrincipalId = EntityIdValue.pipe(
+  S.brand("SharedUserId"),
+  $I.annoteSchema("LawPrincipalId", { description: "The shared user id of a matter principal." })
+);
+
+/**
+ * @category value-objects
+ * @since 0.0.0
+ */
+export type LawPrincipalId = typeof LawPrincipalId.Type;
+
+/**
  * **Example** (Check an access kind)
  *
  * ```ts import.meta.vitest name="Check an access kind"
@@ -53,9 +103,6 @@ export const MatterAccessKind = LiteralKit([
   "search",
   "cache-lookup",
   "draft-assembly",
-  "provenance-traversal",
-  "claim-proposal",
-  "claim-admission",
 ]).pipe($I.annoteSchema("MatterAccessKind", { description: "The kind of access a walled path asks for." }));
 
 /**

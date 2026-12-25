@@ -428,9 +428,7 @@ const jobWorkflowDiagnostics = (file: string, id: string, job: WorkflowJob) => [
   (!writerEnvironmentAllowed(job) || !isMatrixWriter(job, file, id))
     ? [`${id}: write token requires the trusted Turbo writer environment`]
     : []),
-  ...(file !== "cache-warm.yml" && hasWriteToken(job.env ?? emptyRecord)
-    ? [`${id}: job-level writer credential bypasses setup policy`]
-    : []),
+  ...(hasWriteToken(job.env ?? emptyRecord) ? [`${id}: job-level writer credential bypasses setup policy`] : []),
   ...A.flatMap(job.steps ?? [], (step) => [
     ...callerGuardDiagnostics(id, step),
     ...artifactRetentionDiagnostics(id, step),

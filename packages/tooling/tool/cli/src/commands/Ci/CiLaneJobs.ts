@@ -86,7 +86,7 @@ export const ciCallerJobName = (name: string): O.Option<string> =>
  * import { ciJobShardFamily } from "@beep/repo-cli/commands/Ci/CiLaneJobs"
  * import * as O from "effect/Option"
  *
- * O.getOrNull(ciJobShardFamily("Test Integration (lps-int-1)")) // => "Test Integration"
+ * O.getOrNull(ciJobShardFamily("Test Integration (int-rest)")) // => "Test Integration"
  * O.isNone(ciJobShardFamily("Test Plan")) // => true
  * ```
  *

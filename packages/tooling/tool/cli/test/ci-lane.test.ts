@@ -1,10 +1,10 @@
+import * as NodeOS from "node:os";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git, GitCommandError } from "@beep/git/Git";
 import {
   CI_LANE_DESCRIPTORS,
   CI_LANE_ID_VALUES,
   CI_LANE_PARTITIONS,
-  CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS,
   CiLaneId,
   CiLanePartition,
   CiLanePartitionShard,
@@ -30,6 +30,7 @@ import {
   propertySweepReplay,
   proveCiLanePartition,
   runCiLane,
+  selfHostedCheckConcurrency,
   withCiLaneDefaultPlacements,
 } from "@beep/repo-cli/commands/Ci";
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
@@ -45,7 +46,6 @@ import {
   turboCachePlanArgs,
   workspaceManifests,
 } from "@beep/repo-cli/test/SharedInternals";
-import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -78,7 +78,6 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { CurrentCheckout, CurrentCheckoutLive, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts";
 import { commandArgs } from "./support/commandArgs.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { SpawnRecord } from "@beep/commands/ScriptedSpawner";
@@ -205,12 +204,6 @@ const branchProtectionContextSnapshotUrl = new URL(
 );
 const checkWorkflowUrl = new URL("../../../../../.github/workflows/check.yml", import.meta.url);
 const heavyWorkflowUrl = new URL("../../../../../.github/workflows/heavy.yml", import.meta.url);
-// The integration shards belong to @beep/law-practice-server; its plan is read from wherever the
-// workspace lives, and the test skips in a checkout that does not hold the package.
-const INTEGRATION_SHARD_PACKAGE = "@beep/law-practice-server";
-const decodeIntegrationShardPlan = S.decodeUnknownEffect(
-  S.Struct({ shardSeconds: S.Array(S.Finite), shards: S.String.pipe(S.Array, S.Array) })
-);
 const LiveRepoLayer = Layer.provideMerge(
   Git.layer,
   Layer.mergeAll(
@@ -466,7 +459,7 @@ describe("CI lane partitions", () => {
     expect(ciLaneStartOrder(["a", "b"], [], identity)).toEqual(["a", "b"]);
   });
 
-  it("pins the repo-cli and law-practice-server Vitest shard splits and keeps every other bin unsharded", () => {
+  it("pins the repo-cli Vitest shard splits and keeps every other bin unsharded", () => {
     expect(A.map(CI_LANE_PARTITIONS, (partition) => ({ id: partition.id, shard: partition.shard }))).toEqual([
       { id: "lint-a", shard: undefined },
       { id: "lint-b", shard: undefined },
@@ -479,14 +472,7 @@ describe("CI lane partitions", () => {
       { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 9 }) },
       { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 9 }) },
       { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 9 }) },
-      { id: "law-practice-1", shard: CiLanePartitionShard.make({ index: 1, total: 8 }) },
-      { id: "law-practice-2", shard: CiLanePartitionShard.make({ index: 2, total: 8 }) },
-      { id: "law-practice-3", shard: CiLanePartitionShard.make({ index: 3, total: 8 }) },
-      { id: "law-practice-4", shard: CiLanePartitionShard.make({ index: 4, total: 8 }) },
-      { id: "law-practice-5", shard: CiLanePartitionShard.make({ index: 5, total: 8 }) },
-      { id: "law-practice-6", shard: CiLanePartitionShard.make({ index: 6, total: 8 }) },
-      { id: "law-practice-7", shard: CiLanePartitionShard.make({ index: 7, total: 8 }) },
-      { id: "law-practice-8", shard: CiLanePartitionShard.make({ index: 8, total: 8 }) },
+      { id: "law-practice", shard: undefined },
       { id: "unit-a", shard: undefined },
       { id: "unit-b", shard: undefined },
       { id: "unit-c", shard: undefined },
@@ -494,89 +480,17 @@ describe("CI lane partitions", () => {
       { id: "unit-e", shard: undefined },
       { id: "unit-f", shard: undefined },
       { id: "unit-g", shard: undefined },
-      { id: "lps-int-1", shard: CiLanePartitionShard.make({ index: 1, total: 19 }) },
-      { id: "lps-int-2", shard: CiLanePartitionShard.make({ index: 2, total: 19 }) },
-      { id: "lps-int-3", shard: CiLanePartitionShard.make({ index: 3, total: 19 }) },
-      { id: "lps-int-4", shard: CiLanePartitionShard.make({ index: 4, total: 19 }) },
-      { id: "lps-int-5", shard: CiLanePartitionShard.make({ index: 5, total: 19 }) },
-      { id: "lps-int-6", shard: CiLanePartitionShard.make({ index: 6, total: 19 }) },
-      { id: "lps-int-7", shard: CiLanePartitionShard.make({ index: 7, total: 19 }) },
-      { id: "lps-int-8", shard: CiLanePartitionShard.make({ index: 8, total: 19 }) },
-      { id: "lps-int-9", shard: CiLanePartitionShard.make({ index: 9, total: 19 }) },
-      { id: "lps-int-10", shard: CiLanePartitionShard.make({ index: 10, total: 19 }) },
-      { id: "lps-int-11", shard: CiLanePartitionShard.make({ index: 11, total: 19 }) },
-      { id: "lps-int-12", shard: CiLanePartitionShard.make({ index: 12, total: 19 }) },
-      { id: "lps-int-13", shard: CiLanePartitionShard.make({ index: 13, total: 19 }) },
-      { id: "lps-int-14", shard: CiLanePartitionShard.make({ index: 14, total: 19 }) },
-      { id: "lps-int-15", shard: CiLanePartitionShard.make({ index: 15, total: 19 }) },
-      { id: "lps-int-16", shard: CiLanePartitionShard.make({ index: 16, total: 19 }) },
-      { id: "lps-int-17", shard: CiLanePartitionShard.make({ index: 17, total: 19 }) },
-      { id: "lps-int-18", shard: CiLanePartitionShard.make({ index: 18, total: 19 }) },
-      { id: "lps-int-19", shard: CiLanePartitionShard.make({ index: 19, total: 19 }) },
       { id: "int-rest", shard: undefined },
     ]);
     for (const id of ["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6"] as const) {
       expect(partitionPackages(id)).toEqual(["@beep/repo-cli"]);
     }
-    for (const id of ["law-practice-1", "law-practice-6", "law-practice-8"] as const) {
-      expect(partitionPackages(id)).toEqual(["@beep/law-practice-server"]);
-    }
-    for (const partition of A.filter(CI_LANE_PARTITIONS, (candidate) => candidate.lane === "test-integration")) {
-      expect(partition.packages).toEqual(partition.shard === undefined ? [] : ["@beep/law-practice-server"]);
-    }
+    expect(partitionPackages("law-practice")).toEqual(["@beep/law-practice-server"]);
+    expect(partitionPackages("int-rest")).toEqual([]);
   });
 
-  it.layer(Layer.merge(CurrentCheckoutLive, NodeServices.layer), { timeout: "10 seconds" })((it) =>
-    it.effect("sizes the law-practice-server integration shards from the committed LPT plan", (ctx) =>
-      Effect.gen(function* () {
-        const inventory = yield* CurrentCheckout;
-        skipWhenCheckoutPruned(ctx, inventory, [workspaceSubject(INTEGRATION_SHARD_PACKAGE)]);
-        const path = yield* Path.Path;
-        const repoRoot = yield* findRepoRoot();
-        const directory = yield* Effect.fromOption(HashMap.get(inventory.workspaces, INTEGRATION_SHARD_PACKAGE));
-        const planPath = path.join(repoRoot, directory, "vitest.integration.shards.json");
-        const plan = yield* Effect.tryPromise({
-          try: () => Bun.file(planPath).json(),
-          catch: (cause) => CiLaneTestOperationError.make({ cause }),
-        }).pipe(Effect.flatMap(decodeIntegrationShardPlan));
-        const shards = A.filter(
-          CI_LANE_PARTITIONS,
-          (partition) => partition.lane === "test-integration" && partition.shard !== undefined
-        );
-        expect(A.length(shards)).toBe(A.length(plan.shards));
-        expect(A.map(shards, (partition) => partition.shard?.total)).toEqual(
-          A.makeBy(A.length(shards), () => A.length(plan.shards))
-        );
-        expect(A.map(shards, (partition) => partition.shard?.index)).toEqual(A.range(1, A.length(shards)));
-        expect(A.map(shards, (partition) => partition.weightSeconds)).toEqual(A.map(plan.shardSeconds, Math.round));
-        // Worst measured file seconds per shard stay within the sharded file budget, so the slowest
-        // observed hosted runner still finishes the partition under the ten-minute job target.
-        for (const seconds of plan.shardSeconds) {
-          expect(seconds).toBeLessThanOrEqual(CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS);
-        }
-      })
-    )
-  );
-
-  it("plans an integration shard through Turbo and the catch-all through the root integration lane", () => {
+  it("plans the catch-all through the root integration lane", () => {
     const options = CiLaneRunOptions.make({ ...baseOptions, affected: true, summarize: true });
-    const sharded = ciLanePartitionStepForTesting(
-      CiLanePartitionStepRequest.make({
-        repoRoot: REPO_ROOT,
-        laneId: "test-integration",
-        partition: "lps-int-3",
-        packages: ["@beep/law-practice-server"],
-        options,
-        shard: CiLanePartitionShard.make({ index: 3, total: 19 }),
-      })
-    );
-    expect(sharded.command).toBe("bunx");
-    expect([...sharded.args]).toContain("@beep/law-practice-server#test:integration:parallel");
-    expect([...sharded.args]).toContain("--filter=@beep/law-practice-server");
-    expect([...sharded.args]).toContain("--shard=3/19");
-    expect([...sharded.args]).toContain("--maxWorkers=1");
-    expect([...sharded.args]).not.toContain("--force");
-
     const rest = ciLanePartitionStepForTesting(
       CiLanePartitionStepRequest.make({
         repoRoot: REPO_ROOT,
@@ -587,15 +501,7 @@ describe("CI lane partitions", () => {
       })
     );
     expect(rest.command).toBe("bun");
-    expect([...rest.args]).toEqual([
-      "run",
-      "test",
-      "--",
-      "--integration",
-      "--filter=!@beep/law-practice-server",
-      "--affected",
-      "--summarize",
-    ]);
+    expect([...rest.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"]);
     expect(rest.env).toEqual({ TURBO_SCM_BASE: options.base });
   });
 
@@ -740,6 +646,7 @@ describe("CI lane partitions", () => {
     );
 
     expect(A.sort(partitions, Order.String)).toEqual([
+      "law-practice",
       "unit-a",
       "unit-b",
       "unit-c",
@@ -1405,10 +1312,10 @@ describe("partitioned CI lane execution", () => {
     expect(pipe("test-unit", plannedCiLanePartitions(unitPackages, [unitPackage]))).toEqual(["unit-a"]);
 
     // The integration catch-all runs Turbo's own affected scope, so it is planned even for an empty selection.
-    expect(plannedCiLanePartitions("test-integration", ["@beep/law-practice-server"], [])).toEqual(["int-rest"]);
-    expect(
-      plannedCiLanePartitions("test-integration", ["@beep/law-practice-server"], ["@beep/law-practice-server"])
-    ).toEqual(idsOf("test-integration", false));
+    expect(plannedCiLanePartitions("test-integration", ["@beep/documents-server"], [])).toEqual(["int-rest"]);
+    expect(plannedCiLanePartitions("test-integration", ["@beep/documents-server"], ["@beep/documents-server"])).toEqual(
+      idsOf("test-integration", false)
+    );
 
     // A package the table does not name is planned into its default bin, the bin its partition proves.
     const unlisted = "@beep/unlisted-plan-fixture";
@@ -1426,7 +1333,7 @@ describe("partitioned CI lane execution", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const { commands, planned } = yield* withPartitionShim(
-          { dryRunOutput: turboDryRunOutput("test:integration:parallel", ["@beep/law-practice-server"]) },
+          { dryRunOutput: turboDryRunOutput("test:integration:parallel", ["@beep/documents-server"]) },
           ({ commandLogPath }) =>
             Effect.gen(function* () {
               const planned = yield* planCiLanePartitions(
@@ -1642,13 +1549,44 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
   });
 
-  it("uses the hosted PR-shape check concurrency in GitHub Actions", () => {
+  it("keeps the PR-shape check two tasks wide on a GitHub-hosted or unnamed Actions runner", () => {
+    for (const runner of ["github-hosted", undefined]) {
+      const step = withEnvVar("GITHUB_ACTIONS", "true", () =>
+        withEnvVar("RUNNER_ENVIRONMENT", runner, () =>
+          withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
+            firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+          )
+        )
+      );
+      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
+    }
+  });
+
+  it("sizes the PR-shape check from the host on a self-hosted Actions runner", () => {
     const step = withEnvVar("GITHUB_ACTIONS", "true", () =>
-      withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
-        firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+      withEnvVar("RUNNER_ENVIRONMENT", "self-hosted", () =>
+        withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
+          firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+        )
       )
     );
-    expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
+    const width = selfHostedCheckConcurrency({
+      cpuCount: NodeOS.availableParallelism(),
+      totalMemoryBytes: NodeOS.totalmem(),
+    });
+    expect([...step.args]).toEqual(["run", "check", "--", `--concurrency=${width}`, "--affected", "--summarize"]);
+  });
+
+  it("gives a self-hosted check one task per two cores, within its memory and between two and eight", () => {
+    const widthOf = (cpuCount: number, memoryGib: number) =>
+      selfHostedCheckConcurrency({ cpuCount, totalMemoryBytes: memoryGib * 1024 ** 3 });
+
+    expect(widthOf(2, 8)).toBe(2);
+    expect(widthOf(4, 16)).toBe(2);
+    expect(widthOf(8, 62)).toBe(4);
+    expect(widthOf(16, 62)).toBe(8);
+    expect(widthOf(16, 30)).toBe(5);
+    expect(widthOf(64, 256)).toBe(8);
   });
 
   it("lowers Check to c2 under a contended admission profile", () => {
@@ -1950,21 +1888,17 @@ describe("ciLaneStepsForTesting", () => {
     expect(docgen.flags).toContain("--mode");
   });
 
-  it("builds the full Turbo Doctest plan without a mode flag", () => {
+  it("plans the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
+    const doctestArgs = (packageFilter: string): ReadonlyArray<string> => {
+      const args = ["--concurrency=4", `--filter=${packageFilter}`, "--summarize"];
+      return ["turbo", "run", "doctest", ...expectedTurboCacheArgs(args), ...args];
+    };
     const steps = ciLaneStepsForTesting(REPO_ROOT, "doctest", baseOptions);
-    expect(steps).toHaveLength(1);
-    const step = firstOf(steps);
-    expect(step.label).toBe("ci:doctest");
-    expect(step.command).toBe("bunx");
-    expect([...step.args]).toEqual([
-      "turbo",
-      "run",
-      "doctest",
-      ...expectedTurboCacheArgs(["--concurrency=4", "--summarize"]),
-      "--concurrency=4",
-      "--summarize",
+    expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
+      { label: "ci:doctest:repo-cli", command: "bunx", args: doctestArgs("@beep/repo-cli") },
+      { label: "ci:doctest:other-packages", command: "bunx", args: doctestArgs("!@beep/repo-cli") },
     ]);
-    expect(step.env).toBeUndefined();
+    expect(A.every(steps, (step) => step.env === undefined)).toBe(true);
   });
 
   it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
@@ -2069,15 +2003,15 @@ describe("ciLaneStepsForTesting", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
+      "ci:repo-sanity",
+      "ci:repo-sanity:repo-scans",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
       "lint:comment-law",
       "lint:coverage-owners",
-      "ci:repo-sanity",
       "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:skills-lock",
     ]);
     expect(firstOf(steps)).toMatchObject({
@@ -2114,18 +2048,30 @@ describe("ciLaneStepsForTesting", () => {
     });
 
     expect(steps[1]).toMatchObject({
+      label: "ci:repo-sanity",
+      command: "bun",
+      args: ["run", "beep", "quality", "github-checks", "repo-sanity", "--collect-all"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[2]).toMatchObject({
+      label: "ci:repo-sanity:repo-scans",
+      command: "bun",
+      args: ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[3]).toMatchObject({
       label: "lint:model-first",
       command: "bun",
       args: ["run", "beep", "lint", "model-first"],
       cwd: REPO_ROOT,
     });
-    expect(steps[2]).toMatchObject({
+    expect(steps[4]).toMatchObject({
       label: "ci:repo-sanity:catalog-usage",
       command: "bun",
       args: ["run", "beep", "quality", "catalog-usage"],
       cwd: REPO_ROOT,
     });
-    expect(steps[3]).toMatchObject({
+    expect(steps[5]).toMatchObject({
       label: "ci:repo-sanity:check-census-stamp",
       command: "bun",
       args: ["run", "beep", "quality", "check-census", "--stamp-only"],
@@ -2714,10 +2660,27 @@ it.layer(ciExecutionLayer(fullDoctest), { timeout: "10 seconds" })("full Doctest
       yield* runCiLane("doctest", baseOptions);
 
       const commands = spawnLines(fullDoctest);
-      expect(commands).toHaveLength(1);
-      expect(commands[0]).toContain("cache execute -- run doctest");
-      expect(commands[0]).toContain("--summarize");
-      expect(commands[0]).not.toContain("--affected");
+      expect(commands).toHaveLength(2);
+      expect(A.some(commands, Str.includes("--filter=@beep/repo-cli "))).toBe(true);
+      expect(A.some(commands, Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
+      for (const command of commands) {
+        expect(command).toContain("cache execute -- run doctest");
+        expect(command).toContain("--summarize");
+        expect(command).not.toContain("--affected");
+      }
+    })
+  );
+});
+
+const redRepoCliDoctest = ciSpawner([], "--filter=@beep/repo-cli");
+
+it.layer(ciExecutionLayer(redRepoCliDoctest), { timeout: "10 seconds" })("Doctest CI lane, repo-cli red", (it) => {
+  it.effect("still runs every other package and fails the lane", () =>
+    Effect.gen(function* () {
+      const error = yield* runCiLane("doctest", baseOptions).pipe(Effect.flip);
+
+      expect(error._tag).toBe("QualityTaskGroupFailed");
+      expect(A.some(spawnLines(redRepoCliDoctest), Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
     })
   );
 });
@@ -2735,6 +2698,29 @@ it.layer(ciExecutionLayer(docsPolicy), { timeout: "10 seconds" })("Docs Policy C
     })
   );
 });
+
+for (const githubActions of ["true", "false"]) {
+  const probe = ScriptedSpawner.make(() => ({ stdout: "ran" }));
+  it.layer(ciExecutionLayer(probe), { timeout: "10 seconds" })(
+    `repo-sanity step output (GITHUB_ACTIONS=${githubActions})`,
+    (it) => {
+      it.effect("runs every step, and holds their output back to run them abreast only on GitHub Actions", () =>
+        Effect.gen(function* () {
+          yield* runCiLane("repo-sanity", baseOptions).pipe(
+            Effect.provideService(
+              ConfigProvider.ConfigProvider,
+              ConfigProvider.fromUnknown({ GITHUB_ACTIONS: githubActions })
+            )
+          );
+
+          expect(probe.spawns).toHaveLength(A.length(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)));
+          const output = yield* consoleOutput;
+          expect(Str.includes("[beep-cli] lint:model-first output:\nran")(output)).toBe(githubActions === "true");
+        })
+      );
+    }
+  );
+}
 
 const fallow = ciSpawner([]);
 const fallowReports: ReadonlyArray<readonly [string, string]> = [

@@ -4,13 +4,9 @@
  *
  * **Details**
  *
- * This kit's literal set is designed to represent, without loss, the
- * `VersionSyncModeKit`, `SyncDataRunModeKit`, and raw `SkillsRunMode` union
- * that each command currently maintains in isolation, plus their duplicated
- * `resolveMode` helpers. {@link resolveRunMode} reproduces the
- * `O.firstSomeOf` precedence that every existing resolver uses; commands that
- * treat two flags as mutually exclusive gate on {@link runModeFlagsConflict}
- * before resolving so they keep raising their own tagged error.
+ * {@link RunMode} is the shared literal set for commands that check, write or
+ * preview their output. {@link resolveRunMode} turns ordered flags into one
+ * mode: the first flag that is set wins.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -154,32 +150,3 @@ export const resolveRunMode: {
       O.getOrElse(() => fallback)
     )
 );
-
-/**
- * True when two mutually-exclusive run-mode flags are both set.
- *
- * **Details**
- *
- * Commands that forbid combining two mode flags (for example `--check` with
- * `--dry-run`) gate on this before {@link resolveRunMode} so they can raise
- * their own tagged conflict error.
- *
- * **Example** (Detect both flags set)
- *
- * ```ts
- * import { runModeFlagsConflict } from "@beep/repo-cli-kit/cli/RunMode"
- *
- * console.log(runModeFlagsConflict(true, true))
- * console.log(runModeFlagsConflict(false)(true))
- * ```
- *
- * @param first - The first mode flag.
- * @param second - The second mode flag.
- * @returns `true` when both flags are set.
- * @category queries
- * @since 0.0.0
- */
-export const runModeFlagsConflict: {
-  (first: boolean, second: boolean): boolean;
-  (second: boolean): (first: boolean) => boolean;
-} = dual(2, (first: boolean, second: boolean): boolean => first && second);

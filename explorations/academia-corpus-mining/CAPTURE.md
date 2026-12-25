@@ -48,7 +48,7 @@ Mining frame (four lenses, equally weighted):
    `goals/identity-iri-fold`, `explorations/legal-ontology-landscape`).
 3. Retrieval / citation grounding / doc structure
    (`goals/hybrid-retrieval-fusion-core`,
-   `goals/citation-verified-span-substrate`, `goals/law-doc-structure-oa-slice`).
+   goals/citation-verified-span-substrate, goals/law-doc-structure-oa-slice).
 4. Agent architecture: metacognition / neuro-symbolic / security
    (`goals/ingestion-secret-scrub`, agents slice).
 

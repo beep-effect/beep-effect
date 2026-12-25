@@ -245,52 +245,24 @@ export class CacheDashboardReport extends S.Opaque<CacheDashboardReport, { reado
 ) {}
 
 /**
- * **Example** (Validate a warm-lane receipt)
+ * **Example** (Validate a probe-lane receipt)
  *
- * ```ts
- * import { CacheWarmLane } from "@beep/repo-cli/commands/Cache"
+ * ```ts import.meta.vitest name="Validate a probe-lane receipt"
+ * import { CacheProbeLane } from "@beep/repo-cli/commands/Cache"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CacheWarmLane)({ command: ["bun", "x", "turbo"], durationMs: 42, exitCode: 0 })) // true
+ * S.is(CacheProbeLane)({ command: ["bun", "x", "turbo"], durationMs: 42, exitCode: 0 }) // => true
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export class CacheWarmLane extends S.Opaque<CacheWarmLane, { readonly brand: unique symbol }>()(
+export class CacheProbeLane extends S.Opaque<CacheProbeLane, { readonly brand: unique symbol }>()(
   S.Struct({
     command: S.Array(S.String),
     durationMs: S.Natural,
     exitCode: S.Int,
-  }).pipe($I.annoteSchema("CacheWarmLane", { description: "One cache-warm subprocess receipt." }))
-) {}
-
-/**
- * Versioned receipt for an operator cache-warm run.
- *
- * **Example** (Inspect the warm-receipt schema)
- *
- * ```ts
- * import { CacheWarmReceipt } from "@beep/repo-cli/commands/Cache"
- *
- * console.log(CacheWarmReceipt.ast._tag) // "Transformation"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheWarmReceipt extends S.Opaque<CacheWarmReceipt, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schema: S.tag("cache-warm/v1"),
-    generatedAt: S.String,
-    revision: S.String,
-    bunVersion: S.String,
-    lanes: S.Array(CacheWarmLane),
-  }).pipe(
-    $I.annoteSchema("CacheWarmReceipt", {
-      description: "Exact-main, pinned-toolchain cache recovery receipt.",
-    })
-  )
+  }).pipe($I.annoteSchema("CacheProbeLane", { description: "One restoration-probe subprocess receipt." }))
 ) {}
 
 /**
@@ -308,22 +280,6 @@ export class CacheWarmReceipt extends S.Opaque<CacheWarmReceipt, { readonly bran
  * @since 0.0.0
  */
 export const CacheDashboardReportJson = JsonStringCodec(CacheDashboardReport);
-
-/**
- * JSON codec for warm receipts.
- *
- * **Example** (Inspect the warm-receipt codec)
- *
- * ```ts
- * import { CacheWarmReceiptJson } from "@beep/repo-cli/commands/Cache"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(CacheWarmReceiptJson.decode("{}"))) // true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const CacheWarmReceiptJson = JsonStringCodec(CacheWarmReceipt);
 
 /**
  * **Example** (Inspect CacheCensusWorkspace)

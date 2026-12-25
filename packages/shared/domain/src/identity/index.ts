@@ -205,12 +205,12 @@ export * as Epistemic from "./Epistemic/index.ts";
 /**
  * Law-practice entity-id registry namespace.
  *
- * **Example** (Log LegalClientId table name)
+ * **Example** (Log MatterId table name)
  *
  * ```ts
  * import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
  *
- * console.log(LawPractice.LegalClientId.tableName)
+ * console.log(LawPractice.MatterId.tableName)
  * ```
  *
  * @category entity-ids

@@ -358,14 +358,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/x/ops/fixtures.json", true],
       ["goals/x/ops/manifest.json.bak", true],
       // Goal-data consumer rows (ROUT-03): tests read, spawn or import these, so they keep verification.
-      ["goals/citation-extraction-engine/ops/probe-html-bytes.py", false],
-      ["goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs", false],
-      ["goals/citation-extraction-engine/ops/README.md", false],
-      [
-        "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
-        false,
-      ],
-      ["goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/README.md", true],
       ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],

@@ -1,5 +1,5 @@
 import { Git } from "@beep/git/Git";
-import { CacheCommandError, cacheCommand } from "@beep/repo-cli/commands/Cache";
+import { CacheCommandError, CacheDashboardReportJson, cacheCommand } from "@beep/repo-cli/commands/Cache";
 import * as Profile from "@beep/repo-cli/commands/Cache/Cache.profile";
 import * as Runtime from "@beep/repo-cli/commands/Cache/Cache.runtime";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
@@ -9,8 +9,11 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { afterEach, describe, expect, vi } from "@effect/vitest";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
 const testLayer = Layer.mergeAll(
@@ -60,6 +63,25 @@ describe("cache command dispatch", () => {
         execute.mockReturnValue(Effect.succeed(7));
         const pipe6 = yield* run(["execute", "--", ...args]).pipe(Effect.isFailure);
         expect(pipe6).toBe(true);
+      })
+    );
+  });
+
+  it.layer(testLayer, { timeout: "30 seconds" })((it) => {
+    it.effect("prints the dashboard report and writes the same text to the chosen file", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-cache-dashboard-command-" });
+        const output = path.join(root, "dashboard.json");
+        const git = Git.makeTest({ changedFiles: () => Effect.succeed([]) });
+        const run = Command.runWith(cacheCommand, { version: "0.0.0" });
+        yield* run(["dashboard", "--runs-dir", root, "--output", output]).pipe(Effect.provideService(Git, git));
+        const written = yield* fs.readFileString(output);
+        const report = yield* CacheDashboardReportJson.decode(written);
+        expect(report.runFiles).toBe(0);
+        const printed = yield* consoleText;
+        expect(printed).toContain(Str.trim(written));
       })
     );
   });

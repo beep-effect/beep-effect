@@ -10,7 +10,7 @@ import { $RepoDocgenId } from "@beep/identity/packages";
 import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
 import { MarkdownFence } from "@beep/markdown/MarkdownFence";
 import { MarkdownToc } from "@beep/markdown/MarkdownToc";
-import { FsUtils } from "@beep/repo-utils";
+import { FsUtils } from "@beep/repo-utils/FsUtils";
 import { A, Str, thunkEmptyStr, thunkFalse } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

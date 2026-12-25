@@ -75,6 +75,7 @@ export declare function MappedLiteralKit<const L extends Literals>(from: L): Dir
 const compilerOptions = {
   strict: true,
   target: ts.ScriptTarget.ES2022,
+  lib: ["lib.es2022.d.ts"],
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   allowImportingTsExtensions: true,
@@ -407,6 +408,8 @@ export const Mode = withLiteralKitStatics(ModeBase)(brand(ModeBase));
   });
 });
 
+const ECMASCRIPT_ONLY_TSCONFIG = '{ "compilerOptions": { "strict": true, "lib": ["ES2025"] } }\n';
+
 const TestLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
@@ -426,7 +429,7 @@ layer(TestLayer, { timeout: "60 seconds" })("schema-parity codemod run", (it) =>
       });
       yield* write(
         "tsconfig.json",
-        '{ "compilerOptions": { "strict": true, "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "allowImportingTsExtensions": true, "noEmit": true } }\n'
+        '{ "compilerOptions": { "strict": true, "target": "ES2022", "lib": ["ES2022"], "module": "ESNext", "moduleResolution": "Bundler", "allowImportingTsExtensions": true, "noEmit": true } }\n'
       );
       yield* write(KIT_MODULE, KIT_STUB);
       yield* write(STATICS_MODULE, STATICS_STUB);
@@ -478,7 +481,7 @@ layer(TestLayer, { timeout: "60 seconds" })("schema-parity codemod run", (it) =>
       const original = `${kitHeader}export const all = Status.Options;\n`;
       yield* fs.makeDirectory(path.join(root, path.dirname(KIT_MODULE)), { recursive: true });
       yield* fs.makeDirectory(path.join(root, path.dirname(FIXTURE_MODULE)), { recursive: true });
-      yield* fs.writeFileString(path.join(root, "tsconfig.json"), '{ "compilerOptions": { "strict": true } }\n');
+      yield* fs.writeFileString(path.join(root, "tsconfig.json"), ECMASCRIPT_ONLY_TSCONFIG);
       yield* fs.writeFileString(path.join(root, KIT_MODULE), KIT_STUB);
       yield* fs.writeFileString(path.join(root, FIXTURE_MODULE), original);
       yield* fs.writeFileString(sentinel, "outside untouched\n");
@@ -513,7 +516,7 @@ layer(TestLayer, { timeout: "60 seconds" })("schema-parity codemod run", (it) =>
       const original = `${kitHeader}export const all = Status.Options;\n`;
       yield* fs.makeDirectory(path.join(root, path.dirname(KIT_MODULE)), { recursive: true });
       yield* fs.makeDirectory(path.join(root, path.dirname(FIXTURE_MODULE)), { recursive: true });
-      yield* fs.writeFileString(path.join(root, "tsconfig.json"), '{ "compilerOptions": { "strict": true } }\n');
+      yield* fs.writeFileString(path.join(root, "tsconfig.json"), ECMASCRIPT_ONLY_TSCONFIG);
       yield* fs.writeFileString(path.join(root, KIT_MODULE), KIT_STUB);
       yield* fs.writeFileString(path.join(root, FIXTURE_MODULE), original);
 
@@ -537,7 +540,7 @@ layer(TestLayer, { timeout: "60 seconds" })("schema-parity codemod run", (it) =>
       const original = `${kitHeader}export const all = Status.Options;\n`;
       yield* fs.makeDirectory(path.join(root, path.dirname(KIT_MODULE)), { recursive: true });
       yield* fs.makeDirectory(path.join(root, path.dirname(FIXTURE_MODULE)), { recursive: true });
-      yield* fs.writeFileString(path.join(root, "tsconfig.json"), '{ "compilerOptions": { "strict": true } }\n');
+      yield* fs.writeFileString(path.join(root, "tsconfig.json"), ECMASCRIPT_ONLY_TSCONFIG);
       yield* fs.writeFileString(path.join(root, KIT_MODULE), KIT_STUB);
       yield* fs.writeFileString(path.join(root, FIXTURE_MODULE), original);
       // The report directory would sit under a regular file, so creating it fails.

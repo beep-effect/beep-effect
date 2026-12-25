@@ -18,7 +18,7 @@ Every earlier attorney review took him out of where he works:
 He called the result confusing, and verdicts reached the system only through relays ([RESEARCH.md](./RESEARCH.md),
 R1–R11). Several producers now need his judgement at once:
 - practice-kg answers;
-- claim-check findings ([claim-element-graph](../claim-element-graph/README.md));
+- claim-check findings (claim-element-graph);
 - office-action analyses;
 - drawing sheets;
 - document classifications;

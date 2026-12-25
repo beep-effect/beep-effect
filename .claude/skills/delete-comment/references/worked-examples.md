@@ -61,18 +61,6 @@ four more clones in exiftool (`Exiftool.errors.ts:17` and `:81`,
 `Exiftool.models.ts:13`, `Exiftool.service.ts:83`). Each clone's fix is a move to
 a shared home; group by the thing to export, not by the sentence.
 
-## X against a law
-
-`packages/law-practice/domain/src/values/ClaimElement/Antecedent.policy.ts:1136`
-
-```ts skip-type-checking
-// Internal scan outcomes: -1 exhausts work, 0 has no candidate, 1 finds a possible basis. No result escapes policy.
-```
-
-It explains sentinel numbers that a `LiteralKit` would name. X, family
-`numeric-sentinel-outcomes`; the same file's siblings and
-`ClaimClauseRole` disposition codes join it.
-
 ## D, decision file first
 
 `packages/drivers/freshbooks/src/Freshbooks.token.ts:356`

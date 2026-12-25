@@ -12,15 +12,12 @@
       "research/design-review-2026-11-12.md"
     ],
     "links": {
-      "goals": [
-        "goals/citation-engine-install-once",
-        "goals/citation-regex-worker-v3"
-      ],
+      "goals": [],
       "docs": [],
       "supersededBy": null
     },
     "created": "2026-11-12",
     "updated": "2026-11-12",
-    "retentionReason": "Both graduated goals read research/design-2026-11-12.md and its review as source of truth; keep the packet whole until citation-regex-worker-v3 closes."
+    "retentionReason": "Design record of the citation engine work. The engine and both graduated goals were deleted on 2026-12-24; the packet has no archive copy."
   }
 }

@@ -18,20 +18,25 @@
 
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Result from "effect/Result";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import {
+  FLEET_RUNNER_READ_GAP,
   FLEET_THRESHOLDS,
   FleetCheckingRun,
   FleetCheckJob,
   FleetCheckReport,
   FleetClassification,
   FleetDeliveryEvidence,
+  FleetFirstRead,
+  FleetFirstReadDecision,
   FleetGuardDecision,
   FleetHookSource,
   FleetJobFinding,
@@ -1145,6 +1150,29 @@ export const earlierFleetRuns: {
 );
 
 /**
+ * When a check that ran started: at its first-read job when it reused that
+ * job's read, at its own job otherwise.
+ *
+ * **Example** (A discarded first read)
+ *
+ * ```ts import.meta.vitest name="A discarded first read"
+ * import { FleetCheckJob, fleetCheckStart } from "@beep/repo-cli/commands/Ci"
+ * import * as O from "effect/Option"
+ *
+ * const job = FleetCheckJob.cases.Ran.make({ startedAt: 840000, firstReadStartedAt: O.some(0) })
+ * fleetCheckStart(job) // => 840000
+ * fleetCheckStart({ ...job, reusedFirstRead: true }) // => 0
+ * ```
+ *
+ * @param job - The check job that ran.
+ * @returns Epoch milliseconds of the check's start.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): number =>
+  job.reusedFirstRead ? O.getOrElse(job.firstReadStartedAt, () => job.startedAt) : job.startedAt;
+
+/**
  * The checking run a workflow run and its check job make, when the check job
  * ran.
  *
@@ -1171,14 +1199,14 @@ export const checkingRun: {
   2,
   (run: FleetWorkflowRun, job: FleetCheckJob): O.Option<FleetCheckingRun> =>
     FleetCheckJob.match(job, {
-      Ran: ({ startedAt }) => FleetCheckingRun.makeOption({ runId: run.id, startedAt }),
+      Ran: (ran) => FleetCheckingRun.makeOption({ runId: run.id, startedAt: fleetCheckStart(ran) }),
       NotRan: () => O.none(),
     })
 );
 
 /**
- * The guard's decision: skip the check job when the previous checking run's
- * check job started inside the guard window, run it otherwise.
+ * The guard's decision: skip the check when the previous checking run's check
+ * started inside the guard window, run it otherwise.
  *
  * **Details**
  *
@@ -1254,6 +1282,98 @@ export const renderFleetGuardDecision: {
       `fleet missed-event guard: skip; check run ${runId} started ${formatAge(now - startedAt)} ago, inside the ${formatAge(FLEET_THRESHOLDS.guardWindow)} window`,
   })
 );
+
+/**
+ * A first read's one line for the log.
+ *
+ * **Example** (A read of an empty fleet)
+ *
+ * ```ts import.meta.vitest name="A read of an empty fleet"
+ * import { FleetFirstRead, renderFleetFirstRead } from "@beep/repo-cli/commands/Ci"
+ *
+ * const read = FleetFirstRead.make({ startedAt: 0, endedAt: 900, runners: [], listingNotes: [], githubRequests: 1 })
+ * renderFleetFirstRead(read) // => "fleet first read: 0 fleet runners at 1970-01-01T00:00:00.900Z"
+ * ```
+ *
+ * @param read - The read to describe.
+ * @returns The line, naming the number of runners and when the read ended.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const renderFleetFirstRead = (read: FleetFirstRead): string =>
+  `fleet first read: ${A.length(read.runners)} fleet runners at ${formatTime(read.endedAt)}`;
+
+const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead));
+
+/**
+ * Whether the check reuses a saved first read, and how much of the gap to
+ * the second read is left.
+ *
+ * **Details**
+ *
+ * The gap left is what remains of {@link FLEET_RUNNER_READ_GAP} since the
+ * saved read ended, never less than zero, so the two reads are always a full
+ * gap apart. A read that does not decode, ends in the future or is older than
+ * `FLEET_THRESHOLDS.firstReadMaxAge` is discarded.
+ *
+ * **Example** (A read four minutes old)
+ *
+ * ```ts import.meta.vitest name="A read four minutes old"
+ * import { fleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
+ *
+ * const saved = '{"startedAt":0,"endedAt":0,"runners":[],"listingNotes":[],"githubRequests":1}'
+ * const decision = fleetFirstReadDecision({ now: 240000, saved })
+ * decision._tag === "Reuse" ? decision.gapLeft : -1 // => 60000
+ * ```
+ *
+ * @param input - The time and the saved read's JSON text.
+ * @returns Reuse with the gap left, or both reads with the reason.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const fleetFirstReadDecision = (input: {
+  readonly now: number;
+  readonly saved: string;
+}): FleetFirstReadDecision =>
+  Result.match(decodeFirstRead(input.saved), {
+    onFailure: () => FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read does not decode" }),
+    onSuccess: (read) => {
+      const age = input.now - read.endedAt;
+      return age < 0
+        ? FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read ends in the future" })
+        : age > FLEET_THRESHOLDS.firstReadMaxAge
+          ? FleetFirstReadDecision.cases.ReadBoth.make({ reason: `the saved read is ${formatAge(age)} old` })
+          : FleetFirstReadDecision.cases.Reuse.make({
+              read,
+              gapLeft: Math.max(0, Duration.toMillis(FLEET_RUNNER_READ_GAP) - age),
+            });
+    },
+  });
+
+/**
+ * The first-read decision's one line for the log.
+ *
+ * **Example** (A discarded read)
+ *
+ * ```ts import.meta.vitest name="A discarded read"
+ * import { FleetFirstReadDecision, renderFleetFirstReadDecision } from "@beep/repo-cli/commands/Ci"
+ *
+ * const decision = FleetFirstReadDecision.cases.ReadBoth.make({ reason: "the saved read does not decode" })
+ * const line = renderFleetFirstReadDecision(decision)
+ * line // => "fleet first read: the saved read does not decode; taking both reads"
+ * ```
+ *
+ * @param decision - Reuse with the saved read, or both reads with the reason.
+ * @returns The line, naming the reused read's end and the gap left, or the reason.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): string =>
+  FleetFirstReadDecision.match(decision, {
+    Reuse: ({ gapLeft, read }) =>
+      `fleet first read: reusing the read that ended at ${formatTime(read.endedAt)}; ${formatAge(gapLeft)} of the gap left`,
+    ReadBoth: ({ reason }) => `fleet first read: ${reason}; taking both reads`,
+  });
 
 /**
  * The previous run a report names, from the previous checking run, this

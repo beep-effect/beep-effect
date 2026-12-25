@@ -92,9 +92,12 @@ GitHub secret placement:
 
 Public variables are `TURBO_R2_ENDPOINT`, `TURBO_R2_BUCKET`, and the activation
 flag `TURBO_R2_ENABLED`. Stage the flag as `false`; turn it on only after the
-main-ref integration and both credential roles pass qualification. The protected manual `r2_probe`
-mode can qualify the staged keys while the global flag remains false. Never replace
+main-ref integration and both credential roles pass qualification. Never replace
 the existing AWS `TURBO_API`, `TURBO_TOKEN`, `TURBO_READ_TOKEN`, or `TURBO_TEAM`.
+
+No workflow has started this adapter for its jobs since CI moved to the Worker
+cache (turbo-cache stage 2, 2026-11-18). The last reader of these names, a manual
+qualification probe, was deleted on 2026-12-24. The hosts still use the pilot.
 
 ## Workstation lifecycle and enrollment
 
@@ -176,20 +179,7 @@ pilot comparison into a production percentage.
 The checkout rollback refuses to overwrite cache fields modified after enrollment
 and preserves unrelated dotenv edits. Record any unresolved conflict explicitly.
 
-## Bounded main-ref qualification
-
-Run `bun run beep cache r2 probe seed --marker <sixteen-hex-marker>` on the owner
-workstation using its resolved client environment. It executes a writer-only task and stores the
-safe seed receipt and two large payloads. Dispatch Cache Warm on main with
-`r2_probe=true`, that marker and a reviewed `r2_source_sha`. The source revision
-must be an ancestor of main before any repository code runs. CI restores the
-workstation hash, executes/uploads a second task and tests the reader grant.
-The global heavy-job flag may remain false throughout this qualification.
-
-Then run `bun run beep cache r2 probe restore` with the same marker. It requires the CI-produced
-hash, the CI execution duration metadata and both large payloads to match.
-Only the sanitized `ci-proof.json` is uploaded for a probe. A successful probe
-is permission/transport evidence, not a measured fleet savings percentage.
+## Offline checks
 
 `check.sh` exercises real adapter process isolation/cleanup and cache-only
 enrollment/rollback with inert credentials, including an occupied-port fallback.
@@ -242,7 +232,6 @@ apply. Offline hosts need a live service and reuse proof before they count.
 All Turbo-backed CI callers use the same optional startup in the existing setup
 action and exact-process cleanup at job exit. Protected main pushes write;
 same-repository PRs and main scheduled/manual jobs read. Forks stay local-only.
-The separate Cache Warm probe keeps its existing protected qualification path.
 
 ## Signed-trial credentials with Alchemy
 

@@ -997,6 +997,12 @@ describe("FLINT's out-of-scope competency questions are excluded from porting, a
     pipe(Equal.equals(HashSet.union(ported, notPorted), HashSet.fromIterable(FLINT_CHECKED_IN_QUERIES)), assertTrue);
   });
 
+  it.prop("reads any position back from its correlative and its opposite", [HohfeldPosition], ([generated]) => {
+    const position = HohfeldPosition.make(generated);
+    expect(correlativePosition(correlativePosition(position))).toEqual(position);
+    expect(oppositePosition(oppositePosition(position))).toEqual(position);
+  });
+
   it.layer(RecordedPracticeBuiltPerLayerBlock, { timeout: "10 seconds" })((it) => {
     it.effect(
       "the position domain still models the orbits the donor's Hohfeldian exclusions name — one donor narrows where the other widens",

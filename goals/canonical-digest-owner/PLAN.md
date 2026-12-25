@@ -226,7 +226,7 @@ Command 1 finds seven sites, the same seven the guard reports:
 | Site | Census row |
 | --- | --- |
 | `packages/party/domain/src/values/PartyKey/PartyKey.behavior.ts` | E5, pinned |
-| `packages/law-practice/server/src/internal/Citation/PublicationResourceHash.ts` | E6, pinned |
+| packages/law-practice/server/src/internal/Citation/PublicationResourceHash.ts | E6, pinned |
 | `packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketDigest.ts` (`canonicalJsonTextPretty`) | E7, renderer |
 | `packages/drivers/openclaw/src/OpenclawRender.ts` | E8, renderer |
 | `packages/drivers/gov-legal-mcp/src/ToolNames.ts` | E9, renderer |
@@ -242,8 +242,8 @@ object text:
 | `OpenclawRender.ts`, `ToolNames.ts`, `PacketDigest.ts` | E8, E9, E7 (as above) |
 | `packages/foundation/modeling/package-json/src/internal/format.ts` | E10, renderer |
 | `packages/tooling/tool/cli/src/commands/Quality/internal/CoverageRegression.ts` | E12 (tooling Q7), renderer |
-| `packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/ReportersDb.ts` | tooling Sy3, renderer: a hand-joined alias label, not JSON |
-| `packages/law-practice/server/src/internal/Citation/Snapshot.ts` | slices-apps row 4, outside: `[key, number]` pairs in an array |
+| packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/ReportersDb.ts | tooling Sy3, renderer: a hand-joined alias label, not JSON |
+| packages/law-practice/server/src/internal/Citation/Snapshot.ts | slices-apps row 4, outside: `[key, number]` pairs in an array |
 | `packages/tooling/tool/cli/src/commands/Cache/Cache.census.ts`, `Cache/Cache.pilot.ts` | tooling K10 and K11, outside: `[key, value]` pairs in an array; `Cache.pilot.ts:2325` sorts environment names for a report field |
 | `packages/drivers/libpff/src/Libpff.pffexport.ts` | not an encoder: orders directory paths before building items |
 | `packages/tooling/library/repo-workspaces/src/internal/packedInstallPlan.ts` | not an encoder: dependency names for a closure walk |

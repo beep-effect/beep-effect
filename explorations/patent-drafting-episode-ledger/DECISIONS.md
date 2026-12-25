@@ -81,7 +81,7 @@ law-practice migration lane PR #575 opened). All retrieval/annex/support
 vocabulary is written against the composed goals' SPECs as binding
 contracts: `goals/hybrid-retrieval-fusion-core` and `goals/practice-kg-mcp`
 are composed substrate (no rebuild of weighted RRF or the read-only KG
-surface), `goals/citation-verified-span-substrate` owns exact
+surface), goals/citation-verified-span-substrate owns exact
 source-versioned support anchors, and `goals/agentic-professional-runtime`
 owns the draft/gate contracts — none of their SPECs is amended from this
 wedge. The resolved grills are binding boundaries, never reopened: remo2 —

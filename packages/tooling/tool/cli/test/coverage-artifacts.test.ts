@@ -33,6 +33,8 @@ import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -47,6 +49,7 @@ import * as Struct from "effect/Struct";
 import { ts } from "ts-morph";
 import { parse } from "vite";
 import { hostNodeExecutable } from "./helpers/native-node.ts";
+import { CoverageDiscoveryReplayLayer } from "./support/CoverageDiscoveryReplay.ts";
 import type { CoverageDiagnostic } from "@beep/repo-cli/test/Quality";
 
 class CoverageArtifactsTestOperationError extends S.TaggedError<
@@ -80,68 +83,90 @@ const runtimeVersions = (bun: string | undefined) =>
     })
   );
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown));
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(CoverageProducerManifest));
+const packagePath = "packages/example";
+const chooseSource = "export const choose = (flag: boolean) => flag ? 1 : 2;\n";
+
+class CoverageRepositoryTemplate extends Context.Service<
+  CoverageRepositoryTemplate,
+  { readonly root: string; readonly head: string }
+>()("@beep/repo-cli/test/coverage-artifacts.test/CoverageRepositoryTemplate") {}
+
+const loadNativeProviderBeforeAnyRuntimeStub = (root: string) => discoverCoverageArtifactSources(root, packagePath);
+
+const CoverageRepositoryTemplateLive = Layer.effect(
+  CoverageRepositoryTemplate,
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-artifacts-template-" });
+    const packageRoot = path.join(root, packagePath);
+    yield* fs.makeDirectory(path.join(packageRoot, "src"), { recursive: true });
+    yield* fs.makeDirectory(path.join(packageRoot, "coverage"), { recursive: true });
+    yield* fs.writeFileString(
+      path.join(root, "package.json"),
+      '{"name":"@beep/fixture-root","private":true,"workspaces":["packages/*"]}'
+    );
+    yield* fs.writeFileString(
+      path.join(packageRoot, "package.json"),
+      '{"name":"@beep/example","type":"module","scripts":{"coverage":"vitest run --coverage"}}'
+    );
+    yield* fs.writeFileString(
+      path.join(packageRoot, "vitest.config.ts"),
+      'export default { test: { coverage: { include: ["src/**/*.ts"], exclude: ["src/excluded.ts"] } } }'
+    );
+    yield* fs.writeFileString(path.join(packageRoot, "src/choose.ts"), chooseSource);
+    yield* fs.writeFileString(path.join(packageRoot, "src/index.ts"), 'export { choose } from "./choose.js";\n');
+    yield* fs.writeFileString(path.join(packageRoot, "src/excluded.ts"), "export const excluded = 1;\n");
+    const git = yield* StepExec.runCaptured({ command: "git", args: ["init", "--quiet"], cwd: root });
+    expect(git.exitCode).toBe(0);
+    const commit = yield* StepExec.runCaptured({
+      command: "git",
+      args: [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--allow-empty",
+        "--no-gpg-sign",
+        "-m",
+        "fixture",
+      ],
+      cwd: root,
+    });
+    expect(commit.exitCode).toBe(0);
+    const head = yield* StepExec.runCaptured({ command: "git", args: ["rev-parse", "HEAD"], cwd: root });
+    yield* loadNativeProviderBeforeAnyRuntimeStub(root);
+    return { root, head: Str.trim(head.output) };
+  })
+);
+
 const fixture = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-artifacts-" });
-  const packagePath = "packages/example";
+  const template = yield* CoverageRepositoryTemplate;
+  const directory = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-artifacts-" });
+  const root = path.join(directory, "repository");
+  yield* fs.copy(template.root, root);
   const packageRoot = path.join(root, packagePath);
-  yield* fs.makeDirectory(path.join(packageRoot, "src"), { recursive: true });
-  yield* fs.makeDirectory(path.join(packageRoot, "coverage"), { recursive: true });
-  yield* fs.writeFileString(
-    path.join(root, "package.json"),
-    '{"name":"@beep/fixture-root","private":true,"workspaces":["packages/*"]}'
-  );
-  yield* fs.writeFileString(
-    path.join(packageRoot, "package.json"),
-    '{"name":"@beep/example","type":"module","scripts":{"coverage":"vitest run --coverage"}}'
-  );
-  yield* fs.writeFileString(
-    path.join(packageRoot, "vitest.config.ts"),
-    'export default { test: { coverage: { include: ["src/**/*.ts"], exclude: ["src/excluded.ts"] } } }'
-  );
-  const source = "export const choose = (flag: boolean) => flag ? 1 : 2;\n";
-  yield* fs.writeFileString(path.join(packageRoot, "src/choose.ts"), source);
-  yield* fs.writeFileString(path.join(packageRoot, "src/index.ts"), 'export { choose } from "./choose.js";\n');
-  yield* fs.writeFileString(path.join(packageRoot, "src/excluded.ts"), "export const excluded = 1;\n");
-  const git = yield* StepExec.runCaptured({ command: "git", args: ["init", "--quiet"], cwd: root });
-  expect(git.exitCode).toBe(0);
-  const commit = yield* StepExec.runCaptured({
-    command: "git",
-    args: [
-      "-c",
-      "user.name=Fixture",
-      "-c",
-      "user.email=fixture@example.invalid",
-      "commit",
-      "--allow-empty",
-      "--no-gpg-sign",
-      "-m",
-      "fixture",
-    ],
-    cwd: root,
-  });
-  expect(commit.exitCode).toBe(0);
-  const head = yield* StepExec.runCaptured({ command: "git", args: ["rev-parse", "HEAD"], cwd: root });
-  const argument = Str.trim(head.output);
-  const argument1 = Str.trim(head.output);
   const encoded1 = yield* encode(["@beep/example"]);
   const identity = CoverageProducerIdentity.make({
-    executionSha: argument,
-    baseSha: argument1,
+    executionSha: template.head,
+    baseSha: template.head,
     runId: "123",
     runAttempt: 1,
     scopeDigest: yield* sha256Hex(encoded1),
   });
   const tests = [`${packagePath}/test/one.test.ts`, `${packagePath}/test/two.test.ts`];
   const instrumenter = createInstrumenter({ esModules: true });
-  const { outputText } = ts.transpileModule(source, {
+  const { outputText } = ts.transpileModule(chooseSource, {
     compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
   });
   instrumenter.instrumentSync(outputText, path.join(packageRoot, "src/choose.ts"));
@@ -149,9 +174,6 @@ const fixture = Effect.fnUntraced(function* () {
   if (raw === null || raw === undefined) {
     return yield* Effect.die("Fixture instrumentation produced no coverage map");
   }
-  // Load the real Node/Bun Vitest provider before changing only the producer
-  // metadata boundary, so Vite chooses its actual runtime implementation.
-  yield* discoverCoverageArtifactSources(root, packagePath);
   runtimeVersions(process.versions.bun ?? "fixture-bun");
   const selection = (index: number) =>
     CoverageProducerPackage.make({
@@ -461,7 +483,7 @@ const compoundFixture = Effect.fnUntraced(function* (secondRuntime: "bun" | "nod
   return { ...f, packages, options, write };
 });
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "30 seconds" })(
+it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryReplayLayer), { timeout: "30 seconds" })(
   "coverage artifact integrity",
   (it) => {
     describe("runtime invocation integrity", () => {
@@ -644,7 +666,24 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           );
           yield* f.fs.writeFileString(manifestPath, encoded3);
           const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
-          expect(failure.message).toContain("package assignment differs");
+          expect(failure.message).toContain("package assignment differs for compound: @beep/example:invocation-1.");
+        })
+      );
+      it.effect("rejects a manifest that lists one assigned invocation twice", () =>
+        Effect.gen(function* () {
+          const f = yield* compoundFixture("node");
+          yield* f.write;
+          const manifestPath = f.path.join(f.root, ".beep/compound/one/manifest.json");
+          const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest));
+          const repeated = yield* encode(
+            CoverageProducerManifest.make({
+              ...manifest,
+              packages: A.appendAll(manifest.packages, A.take(manifest.packages, 1)),
+            })
+          );
+          yield* f.fs.writeFileString(manifestPath, repeated);
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          expect(failure.message).toContain("package assignment differs for compound: a repeated package.");
         })
       );
       it.effect("rejects duplicate invocation identities even when different runtimes are claimed", () =>
@@ -780,6 +819,31 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           expect(failure.message).toContain("Coverage discovery runtime differs");
         })
       );
+      for (const provider of ["istanbul", "v8"] as const) {
+        it.effect(`selects ${provider} sources by path alone, so equal trees may replay one real census`, () =>
+          Effect.gen(function* () {
+            const f = yield* fixture();
+            const unrepeatedCensus = Effect.fnUntraced(function* (text: string) {
+              yield* f.fs.writeFileString(f.path.join(f.packageRoot, "src/choose.ts"), text);
+              const invocation = CoverageProducerPackage.make({
+                packageName: "@beep/example",
+                packagePath: f.packagePath,
+                expectedTestFiles: f.tests,
+                testReportPath: "coverage/unit-results.json",
+                testRuntime: nativeTestRuntime,
+                testRuntimeVersion: nativeTestVersion,
+                testEnvironment: { SOURCE_CENSUS_TEXT: text },
+                provider,
+              });
+              return yield* discoverCoverageArtifactSources(f.root, f.packagePath, invocation);
+            });
+            const executable = yield* unrepeatedCensus("export const choose = () => 1;\n");
+            const unparsable = yield* unrepeatedCensus("export const = {{{");
+            expect(executable).toEqual([`${f.packagePath}/src/choose.ts`, `${f.packagePath}/src/index.ts`]);
+            expect(unparsable).toEqual(executable);
+          })
+        );
+      }
 
       it.effect("retains the configuration cause when source discovery cannot initialize Vitest", () =>
         Effect.gen(function* () {
@@ -819,6 +883,85 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           expect(failure.message).toContain(`missing source ${f.packagePath}/src/index.ts`);
           const readFileString4 = yield* f.fs.readFileString(barrel);
           expect(readFileString4).toContain("export const changed = 1");
+        })
+      );
+
+      it.effect(
+        "discovers the sources of an invocation once for all its shards, and not at all from a given census",
+        () =>
+          Effect.gen(function* () {
+            const f = yield* sealedFixture();
+            const commands = vi.spyOn(StepExec, "runCaptured");
+            const discoveries = () =>
+              A.length(
+                A.filter(commands.mock.calls, ([command]) =>
+                  A.some(command.args ?? [], Str.includes("runCoverageConfigRuntimeDiscovery"))
+                )
+              );
+            const discovered = yield* collectCoverageProducerArtifacts(f.root, f.options);
+            expect(discoveries()).toBe(1);
+            commands.mockClear();
+            const given = yield* collectCoverageProducerArtifacts(
+              f.root,
+              CoverageProducerCompareOptions.make({
+                ...f.options,
+                sourceCensus: {
+                  "@beep/example:0": [
+                    f.path.join(f.packageRoot, "src/choose.ts"),
+                    f.path.join(f.packageRoot, "src/index.ts"),
+                  ],
+                },
+              })
+            );
+            expect(discoveries()).toBe(0);
+            expect(given).toEqual(discovered);
+          })
+      );
+
+      for (const [name, sources, message] of [
+        ["lacks a source the shards sealed", ["src/choose.ts"], "stale source census"],
+        [
+          "holds an executable source the shards left out",
+          ["src/choose.ts", "src/excluded.ts", "src/index.ts"],
+          "missing executable source packages/example/src/excluded.ts",
+        ],
+        ["lacks a source the shards reported hits for", ["src/index.ts"], "unexpected coverage sources"],
+      ] as const) {
+        it.effect(`rejects sealed shards when the comparator's own census ${name}`, () =>
+          Effect.gen(function* () {
+            const f = yield* sealedFixture();
+            const failure = yield* collectCoverageProducerArtifacts(
+              f.root,
+              CoverageProducerCompareOptions.make({
+                ...f.options,
+                sourceCensus: { "@beep/example:0": A.map(sources, (source) => f.path.join(f.packageRoot, source)) },
+              })
+            ).pipe(Effect.flip);
+            expect(failure.message).toContain(message);
+          })
+        );
+      }
+
+      it.effect("validates the shards of one package side by side", () =>
+        Effect.gen(function* () {
+          const f = yield* sealedFixture();
+          const secondStarted = yield* Deferred.make<void>();
+          const receipt = (index: number) =>
+            f.path.join(f.root, `.beep/artifacts/shard-${index}`, f.entry.runtimeReceiptPath);
+          const meetingFs = FileSystem.make({
+            ...f.fs,
+            readFile: Effect.fnUntraced(function* (file: string) {
+              if (file === receipt(2)) yield* Deferred.succeed(secondStarted, void 0);
+              if (file === receipt(1)) yield* Deferred.await(secondStarted);
+              return yield* f.fs.readFile(file);
+            }),
+          });
+          const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(
+            Effect.provideService(FileSystem.FileSystem, meetingFs)
+          );
+          const met = yield* Deferred.isDone(secondStarted);
+          expect(met).toBe(true);
+          expect(snapshots).toHaveLength(1);
         })
       );
 
@@ -1870,7 +2013,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
   }
 );
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "30 seconds" })(
+it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryReplayLayer), { timeout: "30 seconds" })(
   "unsealed shard runs at the collector",
   (it) => {
     const listed = ["packages/law/test/a.test.ts", "packages/law/test/b.test.ts", "packages/law/test/c.test.ts"];
@@ -2000,7 +2143,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           CoverageProducerWriteOptions.make({
             artifactRoot: ".beep/unsealed-only",
             identity: f.identity,
-            partitionId: "law-practice-1",
+            partitionId: "repo-cli-1",
             packages: [],
             unsealedRuns: [CoverageUnsealedRun.make({ selection, actualTestFiles: A.take(listed, 1) })],
           })
