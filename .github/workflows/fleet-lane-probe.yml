@@ -14,7 +14,7 @@ on:
         type: string
         default: beep-fleet-heavy
       lane:
-        description: "Verification lane id (summarize-capable: lint, check, test-unit, test-integration, coverage)"
+        description: "Verification lane id: lint, check or test-integration. A whole test-unit or coverage lane outlasts the job limit"
         required: false
         type: string
         default: test-integration
@@ -26,7 +26,7 @@ jobs:
   lane-probe:
     name: Lane Probe (${{ inputs.lane }})
     runs-on: ${{ inputs.target_label }}
-    timeout-minutes: 120
+    timeout-minutes: 7
     env:
       PROBE_LANE: ${{ inputs.lane }}
       TURBO_CACHE: "local:rw"

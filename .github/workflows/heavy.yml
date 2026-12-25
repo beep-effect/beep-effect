@@ -64,7 +64,7 @@ jobs:
     # still reports its exact `Heavy / <lane>` context.
     if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 50
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -299,7 +299,7 @@ jobs:
     name: Check
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',check,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',check,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 120
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -319,7 +319,7 @@ jobs:
     name: Docgen (1)
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -336,7 +336,7 @@ jobs:
     name: Docgen (2)
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -353,7 +353,7 @@ jobs:
     name: Docgen (3)
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',docgen,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -388,7 +388,7 @@ jobs:
     name: Doctest
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',doctest,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',doctest,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -406,7 +406,7 @@ jobs:
     name: Build
     if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',build,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',build,')) }}
     runs-on: beep-fleet-heavy
-    timeout-minutes: 40
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
     permissions:
       contents: read

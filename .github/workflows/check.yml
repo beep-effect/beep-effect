@@ -83,7 +83,7 @@ jobs:
     name: PR Size Label
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
       pull-requests: write
@@ -127,7 +127,7 @@ jobs:
     needs: [change-profile]
     if: ${{ needs.change-profile.result == 'success' && !(needs.change-profile.outputs.docs_only == 'true' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
       actions: write
@@ -269,7 +269,7 @@ jobs:
     needs: [change-profile, test-plan, admission]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 7
     permissions:
       contents: read
     env:
@@ -487,7 +487,7 @@ jobs:
     needs: [change-profile]
     if: ${{ !cancelled() && needs.change-profile.outputs.docs_only == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
     env:
@@ -540,7 +540,7 @@ jobs:
     needs: [change-profile, test-plan, admission]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.codegen_relevant != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 7
     permissions:
       contents: read
     env:
@@ -553,7 +553,7 @@ jobs:
     needs: [change-profile, test-plan, admission]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -723,26 +723,20 @@ jobs:
   test-plan:
     name: Test Plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
       # The routing step lists this repository's queued and running jobs.
       actions: read
     env:
       # Every partition of each lane, in table order (CiLanePartitions.ts).
-      ALL_TEST_UNIT_PARTITIONS: '["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6", "repo-cli-7", "repo-cli-8", "repo-cli-9", "repo-cli-10", "repo-cli-11", "repo-cli-12", "repo-cli-13", "repo-cli-14", "repo-cli-15", "repo-cli-16", "repo-cli-17", "law-practice", "unit-a", "unit-b", "unit-c", "unit-d", "unit-e", "unit-f", "unit-g", "unit-h", "unit-i", "unit-j", "unit-k", "unit-l", "unit-m"]'
+      ALL_TEST_UNIT_PARTITIONS: '["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6", "repo-cli-7", "repo-cli-8", "repo-cli-9", "repo-cli-10", "repo-cli-11", "repo-cli-12", "repo-cli-13", "repo-cli-14", "law-practice", "unit-a", "unit-b", "unit-c", "unit-d", "unit-e", "unit-f", "unit-g", "unit-h"]'
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
-      # The push throughput layout (CiPushLegs.ts): every partition above,
-      # grouped into the legs a push runs.
-      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-4", "repo-cli-7", "repo-cli-10", "repo-cli-12", "repo-cli-14"], ["repo-cli-2", "repo-cli-5", "repo-cli-8", "repo-cli-11", "repo-cli-15", "repo-cli-16"], ["repo-cli-3", "repo-cli-6", "repo-cli-9", "repo-cli-13", "repo-cli-17"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"], ["unit-h"], ["unit-i"], ["unit-j"], ["unit-k"], ["unit-l"], ["unit-m"]]'
-      PUSH_TEST_INTEGRATION_LEGS: '[["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
       test_integration: ${{ steps.plan.outputs.test_integration }}
       test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
       test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
-      test_unit_legs: ${{ steps.legs.outputs.test_unit_legs }}
-      test_integration_legs: ${{ steps.legs.outputs.test_integration_legs }}
     steps:
       - name: Checkout repository
         id: checkout
@@ -911,40 +905,6 @@ jobs:
           echo "test_unit_hosted=$(jq --compact-output . <<<"$hosted")" >> "$GITHUB_OUTPUT"
           echo "test_unit_overflow=$(jq --compact-output . <<<"$overflow")" >> "$GITHUB_OUTPUT"
 
-      # The hosted shard jobs, as legs. A push runs the throughput layout: each
-      # leg is one job that runs its partitions in turn, so fewer jobs carry the
-      # same full profile. A push whose Test Unit overflow routed anything, and
-      # every pull request, runs each hosted partition as its own leg, which is
-      # the partition's own job. The legs hold the hosted partitions exactly
-      # once, or the plan fails. Each leg's timeout is 20 minutes per partition.
-      - name: Group hosted partitions into legs
-        id: legs
-        shell: bash
-        env:
-          HOSTED_TEST_UNIT: ${{ steps.split.outputs.test_unit_hosted }}
-          OVERFLOW_TEST_UNIT: ${{ steps.split.outputs.test_unit_overflow }}
-          PLANNED_TEST_INTEGRATION: ${{ steps.plan.outputs.test_integration }}
-        run: |
-          set -euo pipefail
-          publish_legs() {
-            local name="$1" hosted="$2" grouped="$3" legs
-            legs="$(jq --compact-output 'map({id: join("+"), partitions: ., timeoutMinutes: (20 * length)})' <<<"$grouped")"
-            jq --exit-status --null-input --argjson hosted "$hosted" --argjson legs "$legs" \
-              '([$legs[].partitions[]] | sort) == ($hosted | sort) and ([$legs[].partitions[]] | unique | length) == ($hosted | length) and all($legs[]; (.partitions | length) > 0)' > /dev/null
-            echo "${name}=${legs}" >> "$GITHUB_OUTPUT"
-            echo "${name}: $(jq --raw-output 'length' <<<"$legs") legs: $(jq --raw-output 'map(.id) | join(" ")' <<<"$legs")"
-          }
-          unit="$(jq --compact-output 'map([.])' <<<"$HOSTED_TEST_UNIT")"
-          integration="$(jq --compact-output 'map([.])' <<<"$PLANNED_TEST_INTEGRATION")"
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            if [[ "$(jq --raw-output 'length' <<<"$OVERFLOW_TEST_UNIT")" == "0" ]]; then
-              unit="$PUSH_TEST_UNIT_LEGS"
-            fi
-            integration="$PUSH_TEST_INTEGRATION_LEGS"
-          fi
-          publish_legs test_unit_legs "$HOSTED_TEST_UNIT" "$unit"
-          publish_legs test_integration_legs "$PLANNED_TEST_INTEGRATION" "$integration"
-
       # The gate-report projection (grouped log, annotations, step summary) and the
       # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
       # A measurement: it never decides the job, so it continues on error.
@@ -971,18 +931,18 @@ jobs:
   # route runs here; PLANNED_PARTITIONS stays the whole plan, so each shard's
   # unplanned-partition check still sees every partition of the run.
   test-unit-shard:
-    name: Test Unit (${{ matrix.leg.id }})
+    name: Test Unit (${{ matrix.partition }})
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_unit_hosted != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.leg.timeoutMinutes }}
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        leg: ${{ fromJSON(needs.test-plan.outputs.test_unit_legs) }}
+        partition: ${{ fromJSON(needs.test-plan.outputs.test_unit_hosted) }}
     steps:
       - *checkout
       - *checkout-again
@@ -1004,7 +964,7 @@ jobs:
         uses: ./.github/actions/setup-monorepo-ci
         with:
           node-version: "22.23.4"
-          native-pdf-tools: ${{ startsWith(matrix.leg.id, 'repo-cli') }}
+          native-pdf-tools: ${{ startsWith(matrix.partition, 'repo-cli') }}
           free-disk: "true"
           free-disk-min-gib: "64"
           turbo-remote-cache: "true"
@@ -1034,9 +994,8 @@ jobs:
         id: unit-tests
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
+          PARTITION: ${{ matrix.partition }}
           PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit }}
-          LEG_ID: ${{ matrix.leg.id }}
-          LEG_PARTITIONS: ${{ toJSON(matrix.leg.partitions) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -1055,31 +1014,13 @@ jobs:
             shape_args+=(--affected)
           fi
           shape_args+=(--summarize)
-          keep_partition_reports() {
-            local destination=".beep/ci-unit-reports/$LEG_ID/$1"
-            local root report
-            for root in packages apps infra tools; do
-              [[ -d "$root" ]] || continue
-              while IFS= read -r report; do
-                mkdir -p "$destination/$(dirname "$report")"
-                mv "$report" "$destination/$report"
-              done < <(find "$root" -path '*/node_modules' -prune -o -path '*/coverage/*' -name unit-results.json -print)
-            done
-          }
+          coverage_output=".beep/ci-coverage/$PARTITION"
 
-          # A one-partition leg writes its coverage where the partition's own job did; a
-          # longer leg gives each partition a directory under it, each with its manifest.
-          # Timings read each partition's Vitest reports before the next partition
-          # overwrites them, and a longer leg keeps those reports per partition for the
-          # failure upload. Timings are a measurement and never decide the job.
+          # The timings read this run's Vitest reports, also after a red one. They are a
+          # measurement and never decide the job.
           status=0
-          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
-            coverage_output=".beep/ci-coverage/$LEG_ID"
-            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
-            run_lane ci lane test-unit --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=1
-            bun run beep ci unit-timings --partition "$partition" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$LEG_ID/$partition.json" || echo "::warning::unit timings failed for $partition"
-            if [[ "$partition" != "$LEG_ID" ]]; then keep_partition_reports "$partition"; fi
-          done
+          run_lane ci lane test-unit --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=$?
+          bun run beep ci unit-timings --partition "$PARTITION" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$PARTITION/$PARTITION.json" || echo "::warning::unit timings failed for $PARTITION"
           exit "$status"
 
       # A failed producer never seals coverage evidence. Preserve its raw test
@@ -1088,13 +1029,12 @@ jobs:
         if: failure() && steps.unit-tests.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
+          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
           path: |
             packages/**/coverage/**/unit-results.json
             apps/**/coverage/**/unit-results.json
             infra/coverage/**/unit-results.json
             tools/**/coverage/**/unit-results.json
-            .beep/ci-unit-reports/${{ matrix.leg.id }}/
             !**/node_modules/**
           include-hidden-files: true
           retention-days: 7
@@ -1104,21 +1044,20 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
-          path: .beep/ci-coverage/${{ matrix.leg.id }}/
+          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          path: .beep/ci-coverage/${{ matrix.partition }}/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
 
-      # Per-package and per-file timings, written after each partition. A measurement:
-      # the upload never decides the job.
+      # Per-package and per-file timings. A measurement: the upload never decides the job.
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
-          path: .beep/ci-unit-timings/${{ matrix.leg.id }}/
+          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          path: .beep/ci-unit-timings/${{ matrix.partition }}/
           retention-days: 7
           if-no-files-found: warn
 
@@ -1134,15 +1073,15 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: Test Unit (${{ matrix.leg.id }})
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
+          job-name: Test Unit (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
 
       - name: Upload gate reports and task outcomes
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
           path: ${{ runner.temp }}/gate-reports/
           include-hidden-files: true
           retention-days: 30
@@ -1152,14 +1091,14 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.leg.id || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
 
       - name: Skip lane
         if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Test Unit (${{ matrix.leg.id }}) for this change set."
+        run: echo "Skipping Test Unit (${{ matrix.partition }}) for this change set."
 
       - name: Stop R2 cache adapter
         if: always()
@@ -1244,18 +1183,18 @@ jobs:
           esac
 
   test-integration-shard:
-    name: Test Integration (${{ matrix.leg.id }})
+    name: Test Integration (${{ matrix.partition }})
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_integration != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.leg.timeoutMinutes }}
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        leg: ${{ fromJSON(needs.test-plan.outputs.test_integration_legs) }}
+        partition: ${{ fromJSON(needs.test-plan.outputs.test_integration) }}
     steps:
       - *checkout
       - *checkout-again
@@ -1276,7 +1215,7 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         uses: ./.github/actions/setup-monorepo-ci
         with:
-          native-pdf-tools: ${{ matrix.leg.id == 'int-rest' }}
+          native-pdf-tools: ${{ matrix.partition == 'int-rest' }}
           free-disk: "true"
           free-disk-min-gib: "64"
           turbo-remote-cache: "true"
@@ -1295,7 +1234,7 @@ jobs:
       # Only the catch-all partition runs a `^build` graph; the sharded
       # partitions run `--only` and fetch no dependency artifacts.
       - name: Restore main Turbo build cache
-        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request' && matrix.leg.id == 'int-rest'
+        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request' && matrix.partition == 'int-rest'
         continue-on-error: true
         uses: ./.github/actions/turbo-build-cache
         with:
@@ -1304,8 +1243,8 @@ jobs:
       - name: Run Test Integration partition
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
+          PARTITION: ${{ matrix.partition }}
           PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_integration }}
-          LEG_PARTITIONS: ${{ toJSON(matrix.leg.partitions) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -1324,11 +1263,7 @@ jobs:
             shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
           fi
           shape_args+=(--summarize)
-          status=0
-          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
-            run_lane ci lane test-integration --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}" || status=1
-          done
-          exit "$status"
+          run_lane ci lane test-integration --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}"
 
       - name: Append Turbo summary
         if: steps.lane-gate.outputs.should_run == 'true' && always()
@@ -1342,15 +1277,15 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: Test Integration (${{ matrix.leg.id }})
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
+          job-name: Test Integration (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
 
       - name: Upload gate reports and task outcomes
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
           path: ${{ runner.temp }}/gate-reports/
           include-hidden-files: true
           retention-days: 30
@@ -1360,14 +1295,14 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.leg.id || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
 
       - name: Skip lane
         if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Test Integration (${{ matrix.leg.id }}) for this change set."
+        run: echo "Skipping Test Integration (${{ matrix.partition }}) for this change set."
 
       - name: Stop R2 cache adapter
         if: always()
@@ -1415,7 +1350,7 @@ jobs:
     needs: [change-profile, admission, test-plan, test-unit, test-unit-shard, test-unit-overflow]
     if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
     steps:
@@ -1574,7 +1509,7 @@ jobs:
     needs: [change-profile, test-plan]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -1712,7 +1647,7 @@ jobs:
     needs: [change-profile, test-plan, admission]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -1904,7 +1839,7 @@ jobs:
     needs: [change-profile, test-plan, admission]
     if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -1990,7 +1925,7 @@ jobs:
   commitlint:
     name: Commitlint
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
     steps:
@@ -2101,7 +2036,7 @@ jobs:
   secrets:
     name: Secret Scanning
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 7
     permissions:
       contents: read
     steps:
@@ -2224,7 +2159,7 @@ jobs:
     needs: [change-profile]
     if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.security_relevant != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
       actions: read
@@ -2281,7 +2216,7 @@ jobs:
     needs: [change-profile]
     if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.sast_relevant != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
     steps:

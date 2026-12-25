@@ -49,6 +49,10 @@ inputs:
     description: Pause before the second attempt; each later pause doubles it.
     required: false
     default: "15"
+  update-timeout-seconds:
+    description: Longest one apt-get update may run, before the budget clamp.
+    required: false
+    default: "180"
   install-timeout-seconds:
     description: Longest one apt-get install may run, before the budget clamp.
     required: false
@@ -108,6 +112,7 @@ runs:
         APT_INSTALL_NO_RECOMMENDS: ${{ inputs.no-install-recommends }}
         APT_INSTALL_ATTEMPTS: ${{ inputs.attempts }}
         APT_INSTALL_BACKOFF_SECONDS: ${{ inputs.backoff-seconds }}
+        APT_INSTALL_UPDATE_TIMEOUT_SECONDS: ${{ inputs.update-timeout-seconds }}
         APT_INSTALL_TIMEOUT_SECONDS: ${{ inputs.install-timeout-seconds }}
         APT_INSTALL_BUDGET_SECONDS: ${{ inputs.budget-seconds }}
         APT_INSTALL_FALLBACK_ATTEMPT: ${{ inputs.fallback-attempt }}
@@ -123,9 +128,9 @@ runs:
         positive='^[1-9][0-9]*$'
         natural='^[0-9]+$'
         if [[ ! "$APT_INSTALL_ATTEMPTS" =~ $positive || ! "$APT_INSTALL_BACKOFF_SECONDS" =~ $natural \
-          || ! "$APT_INSTALL_TIMEOUT_SECONDS" =~ $positive || ! "$APT_INSTALL_BUDGET_SECONDS" =~ $positive \
-          || ! "$APT_INSTALL_FALLBACK_ATTEMPT" =~ $natural ]]; then
-          echo "::error::apt-install: attempts, install-timeout-seconds and budget-seconds must be positive integers; backoff-seconds and fallback-attempt non-negative integers."
+          || ! "$APT_INSTALL_UPDATE_TIMEOUT_SECONDS" =~ $positive || ! "$APT_INSTALL_TIMEOUT_SECONDS" =~ $positive \
+          || ! "$APT_INSTALL_BUDGET_SECONDS" =~ $positive || ! "$APT_INSTALL_FALLBACK_ATTEMPT" =~ $natural ]]; then
+          echo "::error::apt-install: attempts, update-timeout-seconds, install-timeout-seconds and budget-seconds must be positive integers; backoff-seconds and fallback-attempt non-negative integers."
           exit 1
         fi
         privilege=()
@@ -163,7 +168,8 @@ runs:
           "${privilege[@]}" timeout --signal=TERM --kill-after=15s "${limit}s" "$@"
         }
         apt_update() {
-          bounded 180 apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update
+          bounded "$APT_INSTALL_UPDATE_TIMEOUT_SECONDS" \
+            apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update
         }
         apt_install() {
           bounded "$APT_INSTALL_TIMEOUT_SECONDS" \

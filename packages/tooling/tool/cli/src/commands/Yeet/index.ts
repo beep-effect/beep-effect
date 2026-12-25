@@ -33,6 +33,8 @@ export {
   deriveYeetMergeReady,
   deriveYeetReadyPendingFlip,
   GhStatusWorkflowRun,
+  isRedYeetWorkflowRun,
+  redYeetWorkflowRunToRerun,
   renderYeetLaneDigestBlock,
   renderYeetReviewThreadBlock,
   renderYeetStatusSummary,

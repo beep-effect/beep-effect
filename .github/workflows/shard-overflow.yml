@@ -50,7 +50,7 @@ jobs:
     runs-on: >-
       ${{ github.run_attempt == '1' && vars.BEEP_SHARD_OVERFLOW == 'on' &&
       vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' && 'beep-fleet-overflow' || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 7
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -125,9 +125,8 @@ jobs:
         id: unit-tests
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
+          PARTITION: ${{ inputs.partition }}
           PLANNED_PARTITIONS: ${{ inputs.planned_partitions }}
-          LEG_ID: ${{ inputs.partition }}
-          LEG_PARTITIONS: ${{ format('["{0}"]', inputs.partition) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -146,31 +145,13 @@ jobs:
             shape_args+=(--affected)
           fi
           shape_args+=(--summarize)
-          keep_partition_reports() {
-            local destination=".beep/ci-unit-reports/$LEG_ID/$1"
-            local root report
-            for root in packages apps infra tools; do
-              [[ -d "$root" ]] || continue
-              while IFS= read -r report; do
-                mkdir -p "$destination/$(dirname "$report")"
-                mv "$report" "$destination/$report"
-              done < <(find "$root" -path '*/node_modules' -prune -o -path '*/coverage/*' -name unit-results.json -print)
-            done
-          }
+          coverage_output=".beep/ci-coverage/$PARTITION"
 
-          # A one-partition leg writes its coverage where the partition's own job did; a
-          # longer leg gives each partition a directory under it, each with its manifest.
-          # Timings read each partition's Vitest reports before the next partition
-          # overwrites them, and a longer leg keeps those reports per partition for the
-          # failure upload. Timings are a measurement and never decide the job.
+          # The timings read this run's Vitest reports, also after a red one. They are a
+          # measurement and never decide the job.
           status=0
-          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
-            coverage_output=".beep/ci-coverage/$LEG_ID"
-            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
-            run_lane ci lane test-unit --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=1
-            bun run beep ci unit-timings --partition "$partition" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$LEG_ID/$partition.json" || echo "::warning::unit timings failed for $partition"
-            if [[ "$partition" != "$LEG_ID" ]]; then keep_partition_reports "$partition"; fi
-          done
+          run_lane ci lane test-unit --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=$?
+          bun run beep ci unit-timings --partition "$PARTITION" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$PARTITION/$PARTITION.json" || echo "::warning::unit timings failed for $PARTITION"
           exit "$status"
 
       # A failed producer never seals coverage evidence. Preserve its raw test
@@ -185,7 +166,6 @@ jobs:
             apps/**/coverage/**/unit-results.json
             infra/coverage/**/unit-results.json
             tools/**/coverage/**/unit-results.json
-            .beep/ci-unit-reports/${{ inputs.partition }}/
             !**/node_modules/**
           include-hidden-files: true
           retention-days: 7
@@ -201,8 +181,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      # Per-package and per-file timings, written after each partition. A measurement:
-      # the upload never decides the job.
+      # Per-package and per-file timings. A measurement: the upload never decides the job.
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true

@@ -70,7 +70,7 @@ jobs:
   plan:
     name: Plan Vercel deploys
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 7
     outputs:
       any: ${{ steps.plan.outputs.any }}
       matrix: ${{ steps.plan.outputs.matrix }}

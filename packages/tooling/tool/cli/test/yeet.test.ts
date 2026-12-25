@@ -2774,7 +2774,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           available: true,
           checked: true,
           detail: "PR #42 OPEN",
-          rerunFailedCommand: yeetRerunJobListingCommand(123),
+          rerunFailedCommand: yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 }),
           rerunFailedDecision: "same-SHA red candidate",
           unresolvedReviewThreadCount: 1,
           unresolvedReviewThreads: ["PRRT_1 (src/example.ts)"],
@@ -2783,7 +2783,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         const decoded = yield* decodeYeetStatusRemote(encoded);
 
         expect(decoded.unresolvedReviewThreadCount).toBe(1);
-        expect(decoded.rerunFailedCommand).toBe(yeetRerunJobListingCommand(123));
+        expect(decoded.rerunFailedCommand).toBe(yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 }));
       })
     );
 
@@ -2845,8 +2845,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         available: true,
         checked: true,
         detail: "PR #42 OPEN",
-        rerunFailedCommand: yeetRerunJobListingCommand(123),
-        rerunFailedDecision: yeetRerunDecisionText("check"),
+        rerunFailedCommand: yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 }),
+        rerunFailedDecision: yeetRerunDecisionText({ conclusion: "failure", name: "check" }),
         unresolvedReviewThreadCount: 1,
         unresolvedReviewThreads: ["PRRT_1 (src/example.ts)"],
       });
@@ -2857,17 +2857,34 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         remote
       );
 
-      expect(command).toContain(yeetRerunJobListingCommand(123));
+      expect(command).toContain(yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 }));
       expect(command).not.toContain("merge the PR");
     });
 
     it("teaches only the job-scoped rerun form, never --failed", () => {
-      const listing = yeetRerunJobListingCommand(123);
+      const listing = yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 });
       expect(listing).toContain("gh run view 123 --json jobs");
       expect(listing).not.toContain("--failed");
-      const decision = yeetRerunDecisionText("check");
+      const decision = yeetRerunDecisionText({ conclusion: "failure", name: "check" });
+      expect(decision).toContain("same-SHA red detected for check");
       expect(decision).toContain("gh run rerun --job <databaseId>");
       expect(decision).toContain("never");
+    });
+
+    it("lists a cancelled job of a cancelled run only when it ran to a kill limit", () => {
+      expect(yeetRerunJobListingCommand({ conclusion: "cancelled", databaseId: 123 })).toBe(
+        `gh run view 123 --json jobs --jq '.jobs[] | select((.conclusion | IN("failure", "timed_out")) or (.conclusion == "cancelled" and (.steps | length) > 0 and (.completedAt | fromdate) - (.startedAt | fromdate) >= 300)) | [.databaseId, .name] | @tsv'`
+      );
+      expect(yeetRerunJobListingCommand({ conclusion: "failure", databaseId: 123 })).toBe(
+        `gh run view 123 --json jobs --jq '.jobs[] | select(.conclusion | IN("failure", "timed_out", "cancelled")) | [.databaseId, .name] | @tsv'`
+      );
+    });
+
+    it("leaves the decision on a cancelled run to its job listing", () => {
+      const decision = yeetRerunDecisionText({ conclusion: "cancelled", name: "check" });
+      expect(decision).not.toContain("red detected");
+      expect(decision).toContain("rerun a job the listing names with `gh run rerun --job <databaseId>`");
+      expect(decision).toContain("when it names none, no job in it failed or ran for five minutes");
     });
   });
 

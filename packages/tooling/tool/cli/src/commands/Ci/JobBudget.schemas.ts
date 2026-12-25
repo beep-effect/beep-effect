@@ -86,11 +86,13 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  * **Details**
  *
  * Two forks can use the same branch name, so the head repository tells their
- * pull requests apart. GitHub returns none for a fork that was deleted.
+ * pull requests apart. GitHub returns none for a fork that was deleted. A
+ * completed run was last updated when it ended. After a rerun, the end and the
+ * conclusion are those of the attempt that `run_attempt` counts.
  *
  * **Example** (Describe a run)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a run"
  * import { CiJobBudgetRun } from "@beep/repo-cli/commands/Ci"
  *
  * const run = CiJobBudgetRun.make({
@@ -100,8 +102,10 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *   head_branch: "main",
  *   head_repository: { id: 7 },
  *   id: 42,
+ *   run_attempt: 1,
+ *   updated_at: "2026-12-24T10:41:00Z",
  * })
- * console.log(run.id) // 42
+ * run.id // => 42
  * ```
  *
  * @category models
@@ -115,10 +119,12 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
     head_branch: S.NullOr(S.String),
     head_repository: S.NullOr(S.Struct({ id: S.Finite })),
     id: S.Finite,
+    run_attempt: S.optionalKey(S.Int),
+    updated_at: S.String,
   }).pipe(
     $I.annoteSchema("CiJobBudgetRun", {
       description:
-        "The identity, start, trigger, head repository, head branch and conclusion of one completed workflow run.",
+        "The identity, attempt, start, end, trigger, head repository, head branch and conclusion of one completed workflow run.",
     })
   )
 ) {}
@@ -187,10 +193,10 @@ export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type;
 /**
  * **Example** (Describe a run without jobs)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a run without jobs"
  * import { CiJobBudgetRunJobs } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(CiJobBudgetRunJobs.make({ created_at: "2026-12-24T10:37:00Z", jobs: [] }).jobs.length) // 0
+ * CiJobBudgetRunJobs.make({ conclusion: "success", created_at: "2026-12-24T10:37:00Z", jobs: [] }).jobs.length // => 0
  * ```
  *
  * @category models
@@ -198,11 +204,12 @@ export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type;
  */
 export class CiJobBudgetRunJobs extends S.Opaque<CiJobBudgetRunJobs, { readonly brand: unique symbol }>()(
   S.Struct({
+    conclusion: S.NullOr(S.String),
     created_at: S.String,
     jobs: S.Array(CiWorkflowJob),
   }).pipe(
     $I.annoteSchema("CiJobBudgetRunJobs", {
-      description: "The first-attempt jobs of one measured run and the time GitHub created the run.",
+      description: "The first-attempt jobs of one chosen run, with its conclusion and the time GitHub created it.",
     })
   )
 ) {}
@@ -303,7 +310,8 @@ export class CiJobBudgetRow extends S.Opaque<CiJobBudgetRow, { readonly brand: u
     workflow: S.String,
   }).pipe(
     $I.annoteSchema("CiJobBudgetRow", {
-      description: "The median and slowest runner time of one job over its green first attempts, with the verdict.",
+      description:
+        "The median and slowest runner time of one job over its green and cut-off first attempts, with the verdict.",
     })
   )
 ) {}
@@ -329,7 +337,7 @@ export class CiJobBudgetReport extends S.Opaque<CiJobBudgetReport, { readonly br
   }).pipe(
     $I.annoteSchema("CiJobBudgetReport", {
       description:
-        "Every measured job, slowest median first, the jobs that ran without one green first attempt and the workflows with no green job in the window.",
+        "Every measured job, slowest median first, the jobs that failed without one measured time and the workflows with no measured job in the window.",
     })
   )
 ) {}

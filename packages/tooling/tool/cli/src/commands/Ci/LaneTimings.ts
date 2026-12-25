@@ -433,6 +433,54 @@ export const ciTimestampSpanSeconds: {
 );
 
 /**
+ * The shortest kill limit the readers of cancelled jobs recognize, in seconds.
+ *
+ * **Example** (Read the limit in minutes)
+ *
+ * ```ts import.meta.vitest name="Read the limit in minutes"
+ * import { CI_RECOGNIZED_KILL_LIMIT_SECONDS } from "@beep/repo-cli/commands/Ci"
+ *
+ * CI_RECOGNIZED_KILL_LIMIT_SECONDS / 60 // => 5
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+// decision: every-job-but-a-deploy-is-killed-at-seven-minutes
+export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300;
+
+/**
+ * Whether a cancelled job or run lasted long enough for a kill limit to have ended it.
+ *
+ * **Details**
+ *
+ * GitHub calls a job `cancelled` when its `timeout-minutes` ends it and also
+ * when a person or a newer run stops it. Only the time it ran tells the two
+ * apart, and no job but a few very short ones has a limit under five minutes.
+ *
+ * **Example** (Tell a killed job from a stopped one)
+ *
+ * ```ts import.meta.vitest name="Tell a killed job from a stopped one"
+ * import { ciRanToAKillLimit } from "@beep/repo-cli/commands/Ci"
+ *
+ * ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:07:01Z") // => true
+ * ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:02:22Z") // => false
+ * ```
+ *
+ * @param startedAt - When it started, or null when it never did.
+ * @param completedAt - When it ended, or null when it has not.
+ * @returns Whether it ran for five minutes or more.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const ciRanToAKillLimit: {
+  (completedAt: string | null): (startedAt: string | null) => boolean;
+  (startedAt: string | null, completedAt: string | null): boolean;
+} = dual(2, (startedAt: string | null, completedAt: string | null): boolean =>
+  O.exists(ciTimestampSpanSeconds(startedAt, completedAt), (seconds) => seconds >= CI_RECOGNIZED_KILL_LIMIT_SECONDS)
+);
+
+/**
  * Pickup latency for a job, defined only on the first attempt.
  *
  * **Details**
@@ -2272,6 +2320,31 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
         "unit-k",
         "unit-l",
         "unit-m",
+      ],
+      [
+        "repo-cli-1",
+        "repo-cli-2",
+        "repo-cli-3",
+        "repo-cli-4",
+        "repo-cli-5",
+        "repo-cli-6",
+        "repo-cli-7",
+        "repo-cli-8",
+        "repo-cli-9",
+        "repo-cli-10",
+        "repo-cli-11",
+        "repo-cli-12",
+        "repo-cli-13",
+        "repo-cli-14",
+        "law-practice",
+        "unit-a",
+        "unit-b",
+        "unit-c",
+        "unit-d",
+        "unit-e",
+        "unit-f",
+        "unit-g",
+        "unit-h",
       ],
     ],
     { plannedBy: CI_TEST_PLAN_JOB_NAME }

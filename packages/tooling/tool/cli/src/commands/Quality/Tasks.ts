@@ -244,10 +244,9 @@ const COVERAGE_WRITE_BASELINE_ARG = "--write-baseline";
 const COVERAGE_REPLACE_ALL_ARG = "--replace-all";
 const COVERAGE_ADD_MISSING_FILES_ONLY_ARG = "--add-missing-files-only";
 const COVERAGE_FULL_ARG = "--full";
-// A single lost child-exit signal must fail with the command name while the
-// workflow still has time to report and clean up. The longest healthy policy
-// child is under eight minutes on the hosted heavy runner.
-const QUALITY_CAPTURE_TIMEOUT_MILLIS = PosInt.make(Duration.toMillis("15 minutes"));
+// decision: every-job-but-a-deploy-is-killed-at-seven-minutes
+const HOSTED_POLICY_CAPTURE_TIMEOUT_MILLIS = PosInt.make(Duration.toMillis("4 minutes"));
+const LOCAL_POLICY_CAPTURE_TIMEOUT_MILLIS = PosInt.make(Duration.toMillis("15 minutes"));
 const QUALITY_CAPTURE_FORCE_KILL_AFTER: Duration.Input = "5 seconds";
 const QUALITY_CAPTURE_TIMEOUT_EXIT_CODE = 124;
 
@@ -3793,6 +3792,8 @@ type LintPolicyPlanOptions = {
   readonly requiredContexts?: ReadonlyArray<string> | undefined;
 };
 
+const runsInGithubJob = (): boolean => O.isSome(configStringOptionSync("GITHUB_RUN_ID"));
+
 const tasksLeftToRequiredLanes = (hosted: boolean, options: LintPolicyPlanOptions): ReadonlyArray<string> => {
   const required = hosted ? (options.requiredContexts ?? A.empty<string>()) : A.empty<string>();
   return A.flatMap(requiredLanePolicyTasks, ({ context, tasks }) =>
@@ -3821,11 +3822,17 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
 
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;
 
-const withPolicyCaptureTimeout = (step: QualityTaskStep): QualityTaskStep =>
-  QualityTaskStep.make({ ...step, captureTimeoutMillis: QUALITY_CAPTURE_TIMEOUT_MILLIS });
+const withPolicyCaptureTimeout =
+  (jobHasKillLimit: boolean) =>
+  (step: QualityTaskStep): QualityTaskStep =>
+    QualityTaskStep.make({
+      ...step,
+      captureTimeoutMillis: jobHasKillLimit
+        ? HOSTED_POLICY_CAPTURE_TIMEOUT_MILLIS
+        : LOCAL_POLICY_CAPTURE_TIMEOUT_MILLIS,
+    });
 
-const policyStage = (...steps: A.NonEmptyReadonlyArray<QualityTaskStep>): LintPolicyStage =>
-  A.map(steps, withPolicyCaptureTimeout);
+const policyStage = (...steps: A.NonEmptyReadonlyArray<QualityTaskStep>): LintPolicyStage => steps;
 
 // The test lane's own Turbo task is `package-test-typecheck` (uncached by tripwire
 // ruling); the orchestrating command stays a repo-cli step.
@@ -4075,11 +4082,12 @@ const rootRepoLintPolicyStages = (
   };
   const abreast = runsPolicyStepsAbreast(context);
   const targets = O.fromUndefinedOr(options.targets);
-  return O.match(O.fromUndefinedOr(base), {
+  const stages = O.match(O.fromUndefinedOr(base), {
     onNone: () => (abreast ? abreastFullScopeStages(context) : stagedFullScopeStages(context)),
     onSome: (ref) =>
       abreast ? abreastChangedScopeStages(context, ref, targets) : stagedChangedScopeStages(context, ref, targets),
   });
+  return A.map(stages, (stage) => A.map(stage, withPolicyCaptureTimeout(runsInGithubJob())));
 };
 
 const rootRepoLintPolicySteps = (
