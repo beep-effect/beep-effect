@@ -92,6 +92,16 @@ const registrarRoot = (callee: MaybeNode): O.Option<string> =>
     return O.contains(getPropertyName(node.property), SUITE_REGISTRAR_MEMBER) ? O.none() : registrarRoot(node.object);
   });
 
+const isTestRegistration = (
+  parent: ESTree.Node,
+  callback: ESTree.Node,
+  registrars: MutableHashSet.MutableHashSet<string>
+): boolean =>
+  parent.type === "CallExpression" &&
+  parent.callee !== callback &&
+  !(parent.parent.type === "CallExpression" && parent.parent.callee === parent) &&
+  O.exists(registrarRoot(parent.callee), (name) => MutableHashSet.has(registrars, name));
+
 const isInsideTestCallback = (
   node: ESTree.CallExpression,
   registrars: MutableHashSet.MutableHashSet<string>
@@ -101,14 +111,7 @@ const isInsideTestCallback = (
   let crossedFunction = false;
   while (parent !== null) {
     crossedFunction ||= child.type === "ArrowFunctionExpression" || child.type === "FunctionExpression";
-    if (
-      crossedFunction &&
-      parent.type === "CallExpression" &&
-      parent.callee !== child &&
-      !(parent.parent.type === "CallExpression" && parent.parent.callee === parent) &&
-      O.exists(registrarRoot(parent.callee), (name) => MutableHashSet.has(registrars, name))
-    )
-      return true;
+    if (crossedFunction && isTestRegistration(parent, child, registrars)) return true;
     child = parent;
     parent = parent.parent;
   }
