@@ -9,7 +9,6 @@ import {
   CorpusArchiveMoveDestinationConflictError,
   CorpusArchiveMoveDigestMismatchError,
   CorpusArchiveMoveUncoveredFileError,
-  CorpusCommandError,
 } from "@beep/repo-cli/commands/Corpus/Corpus.errors";
 import { FilesCommandError } from "@beep/repo-cli/commands/Files/Files.errors";
 import {
@@ -192,22 +191,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CodexPacketWriteError, first, second, different);
-  });
-  it("compares CorpusCommandError by declared fields", () => {
-    const first = CorpusCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = CorpusCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = CorpusCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(CorpusCommandError, first, second, different);
   });
   it("compares CorpusArchiveMoveUncoveredFileError by declared fields", () => {
     const first = CorpusArchiveMoveUncoveredFileError.make({

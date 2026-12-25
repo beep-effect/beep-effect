@@ -5,11 +5,11 @@
  * @since 0.0.0
  */
 
+import { CorpusCopyMode } from "@beep/corpus-restore/CorpusRestore.schemas";
 import { $RepoCliId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as S from "effect/Schema";
-import { CorpusCopyMode } from "./Salvage.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Corpus/internal/Catalog.schemas");
 

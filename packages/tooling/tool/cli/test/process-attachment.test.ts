@@ -222,18 +222,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ancestryPidsOf", (it) =
   );
 });
 
-it.layer(NodeServices.layer, { timeout: "30 seconds" })("processName", (it) => {
-  it.effect("reads a running process's command name and forgets one that is gone", () =>
-    Effect.gen(function* () {
-      const child = yield* spawnSleeper;
-      const named = yield* processName(child.pid).pipe(Effect.ensuring(Effect.ignore(child.kill())));
-      expect(named).toEqual(O.some("sleep"));
-      const processName11 = yield* processName(2 ** 31);
-      expect(processName11).toEqual(O.none());
-    })
-  );
-});
-
 // A child started with extra exported variables, the way a harness starts its
 // tool shells; the parent's own environment is kept so `sleep` still resolves.
 // `ChildProcess.make` returns while the child is still inside `execve`. The
@@ -272,6 +260,18 @@ const spawnSleeperWith = Effect.fnUntraced(function* (env: Record<string, string
     );
   }
   return child;
+});
+
+it.layer(NodeServices.layer, { timeout: "30 seconds", excludeTestServices: true })("processName", (it) => {
+  it.effect("reads a running process's command name and forgets one that is gone", () =>
+    Effect.gen(function* () {
+      const child = yield* spawnSleeperWith({ BEEP_TEST_MARKER: "exec-finished" });
+      const named = yield* processName(child.pid).pipe(Effect.ensuring(Effect.ignore(child.kill())));
+      expect(named).toEqual(O.some("sleep"));
+      const processName11 = yield* processName(2 ** 31);
+      expect(processName11).toEqual(O.none());
+    })
+  );
 });
 
 it.layer(NodeServices.layer, { timeout: "30 seconds", excludeTestServices: true })(

@@ -5,18 +5,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
+import { $CorpusRestoreId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Corpus/internal/RecycleBin.schemas");
+const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas");
 
 /**
  * **Example** (Validate format version string)
  *
  * ```ts
- * import { RecycleBinFormatVersion } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinFormatVersion } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(RecycleBinFormatVersion)("v2")) // true
@@ -43,7 +43,7 @@ export type RecycleBinFormatVersion = typeof RecycleBinFormatVersion.Type;
  * **Example** (Decode original file facts)
  *
  * ```ts
- * import { RecycleBinOriginal } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinOriginal } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const original = S.decodeUnknownSync(RecycleBinOriginal)({
@@ -79,7 +79,7 @@ export class RecycleBinOriginal extends S.Opaque<RecycleBinOriginal, { readonly 
  * **Example** (Decode matched restoration row)
  *
  * ```ts
- * import { MatchedRestorationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { MatchedRestorationRecord } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const record = S.decodeUnknownSync(MatchedRestorationRecord)({
@@ -124,7 +124,7 @@ export class MatchedRestorationRecord extends S.Opaque<MatchedRestorationRecord,
  * **Example** (Decode unmatched metadata row)
  *
  * ```ts
- * import { UnmatchedMetadataRestorationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { UnmatchedMetadataRestorationRecord } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const record = S.decodeUnknownSync(UnmatchedMetadataRestorationRecord)({
@@ -170,7 +170,7 @@ export class UnmatchedMetadataRestorationRecord extends S.Opaque<
  * **Example** (Make unmatched content record)
  *
  * ```ts
- * import { UnmatchedContentRestorationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { UnmatchedContentRestorationRecord } from "@beep/corpus-restore"
  *
  * const record = UnmatchedContentRestorationRecord.make({
  *   contentRelativePath: "$R0CB4M9.docx",
@@ -206,7 +206,7 @@ export class UnmatchedContentRestorationRecord extends S.Opaque<
  * **Example** (Decode restoration manifest row)
  *
  * ```ts
- * import { CorpusRestorationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusRestorationRecord } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const record = S.decodeUnknownSync(CorpusRestorationRecord)({
@@ -244,7 +244,7 @@ export type CorpusRestorationRecord = typeof CorpusRestorationRecord.Type;
  * **Example** (Encode restoration record JSON)
  *
  * ```ts
- * import { encodeCorpusRestorationRecordJson, UnmatchedContentRestorationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { encodeCorpusRestorationRecordJson, UnmatchedContentRestorationRecord } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const record = UnmatchedContentRestorationRecord.make({
  *   contentRelativePath: "$R123456.docx",
@@ -267,7 +267,7 @@ export const encodeCorpusRestorationRecordJson = JsonStringCodec(CorpusRestorati
  * **Example** (Validate entry kind value)
  *
  * ```ts
- * import { RecycleBinEntryKind } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinEntryKind } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(RecycleBinEntryKind)("metadata")) // true
@@ -294,7 +294,7 @@ export type RecycleBinEntryKind = typeof RecycleBinEntryKind.Type;
  * **Example** (Make scan entry model)
  *
  * ```ts
- * import { RecycleBinScanEntry } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinScanEntry } from "@beep/corpus-restore"
  *
  * const entry = RecycleBinScanEntry.make({
  *   kind: "metadata",
@@ -323,7 +323,7 @@ export class RecycleBinScanEntry extends S.Opaque<RecycleBinScanEntry, { readonl
  * **Example** (Make paired entry model)
  *
  * ```ts
- * import { RecycleBinPairedEntry } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinPairedEntry } from "@beep/corpus-restore"
  *
  * const pair = RecycleBinPairedEntry.make({
  *   contentRelativePath: "$R0CB4M9.docx",
@@ -354,7 +354,7 @@ export class RecycleBinPairedEntry extends S.Opaque<RecycleBinPairedEntry, { rea
  * **Example** (Make empty pairing outcome)
  *
  * ```ts
- * import { RecycleBinPairing } from "@beep/repo-cli/commands/Corpus"
+ * import { RecycleBinPairing } from "@beep/corpus-restore"
  *
  * const pairing = RecycleBinPairing.make({
  *   matched: [],

@@ -229,6 +229,10 @@ const mcpKitPackageName = "@beep/mcp-kit" as const;
 const mcpKitSourceOnlyTestKitAliases = [
   ["@beep/mcp-kit/test/Conformance", "src/test/Conformance.test-kit.ts"],
 ] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
+const corpusRestorePackageName = "@beep/corpus-restore" as const;
+const corpusRestoreSourceOnlyTestKitAliases = [
+  ["@beep/corpus-restore/test/CorpusRestore", "src/test/CorpusRestore.test-kit.ts"],
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
 
 const sourceOnlyTestKitAliasesForPackage = (packageName: string): ReadonlyArray<SourceOnlyTestKitAlias> => {
   if (Str.equivalence(packageName, repoCliPackageName)) {
@@ -241,6 +245,10 @@ const sourceOnlyTestKitAliasesForPackage = (packageName: string): ReadonlyArray<
 
   if (Str.equivalence(packageName, mcpKitPackageName)) {
     return mcpKitSourceOnlyTestKitAliases;
+  }
+
+  if (Str.equivalence(packageName, corpusRestorePackageName)) {
+    return corpusRestoreSourceOnlyTestKitAliases;
   }
 
   return A.empty();

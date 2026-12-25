@@ -5,6 +5,26 @@
  * @since 0.0.0
  */
 
+import { CorpusCommandError } from "@beep/corpus-restore/CorpusRestore.errors";
+import {
+  classifyRecycleBinName,
+  pairRecycleBinEntries,
+  parseRecycleBinMetadata,
+} from "@beep/corpus-restore/CorpusRestore.recyclebin";
+import {
+  CorpusCatalogDigestRow,
+  CorpusProvenanceRecord,
+  CorpusRestorationRecord,
+  CorpusSalvageOriginFile,
+  CorpusSalvageSummary,
+  encodeCorpusProvenanceRecordJson,
+  encodeCorpusRestorationRecordJson,
+  encodeCorpusSalvageSummaryJson,
+  MatchedRestorationRecord,
+  RecycleBinScanEntry,
+  UnmatchedContentRestorationRecord,
+  UnmatchedMetadataRestorationRecord,
+} from "@beep/corpus-restore/CorpusRestore.schemas";
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb";
 import { ArtifactId, ContentDigest, OperationId, SourceArtifact } from "@beep/file-processing/Artifact";
 import {
@@ -77,13 +97,10 @@ import {
   CorpusArchiveMoveDestinationConflictError,
   CorpusArchiveMoveDigestMismatchError,
   CorpusArchiveMoveUncoveredFileError,
-  CorpusCommandError,
 } from "../Corpus.errors.ts";
-import { classifyRecycleBinName, pairRecycleBinEntries, parseRecycleBinMetadata } from "../Corpus.recyclebin.ts";
 import {
   CorpusArchiveMoveManifestRecord,
   CorpusArchiveMoveSummary,
-  CorpusCatalogDigestRow,
   CorpusCatalogRunSummary,
   CorpusCatalogSourceFileRecord,
   CorpusCatalogSummary,
@@ -100,10 +117,6 @@ import {
   CorpusPageFailedRecord,
   CorpusPageReadingRecordJson,
   CorpusPageReadRecord,
-  CorpusProvenanceRecord,
-  CorpusRestorationRecord,
-  CorpusSalvageOriginFile,
-  CorpusSalvageSummary,
   encodeCorpusArchiveMoveManifestRecordJson,
   encodeCorpusCatalogSourceFileRecordJson,
   encodeCorpusCatalogSummaryJson,
@@ -114,15 +127,9 @@ import {
   encodeCorpusOcrLanguageReportJson,
   encodeCorpusOrganizeRecordJson,
   encodeCorpusOrganizeSummaryJson,
-  encodeCorpusProvenanceRecordJson,
-  encodeCorpusRestorationRecordJson,
-  encodeCorpusSalvageSummaryJson,
-  MatchedRestorationRecord,
-  RecycleBinScanEntry,
-  UnmatchedContentRestorationRecord,
-  UnmatchedMetadataRestorationRecord,
 } from "../Corpus.schemas.ts";
 import { CorpusLedgerRecordJson } from "./Preservation.schemas.ts";
+import type { CorpusSalvageOptions, CorpusSalvageSourceSpec } from "@beep/corpus-restore/CorpusRestore.schemas";
 import type { DuckDbError, DuckDbShape } from "@beep/duckdb";
 import type {
   ArchiveExportProcessFileResult,
@@ -147,8 +154,6 @@ import type {
   CorpusOrganizeCategory,
   CorpusOrganizeOptions,
   CorpusPageReadingRecord,
-  CorpusSalvageOptions,
-  CorpusSalvageSourceSpec,
 } from "../Corpus.schemas.ts";
 import type { CorpusLedgerRecord } from "./Preservation.schemas.ts";
 

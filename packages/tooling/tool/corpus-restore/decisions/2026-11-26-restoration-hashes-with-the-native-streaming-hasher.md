@@ -3,7 +3,7 @@ title: Restoration streams SHA-256 through the runtime's native hasher, with a p
 date: 2026-11-26
 reversal: Hash every chunk with the pure-JS sha256.create() hasher and drop the Bun.CryptoHasher branch.
 governs:
-  - src/commands/Corpus/internal/Restoration.ts#createStreamingSha256
+  - src/internal/Restoration.ts#createStreamingSha256
 enforcedBy: []
 ---
 
