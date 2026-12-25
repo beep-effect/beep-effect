@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import {
   compileGraduationPlan,
   ExistingGoalPacket,
@@ -94,7 +95,10 @@ const consoleLogText = Effect.fnUntraced(function* () {
   return A.join(A.filter(logLines1, P.isString), "\n");
 });
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { concurrent: false, timeout: "60 seconds" })((it) => {
+it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, Git.layer.pipe(Layer.provide(NodeServices.layer))), {
+  concurrent: false,
+  timeout: "60 seconds",
+})((it) => {
   describe("explore graduate --plan compiler", { concurrent: false }, () => {
     it.effect("compiles one bootstrap child plan with provenance and the manifest edit", () =>
       Effect.gen(function* () {
