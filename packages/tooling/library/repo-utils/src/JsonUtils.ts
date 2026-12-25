@@ -18,7 +18,6 @@ import { DomainError } from "./errors/index.ts";
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
 
 const prettyGetter = SchemaGetter.stringifyJson({ space: 2 });
-const compactGetter = SchemaGetter.stringifyJson();
 
 /**
  * Serialize a value to a pretty-printed JSON string (2-space indent)
@@ -45,34 +44,6 @@ export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, Doma
   );
   return O.getOrElse(result, thunkEmptyStr);
 });
-
-/**
- * Serialize a value to a compact JSON string
- * using `SchemaGetter.stringifyJson`. Returns an Effect with `DomainError`
- * on serialization failure.
- *
- * **Example** (Map compact JSON length)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { jsonStringifyCompact } from "@beep/repo-utils/JsonUtils"
- * const program = Effect.map(jsonStringifyCompact({ ok: true }), (json) => json.length)
- * console.log(program)
- * ```
- *
- * @effects Wraps schema-backed JSON stringification in `Effect`; no filesystem,
- * process, or project traversal side effects are performed.
- * @category utilities
- * @since 0.0.0
- */
-export const jsonStringifyCompact: (value: unknown) => Effect.Effect<string, DomainError> = Effect.fn(
-  function* (value) {
-    const result = yield* SchemaGetter.run(compactGetter, O.some(value), {}).pipe(
-      Effect.mapError((issue) => DomainError.make({ message: `JSON serialization failed: ${issue}` }))
-    );
-    return O.getOrElse(result, thunkEmptyStr);
-  }
-);
 
 /**
  * Parse a JSON string into an unknown value using `SchemaGetter.parseJson`.

@@ -230,6 +230,9 @@ const GITHUB_JOB_LOG_STEP_START_MARKERS: ReadonlyArray<string> = [
 ];
 const GITHUB_JOB_LOG_ERROR_MARKER = "##[error]";
 const GITHUB_JOB_LOG_STEP_FAILURE_MARKER = "##[error]Process completed with exit code";
+const GITHUB_JOB_LOG_LAST_ACT = "Cleaning up orphan processes";
+const GITHUB_JOB_LOG_ORPHAN_MARKER = "Terminate orphan process";
+const GITHUB_SET_UP_STEP = "Set up job";
 
 /**
  * Remove the colour sequences and hyperlinks a hosted job log carries.
@@ -465,6 +468,8 @@ const regionWithinStep = (region: FailedJobLogRegion, step: FailedJobLogStep): b
       return value >= DateTime.toEpochMillis(start) && value < DateTime.toEpochMillis(end) + 1000;
     })
   );
+const stepConclusionIsKnown = (step: FailedJobLogStep): boolean =>
+  O.exists(githubConclusion(step.conclusion), S.is(KnownFailedJobStepConclusion));
 const stepFailed = (step: FailedJobLogStep): boolean =>
   O.exists(githubConclusion(step.conclusion), (value) => value === "failure" || value === "timed_out");
 const stepPassed = (step: FailedJobLogStep): boolean =>
@@ -605,7 +610,8 @@ const failedStepLogEvidence = (
  * Only names or unique timestamp intervals may discard continue-on-error noise
  * from a successful step. A single-region/single-failure endpoint has an
  * unambiguous structural fallback. Missing, ambiguous, reversed or incomplete
- * mappings return None and must require manual attention, never a retry.
+ * mappings return None. That is no verdict: the caller needs
+ * {@link jobLogRulesOutFlake} or a person, and must never read it as a flake.
  *
  * **Example** (Refuse an unbounded response)
  *
@@ -621,8 +627,7 @@ export const isolateFailedJobLogSteps: {
   (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => O.Option<ReadonlyArray<string>>;
   (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>>;
 } = dual(2, (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>> => {
-  if (A.some(steps, (step) => !O.exists(githubConclusion(step.conclusion), S.is(KnownFailedJobStepConclusion))))
-    return O.none();
+  if (!A.every(steps, stepConclusionIsKnown)) return O.none();
   const raw = A.map(Str.split(log, /\r?\n/u), stripEndpointEscapes);
   const lines = A.map(raw, Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, ""));
   const starts = pipe(
@@ -645,5 +650,64 @@ export const isolateFailedJobLogSteps: {
     mapFailedLogRegions(regions, steps, fallback),
     O.flatMap((mapped) => O.all(A.map(steps, (step, index) => failedStepLogEvidence(step, index, mapped)))),
     O.map(A.flatten)
+  );
+});
+
+const jobLogIsComplete = (lines: ReadonlyArray<string>): boolean =>
+  O.exists(
+    A.findLast(lines, (line) => Str.isNonEmpty(Str.trim(line)) && !Str.startsWith(GITHUB_JOB_LOG_ORPHAN_MARKER)(line)),
+    (line) => line === GITHUB_JOB_LOG_LAST_ACT
+  );
+
+const holdsFlakeText = (normalized: string): boolean =>
+  Str.includes("TS2589")(normalized) || A.some(CI_TIMEOUT_PATTERNS, (pattern) => pattern.test(normalized));
+
+/**
+ * Tell from a whole job log that no failed step can carry a flake class.
+ *
+ * **Details**
+ *
+ * For a log whose failed steps {@link isolateFailedJobLogSteps} cannot bound.
+ * When no section holds a timeout or a TS2589 outside what the tests of a
+ * finished run printed, giving any section to the failed step gives the same
+ * answer: no flake. The failures Vitest itself reports still count.
+ *
+ * **Gotchas**
+ *
+ * `false` is no verdict. It covers a log cut short, a step with an uncertain
+ * conclusion, a job that failed while it was set up, whatever failed after it,
+ * and such flake text in any step, failed or not.
+ *
+ * **Example** (Rule out a flake without step times)
+ *
+ * ```ts import.meta.vitest name="Rule out a flake without step times"
+ * import { FailedJobLogStep, jobLogRulesOutFlake } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const step = FailedJobLogStep.make({ name: "Lint", conclusion: "failure", started_at: null, completed_at: null })
+ * jobLogRulesOutFlake("##[group]Run lint\nunused import\nCleaning up orphan processes", [step]) // => true
+ * ```
+ *
+ * @param log - Raw job log text as returned by the per-job logs endpoint.
+ * @param steps - The job's steps as the Actions API reports them.
+ * @returns Whether the log is complete and free of flake text.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const jobLogRulesOutFlake: {
+  (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => boolean;
+  (log: string, steps: ReadonlyArray<FailedJobLogStep>): boolean;
+} = dual(2, (log: string, steps: ReadonlyArray<FailedJobLogStep>): boolean => {
+  const lines = A.map(Str.split(log, /\r?\n/u), normalizeJobEndpointLine);
+  const starts = A.getSomes(A.map(lines, (line, index) => (isJobLogStepStart(line) ? O.some(index) : O.none())));
+  const sections = A.zipWith([0, ...starts], [...starts, lines.length], (start, end) =>
+    pipe(lines, A.take(end), A.drop(start), A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")), A.join("\n"))
+  );
+  const failed = A.filter(steps, stepFailed);
+  return (
+    A.every(steps, stepConclusionIsKnown) &&
+    A.isReadonlyArrayNonEmpty(failed) &&
+    !A.some(failed, (step) => step.name === GITHUB_SET_UP_STEP) &&
+    jobLogIsComplete(lines) &&
+    !A.some(sections, flow(withoutTestOutput, holdsFlakeText))
   );
 });

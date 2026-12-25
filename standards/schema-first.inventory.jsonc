@@ -358,32 +358,6 @@
       "reason": "Alchemy resource props are structural: stacks pass plain object literals whose fields may be Input<> outputs, and the engine round-trips them through state as JSON, so a branded S.Opaque would force every caller through .make and break Alchemy's provider convention (D14). The annotated struct is the schema of record."
     },
     {
-      "file": "packages/tooling/library/repo-utils/src/JSDoc/models/JSDocTagDefinition.model.ts",
-      "symbol": "JSDocTagDefinition",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-utils",
-      "reason": "Plain data with a non-literal _tag field (_tag: S.String) that the schema-opaque-default codemod cannot promote to S.TaggedStruct (keep reason tag-field), so it stays a branded S.Class. Follow-up: convert by hand to a branded S.Opaque over S.Struct/S.TaggedStruct."
-    },
-    {
-      "file": "packages/tooling/library/repo-utils/src/JSDoc/models/TSCategory.model.ts",
-      "symbol": "TSCategoryDefinition",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-utils",
-      "reason": "Plain data with a non-literal _tag field (_tag: TSCategoryTagBase) that the schema-opaque-default codemod cannot promote to S.TaggedStruct (keep reason tag-field), so it stays a branded S.Class. Follow-up: convert by hand to a branded S.Opaque over S.Struct/S.TaggedStruct."
-    },
-    {
-      "file": "packages/tooling/library/repo-utils/test/JSDocTagDefinition.golden.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 16,
-      "owner": "@beep/repo-utils",
-      "reason": "Golden fingerprint test replays captured wire values from its __golden__ fixture; native Arbitrary seeds cannot reproduce the recorded fast-check samples, so schema-derived generation would invalidate the goldens."
-    },
-    {
       "file": "packages/tooling/test-kit/repo-gate-vitest/src/internal/VitestShapes.ts",
       "symbol": "VitestConsoleLog",
       "kind": "exported-interface",

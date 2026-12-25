@@ -55,7 +55,6 @@
     "@beep/palantiri",
     "@beep/pdf-tools",
     "@beep/pglite",
-    "@beep/practice-claude-mod",
     "@beep/practice-kg-mcp",
     "@beep/practice-service",
     "@beep/public-site",

@@ -1,4 +1,3 @@
-import { WorkspaceResolver } from "@beep/npm-spec/WorkspaceResolver";
 import {
   PackageNotFoundError,
   WorkspaceDiscovery,
@@ -10,7 +9,7 @@ import {
   WorkspaceRootNotFoundError,
 } from "@beep/repo-workspaces";
 import { WorkspaceDiscoveryOptions } from "@beep/repo-workspaces/WorkspaceDiscovery";
-import { assert, describe, it, layer } from "@effect/vitest";
+import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { assertExitFailure, assertFailure, assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -545,31 +544,6 @@ describe("WorkspaceDiscovery — a manifest without a version is discovered (#47
         assert.strictEqual(versioned.version, "1.0.0");
       })
     );
-
-    it.layer(WorkspaceDiscovery.workspaceResolver, { timeout: "30 seconds" })((it) => {
-      it.effect("versionOf fails typed for a member that declares no version — none would mean non-member", () =>
-        Effect.gen(function* () {
-          const resolver = yield* WorkspaceResolver;
-          const positiveControlVersion = yield* resolver.versionOf("@x/versioned");
-          assertSome(positiveControlVersion, "1.0.0");
-          const nonMemberVersion = yield* resolver.versionOf("react");
-          assertNone(nonMemberVersion);
-          const error = yield* Effect.flip(resolver.versionOf("@x/bare"));
-          assert.strictEqual(
-            error._tag,
-            "DependencyResolutionError",
-            "a member with nothing to resolve to takes the contract's typed channel, not none"
-          );
-          assert.strictEqual(error.specifier, "workspace:@x/bare");
-          assert.strictEqual(
-            error.reason,
-            "no-version",
-            "the branch a _tag check cannot pin: raised from structured data with no foreign failure to wrap"
-          );
-          assert.isUndefined(error.cause);
-        })
-      );
-    });
   });
 });
 
@@ -592,38 +566,13 @@ describe("WorkspaceDiscovery — a version that is PRESENT but EMPTY", () => {
         assert.strictEqual(
           error.kind,
           "invalidShape",
-          'a present "" would resolve workspace:^ to ^ and versionOf to some(""); only absence is tolerated'
+          'a present "" would read as a real version; only absence is tolerated'
         );
         assert.strictEqual(error.path, "/repo/packages/empty/package.json");
         if (!(error.cause instanceof Error)) return assert.fail("expected an Error cause");
-        assert.strictEqual(
-          error.cause.message,
-          "version must be a non-empty string",
-          "the same sentence the sync facade attaches to its skip"
-        );
+        assert.strictEqual(error.cause.message, "version must be a non-empty string");
       })
     );
-
-    it.layer(WorkspaceDiscovery.workspaceResolver, { timeout: "30 seconds" })((it) => {
-      it.effect('versionOf never answers some("") for it', () =>
-        Effect.gen(function* () {
-          const resolver = yield* WorkspaceResolver;
-          const error = yield* Effect.flip(resolver.versionOf("@x/empty"));
-          assert.strictEqual(
-            error._tag,
-            "DependencyResolutionError",
-            "the listing fails, so resolution fails too, never an empty string dressed as a version"
-          );
-          assert.strictEqual(error.specifier, "workspace:@x/empty");
-          assert.strictEqual(
-            error.reason,
-            "mechanism",
-            'a "" version is a malformed manifest, not a version-less member: the cause is the discovery failure'
-          );
-          assert.isDefined(error.cause);
-        })
-      );
-    });
   });
 });
 
@@ -663,7 +612,7 @@ const oddVersion: Tree = {
 
 describe("WorkspaceDiscovery — the projection is deliberately tolerant", () => {
   layer(discoveryOver(oddVersion), { timeout: "30 seconds" })((it) => {
-    it.effect("a non-semver version discovers fine; only the strict manifest bridge is strict", () =>
+    it.effect("a non-semver version discovers fine", () =>
       Effect.gen(function* () {
         const discovery = yield* WorkspaceDiscovery;
         const pkg = yield* discovery.getPackage("@x/odd");
@@ -698,7 +647,7 @@ const ciCheckoutInsideOuterWorkspace: Tree = {
   "/outer/checkout/package.json": manifest("checkout"),
 };
 
-const discoveryWith = (tree: Tree, options: { readonly cwd: string; readonly stopAt?: string }) => {
+const discoveryWith = (tree: Tree, options: { readonly cwd?: string; readonly stopAt?: string }) => {
   const base = platform(tree);
   const roots = WorkspaceRoot.layer.pipe(Layer.provide(base));
   return WorkspaceDiscovery.layer(options).pipe(Layer.provide(roots), Layer.provide(base));
@@ -766,6 +715,30 @@ describe("WorkspaceDiscovery — stopAt: cwd refuses the enclosing workspace", (
           A.map(packages, (pkg) => `${pkg.name}@${pkg.relativePath}`),
           ["checkout@.", "inner@packages/inner"]
         );
+      })
+    );
+  });
+});
+
+const processCwdSpiedForSuite = Layer.effectDiscard(
+  Effect.acquireRelease(
+    Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue("/outer/checkout")),
+    (spy) => Effect.sync(() => spy.mockRestore())
+  )
+);
+
+describe("WorkspaceDiscovery — a relative stopAt with no cwd resolves against the process cwd at lookup", () => {
+  layer(
+    discoveryWith(ciCheckoutInsideOuterWorkspace, { stopAt: "." }).pipe(Layer.provideMerge(processCwdSpiedForSuite)),
+    { timeout: "30 seconds" }
+  )((it) => {
+    it.effect("refuses the enclosing workspace like the absolute ceiling", () =>
+      Effect.gen(function* () {
+        const discovery = yield* WorkspaceDiscovery;
+        const error = yield* Effect.flip(discovery.listPackages);
+        assert.instanceOf(error, WorkspaceRootNotFoundError);
+        assert.strictEqual(error.searchPath, "/outer/checkout");
+        assert.strictEqual(error.stopAt, "/outer/checkout");
       })
     );
   });
@@ -1075,16 +1048,6 @@ describe("WorkspaceDiscovery — duplicate package names", () => {
         assert.strictEqual(found.version, "1.0.0");
       })
     );
-
-    it.layer(WorkspaceDiscovery.workspaceResolver, { timeout: "30 seconds" })((it) => {
-      it.effect("versionOf resolves the first package's version", () =>
-        Effect.gen(function* () {
-          const resolver = yield* WorkspaceResolver;
-          const versionOf10 = yield* resolver.versionOf("@x/dup");
-          assertSome(versionOf10, "1.0.0");
-        })
-      );
-    });
   });
 });
 

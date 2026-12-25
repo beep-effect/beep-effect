@@ -7,28 +7,31 @@
  */
 
 import { $SharedDomainId } from "@beep/identity/packages";
-import * as EntityId from "../../entity/EntityId.ts";
+import * as S from "effect/Schema";
+import { EntityIdValue } from "../../entity/EntityId.ts";
 
 const $I = $SharedDomainId.create("identity/Epistemic");
-const make = EntityId.factory("epistemic", $I);
 
 /**
  * Candidate claim entity identifier.
  *
- * **Example** (Log entity type)
+ * **Example** (Make a candidate claim id)
  *
  * ```ts
  * import * as Epistemic from "@beep/shared-domain/identity/Epistemic"
  *
- * console.log(Epistemic.CandidateClaimId.entityType)
+ * console.log(Epistemic.CandidateClaimId.make(1))
  * ```
  *
  * @category entity-ids
  * @since 0.0.0
  */
-export const CandidateClaimId = make("candidate_claim", {
-  description: "Identifier for a candidate claim entity.",
-});
+export const CandidateClaimId = EntityIdValue.pipe(
+  S.brand("EpistemicCandidateClaimId"),
+  $I.annoteSchema("EpistemicCandidateClaimId", {
+    description: "Identifier for a candidate claim entity.",
+  })
+);
 
 /**
  * Runtime type for {@link CandidateClaimId}.

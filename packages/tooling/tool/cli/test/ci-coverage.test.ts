@@ -387,7 +387,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("gives a package that outlasts its bin more workers and every other package one", () =>
     Effect.gen(function* () {
-      const long = owner("@beep/repo-workspaces", "packages/long");
+      const long = owner("@beep/markdown", "packages/long");
       const short = owner("@beep/glob", "packages/short");
       const { root } = yield* fixture([long, short]);
       const proof = CiLanePartitionProof.make({
@@ -401,11 +401,11 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         label: "unit",
         command: "bunx",
         cwd: root,
-        args: ["turbo", "run", "@beep/repo-workspaces#test", "@beep/glob#test"],
+        args: ["turbo", "run", "@beep/markdown#test", "@beep/glob#test"],
       });
       yield* runCiCoveragePartition(root, options(), plan([long, short]), proof, step);
-      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/repo-workspaces:0", [
-        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=4"]) }),
+      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/markdown:0", [
+        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=3"]) }),
       ]);
       expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/glob:0", [
         expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=1"]) }),

@@ -11,6 +11,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `effect/cluster/ShardingConfig` | Configures how an Effect Cluster runner participates in sharding. |  |
 | `effect/encoding/Ini` | Parses INI configuration files. |  |
 | `effect/encoding/Json5` | Parses JSON5 configuration files without external dependencies. |  |
-| `effect/encoding/Jsonc` | Parses JSON with JavaScript-style comments without external dependencies. | `@beep/jsonc` |
-| `effect/encoding/Toml` | Parses TOML configuration files. | `@beep/toml` |
-| `effect/encoding/Yaml` | Parses and prints YAML configuration files. | `@beep/yaml` |
+| `effect/encoding/Jsonc` | Parses JSON with JavaScript-style comments without external dependencies. |  |
+| `effect/encoding/Toml` | Parses TOML configuration files. |  |
+| `effect/encoding/Yaml` | Parses and prints YAML configuration files. |  |

@@ -14,7 +14,7 @@ import { CliJsonError, CommandJsonOutput, formatJsonValue, printCommandJson } fr
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
 import { makePolicyFindingLogger } from "@beep/repo-cli-kit/cli/PolicyFindingLogger";
-import { printJsonOrLines, printLines } from "@beep/repo-cli-kit/cli/Printer";
+import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec";
@@ -39,20 +39,6 @@ import * as TestConsole from "effect/testing/TestConsole";
 const encodeJson = S.encodeUnknownResult(S.fromJsonString(S.Unknown));
 
 const json = (value: unknown): string => Result.getOrThrowWith(encodeJson(value), identity);
-
-const captureJsonOutput = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
-  const chunks = A.empty<string>();
-  return Effect.as(
-    effect.pipe(
-      Effect.provideService(CommandJsonOutput, (text) =>
-        Effect.sync(() => {
-          chunks.push(text);
-        })
-      )
-    ),
-    chunks
-  );
-};
 
 const decodeCommandErrorFields = S.decodeEffect(S.Struct(commandErrorFields));
 
@@ -223,20 +209,6 @@ describe("cli/Printer", () => {
       yield* printLines(["first", "second"]);
       const resolved7 = yield* TestConsole.logLines;
       expect(resolved7).toEqual(["first", "second"]);
-    })
-  );
-
-  it.effect("prints the lines in text mode and only the JSON payload in JSON mode", () =>
-    Effect.gen(function* () {
-      const textChunks = yield* captureJsonOutput(printJsonOrLines(false, { ok: true }, ["ok"]));
-      expect(textChunks).toEqual([]);
-      const resolved8 = yield* TestConsole.logLines;
-      expect(resolved8).toEqual(["ok"]);
-
-      const jsonChunks = yield* captureJsonOutput(printJsonOrLines(true, { ok: true }, ["ignored"]));
-      expect(jsonChunks).toEqual(['{"ok":true}\n']);
-      const resolved9 = yield* TestConsole.logLines;
-      expect(resolved9).toEqual(["ok"]);
     })
   );
 });

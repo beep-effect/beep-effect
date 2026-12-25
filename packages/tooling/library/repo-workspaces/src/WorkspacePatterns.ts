@@ -7,9 +7,8 @@
  * pnpm records the list in `pnpm-workspace.yaml`; npm, yarn and bun record it
  * in the root `package.json` `workspaces` field (array form, or the legacy
  * `{ packages: [...] }` object form). The reader prefers a non-empty
- * `pnpm-workspace.yaml` list and falls back to the manifest, which is the
- * precedence `WorkspaceDiscovery`, `WorkspacesSync` and `WorkspaceSnapshots`
- * share. Repo tooling that only needs the pattern list (and not the member
+ * `pnpm-workspace.yaml` list and falls back to the manifest, and
+ * `WorkspaceDiscovery` reads its patterns through it. Repo tooling that only needs the pattern list (and not the member
  * enumeration behind it) reads it here instead of carrying its own copy.
  *
  * **Example** (Read a workspace's patterns)

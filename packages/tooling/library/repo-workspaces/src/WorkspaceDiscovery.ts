@@ -7,15 +7,11 @@
  * It also owns file → owning-package resolution (longest-prefix), which is a
  * lookup over discovery output rather than a concern of its own.
  *
- * It is also where `@beep/npm-spec`'s `WorkspaceResolver` contract is
- * implemented: `versionOf` is a lookup over the discovered package list.
- *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { GlobSet } from "@beep/glob";
 import { $RepoWorkspacesId } from "@beep/identity/packages";
-import { DependencyResolutionError, WorkspaceResolver } from "@beep/npm-spec/WorkspaceResolver";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
@@ -70,13 +66,10 @@ const byName = Order.make<WorkspacePackage>((a, b) => {
 
 const JsonValue = S.fromJsonString(S.Unknown);
 
-const firstByName = <V>(
-  all: ReadonlyArray<WorkspacePackage>,
-  value: (pkg: WorkspacePackage) => V
-): MutableHashMap.MutableHashMap<string, V> => {
-  const index = MutableHashMap.empty<string, V>();
+const firstByName = (all: ReadonlyArray<WorkspacePackage>): MutableHashMap.MutableHashMap<string, WorkspacePackage> => {
+  const index = MutableHashMap.empty<string, WorkspacePackage>();
   for (const pkg of all) {
-    if (!MutableHashMap.has(index, pkg.name)) MutableHashMap.set(index, pkg.name, value(pkg));
+    if (!MutableHashMap.has(index, pkg.name)) MutableHashMap.set(index, pkg.name, pkg);
   }
   return index;
 };
@@ -415,10 +408,6 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      * `infoIn`, `listPackagesIn` and `refreshIn` resolve from an arbitrary
      * directory the caller names, which a single layer-level ceiling cannot
      * sensibly bound, so they ascend unbounded.
-     *
-     * `LockfileReader`, `WorkspaceCatalogs` and `WorkspaceSnapshots` each
-     * take the same option; give them the same value when wiring by hand, or let a `Workspaces.*` composite forward one
-     * `stopAt` to all of them, so no service adopts a root another refused.
      *
      * @defaultValue no ceiling — the ascent runs to the filesystem root.
      */
@@ -896,7 +885,7 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
     ): MutableHashMap.MutableHashMap<string, WorkspacePackage> => {
       const cached = latestSnapshotIndexesByIdentity.packageIndex;
       if (cached !== undefined && cached.snapshot === all) return cached.entries;
-      const index = firstByName(all, (pkg) => pkg);
+      const index = firstByName(all);
       latestSnapshotIndexesByIdentity.packageIndex = { snapshot: all, entries: index };
       return index;
     };
@@ -1151,79 +1140,6 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    */
   static readonly layerTest = (overrides: Partial<WorkspaceDiscoveryShape> = {}): Layer.Layer<WorkspaceDiscovery> =>
     Layer.succeed(WorkspaceDiscovery, WorkspaceDiscovery.makeTest(overrides));
-
-  /**
-   * The real implementation of `@beep/npm-spec`'s `WorkspaceResolver` contract
-   * — the one `@beep/npm-spec` declares and `@beep/package-json`'s `Package.resolve` consumes.
-   *
-   * **Details**
-   *
-   * `versionOf` returns `Option.none()` for a name that is not a workspace
-   * member, per the contract's convention; the `DependencyResolutionError`
-   * channel is reserved for a failure of the resolution *mechanism* (an
-   * unfindable root, an unreadable manifest), never an ordinary miss.
-   *
-   * A member that declares **no `version`** is neither: it is a known member
-   * with nothing for `workspace:` to resolve to. Answering `none` would read
-   * as "not a member" downstream, so it fails typed instead, naming the
-   * specifier — the same channel a consumer already handles for an
-   * unresolvable workspace.
-   *
-   * **Example** (Provide a resolver for workspace dependencies)
-   *
-   * ```ts
-   * import { WorkspaceDiscovery } from "@beep/repo-workspaces/WorkspaceDiscovery";
-   * import * as Layer from "effect/Layer";
-   *
-   * const resolvers = WorkspaceDiscovery.workspaceResolver.pipe(
-   *   Layer.provide(WorkspaceDiscovery.layer()),
-   * );
-   * // `Package.resolve` now resolves `workspace:*` for real.
-   * console.log(Layer.isLayer(resolvers)) // true
-   * ```
-   *
-   * @category layers
-   * @since 0.0.0
-   */
-  static readonly workspaceResolver: Layer.Layer<WorkspaceResolver, never, WorkspaceDiscovery> = Layer.effect(
-    WorkspaceResolver,
-    Effect.gen(function* () {
-      const discovery = yield* WorkspaceDiscovery;
-      const resolverOwner: {
-        versionIndex:
-          | {
-              readonly snapshot: ReadonlyArray<WorkspacePackage>;
-              readonly entries: MutableHashMap.MutableHashMap<string, string | undefined>;
-            }
-          | undefined;
-      } = { versionIndex: undefined };
-      const versionsByName = (
-        all: ReadonlyArray<WorkspacePackage>
-      ): MutableHashMap.MutableHashMap<string, string | undefined> => {
-        const cached = resolverOwner.versionIndex;
-        if (cached !== undefined && cached.snapshot === all) return cached.entries;
-        const index = firstByName(all, (pkg): string | undefined => pkg.version);
-        resolverOwner.versionIndex = { snapshot: all, entries: index };
-        return index;
-      };
-      return {
-        versionOf: Effect.fn("WorkspaceDiscovery.workspaceVersionOf")((packageName: string) => {
-          const specifier = `workspace:${packageName}`;
-          return discovery.listPackages.pipe(
-            Effect.mapError((cause) => DependencyResolutionError.make({ specifier, cause })),
-            Effect.flatMap((all) => {
-              const index = versionsByName(all);
-              if (!MutableHashMap.has(index, packageName)) return Effect.succeed(O.none<string>());
-              const version = O.getOrUndefined(MutableHashMap.get(index, packageName));
-              return version === undefined
-                ? Effect.fail(DependencyResolutionError.make({ specifier, reason: "no-version", cause: undefined }))
-                : Effect.succeedSome(version);
-            })
-          );
-        }),
-      };
-    })
-  );
 }
 
 const tolerantFieldsOf = (raw: { readonly [key: string]: unknown }) => ({

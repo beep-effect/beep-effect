@@ -30,7 +30,6 @@ import {
   provenanceFooterBeforeMergeForTesting,
   RepoRunContext,
   RequiredShadowInput,
-  readAuthenticatedMergeGate,
   readMergeGate,
   renderMergeGateDecision,
   runMergeGate,
@@ -2719,7 +2718,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       Effect.gen(function* () {
         const scenario = yield* rewriteWindowScenario();
         yield* DateTime.makeUnsafe("2026-11-10T02:50:00Z").pipe(DateTime.toEpochMillis, TestClock.setTime);
-        const read = yield* readAuthenticatedMergeGate(scenario.context, 3050).pipe(scenario.github.provide);
+        const read = yield* readMergeGate(scenario.context, 3050).pipe(scenario.github.provide);
         expect(read.window).toMatchObject({
           _tag: "elapsed",
           anchor: "ready-for-review",

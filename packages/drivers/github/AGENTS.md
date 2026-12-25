@@ -1,6 +1,6 @@
 # @beep/github
 
-Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request, check run and release operations
+Effect GitHub driver: REST and GraphQL client, GitHub App authentication, and typed repository, pull request and release operations
 
 ## Surface
 

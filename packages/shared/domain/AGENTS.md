@@ -8,7 +8,7 @@ must meet the promotion bar in `packages/shared/README.md`.
 | Surface | Key exports | Notes |
 | --- | --- | --- |
 | entry module | `EntityId`, `Epistemic`, `LawPractice`, `Shared`, `ClaimLifecycle` | package root namespaces |
-| `src/entity/EntityId.ts` | `factory`, `EntityIdValue`, `Options`, `Definition` | builds a branded integer id schema with its metadata |
+| `src/entity/EntityId.ts` | `EntityIdValue` | the positive integer every shared id is built on |
 | `src/identity/` | `Epistemic.CandidateClaimId`, `LawPractice.MatterId`, `Shared.UserId` | the shared ids |
 | `src/values/ClaimLifecycle/` | `ClaimLifecycle`, `ClaimLifecycleTransition` | admission states of a claim |
 
@@ -28,7 +28,6 @@ must meet the promotion bar in `packages/shared/README.md`.
 - Domain stays pure and driver-neutral.
 - Domain may depend only on allowed shared-kernel language and foundation
   primitive/modeling packages.
-- Define a shared id with `EntityId.factory` under `src/identity/<Slice>/`. Keep
-  the brand, entity type and resource name of an existing id.
-- Decode and check ids with the `effect/Schema` free functions. An id carries
-  metadata and `equivalence`, not codec statics.
+- Define a shared id by branding `EntityIdValue` under `src/identity/<Slice>/`.
+  Keep the brand and identity string of an existing id.
+- Decode and check ids with the `effect/Schema` free functions.

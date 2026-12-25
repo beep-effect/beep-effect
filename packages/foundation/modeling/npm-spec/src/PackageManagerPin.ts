@@ -114,10 +114,9 @@ export class InvalidPackageManagerPinError extends S.TaggedError<
 /**
  * **Details**
  *
- * Structurally identical to `@beep/repo-workspaces`' `PackageManagerName` and
- * `@beep/commands`' `Launcher`, and assigns freely to both. It is
- * deliberately a mirror, not an import: either edge would point from this
- * package at a downstream consumer and invert the dependency direction.
+ * Structurally identical to `@beep/commands`' `Launcher`, and assigns freely
+ * to it. It is deliberately a mirror, not an import: the edge would point from
+ * this package at a downstream consumer and invert the dependency direction.
  *
  * **This four-literal set is narrower than the `packageManager` manifest field,
  * and the difference is deliberate.** `@beep/package-json`'s

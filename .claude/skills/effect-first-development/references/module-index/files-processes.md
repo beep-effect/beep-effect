@@ -9,7 +9,7 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/FileSystem` | Defines the portable file system service for Effect programs. |  |
-| `effect/Glob` | Matches `/`-separated paths without accessing the file system, using the same pattern syntax as `FileSystem.glob`. | `@beep/glob` |
+| `effect/Glob` | Matches `/`-separated paths without accessing the file system, using the same pattern syntax as `FileSystem.glob`. |  |
 | `effect/IgnoreFile` | Parses `.gitignore` and `.dockerignore` files into a `PathFilter`, which matches root-relative paths without accessing the file system. |  |
 | `effect/Path` | Provides path operations through the Effect environment. |  |
 | `effect/PathFilter` | Decides which `/`-separated, root-relative paths to keep with an ordered list of exclusion and inclusion rules, without accessing the file system. |  |

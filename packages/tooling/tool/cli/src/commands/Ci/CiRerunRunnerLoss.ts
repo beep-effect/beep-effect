@@ -33,7 +33,12 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
-import { FailedJobLogStep, isolateFailedJobLogSteps, monitorRerunWorkflowSupported } from "./FlakeClass.ts";
+import {
+  FailedJobLogStep,
+  isolateFailedJobLogSteps,
+  jobLogRulesOutFlake,
+  monitorRerunWorkflowSupported,
+} from "./FlakeClass.ts";
 import { GithubJobLogError, readGithubJobLog } from "./JobLog.ts";
 import { githubConclusion } from "./JobShape.ts";
 import { CiWorkflowJob, CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withCiGithub } from "./LaneTimings.ts";
@@ -285,15 +290,14 @@ const readFailedLog = Effect.fn("Ci.rerunRunnerLoss.readFailedLog")(function* (
       })
     )
   );
-  const regions = isolateFailedJobLogSteps(
-    log,
-    A.map(job.steps, (step) => FailedJobLogStep.make(step))
-  );
-  if (O.isNone(regions))
-    return yield* CiCommandError.make({
-      message: `Manual attention required for job ${jobId}: failed step boundaries are incomplete or ambiguous (body withheld).`,
-    });
-  return regions.value;
+  const steps = A.map(job.steps, (step) => FailedJobLogStep.make(step));
+  const regions = isolateFailedJobLogSteps(log, steps);
+  if (O.isSome(regions)) return regions.value;
+  // decision: a-log-without-flake-text-needs-no-step-boundaries
+  if (jobLogRulesOutFlake(log, steps)) return A.empty();
+  return yield* CiCommandError.make({
+    message: `Manual attention required for job ${jobId}: failed step boundaries are incomplete or ambiguous (body withheld).`,
+  });
 });
 
 const HeadRunPage = S.Struct({ total_count: S.Finite, workflow_runs: S.Array(S.Struct({ id: S.Finite })) }).pipe(

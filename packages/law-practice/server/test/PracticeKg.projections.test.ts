@@ -13,7 +13,6 @@ import {
   PracticeKgCatalogRow,
   PracticeKgDocketReferenceRow,
   PracticeKgEnrichmentRow,
-  PracticeKgMatterLookup,
   PracticeKgMatterLookupLive,
   PracticeKgNumberMentionRow,
   PracticeKgOptions,
@@ -31,6 +30,7 @@ import {
 import { runPracticeKgSelfCheck } from "@beep/law-practice-server/PracticeKgHost";
 import { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall";
 import {
+  PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
   PracticeKgToolError,
   PracticeKgToolResult,

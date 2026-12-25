@@ -249,24 +249,6 @@ const makeMatterAuthority = (config: MatterAuthorityConfig) => {
 };
 
 /**
- * The matter authority over an explicit configuration.
- *
- * **Example** (Deny every path)
- *
- * ```ts
- * import { EmptyMatterAuthorityConfig, MatterAuthorityLayer } from "@beep/law-practice-server/MatterAuthority"
- *
- * const layer = MatterAuthorityLayer(EmptyMatterAuthorityConfig)
- * console.log(typeof layer) // "object"
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const MatterAuthorityLayer = (config: MatterAuthorityConfig): Layer.Layer<MatterAuthority> =>
-  Layer.succeed(MatterAuthority, makeMatterAuthority(config));
-
-/**
  * The principal a single-user host runs as, read from
  * `BEEP_LAW_PRACTICE_PRINCIPAL`; `None` when the variable is unset.
  *

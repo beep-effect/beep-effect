@@ -240,7 +240,8 @@ for those runs.
   same job name conservatively consumes the allowance. CLI flags can tighten
   the one-rerun bound and eight-attempt ceiling, never enlarge them.
 - Only one job is selected per evaluation. Other matched jobs wait for the
-  next attempt; code failures stay red. No failed-run-wide rerun is issued.
+  next attempt; code failures are never selected. GitHub also runs the jobs
+  that need the selected one again. No failed-run-wide rerun is issued.
 - Workflow evaluations serialize per triggering run. The current run attempt,
   completion, and current open PR or branch head are re-read immediately
   before the POST. A refused POST is surfaced without application retry.

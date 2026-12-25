@@ -36,6 +36,7 @@ import {
   GithubTransportFetch,
   githubJobHasFailedStep,
   isolateFailedJobLogSteps,
+  jobLogRulesOutFlake,
   MonitorRerunWorkflow,
   monitorRerunWorkflowSupported,
 } from "@beep/repo-cli/test/SharedInternals";
@@ -315,19 +316,21 @@ describe("runner-loss rerun decision", () => {
     expect(decision.reason).toBe("no-runner-loss");
     assertNone(decision.rerunJob);
     const summary = report(decision);
-    expect(summary).toContain("- Left red, failed for another reason (never re-run): Heavy / Check");
-    expect(summary).toContain("| Heavy / Check | `12` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain(
+      "- Not chosen, failed for another reason (runs again only if it needs the re-run job): Heavy / Check"
+    );
+    expect(summary).toContain("| Heavy / Check | `12` | unknown | failed | 0 | not chosen: not runner loss |");
   });
 
   it("escapes a pipe in a job name so the summary table keeps its columns", () => {
     const summary = report(decideRunnerLossRerun(input({ failedJobs: [red(15, "Test (node | bun)")] })));
-    expect(summary).toContain("| Test (node \\| bun) | `15` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Test (node \\| bun) | `15` | unknown | failed | 0 | not chosen: not runner loss |");
     expect(summary).not.toContain("| Test (node | bun) |");
   });
 
   it("renders a newline in a job name as <br> so the summary row stays on one line", () => {
     const summary = report(decideRunnerLossRerun(input({ failedJobs: [red(16, "Test\nnode")] })));
-    expect(summary).toContain("| Test<br>node | `16` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Test<br>node | `16` | unknown | failed | 0 | not chosen: not runner loss |");
   });
 
   it("re-runs only one lost job and leaves the real failure red and named", () => {
@@ -341,12 +344,14 @@ describe("runner-loss rerun decision", () => {
     );
     const summary = report(decision);
     expect(summary).toContain("re-ran Heavy / Lint Policy with `gh run rerun --job 11`");
-    expect(summary).toContain("- Left red, failed for another reason (never re-run): Check");
+    expect(summary).toContain(
+      "- Not chosen, failed for another reason (runs again only if it needs the re-run job): Check"
+    );
     expect(summary).toContain("| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | re-run requested |");
     expect(summary).toContain(
       "| Heavy / Docgen | `13` | beep-ci-i-13 | runner lost | 0 | waits for the next attempt |"
     );
-    expect(summary).toContain("| Check | `12` | unknown | failed | 0 | left red: not runner loss |");
+    expect(summary).toContain("| Check | `12` | unknown | failed | 0 | not chosen: not runner loss |");
     expect(summary).not.toContain("--failed");
     expect(report(decision, true)).toContain(
       "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | would re-run |"
@@ -624,7 +629,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       expect(A.map(summaries, (entry) => entry.value)).toEqual([renderRunnerLossRerunSummary(outcome)]);
       const summary = summaries[0]?.value ?? "";
       expect(summary).toContain("re-ran Heavy / Job 11 with `gh run rerun --job 11`");
-      expect(summary).toContain("| Heavy / Job 12 | `12` | beep-ci-i-12 | failed | 0 | left red: not runner loss |");
+      expect(summary).toContain("| Heavy / Job 12 | `12` | beep-ci-i-12 | failed | 0 | not chosen: not runner loss |");
       const logs1 = yield* logs;
       expect(logs1).toContain("## Runner-loss rerun");
     })
@@ -1843,6 +1848,50 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     })
   );
 
+  layerIt.effect(
+    "re-runs a lost job beside a red whose steps cannot be told apart, unless that log holds a timeout",
+    () =>
+      Effect.gen(function* () {
+        const decide = Effect.fnUntraced(function* (printed: string) {
+          const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+          return yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+            withGh(
+              [
+                [RUN_ENDPOINT, 0, runJson()],
+                [
+                  jobsEndpoint(1),
+                  0,
+                  jobsJson(2, [
+                    restJob(11, "failure", lostSteps),
+                    restJob(12, "failure", [step("Probe", "success"), step("Verify", "failure")]),
+                  ]),
+                ],
+                [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+                [annotationsEndpoint(12), 0, annotationsJson([])],
+                [
+                  "repos/{owner}/{repo}/actions/jobs/12/logs",
+                  0,
+                  encodeJson(
+                    `##[group]Run probe\n${printed}\n##[error]Process completed with exit code 1.\n##[group]Run verify\nlint error\n##[error]Process completed with exit code 1.\nCleaning up orphan processes`
+                  ),
+                ],
+                ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+              ],
+              commands
+            )
+          );
+        });
+        const decision = yield* decide("probe failed");
+        expect(decision.reason).toBe("runner-loss");
+        assertSome(
+          O.map(decision.rerunJob, (job) => job.id),
+          11
+        );
+        const refused = yield* decide("Test timed out in 5000ms").pipe(Effect.flip);
+        expect(refused.message).toContain("Manual attention required for job 12");
+      })
+  );
+
   layerIt.effect("requires actual execution history before reporting another run's retry as spent", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -2415,5 +2464,109 @@ describe("complete failed-step log evidence boundaries", () => {
         apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T12:01:00Z"),
       ])
     );
+  });
+});
+
+describe("a whole log that rules out a flake", () => {
+  const ran = (name: string, conclusion: string) =>
+    FailedJobLogStep.make({
+      name,
+      conclusion,
+      started_at: "2026-12-25T12:08:03Z",
+      completed_at: "2026-12-25T12:08:03Z",
+    });
+  const steps = [ran("Set up job", "success"), ran("Probe", "success"), ran("Verify", "failure")];
+  const jobLog = (probe: ReadonlyArray<string>, verify: ReadonlyArray<string> = ["lint error: no-floating-promises"]) =>
+    A.join(
+      A.map(
+        [
+          "Complete job name: Check",
+          "##[group]Run probe",
+          ...probe,
+          "##[group]Run verify",
+          ...verify,
+          "##[error]Process completed with exit code 1.",
+          "Post job cleanup.",
+          "Cleaning up orphan processes",
+        ],
+        (line) => `2026-12-25T12:08:03.1Z ${line}`
+      ),
+      "\n"
+    );
+  const finishedRun = (printed: string) => [" RUN  v5.1.0 /repo", printed, "   Duration  2s"];
+
+  it("gives the answer that unbounded steps withhold", () => {
+    const log = jobLog(["error TS2322: tolerated"]);
+    assertNone(isolateFailedJobLogSteps(log, steps));
+    expect(jobLogRulesOutFlake(log, steps)).toBe(true);
+    expect(jobLogRulesOutFlake(steps)(log)).toBe(true);
+  });
+
+  it("reads past what the tests of a finished run printed", () => {
+    expect(jobLogRulesOutFlake(jobLog(finishedRun("Test timed out in 5000ms")), steps)).toBe(true);
+    expect(jobLogRulesOutFlake(jobLog(finishedRun("error TS2589: a fixture")), steps)).toBe(true);
+  });
+
+  it("counts the failures a finished run reports itself, a marked error before its tests included", () => {
+    const reported = (setUp: string, failure: string) => [
+      " RUN  v5.1.0 /repo",
+      setUp,
+      " ❯ test/box.test.ts (1 test | 1 failed) 5012ms",
+      "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+      failure,
+      "   Duration  6s",
+    ];
+    const assertion = "AssertionError: expected 1 to be 2";
+    expect(jobLogRulesOutFlake(jobLog(reported("transforming", assertion)), steps)).toBe(true);
+    expect(jobLogRulesOutFlake(jobLog(reported("transforming", "Error: Test timed out in 5000ms.")), steps)).toBe(
+      false
+    );
+    expect(
+      jobLogRulesOutFlake(jobLog(reported("##[error]Error: request timed out after 5 seconds", assertion)), steps)
+    ).toBe(false);
+  });
+
+  it("withholds the answer for flake text in any step, whatever code failure stands beside it", () => {
+    const code = "error TS2322: real red";
+    for (const flake of [
+      "Test timed out in 5000ms",
+      "Hook timed out in 5000ms",
+      "request timed out after 5 seconds",
+      "The action 'Probe' has timed out after 7 minutes.",
+      "The job has exceeded the maximum execution time",
+      "@beep/box:check: error TS2589: Type instantiation is excessively deep and possibly infinite.",
+    ]) {
+      expect(jobLogRulesOutFlake(jobLog([flake, code]), steps), flake).toBe(false);
+      expect(jobLogRulesOutFlake(jobLog([], [code, flake]), steps), flake).toBe(false);
+    }
+  });
+
+  it("judges each step's test run alone, so a later run's summary cannot finish an earlier one", () => {
+    const [start, printed, summary] = finishedRun("Test timed out in 5000ms") as [string, string, string];
+    expect(jobLogRulesOutFlake(jobLog([start, printed], [start, summary]), steps)).toBe(false);
+  });
+
+  it("withholds the answer when the log is cut short or a test output holds a step header", () => {
+    const log = jobLog(["probe failed"]);
+    expect(jobLogRulesOutFlake(Str.replace("Cleaning up orphan processes", "")(log), steps)).toBe(false);
+    expect(jobLogRulesOutFlake(`${log}\nthe next step printed this`, steps)).toBe(false);
+    expect(jobLogRulesOutFlake(jobLog(finishedRun("##[group]Run nested\nTest timed out in 5000ms")), steps)).toBe(
+      false
+    );
+  });
+
+  it("takes the runner's clean-up as the end of a log, with the processes it ended", () => {
+    const log = jobLog(["probe failed"]);
+    expect(
+      jobLogRulesOutFlake(`${log}\n2026-12-25T12:08:04.1Z Terminate orphan process: pid (71) (node)\n`, steps)
+    ).toBe(true);
+  });
+
+  it("withholds the answer for an uncertain step, a failed set-up and a job without a failed step", () => {
+    const log = jobLog(["probe failed"]);
+    expect(jobLogRulesOutFlake(log, A.append(steps, ran("Save", "cancelled")))).toBe(false);
+    expect(jobLogRulesOutFlake(log, [ran("Set up job", "failure"), ran("Verify", "skipped")])).toBe(false);
+    expect(jobLogRulesOutFlake(log, [ran("Set up job", "failure"), ran("Complete job", "failure")])).toBe(false);
+    expect(jobLogRulesOutFlake(log, [ran("Set up job", "success"), ran("Verify", "success")])).toBe(false);
   });
 });
