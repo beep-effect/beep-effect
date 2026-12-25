@@ -1,11 +1,8 @@
-import { ArtifactId, ArtifactReference, ContentDigest, OperationId } from "@beep/file-processing/Artifact";
-import { ArchiveExportResult } from "@beep/file-processing/Extraction";
-import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import {
   ArchiveLedgerRecord,
   CollectorManifestRecord,
   CorpusCommandError,
-  CorpusCommandServiceLive,
+  CorpusRestoreServiceLive,
   decodeTransformationLedgerRecordJson,
   encodeArchiveLedgerRecordJson,
   encodeRestorationAcceptanceRecordJson,
@@ -23,8 +20,11 @@ import {
   restoreMail,
   restoreRecycle,
   TransformationLedgerRecord,
-} from "@beep/repo-cli/commands/Corpus";
-import { restorationTransformationTesting as RT } from "@beep/repo-cli/test/Corpus";
+} from "@beep/corpus-restore";
+import { restorationTransformationTesting as RT } from "@beep/corpus-restore/test/CorpusRestore";
+import { ArtifactId, ArtifactReference, ContentDigest, OperationId } from "@beep/file-processing/Artifact";
+import { ArchiveExportResult } from "@beep/file-processing/Extraction";
+import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import { PosixPath, Sha256Hex } from "@beep/schema";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, layer } from "@effect/vitest";
@@ -174,7 +174,7 @@ const familySummary = (
   });
 
 const testLayer = Layer.mergeAll(
-  CorpusCommandServiceLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  CorpusRestoreServiceLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)
 );
 
@@ -2907,6 +2907,21 @@ else exit 92; fi
       (yield* RT.rehashRecycleOutputs(recycleContext, [
         TransformationLedgerRecord.cases["recycle-mapping"].make({ ...mapping, digest: sha("wrong") }),
       ]).pipe(Effect.option)).pipe(assertNone);
+
+      const nestedMapping = TransformationLedgerRecord.cases["recycle-mapping"].make({
+        ...mapping,
+        restoredRelativePath: "surface/folder/nested.txt",
+      });
+      yield* fs.makeDirectory(path.join(recycleRoot, "restored/surface/folder"), { recursive: true });
+      yield* fs.writeFileString(path.join(recycleRoot, "restored/surface/folder/nested.txt"), "item");
+      yield* RT.requireRecyclePhysicalEntriesOwned(recycleContext, [mapping, nestedMapping], []);
+      yield* fs.makeDirectory(path.join(recycleRoot, "restored/stray"));
+      const strayFolder = yield* RT.requireRecyclePhysicalEntriesOwned(
+        recycleContext,
+        [mapping, nestedMapping],
+        []
+      ).pipe(Effect.flip);
+      expect(strayFolder.message).toContain("not owned by terminal evidence");
 
       const legacyRoot = path.join(root, "legacy");
       const originalSha256 = sha("legacy-original");

@@ -829,7 +829,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           artifactRoot: ".beep/downloaded",
           expectedPartitions: expect.arrayContaining([
             expect.objectContaining({
-              partitionId: "unit-l",
+              partitionId: "unit-f",
               packages: [expect.objectContaining({ packageName: "@beep/mcpb-kit" })],
             }),
           ]),

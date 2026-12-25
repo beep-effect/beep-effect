@@ -334,6 +334,9 @@
       "path": "packages/tooling/tool/cli"
     },
     {
+      "path": "packages/tooling/tool/corpus-restore"
+    },
+    {
       "path": "packages/tooling/tool/docgen"
     }
   ]

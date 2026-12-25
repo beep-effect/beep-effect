@@ -15,8 +15,8 @@
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import * as Context from "effect/Context";
+import type { CorpusCommandError } from "@beep/corpus-restore/CorpusRestore.errors";
 import type * as Effect from "effect/Effect";
-import type { CorpusCommandError } from "../Corpus.errors.ts";
 import type {
   AttachmentRepairJournalRow,
   MagicSniffResult,

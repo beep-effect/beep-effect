@@ -6,7 +6,7 @@
  */
 
 import { FileProcessingOperationErrorReason } from "@beep/file-processing/Operation";
-import { $RepoCliId } from "@beep/identity/packages";
+import { $CorpusRestoreId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
@@ -16,7 +16,7 @@ import * as Eq from "effect/Equal";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-const $I = $RepoCliId.create("commands/Corpus/internal/Restoration.schemas");
+const $I = $CorpusRestoreId.create("internal/Restoration.schemas");
 
 const SchemaVersion = S.tag("oppold-corpus-restoration/v1").pipe(
   $I.annoteSchema("RestorationSchemaVersion", {
@@ -141,7 +141,7 @@ const RestorationFamily = LiteralKit(["legacy-word", "mail", "preservation", "re
  * **Example** (Validate archive object kinds)
  *
  * ```ts
- * import { ArchiveObjectKind } from "@beep/repo-cli/commands/Corpus"
+ * import { ArchiveObjectKind } from "@beep/corpus-restore"
  *
  * console.log(ArchiveObjectKind.is.file("file")) // true
  * console.log(ArchiveObjectKind.is.rootArchive("root-archive")) // true
@@ -184,7 +184,7 @@ const restorationPreserveOptionsExpectedCollectorUniqueSuccessfulDestinationCoun
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationPreserveOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationPreserveOptions } from "@beep/corpus-restore"
  *
  * const PosInt = S.Int.check(S.isGreaterThan(0))
  *
@@ -297,7 +297,7 @@ export class RestorationPreserveOptions extends S.Opaque<
  * **Example** (Create verification options)
  *
  * ```ts
- * import { RestorationVerifyOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationVerifyOptions } from "@beep/corpus-restore"
  *
  * const options = RestorationVerifyOptions.make({ corpusRoot: "/data/corpus" })
  * console.log(options.runLabel) // "t7-salvage-2026-08-10"
@@ -324,7 +324,7 @@ export class RestorationVerifyOptions extends S.Opaque<RestorationVerifyOptions,
  * **Example** (Select the vertical-slice scope)
  *
  * ```ts
- * import { MailRestorationScope } from "@beep/repo-cli/commands/Corpus"
+ * import { MailRestorationScope } from "@beep/corpus-restore"
  *
  * console.log(MailRestorationScope.is.slice("slice")) // true
  * ```
@@ -368,7 +368,7 @@ const TransformationEvidenceIdentity = S.Struct({
  * **Example** (Decode an occurrence member)
  *
  * ```ts
- * import { MailOccurrenceMember } from "@beep/repo-cli/commands/Corpus"
+ * import { MailOccurrenceMember } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  * import * as Str from "effect/String"
  *
@@ -399,7 +399,7 @@ export class MailOccurrenceMember extends S.Opaque<MailOccurrenceMember, { reado
  * **Example** (Decode a one-member wave)
  *
  * ```ts
- * import { MailOccurrenceMembership } from "@beep/repo-cli/commands/Corpus"
+ * import { MailOccurrenceMembership } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  * import * as Str from "effect/String"
  *
@@ -451,7 +451,7 @@ export class MailOccurrenceMembership extends S.Opaque<MailOccurrenceMembership,
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationMailOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationMailOptions } from "@beep/corpus-restore"
  *
  * const PosInt = S.Int.check(S.isGreaterThan(0))
  *
@@ -517,7 +517,7 @@ export class RestorationMailOptions extends S.Opaque<RestorationMailOptions, { r
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationRecycleOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationRecycleOptions } from "@beep/corpus-restore"
  *
  * const PosInt = S.Int.check(S.isGreaterThan(0))
  *
@@ -559,7 +559,7 @@ export class RestorationRecycleOptions extends S.Opaque<RestorationRecycleOption
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationLegacyWordOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationLegacyWordOptions } from "@beep/corpus-restore"
  *
  * const PosInt = S.Int.check(S.isGreaterThan(0))
  *
@@ -707,7 +707,7 @@ export class CollectorExcludedSecretManifestRecord extends S.Opaque<
  * **Example** (Decode a collector row)
  *
  * ```ts
- * import { CollectorManifestRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { CollectorManifestRecord } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const decoded = S.decodeUnknownOption(CollectorManifestRecord)({
@@ -747,7 +747,7 @@ export type CollectorManifestRecord = typeof CollectorManifestRecord.Type;
  * **Example** (Decode collector JSON)
  *
  * ```ts
- * import { decodeCollectorManifestRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { decodeCollectorManifestRecordJson } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const decoded = decodeCollectorManifestRecordJson('{"reason":"unreadable","src":"C:\\\\source","status":"error"}')
  * console.log(Effect.isEffect(decoded)) // true
@@ -970,7 +970,7 @@ export class ArchiveManifestSealRecord extends S.Opaque<ArchiveManifestSealRecor
  * **Example** (Inspect preservation record cases)
  *
  * ```ts
- * import { ArchiveLedgerRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { ArchiveLedgerRecord } from "@beep/corpus-restore"
  *
  * console.log(Object.keys(ArchiveLedgerRecord.cases).includes("archive-file-pass")) // true
  * ```
@@ -1008,7 +1008,7 @@ export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type;
  * **Example** (Reference preservation encoder)
  *
  * ```ts
- * import { encodeArchiveLedgerRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { encodeArchiveLedgerRecordJson } from "@beep/corpus-restore"
  *
  * console.log(typeof encodeArchiveLedgerRecordJson) // "function"
  * ```
@@ -1024,7 +1024,7 @@ export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord
  * **Example** (Reference preservation decoder)
  *
  * ```ts
- * import { decodeArchiveLedgerRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { decodeArchiveLedgerRecordJson } from "@beep/corpus-restore"
  *
  * console.log(typeof decodeArchiveLedgerRecordJson) // "function"
  * ```
@@ -1092,7 +1092,7 @@ export class ArchiveVerificationFailureRecord extends S.Opaque<
  * **Example** (Inspect verification cases)
  *
  * ```ts
- * import { ArchiveVerificationRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { ArchiveVerificationRecord } from "@beep/corpus-restore"
  *
  * console.log(Object.keys(ArchiveVerificationRecord.cases).length) // 2
  * ```
@@ -1125,7 +1125,7 @@ export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type;
  * **Example** (Encode a verification failure)
  *
  * ```ts
- * import { ArchiveVerificationRecord, encodeArchiveVerificationRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { ArchiveVerificationRecord, encodeArchiveVerificationRecordJson } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const row = ArchiveVerificationRecord.cases["verification-failure"].make({
  *   failureKind: "manifest-unsealed",
@@ -1148,7 +1148,7 @@ export const encodeArchiveVerificationRecordJson = JsonStringCodec(ArchiveVerifi
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationRunSummary } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationRunSummary } from "@beep/corpus-restore"
  *
  * const summary = RestorationRunSummary.make({
  *   elapsedMillis: S.Natural.make(10),
@@ -1190,7 +1190,7 @@ export class RestorationRunSummary extends S.Opaque<RestorationRunSummary, { rea
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationAcceptanceRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationAcceptanceRecord } from "@beep/corpus-restore"
  * import { Sha256Hex } from "@beep/schema"
  *
  * const record = RestorationAcceptanceRecord.make({
@@ -1258,7 +1258,7 @@ export class RestorationAcceptanceRecord extends S.Opaque<
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { RestorationAcceptanceRecord, encodeRestorationAcceptanceRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { RestorationAcceptanceRecord, encodeRestorationAcceptanceRecordJson } from "@beep/corpus-restore"
  * import { Sha256Hex } from "@beep/schema"
  * import * as Effect from "effect/Effect";
  * const digest = Sha256Hex.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
@@ -1296,7 +1296,7 @@ export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(Restoration
  * **Example** (Decode an invalid acceptance safely)
  *
  * ```ts
- * import { decodeRestorationAcceptanceRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { decodeRestorationAcceptanceRecordJson } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const decoded = decodeRestorationAcceptanceRecordJson("{}")
  * console.log(Effect.isEffect(decoded)) // true
@@ -1433,7 +1433,7 @@ export class MailStorePassRecord extends S.Class<MailStorePassRecord, { readonly
  * **Example** (Record a nonzero second pass)
  *
  * ```ts import.meta.vitest name="Record a nonzero second pass"
- * import { MailFailureCause } from "@beep/repo-cli/commands/Corpus"
+ * import { MailFailureCause } from "@beep/corpus-restore"
  *
  * const cause = MailFailureCause.cases.TikaSecondPassFailure.make({
  *   emptyOutput: true, exitCode: 1, truncated: false
@@ -1761,7 +1761,7 @@ export class FamilyRunSummaryRecord extends S.Class<FamilyRunSummaryRecord, { re
  * **Example** (Inspect transformation cases)
  *
  * ```ts
- * import { TransformationLedgerRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { TransformationLedgerRecord } from "@beep/corpus-restore"
  *
  * console.log(Object.keys(TransformationLedgerRecord.cases).includes("mail-store-pass")) // true
  * ```
@@ -1807,7 +1807,7 @@ export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type;
  * **Example** (Reference transformation encoder)
  *
  * ```ts
- * import { encodeTransformationLedgerRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { encodeTransformationLedgerRecordJson } from "@beep/corpus-restore"
  *
  * console.log(typeof encodeTransformationLedgerRecordJson) // "function"
  * ```
@@ -1823,7 +1823,7 @@ export const encodeTransformationLedgerRecordJson = JsonStringCodec(Transformati
  * **Example** (Reference transformation decoder)
  *
  * ```ts
- * import { decodeTransformationLedgerRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { decodeTransformationLedgerRecordJson } from "@beep/corpus-restore"
  *
  * console.log(typeof decodeTransformationLedgerRecordJson) // "function"
  * ```

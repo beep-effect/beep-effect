@@ -449,6 +449,50 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       )
     );
 
+    it.effect(
+      "generates the source-only CorpusRestore test seam from the corpus-restore registry",
+      flow(
+        Effect.fnUntraced(function* () {
+          yield* Effect.andThen(
+            temporaryRepository,
+            Effect.gen(function* () {
+              const path = yield* Path.Path;
+              const rootDir = process.cwd();
+              yield* bootstrapRootConfig(rootDir, {
+                workspaces: ["packages/tooling/tool/corpus-restore"],
+                references: [],
+                paths: {},
+                syncpackSources: ["package.json"],
+              });
+              yield* bootstrapWorkspace(rootDir, {
+                relativeDir: "packages/tooling/tool/corpus-restore",
+                packageName: "@beep/corpus-restore",
+                exports: {
+                  ".": "./src/index.ts",
+                  "./test/*": "./src/test/*.test-kit.ts",
+                  "./package.json": "./package.json",
+                },
+              });
+              yield* syncTsconfigAtRoot(
+                rootDir,
+                TsconfigSyncRunOptionsSync.make({
+                  mode: "sync",
+                  filter: "@beep/corpus-restore",
+                  verbose: false,
+                })
+              );
+              const tsconfig = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
+              const paths = yield* decodeTsconfigPaths(tsconfig);
+              assert.deepStrictEqual(paths.compilerOptions.paths["@beep/corpus-restore/test/CorpusRestore"], [
+                "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts",
+              ]);
+            })
+          );
+        }),
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
     it.effect("does not synthesize wildcard aliases for packages without wildcard exports", () =>
       Effect.andThen(
         temporaryRepository,

@@ -170,6 +170,7 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "text",
   "annotation",
   "test-throw",
+  "corpus-restore",
   "practice-service"
 );
 
@@ -2193,6 +2194,25 @@ export const $AnnotationId: Identity.IdentityComposer<"@beep/annotation"> = /*#_
  * @since 0.0.0
  */
 export const $TestThrowId: Identity.IdentityComposer<"@beep/test-throw"> = /*#__PURE__*/ $I.create("test-throw");
+
+/**
+ * Identity composer for `@beep/corpus-restore`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $CorpusRestoreId } from "@beep/identity/packages"
+ *
+ * const id = $CorpusRestoreId.make("CorpusRestore")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $CorpusRestoreId: Identity.IdentityComposer<"@beep/corpus-restore"> = /*#__PURE__*/ $I.create(
+  "corpus-restore"
+);
 
 /**
  * Identity composer for `@beep/practice-service`.

@@ -1,5 +1,6 @@
 /** Corpus provenance services and streaming programs. @since 0.0.0 */
 
+import { CorpusCommandError } from "@beep/corpus-restore/CorpusRestore.errors";
 import { Line } from "@beep/jsonl/Line";
 import { parseInternetHeaders, parseOutlookHeaders } from "@beep/libpff";
 import { O } from "@beep/utils";
@@ -19,7 +20,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { CorpusCommandError } from "../Corpus.errors.ts";
 import {
   AttachmentMagicSniffer,
   AttachmentRepairJournal,
