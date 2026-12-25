@@ -18,8 +18,8 @@ const ADDRESS = "https://github.com/beep-effect/beep-effect/pull/7";
 const BRANCH = "git branch --show-current";
 const COMMITLINT = "bunx commitlint --verbose";
 const READ_REMOTE = `git ls-remote origin ${REF}`;
-const FETCH = "git fetch origin main";
-const MERGE = "git merge-tree --write-tree -z --name-only --end-of-options origin/main HEAD";
+const FETCH = "git fetch origin refs/heads/main:refs/remotes/origin/main";
+const MERGE = `git merge-tree --write-tree -z --name-only --end-of-options origin/main ${HEAD}`;
 const CREATE = "gh pr create --base main --head feat/x --title feat: add x --body-file - --label ready-for-heavy";
 
 type Answers = Readonly<Record<string, ScriptResult.Encoded>>;

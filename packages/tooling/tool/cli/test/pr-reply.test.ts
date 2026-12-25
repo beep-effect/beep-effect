@@ -112,6 +112,20 @@ const RESULTS: ReadonlyArray<{
     requests: [],
   },
   {
+    when: "finds its own reply when it runs as a bot",
+    thread: said([VIEWER, "Fixed.", "Bot"], ["linter", "Thank you.", "Bot"]),
+    draft: { body: "Fixed.", resolve: false },
+    line: "replied PRRT_1 src/a.ts:3: The reply was on the thread already.",
+    requests: [],
+  },
+  {
+    when: "posts to a thread that has only comments of other bots",
+    thread: said(["linter", "Use a const.", "Bot"]),
+    draft: { body: "Fixed.", resolve: false },
+    line: "replied PRRT_1 src/a.ts:3: The reply is posted.",
+    requests: [["reply", { body: "Fixed.", threadId: "PRRT_1" }]],
+  },
+  {
     when: "sends nothing to a resolved thread that waits but ends with the reply",
     thread: { ...resolvedBy("author"), ...said([VIEWER, "Fixed."]) },
     draft: { body: "Fixed." },
@@ -170,6 +184,21 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr reply", (it) => {
         "exit 1: 3 of 5 drafts failed. Running the file again posts no reply twice.",
       ]);
       expect(A.map(sent.requests, ([kind]) => kind)).toEqual(["reply", "resolve", "reply", "reply", "resolve"]);
+    })
+  );
+
+  it.effect(
+    "posts nothing when bots wrote so much that an earlier reply is out of sight",
+    Effect.fnUntraced(function* () {
+      const { comments } = said(["linter", "Thank you.", "Bot"]);
+      const thread = threadNode({ comments: { ...comments, pageInfo: { hasPreviousPage: true } } });
+      const stdout = yield* threadsAnswer([thread]);
+      const sent = yield* reply({ drafts: [{ threadId: "PRRT_1", body: "Fixed." }] }, [{ stdout }]);
+      expect(sent.lines).toEqual([
+        "failed PRRT_1 src/a.ts:3: Its newest 100 comments are all from bots, so an earlier reply cannot be seen. Answer it on GitHub.",
+        "exit 1: 1 of 1 drafts failed. Running the file again posts no reply twice.",
+      ]);
+      expect(sent.requests).toEqual([]);
     })
   );
 

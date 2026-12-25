@@ -68,8 +68,13 @@ const answerThread = Effect.fnUntraced(function* (cwd: string, thread: ReviewThr
   if (!thread.waiting) return ["stale", "The thread does not wait for an answer."] as const;
   const newest = A.findLast(
     thread.comments,
-    ({ author }) => !O.exists(author, ({ __typename }) => __typename === "Bot")
+    ({ author, viewerDidAuthor }) => viewerDidAuthor || !O.exists(author, ({ __typename }) => __typename === "Bot")
   );
+  if (O.isNone(newest) && thread.hasOlderComments) {
+    return yield* PrError.make({
+      message: "Its newest 100 comments are all from bots, so an earlier reply cannot be seen. Answer it on GitHub.",
+    });
+  }
   const posted = O.exists(
     newest,
     (comment) => comment.viewerDidAuthor && comparable(comment.body) === comparable(body)

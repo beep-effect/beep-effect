@@ -79,11 +79,15 @@ type Role = Effect.Success<ReturnType<typeof readRole>>;
 
 const writeRole = Effect.fn("Orchestrator.writeRole")(function* (role: Role, holder: O.Option<string>) {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const since = yield* DateTime.now;
   const record = RoleRecord.make({ holder, schemaVersion: "beep-orchestrator-role/v1", since });
   const text = yield* encodeRecord(record);
   yield* fs.makeDirectory(role.folder, { mode: 0o700, recursive: true });
-  yield* fs.writeFileString(role.next, text, { flag: "wx", mode: 0o600 }).pipe(
+  const drafts = yield* fs.makeTempDirectoryScoped({ directory: role.folder, prefix: "draft-" });
+  const draft = path.join(drafts, "record.json");
+  yield* fs.writeFileString(draft, text, { mode: 0o600 });
+  yield* fs.link(draft, role.next).pipe(
     Effect.catchReason("PlatformError", "AlreadyExists", () =>
       Effect.fail(
         OrchestratorError.make({
@@ -93,7 +97,7 @@ const writeRole = Effect.fn("Orchestrator.writeRole")(function* (role: Role, hol
     )
   );
   return yield* Console.log(describe(record));
-});
+}, Effect.scoped);
 
 const callerId = Config.NonEmptyString("T3CODE_THREAD_ID").pipe(
   Config.orElse(() => Config.NonEmptyString("CLAUDE_CODE_SESSION_ID")),

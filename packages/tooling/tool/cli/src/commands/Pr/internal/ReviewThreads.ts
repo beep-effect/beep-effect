@@ -36,7 +36,10 @@ const THREADS_QUERY = `query ($owner: String!, $name: String!, $number: Int!, $e
         nodes {
           id isResolved isOutdated path line
           resolvedBy { login }
-          comments(last: 100) { nodes { author { __typename login } body viewerDidAuthor } }
+          comments(last: 100) {
+            pageInfo { hasPreviousPage }
+            nodes { author { __typename login } body viewerDidAuthor }
+          }
         }
       }
     }
@@ -54,7 +57,10 @@ class ThreadComment extends S.Opaque<ThreadComment, { readonly brand: unique sym
 class ThreadNode extends S.Opaque<ThreadNode, { readonly brand: unique symbol }>()(
   S.Struct({
     ...YeetReviewThreadStateSource.fields,
-    comments: S.Struct({ nodes: S.Array(ThreadComment) }),
+    comments: S.Struct({
+      nodes: S.Array(ThreadComment),
+      pageInfo: S.Struct({ hasPreviousPage: S.Boolean }),
+    }),
   }).pipe($I.annoteSchema("ThreadNode", { description: "One review thread with its newest hundred comments." }))
 ) {}
 
@@ -117,6 +123,7 @@ export const readReviewThreads = Effect.fn("Pr.readReviewThreads")(function* (cw
     const pullRequestAuthor = O.map(author, ({ login }) => login);
     return A.map(reviewThreads.nodes, (thread) => ({
       comments: thread.comments.nodes,
+      hasOlderComments: thread.comments.pageInfo.hasPreviousPage,
       id: thread.id,
       isResolved: thread.isResolved,
       place: P.isNull(thread.line) ? thread.path : `${thread.path}:${thread.line}`,

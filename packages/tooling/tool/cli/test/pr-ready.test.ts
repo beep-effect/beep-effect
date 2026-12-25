@@ -175,7 +175,13 @@ const REFUSED: ReadonlyArray<{
     when: "the head has changed before the flip",
     given: { latest: { headRefOid: OTHER_HEAD } },
     args: [],
-    says: "#7 has a new head. Nothing is flipped.",
+    says: "#7 has a new head. Nothing is changed.",
+  },
+  {
+    when: "the head has changed before a reason goes into the body",
+    given: { checks: { Lint: "fail" }, latest: { headRefOid: OTHER_HEAD } },
+    args: inherited("Lint=main has it too"),
+    says: "#7 has a new head. Nothing is changed.",
   },
   {
     when: "a check is red that only GitHub calls required",
@@ -248,6 +254,20 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
       const [edit] = A.filter(spawner.spawns, (spawn) => A.contains(spawn.args, "--body-file"));
       const text = yield* stdinOf(edit);
       expect(text).toBe(written);
+    })
+  );
+
+  it.effect(
+    "keeps what another person wrote into the body while the checks were read",
+    Effect.fnUntraced(function* () {
+      const spawner = yield* programsWith({
+        checks: { Lint: "fail" },
+        latest: { body: "Text of another person.\n" },
+      });
+      yield* runReady(["7", ...inherited("Lint=main has it too, see $& and a=b")]).pipe(printedLines(spawner));
+      const [edit] = A.filter(spawner.spawns, (spawn) => A.contains(spawn.args, "--body-file"));
+      const text = yield* stdinOf(edit);
+      expect(text).toBe(`Text of another person.\n\n${section(LINT_LINE)}`);
     })
   );
 

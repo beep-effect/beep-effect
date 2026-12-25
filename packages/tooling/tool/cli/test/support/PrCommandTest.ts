@@ -87,12 +87,18 @@ export const threadNode = (changed: Readonly<Record<string, unknown>>) => ({
 /** What `gh api graphql --paginate --slurp` prints for the threads of a pull request by `author`. */
 export const threadsAnswer = (...pages: ReadonlyArray<ReadonlyArray<ReturnType<typeof threadNode>>>) =>
   encodeJson(
-    A.map(pages, (nodes, index) => ({
+    A.map(pages, (threads, index) => ({
       data: {
         repository: {
           pullRequest: {
             author: { login: "author" },
-            reviewThreads: { nodes, pageInfo: { endCursor: `${index}`, hasNextPage: index + 1 < pages.length } },
+            reviewThreads: {
+              nodes: A.map(threads, ({ comments, ...thread }) => ({
+                ...thread,
+                comments: { pageInfo: { hasPreviousPage: false }, ...comments },
+              })),
+              pageInfo: { endCursor: `${index}`, hasNextPage: index + 1 < pages.length },
+            },
           },
         },
       },

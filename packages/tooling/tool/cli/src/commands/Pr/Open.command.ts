@@ -44,8 +44,8 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `origin does not show ${head} on ${branch}. Push the branch first: bun run beep push`,
     });
   }
-  yield* git.fetch(cwd, { ref: "main" });
-  const merge = yield* git.mergeTree(cwd, "origin/main", "HEAD");
+  yield* git.fetch(cwd, { ref: "refs/heads/main:refs/remotes/origin/main" });
+  const merge = yield* git.mergeTree(cwd, "origin/main", head);
   if (merge._tag === "conflicted") {
     return yield* PrError.make({
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`,

@@ -120,11 +120,13 @@ const readReasonsInUse = Effect.fnUntraced(function* (cwd: string, number: numbe
   return R.filter(inherited, (_reason, check) => A.contains(red, check));
 });
 
-const flipAt = Effect.fnUntraced(function* (cwd: string, number: number, head: string) {
+const flipAt = Effect.fnUntraced(function* (cwd: string, number: number, head: string, reasons: Reasons) {
   const latest = yield* readPullRequest(cwd, number);
   if (latest.headRefOid !== head) {
-    return yield* PrError.make({ message: `#${number} has a new head. Nothing is flipped. Run the command again.` });
+    return yield* PrError.make({ message: `#${number} has a new head. Nothing is changed. Run the command again.` });
   }
+  const body = yield* withInheritedReds(latest.body, reasons, head);
+  if (body !== latest.body) yield* gh(cwd, ["pr", "edit", `${number}`, "--body-file", "-"], body);
   yield* gh(cwd, ["pr", "ready", `${number}`], "");
   const after = yield* readPullRequest(cwd, number);
   if (after.isDraft || after.headRefOid !== head) {
@@ -143,9 +145,7 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
     return yield* Console.log(`#${number} is ready for review already.`);
   }
   const reasons = yield* readReasonsInUse(cwd, number, inherited);
-  const body = yield* withInheritedReds(before.body, reasons, before.headRefOid);
-  if (body !== before.body) yield* gh(cwd, ["pr", "edit", `${number}`, "--body-file", "-"], body);
-  const after = yield* flipAt(cwd, number, before.headRefOid);
+  const after = yield* flipAt(cwd, number, before.headRefOid, reasons);
   yield* admitHeavy(cwd, number, after.labels);
   return yield* Console.log(`#${number} is ready for review at ${Str.takeLeft(before.headRefOid, 10)}.`);
 });

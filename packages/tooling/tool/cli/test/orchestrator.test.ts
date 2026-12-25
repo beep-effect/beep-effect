@@ -10,7 +10,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import { printedLines } from "./support/PrCommandTest.ts";
@@ -73,6 +75,24 @@ const writingOnceBothHaveRead = Effect.gen(function* () {
     ) {
       yield* meet;
       return yield* fs.writeFileString(...write);
+    }),
+  });
+});
+
+const stoppingInTheMiddleOfAWrite = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  return FileSystem.FileSystem.of({
+    ...fs,
+    writeFileString: Effect.fn("FileSystem.writeFileString")(function* (
+      ...[file, text, options]: Parameters<FileSystem.FileSystem["writeFileString"]>
+    ) {
+      yield* fs.writeFileString(file, Str.takeLeft(text, 9), options);
+      return yield* PlatformError.systemError({
+        _tag: "Unknown",
+        module: "FileSystem",
+        method: "writeFileString",
+        description: "no space left",
+      });
     }),
   });
 });
@@ -178,6 +198,21 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep orchestrator", (it) => 
       expect(A.sort(said, Order.String)).toEqual(A.sort([TOO_LATE, present], Order.String));
       const names = yield* fs.readDirectory(folder);
       expect(A.sort(names, Order.String)).toEqual(after);
+    })
+  );
+
+  it.effect(
+    "leaves the role as it was when the write of its record stops half-way",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const folder = yield* folderWith([["1.json", record("two")]]);
+      const failing = yield* stoppingInTheMiddleOfAWrite;
+      const said = yield* runAs(folder, "two", "release").pipe(Effect.provideService(FileSystem.FileSystem, failing));
+      expect(said).toContain("no space left");
+      const present = yield* runAs(folder, "one", "who");
+      expect(present).toBe(holds("two"));
+      const names = yield* fs.readDirectory(folder);
+      expect(names).toEqual(["1.json"]);
     })
   );
 
