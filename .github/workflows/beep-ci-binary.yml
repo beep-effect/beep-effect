@@ -642,7 +642,12 @@ jobs:
       # restore the label without rewriting the branch. `report`: the sync cannot
       # heal the branch; comment once per branch head on the pull request (the pin
       # step already wrote the warning and the summary), and keep the job green.
+      # `merged`: the pull request was merged, and its branch deleted, after the
+      # pin step read them. This checkout predates that merge, so a bump opened
+      # from it would conflict on the pinned lines: the pull-request step is
+      # skipped, and the next run on main opens the bump.
       - name: Supersede or report on the pin-bump pull request
+        id: settle
         if: >-
           steps.pin.outputs.supersede == 'true' || steps.pin.outputs.report == 'true'
           || steps.pin.outputs.relabel == 'true'
@@ -667,7 +672,22 @@ jobs:
               echo "::error::The checked ${PIN_BRANCH} head '${BRANCH_HEAD}' is not a full sha; nothing was superseded."
               exit 1
             fi
-            live="$(gh api "repos/${GH_REPO}/git/ref/heads/${PIN_BRANCH}" --jq .object.sha)"
+            read_error="$(mktemp)"
+            if ! live="$(gh api "repos/${GH_REPO}/git/ref/heads/${PIN_BRANCH}" --jq .object.sha 2>"$read_error")"; then
+              cat "$read_error" >&2
+              merged=false
+              if [[ -n "$PULL" ]] && grep -q "HTTP 404" "$read_error"; then
+                merged="$(gh api "repos/${GH_REPO}/pulls/${PULL}" --jq .merged)"
+              fi
+              if [[ "$merged" != "true" ]]; then
+                echo "::error::Reading ${PIN_BRANCH} failed and its pull request is not known to be merged; nothing was superseded. Re-run the job."
+                exit 1
+              fi
+              echo "merged=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::#${PULL} was merged while this run was going. This run opens no pin bump; the next run on main, or a dispatch of this workflow, opens the one for ${PIN_TAG} if main still needs it."
+              echo "- #${PULL} was merged while this run was going; the next run on main opens the bump for \`${PIN_TAG}\` if main still needs it." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             if [[ "$live" != "$BRANCH_HEAD" ]]; then
               echo "::error::${PIN_BRANCH} moved from ${BRANCH_HEAD} to ${live} after the sync checked it; nothing was superseded. Re-run the job."
               exit 1
@@ -752,7 +772,7 @@ jobs:
       # pull request from main. A pin-bump pull request a person closed unmerged
       # parks that release until a newer one. The repo's lefthook hooks are for people.
       - name: Open or update the pin-bump pull request
-        if: steps.pin.outputs.bump == 'true'
+        if: steps.pin.outputs.bump == 'true' && steps.settle.outputs.merged != 'true'
         env:
           LEFTHOOK: "0"
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
