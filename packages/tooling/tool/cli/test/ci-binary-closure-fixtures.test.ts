@@ -269,7 +269,7 @@ describe("policy sources over a checkout on disk", () => {
         const read = yield* rootFileReader(root);
         const errors = yield* Effect.all([
           Effect.flip(read("absent.json")),
-          Effect.flip(parseJsonc("package.json", "{")),
+          Effect.flip(parseJsonc("package.json")("{")),
           Effect.flip(decodeManifest({ name: 5 }).pipe(Effect.mapError(decodeFailure("package.json")))),
           Effect.flip(readPolicyWorkspaces(root)),
         ]);

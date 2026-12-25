@@ -182,10 +182,10 @@ interface FingerprintSources {
 const readSources = Effect.fnUntraced(function* (root: string) {
   const read = yield* rootFileReader(root);
   const turboText = yield* read("turbo.json");
-  const parsedJsonc = yield* parseJsonc("turbo.json", turboText);
+  const parsedJsonc = yield* parseJsonc("turbo.json")(turboText);
   const turbo = yield* decodeTurbo(parsedJsonc).pipe(Effect.mapError(decodeFailure("turbo.json")));
   const rootManifestText = yield* read("package.json");
-  const parsedJsonc1 = yield* parseJsonc("package.json", rootManifestText);
+  const parsedJsonc1 = yield* parseJsonc("package.json")(rootManifestText);
   const rootManifest = yield* decodeManifest(parsedJsonc1).pipe(Effect.mapError(decodeFailure("package.json")));
   const workspaces = yield* readWorkspaceEntries(root);
   const cli = A.findFirst(workspaces, (entry) => entry.workspace.name === CLI_WORKSPACE);

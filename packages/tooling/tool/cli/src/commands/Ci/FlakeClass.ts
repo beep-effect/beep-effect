@@ -1,3 +1,11 @@
+/**
+ * Known flaky failure classes, read from the text of a hosted job log.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";

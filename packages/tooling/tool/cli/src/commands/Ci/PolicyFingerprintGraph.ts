@@ -865,13 +865,32 @@ const workspaceInputs = Effect.fnUntraced(function* (tree: PolicySourceTree, dir
  * file is added. `covered` holds inputs another set already declares (the
  * shared seal); they are dropped.
  *
+ * **Example** (List the inputs a closure still needs)
+ *
+ * ```ts
+ * import { PolicyClosure } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas"
+ * import { makePolicyGraph, renderClosureInputs } from "@beep/repo-cli/test/Lint"
+ * import * as Effect from "effect/Effect"
+ * import * as HashSet from "effect/HashSet"
+ * import * as O from "effect/Option"
+ *
+ * const tree = { read: () => Effect.succeed(O.none()), files: () => Effect.succeed([]) }
+ * const graph = makePolicyGraph({ tree, workspaces: [] })
+ * const reached = PolicyClosure.make({
+ *   modules: HashSet.make("tools/build.ts", "tools/run.ts"),
+ *   opaqueWorkspaces: HashSet.empty(),
+ * })
+ * const covered = HashSet.make("tools/run.ts")
+ * console.log(Effect.runSync(renderClosureInputs(tree, graph, reached, covered))) // ["tools/build.ts"]
+ * ```
+ *
  * @param tree - The source tree, for asset listings.
  * @param graph - The graph reader, for workspace lookup.
  * @param reached - The closure to render.
  * @param covered - Inputs already declared by a parent seal.
  * @returns Sorted, deduplicated Turbo inputs.
  * @internal
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderClosureInputs = Effect.fnUntraced(function* (

@@ -210,9 +210,9 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  *
  * **When to use**
  *
- * Use before fetching any log. Every class describes a job whose repository
- * work never started, so the log a caller would download is either absent or
- * carries nothing but infrastructure noise.
+ * Use when no log has been fetched yet. Every class describes a job whose
+ * repository work never started, so the log a caller would download is either
+ * absent or carries nothing but infrastructure noise.
  *
  * **Details**
  *
@@ -258,7 +258,7 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  *
  * @param job - One job record from either GitHub job API.
  * @returns The matched shape class, or `None` when the record proves neither.
- * @category detection
+ * @category diagnostics
  * @since 0.0.0
  */
 export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<GithubJobShapeClass> => {

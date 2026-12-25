@@ -36,20 +36,37 @@ class WorkspaceManifest extends S.Opaque<WorkspaceManifest, { readonly brand: un
 /**
  * Parse JSONC text, naming the file in the failure.
  *
+ * **Example** (Parse text that has a trailing comma)
+ *
+ * ```ts
+ * import { parseJsonc } from "@beep/repo-cli/commands/Ci/PolicySources"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.runSync(parseJsonc("turbo.json")('{ "ui": "stream", }'))) // { ui: "stream" }
+ * ```
+ *
  * @internal
  * @param file - Repo-relative path the failure message names.
- * @param text - JSONC source to parse.
- * @returns An effect with the parsed value.
+ * @returns A function from the JSONC source to an effect with the parsed value.
  * @category decoding
  * @since 0.0.0
  */
-export const parseJsonc = (file: string, text: string) =>
+export const parseJsonc = (file: string) => (text: string) =>
   Jsonc.parse(text).pipe(
     Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot parse ${file}`, cause }))
   );
 
 /**
  * Decode the manifest fields a workspace entry carries.
+ *
+ * **Example** (Read a package name)
+ *
+ * ```ts
+ * import { decodeManifest } from "@beep/repo-cli/commands/Ci/PolicySources"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.runSync(decodeManifest({ name: "@beep/x" })).name) // "@beep/x"
+ * ```
  *
  * @internal
  * @category decoding
@@ -59,6 +76,14 @@ export const decodeManifest = S.decodeUnknownEffect(WorkspaceManifest);
 
 /**
  * Turn a decoding cause into a failure that names the file.
+ *
+ * **Example** (Name the file that did not decode)
+ *
+ * ```ts
+ * import { decodeFailure } from "@beep/repo-cli/commands/Ci/PolicySources"
+ *
+ * console.log(decodeFailure("package.json")("not an object").message) // "Cannot decode package.json"
+ * ```
  *
  * @internal
  * @param file - Repo-relative path the failure message names.
@@ -72,6 +97,16 @@ export const decodeFailure = (file: string) => (cause: unknown) =>
 /**
  * Order record entries by their string key.
  *
+ * **Example** (Sort entries by key)
+ *
+ * ```ts
+ * import { byEntryKey } from "@beep/repo-cli/commands/Ci/PolicySources"
+ * import * as A from "effect/Array"
+ *
+ * const entries: ReadonlyArray<readonly [string, number]> = [["b", 1], ["a", 2]]
+ * console.log(A.sort(entries, byEntryKey<number>())) // [["a", 2], ["b", 1]]
+ * ```
+ *
  * @internal
  * @returns An order over entries that ignores their values.
  * @category utilities
@@ -82,6 +117,15 @@ export const byEntryKey = <V>(): Order.Order<readonly [string, V]> =>
 
 /**
  * Read files relative to `root`, failing with the relative path.
+ *
+ * **Example** (Make a reader for a checkout)
+ *
+ * ```ts
+ * import { rootFileReader } from "@beep/repo-cli/commands/Ci/PolicySources"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(rootFileReader("/repo"))) // true
+ * ```
  *
  * @internal
  * @category constructors
@@ -99,6 +143,15 @@ export const rootFileReader = Effect.fnUntraced(function* (root: string) {
 /**
  * Read every workspace with its manifest scripts, sorted by package name.
  *
+ * **Example** (Read the workspaces of a checkout)
+ *
+ * ```ts
+ * import { readWorkspaceEntries } from "@beep/repo-cli/commands/Ci/PolicySources"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(readWorkspaceEntries("/repo"))) // true
+ * ```
+ *
  * @internal
  * @category workflows
  * @since 0.0.0
@@ -115,7 +168,7 @@ export const readWorkspaceEntries = Effect.fnUntraced(function* (root: string) {
       const relative: string = normalizePath(path.relative(root, directory));
       const file = `${relative}/package.json`;
       const read6 = yield* read(file);
-      const parsedJsonc2 = yield* parseJsonc(file, read6);
+      const parsedJsonc2 = yield* parseJsonc(file)(read6);
       const manifest = yield* decodeManifest(parsedJsonc2).pipe(Effect.mapError(decodeFailure(file)));
       return {
         workspace: PolicyWorkspace.make({
