@@ -3781,13 +3781,13 @@
       "reason": "The emit test resolves the real checkout with findRepoRoot() and reads its projects. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the emitter runs over a seeded workspace volume."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/skills-command.test.ts:20:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/skills-command.test.ts:18:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/skills-command.test.ts",
-      "line": 20,
-      "endLine": 20,
+      "line": 18,
+      "endLine": 18,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -3801,72 +3801,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The skills command runs in a temp working directory and the link tests assert real readLink results. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when the skills command takes an injected root and the link cases run on a symlink-capable memory volume."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/skills-materialize.test.ts:22:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/skills-materialize.test.ts",
-      "line": 22,
-      "endLine": 22,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The committed fixtures/skills-provenance lock is read through import.meta.url, and the layout tests link .agents/skills to .claude/skills. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the lock is seeded into memory and the link layout runs on a memory volume that supports symlinks."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/skills-provenance.test.ts:49:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/skills-provenance.test.ts",
-      "line": 49,
-      "endLine": 49,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The test reads committed fixtures and the checkout, and runs the adapter sandbox script with Bun.spawnSync. #1875 wave 7 memory trial (H2): fails on the committed fixture and checkout reads. Owner: @beep/repo-cli. Exit: retire when the provenance check reads its fixtures through an injected source and runs the sandbox through ChildProcessSpawner (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/skills-relock.test.ts:40:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/skills-relock.test.ts",
-      "line": 40,
-      "endLine": 40,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The committed skills-provenance lock and the checkout root (import.meta.url) are inputs, and relock links .agents/skills. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the lock is seeded into memory and the root is injected."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/test-tsgo-turbo-inputs.test.ts:16:@effect/platform-node@0#1",
