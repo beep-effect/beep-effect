@@ -35,6 +35,7 @@ const severityDiagnostics: ReadonlyArray<Diagnostic> = [
   { category: DiagnosticCategory.Message, code: 3, pos: 0, end: 1, text: "message" },
 ];
 const apiGetters: { readonly close: unknown } = API.prototype;
+const readClose = Reflect.getOwnPropertyDescriptor(API.prototype, "close")?.get;
 const programGetters: { readonly getSemanticDiagnostics: unknown } = Program.prototype;
 const walk = (node: Node): ReadonlyArray<string> => {
   const imports: Array<string> = [];
@@ -182,8 +183,17 @@ describe("TsNativeApi", () => {
     it.effect(
       "closes one API process after multiple scoped operations",
       Effect.fnUntraced(function* () {
-        const close = yield* Effect.acquireRelease(
-          Effect.sync(() => vi.spyOn(apiGetters, "close", "get")),
+        const close = vi.fn();
+        yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            vi.spyOn(apiGetters, "close", "get").mockImplementation(function (this: API) {
+              const closeProcess = readClose?.call(this);
+              return () => {
+                close();
+                return closeProcess?.();
+              };
+            })
+          ),
           (spy) => Effect.sync(() => spy.mockRestore())
         );
         const scope = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));

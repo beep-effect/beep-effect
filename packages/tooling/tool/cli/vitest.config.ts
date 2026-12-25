@@ -70,6 +70,7 @@ const isolatedSuites = [
   "test/ci-command.test.ts",
   "test/ci-coverage-config.test.ts",
   "test/ci-coverage-reporter.test.ts",
+  "test/ci-coverage-shard-session.test.ts",
   "test/ci-coverage.test.ts",
   "test/ci-lane.test.ts",
   "test/codex-findings-bundle-ingest.test.ts",
