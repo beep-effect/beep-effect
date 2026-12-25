@@ -366,7 +366,7 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci dependency-review --base <sha> --head <sha>",
     "- bun run beep ci failures --run <id> | --pr <number>",
     "- bun run beep ci ruleset [--capture|--check]",
-    "- bun run beep ci fleet-missed-event-check [--repository owner/name] [--workflow-file file]",
+    "- bun run beep ci fleet-missed-event-check [--repository owner/name] [--workflow-file file] [--guard|--first-read]",
     "- bun run beep ci held-group",
     "- bun run beep ci job-env",
     "- bun run beep ci partitions rebalance [--check] [--write --run <id> [--run <id>...]] [--prune]",

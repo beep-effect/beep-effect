@@ -80,12 +80,9 @@ and write the state bucket and its bucket configuration, and use the state
 key `alias/alchemy-state` for data keys, nothing else. Its
 trust policy lists one subject per deploying environment, today
 `repo:beep-effect/beep-effect:environment:beep-effect-web-prod` and
-`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. The Storybook
-stack was destroyed on 2026-12-24 (run 51570627880). Its subject,
-`repo:beep-effect/beep-effect:environment:storybook-prod`, is still on the live
-role, and the GitHub environment still exists. Removing them is an attended
-act: take the subject off the role first, keep the other two subjects, then
-delete the environment. Do not revoke the Cloudflare token; other stacks use
+`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. When a stack is
+destroyed, take its subject off the role first and keep the others, then
+delete its GitHub environment. A Cloudflare token stays when other stacks use
 it.
 
 Workflow shape (see `.github/workflows/deploy-beep-effect-web.yml`):
@@ -718,11 +715,11 @@ rendered user data past EC2's 16 KiB limit. `test/RunnerBootstrap.test.ts`
 keeps the rendered size under the limit. After a change here, check that a fresh
 runner of each pool boots and completes a real job.
 
-Labels. `heavy.yml`, `cache-warm.yml` and the `fleet-lane-probe.yml` default
-request `beep-fleet-heavy`, and `shard-overflow.yml` requests
-`beep-fleet-overflow`. The runner groups have other names, so a label and its
-group differ: the CLI's `SHARD_OVERFLOW_RUNNER_LABEL` is `beep-fleet-overflow`
-and `SHARD_OVERFLOW_RUNNER_GROUP` is `beep-shard-overflow`, and
+Labels. `heavy.yml` and the `fleet-lane-probe.yml` default request
+`beep-fleet-heavy`, and `shard-overflow.yml` requests `beep-fleet-overflow`. The
+runner groups have other names, so a label and its group differ: the CLI's
+`SHARD_OVERFLOW_RUNNER_LABEL` is `beep-fleet-overflow` and
+`SHARD_OVERFLOW_RUNNER_GROUP` is `beep-shard-overflow`, and
 `beep ci shard-overflow-preflight --webhook-url <url>` finds the group by its
 name and expects the stack output `webhookUrl` (the Lambda function URL
 `deploy-ci-runners.yml` prints as `webhookUrl=<url>`).
@@ -934,11 +931,11 @@ pushes write; same-repository pull requests and `schedule` or
 token only); forks and every other event stay local. The one caller that runs
 only on schedule or dispatch, `property-laws-nightly.yml`, passes
 `turbo-remote-cache`, `turbo-api`, `turbo-team` and `turbo-read-token` and
-never a write token. The scheduled `cache-warm.yml` pass writes the Worker cache too
-(`TURBO_CACHE_WRITE_TOKEN`), so the 30-day bucket expiry never leaves CI cold;
-its R2 adapter now starts only for the explicit `r2_probe` qualification
-dispatch.
+never a write token. No schedule warms the cache. Objects expire from the bucket
+after 30 days, and the next `main` push that needs one builds it and writes it
+again.
 
 A checkout whose `.env` still points `TURBO_API` at an AWS host only loses its
-remote reads. The R2 pilot (`vars.TURBO_R2_*`, `secrets.TURBO_R2_*`) stays
-enrolled for `@beep/infra-turbo-cache`'s `r2-pilot`.
+remote reads. The R2 pilot (`@beep/infra-turbo-cache`'s `r2-pilot`) serves only
+the hosts enrolled in it; no workflow reads `vars.TURBO_R2_*` or
+`secrets.TURBO_R2_*`.

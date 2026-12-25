@@ -2708,6 +2708,10 @@ with the server packages that used it. The tables packages are deleted, so a
 legacy slice has no tables role, and the architecture lab is deleted, so the two
 lab rows below bind nothing.
 
+Amended 2026-12-24: the root install carries no Effect Cluster patch, because no
+package depends on the library now. A host that adopts it adds the fixes first
+and passes the conformance suite.
+
 Seven-package slices stay legal as the legacy shape until their own migration.
 No new slice migration to `@alchemy.run/domain` starts on the seven-package
 shape. New checkers start from a day-one baseline of today's violations and

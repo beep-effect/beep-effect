@@ -21,7 +21,6 @@ export {
   cacheCommand,
   configureCacheRemoteReads,
   runCacheRestorationProbe,
-  runCacheWarm,
 } from "./Cache.command.ts";
 /**
  * @category errors
@@ -68,6 +67,7 @@ export {
   CacheLambdaSummary,
   CacheLinkedFile,
   CacheLinkerResolution,
+  CacheProbeLane,
   CacheRemoteReadsRequest,
   CacheRunMode,
   CacheRuntimeExecutable,
@@ -78,7 +78,4 @@ export {
   CacheSigningRole,
   CacheToolchainSnapshot,
   CacheWallTime,
-  CacheWarmLane,
-  CacheWarmReceipt,
-  CacheWarmReceiptJson,
 } from "./Cache.schemas.ts";

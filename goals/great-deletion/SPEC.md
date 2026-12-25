@@ -363,6 +363,20 @@ parser, and that unused engine surface is out of scope for removal.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
 
+### The CI speed goal stays while it runs, 2026-12-24
+
+Question: the ruling that five law goals survive closes the CI goals too. Does
+that include `ci-under-five-minutes`?
+
+Answer: no. That ruling closed the goals that existed when it was made. The
+operator opened `ci-under-five-minutes` ten hours later, and its pull requests
+are landing now. Its README says that the packet is deleted when it is done.
+
+The packets it replaced are deleted. Its links to them point at the commit the
+recovery tag marks.
+
+Reverse: Delete goals/ci-under-five-minutes and its roadmap entry
+
 ### The root essays and the mirror folder move to the private repository, 2026-12-24
 
 Question: where do the four essays in the repository root and the mirror folder under docs go?

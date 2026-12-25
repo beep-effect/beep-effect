@@ -93,7 +93,6 @@ describe("CI commands", () => {
         const errorLines1 = yield* TestConsole.errorLines;
         const errors = A.join(A.filter(errorLines1, isString), "\n");
         expect(errors).toContain("--compare-only and --coverage-input must be used together");
-        expect(errors).toContain("Instrumented Test Unit execution requires --partition");
         expect(errors).toContain("--coverage-output requires a Test Unit partition");
       })
     );

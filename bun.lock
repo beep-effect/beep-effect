@@ -2152,6 +2152,7 @@
       "version": "0.0.0",
       "dependencies": {
         "effect": "catalog:",
+        "oxc-parser": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -2253,6 +2254,7 @@
         "@beep/duckdb": "workspace:^",
         "@beep/epistemics": "workspace:^",
         "@beep/exiftool": "workspace:^",
+        "@beep/fc-runs": "workspace:^",
         "@beep/ffmpeg": "workspace:^",
         "@beep/file-processing": "workspace:^",
         "@beep/firecrawl": "workspace:^",
@@ -2335,7 +2337,6 @@
         "vitest": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",

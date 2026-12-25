@@ -8,8 +8,10 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
+import { memoize } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
 import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts";
@@ -23,6 +25,7 @@ interface RoutePlanRegistryShape {
   readonly changeProfile: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => CiChangeProfile;
   readonly isCoverageNoopInput: (path: string) => boolean;
   readonly isGlobalCoverageInput: (path: string) => boolean;
+  readonly isGoalsOnly: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => boolean;
   readonly lintPolicyPathTrigger: (isSealed: Predicate<string>, path: string) => O.Option<LintPolicyPathTrigger>;
   readonly rules: RoutePlanRules;
 }
@@ -50,10 +53,50 @@ export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RouteP
   $I`RoutePlanRegistry`
 ) {}
 
-const searchFor = (pattern: string) => {
+/**
+ * Remember what a pure reading of one text key returned, so a path that several
+ * rules or change sets name is read once.
+ *
+ * **Gotchas**
+ *
+ * The answers live as long as the returned function. A reading that throws is
+ * not remembered.
+ *
+ * **Example** (Read one path twice)
+ *
+ * ```ts import.meta.vitest name="Read one path twice"
+ * import { oncePerKey } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
+ * import * as Str from "effect/String"
+ *
+ * const isMarkdown = oncePerKey(Str.endsWith(".md"))
+ *
+ * isMarkdown("README.md") // => true
+ * isMarkdown("README.md") // => true
+ * ```
+ *
+ * @param read - Pure function of its key.
+ * @returns The same function, computing the answer for each distinct key once.
+ * @internal
+ * @category utilities
+ * @since 0.0.0
+ */
+export const oncePerKey = <Answer>(read: (key: string) => Answer): ((key: string) => Answer) => {
+  const known = MutableHashMap.empty<string, Answer>();
+  return (key) =>
+    O.getOrElse(MutableHashMap.get(known, key), () => {
+      const answer = read(key);
+      MutableHashMap.set(known, key, answer);
+      return answer;
+    });
+};
+
+const searchFor = oncePerKey((pattern) => {
   const expression = new RegExp(pattern, "u");
   return (path: string): boolean => expression.test(path);
-};
+});
+
+const isGoalsOnly = (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): boolean =>
+  A.isReadonlyArrayNonEmpty(paths) && A.every(paths, searchFor(patterns.goals));
 
 const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile => {
   const goals = searchFor(patterns.goals);
@@ -66,7 +109,7 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
       onSome: (pattern) => A.some(paths, searchFor(pattern)),
     });
   return CiChangeProfile.make({
-    goalsOnly: changed && A.every(paths, goals),
+    goalsOnly: isGoalsOnly(patterns, paths),
     docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
     lanes: CiLaneRelevance.make({
       codegen: relevant("codegen"),
@@ -195,16 +238,23 @@ const lintPolicyPathRules = A.map(rules.lintPolicy.orderedTriggers, ({ trigger, 
 }));
 const isPolicyImplementation = compilePathRules(rules.lintPolicy.implementation);
 
-const lintPolicyPathTrigger = (isSealed: Predicate<string>, path: string): O.Option<LintPolicyPathTrigger> =>
-  A.findFirst(lintPolicyPathRules, ({ matches }) => matches(path)).pipe(
-    O.map(({ trigger }) => trigger),
-    O.orElse(() =>
-      O.liftPredicate(
-        LintPolicyPathTrigger.Enum["policy-implementation"],
-        () => isSealed(path) || isPolicyImplementation(path)
+const lintPolicyPathTriggersUnderSeal = memoize((isSealed: Predicate<string>) =>
+  oncePerKey(
+    (path): O.Option<LintPolicyPathTrigger> =>
+      A.findFirst(lintPolicyPathRules, ({ matches }) => matches(path)).pipe(
+        O.map(({ trigger }) => trigger),
+        O.orElse(() =>
+          O.liftPredicate(
+            LintPolicyPathTrigger.Enum["policy-implementation"],
+            () => isSealed(path) || isPolicyImplementation(path)
+          )
+        )
       )
-    )
-  );
+  )
+);
+
+const lintPolicyPathTrigger = (isSealed: Predicate<string>, path: string): O.Option<LintPolicyPathTrigger> =>
+  lintPolicyPathTriggersUnderSeal(isSealed)(path);
 
 /**
  * Shared registry for the synchronous planner adapters.
@@ -225,6 +275,7 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
   rules,
   isGlobalCoverageInput: compilePathRules(rules.coverage.global),
   isCoverageNoopInput: compilePathRules(rules.coverage.noop),
+  isGoalsOnly,
   lintPolicyPathTrigger,
   changeProfile,
 };

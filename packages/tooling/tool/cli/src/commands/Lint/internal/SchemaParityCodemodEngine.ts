@@ -133,7 +133,8 @@ const applyImport = (sourceFile: SourceFile, requirement: SchemaParityCodemodImp
     },
   });
 
-const scratchProject = (): Project => new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true });
+const scratchProject = (): Project =>
+  new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true, skipLoadingLibFiles: true });
 
 /**
  * Add the imports a plan requires to rendered source text.
