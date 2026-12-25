@@ -3,16 +3,11 @@
   "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@oxlint/plugins",
-  "@vitest/browser",
-  "@vitest/browser-playwright",
   "@vitest/coverage-istanbul",
   "@vitest/coverage-v8",
   "detailed-xml-validator",
-  "drizzle-kit",
-  "drizzle-orm",
   "fallow",
   "fast-xml-validator",
   "oxlint",
-  "tstyche",
   "vitest"
 ]
