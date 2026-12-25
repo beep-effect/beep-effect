@@ -193,6 +193,7 @@
     "@beep/colors": "workspace:^",
     "@beep/commands": "workspace:^",
     "@beep/config-file": "workspace:^",
+    "@beep/corpus-restore": "workspace:^",
     "@beep/csv": "workspace:^",
     "@beep/duckdb": "workspace:^",
     "@beep/epistemics": "workspace:^",

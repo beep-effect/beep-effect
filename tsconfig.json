@@ -1926,6 +1926,15 @@
       "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"],
       "@beep/repo-cli/commands/IdiomHints": [
         "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
+      ],
+      "@beep/corpus-restore": [
+        "./packages/tooling/tool/corpus-restore/src/index.ts"
+      ],
+      "@beep/corpus-restore/*": [
+        "./packages/tooling/tool/corpus-restore/src/*"
+      ],
+      "@beep/corpus-restore/test/CorpusRestore": [
+        "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
       ]
     }
   }

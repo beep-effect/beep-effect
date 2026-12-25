@@ -222,6 +222,9 @@
       "path": "../../test-kit/test-utils/tsconfig.json"
     },
     {
+      "path": "../corpus-restore/tsconfig.json"
+    },
+    {
       "path": "../docgen/tsconfig.json"
     }
   ],
