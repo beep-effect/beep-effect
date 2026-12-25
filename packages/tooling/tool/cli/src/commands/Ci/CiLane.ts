@@ -3139,7 +3139,9 @@ export const ciLaneCommand = Command.make(
       Flag.optional
     ),
     sweepSlice: Flag.ChoiceWithValue("sweep-slice", sweepSliceFlagChoices).pipe(
-      Flag.withDescription("property: run one nightly slice of the whole sweep"),
+      Flag.withDescription(
+        "property: run one nightly slice of the whole sweep; slices of one checkout share its receipts, so run them one at a time"
+      ),
       Flag.optional
     ),
     partition: Flag.ChoiceWithValue("partition", partitionFlagChoices).pipe(

@@ -23,6 +23,7 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
+import * as Rx from "effect/RegExp";
 import * as Str from "effect/String";
 import { parseSync, Visitor } from "oxc-parser";
 import type { ParseResult } from "oxc-parser";
@@ -38,14 +39,12 @@ const parseModule = (source: string): O.Option<ParseResult> =>
     O.liftPredicate(parseSync(`module.${lang}`, source, { sourceType: "module", lang }), parsesClean)
   );
 
-const importedModuleStarts = (parsed: ParseResult): ReadonlyArray<number> => [
-  ...A.map(parsed.module.staticImports, (statement) => statement.moduleRequest.start),
+const importedModules = (parsed: ParseResult): ReadonlyArray<Span> => [
+  ...A.map(parsed.module.staticImports, (statement) => statement.moduleRequest),
   ...A.flatMap(parsed.module.staticExports, (statement) =>
-    A.flatMap(statement.entries, (entry) =>
-      O.toArray(O.map(O.fromNullishOr(entry.moduleRequest), (request) => request.start))
-    )
+    A.flatMap(statement.entries, (entry) => O.toArray(O.fromNullishOr(entry.moduleRequest)))
   ),
-  ...A.map(parsed.module.dynamicImports, (expression) => expression.moduleRequest.start),
+  ...A.map(parsed.module.dynamicImports, (expression) => expression.moduleRequest),
 ];
 
 const literalSpans = (parsed: ParseResult): ReadonlyArray<Span> => {
@@ -73,7 +72,7 @@ const moduleCode = (source: string): string =>
   O.match(parseModule(source), {
     onNone: () => source,
     onSome: (parsed) => {
-      const imported = importedModuleStarts(parsed);
+      const imported = A.map(importedModules(parsed), (request) => request.start);
       const quoted = A.filter(
         [...parsed.comments, ...literalSpans(parsed)],
         (span) => propertyWord.test(Str.slice(span.start, span.end)(source)) && !A.contains(imported, span.start)
@@ -88,7 +87,9 @@ const underOneArbitraryName = (code: string): string =>
   pipe(
     A.fromIterable(Str.matchAll(arbitraryNamespace)(code)),
     A.flatMap((match) => O.toArray(O.fromNullishOr(match[1]))),
-    A.reduce(code, (text, alias) => Str.replaceAll(`${alias}.`, "Arbitrary.")(text))
+    A.reduce(code, (text, alias) =>
+      Str.replaceAll(new RegExp(`(?<![\\w$])${Rx.escape(alias)}\\s*\\.`, "g"), "Arbitrary.")(text)
+    )
   );
 
 const inlineExecution =
@@ -185,10 +186,30 @@ export const runsPropertiesInline = codeReads(readsInline);
  */
 export const isPropertyTestSource = codeReads(P.some([readsInline, readsRegistration, readsDerivation]));
 
+const quotedRelativePath = /["'`]\.{1,2}\//;
+const relativePath = /^\.{1,2}\//;
 const relativeImport = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
+
+const writtenRelativeImports = (source: string): ReadonlyArray<string> =>
+  pipe(
+    A.fromIterable(Str.matchAll(relativeImport)(source)),
+    A.flatMap((match) => O.toArray(O.fromNullishOr(match[1])))
+  );
+
+const requestedRelativeImports = (source: string, parsed: ParseResult): ReadonlyArray<string> =>
+  pipe(
+    A.sort(importedModules(parsed), byStart),
+    A.map((request) => Str.slice(request.start + 1, request.end - 1)(source)),
+    A.filter((specifier) => relativePath.test(specifier))
+  );
 
 /**
  * List the relative module specifiers (`./` or `../`) a source imports or re-exports.
+ *
+ * **Details**
+ *
+ * An import that a string, a template or a comment only quotes is not listed, except in a source
+ * that does not parse, which is read as written.
  *
  * **Example** (Read relative specifiers)
  *
@@ -205,11 +226,14 @@ const relativeImport = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']
  * @since 0.0.0
  */
 export const relativeImportSpecifiers = (source: string): ReadonlyArray<string> =>
-  pipe(
-    A.fromIterable(Str.matchAll(relativeImport)(source)),
-    A.flatMap((match) => O.toArray(O.fromNullishOr(match[1]))),
-    A.dedupe
-  );
+  quotedRelativePath.test(source)
+    ? A.dedupe(
+        O.match(parseModule(source), {
+          onNone: () => writtenRelativeImports(source),
+          onSome: (parsed) => requestedRelativeImports(source, parsed),
+        })
+      )
+    : [];
 
 /**
  * Candidate file paths a relative specifier may name, relative to the importer's directory.

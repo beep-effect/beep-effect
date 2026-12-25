@@ -162,6 +162,6 @@ describe("blockParser differential oracle: commonmark.js 0.31.2", () => {
       }
       return true;
     },
-    { arbitrary: { ...fcRuns(2000), seed: 0x6c6561, size: 14 } }
+    { arbitrary: { seed: 0x6c6561, ...fcRuns(2000), size: 14 } }
   );
 });

@@ -45,6 +45,18 @@ const propertyCode: ReadonlyArray<readonly [form: string, source: string]> = [
     'import * as Arb from "effect/Arbitrary";\nconst law = Arb.checkEffect(values, check);',
   ],
   [
+    "a renamed Arbitrary module called over two lines",
+    'import * as Arb from "effect/Arbitrary";\nconst law = Arb\n  .checkEffect(values, check);',
+  ],
+  [
+    "a renamed Arbitrary module sampled over two lines",
+    'import * as $Arb from "effect/Arbitrary";\nconst some = $Arb\n  .sampleEffect(values);',
+  ],
+  [
+    "a renamed Arbitrary module deriving over two lines",
+    'import * as Arb from "effect/Arbitrary";\nconst values = Arb\n  .schema(S.Int);',
+  ],
+  [
     "a named import of checkEffect",
     'import { checkEffect } from "effect/Arbitrary";\nconst law = checkEffect(values, check);',
   ],
@@ -76,6 +88,10 @@ const wordsWithoutCode: ReadonlyArray<readonly [form: string, source: string]> =
   ["a line comment", '// Arbitrary.checkEffect(values, check)\nit("adds", check);'],
   ["a block comment", "/** Runs it.effect.prop with fcRuns(10). */\nconst total = 1;"],
   ["a regular expression", "const law = /it\\.prop|fast-check/u;"],
+  [
+    "a name that only ends in the Arbitrary module's",
+    'import * as Ar from "effect/Arbitrary";\nconst values = myAr.schema(S.Int);',
+  ],
   ["JSX text", "const view = <p>it.prop, fast-check</p>;"],
   ["a JSX attribute", 'const view = <Law name="Arbitrary.schema" />;'],
 ];
@@ -217,6 +233,13 @@ describe("relative imports", () => {
     expect(relativeImportSpecifiers(source)).toEqual(["./support/A.ts", "../b", "./lazy.ts", "./side-effect.ts"]);
   });
 
+  it("lists only what the module imports, unless its source does not parse", () => {
+    const quoted = "const example = 'import \"./law.ts\"';";
+    expect(relativeImportSpecifiers(quoted)).toEqual([]);
+    expect(relativeImportSpecifiers(`// import "./law.ts"\nimport "./real.ts";\n${quoted}`)).toEqual(["./real.ts"]);
+    expect(relativeImportSpecifiers('import "./law.ts";\nit("adds", check')).toEqual(["./law.ts"]);
+  });
+
   it("expands specifiers to the repository's resolution candidates", () => {
     expect(relativeImportCandidates("./A.ts")).toEqual(["./A.ts", "./A.tsx"]);
     expect(relativeImportCandidates("./A.js")).toEqual(["./A.js"]);
@@ -322,6 +345,12 @@ describe("isPropertyTestFile", () => {
   ];
   it.each(supportWithoutALaw)("leaves out a file whose support module %s", (_form, support) => {
     expect(isSelected({ [ENTRY]: importer, ...support })).toBe(false);
+  });
+
+  it("leaves out a file that only quotes an import of a support module with a law", () => {
+    const support = { "/t/support.ts": "export const law = (name: string) => it.effect.prop(name, [S.Int], check);" };
+    const quoting = 'const example = \'import { law } from "./support.ts";\';\nit("adds", check);';
+    expect(isSelected({ [ENTRY]: quoting, ...support })).toBe(false);
   });
 
   it("counts a file by its own code and leaves out one that cannot be read", () => {

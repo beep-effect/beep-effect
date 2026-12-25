@@ -27,6 +27,7 @@ import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
 const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
+const PIN_OVER_LANE_SEED = /\.\.\.fcRuns(?:Capped)?\([^()]*\),[^{}]*\bseed:/u;
 const SEED_LITERAL = /\bseed: (\d+)/gu;
 
 const testFilesInGit = (root: string): ReadonlyArray<string> => {
@@ -160,6 +161,38 @@ describe("property sweep over the live checkout", () => {
           const planned = A.flatMap(plans, (plan) => [...plan.scripted, ...A.map(plan.tested, (entry) => entry.name)]);
           const swept = A.map([...scripted, ...tested], (entry) => entry.name);
           deepStrictEqual(A.sort(A.dedupe(planned), Order.String), A.sort(swept, Order.String));
+        })
+      );
+
+      it.effect("lets the seed of a deep slice win over a pinned one, so the four slices draw different runs", () =>
+        Effect.gen(function* () {
+          assertTrue(PIN_OVER_LANE_SEED.test("{ ...fcRuns(2000), seed: 7, size: 3 }"));
+          assertTrue(!PIN_OVER_LANE_SEED.test("{ seed: 7, ...fcRuns(2000), size: 3 }"));
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* findRepoRoot();
+          const scripted = yield* propertyScriptPackages(root);
+          const tested = yield* propertySweepPackages(root);
+          const deep = yield* planPropertySweepSlice(
+            PropertySweepSliceRequest.make({ slice: "deep-1", scripted, tested, runs: 1000, seed: 7 })
+          );
+          const names = [...deep.scripted, ...A.map(deep.tested, (entry) => entry.name)];
+          const files = pipe(
+            [...scripted, ...tested],
+            A.filter((entry) => A.contains(names, entry.name)),
+            A.flatMap((entry) => A.map(entry.files, (file) => `${entry.dir}/${file}`))
+          );
+          assertTrue(A.isReadonlyArrayNonEmpty(files), "the deep slices hold no property file");
+          const pinned = yield* Effect.filter(
+            files,
+            (file) => Effect.map(fs.readFileString(path.join(root, file)), (source) => PIN_OVER_LANE_SEED.test(source)),
+            { concurrency: 16 }
+          );
+          deepStrictEqual(
+            pinned,
+            [],
+            "write { seed, ...fcRuns(n) }: a seed after the spread repeats one quarter four times"
+          );
         })
       );
 
