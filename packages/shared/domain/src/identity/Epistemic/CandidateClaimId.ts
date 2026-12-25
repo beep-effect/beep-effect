@@ -6,10 +6,10 @@
  * @since 0.0.0
  */
 
-import { $EpistemicDomainId } from "@beep/identity/packages";
+import { $SharedDomainId } from "@beep/identity/packages";
 import * as EntityId from "../../entity/EntityId.ts";
 
-const $I = $EpistemicDomainId.create("identity/Epistemic");
+const $I = $SharedDomainId.create("identity/Epistemic");
 const make = EntityId.factory("epistemic", $I);
 
 /**

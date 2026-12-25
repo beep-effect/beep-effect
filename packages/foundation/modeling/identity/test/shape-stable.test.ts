@@ -45,7 +45,6 @@ const currentRootRuntimeNamedImports = [
   "$AnthropicId",
   "$BoxId",
   "$ColorsId",
-  "$EpistemicDomainId",
   "$FileProcessingId",
   "$HtmlId",
   "$HubspotId",
@@ -75,7 +74,6 @@ const currentRootRuntimeNamedImports = [
 const currentPackagesRuntimeNamedImports = [
   "$AiSyncId",
   "$ChalkId",
-  "$EpistemicDomainId",
   "$FfmpegId",
   "$I",
   "$LawPracticeDomainId",
@@ -118,7 +116,6 @@ const expectedPackageComposerIdentities = {
   $ColorsId: "@beep/colors",
   $ChalkId: "@beep/chalk",
   $RepoDocgenId: "@beep/repo-docgen",
-  $EpistemicDomainId: "@beep/epistemic-domain",
   $LawPracticeDomainId: "@beep/law-practice-domain",
   $LawPracticeUseCasesId: "@beep/law-practice-use-cases",
   $LawPracticeServerId: "@beep/law-practice-server",

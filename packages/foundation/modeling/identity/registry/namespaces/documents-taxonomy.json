@@ -3,7 +3,12 @@
     "prefix": "documents-taxonomy",
     "iri": "https://beep-effect.com/ns/documents/taxonomy/"
   },
-  "terms": ["legal-document"],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
+      "since": "4.0.0"
+    }
+  ]
 }

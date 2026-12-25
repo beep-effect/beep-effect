@@ -68,7 +68,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "utils",
 
   // Professional runtime packages
-  "epistemic-domain",
   "law-practice-domain",
   "law-practice-use-cases",
   "law-practice-server",
@@ -568,24 +567,6 @@ export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ 
 export const $RepoDocgenId: Identity.IdentityComposer<"@beep/repo-docgen"> = /*#__PURE__*/ $I.create("repo-docgen");
 
 // --- p3 professional runtime proof ---
-
-/**
- * Identity composer for the `@beep/epistemic-domain` package.
- *
- * **Example** (Make epistemic domain package ID)
- *
- * ```ts import.meta.vitest name="Make epistemic domain package ID"
- * import { $EpistemicDomainId } from "@beep/identity/packages"
- *
- * const id = $EpistemicDomainId.make("Evidence")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $EpistemicDomainId: Identity.IdentityComposer<"@beep/epistemic-domain"> = /*#__PURE__*/ $I.create(
-  "epistemic-domain"
-);
 
 /**
  * Identity composer for the `@beep/law-practice-domain` package.
