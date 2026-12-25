@@ -79,18 +79,13 @@ stays as it is. A sibling lane merging its own
 decision files never conflicts with yours; after merging `main`, run `write`
 once so the block covers both.
 
-### Ops Script Registry
+### No Code In Packets
 
-`ops/manifest.json` may declare an optional `opsScripts` list, one
-`{ "path": "ops/<file>.ts", "purpose": "<one line>" }` entry per script. Once a
-packet declares it, `bun run beep goals doctor` blocks on `ops-script-missing`
-(a listed path that does not exist), `ops-script-unregistered` (an `ops/**/*.ts`
-file with no entry), `ops-script-unregistrable` (an unlisted `*.ts` whose path
-the entry pattern rejects, such as `ops/my probe.ts`; rename it) and
-`ops-script-duplicate` (a path listed twice). Files under a dot-leading segment
-(`ops/.scratch/`) are hidden scratch space and are not checked. Register a new
-ops script in the same PR that adds it. Packets without the key are not
-checked.
+A packet holds documents and data. No type check or test covers `goals/`, so a
+script kept there breaks unseen. `bun run beep goals doctor` blocks on
+`code-in-packet` for every TypeScript or JavaScript file under a packet's `ops/` or
+`research/`. Put a bench, an oracle or a differential in the workspace package it
+measures, or in the repo CLI, and link it from the packet.
 
 ### Launcher Rule
 

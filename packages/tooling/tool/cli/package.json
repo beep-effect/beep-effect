@@ -197,6 +197,7 @@
     "@beep/duckdb": "workspace:^",
     "@beep/epistemics": "workspace:^",
     "@beep/exiftool": "workspace:^",
+    "@beep/fc-runs": "workspace:^",
     "@beep/ffmpeg": "workspace:^",
     "@beep/file-processing": "workspace:^",
     "@beep/firecrawl": "workspace:^",
@@ -281,7 +282,6 @@
   },
   "devDependencies": {
     "@beep/contract-kit": "workspace:^",
-    "@beep/fc-runs": "workspace:^",
     "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",
     "@commitlint/is-ignored": "catalog:",

@@ -62,7 +62,8 @@
     }
   },
   "dependencies": {
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "oxc-parser": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
