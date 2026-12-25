@@ -30,7 +30,7 @@ run confirms them.
 | 7 | complete | Test Unit: compiler fixtures built once per file (#3880), then cheaper coverage, 17 repo CLI shards and 13 package bins (#3898). In the first full run of that layout the shards took 3:01 to 4:42 and the bins 2:39 to 4:10, in 53 hosted jobs. | 9:46, 16:57 paired |
 | 8 | complete | Property Laws (#3895): fix the selector, then split. The pull-request slices take 2:14 to 3:32. The nightly is a matrix of 19 slices; the slowest took 3:41. | 6:38, 34:55 nightly |
 | 9 | complete | Fleet Missed-Event Check (#3888): two short jobs around the five-minute gap. The longest took 1:34. Cache Warm is deleted. | 6:25 |
-| 10 | pending | Add the four-minute budget check. | |
+| 10 | complete | Add the four-minute budget check: `beep ci job-budget`, once a day over the finished runs of every workflow. It stays red until step 11, because main still runs the `repo-cli` test shards four or five to a job. | |
 | 11 | pending | After great-deletion phase 5: repack the package bins, unpair the main shards, set the kill limit, measure 20 runs. | 11:01 |
 
 ## Order Rules
