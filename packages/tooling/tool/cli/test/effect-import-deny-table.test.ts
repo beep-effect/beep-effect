@@ -41,17 +41,9 @@ const tableOf = (linter: LinterRules | undefined): O.Option<RestrictedImports> =
 
 const decodeConfig = S.decodeUnknownEffect(BiomeConfig);
 
-const NESTED_CONFIGS = [
-  "packages/foundation/modeling/yaml/biome.jsonc",
-  "packages/foundation/modeling/toml/biome.jsonc",
-];
+const NESTED_CONFIGS = ["packages/foundation/modeling/toml/biome.jsonc"];
 
-const OWNED_FORMAT_MODULES = [
-  "effect/encoding/Csv",
-  "effect/encoding/Jsonc",
-  "effect/encoding/Toml",
-  "effect/encoding/Yaml",
-] as const;
+const OWNED_FORMAT_MODULES = ["effect/encoding/Csv"] as const;
 
 const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   readonly config: string;
@@ -71,17 +63,14 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
     ],
     allowed: OWNED_FORMAT_MODULES,
   },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/yaml/test/**"], allowed: ["yaml"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/jsonc/test/**"], allowed: ["jsonc-parser"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
   {
     config: "biome.jsonc",
     includes: ["packages/foundation/capability/config-file/test/conformance/**"],
-    allowed: ["yaml", "smol-toml", "jsonc-parser"],
+    allowed: ["smol-toml"],
   },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
-  { config: "packages/foundation/modeling/yaml/biome.jsonc", includes: ["test/**"], allowed: ["yaml"] },
   { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
 ];
 
