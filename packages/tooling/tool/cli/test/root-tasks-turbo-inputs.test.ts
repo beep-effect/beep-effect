@@ -190,7 +190,6 @@ const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary
 // Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "lint:opaque-roundtrips",
-  "lint:entity-kit-freeze",
   "lint:retired-effect-paths",
   "lint:retired-iri-authorities",
   "lint:private-home-paths",
@@ -229,7 +228,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-imports-markdown": ".patterns/c3-probe.md",
   "lint:markdown-fences": "packages/fixture/README.md",
   "lint:retired-effect-paths": "explorations/fixture/c3-probe.json",
-  "lint:entity-kit-freeze": "packages/fixture/src/c3-entity-probe.tsx",
   "lint:retired-iri-authorities": "goals/fixture/c3-probe.ttl",
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
@@ -242,7 +240,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:oxlint": "scripts/c3-probe.ts",
   "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
-  "lint:ecosystem-polarity": "packages/ecosystem/fixture/src/c3-probe.mts",
   "lint:allowlist": "standards/effect-laws.allowlist.jsonc",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
   "goals:doctor": "goals/fixture/GOAL.md",
@@ -1000,7 +997,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
             "//#lint:effect-imports-markdown",
             "packages/foundation/primitive/fixture/src/_generated/bindings.ts"
           ),
-          Tuple.make("//#lint:ecosystem-polarity", "packages/ecosystem/fixture/src/docs/consumer.ts"),
           // `docs/_internal` is gitignored and excluded by the Markdown walk; nested authored docs are read.
           Tuple.make("//#lint:effect-imports-markdown", "docs/runbooks/nested/cache-contract.md"),
           Tuple.make("//#jsdoc:ratchet:check", "packages/tooling/fixture/test/fixtures/pkg/src/index.ts"),

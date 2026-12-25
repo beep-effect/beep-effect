@@ -84,7 +84,6 @@ const fullProfile = CiChangeProfile.make({
   docsOnly: false,
   lanes: CiLaneRelevance.make({
     codegen: true,
-    ecosystem: true,
     sast: true,
     security: true,
   }),

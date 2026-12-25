@@ -7,7 +7,6 @@
  */
 import * as Command from "effect/cli/Command";
 import { accountsCommand } from "./Accounts/index.ts";
-import { architectureCommand } from "./Architecture/index.ts";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { codegenCommand } from "./Codegen/index.ts";
@@ -83,7 +82,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
   Command.withDescription("CLI tool for managing beep-effect monorepo packages"),
   Command.withSubcommands([
     topoSortCommand,
-    architectureCommand,
     cacheCommand,
     ciCommand,
     codexCommand,

@@ -103,7 +103,7 @@ export { diffSchemaFirstParity, toSchemaFirstBacklog } from "./internal/SchemaFi
  * import { schemaCrispeningFamilyForFile } from "@beep/repo-cli/commands/Lint"
  * import * as O from "effect/Option"
  *
- * console.log(schemaCrispeningFamilyForFile("packages/drivers/postgres/src/Foo.ts")) // Option.some("drivers")
+ * console.log(schemaCrispeningFamilyForFile("packages/drivers/pglite/src/Foo.ts")) // Option.some("drivers")
  * console.log(O.isNone(schemaCrispeningFamilyForFile("README.md"))) // true
  * ```
  *

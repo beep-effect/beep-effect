@@ -234,7 +234,6 @@ describe("lint policy plan stages", () => {
       "lint:typos",
       "lint:markdown-fences",
       "lint:retired-effect-paths",
-      "lint:entity-kit-freeze",
       "lint:retired-iri-authorities",
       "lint:private-home-paths",
       "lint:tracked-shell-allowlist",

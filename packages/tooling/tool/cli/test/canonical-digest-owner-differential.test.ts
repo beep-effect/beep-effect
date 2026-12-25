@@ -1,4 +1,3 @@
-import { canonicalDetectionJson } from "@beep/epistemics/ContradictionDetection";
 import { JsoncCanonicalizeError, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import { Md } from "@beep/md";
 import { Document } from "@beep/md/Md.model";
@@ -18,7 +17,6 @@ type Encoder = (value: unknown) => string;
 
 // Exports whose body is the owner since slice C.
 const swapped: ReadonlyArray<readonly [name: string, encode: Encoder]> = [
-  ["epistemics canonicalDetectionJson", canonicalDetectionJson],
   ["PacketCore canonicalJsonText", canonicalJsonText],
 ];
 
@@ -54,8 +52,7 @@ type OffDomainRow = {
   readonly value: () => unknown;
   // What a swapped encoder emitted before slice C, as slice A observed it. The
   // code is gone, so this is the record of the change, not an assertion.
-  readonly legacy: { readonly epistemics: Observed; readonly packetCore: Observed };
-  readonly epistemics: Observed;
+  readonly legacy: { readonly packetCore: Observed };
   readonly packetCore: Observed;
   readonly owner: Observed;
 };
@@ -67,72 +64,63 @@ const offDomainRows: ReadonlyArray<OffDomainRow> = [
     input: "an object member whose value is undefined",
     // PacketCore passes `omitUndefinedMembers`: goal completion relies on it.
     value: () => ({ a: undefined, b: 1 }),
-    legacy: { epistemics: { text: '{"b":1}' }, packetCore: { text: '{"b":1}' } },
-    epistemics: { refused: "UnrepresentableValue" },
+    legacy: { packetCore: { text: '{"b":1}' } },
     packetCore: { text: '{"b":1}' },
     owner: { refused: "UnrepresentableValue" },
   },
   {
     input: "an undefined array element",
     value: () => [1, undefined, 2],
-    legacy: { epistemics: { threw: "TypeError" }, packetCore: { text: "[1,null,2]" } },
-    epistemics: { refused: "UnrepresentableValue" },
+    legacy: { packetCore: { text: "[1,null,2]" } },
     packetCore: { refused: "UnrepresentableValue" },
     owner: { refused: "UnrepresentableValue" },
   },
   {
     input: "undefined at the root",
     value: () => undefined,
-    legacy: { epistemics: { threw: "TypeError" }, packetCore: { text: "null" } },
-    epistemics: { refused: "UnrepresentableValue" },
+    legacy: { packetCore: { text: "null" } },
     packetCore: { refused: "UnrepresentableValue" },
     owner: { refused: "UnrepresentableValue" },
   },
   {
     input: "NaN",
     value: () => ({ n: Number.NaN }),
-    legacy: { epistemics: { text: '{"n":null}' }, packetCore: { text: '{"n":null}' } },
-    epistemics: { refused: "NonFiniteNumber" },
+    legacy: { packetCore: { text: '{"n":null}' } },
     packetCore: { refused: "NonFiniteNumber" },
     owner: { refused: "NonFiniteNumber" },
   },
   {
     input: "Infinity",
     value: () => [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
-    legacy: { epistemics: { text: "[null,null]" }, packetCore: { text: "[null,null]" } },
-    epistemics: { refused: "NonFiniteNumber" },
+    legacy: { packetCore: { text: "[null,null]" } },
     packetCore: { refused: "NonFiniteNumber" },
     owner: { refused: "NonFiniteNumber" },
   },
   {
     input: "a Date",
     value: () => ({ d: DateTime.toDate(DateTime.makeUnsafe(0)) }),
-    legacy: { epistemics: { text: '{"d":{}}' }, packetCore: { text: '{"d":{}}' } },
-    epistemics: { refused: "NonPlainObject" },
+    legacy: { packetCore: { text: '{"d":{}}' } },
     packetCore: { refused: "NonPlainObject" },
     owner: { refused: "NonPlainObject" },
   },
   {
     input: "a bigint",
     value: () => ({ b: 1n }),
-    legacy: { epistemics: { text: '{"b":{}}' }, packetCore: { text: '{"b":null}' } },
-    epistemics: { refused: "BigIntValue" },
+    legacy: { packetCore: { text: '{"b":null}' } },
     packetCore: { refused: "BigIntValue" },
     owner: { refused: "BigIntValue" },
   },
   {
     input: "a lone surrogate in a string value",
     value: () => ["\ud800"],
-    legacy: { epistemics: { text: '["\\ud800"]' }, packetCore: { text: '["\\ud800"]' } },
-    epistemics: { refused: "LoneSurrogate" },
+    legacy: { packetCore: { text: '["\\ud800"]' } },
     packetCore: { refused: "LoneSurrogate" },
     owner: { refused: "LoneSurrogate" },
   },
   {
     input: "a lone surrogate in a member key",
     value: () => ({ "\udc00": 1 }),
-    legacy: { epistemics: { text: '{"\\udc00":1}' }, packetCore: { text: '{"\\udc00":1}' } },
-    epistemics: { refused: "LoneSurrogate" },
+    legacy: { packetCore: { text: '{"\\udc00":1}' } },
     packetCore: { refused: "LoneSurrogate" },
     owner: { refused: "LoneSurrogate" },
   },
@@ -141,7 +129,6 @@ const offDomainRows: ReadonlyArray<OffDomainRow> = [
 describe("canonical digest owner: behaviour off the JSON domain", () => {
   for (const row of offDomainRows) {
     it(`fixes each side's output for ${row.input}`, () => {
-      expect(observeEncoder(canonicalDetectionJson, row.value())).toStrictEqual(row.epistemics);
       expect(observeEncoder(canonicalJsonText, row.value())).toStrictEqual(row.packetCore);
       expect(observeOwner(row.value())).toStrictEqual(row.owner);
     });

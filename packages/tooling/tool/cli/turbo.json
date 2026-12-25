@@ -14,22 +14,7 @@
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md",
-        "$TURBO_ROOT$/packages/architecture-lab/**",
-        "$TURBO_ROOT$/apps/architecture-lab-proof/**",
-        "$TURBO_ROOT$/packages/_internal/db-admin/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/dist/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/docs/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/node_modules/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/dist/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/docs/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/.turbo/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/node_modules/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/dist/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/docs/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/node_modules/**"
+        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
     },
     "test:property": {
@@ -44,22 +29,7 @@
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md",
-        "$TURBO_ROOT$/packages/architecture-lab/**",
-        "$TURBO_ROOT$/apps/architecture-lab-proof/**",
-        "$TURBO_ROOT$/packages/_internal/db-admin/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/dist/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/docs/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/node_modules/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/dist/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/docs/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/.turbo/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/node_modules/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/dist/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/docs/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/node_modules/**"
+        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
     },
     "coverage": {
@@ -74,22 +44,7 @@
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md",
-        "$TURBO_ROOT$/packages/architecture-lab/**",
-        "$TURBO_ROOT$/apps/architecture-lab-proof/**",
-        "$TURBO_ROOT$/packages/_internal/db-admin/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/dist/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/docs/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/architecture-lab/**/node_modules/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/dist/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/docs/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/.turbo/**",
-        "!$TURBO_ROOT$/apps/architecture-lab-proof/**/node_modules/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/dist/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/docs/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/.turbo/**",
-        "!$TURBO_ROOT$/packages/_internal/db-admin/**/node_modules/**"
+        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
     }
   }

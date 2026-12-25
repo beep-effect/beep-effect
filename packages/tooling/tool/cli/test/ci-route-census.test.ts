@@ -187,13 +187,7 @@ const REPLAY_ANCESTORS: ReadonlyArray<readonly [string, string]> = [["m0", "m9"]
 // Lanes a change with no atoms skips: every lane but the external security lane.
 const SKIPPED_WITHOUT_ATOMS = CI_LANE_ID_VALUES.length - 1;
 
-const LANES_WITHOUT_PRE_PUSH_TWIN: ReadonlyArray<CiLaneId> = [
-  "docs-policy",
-  "ecosystem",
-  "fallow",
-  "property",
-  "repo-sanity",
-];
+const LANES_WITHOUT_PRE_PUSH_TWIN: ReadonlyArray<CiLaneId> = ["docs-policy", "fallow", "property", "repo-sanity"];
 
 describe("route joins", () => {
   it("joins hosted job names to lanes through the descriptor context", () => {
@@ -233,9 +227,9 @@ describe("route joins", () => {
 
   it("orders twins by the given order and appends lanes without a twin in lane-id order", () => {
     const specs = githubCheckPrePushLanes("/repo");
-    const selected = HashSet.fromIterable<CiLaneId>(["ecosystem", "check", "lint"]);
-    expect(orderSelectedLanes(selected, (lanes) => lanes, specs)).toEqual(["lint", "check", "ecosystem"]);
-    expect(orderSelectedLanes(selected, A.reverse, specs)).toEqual(["check", "lint", "ecosystem"]);
+    const selected = HashSet.fromIterable<CiLaneId>(["fallow", "check", "lint"]);
+    expect(orderSelectedLanes(selected, (lanes) => lanes, specs)).toEqual(["lint", "check", "fallow"]);
+    expect(orderSelectedLanes(selected, A.reverse, specs)).toEqual(["check", "lint", "fallow"]);
   });
 
   it("reads missing commits from a batch-check report", () => {
@@ -256,8 +250,13 @@ describe("route job attribution", () => {
       const minutes = routeJobMinutes(runs);
 
       expect(minutes.jobs).toBe(80);
-      expect(minutes.unknownJobs).toBe(3);
-      expect(minutes.unknownNames).toEqual(["Labs", "Nix Shell", "Professional Desktop IPC Stdio"]);
+      expect(minutes.unknownJobs).toBe(4);
+      expect(minutes.unknownNames).toEqual([
+        "Ecosystem Contracts",
+        "Labs",
+        "Nix Shell",
+        "Professional Desktop IPC Stdio",
+      ]);
       const rawMs = Num.sumAll(
         A.getSomes(
           A.map(
@@ -268,7 +267,7 @@ describe("route job attribution", () => {
       );
       expect(rawMs).toBe(20_200_000);
       expect([minutes.totalMs, minutes.laneMs, minutes.supportMs, minutes.unknownMs]).toEqual([
-        20_200_000, 19_715_000, 240_000, 245_000,
+        20_200_000, 19_619_000, 240_000, 341_000,
       ]);
 
       const lanes = A.map(hostedLaneJobs(runs), ([lane]) => lane);
@@ -888,7 +887,7 @@ it.layer(NodeCrypto.layer)("route census", (it) => {
     })
   );
 
-  it.effect("costs lint from the gate-order seed, property from the corpus, and ecosystem from nothing", () =>
+  it.effect("costs lint from the gate-order seed, property from the corpus, and fallow from nothing", () =>
     Effect.gen(function* () {
       const runs = yield* decodeRuns(censusRunsJson);
       const ensured = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -911,10 +910,10 @@ it.layer(NodeCrypto.layer)("route census", (it) => {
       expect(property.basis).toBe("hosted-median");
       assertSome(property.p50Ms, 20_000);
 
-      const ecosystem = yield* Effect.fromOption(costOf(census.costs, "ecosystem"));
-      expect(ecosystem.basis).toBe("none");
-      assertNone(ecosystem.p50Ms);
-      assertNone(ecosystem.source);
+      const fallow = yield* Effect.fromOption(costOf(census.costs, "fallow"));
+      expect(fallow.basis).toBe("none");
+      assertNone(fallow.p50Ms);
+      assertNone(fallow.source);
     })
   );
 

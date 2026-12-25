@@ -22,7 +22,6 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./commands/Architecture": "./src/commands/Architecture/index.ts",
     "./commands/Cache": "./src/commands/Cache/index.ts",
     "./commands/Ci": "./src/commands/Ci/index.ts",
     "./commands/Codegen": "./src/commands/Codegen/index.ts",
@@ -103,7 +102,6 @@
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./commands/Architecture": "./dist/commands/Architecture/index.js",
       "./commands/Cache": "./dist/commands/Cache/index.js",
       "./commands/Ci": "./dist/commands/Ci/index.js",
       "./commands/Codegen": "./dist/commands/Codegen/index.js",
@@ -280,7 +278,6 @@
     "vitest": "catalog:"
   },
   "devDependencies": {
-    "@beep/contract-kit": "workspace:^",
     "@beep/fc-runs": "workspace:^",
     "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",

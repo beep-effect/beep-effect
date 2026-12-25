@@ -2,8 +2,6 @@ import { lawsCommand } from "@beep/repo-cli/commands/Laws";
 import * as Comments from "@beep/repo-cli/commands/Laws/CommentLaw";
 import { CommentLawFinding, CommentLawSummary } from "@beep/repo-cli/commands/Laws/CommentLaw.model";
 import * as Imports from "@beep/repo-cli/commands/Laws/EffectImports";
-import * as Freeze from "@beep/repo-cli/commands/Laws/EntityKitFreeze";
-import { EntityKitFreezeSummary } from "@beep/repo-cli/commands/Laws/EntityKitFreeze.model";
 import * as Markdown from "@beep/repo-cli/commands/Laws/MarkdownFences";
 import { MarkdownFenceDiagnostic, MarkdownFencesSummary } from "@beep/repo-cli/commands/Laws/MarkdownFences.model";
 import * as Native from "@beep/repo-cli/commands/Laws/NoNativeRuntime";
@@ -184,35 +182,15 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
           })
         )
       );
-      const freeze = vi.spyOn(Freeze, "runEntityKitFreeze").mockReturnValue(
-        Effect.succeed(
-          EntityKitFreezeSummary.make({
-            scannedFiles: 1,
-            skippedBinaryFiles: 0,
-            outOfScopeFiles: 0,
-            importerFiles: 1,
-            baselineFiles: 0,
-            prunedFiles: 0,
-            wroteBaseline: true,
-            strictFailure: true,
-          })
-        )
-      );
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           retired.mockRestore();
           iri.mockRestore();
           homes.mockRestore();
-          freeze.mockRestore();
         })
       );
-      for (const law of [
-        "retired-effect-paths",
-        "retired-iri-authorities",
-        "private-home-paths",
-        "entity-kit-freeze",
-      ]) {
-        const result = yield* command([law, "--check", ...(law === "entity-kit-freeze" ? ["--write"] : [])]);
+      for (const law of ["retired-effect-paths", "retired-iri-authorities", "private-home-paths"]) {
+        const result = yield* command([law, "--check"]);
         result.exit.pipe(Exit.isFailure, assertTrue);
         expect(String(result.exit)).toContain("check failed");
         if (law === "private-home-paths")

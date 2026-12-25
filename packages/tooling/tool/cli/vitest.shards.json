@@ -2,7 +2,7 @@
   "sourceRun": 42677073526,
   "sourceCommit": "0ae245d5da8ac396d15a4a5171461125b8fdd98b",
   "estimatedMilliseconds": [
-    364918, 355385, 365455, 365931, 360477, 364824, 351338, 363538, 363896
+    364918, 355188, 365455, 365914, 354784, 364824, 351338, 363538, 362811
   ],
   "shards": [
     [
@@ -59,7 +59,6 @@
       "test/compute-command.test.ts",
       "test/effect-fn.test.ts",
       "test/flake-quarantine.test.ts",
-      "test/frozen-grant-set.test.ts",
       "test/gate-route.test.ts",
       "test/goals-bootstrap-plan.test.ts",
       "test/goals-doctor.test.ts",
@@ -158,7 +157,6 @@
       "test/knowledge-doctor-evaluators.test.ts",
       "test/knowledge-doctor-export-claims.test.ts",
       "test/knowledge-topic-example.test.ts",
-      "test/laws-entity-kit-freeze.test.ts",
       "test/laws-schema-tag-idioms-command.test.ts",
       "test/laws-schema-tag-idioms.test.ts",
       "test/models-exchange-capability.test.ts",
@@ -191,7 +189,6 @@
     ],
     [
       "test/accounts-usage.test.ts",
-      "test/architecture-operation-plan.test.ts",
       "test/build-turbo-outputs.test.ts",
       "test/bun-runtime-version.test.ts",
       "test/cache-dispatch.test.ts",
@@ -211,7 +208,6 @@
       "test/goals-completion-evidence.test.ts",
       "test/goals-set-risk-tier.test.ts",
       "test/jsdoc-categories.test.ts",
-      "test/laws-entity-kit-freeze-command.test.ts",
       "test/laws-retired-effect-paths.test.ts",
       "test/lint-command.test.ts",
       "test/lint-identity-registry.test.ts",
@@ -397,7 +393,6 @@
       "test/doctest-turbo-inputs.test.ts",
       "test/drawings-live.test.ts",
       "test/drawings-review.test.ts",
-      "test/ecosystem-polarity.test.ts",
       "test/github-app-mint.test.ts",
       "test/goals-graph.test.ts",
       "test/knowledge-refs-rewrite.test.ts",
@@ -439,7 +434,6 @@
     "test/accounts-usage.test.ts": 717,
     "test/agent-runs-slice.test.ts": 3632,
     "test/allowlist-check.test.ts": 111,
-    "test/architecture-operation-plan.test.ts": 826,
     "test/bin-ci-entry.test.ts": 44,
     "test/build-turbo-outputs.test.ts": 172,
     "test/bun-runtime-version.test.ts": 91,
@@ -524,7 +518,6 @@
     "test/drawings-live.test.ts": 557,
     "test/drawings-review.test.ts": 2816,
     "test/drawings-sign-email.test.ts": 8,
-    "test/ecosystem-polarity.test.ts": 1085,
     "test/effect-fn.test.ts": 1369,
     "test/effect-imports.test.ts": 16084,
     "test/effect-vitest-contract.test.ts": 19026,
@@ -542,7 +535,6 @@
     "test/files-command.test.ts": 5971,
     "test/flake-quarantine.test.ts": 9,
     "test/foundation-topology.test.ts": 195,
-    "test/frozen-grant-set.test.ts": 197,
     "test/gate-order-handoff.test.ts": 272,
     "test/gate-route.test.ts": 2,
     "test/git-adoption-sites.test.ts": 2750,
@@ -590,8 +582,6 @@
     "test/knowledge-refs.test.ts": 24690,
     "test/knowledge-semantic-delta.test.ts": 36856,
     "test/knowledge-topic-example.test.ts": 816,
-    "test/laws-entity-kit-freeze-command.test.ts": 4867,
-    "test/laws-entity-kit-freeze.test.ts": 17,
     "test/laws-markdown-fences-command.test.ts": 821,
     "test/laws-markdown-fences.test.ts": 341,
     "test/laws-package.test.ts": 300,

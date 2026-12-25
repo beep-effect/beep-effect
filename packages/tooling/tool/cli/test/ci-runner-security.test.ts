@@ -1048,7 +1048,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         goals_only: "false",
         docs_only: "false",
         codegen_relevant: "true",
-        ecosystem_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
       };
@@ -1404,9 +1403,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       );
       // A push never passes the skip.
       assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi");
-      // Codegen and Ecosystem read their path gates from the change-profile pattern data.
       assert.include(verifyGate, "'.lanes[$lane] // empty'");
-      assert.include(laneRow("ecosystem"), "^packages/ecosystem/");
+      assert.include(laneRow("codegen"), "^packages/(tooling|foundation|drivers)/");
       assert.include(
         stepRun(jobSteps(jobs, "coverage-regression"), "Determine comparison execution"),
         '[[ "$docs_only" == "true" ]]'
@@ -1774,8 +1772,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // The heavy lane ids live in heavy.yml; check.yml's verify matrix keeps
       // only arms for the ids it declares.
       assert.notInclude(workflowText, "check|test-integration|coverage)");
-      assert.notInclude(workflowText, "lint-policy|codegen|ecosystem)");
-      assert.include(workflowText, "codegen|ecosystem)");
+      assert.notInclude(workflowText, "lint-policy|codegen)");
+      assert.include(workflowText, "codegen)");
       // typos runs inside Lint Policy (heavy.yml), lefthook, and check.yml's Docs
       // Policy job for docs_only pull requests, pinned to the same release.
       const typosPins = (text: string) =>

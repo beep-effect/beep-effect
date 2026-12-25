@@ -105,15 +105,6 @@
       "heavyRoute": true
     },
     {
-      "lane": "ecosystem",
-      "contextName": "Ecosystem Contracts",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Ecosystem Contracts"],
-      "shardFamilies": ["Ecosystem Contracts"],
-      "heavyRoute": false
-    },
-    {
       "lane": "fallow",
       "contextName": "Fallow Advisory Envelopes",
       "workflow": "check",
@@ -2287,27 +2278,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Doctest",
-      "timingsComponent": null
-    },
-    {
-      "name": "Ecosystem Contracts",
-      "routeLane": "ecosystem",
-      "routeClass": "lane",
-      "timingsLane": "Ecosystem Contracts",
-      "timingsComponent": null
-    },
-    {
-      "name": "Ecosystem Contracts (probe)",
-      "routeLane": "ecosystem",
-      "routeClass": "lane",
-      "timingsLane": "Ecosystem Contracts (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Ecosystem Contracts / Probe",
-      "routeLane": "ecosystem",
-      "routeClass": "lane",
-      "timingsLane": "Ecosystem Contracts / Probe",
       "timingsComponent": null
     },
     {

@@ -5,7 +5,7 @@
  *
  * A leaf package upstream of the entire `@beep/test-utils` dependency
  * closure. It holds the `fcRuns` env-floor helper so closure packages
- * (`@beep/schema`, `@beep/utils`, `@beep/pglite`) can raise property-test
+ * (`@beep/schema`, `@beep/utils`) can raise property-test
  * depth without importing back out of a package that depends on them.
  * `@beep/test-utils` re-exports everything here.
  *

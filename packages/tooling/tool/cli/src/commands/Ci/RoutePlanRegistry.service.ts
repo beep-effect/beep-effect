@@ -70,7 +70,6 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
     docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
     lanes: CiLaneRelevance.make({
       codegen: relevant("codegen"),
-      ecosystem: relevant("ecosystem"),
       sast: relevant("sast"),
       security: relevant("security"),
     }),

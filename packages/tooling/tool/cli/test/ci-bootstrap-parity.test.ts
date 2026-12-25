@@ -61,7 +61,6 @@ it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
     profile.lanes,
     CiLaneRelevance.make({
       codegen: false,
-      ecosystem: true,
       sast: true,
       security: true,
     })
@@ -157,7 +156,7 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           [base, heads.config],
           "",
           "",
-          profileLines(false, false, ["codegen", "ecosystem", "sast", "security"]),
+          profileLines(false, false, ["codegen", "sast", "security"]),
           false,
         ],
         // A deleted or renamed source still names a JavaScript or TypeScript path (--no-renames).

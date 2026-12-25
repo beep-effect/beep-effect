@@ -484,15 +484,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
       "Always runs the full Turbo doctest fleet; the shared --base, --head, and --mode flags parse but have no doctest effect.",
   }),
   CiLaneDescriptor.make({
-    id: "ecosystem",
-    contextName: "Ecosystem Contracts",
-    required: false,
-    laneClass: "cli-runnable",
-    replay: "exact",
-    flags: [],
-    notes: "Runs the first ecosystem member's type and bundle contracts explicitly.",
-  }),
-  CiLaneDescriptor.make({
     id: "codegen",
     contextName: "Codegen Drift",
     required: true,
@@ -1667,22 +1658,6 @@ export const ciLaneStepsForTesting: {
       coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
       docgen: () => docgenLaneSteps(repoRoot, options),
       doctest: () => doctestLaneSteps(repoRoot),
-      // Target the first ecosystem member explicitly. Generalize member
-      // discovery only when a second ecosystem member exists.
-      ecosystem: () => [
-        QualityTaskStep.make({
-          label: "ci:ecosystem:effect-drizzle:type-test",
-          command: "bun",
-          args: ["run", "--cwd", "packages/ecosystem/effect-drizzle", "beep:type-test"],
-          cwd: repoRoot,
-        }),
-        QualityTaskStep.make({
-          label: "ci:ecosystem:effect-drizzle:bundle-probe",
-          command: "bun",
-          args: ["run", "--cwd", "packages/ecosystem/effect-drizzle", "beep:bundle-probe"],
-          cwd: repoRoot,
-        }),
-      ],
       fallow: () => fallowRunPhaseSteps(repoRoot, options),
       "jsdoc-ratchet": () =>
         pipe(
@@ -1746,7 +1721,6 @@ export const ciLaneStepsForTesting: {
         ]),
       ],
       "repo-sanity": () => {
-        const modelFirst = bunRunStep(repoRoot, "lint:model-first", ["beep", "lint", "model-first"]);
         const homePaths = bunRunStep(repoRoot, "lint:private-home-paths", [
           "beep",
           "laws",
@@ -1765,11 +1739,10 @@ export const ciLaneStepsForTesting: {
           "vitest.repo-scans.config.ts",
         ]);
         if (options.docsOnly) {
-          return [homePaths, modelFirst, repoScans, ...skillsLock];
+          return [homePaths, repoScans, ...skillsLock];
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
-          modelFirst,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
           // The single-checker census baseline records the compiler it was measured with, and a
           // compiler bump that leaves it behind makes the gate's counts incomparable; no lane
@@ -3086,7 +3059,6 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "security",
   "build",
   "test-unit",
-  "ecosystem",
   "test-integration",
   "property",
   "docgen",
@@ -3165,7 +3137,6 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     docgen: () => ["--mode", plan.affected ? "auto" : "full", "--base", plan.base],
     "docs-policy": () => ["--base", plan.base],
     doctest: A.empty<string>,
-    ecosystem: A.empty<string>,
     fallow: () => ["--base", plan.base, "--validate-envelopes"],
     "jsdoc-ratchet": A.empty<string>,
     lint: () => turboShapeFlags,

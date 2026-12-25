@@ -70,11 +70,7 @@ const SCHEMA_CRISPENING_FAMILY_PREFIXES: ReadonlyArray<readonly [string, SchemaC
   ["packages/drivers/", "drivers"],
   ["packages/tooling/", "tooling"],
   ["apps/", "apps-slices"],
-  ["packages/agents/", "apps-slices"],
-  ["packages/architecture-lab/", "apps-slices"],
-  ["packages/epistemic/", "apps-slices"],
   ["packages/law-practice/", "apps-slices"],
-  ["packages/workspace/", "apps-slices"],
 ] as const;
 
 /**
@@ -87,7 +83,7 @@ const SCHEMA_CRISPENING_FAMILY_PREFIXES: ReadonlyArray<readonly [string, SchemaC
  * ```ts
  * import { schemaCrispeningFamilyForFile } from "@beep/repo-cli/commands/Lint"
  *
- * console.log(schemaCrispeningFamilyForFile("packages/drivers/postgres/src/Postgres.ts"))
+ * console.log(schemaCrispeningFamilyForFile("packages/drivers/pglite/src/PgliteClient.service.ts"))
  * ```
  *
  * @param file - Repo-relative posix path, e.g. `packages/foundation/modeling/schema/src/Foo.ts`.

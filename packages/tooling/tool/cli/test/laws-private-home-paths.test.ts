@@ -7,7 +7,6 @@ import {
   PrivateHomePathExemption,
   PrivateHomePathsOptions,
   privateHomePathExemptions,
-  privateHomePathScopedUsers,
   runPrivateHomePaths,
   scanPrivateHomePathText,
 } from "@beep/repo-cli/test/Laws";
@@ -372,20 +371,6 @@ describe("private home path law", () => {
       })
     );
 
-    it.effect("accepts a scoped fleet account only in the files its row names", () =>
-      Effect.sync(() => {
-        expect(A.isReadonlyArrayNonEmpty(privateHomePathScopedUsers)).toBe(true);
-        for (const row of privateHomePathScopedUsers) {
-          const fleetHome = posixHome("home", row.user);
-          for (const file of row.files) {
-            expect(scanPrivateHomePathText(file, `${fleetHome}/x`), file).toEqual([]);
-          }
-          const elsewhere = scanPrivateHomePathText("docs/other.md", `${fleetHome}/x`);
-          expect(A.map(elsewhere, (finding) => finding.match)).toEqual([fleetHome]);
-        }
-      })
-    );
-
     it.effect("drops sentence-ending dots from the user and the match", () =>
       Effect.sync(() => {
         expect(matchesOf("see /home/ada.\n")).toEqual([]);
@@ -457,7 +442,7 @@ describe("private home path law", () => {
         const [finding] = scanPrivateHomePathText("demo.md", `see ${LEAKED_HOME}/x\n`);
         assertSome(
           O.map(O.fromNullishOr(finding), formatPrivateHomePathFinding),
-          `demo.md:1:5  ${LEAKED_HOME}  →  record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), a privateHomePathScopedUsers row (a fleet account in named files), or a privateHomePathExemptions row with the exact count (a sealed archive)`
+          `demo.md:1:5  ${LEAKED_HOME}  →  record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), or a privateHomePathExemptions row with the exact count (a sealed archive)`
         );
       })
     );

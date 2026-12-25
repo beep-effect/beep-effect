@@ -297,7 +297,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       "packages/drivers/git/src/Git.ts",
       "packages/law-practice/server/src/index.ts",
       "packages/shared/domain/src/index.ts",
-      "packages/_internal/db-admin/src/index.ts",
       "packages/a-family-added-later/kit/src/index.ts",
       "packages/foundation-adjacent/kit/src/index.ts",
       "packages/root-file.ts",

@@ -212,7 +212,6 @@ describe("canonical package scripts schemas", () => {
       expect(scaffoldPackageScripts(kind, [])["beep:check"], kind).toBe(served);
     expect(scaffoldPackageScripts("app", [])["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
     expect(A.map(ownSourceCheckOverrides, (row) => row.manifest)).toEqual([
-      "packages/ecosystem/effect-drizzle/package.json",
       "packages/foundation/modeling/markdown/package.json",
     ]);
     const override = { manifest: "packages/a/package.json", reason: "the check program adds scripts" };
