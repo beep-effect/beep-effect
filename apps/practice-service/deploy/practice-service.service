@@ -14,8 +14,6 @@
 [Unit]
 Description=Practice service: docket intake, review hub and daily notice
 Documentation=https://github.com/beep-effect/beep-effect/blob/main/docs/runbooks/practice-service.md
-After=network-online.target
-Wants=network-online.target
 
 [Service]
 Type=exec
@@ -32,7 +30,12 @@ ExecStart=/REPLACE_WITH_HOME/.local/bin/op run --env-file=/REPLACE_WITH_ENV_FILE
 # always: memory-pressure killers send SIGTERM, which on-failure treats as a
 # clean exit, so the service would stay down.
 Restart=always
+# 30 s, 1 min, 2 min, 4 min, then every 8 minutes. Each start reads the 1Password
+# references again, and a fixed 30 s would use up the read quota that every tool
+# on the machine shares. A start by hand sets the delay back to 30 s.
 RestartSec=30s
+RestartSteps=4
+RestartMaxDelaySec=8min
 # 78: the op shim has no 1Password credential. A restart does not fix it.
 # 2: refused, because all three loops are switched off.
 # 4: every loop that is switched on has stopped. A person looks first. While the

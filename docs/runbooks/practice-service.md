@@ -72,7 +72,9 @@ journalctl --user -u practice-service.service -f
 
 The service ends when you log out, unless `loginctl show-user "$USER" -p Linger` says `yes`.
 
-systemd starts the process again 30 seconds after every exit, except these:
+systemd starts the process again after every exit, first after 30 seconds and then more slowly, up to
+8 minutes. A start or restart by hand sets the delay back to 30 seconds. It does not start it again
+after these:
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
@@ -90,8 +92,8 @@ runs the service under `op run --env-file=<file>`. Do not give the file to syste
 it.
 
 - One reference that does not resolve keeps all three loops down. `op run` then ends with 1 and
-  systemd tries again every 30 seconds, which uses up the 1Password read quota: stop the service
-  until the file is right. Keep the lines of a loop you do not use yet commented out.
+  systemd keeps trying, each time with new 1Password reads: stop the service until the file is
+  right. Keep the lines of a loop you do not use yet commented out.
 - After every change, test the file with the last command of 2a, then restart the service.
 - A switch is `true` or `false`. With any other value nothing starts.
 - Write paths in full. Nothing expands `$HOME` or `~` in this file.
