@@ -69,7 +69,7 @@ export type PartitionedCiLane = typeof PartitionedCiLane.Type;
 /**
  * **Details**
  *
- * `repo-cli-1` to `repo-cli-17` run Vitest shards of `@beep/repo-cli#test`.
+ * `repo-cli-1` to `repo-cli-14` run Vitest shards of `@beep/repo-cli#test`.
  * `int-rest` is the integration catch-all bin and every other partition is a
  * package bin.
  *
@@ -101,9 +101,6 @@ export const CiLanePartitionId = LiteralKit([
   "repo-cli-12",
   "repo-cli-13",
   "repo-cli-14",
-  "repo-cli-15",
-  "repo-cli-16",
-  "repo-cli-17",
   "law-practice",
   "unit-a",
   "unit-b",
@@ -113,11 +110,6 @@ export const CiLanePartitionId = LiteralKit([
   "unit-f",
   "unit-g",
   "unit-h",
-  "unit-i",
-  "unit-j",
-  "unit-k",
-  "unit-l",
-  "unit-m",
   "int-rest",
 ]).pipe(
   $I.annoteSchema("CiLanePartitionId", {
@@ -219,50 +211,13 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
 ) {}
 
 /**
- * Name the leg that runs these partitions.
- *
- * **Example** (Name a leg)
- *
- * ```ts
- * import { ciPushLegId } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(ciPushLegId(["repo-cli-2", "repo-cli-7"])) // "repo-cli-2+repo-cli-7"
- * ```
- *
- * @param partitions - The leg's partitions in run order.
- * @returns Their ids joined by `+`.
- * @category utilities
- * @since 0.0.0
- */
-export const ciPushLegId = (partitions: A.NonEmptyReadonlyArray<CiLanePartitionId>): string => A.join(partitions, "+");
-
-/**
- * Read the partition ids a leg id names, in run order.
- *
- * **Example** (Split a leg id)
- *
- * ```ts
- * import { ciPushLegPartitionIds } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(ciPushLegPartitionIds("repo-cli-1+repo-cli-6")) // ["repo-cli-1", "repo-cli-6"]
- * console.log(ciPushLegPartitionIds("unit-a")) // ["unit-a"]
- * ```
- *
- * @param id - A leg id, or a partition id (a one-partition leg).
- * @returns The ids it joins.
- * @category utilities
- * @since 0.0.0
- */
-export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.split(id, "+");
-
-/**
  * Deterministic Lint and Test Unit package partitions.
  *
  * **Details**
  *
  * Lint bins come from measured p95 package-task weights: candidates ordered
  * by descending p95 weight with task id as the stable tie-break, each assigned
- * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` (seventeen
+ * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` (fourteen
  * Vitest `--shard` slices, `packages/tooling/tool/cli/vitest.shards.json`),
  * run on three Vitest workers; a sharded weight is the shard's planned file
  * time. The unit bins share every other package by its mean Vitest seconds
@@ -351,121 +306,100 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-1",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 1, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 1, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-2",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 2, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 2, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-3",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 3, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 3, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-4",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 4, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 4, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-5",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 5, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 5, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-6",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 6, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 6, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-7",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 7, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 7, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-8",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 8, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 8, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-9",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 9, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 9, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-10",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 10, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 10, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-11",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 11, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 11, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-12",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 12, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 12, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-13",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 13, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 13, total: 14 }),
   }),
   CiLanePartition.make({
     id: "repo-cli-14",
     lane: "test-unit",
-    weightSeconds: 103,
+    weightSeconds: 126,
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 14, total: 17 }),
-  }),
-  CiLanePartition.make({
-    id: "repo-cli-15",
-    lane: "test-unit",
-    weightSeconds: 103,
-    packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 15, total: 17 }),
-  }),
-  CiLanePartition.make({
-    id: "repo-cli-16",
-    lane: "test-unit",
-    weightSeconds: 103,
-    packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 16, total: 17 }),
-  }),
-  CiLanePartition.make({
-    id: "repo-cli-17",
-    lane: "test-unit",
-    weightSeconds: 103,
-    packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 17, total: 17 }),
+    shard: CiLanePartitionShard.make({ index: 14, total: 14 }),
   }),
   CiLanePartition.make({
     id: "law-practice",
@@ -476,176 +410,159 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-a",
     lane: "test-unit",
-    weightSeconds: 245,
-    startFirst: ["@beep/yaml", "@beep/annotation", "@beep/glob"],
-    packages: ["@beep/annotation", "@beep/glob", "@beep/yaml"],
+    weightSeconds: 270,
+    startFirst: ["@beep/yaml", "@beep/cli-kit", "@beep/toml"],
+    packages: [
+      "@beep/cli-kit",
+      "@beep/codegen-kit",
+      "@beep/csv",
+      "@beep/html",
+      "@beep/pglite",
+      "@beep/repo-gate-vitest",
+      "@beep/repo-utils",
+      "@beep/toml",
+      "@beep/walker",
+      "@beep/yaml",
+    ],
   }),
   CiLanePartition.make({
     id: "unit-b",
     lane: "test-unit",
-    weightSeconds: 226,
-    startFirst: ["@beep/duckdb", "@beep/md", "@beep/practice-kg-mcp", "@beep/lockfiles"],
-    packages: ["@beep/duckdb", "@beep/lockfiles", "@beep/m365-mcp", "@beep/md", "@beep/practice-kg-mcp"],
+    weightSeconds: 232,
+    startFirst: ["@beep/annotation", "@beep/practice-service", "@beep/package-json"],
+    packages: [
+      "@beep/ai-sync",
+      "@beep/annotation",
+      "@beep/config-file",
+      "@beep/fc-runs",
+      "@beep/jsonl",
+      "@beep/law-practice-domain",
+      "@beep/m365-mcp",
+      "@beep/mcpb-kit",
+      "@beep/package-json",
+      "@beep/pdf-tools",
+      "@beep/practice-service",
+      "@beep/spdx",
+      "@beep/sqlite",
+      "@beep/text",
+      "@beep/xdg",
+    ],
   }),
   CiLanePartition.make({
     id: "unit-c",
     lane: "test-unit",
-    weightSeconds: 219,
-    startFirst: ["@beep/test-utils", "@beep/repo-cli-kit", "@beep/infra-ci-runners"],
-    packages: ["@beep/csv", "@beep/infra-ci-runners", "@beep/package-json", "@beep/repo-cli-kit", "@beep/test-utils"],
+    weightSeconds: 246,
+    startFirst: ["@beep/glob", "@beep/technical-drawing", "@beep/lockfiles"],
+    packages: [
+      "@beep/alchemy-vercel",
+      "@beep/epistemics",
+      "@beep/glob",
+      "@beep/libpff",
+      "@beep/lockfiles",
+      "@beep/memfs",
+      "@beep/repo-configs",
+      "@beep/runtime-env",
+      "@beep/sbom",
+      "@beep/skill-contract",
+      "@beep/technical-drawing",
+      "@beep/test-runner",
+    ],
   }),
   CiLanePartition.make({
     id: "unit-d",
     lane: "test-unit",
-    weightSeconds: 81,
-    startFirst: ["@beep/repo-workspaces"],
-    packages: ["@beep/repo-workspaces"],
+    weightSeconds: 220,
+    startFirst: ["@beep/infra-cost-controls", "@beep/markdown", "@beep/oip-web"],
+    packages: [
+      "@beep/anthropic",
+      "@beep/chalk",
+      "@beep/github",
+      "@beep/github-commands",
+      "@beep/infra-cost-controls",
+      "@beep/jsonc",
+      "@beep/markdown",
+      "@beep/oip-web",
+      "@beep/types",
+    ],
   }),
   CiLanePartition.make({
     id: "unit-e",
     lane: "test-unit",
-    weightSeconds: 181,
-    startFirst: ["@beep/infra-cost-controls", "@beep/occt", "@beep/corpus-restore"],
+    weightSeconds: 235,
+    startFirst: ["@beep/test-utils", "@beep/occt", "@beep/repo-workspaces"],
     packages: [
-      "@beep/corpus-restore",
-      "@beep/html",
-      "@beep/infra-cost-controls",
-      "@beep/mcp-kit",
+      "@beep/alchemy-aws-extras",
+      "@beep/file-processing",
+      "@beep/infra-turbo-cache",
+      "@beep/law-practice-use-cases",
+      "@beep/m365",
+      "@beep/managed-section",
       "@beep/occt",
-      "@beep/repo-gate-run",
+      "@beep/palantiri",
+      "@beep/repo-tsconfig",
+      "@beep/repo-workspaces",
+      "@beep/semver",
+      "@beep/test-throw",
+      "@beep/test-utils",
     ],
   }),
   CiLanePartition.make({
     id: "unit-f",
     lane: "test-unit",
-    weightSeconds: 158,
-    startFirst: ["@beep/rdf", "@beep/epistemics", "@beep/observability"],
+    weightSeconds: 236,
+    startFirst: ["@beep/duckdb", "@beep/identity", "@beep/infra-ci-runners"],
     packages: [
       "@beep/alchemy-github-runners",
-      "@beep/beep-effect-web",
-      "@beep/epistemics",
-      "@beep/jsonc",
-      "@beep/observability",
-      "@beep/rdf",
-      "@beep/repo-configs",
-      "@beep/walker",
+      "@beep/duckdb",
+      "@beep/git",
+      "@beep/identity",
+      "@beep/infra-ci-runners",
+      "@beep/lint-rules",
+      "@beep/npm-spec",
+      "@beep/public-site",
+      "@beep/schema",
+      "@beep/shared-domain",
+      "@beep/tsconfig",
+      "@beep/utils",
     ],
   }),
   CiLanePartition.make({
     id: "unit-g",
     lane: "test-unit",
-    weightSeconds: 148,
-    startFirst: ["@beep/cli-kit", "@beep/practice-service", "@beep/github"],
+    weightSeconds: 234,
+    startFirst: ["@beep/repo-cli-kit", "@beep/rdf", "@beep/corpus-restore"],
     packages: [
-      "@beep/cli-kit",
-      "@beep/fc-runs",
-      "@beep/github",
-      "@beep/infra-turbo-cache",
-      "@beep/pglite",
-      "@beep/practice-service",
-      "@beep/repo-tsconfig",
-      "@beep/types",
+      "@beep/beep-effect-web",
+      "@beep/corpus-restore",
+      "@beep/data",
+      "@beep/github-reporting",
+      "@beep/hubspot",
+      "@beep/infra-github",
+      "@beep/practice-claude-mod",
+      "@beep/rdf",
+      "@beep/repo-cli-kit",
+      "@beep/repo-docgen",
+      "@beep/repo-gate-record",
     ],
   }),
   CiLanePartition.make({
     id: "unit-h",
     lane: "test-unit",
-    weightSeconds: 141,
-    startFirst: ["@beep/identity", "@beep/toml", "@beep/repo-docgen"],
+    weightSeconds: 224,
+    startFirst: ["@beep/md", "@beep/practice-kg-mcp", "@beep/github-actions"],
     packages: [
-      "@beep/alchemy-aws-extras",
-      "@beep/github-reporting",
-      "@beep/identity",
-      "@beep/jsonl",
-      "@beep/practice-claude-mod",
-      "@beep/repo-docgen",
-      "@beep/sanity",
-      "@beep/test-throw",
-      "@beep/toml",
-    ],
-  }),
-  CiLanePartition.make({
-    id: "unit-i",
-    lane: "test-unit",
-    weightSeconds: 110,
-    startFirst: ["@beep/markdown", "@beep/oip-web"],
-    packages: ["@beep/ai-sync", "@beep/markdown", "@beep/oip-web", "@beep/spdx"],
-  }),
-  CiLanePartition.make({
-    id: "unit-j",
-    lane: "test-unit",
-    weightSeconds: 128,
-    startFirst: ["@beep/technical-drawing", "@beep/git"],
-    packages: [
-      "@beep/file-processing",
-      "@beep/git",
-      "@beep/infra-github",
-      "@beep/law-practice-domain",
-      "@beep/lint-rules",
-      "@beep/managed-section",
-      "@beep/memfs",
-      "@beep/pdf-tools",
-      "@beep/technical-drawing",
-      "@beep/uspto",
-    ],
-  }),
-  CiLanePartition.make({
-    id: "unit-k",
-    lane: "test-unit",
-    weightSeconds: 110,
-    startFirst: ["@beep/github-actions", "@beep/schema", "@beep/repo-utils"],
-    packages: [
-      "@beep/alchemy-vercel",
-      "@beep/anthropic",
-      "@beep/github-actions",
-      "@beep/github-commands",
-      "@beep/npm-spec",
-      "@beep/repo-gate-record",
-      "@beep/repo-utils",
-      "@beep/schema",
-      "@beep/sqlite",
-      "@beep/test-runner",
-      "@beep/tsconfig",
-    ],
-  }),
-  CiLanePartition.make({
-    id: "unit-l",
-    lane: "test-unit",
-    weightSeconds: 105,
-    startFirst: ["@beep/config-file", "@beep/law-practice-use-cases"],
-    packages: [
-      "@beep/codegen-kit",
-      "@beep/config-file",
-      "@beep/data",
-      "@beep/hubspot",
-      "@beep/law-practice-use-cases",
-      "@beep/palantiri",
-      "@beep/public-site",
-      "@beep/shared-domain",
-      "@beep/skill-contract",
-      "@beep/text",
-      "@beep/ui",
-      "@beep/utils",
-    ],
-  }),
-  CiLanePartition.make({
-    id: "unit-m",
-    lane: "test-unit",
-    weightSeconds: 99,
-    startFirst: ["@beep/libpff"],
-    packages: [
-      "@beep/chalk",
       "@beep/colors",
       "@beep/commands",
       "@beep/gate-report",
-      "@beep/libpff",
-      "@beep/m365",
-      "@beep/mcpb-kit",
-      "@beep/repo-gate-vitest",
-      "@beep/runtime-env",
-      "@beep/sbom",
-      "@beep/semver",
-      "@beep/xdg",
+      "@beep/github-actions",
+      "@beep/mcp-kit",
+      "@beep/md",
+      "@beep/observability",
+      "@beep/practice-kg-mcp",
+      "@beep/repo-gate-run",
+      "@beep/sanity",
+      "@beep/ui",
+      "@beep/uspto",
     ],
   }),
   CiLanePartition.make({

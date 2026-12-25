@@ -48,7 +48,7 @@ jobs:
   guard:
     name: Fleet Missed-Event Guard
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 7
     permissions:
       actions: read
       contents: read
@@ -80,7 +80,7 @@ jobs:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 7
     environment: fleet-watch
     permissions:
       contents: read
@@ -135,7 +135,7 @@ jobs:
     needs: [guard, first-read, gap]
     if: ${{ !cancelled() && needs.guard.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 7
     environment: fleet-watch
     permissions:
       contents: read

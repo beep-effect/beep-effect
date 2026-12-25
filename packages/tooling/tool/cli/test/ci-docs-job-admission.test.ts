@@ -36,7 +36,6 @@ const heavyLaneContracts = [
     job: "verify",
     id: "lint-policy",
     name: "Lint Policy",
-    timeout: 50,
     docgen: "3",
     typos: "true",
     guard: heavyLaneGuard("lint-policy", true),
@@ -45,7 +44,6 @@ const heavyLaneContracts = [
     job: "check",
     id: "check",
     name: "Check",
-    timeout: 120,
     docgen: "3",
     typos: "false",
     guard: heavyLaneGuard("check"),
@@ -54,7 +52,6 @@ const heavyLaneContracts = [
     job,
     id: "docgen",
     name: `Docgen (${position + 1})`,
-    timeout: 60,
     docgen: "6",
     shard: `${position + 1}/${A.length(DOCGEN_SHARD_JOBS)}`,
     typos: "false",
@@ -64,7 +61,6 @@ const heavyLaneContracts = [
     job: "doctest",
     id: "doctest",
     name: "Doctest",
-    timeout: 60,
     docgen: "3",
     typos: "false",
     guard: heavyLaneGuard("doctest"),
@@ -73,7 +69,6 @@ const heavyLaneContracts = [
     job: "build",
     id: "build",
     name: "Build",
-    timeout: 40,
     docgen: "3",
     typos: "false",
     guard: heavyLaneGuard("build"),
@@ -84,7 +79,6 @@ const verificationLaneContracts = [
     job: "verify",
     id: "repo-sanity",
     name: "Repo Sanity",
-    timeout: 30,
     // No job guard: a goals_only diff skips the lane body but still runs the
     // private home path law (see the lane gate's home_paths_only output).
     guard: afterShardsGuard,
@@ -93,7 +87,6 @@ const verificationLaneContracts = [
     job: "codegen",
     id: "codegen",
     name: "Codegen Drift",
-    timeout: 30,
     guard: afterShardsRelevanceGuard("codegen"),
   },
 ];
@@ -1483,7 +1476,6 @@ it.effect.each([
       assert.isUndefined(yamlAt(workflow, ["jobs", contract.job, "strategy"]));
       assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "name"]), contract.name);
       assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "if"]), contract.guard);
-      assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "timeout-minutes"]), contract.timeout);
       assert.strictEqual(yamlAt(workflow, ["jobs", contract.job, "runs-on"]), runner);
       assert.deepEqual(yamlAt(workflow, ["jobs", contract.job, "permissions"]), { contents: "read" });
       assert.deepEqual(yamlAt(workflow, ["jobs", contract.job, "steps"]), steps);

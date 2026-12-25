@@ -359,6 +359,71 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }
     );
 
+    it.effect(
+      "reads a cancelled run that no newer run replaced and leaves out its jobs that no kill limit ended",
+      () => {
+        const cancelledJob = (
+          id: number,
+          name: string,
+          steps: ReadonlyArray<unknown>,
+          completedAt = "2026-12-24T12:07:01Z"
+        ) => ({
+          id,
+          name,
+          status: "completed",
+          conclusion: "cancelled",
+          started_at: "2026-12-24T12:00:00Z",
+          completed_at: completedAt,
+          steps,
+        });
+        const killedStep = { name: "Run lane", number: 2, status: "completed", conclusion: "cancelled" };
+        const jobsOfRun = {
+          501: [
+            cancelledJob(1, "Repo Sanity", [killedStep]),
+            cancelledJob(2, "Waiting for a runner", []),
+            cancelledJob(4, "Stopped after two minutes", [killedStep], "2026-12-24T12:02:22Z"),
+          ],
+          700: [cancelledJob(3, "Never started", [])],
+        };
+        const transport = restRoutes((url) => {
+          if (isPath("/pulls/78")(url)) return { json: { head: { sha: HEAD } } };
+          if (isPath("/actions/runs")(url)) {
+            return {
+              json: {
+                workflow_runs: [
+                  runWire(501, { conclusion: "cancelled" }),
+                  runWire(500, { conclusion: "cancelled" }),
+                  runWire(600, { workflow_id: 2, conclusion: "cancelled" }),
+                  runWire(601, { workflow_id: 2, conclusion: "success" }),
+                  runWire(700, { workflow_id: 3, conclusion: "cancelled", name: "Heavy Admit" }),
+                ],
+              },
+            };
+          }
+          if (isPath("/runs/501/jobs")(url)) return { json: { total_count: 3, jobs: jobsOfRun[501] } };
+          if (isPath("/runs/700/jobs")(url)) return { json: { total_count: 1, jobs: jobsOfRun[700] } };
+          if (isPath("/artifacts")(url)) return { json: { total_count: 0, artifacts: [] } };
+          return { json: { message: "Not Found" }, status: 404 };
+        });
+        return Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-failures-killed-" });
+          const root = yield* fs.realPath(temp);
+          const lines = yield* printCiFailures(root, CiFailuresTarget.cases.PullTarget.make({ number: 78 }));
+          const text = A.join(lines, "\n");
+          assertInclude(text, "run 501 attempt 2 (Check)");
+          assertInclude(text, "1 failed job;");
+          assertInclude(text, "== job Repo Sanity (1): cancelled");
+          assertTrue(!Str.includes("Waiting for a runner")(text));
+          assertTrue(!Str.includes("Stopped after two minutes")(text));
+          assertInclude(text, "run 700 attempt 2 (Heavy Admit)");
+          assertInclude(text, ": cancelled, and no job in it failed or ran to a kill limit");
+          assertTrue(!Str.includes("run 500 ")(text));
+          assertTrue(!Str.includes("run 600 ")(text));
+        }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
+      }
+    );
+
     it.effect("says so when a pull request's head has no failed or running run", () => {
       const transport = restRoutes((url) =>
         isPath("/pulls/8")(url)
@@ -423,7 +488,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }).pipe(provideSpawner(ghSpawner({ "103": { stdout: longLintLog, exit: 0 } })), provideBuilt(transport.layer));
     });
 
-    it.effect("reads a pull request's timed-out run and leaves its cancelled run out", () => {
+    it.effect("reads a pull request's timed-out run and leaves its older cancelled run out", () => {
       const transport = restRoutes((url) =>
         isPath("/pulls/77")(url)
           ? { json: { head: { sha: HEAD } } }
@@ -432,7 +497,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
                 json: {
                   workflow_runs: [
                     runWire(RUN, { conclusion: "timed_out", workflow_id: 1 }),
-                    runWire(7, { conclusion: "cancelled", workflow_id: 2 }),
+                    runWire(7, { conclusion: "cancelled", workflow_id: 1 }),
                   ],
                 },
               }
@@ -441,6 +506,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       return Effect.gen(function* () {
         const lines = yield* printCiFailures(".", CiFailuresTarget.cases.PullTarget.make({ number: 77 }));
         deepStrictEqual(lines, [`run ${RUN} attempt 2 (Check) at ${HEAD}: no failed job`]);
+      }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
+    });
+
+    it.effect("reads a workflow's newest failed run beside the cancelled run that came after it", () => {
+      const transport = restRoutes((url) => {
+        if (isPath("/pulls/79")(url)) return { json: { head: { sha: HEAD } } };
+        if (isPath("/actions/runs")(url))
+          return { json: { workflow_runs: [runWire(9, { conclusion: "cancelled" }), runWire(8), runWire(7)] } };
+        if (isPath("/jobs")(url)) return { json: { total_count: 0, jobs: [] } };
+        return { json: { message: "Not Found" }, status: 404 };
+      });
+      return Effect.gen(function* () {
+        const lines = yield* printCiFailures(".", CiFailuresTarget.cases.PullTarget.make({ number: 79 }));
+        deepStrictEqual(lines, [
+          `run 9 attempt 2 (Check) at ${HEAD}: cancelled, and no job in it failed or ran to a kill limit`,
+          `run 8 attempt 2 (Check) at ${HEAD}: no failed job`,
+        ]);
       }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
     });
 

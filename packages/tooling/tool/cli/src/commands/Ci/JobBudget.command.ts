@@ -4,8 +4,9 @@
  *
  * **Details**
  *
- * It reads finished runs of the last 30 days through the GitHub API, for every
- * workflow whose file is in the checkout and for the ones GitHub runs itself.
+ * It reads finished runs of the last 30 days through the GitHub API, and
+ * cancelled ones that may hold a killed job, for every workflow whose file is
+ * in the checkout and for the ones GitHub runs itself.
  * It only reads. A listing or job page it cannot read in full fails the check,
  * because a partial sample could hide a slow job.
  *
@@ -110,7 +111,7 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
             ? Effect.succeed(measured)
             : page === LAST_SERVED_RUN_PAGE
               ? CiCommandError.make({
-                  message: `GitHub serves only the newest ${page * PAGE_SIZE} of ${total_count} runs of ${workflow.name} (${population}), and ${A.length(measured)} of them can be measured.`,
+                  message: `GitHub serves only the newest ${page * PAGE_SIZE} of ${total_count} runs of ${workflow.name} (${population}), and too few of them are finished.`,
                 })
               : readPage(page + 1, runs);
         })
@@ -123,7 +124,10 @@ const readFirstAttemptJobs = Effect.fn("Ci.readJobBudgetJobs")(function* (
 ): Effect.fn.Return<CiJobBudgetRunJobs, CiCommandError, CiLaneTimingGithubClient> {
   const read = yield* collectCiWorkflowRunAttemptJobs(run.id, 1);
   return yield* A.match(read.partialReads, {
-    onEmpty: () => Effect.succeed(CiJobBudgetRunJobs.make({ created_at: run.created_at, jobs: read.jobs })),
+    onEmpty: () =>
+      Effect.succeed(
+        CiJobBudgetRunJobs.make({ conclusion: run.conclusion, created_at: run.created_at, jobs: read.jobs })
+      ),
     onNonEmpty: ([partial]) =>
       CiCommandError.make({ message: `Failed to read the jobs of run ${run.id}: ${partial.message}` }),
   });

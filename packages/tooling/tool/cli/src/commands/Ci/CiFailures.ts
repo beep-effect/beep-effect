@@ -72,6 +72,7 @@ import {
 import { taskOutcomeArtifactPrefix } from "./CiTaskOutcomes.ts";
 import { stripGithubLogEscapes } from "./FlakeClass.ts";
 import { GITHUB_JOB_LOG_MAX_CHARS } from "./JobLog.ts";
+import { ciRanToAKillLimit } from "./LaneTimings.ts";
 import type { Item } from "@beep/gate-report/Item";
 import type { RunOutcome } from "@beep/gate-report/Vocabulary";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
@@ -161,17 +162,23 @@ const FAILED_RUN_CONCLUSIONS = ["failure", "timed_out"];
 
 const newestFirst = Order.flip(Order.mapInput(Order.Number, (run: CiWorkflowRun) => run.id));
 
-const headRunsWorthReading = (runs: ReadonlyArray<CiWorkflowRun>): ReadonlyArray<CiWorkflowRun> =>
-  pipe(
-    A.filter(
-      runs,
-      (run) =>
-        O.exists(run.conclusion, (conclusion) => A.contains(FAILED_RUN_CONCLUSIONS, conclusion)) ||
-        run.status !== "completed"
-    ),
-    A.sort(newestFirst),
-    A.dedupeWith((left, right) => left.workflow_id === right.workflow_id)
+const newestOfEachWorkflow = A.dedupeWith(
+  (left: CiWorkflowRun, right: CiWorkflowRun) => left.workflow_id === right.workflow_id
+);
+
+const wasCancelled = ({ conclusion }: Pick<CiRunJob, "conclusion">): boolean => O.contains(conclusion, "cancelled");
+
+const headRunsWorthReading = (runs: ReadonlyArray<CiWorkflowRun>): ReadonlyArray<CiWorkflowRun> => {
+  const sorted = A.sort(runs, newestFirst);
+  const failedOrRunning = A.filter(
+    sorted,
+    (run) =>
+      O.exists(run.conclusion, (conclusion) => A.contains(FAILED_RUN_CONCLUSIONS, conclusion)) ||
+      run.status !== "completed"
   );
+  const cancelledAndNotReplaced = A.filter(newestOfEachWorkflow(sorted), wasCancelled);
+  return A.sort(A.appendAll(newestOfEachWorkflow(failedOrRunning), cancelledAndNotReplaced), newestFirst);
+};
 
 const targetRuns = Effect.fn("CiFailures.targetRuns")(function* (target: CiFailuresTarget) {
   const client = yield* GitHubClient;
@@ -855,13 +862,20 @@ const recordRun = Effect.fn("CiFailures.recordRun")(function* (
   return saved;
 });
 
+const stoppedBeforeAKillLimit = (job: CiRunJob): boolean =>
+  wasCancelled(job) &&
+  !(O.exists(job.steps, A.isReadonlyArrayNonEmpty) && ciRanToAKillLimit(job.started_at, job.completed_at));
+
 const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot: string, wire: CiWorkflowRun) {
   const run = runView(wire);
   const jobs = yield* runJobs(run.id);
-  const red = A.filter(jobs, ciJobIsRed);
+  const isCancelled = wasCancelled(wire);
+  const red = A.filter(jobs, (job) => ciJobIsRed(job) && !(isCancelled && stoppedBeforeAKillLimit(job)));
   const heading = `run ${run.id} attempt ${run.attempt} (${run.workflow}) at ${run.headSha}`;
   if (A.isReadonlyArrayEmpty(red)) {
-    return [`${heading}: no failed job`];
+    return [
+      `${heading}: ${isCancelled ? "cancelled, and no job in it failed or ran to a kill limit" : "no failed job"}`,
+    ];
   }
   const feeds = yield* feedsForJobs(run, red);
   const readings = yield* readJobs(repoRoot, feeds, red);
@@ -878,6 +892,14 @@ const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot:
 
 /**
  * Print each failed job's verdict and failures for a run or a pull request.
+ *
+ * **Details**
+ *
+ * GitHub concludes a run as `cancelled` when a job reached its kill limit and
+ * no other job failed. So a pull request's cancelled run is read too, unless a
+ * newer run of its workflow replaced it. Its jobs that were cancelled before
+ * they started or ran for less than five minutes were stopped with the run,
+ * not by a limit, and are left out.
  *
  * **Example** (Build the use case)
  *

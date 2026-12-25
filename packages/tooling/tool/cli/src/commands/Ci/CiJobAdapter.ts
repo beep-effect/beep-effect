@@ -81,6 +81,8 @@ export class CiRunStep extends S.Opaque<CiRunStep, { readonly brand: unique symb
  *
  * `steps` is absent or `null` for a job the runner never started; both decode
  * to `None`, and a step or job with a `null` conclusion decodes to `None`.
+ * `started_at` and `completed_at` tell how long a cancelled job ran, and are
+ * `null` when GitHub gives no time.
  *
  * **Example** (A job with no steps)
  *
@@ -101,6 +103,14 @@ export class CiRunJob extends S.Opaque<CiRunJob, { readonly brand: unique symbol
     name: Text,
     status: S.String,
     conclusion: S.OptionFromNullOr(S.String),
+    started_at: S.NullOr(S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(null)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(null))
+    ),
+    completed_at: S.NullOr(S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(null)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(null))
+    ),
     steps: CiRunStep.pipe(S.Array, S.OptionFromOptionalNullOr),
   }).pipe($I.annoteSchema("CiRunJob", { description: "One job of a workflow run, as the REST job list returns it." }))
 ) {}

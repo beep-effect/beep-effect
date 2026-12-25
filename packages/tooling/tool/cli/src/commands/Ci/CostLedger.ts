@@ -34,7 +34,7 @@ import {
   ciLaneOfShardFamily,
   ciLaneShardJobName,
 } from "./CiLaneJobs.ts";
-import { CI_LANE_PARTITIONS, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
+import { CI_LANE_PARTITIONS } from "./CiLanePartitions.ts";
 import {
   CiLedgerLanePlan,
   CiLedgerPartitionProof,
@@ -267,7 +267,7 @@ const lanePlanVerdict = (plan: CiLedgerLanePlan, partition: string): O.Option<Ci
   Match.value({
     catchAll: HashSet.has(CATCH_ALL_KEYS, legKey(plan.lane, partition)),
     noneSelected: O.exists(plan.selectedTasks, (count) => count === 0),
-    planned: A.every(ciPushLegPartitionIds(partition), (member) => A.contains(plan.partitions, member)),
+    planned: A.contains(plan.partitions, partition),
   }).pipe(
     Match.when({ noneSelected: true }, (): O.Option<CiLedgerLegTasks> => O.some("empty")),
     Match.when({ catchAll: false, planned: true }, (): O.Option<CiLedgerLegTasks> => O.some("selected")),

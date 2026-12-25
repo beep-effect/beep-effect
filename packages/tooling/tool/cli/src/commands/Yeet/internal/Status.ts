@@ -877,6 +877,94 @@ export const collectRemoteWorkflowRuns = Effect.fn("YeetStatus.collectRemoteWork
   return yield* decodeGhStatusWorkflowRuns(result.output).pipe(Effect.orElseSucceed(A.empty<GhStatusWorkflowRun>));
 });
 
+const RED_RUN_CONCLUSIONS = ["failure", "timed_out"];
+
+/**
+ * Whether a finished workflow run left red jobs at its head.
+ *
+ * **Details**
+ *
+ * GitHub concludes a run as `cancelled` when a job reached its kill limit and
+ * no other job failed. A run that a newer one replaced reads `cancelled` too.
+ * So a cancelled run is red only while no newer run of the same workflow and
+ * event exists at the same head.
+ *
+ * **Example** (Read a cancelled run that nothing replaced)
+ *
+ * ```ts
+ * import { GhStatusWorkflowRun, isRedYeetWorkflowRun } from "@beep/repo-cli/test/Yeet"
+ *
+ * const run = GhStatusWorkflowRun.make({
+ *   conclusion: "cancelled",
+ *   databaseId: 42,
+ *   headSha: "abc123",
+ *   name: "Check",
+ *   status: "completed",
+ * })
+ * console.log(isRedYeetWorkflowRun(run, [run])) // true
+ * ```
+ *
+ * @param run - The run to judge.
+ * @param runs - The branch's runs, to look for a newer one.
+ * @returns Whether the run's jobs are worth reading.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const isRedYeetWorkflowRun: {
+  (runs: ReadonlyArray<GhStatusWorkflowRun>): (run: GhStatusWorkflowRun) => boolean;
+  (run: GhStatusWorkflowRun, runs: ReadonlyArray<GhStatusWorkflowRun>): boolean;
+} = dual(
+  2,
+  (run: GhStatusWorkflowRun, runs: ReadonlyArray<GhStatusWorkflowRun>): boolean =>
+    O.exists(O.fromNullOr(run.conclusion), (conclusion) => A.contains(RED_RUN_CONCLUSIONS, conclusion)) ||
+    (run.conclusion === "cancelled" &&
+      !A.some(
+        runs,
+        (other) =>
+          other.databaseId > run.databaseId &&
+          other.headSha === run.headSha &&
+          other.name === run.name &&
+          other.event === run.event
+      ))
+);
+
+/**
+ * The red workflow run whose failed jobs a rerun should start with.
+ *
+ * **Details**
+ *
+ * A failed or timed-out run comes before a cancelled one, because a cancelled
+ * run may have been stopped by hand and have nothing to repeat.
+ *
+ * **Example** (Prefer the failed run)
+ *
+ * ```ts
+ * import { GhStatusWorkflowRun, redYeetWorkflowRunToRerun } from "@beep/repo-cli/test/Yeet"
+ * import * as O from "effect/Option"
+ *
+ * const head = { headSha: "abc123", status: "completed" }
+ * const stopped = GhStatusWorkflowRun.make({ ...head, conclusion: "cancelled", databaseId: 43, name: "Heavy Admit" })
+ * const failed = GhStatusWorkflowRun.make({ ...head, conclusion: "failure", databaseId: 42, name: "Check" })
+ * console.log(O.map(redYeetWorkflowRunToRerun([stopped, failed], "abc123"), (run) => run.name)) // Some("Check")
+ * ```
+ *
+ * @param runs - The branch's runs, newest first.
+ * @param headSha - The head commit whose runs count.
+ * @returns The run to repeat, or `None` when no run at the head is red.
+ * @category getters
+ * @since 0.0.0
+ */
+export const redYeetWorkflowRunToRerun: {
+  (headSha: string): (runs: ReadonlyArray<GhStatusWorkflowRun>) => O.Option<GhStatusWorkflowRun>;
+  (runs: ReadonlyArray<GhStatusWorkflowRun>, headSha: string): O.Option<GhStatusWorkflowRun>;
+} = dual(2, (runs: ReadonlyArray<GhStatusWorkflowRun>, headSha: string): O.Option<GhStatusWorkflowRun> => {
+  const red = A.filter(runs, (run) => run.headSha === headSha && isRedYeetWorkflowRun(run, runs));
+  return O.orElse(
+    A.findFirst(red, (run) => run.conclusion !== "cancelled"),
+    () => A.head(red)
+  );
+});
+
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/gu;
 const MARKDOWN_IMAGE_PATTERN = /!\[[^\]]*\]\([^)]*\)/gu;
 const HTML_TAG_PATTERN = /<[^>]*>/gu;
@@ -1109,7 +1197,7 @@ const skippedRemote = YeetStatusRemote.make({
  * @since 0.0.0
  */
 export const yeetRerunJobListingCommand = (runId: number): string =>
-  `gh run view ${runId} --json jobs --jq '.jobs[] | select(.conclusion == "failure") | [.databaseId, .name] | @tsv'`;
+  `gh run view ${runId} --json jobs --jq '.jobs[] | select(.conclusion | IN("failure", "timed_out", "cancelled")) | [.databaseId, .name] | @tsv'`;
 
 /**
  * Render the same-SHA rerun decision line that teaches the job-scoped form.
@@ -1278,11 +1366,7 @@ const collectRemoteStatus = Effect.fn("YeetStatus.collectRemoteStatus")(function
   );
   // A same-SHA failed run stays in `gh run list` after a rerun turns the checks
   // green, so rerun guidance is only actionable while a check is still red.
-  const rerunnableFailedRun = pipe(
-    workflowRuns,
-    A.findFirst((run) => run.headSha === view.headRefOid && run.conclusion === "failure"),
-    O.filter(() => hasFailingCheck)
-  );
+  const rerunnableFailedRun = O.filter(redYeetWorkflowRunToRerun(workflowRuns, view.headRefOid), () => hasFailingCheck);
   const rerunFailedCommand = O.map(rerunnableFailedRun, (run) => yeetRerunJobListingCommand(run.databaseId));
   const rerunFailedDecision = pipe(
     rerunnableFailedRun,

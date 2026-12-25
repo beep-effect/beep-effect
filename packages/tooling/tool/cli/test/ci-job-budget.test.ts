@@ -19,6 +19,7 @@ import {
   splitCiJobBudgetRuns,
 } from "@beep/repo-cli/commands/Ci";
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
+import { findRepoRoot } from "@beep/repo-utils/Root";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -31,11 +32,14 @@ import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { githubFetch } from "./support/GithubFetch.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
+import { parseWorkflowYaml } from "./support/WorkflowYaml.ts";
 
 const STARTED_AT = DateTime.makeUnsafe("2026-12-20T00:00:00Z");
 const NOW = DateTime.makeUnsafe("2026-12-24T12:00:00Z");
@@ -63,8 +67,19 @@ const run = (id: number, overrides: Partial<CiJobBudgetRun> = {}) =>
     head_branch: "main",
     head_repository: { id: 7 },
     id,
+    updated_at: DateTime.formatIso(NOW),
     ...overrides,
   });
+
+const cancelledRun = (id: number, seconds: number, overrides: Partial<CiJobBudgetRun> = {}) =>
+  run(id, {
+    conclusion: "cancelled",
+    updated_at: DateTime.formatIso(DateTime.add(NOW, { seconds })),
+    ...overrides,
+  });
+
+const killedJob = (name: string, seconds: number, overrides: Partial<CiWorkflowJob> = {}) =>
+  job(name, seconds, { conclusion: "cancelled", runner_name: "GitHub Actions 7", ...overrides });
 
 const daysBeforeNow = (days: number) => DateTime.formatIso(DateTime.subtract(NOW, { days }));
 
@@ -80,8 +95,8 @@ const listingOf = (workflow_runs: ReadonlyArray<CiJobBudgetRun>, total_count = A
 
 const idsOf = (runs: ReadonlyArray<CiJobBudgetRun>) => A.map(runs, ({ id }) => id);
 
-const runJobs = (jobs: ReadonlyArray<CiWorkflowJob>, daysAgo = 0) =>
-  CiJobBudgetRunJobs.make({ created_at: daysBeforeNow(daysAgo), jobs });
+const runJobs = (jobs: ReadonlyArray<CiWorkflowJob>, daysAgo = 0, conclusion = "success") =>
+  CiJobBudgetRunJobs.make({ conclusion, created_at: daysBeforeNow(daysAgo), jobs });
 
 const sampleOf = (runs: ReadonlyArray<CiJobBudgetRunJobs>) =>
   CiJobBudgetSample.make({ population: "main", runs, workflow: "Check" });
@@ -156,10 +171,68 @@ const measureWith = Effect.fn("CiJobBudgetTest.measureWith")(function* (
 
 const MeasureLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
 
+// decision: every-job-but-a-deploy-is-killed-at-seven-minutes
+const JOB_KILL_LIMIT_MINUTES = 7;
+const DEPLOY_KILL_LIMIT_MINUTES = 40;
+
+const DEPLOY_JOBS = [
+  "deploy-beep-effect-web.yml:deploy",
+  "deploy-ci-runners.yml:deploy",
+  "deploy-cost-controls.yml:deploy",
+  "deploy-infra-github.yml:deploy",
+  "deploy-oip-web-infra.yml:deploy",
+  "deploy-turbo-cache.yml:deploy",
+  "vercel-deploy.yml:deploy",
+];
+
+const decodeWorkflowLimits = S.decodeUnknownEffect(
+  S.Struct({
+    jobs: S.Record(
+      S.String,
+      S.Struct({ "timeout-minutes": S.OptionFromOptionalKey(S.Finite), uses: S.OptionFromOptionalKey(S.String) })
+    ),
+  })
+);
+
+it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci job kill limit", (it) => {
+  it.effect("kills every job that is not a deploy after at most seven minutes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* findRepoRoot();
+      const directory = path.join(root, ".github/workflows");
+      const entries = yield* fs.readDirectory(directory);
+      const limitsPerFile = yield* Effect.forEach(
+        A.filter(entries, (file) => /\.ya?ml$/u.test(file)),
+        Effect.fnUntraced(function* (file) {
+          const text = yield* fs.readFileString(path.join(directory, file));
+          const { jobs } = yield* decodeWorkflowLimits(parseWorkflowYaml(text));
+          return A.map(
+            A.filter(R.toEntries(jobs), ([, { uses }]) => O.isNone(uses)),
+            ([id, limit]) => ({ job: `${file}:${id}`, minutes: limit["timeout-minutes"] })
+          );
+        }),
+        { concurrency: 1 }
+      );
+      const limits = A.flatten(limitsPerFile);
+      const slowerThan = (limit: number) =>
+        A.map(
+          A.filter(limits, ({ minutes }) => !O.exists(minutes, (value) => value <= limit)),
+          ({ job }) => job
+        );
+
+      expect(A.length(limits)).toBeGreaterThan(A.length(DEPLOY_JOBS));
+      expect(A.map(limits, ({ job }) => job)).toEqual(expect.arrayContaining(DEPLOY_JOBS));
+      expect(A.difference(slowerThan(JOB_KILL_LIMIT_MINUTES), DEPLOY_JOBS)).toStrictEqual([]);
+      expect(slowerThan(DEPLOY_KILL_LIMIT_MINUTES)).toStrictEqual([]);
+    })
+  );
+});
+
 describe("ci job budget runs", () => {
-  it("measures finished runs of main and leaves cancelled and unfinished ones out", () => {
+  it("measures finished runs of main and leaves unfinished and early cancelled ones out", () => {
     const runs = [
-      run(9, { conclusion: "cancelled" }),
+      cancelledRun(9, 299),
       run(8, { conclusion: "failure" }),
       run(7, { conclusion: null }),
       run(6, { conclusion: "timed_out" }),
@@ -169,6 +242,17 @@ describe("ci job budget runs", () => {
 
     expect(idsOf(ciJobBudgetRuns(runs, "main"))).toEqual([8, 6, 5]);
     expect(idsOf(pipe(runs, ciJobBudgetRuns("pull-request")))).toEqual([4]);
+  });
+
+  it("chooses a run cancelled after five minutes, because a killed job may have ended it", () => {
+    const runs = [
+      cancelledRun(9, 300),
+      cancelledRun(8, 420, { event: "schedule" }),
+      cancelledRun(7, 420, { event: "pull_request" }),
+    ];
+
+    expect(idsOf(ciJobBudgetRuns(runs, "main"))).toEqual([9, 8]);
+    expect(idsOf(ciJobBudgetRuns(runs, "pull-request"))).toEqual([]);
   });
 
   it("counts a pull request once, with its newest run", () => {
@@ -189,15 +273,17 @@ describe("ci job budget runs", () => {
     expect(idsOf(ciJobBudgetRuns(runs, "pull-request"))).toEqual([6, 5, 3, 2]);
   });
 
-  it("stops at 36 runs", () => {
-    const measured = ciJobBudgetRuns(
-      A.makeBy(40, (id) => run(id)),
-      "main"
-    );
+  it("stops at 36 finished runs and gives a cancelled one no place among them", () => {
+    const finished = A.makeBy(40, (id) => run(id));
+    const measured = ciJobBudgetRuns(finished, "main");
+    const withCancelled = ciJobBudgetRuns([cancelledRun(99, 420), ...finished], "main");
 
     expect(idsOf(measured)).toEqual(A.range(0, 35));
     expect(hasEveryCiJobBudgetRun(measured)).toBe(true);
     expect(hasEveryCiJobBudgetRun(A.drop(measured, 1))).toBe(false);
+    expect(idsOf(withCancelled)).toEqual([99, ...A.range(0, 35)]);
+    expect(hasEveryCiJobBudgetRun(withCancelled)).toBe(true);
+    expect(hasEveryCiJobBudgetRun(A.dropRight(withCancelled, 1))).toBe(false);
   });
 
   it("sets the runs of the last three days apart, and at least nine", () => {
@@ -212,6 +298,13 @@ describe("ci job budget runs", () => {
     expect(idsOf(olderOfBusy)).toEqual([104, 105]);
     expect(idsOf(newestOfDaily)).toEqual(A.range(0, 8));
     expect(idsOf(olderOfDaily)).toEqual([9, 10, 11]);
+  });
+
+  it("counts those days and those nine from finished runs, and keeps a newer cancelled one", () => {
+    const [newest, older] = splitCiJobBudgetRuns([cancelledRun(99, 420), ...A.drop(dailyRuns(20), 7)]);
+
+    expect(idsOf(newest)).toEqual([99, ...A.range(7, 15)]);
+    expect(idsOf(older)).toEqual([16, 17, 18, 19]);
   });
 
   it("has every time once each job of the last three days was green nine times", () => {
@@ -268,13 +361,42 @@ describe("ci job budget report", () => {
     ]);
   });
 
+  it.each(["cancelled", "timed_out"])(
+    "counts a job that ended as %s after five minutes with the time it ran",
+    (conclusion) => {
+      const killed = killedJob("Docgen", 421, { conclusion });
+
+      expect(
+        verdictsOf(check([[killed], [job("Docgen", 200)], [killed], [killedJob("Docgen", 299, { conclusion })]]))
+      ).toEqual([{ job: "Docgen", medianSeconds: 421, samples: 3, slowestSeconds: 421, verdict: "over-budget" }]);
+    }
+  );
+
+  it("measures only the jobs a kill limit cut off in a cancelled run", () => {
+    const jobs = [
+      killedJob("Docgen", 421),
+      job("Lint", 60),
+      killedJob("Superseded", 299),
+      killedJob("Never started", 458, { runner_name: "" }),
+      killedJob("Without a runner", 458, { runner_name: null }),
+    ];
+    const measuredIn = (conclusion: string) =>
+      A.map(verdictsOf(sampleOf([runJobs(jobs, 0, conclusion)])), ({ job, medianSeconds }) => [job, medianSeconds]);
+
+    expect(measuredIn("cancelled")).toEqual([["Docgen", 421]]);
+    expect(measuredIn("failure")).toEqual([
+      ["Docgen", 421],
+      ["Lint", 60],
+    ]);
+  });
+
   it("names a job that failed and was never green", () => {
     const skipped = job("Skipped", 0, { conclusion: "skipped" });
-    const timedOut = job("Docgen", 420, { conclusion: "timed_out" });
+    const failed = job("Docgen", 420, { conclusion: "failure" });
     const report = ciJobBudgetReport([
       check([
-        [job("Lint", 60), skipped, timedOut],
-        [job("Lint", 60, { conclusion: "failure" }), timedOut],
+        [job("Lint", 60), skipped, failed],
+        [job("Lint", 60, { conclusion: "failure" }), failed],
       ]),
     ]);
 
@@ -320,6 +442,18 @@ describe("ci job budget report", () => {
     expect(A.map(verdictsOf(sampleOf(weekly)), ({ verdict }) => verdict)).toEqual(["over-budget"]);
   });
 
+  it.each([
+    { listed: [], title: "lists no job" },
+    { listed: [killedJob("Mirror", 300), job("Plan", 5)], title: "holds the killed job" },
+    { listed: [killedJob("Mirror", 40), job("Plan", 5)], title: "was stopped early" },
+  ])("still judges a weekly workflow whose newest run was cancelled and $title", ({ listed }) => {
+    const weekly = A.map([7, 14, 21], (daysAgo) => runJobs([job("Mirror", 300)], daysAgo));
+
+    expect(
+      A.map(verdictsOf(sampleOf([runJobs(listed, 0, "cancelled"), ...weekly])), ({ job, verdict }) => [job, verdict])
+    ).toEqual([["Mirror", "over-budget"]]);
+  });
+
   it("still judges a job that failed in the three newest runs", () => {
     const failing = [job("Docgen", 5, { conclusion: "failure" })];
     const slow = [job("Docgen", 900)];
@@ -331,7 +465,7 @@ describe("ci job budget report", () => {
 });
 
 describe("ci job budget summary", () => {
-  it("lists every measured job under its verdict and names the workflows without a green job", () => {
+  it("lists every measured job under its verdict and names the workflows without a measured job", () => {
     const slow = job("Test | Unit", 565);
     const quick = job("Lint", 65.4);
     const report = ciJobBudgetReport([
@@ -348,7 +482,7 @@ describe("ci job budget summary", () => {
     expect(renderCiJobBudgetSummary(report)).toMatchInlineSnapshot(`
       "# CI job budget: 1 over 4m 0s
 
-      Median runner time of green first attempts, from the 9 newest of each job. Queue time is not counted.
+      Median runner time of the 9 newest first attempts of each job that were green, or cut off after 5m 0s or more. Queue time is not counted.
 
       ## Over budget
 
@@ -362,7 +496,7 @@ describe("ci job budget summary", () => {
       | --- | --- | --- | ---: | ---: | ---: |
       | Check | Lint | main | 1m 5s | 1m 5s | 3 |
 
-      ## Not judged: fewer than 3 green runs
+      ## Not judged: fewer than 3 measured runs
 
       | Workflow | Job | Runs of | Median | Slowest | Samples |
       | --- | --- | --- | ---: | ---: | ---: |
@@ -374,7 +508,7 @@ describe("ci job budget summary", () => {
       | --- | --- | --- | ---: | ---: | ---: |
       | Check | Old | main | 4m 10s | 4m 10s | 1 |
 
-      ## Not measured: workflows without a green job
+      ## Not measured: workflows without a measured job
 
       - Heavy
       "
@@ -436,6 +570,22 @@ describe("ci job budget measurement", () => {
         expect(A.map(rows, (row) => row.samples)).toEqual([1]);
         expect(A.filter(endpoints, Str.includes("/workflows/1/runs?")).length).toBe(11);
         expect(A.filter(endpoints, Str.includes("/actions/runs/")).length).toBe(1);
+      })
+    );
+
+    it.effect("fails a nightly job that its kill limit ends every time", () =>
+      Effect.gen(function* () {
+        const { rows } = yield* measureWith(
+          answersWith({
+            jobs: () => ({ jobs: [killedJob("Sweep", 425), job("Plan", 5)], total_count: 2 }),
+            runs: (endpoint) =>
+              listingOf(
+                isCheckOnMain(endpoint) ? A.makeBy(3, (id) => cancelledRun(id, 430, { event: "schedule" })) : []
+              ),
+          })
+        );
+
+        expect(A.map(rows, (row) => [row.job, row.samples, row.verdict])).toEqual([["Sweep", 3, "over-budget"]]);
       })
     );
 
@@ -522,7 +672,7 @@ describe("ci job budget measurement", () => {
             page === 1 ? A.append(A.drop(CANCELLED_PAGE, 1), run(700)) : CANCELLED_PAGE
           ),
         },
-        message: "GitHub serves only the newest 1000 of 1001 runs of Check (main), and 1 of them can be measured.",
+        message: "GitHub serves only the newest 1000 of 1001 runs of Check (main), and too few of them are finished.",
       },
     ])("fails on $title", ({ answers, message }) =>
       Effect.gen(function* () {

@@ -52,6 +52,7 @@ import {
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../Ci/JobShape.ts";
+import { ciRanToAKillLimit } from "../../Ci/LaneTimings.ts";
 
 export {
   detectYeetMonitorFlakeClass,
@@ -159,6 +160,7 @@ import {
   collectRemoteWorkflowRuns,
   collectYeetStatus,
   deriveYeetReadyPendingFlip,
+  isRedYeetWorkflowRun,
   renderYeetStatusSummary,
   writeYeetStatusSnapshot,
   YeetStatusSnapshot,
@@ -717,6 +719,14 @@ class GhMonitorRunJob extends S.Opaque<GhMonitorRunJob, { readonly brand: unique
     name: S.String,
     status: S.String,
     conclusion: S.NullOr(S.String),
+    started_at: S.NullOr(S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(null)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(null))
+    ),
+    completed_at: S.NullOr(S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(null)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(null))
+    ),
     steps: S.Array(GithubJobStepRecord).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<GithubJobStepRecord>())),
       S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<GithubJobStepRecord>()))
@@ -746,19 +756,22 @@ const jobIsRed = (job: GithubJobRecord): boolean =>
     A.contains(["failure", "timed_out", "cancelled"], conclusion)
   );
 
+const wasCancelled = (job: GhMonitorRunJob): boolean => O.contains(githubConclusion(job.conclusion), "cancelled");
+
+const jobsNotStoppedByHand = (jobs: ReadonlyArray<GhMonitorRunJob>): ReadonlyArray<GhMonitorRunJob> =>
+  A.some(jobs, (job) => wasCancelled(job) && A.isReadonlyArrayEmpty(job.steps))
+    ? []
+    : A.filter(jobs, (job) => !wasCancelled(job) || ciRanToAKillLimit(job.started_at, job.completed_at));
+
 // Every job of one run, every page; a failed or undecodable read is no jobs.
 const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
   runDatabaseId: number
-): Effect.fn.Return<ReadonlyArray<GithubJobRecord>, never, MonitorGithub> {
+): Effect.fn.Return<ReadonlyArray<GhMonitorRunJob>, never, MonitorGithub> {
   const client = yield* GitHubClient;
   const { owner, repo } = yield* Repo;
   return yield* client
     .paginate("GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs", { owner, repo, run_id: runDatabaseId })
-    .pipe(
-      Effect.flatMap(decodeGhMonitorRunJobs),
-      Effect.map(A.map(monitorJobRecord)),
-      Effect.orElseSucceed(A.empty<GithubJobRecord>)
-    );
+    .pipe(Effect.flatMap(decodeGhMonitorRunJobs), Effect.orElseSucceed(A.empty<GhMonitorRunJob>));
 });
 
 const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
@@ -987,6 +1000,12 @@ const classifyJob = Effect.fn("YeetMonitorLoop.classifyJob")(function* (
  * are ignored, so an in-progress run contributes only what has actually
  * failed.
  *
+ * A cancelled run that no newer run replaced counts too, because GitHub
+ * concludes a run that way when a job reached its kill limit and no other job
+ * failed. A kill limit never ends a job that still waits for a runner, so a
+ * run with such a job was cancelled by hand and contributes nothing. When every
+ * job had started, a cancelled one counts only after five minutes or more.
+ *
  * **Example** (Build the collector effect)
  *
  * ```ts
@@ -1012,15 +1031,16 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
   const runs = yield* collectRemoteWorkflowRuns(context);
   const candidateRuns = A.filter(
     runs,
-    (run) => run.headSha === headSha && (run.conclusion === "failure" || run.status !== "completed")
+    (run) => run.headSha === headSha && (run.status !== "completed" || isRedYeetWorkflowRun(run, runs))
   );
   const jobs = yield* Effect.forEach(
     candidateRuns,
     (run) =>
       runJobs(run.databaseId).pipe(
+        Effect.map((found) => (run.conclusion === "cancelled" ? jobsNotStoppedByHand(found) : found)),
         Effect.map(
           A.map((job) => ({
-            job,
+            job: monitorJobRecord(job),
             runCompleted: run.status === "completed",
             automaticRerunSupported:
               monitorRerunWorkflowSupported(run.name, run.event) &&

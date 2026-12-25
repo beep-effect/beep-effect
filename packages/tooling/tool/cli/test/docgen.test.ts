@@ -62,6 +62,7 @@ import * as Command from "effect/cli/Command";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -72,6 +73,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
+import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Project, SyntaxKind } from "ts-morph";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
@@ -1363,6 +1365,25 @@ export const ProofFixture = 1;
       expect(output).toContain("- shard: whole proof");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
+
+  it.layer(TestClock.layer())("with a clock of its own", (it) => {
+    it.effect("gives up on a shard's hung docs aggregate after two tries of fifteen seconds", () =>
+      Effect.gen(function* () {
+        yield* temporaryRepository;
+        yield* seedShardedPackages;
+        const spawner = ScriptedSpawner.make((_command, args) =>
+          A.contains(args, "docs:aggregate") ? { hang: true } : { stdout: "" }
+        );
+        const proof = yield* runDocgenLocal({
+          ...localRunOptions,
+          shard: DocgenShard.make({ count: 3, index: 1 }),
+        }).pipe(provideSpawner(spawner), Effect.flip, Effect.forkScoped);
+        yield* TestClock.adjust("5 seconds").pipe(Effect.repeat({ until: () => proof.pollUnsafe() !== undefined }));
+        const error = yield* Fiber.join(proof);
+        expect(String(error)).toContain("full docs aggregate never returned within 15s on retry");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+  });
 
   it.effect("runs a full proof as three shards that cover every package once", () =>
     Effect.gen(function* () {

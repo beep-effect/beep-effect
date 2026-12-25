@@ -20,7 +20,12 @@ import {
   CiJobBudgetRow,
   CiJobBudgetVerdict,
 } from "./JobBudget.schemas.ts";
-import { ciMedianOf, ciTimestampSpanSeconds } from "./LaneTimings.ts";
+import {
+  CI_RECOGNIZED_KILL_LIMIT_SECONDS,
+  ciMedianOf,
+  ciRanToAKillLimit,
+  ciTimestampSpanSeconds,
+} from "./LaneTimings.ts";
 import type { CiJobBudgetRun, CiJobBudgetRunJobs, CiJobBudgetSample } from "./JobBudget.schemas.ts";
 import type { CiWorkflowJob } from "./LaneTimings.ts";
 
@@ -31,7 +36,25 @@ const LISTED_DAYS = 3;
 const SECONDS_PER_DAY = 86_400;
 const FINISHED_CONCLUSIONS = HashSet.make("success", "failure", "timed_out");
 const FAILED_CONCLUSIONS = HashSet.make("failure", "timed_out");
+const CUT_OFF_CONCLUSIONS = HashSet.make("cancelled", "timed_out");
 const PULL_REQUEST_EVENT = "pull_request";
+
+const concludedAs =
+  (conclusions: HashSet.HashSet<string>) =>
+  ({ conclusion }: Pick<CiWorkflowJob, "conclusion">): boolean =>
+    O.exists(O.fromNullOr(conclusion), (value) => HashSet.has(conclusions, value));
+
+const isFinished = concludedAs(FINISHED_CONCLUSIONS);
+
+const mayHoldCutOffJob = (run: CiJobBudgetRun): boolean =>
+  run.conclusion === "cancelled" &&
+  run.event !== PULL_REQUEST_EVENT &&
+  ciRanToAKillLimit(run.created_at, run.updated_at);
+
+const wasCutOff = (job: CiWorkflowJob): boolean =>
+  concludedAs(CUT_OFF_CONCLUSIONS)(job) &&
+  O.exists(O.fromNullOr(job.runner_name), Str.isNonEmpty) &&
+  ciRanToAKillLimit(job.started_at, job.completed_at);
 
 const isSamePullRequestBranch = (left: CiJobBudgetRun, right: CiJobBudgetRun): boolean =>
   left.head_branch === right.head_branch &&
@@ -44,18 +67,30 @@ const isMeasurable =
   (population: CiJobBudgetPopulation) =>
   (run: CiJobBudgetRun): boolean =>
     CiJobBudgetPopulation.is["pull-request"](population) === (run.event === PULL_REQUEST_EVENT) &&
-    O.exists(O.fromNullOr(run.conclusion), (conclusion) => HashSet.has(FINISHED_CONCLUSIONS, conclusion));
+    (isFinished(run) || mayHoldCutOffJob(run));
+
+const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclusion">>, count: number): number =>
+  pipe(
+    A.scan(runs, 0, (finished, run) => (isFinished(run) ? finished + 1 : finished)),
+    A.findFirstIndex((finished) => finished === count),
+    O.getOrElse(() => A.length(runs))
+  );
 
 /**
  * Choose the runs the check may measure from a listing that starts with the newest run.
  *
  * **Details**
  *
- * A cancelled run is left out because only its fast jobs finished. A pull
- * request counts with its newest run alone, so one slow branch cannot decide a
- * median. Branches of the same name in two forks count apart.
+ * GitHub concludes a run as cancelled when a job reached its kill limit and
+ * no other job failed. So a cancelled run of five minutes or more is chosen
+ * too, but it takes no place among the 36, and {@link ciJobBudgetReport}
+ * measures only its cut-off jobs. A cancelled pull request run is left out,
+ * because a newer push cancels most of them and a killed job already fails the
+ * pull request. A pull request counts
+ * with its newest run alone, so one slow branch cannot decide a median.
+ * Branches of the same name in two forks count apart.
  *
- * **Example** (Leave a cancelled run out)
+ * **Example** (Leave out a run that was cancelled early)
  *
  * ```ts
  * import { CiJobBudgetRun, ciJobBudgetRuns } from "@beep/repo-cli/commands/Ci"
@@ -67,13 +102,14 @@ const isMeasurable =
  *   head_branch: "main",
  *   head_repository: { id: 7 },
  *   id: 42,
+ *   updated_at: "2026-12-24T10:38:00Z",
  * })
  * console.log(ciJobBudgetRuns([run], "main").length) // 0
  * ```
  *
  * @param runs - Completed runs, newest first.
  * @param population - The population to choose from.
- * @returns At most 36 runs, newest first.
+ * @returns The 36 newest finished runs and the cancelled ones between them, newest first.
  * @category use-cases
  * @since 0.0.0
  */
@@ -86,7 +122,7 @@ export const ciJobBudgetRuns: {
     pipe(
       A.filter(runs, isMeasurable(population)),
       CiJobBudgetPopulation.is["pull-request"](population) ? A.dedupeWith(isSamePullRequestBranch) : A.fromIterable,
-      A.take(MOST_RUNS)
+      (measurable) => A.take(measurable, lengthThroughFinished(measurable, MOST_RUNS))
     )
 );
 
@@ -107,19 +143,30 @@ export const ciJobBudgetRuns: {
  * @since 0.0.0
  */
 export const hasEveryCiJobBudgetRun = (measured: ReadonlyArray<CiJobBudgetRun>): boolean =>
-  A.length(measured) === MOST_RUNS;
+  A.length(A.filter(measured, isFinished)) === MOST_RUNS;
 
-const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "created_at">>(runs: ReadonlyArray<Run>): ReadonlyArray<Run> =>
-  A.filter(runs, (run) =>
-    O.exists(
-      O.flatMap(A.head(runs), (newest) => ciTimestampSpanSeconds(run.created_at, newest.created_at)),
-      (seconds) => seconds <= LISTED_DAYS * SECONDS_PER_DAY
-    )
+const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "conclusion" | "created_at">>(
+  runs: ReadonlyArray<Run>
+): ReadonlyArray<Run> =>
+  O.match(
+    O.orElse(A.findFirst(runs, isFinished), () => A.head(runs)),
+    {
+      onNone: () => A.empty<Run>(),
+      onSome: (newestFinished) =>
+        A.filter(
+          runs,
+          (run) =>
+            !O.exists(
+              ciTimestampSpanSeconds(run.created_at, newestFinished.created_at),
+              (seconds) => seconds > LISTED_DAYS * SECONDS_PER_DAY
+            )
+        ),
+    }
   );
 
 /**
  * Split the chosen runs into those the check always reads and those it reads
- * only while a job still lacks green times.
+ * only while a job still lacks measured times.
  *
  * **Example** (Split a short listing)
  *
@@ -130,27 +177,32 @@ const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "created_at">>(runs: Readon
  * ```
  *
  * @param measured - The runs {@link ciJobBudgetRuns} chose.
- * @returns The runs of the last three days, or the nine newest when those are fewer, then the older ones.
+ * @returns The runs of the last three days, or up to the ninth finished one when those are fewer, then the older ones.
  * @category use-cases
  * @since 0.0.0
  */
 export const splitCiJobBudgetRuns = (
   measured: ReadonlyArray<CiJobBudgetRun>
 ): [newest: ReadonlyArray<CiJobBudgetRun>, older: ReadonlyArray<CiJobBudgetRun>] =>
-  A.splitAt(measured, Math.max(MEASURED_RUNS, A.length(lastDaysOf(measured))));
+  A.splitAt(measured, Math.max(lengthThroughFinished(measured, MEASURED_RUNS), A.length(lastDaysOf(measured))));
 
-const greenSeconds = (job: CiWorkflowJob): O.Option<number> =>
-  job.conclusion === "success" ? ciTimestampSpanSeconds(job.started_at, job.completed_at) : O.none();
+const isMeasuredIn =
+  (run: CiJobBudgetRunJobs) =>
+  (job: CiWorkflowJob): boolean =>
+    (job.conclusion === "success" && isFinished(run)) || wasCutOff(job);
+
+const measuredJobsOf = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<CiWorkflowJob> =>
+  A.flatMap(runs, (run) => A.filter(run.jobs, isMeasuredIn(run)));
 
 const jobsOf = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<CiWorkflowJob> =>
   A.flatMap(runs, ({ jobs }) => jobs);
 
 const namesOf = (jobs: ReadonlyArray<CiWorkflowJob>): ReadonlyArray<string> => A.dedupe(A.map(jobs, (job) => job.name));
 
-const secondsOf = (jobs: ReadonlyArray<CiWorkflowJob>, name: string): ReadonlyArray<number> =>
+const secondsOf = (measured: ReadonlyArray<CiWorkflowJob>, name: string): ReadonlyArray<number> =>
   pipe(
-    A.filter(jobs, (job) => job.name === name),
-    A.map(greenSeconds),
+    A.filter(measured, (job) => job.name === name),
+    A.map((job) => ciTimestampSpanSeconds(job.started_at, job.completed_at)),
     A.getSomes,
     A.take(MEASURED_RUNS)
   );
@@ -159,7 +211,7 @@ const listedNames = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<str
   namesOf(jobsOf(lastDaysOf(runs)));
 
 /**
- * Whether these runs hold nine green times of every job the check may judge.
+ * Whether these runs hold nine measured times of every job the check may judge.
  *
  * **Example** (Read runs without jobs)
  *
@@ -175,8 +227,8 @@ const listedNames = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<str
  * @since 0.0.0
  */
 export const hasEveryCiJobBudgetTime = (runs: ReadonlyArray<CiJobBudgetRunJobs>): boolean => {
-  const jobs = jobsOf(runs);
-  return A.every(listedNames(runs), (name) => A.length(secondsOf(jobs, name)) === MEASURED_RUNS);
+  const measured = measuredJobsOf(runs);
+  return A.every(listedNames(runs), (name) => A.length(secondsOf(measured, name)) === MEASURED_RUNS);
 };
 
 const verdictFor = (samples: number, medianSeconds: number, isListed: boolean): CiJobBudgetVerdict =>
@@ -189,11 +241,11 @@ const verdictFor = (samples: number, medianSeconds: number, isListed: boolean): 
         : CiJobBudgetVerdict.Enum["within-budget"];
 
 const rowsOf = (sample: CiJobBudgetSample): ReadonlyArray<CiJobBudgetRow> => {
-  const jobs = jobsOf(sample.runs);
+  const measured = measuredJobsOf(sample.runs);
   const listed = HashSet.fromIterable(listedNames(sample.runs));
   return A.getSomes(
-    A.map(namesOf(jobs), (name) => {
-      const seconds = secondsOf(jobs, name);
+    A.map(namesOf(measured), (name) => {
+      const seconds = secondsOf(measured, name);
       return O.zipWith(ciMedianOf(seconds), nearestRank(seconds, 1), (medianSeconds, slowestSeconds) =>
         CiJobBudgetRow.make({
           job: name,
@@ -210,11 +262,11 @@ const rowsOf = (sample: CiJobBudgetSample): ReadonlyArray<CiJobBudgetRow> => {
 };
 
 const neverGreenOf = (sample: CiJobBudgetSample): ReadonlyArray<string> => {
-  const jobs = jobsOf(sample.runs);
+  const measured = measuredJobsOf(sample.runs);
   return pipe(
-    A.filter(jobs, (job) => O.exists(O.fromNullOr(job.conclusion), (value) => HashSet.has(FAILED_CONCLUSIONS, value))),
+    A.filter(jobsOf(sample.runs), concludedAs(FAILED_CONCLUSIONS)),
     namesOf,
-    A.filter((name) => A.isReadonlyArrayEmpty(secondsOf(jobs, name))),
+    A.filter((name) => A.isReadonlyArrayEmpty(secondsOf(measured, name))),
     A.map((name) => `${sample.workflow} / ${name} (${sample.population})`)
   );
 };
@@ -229,10 +281,14 @@ const slowestFirst = Order.combineAll([
  *
  * **Details**
  *
- * Only green jobs count, the nine newest of each. A job is judged from three
- * green samples on, and only while a run of the workflow's last three days
- * lists it. Those days count back from its newest run, so a weekly workflow
- * stays judged between its runs.
+ * Green jobs count, and so do jobs that were cut off after five minutes or
+ * more, with the time they had run. Without those a job that is killed every
+ * time would never be over the budget. The green jobs of a cancelled run are
+ * its fast ones, so of such a run only the cut-off jobs are measured. The nine
+ * newest times of each job are read. A job is judged from three times on, and
+ * only while a run of the workflow's last three days lists it. Those days count
+ * back from its newest finished run, so a weekly workflow stays judged between
+ * its runs and after one that was cancelled.
  *
  * **Example** (Name a workflow without runs)
  *
@@ -244,7 +300,7 @@ const slowestFirst = Order.combineAll([
  * ```
  *
  * @param samples - The jobs of every workflow and population.
- * @returns The rows, slowest median first, and the jobs and workflows without a green time.
+ * @returns The rows, slowest median first, and the jobs and workflows without a measured time.
  * @category use-cases
  * @since 0.0.0
  */
@@ -365,11 +421,11 @@ export const renderCiJobBudgetSummary = (report: CiJobBudgetReport): string => {
         onNonEmpty: (rows) => `# CI job budget: ${A.length(rows)} over ${budget}`,
       }),
       "",
-      `Median runner time of green first attempts, from the ${MEASURED_RUNS} newest of each job. Queue time is not counted.`,
+      `Median runner time of the ${MEASURED_RUNS} newest first attempts of each job that were green, or cut off after ${durationOf(CI_RECOGNIZED_KILL_LIMIT_SECONDS)} or more. Queue time is not counted.`,
       ...sectionOf("Over budget", over),
       ...sectionOf("Within budget", rowsWith(report, CiJobBudgetVerdict.Enum["within-budget"])),
       ...sectionOf(
-        `Not judged: fewer than ${FEWEST_SAMPLES} green runs`,
+        `Not judged: fewer than ${FEWEST_SAMPLES} measured runs`,
         rowsWith(report, CiJobBudgetVerdict.Enum["too-few-runs"])
       ),
       ...sectionOf(
@@ -377,7 +433,7 @@ export const renderCiJobBudgetSummary = (report: CiJobBudgetReport): string => {
         rowsWith(report, CiJobBudgetVerdict.Enum.unlisted)
       ),
       ...listOf("Not measured: jobs that failed and were never green", report.neverGreen),
-      ...listOf("Not measured: workflows without a green job", report.unmeasured),
+      ...listOf("Not measured: workflows without a measured job", report.unmeasured),
       "",
     ],
     "\n"

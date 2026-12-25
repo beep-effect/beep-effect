@@ -198,22 +198,6 @@ describe("foldCiLedgerRun", () => {
     });
     assertSome(foldCiLedgerRun(CiLedgerRun.make({ ...run, partitionProofs: [proof] })).emptyLegMs, 0);
   });
-
-  it("judges a push leg by the plan of every partition it runs", () => {
-    const planned = (partitions: ReadonlyArray<string>) =>
-      CiLedgerRun.make({
-        jobs: [job(1, "Test Unit (repo-cli-1+repo-cli-6)", 0, 60), job(2, "Test Unit (unit-a)", 0, 60)],
-        testPlan: CiLedgerTestPlan.makeOption({ lanes: [lanePlan("test-unit", partitions, O.some(9))] }),
-      });
-    deepStrictEqual(legVerdicts(planned(["repo-cli-1", "repo-cli-6", "unit-a"])), [
-      ["Test Unit (repo-cli-1+repo-cli-6)", "selected"],
-      ["Test Unit (unit-a)", "selected"],
-    ]);
-    deepStrictEqual(legVerdicts(planned(["repo-cli-1", "unit-a"])), [
-      ["Test Unit (repo-cli-1+repo-cli-6)", "undetermined"],
-      ["Test Unit (unit-a)", "selected"],
-    ]);
-  });
 });
 
 describe("test plan log lines", () => {

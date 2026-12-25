@@ -222,8 +222,9 @@ runs:
       uses: ./.github/actions/apt-install
       with:
         packages: poppler-utils
-        install-timeout-seconds: "300"
-        budget-seconds: "600"
+        update-timeout-seconds: "30"
+        install-timeout-seconds: "90"
+        budget-seconds: "200"
 
     - name: Install native PDF text extraction (dnf)
       if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'dnf'
@@ -234,7 +235,7 @@ runs:
         if [[ "$EUID" -ne 0 ]]; then
           privilege=(sudo -n)
         fi
-        "${privilege[@]}" timeout --signal=TERM --kill-after=15s 300s \
+        "${privilege[@]}" timeout --signal=TERM --kill-after=15s 200s \
           dnf --setopt=timeout=20 --setopt=retries=2 --setopt=minrate=1000 \
           install -y poppler-utils
 

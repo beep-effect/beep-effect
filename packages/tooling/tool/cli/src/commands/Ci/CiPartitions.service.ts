@@ -23,7 +23,7 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CiCommandError } from "./Ci.errors.ts";
-import { CiLanePartitionId, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
+import { CiLanePartitionId } from "./CiLanePartitions.ts";
 import {
   CiPartitionFileTiming,
   CiPartitionPackageTiming,
@@ -150,12 +150,6 @@ export const parseHostedTestUnitLog: {
 /**
  * Read the partition id a hosted job name carries, when the table knows it.
  *
- * **Details**
- *
- * A push leg's job (`Test Unit (repo-cli-1+repo-cli-6)`) reads as its first
- * partition. A leg holds the shards of one package, so its files keep their
- * family, which is all a rebalance groups them by.
- *
  * **Example** (Recognize a shard job)
  *
  * ```ts
@@ -164,7 +158,6 @@ export const parseHostedTestUnitLog: {
  *
  * console.log(O.isSome(testUnitJobPartition("Test Unit (unit-a)"))) // true
  * console.log(O.isNone(testUnitJobPartition("Lint (lint-a)"))) // true
- * console.log(O.getOrNull(testUnitJobPartition("Test Unit (repo-cli-1+repo-cli-6)"))) // "repo-cli-1"
  * ```
  *
  * @param name - The hosted job name.
@@ -176,9 +169,6 @@ export const testUnitJobPartition = (name: string): O.Option<CiLanePartitionId> 
   pipe(
     Str.match(jobNamePattern)(name),
     O.flatMapNullishOr((match) => match[1]),
-    O.map(ciPushLegPartitionIds),
-    O.filter((members) => A.every(members, S.is(CiLanePartitionId))),
-    O.flatMap(A.head),
     O.filter(S.is(CiLanePartitionId))
   );
 
@@ -210,6 +200,19 @@ interface TestUnitShardJob {
 
 const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(function* (runId: number) {
   const jobs = yield* collectJobs(runId);
+  const retired = A.filter(
+    jobs,
+    ({ conclusion, name }) =>
+      conclusion !== "skipped" && O.isSome(Str.match(jobNamePattern)(name)) && O.isNone(testUnitJobPartition(name))
+  );
+  if (A.isReadonlyArrayNonEmpty(retired)) {
+    return yield* CiCommandError.make({
+      message: `Run ${runId} has another shard layout: ${A.join(
+        A.map(retired, ({ name }) => name),
+        ", "
+      )}. Rebalance from a run of the current layout.`,
+    });
+  }
   const shards: ReadonlyArray<TestUnitShardJob> = A.getSomes(
     A.map(jobs, (job) =>
       pipe(
