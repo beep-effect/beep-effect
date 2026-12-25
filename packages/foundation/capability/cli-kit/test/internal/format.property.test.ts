@@ -32,6 +32,13 @@ it.effect("issue deduplication distinguishes a dotted key from the same displaye
     ]);
   })
 );
+it.effect("a key that every member of a union refuses is one entry", () =>
+  Effect.gen(function* () {
+    const schema = S.Union([S.Struct({ left: S.optionalKey(S.String) }), S.Struct({ right: S.optionalKey(S.String) })]);
+    const error = yield* S.decodeUnknownEffect(schema)({ extra: 1 }, { onExcessProperty: "error" }).pipe(Effect.flip);
+    assert.deepStrictEqual(issueEntries(error.issue), [{ message: "unknown key", path: ["extra"] }]);
+  })
+);
 it.effect.prop(
   "issue parsing preserves the rejected key, deduplicates, and is stable across repeated strict decoding",
   [Arbitrary.schema(sample)],

@@ -10,4 +10,11 @@ describe("SectionParseError optional context", () => {
       assert.strictEqual(error.key, undefined);
     })
   );
+
+  it.effect("names the section when its key is known", () =>
+    Effect.sync(() => {
+      const error = SectionParseError.make({ reason: "unterminatedSection", key: "x", line: 3 });
+      assert.strictEqual(error.message, 'Managed section is never closed for section "x" at line 3');
+    })
+  );
 });

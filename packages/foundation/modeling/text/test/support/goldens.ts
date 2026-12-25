@@ -19,8 +19,8 @@ export const citationSource = SourceTextIdentity.make({
 });
 
 /** The first and second occurrence of `1 U.S. 1`: UTF-16 3 to 11 and 13 to 21. */
-export const firstCitation = anchoredOn(citationSource, citationText, { start: 3, end: 11 });
-export const secondCitation = anchoredOn(citationSource, citationText, { start: 13, end: 21 });
+export const firstCitation = anchoredOn({ source: citationSource, text: citationText, start: 3, end: 11 });
+export const secondCitation = anchoredOn({ source: citationSource, text: citationText, start: 13, end: 21 });
 
 /**
  * `["occurrence/v1","matter:example","source:example","documents/source.txt","sha256:aaaa…(64)",
@@ -39,8 +39,8 @@ export const secondCitationId = OccurrenceId.make(
 const emptyDigest = SourceTextDigest.make("sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
 /** A receipt over a markdown note: `fact` at UTF-16 6 to 10. */
-export const memoryNote = anchoredOn(
-  SourceTextIdentity.make({
+export const memoryNote = anchoredOn({
+  source: SourceTextIdentity.make({
     scopeRef: "memory",
     sourceRef: "notes",
     locator: PosixPath.make("notes/decisions.md"),
@@ -49,9 +49,10 @@ export const memoryNote = anchoredOn(
     extractor: SourceTextExtractor.make({ name: "markdown", version: "1" }),
     normalizationVersion: "1",
   }),
-  "Note: fact.",
-  { start: 6, end: 10 }
-);
+  text: "Note: fact.",
+  start: 6,
+  end: 10,
+});
 
 /** `["occurrence/v1","memory","notes","notes/decisions.md","sha256:e3b0…b855","sha256:e3b0…b855","markdown","1","1",
  * "utf16-code-unit",6,10,"fact"]`, the golden of section 6. */

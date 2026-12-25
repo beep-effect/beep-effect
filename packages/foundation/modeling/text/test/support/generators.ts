@@ -76,19 +76,20 @@ export const sourceFor = (text: string) =>
   );
 
 /** The anchors row of a UTF-16 range of `text` in `source`; the quote is the slice. */
-export const anchoredOn = (
-  source: SourceTextIdentity,
-  text: string,
-  range: { readonly start: number; readonly end: number }
-): Anchored =>
+export const anchoredOn = (at: {
+  readonly source: SourceTextIdentity;
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}): Anchored =>
   Anchored.make({
     receipt: TextAnchorVerificationReceipt.make({
       anchor: TextAnchor.make({
-        startChar: range.start,
-        endChar: range.end,
-        quote: Str.slice(range.start, range.end)(text),
+        startChar: at.start,
+        endChar: at.end,
+        quote: Str.slice(at.start, at.end)(at.text),
       }),
-      source,
+      source: at.source,
     }),
   });
 
@@ -105,6 +106,6 @@ export const anchoredCase = Arbitrary.flatMap(wellFormedText, ({ text, boundarie
   Arbitrary.map(Arbitrary.all([nonEmptyRangeOn(boundaries), sourceFor(text)]), ([range, source]) => ({
     text,
     source,
-    anchored: anchoredOn(source, text, range),
+    anchored: anchoredOn({ source, text, ...range }),
   }))
 );

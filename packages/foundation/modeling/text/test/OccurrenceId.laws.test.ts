@@ -54,7 +54,7 @@ const boilerplateThriceWithFillerCase = Arbitrary.flatMap(
     const starts = [0, Str.length(q) + Str.length(first.text), text.length - Str.length(q)];
     return Arbitrary.map(sourceFor(text), (source) => ({
       quote: q,
-      rows: A.map(starts, (start) => anchoredOn(source, text, { start, end: start + Str.length(q) })),
+      rows: A.map(starts, (start) => anchoredOn({ source, text, start, end: start + Str.length(q) })),
     }));
   }
 );
@@ -216,7 +216,7 @@ it.layer(Digest.layerWebCrypto, { timeout: "10 seconds" })("@beep/text Occurrenc
       const source = withFields(firstCitation, { textDigest: textDigestOf(text) }).receipt.source;
       const starts = A.scan(A.dropRight(copies, 1), 0, (start, copy) => start + Str.length(copy) + 8);
       const rows = A.map(A.zip(starts, copies), ([start, copy]) =>
-        anchoredOn(source, text, { start, end: start + Str.length(copy) })
+        anchoredOn({ source, text, start, end: start + Str.length(copy) })
       );
       expect(quotesOf(rows)).toEqual(copies);
       const ids = yield* idsOf(rows);

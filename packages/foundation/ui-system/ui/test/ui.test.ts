@@ -1,4 +1,5 @@
 import { it } from "@beep/test-runner";
+import { Button } from "@beep/ui/components/button";
 import { Input } from "@beep/ui/components/input";
 import { Textarea } from "@beep/ui/components/textarea";
 import { cn } from "@beep/ui/lib/utils";
@@ -18,6 +19,20 @@ describe("@beep/ui", () => {
     expect(cn("border-(--color-border)", "border-indicator")).toBe("border-(--color-border) border-indicator");
     expect(cn("gap-toggle-group", "gap-2")).toBe("gap-2");
     expect(cn("rounded-md", "rounded-inherit")).toBe("rounded-inherit");
+  });
+
+  it("renders a button with its variant, its size, and caller styling", () => {
+    const markup = renderToStaticMarkup(
+      createElement(Button, { type: "submit", variant: "destructive", size: "sm", className: "px-4" }, "Remove")
+    );
+
+    expect(markup).toContain('data-slot="button"');
+    expect(markup).toContain('type="submit"');
+    expect(markup).toContain("text-destructive");
+    expect(markup).toContain(" h-7 ");
+    expect(markup).toContain("px-4");
+    expect(markup).not.toContain(" px-2.5 ");
+    expect(markup).toContain(">Remove</button>");
   });
 
   it("renders input validation, form attributes, and caller styling", () => {
