@@ -360,7 +360,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(22);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(21);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
