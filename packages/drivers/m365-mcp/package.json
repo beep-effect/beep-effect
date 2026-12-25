@@ -1,7 +1,7 @@
 {
   "name": "@beep/m365-mcp",
   "version": "0.0.0",
-  "description": "Model Context Protocol servers for Microsoft 365 over stdio: read-only driver tools, and an outbox for one mailbox",
+  "description": "Model Context Protocol server for Microsoft 365 over stdio: an outbox for one mailbox",
   "license": "MIT",
   "private": true,
   "type": "module",

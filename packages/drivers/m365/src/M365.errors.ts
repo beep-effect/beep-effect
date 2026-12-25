@@ -150,7 +150,6 @@ export type M365ErrorReason = typeof M365ErrorReason.Type;
 
 type M365ErrorOptionsInputRaw = {
   readonly cause?: unknown;
-  readonly itemId?: string;
   readonly resource?: string;
   readonly retryAfterSeconds?: number;
   readonly status?: number;
@@ -163,7 +162,6 @@ const optionalField = <Inner extends S.Top>(inner: Inner, description: string) =
 class M365ErrorOptionsInput extends S.Opaque<M365ErrorOptionsInput, { readonly brand: unique symbol }>()(
   S.Struct({
     cause: optionalField(S.Unknown, "Original native or third-party cause when one was available."),
-    itemId: optionalField(S.String, "Graph item id involved, if any."),
     resource: optionalField(S.String, "Graph resource family involved, if any."),
     retryAfterSeconds: optionalField(S.Natural, "Honored Retry-After delay in seconds, if the response was throttled."),
     status: optionalField(M365HttpStatus, "HTTP status code associated with the failure, if any."),
@@ -183,7 +181,6 @@ const makeHttpStatus: (status: number) => M365HttpStatus = flow(
 const normalizeM365ErrorOptions = (options: M365ErrorOptionsInputRaw): M365ErrorOptionsInput =>
   M365ErrorOptionsInput.make({
     cause: O.fromUndefinedOr(options.cause),
-    itemId: O.fromUndefinedOr(options.itemId),
     resource: O.fromUndefinedOr(options.resource),
     retryAfterSeconds: pipe(O.fromUndefinedOr(options.retryAfterSeconds), O.flatMap(decodeRetryAfterSecondsOption)),
     status: pipe(O.fromUndefinedOr(options.status), O.map(makeHttpStatus)),
@@ -194,7 +191,7 @@ const normalizeM365ErrorOptions = (options: M365ErrorOptionsInputRaw): M365Error
  * **Details**
  *
  * Carries only sanitized, technical context (reason, HTTP status, requested
- * resource, item id, throttle hint) modeled as `Option`. Never raw file
+ * resource, throttle hint) modeled as `Option`. Never raw file
  * content, mail bodies, or tokens.
  *
  * **Example** (Create error from reason)
@@ -203,7 +200,7 @@ const normalizeM365ErrorOptions = (options: M365ErrorOptionsInputRaw): M365Error
  * import { M365Error } from "@beep/m365"
  *
  * const error = M365Error.fromReason("throttled", {
- *   resource: "drives",
+ *   resource: "messages",
  *   status: 429,
  *   retryAfterSeconds: 12
  * })
@@ -219,8 +216,7 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
   {
     reason: M365ErrorReason.annotateKey({ description: "Redacted technical failure reason." }),
     cause: optionalField(S.String, "Sanitized cause label (tag/name), if any."),
-    itemId: optionalField(S.String, "Graph item id involved, if any."),
-    resource: optionalField(S.String, "Graph resource family (drives/sites/messages/events), if any."),
+    resource: optionalField(S.String, "Graph resource family (messages/events/attachments), if any."),
     retryAfterSeconds: optionalField(S.Natural, "Honored Retry-After delay in seconds, if the response was throttled."),
     status: optionalField(M365HttpStatus, "HTTP status code, if any."),
     url: optionalField(S.String, "Request URL involved, if any."),
@@ -250,7 +246,6 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
     return M365Error.make({
       reason,
       cause: O.flatMap(normalizedOptions.cause, causeFromUnknown),
-      itemId: normalizedOptions.itemId,
       resource: normalizedOptions.resource,
       retryAfterSeconds: normalizedOptions.retryAfterSeconds,
       status: normalizedOptions.status,

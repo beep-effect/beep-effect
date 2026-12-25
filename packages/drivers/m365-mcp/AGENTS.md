@@ -1,11 +1,8 @@
 # Agent Guide
 
-`@beep/m365-mcp` holds two stdio MCP servers over `@beep/m365`. Keep Graph
+`@beep/m365-mcp` holds one stdio MCP server over `@beep/m365`. Keep Graph
 auth, HTTP transport, decoding, and redaction in that driver.
 
-- `beep-m365` (`bin.ts`, `M365Toolkit`, `makeServerLayer`): read-only tools on
-  the delegated lane. Do not add a write tool to this toolkit; a test pins its
-  tool names.
 - `beep-m365-outbox` (`bin-outbox.ts`, `OutboxToolkit`, `makeOutboxServerLayer`):
   drafts, attachments, one send tool and calendar writes for one configured
   mailbox on the app-only lane. Contract: `goals/m365-agent-outbox/SPEC.md`.

@@ -4,7 +4,6 @@ import {
   CitingApplicationIdentity,
   IdsSubmissionFact,
   KindCode,
-  LawPracticeText,
   OfficeCode,
   PatentCitationEvent,
   PatentNumber,
@@ -27,7 +26,6 @@ const decodeCitingApplicationIdentityOption = S.decodeOption(CitingApplicationId
 const decodeUnknownCitingApplicationIdentityOption = S.decodeUnknownOption(CitingApplicationIdentity);
 const isApplicationNumber = S.is(ApplicationNumber);
 const isKindCode = S.is(KindCode);
-const isLawPracticeText = S.is(LawPracticeText);
 const isOfficeCode = S.is(OfficeCode);
 const isPatentNumber = S.is(PatentNumber);
 const isWipoSt13OfficeCode = S.is(WipoSt13OfficeCode);
@@ -40,19 +38,8 @@ const assertSchemaEncodedRoundTrip = Effect.fn("DomainTest.assertSchemaEncodedRo
   const decoded = yield* argument(value1);
   expect(S.toEquivalence(schema)(decoded, value), label).toBe(true);
 });
-const assertSchemaDecodesToSelf = Effect.fn("DomainTest.assertSchemaDecodesToSelf")(function* <
-  Schema extends S.Codec<unknown>,
->(schema: Schema, value: Schema["Type"], label: string) {
-  const decoded = yield* S.decodeUnknownEffect(schema)(value);
-  expect(S.is(schema)(value) && S.toEquivalence(schema)(decoded, value), label).toBe(true);
-});
 
 describe("@beep/law-practice-domain", () => {
-  it("validates law-practice entity field schemas", () => {
-    expect(isLawPracticeText("A widget comprising a hinge.")).toBe(true);
-    expect(isLawPracticeText("")).toBe(false);
-  });
-
   it("validates WIPO patent application and publication identifiers", () => {
     expect(isApplicationNumber("102014000345678")).toBe(true);
     expect(isApplicationNumber("112015012345679")).toBe(true);
@@ -111,20 +98,6 @@ describe("@beep/law-practice-domain", () => {
       expect(isPatentNumber(patentNumber)).toBe(true);
     },
     { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips schema-owned law-practice invariants through encoded form",
-    {
-      LawPracticeText: Arbitrary.schema(LawPracticeText),
-      LawPracticeTextSelf: Arbitrary.schema(LawPracticeText),
-    },
-    (values) =>
-      Effect.gen(function* () {
-        yield* assertSchemaEncodedRoundTrip(LawPracticeText, values.LawPracticeText, "LawPracticeText");
-        yield* assertSchemaDecodesToSelf(LawPracticeText, values.LawPracticeTextSelf, "LawPracticeText decode to self");
-      }),
-    { arbitrary: fcRuns(10) }
   );
 
   it.effect.prop(

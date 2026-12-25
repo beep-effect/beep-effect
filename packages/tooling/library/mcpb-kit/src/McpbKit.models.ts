@@ -256,24 +256,6 @@ export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
 export type McpbLaunch = typeof McpbLaunch.Type;
 
 /**
- * The `compiled` case of {@link McpbLaunch}: one `bun build --compile`
- * executable.
- *
- * **Example** (Type a compiled launch case)
- *
- * ```ts
- * import type { McpbCompiledLaunch } from "@beep/mcpb-kit"
- *
- * const launch: McpbCompiledLaunch = { kind: "compiled", bunTarget: "bun-windows-x64", executable: "setup.exe" }
- * console.log(launch.executable)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type McpbCompiledLaunch = typeof McpbLaunch.cases.compiled.Type;
-
-/**
  * **Example** (Describe the Linux target)
  *
  * ```ts
@@ -395,39 +377,13 @@ export class McpbTool extends S.Opaque<McpbTool, { readonly brand: unique symbol
 ) {}
 
 /**
- * **Example** (Declare a prompt)
- *
- * ```ts
- * import { McpbPrompt } from "@beep/mcpb-kit"
- *
- * const prompt = McpbPrompt.make({ name: "onboard", description: "Set up this computer.", text: "Follow the steps." })
- * console.log(prompt.name) // "onboard"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class McpbPrompt extends S.Opaque<McpbPrompt, { readonly brand: unique symbol }>()(
-  S.Struct({
-    name: S.NonEmptyString.annotateKey({ description: "Prompt name as the server registers it." }),
-    description: S.String.annotateKey({ description: "One-line prompt description." }),
-    text: S.NonEmptyString.annotateKey({ description: "The prompt text." }),
-  }).pipe(
-    $I.annoteSchema("McpbPrompt", {
-      description: "One prompt template the bundle's server declares in its manifest.",
-    })
-  )
-) {}
-
-/**
  * **Details**
  *
  * The kit fills in the rest: manifest version `0.3`, author, repository,
  * license, the target platform, and a binary server whose command is the
  * target's launch: the compiled executable, or the bundled runtime with the
  * script path as its argument. `env` gains `NODE_PATH` pointing at the
- * bundled `node_modules`, and its keys are written in sorted order. `prompts`
- * is written only when it is non-empty.
+ * bundled `node_modules`, and its keys are written in sorted order.
  *
  * **Example** (Describe an app's manifest)
  *
@@ -462,9 +418,6 @@ export class McpbManifestFields extends S.Opaque<McpbManifestFields, { readonly 
       description: "Settings the user fills in, keyed by the name `${user_config.<key>}` references.",
     }),
     tools: S.Array(McpbTool).annotateKey({ description: "Tools the server declares." }),
-    prompts: S.Array(McpbPrompt)
-      .pipe(S.withConstructorDefault(Effect.succeed([])))
-      .annotateKey({ description: "Prompt templates the server declares; omitted from the manifest when empty." }),
   }).pipe(
     $I.annoteSchema("McpbManifestFields", {
       description: "The app-specific fields of an .mcpb manifest.json.",
@@ -577,7 +530,6 @@ export class McpbManifest extends S.Opaque<McpbManifest, { readonly brand: uniqu
       S.Struct({ type: McpbUserConfigType, title: S.String, description: S.String, required: S.Boolean })
     ),
     tools: S.Array(S.Struct({ name: S.String, description: S.String })),
-    prompts: S.Struct({ name: S.String, description: S.String, text: S.String }).pipe(S.Array, S.optionalKey),
   }).pipe(
     $I.annoteSchema("McpbManifest", {
       description: "A complete .mcpb manifest.json, in the field order the kit writes it.",

@@ -2356,28 +2356,6 @@
       "reason": "The native adapter deliberately runs the same manifest-loader conformance cases as MemoryFileSystem; native scoped temporary directories are its side of that comparison, without database or MCP startup claims. Owner: @beep/practice-kg-mcp. Exit: retire when the adapter comparison is retired or MemoryFileSystem becomes the only supported loader backend."
     },
     {
-      "id": "EV010:apps/practice-mail-tagging/test/PracticeMailTagging.lock.test.ts:10:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/practice-mail-tagging",
-      "file": "apps/practice-mail-tagging/test/PracticeMailTagging.lock.test.ts",
-      "line": 10,
-      "endLine": 10,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The live process probe reads Linux /proc (the kernel boot id and /proc/<pid>/stat) to prove it sees this machine's identity; the test is read-only, and every other lock test already uses the memory filesystem with a fake probe. Owner: @beep/practice-mail-tagging. Exit: retire when the probe's procfs reads move behind an injected identity source with a separate live smoke check."
-    },
-    {
       "id": "EV010:packages/_internal/db-admin/test/integration/ExecutionAuthorityLedgerMigration.pglite.test.ts:26:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -2904,50 +2882,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The subject is @beep/utils' synchronous wrappers over node:fs in os.tmpdir(), which bypass the Effect FileSystem service, and @beep/memfs depends on @beep/utils, so the memory filesystem cannot be added as a devDependency (cycle). The migration trial is not runnable for that reason. Owner: @beep/utils. Exit: retire when the synchronous wrappers move out of @beep/utils, or @beep/memfs stops depending on @beep/utils (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/MailTagging.files.test.ts:38:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/MailTagging.files.test.ts",
-      "line": 38,
-      "endLine": 38,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The file-backed mail-tagging ledgers and checkpoint are proven through real appends, fsync, whole-file reads and a temporary-file rename in a scoped temporary directory. Owner: @beep/law-practice-server. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
-      "id": "EV010:packages/law-practice/server/test/MailTagging.layers.test.ts:50:@effect/platform-bun/BunFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/law-practice-server",
-      "file": "packages/law-practice/server/test/MailTagging.layers.test.ts",
-      "line": 50,
-      "endLine": 50,
-      "symbol": "@effect/platform-bun/BunFileSystem",
-      "occurrence": "v2:689f2ca9582e57cd48cd48977a32f050ebbc170ed72e17f695a1478642d29772",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as BunFileSystem from \"@effect/platform-bun/BunFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The live mail-tagging use-case layers run end to end over the file-backed ledgers and checkpoint (appends, fsync, temporary-file rename) in a scoped temporary directory. Owner: @beep/law-practice-server. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
     },
     {
       "id": "EV010:packages/law-practice/server/test/PracticeKg.compare.test.ts:15:@effect/platform-node@0#1",

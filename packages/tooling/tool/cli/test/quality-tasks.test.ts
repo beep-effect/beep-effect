@@ -8533,7 +8533,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const shards = planCoverageFullShards(
         [
           "@beep/db-admin",
-          "@beep/doc-text",
           "@beep/duckdb",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",

@@ -1,7 +1,7 @@
 {
   "name": "@beep/law-practice-use-cases",
   "version": "0.0.0",
-  "description": "Service contracts for docket intake, matter access, mail tagging, the practice knowledge graph and review queues.",
+  "description": "Service contracts for docket intake, matter access, the practice knowledge graph and review queues.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -42,10 +42,7 @@
     "./DocketIntake": "./src/DocketIntake/index.ts",
     "./LegalPositionRecord": "./src/LegalPositionRecord/index.ts",
     "./LegalPositionRelatorPolicy": "./src/LegalPositionRelatorPolicy/index.ts",
-    "./DocumentIdentification": "./src/DocumentIdentification/index.ts",
-    "./MailTagging": "./src/MailTagging/index.ts",
     "./MatterWall": "./src/MatterWall/index.ts",
-    "./PracticeSetup": "./src/PracticeSetup/index.ts",
     "./QuestionQueue": "./src/QuestionQueue/index.ts",
     "./ReviewHub": "./src/ReviewHub/index.ts",
     "./ReviewItemStore": "./src/ReviewItemStore/index.ts",
@@ -70,7 +67,6 @@
     "@beep/schema": "workspace:^",
     "@beep/shared-domain": "workspace:^",
     "@beep/text": "workspace:^",
-    "@noble/hashes": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

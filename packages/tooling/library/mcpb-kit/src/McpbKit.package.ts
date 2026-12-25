@@ -48,7 +48,7 @@ import {
   McpbTargetSelection,
   McpbTargetSpec,
 } from "./McpbKit.models.ts";
-import type { McpbCompiledLaunch, McpbPackageSpec } from "./McpbKit.models.ts";
+import type { McpbPackageSpec } from "./McpbKit.models.ts";
 
 /**
  * The official Bun runtime a Windows bundle ships.
@@ -79,43 +79,6 @@ export const mcpbWindowsRuntime = McpbRuntimePin.make({
   executable: "bun.exe",
   sha256: Sha256Hex.make("a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511"),
 });
-
-/**
- * The `bun build --compile` settings of an executable for one target.
- *
- * **Details**
- *
- * An unsigned compiled executable is blocked on Windows machines that enforce
- * Smart App Control, so `.mcpb` bundles compile only for Linux. The Windows
- * settings remain for tools that ship outside a bundle.
- *
- * **Example** (Name a compiled Windows executable)
- *
- * ```ts
- * import { mcpbCompiledLaunch } from "@beep/mcpb-kit"
- *
- * const launch = mcpbCompiledLaunch("windows-x64", "example-setup")
- * console.log(launch.executable) // "example-setup.exe"
- * ```
- *
- * @param target - Platform to compile for.
- * @param appName - Executable base name.
- * @category constructors
- * @since 0.0.0
- */
-export const mcpbCompiledLaunch: {
-  (appName: string): (target: McpbTarget) => McpbCompiledLaunch;
-  (target: McpbTarget, appName: string): McpbCompiledLaunch;
-} = dual(
-  2,
-  (target: McpbTarget, appName: string): McpbCompiledLaunch =>
-    McpbLaunch.cases.compiled.make(
-      McpbTarget.match(target, {
-        "linux-x64": () => ({ bunTarget: "bun-linux-x64", executable: appName }),
-        "windows-x64": () => ({ bunTarget: "bun-windows-x64", executable: `${appName}.exe` }),
-      })
-    )
-);
 
 /**
  * What one target ships for an app: its launch, bindings and platform.
@@ -155,7 +118,7 @@ export const mcpbTargetSpec: {
       "linux-x64": () =>
         McpbTargetSpec.make({
           target,
-          launch: mcpbCompiledLaunch(target, appName),
+          launch: { kind: "compiled", bunTarget: "bun-linux-x64", executable: appName },
           nativePackage: "node-bindings-linux-x64",
           platform: "linux",
         }),
@@ -255,9 +218,6 @@ export const mcpbManifest: {
       required,
     })),
     tools: A.map(fields.tools, ({ description, name }) => ({ name, description })),
-    ...(A.isReadonlyArrayNonEmpty(fields.prompts)
-      ? { prompts: A.map(fields.prompts, ({ description, name, text }) => ({ name, description, text })) }
-      : {}),
   });
 });
 

@@ -157,8 +157,6 @@ environment file through `op run`, plus the service's own settings.
 
 With the review hub configured, needs-review messages also become questions
 for the attorney ([practice review hub](practice-review-hub.md), section 5).
-Questions stored before they named their email are fixed with
-`backfill-questions`, described in that section.
 
 ## Exit codes
 

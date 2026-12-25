@@ -91,8 +91,6 @@ export const FakeM365Layer = Layer.effect(
       deleteEvent: Effect.fnUntraced(function* (request) {
         return yield* run(`deleteEvent ${request.eventId}`, (script) => script.deleteEvent);
       }),
-      deltaDriveItems: unused,
-      downloadDriveItemContent: unused,
       downloadMessageAttachment: unused,
       ensureMasterCategories: unused,
       findEventsByIdempotencyKey: Effect.fnUntraced(function* () {
@@ -101,17 +99,12 @@ export const FakeM365Layer = Layer.effect(
       getEvent: Effect.fnUntraced(function* (request) {
         return yield* run(`getEvent ${request.eventId}`, (script) => script.getEvent);
       }),
-      getListItem: unused,
       getMailFolder: unused,
       getMessage: Effect.fnUntraced(function* (request) {
         const select = O.getOrElse(request.select, () => "-");
         return yield* run(`getMessage ${request.messageId} select=${select}`, (script) => script.getMessage);
       }),
       getMessageAuthoredText: unused,
-      getSite: unused,
-      listDriveItemVersions: unused,
-      listDrives: unused,
-      listEvents: unused,
       listMasterCategories: Effect.fnUntraced(function* () {
         return yield* run("listCategories", (script) => script.listCategories);
       }),
@@ -119,7 +112,6 @@ export const FakeM365Layer = Layer.effect(
       listMessages: Effect.fnUntraced(function* () {
         return yield* run("listMessages", (script) => script.listMessages);
       }),
-      listSites: unused,
       sendDraftMessage: unused,
       updateDraftMessage: unused,
       updateEvent: unused,
