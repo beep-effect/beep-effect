@@ -143,6 +143,7 @@ const expectRefusedWrite = Effect.fn("SkillsCommandTest.expectRefusedWrite")(fun
   expect(error.message).toContain(`would lose its record of ${skill}, so`);
   expect(lockAfter).toBe(lock);
   expect(configAfter).toBe(config);
+  return error.message;
 });
 
 describe("skills command", () => {
@@ -356,6 +357,28 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       yield* checkSkills(root, true);
       const after = yield* readLock(root);
       expect(after.skills).toEqual({ alpha: { _tag: "local" } });
+    })
+  );
+
+  it.effect("keeps the entry of a deleted skill that LockedSkill still names", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${root}/.claude/skills/teach`, { recursive: true });
+      const message = yield* expectRefusedWrite(root, "teach");
+      expect(message).toContain("remove a deleted skill from `LockedSkill`");
+      expect(message).not.toContain("Folders without an entry");
+    })
+  );
+
+  it.effect("names an empty folder that keeps the entry of a deleted vendored skill", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${root}/.claude/skills/beta`, { recursive: true });
+      yield* fs.makeDirectory(`${root}/.claude/skills/leftover`);
+      const message = yield* expectRefusedWrite(root, "beta");
+      expect(message).toContain("Folders without an entry: leftover.");
     })
   );
 

@@ -127,7 +127,8 @@ To add a vendored skill, copy the upstream folder to `.claude/skills/<name>`, ad
 `skills` command and write its `vendored` entry in `skills-lock.json` by hand: repository, tree path, commit,
 license, and a `tree` with any 64-digit hash and no files. To refresh one, replace the folder and edit the commit
 and the license digest. Then run `beep skills check --write`, which fills in the file hashes. It records a folder
-without an entry as local, with no origin, and refuses to drop the entry of a renamed one.
+without an entry as local, with no origin, and refuses to drop the entry of a renamed one. To delete a vendored
+skill, remove its folder and its name in `LockedSkill`, then run the same command.
 
 On a pull request the job's
 lane gate reads the `skills` row of the change-profile pattern data and passes

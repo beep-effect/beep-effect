@@ -139,7 +139,7 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
   );
   const isListed = (skill: string) => R.has(document.skills, skill);
   const orphans = A.filter(R.keys(document.skills), (skill) => !A.contains(installed, skill));
-  const mayBeRenamed = !A.every(folders, isListed);
+  const unlisted = A.filter(folders, (folder) => !isListed(folder));
   const unrecorded = A.filter(installed, (skill) =>
     O.match(R.get(document.skills, skill), {
       onNone: () => isLockedSkill(skill),
@@ -150,7 +150,7 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
     orphans,
     (skill) =>
       O.exists(R.get(document.skills, skill), (entry) => entry.tree !== undefined) &&
-      (mayBeRenamed || A.contains(folders, skill))
+      (isLockedSkill(skill) || A.isReadonlyArrayNonEmpty(unlisted) || A.contains(folders, skill))
   );
   const drift = [
     ...A.flatMap(checked, (result) => result.drift),
@@ -164,6 +164,7 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
     drift: stale ? [`${SKILLS_LOCK_PATH} is not the text its skill files give`] : drift,
     lost: A.appendAll(unrecorded, dropped),
     rendered,
+    unlisted,
   };
 });
 
@@ -229,7 +230,8 @@ const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(functi
  * link. It keeps each recorded origin and license, and adds an unlisted folder
  * as `local`, which it prints. It writes nothing while a front matter issue is
  * open or while the lock would lose the record of a locked skill: an entry
- * with files goes only when its folder is gone and no unlisted folder is there.
+ * with files goes only when its folder is gone, no unlisted folder is there and
+ * {@link LockedSkill} no longer names it.
  *
  * **Example** (Build the check)
  *
@@ -289,9 +291,12 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
     return yield* Console.log(`skills:check: ${installed.length} skills are current`);
   }
   if (A.isReadonlyArrayNonEmpty(lock.lost)) {
+    const unlisted = A.isReadonlyArrayEmpty(lock.unlisted)
+      ? ""
+      : ` Folders without an entry: ${A.join(lock.unlisted, ", ")}.`;
     return yield* SkillsDriftError.new(
       drift.length,
-      `${SKILLS_LOCK_PATH} would lose its record of ${A.join(lock.lost, ", ")}, so \`--write\` refuses. Restore the entry from Git, or move it by hand to the new name of a renamed folder.`
+      `${SKILLS_LOCK_PATH} would lose its record of ${A.join(lock.lost, ", ")}, so \`--write\` refuses.${unlisted} Restore the entry from Git, move it by hand to the new name of a renamed folder, or remove a deleted skill from \`LockedSkill\`.`
     );
   }
   if (!renew) {
