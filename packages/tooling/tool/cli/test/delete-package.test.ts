@@ -2307,6 +2307,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ["an empty path", { ...entry, path: "" }],
       ["a path with a backslash", { ...entry, path: "packages\\consumer" }],
       ["a path with a control character", { ...entry, path: "packages/\u0007consumer" }],
+      ["a parent-directory path behind a line separator", { ...entry, path: "a\u2028/../../outside.md" }],
       ["a zero occurrence count", { ...entry, occurrences: 0 }],
       ["a script entry outside package.json", { ...entry, script: "build" }],
     ];

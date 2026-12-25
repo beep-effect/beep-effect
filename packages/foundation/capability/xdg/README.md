@@ -142,7 +142,7 @@ The capability gate for `foundation/capability` requires at least two importing 
 - `@beep/m365-mcp`: `OutboxConfig` resolves the default attachment staging root and the audit directory through `XdgBase.dir("data")` and `XdgBase.dir("state")`.
 - `@beep/repo-cli`: `internal/state/WorkstationState.ts` `resolveWorkstationStateDir` resolves the workstation state root through `XdgBase.require("state")` for its five callers (Accounts, Palantiri, Session Register, SessionLedger and the Yeet PR-session registry).
 
-Other sites on `XdgBase`: `@beep/repo-cli` (`BeepCacheRoot` and the Fleet scanner cache) and `@beep/practice-service` (`stateDirectory`). `BeepCacheRoot` keeps its Windows branch beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain: `apps/practice-kg-mcp` is a deployed practice service that would change directory under a new rule, and `@beep/repo-workspaces` `configDependencyResolution` mirrors pnpm's own store lookup rather than resolving a beep directory.
+Other sites on `XdgBase`: `@beep/repo-cli` (`BeepCacheRoot` and the Fleet scanner cache) and `@beep/practice-service` (`stateDirectory`). `BeepCacheRoot` keeps its Windows branch beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain: `apps/practice-kg-mcp` is a deployed practice service that would change directory under a new rule.
 
 ## Development
 

@@ -179,12 +179,9 @@ export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<str
  * `version` is optional, and optional means ABSENT — not "any present value
  * counts". Absent stays absent: pnpm accepts a version-less private package,
  * and a private root without one is the ordinary shape. A present non-string
- * is the manifest's shape being wrong, and so is `""`: pnpm never wrote that
- * shape, and admitting it resolves `workspace:^` to a bare `"^"` and makes
- * `versionOf` answer `some("")`, which every consumer downstream reads as a
- * real version. `WorkspaceDiscovery` fails both as `invalidShape` with these
- * sentences, and `WorkspacesSync` reports the same skip with the same
- * sentence rather than raising it.
+ * is the manifest's shape being wrong, and so is `""`: pnpm never writes it,
+ * and a caller would read it as a real version. `WorkspaceDiscovery` fails
+ * both as `invalidShape` with these sentences.
  *
  * **Example** (Validate manifest versions)
  *
@@ -212,9 +209,8 @@ export const manifestVersionOf = (version: unknown): Result.Result<string | unde
  *
  * **Details**
  *
- * The tolerant projection discovery and at-ref snapshots both apply: a
- * malformed block is dropped rather than failing the read, and an absent one
- * stays absent.
+ * A malformed block is dropped rather than failing the read, and an absent
+ * one stays absent.
  *
  * **Example** (Keep only usable dependency blocks)
  *

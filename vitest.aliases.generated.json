@@ -65,9 +65,6 @@
   "@beep/shared-domain/identity/Shared": [
     "./packages/shared/domain/src/identity/Shared/index.ts"
   ],
-  "@beep/repo-utils/JSDoc/models/tag-values": [
-    "./packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/index.ts"
-  ],
   "@beep/repo-configs/next": [
     "./packages/tooling/policy-pack/repo-configs/src/next/index.ts"
   ],
@@ -820,9 +817,6 @@
   "@beep/sbom/*": ["./packages/foundation/modeling/sbom/src/*"],
   "@beep/sbom/internal/*": [
     "./packages/foundation/modeling/sbom/src/internal/*"
-  ],
-  "@beep/repo-workspaces/testing": [
-    "./packages/tooling/library/repo-workspaces/src/testing.ts"
   ],
   "@beep/github-actions": ["./packages/drivers/github-actions/src/index.ts"],
   "@beep/github-actions/*": ["./packages/drivers/github-actions/src/*"],

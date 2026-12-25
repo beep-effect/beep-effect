@@ -7,5 +7,5 @@ governs:
 enforcedBy: []
 ---
 
-The config-dependency suites point `process.env` at real fake-pnpm and hook-marker paths and mock modules per file, so tests run in order and each file keeps its own module graph (the lab's settings).
-Rejected: the shared `vitest.shared.ts` defaults, globally concurrent tests and, under coverage, one module graph shared by every file in the worker, where one suite's environment and module mocks would reach another's.
+Some suites replace the process global, spy on `process.cwd` or on the traversal prototype, or count calls in a shared variable, so tests run in order and each file keeps its own module graph.
+Rejected: the shared `vitest.shared.ts` defaults, globally concurrent tests and, under coverage, one module graph shared by every file in the worker, where one suite's spies would reach another's.

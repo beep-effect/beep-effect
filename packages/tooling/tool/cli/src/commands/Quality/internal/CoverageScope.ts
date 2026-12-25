@@ -136,7 +136,6 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 );
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
-  ["standards/fallow.feature-matrix.jsonc", "@beep/repo-cli"],
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
   ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
   ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],

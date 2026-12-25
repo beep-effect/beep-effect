@@ -98,13 +98,10 @@ import {
   GithubCheckLaneWaveSpec,
   GithubCheckMode,
   GithubCheckRunReport,
-  GithubChecksFallowFeatureMatrix,
   githubCheckCheapGateLanes,
   githubCheckLanePlan,
-  githubCheckLanesForModeForTesting,
   githubCheckPrePushExternalLanesForTesting,
   githubCheckPrePushLanes,
-  githubCheckPromotedFallowLaneDiagnosticsForTesting,
   githubCheckQualityLanesForTesting,
   githubCheckRepoSanityLanesForTesting,
   githubCheckTierConcurrency,
@@ -125,7 +122,6 @@ import {
   planCoverageSelfJudgeScope,
   planWorkspaceCoverageAffectedScope,
   prepareLaneProofSession,
-  promotedFallowGithubCheckLaneIdsForTesting,
   provideQualityConcurrency,
   QUALITY_TASK_LANE_RUN_REPORT_PREFIX,
   QualityConcurrency,
@@ -278,7 +274,6 @@ const PlatformLayer = Layer.provideMerge(
   Layer.mergeAll(FileSystemLayer, NodeChildProcessSpawner.layer.pipe(Layer.provideMerge(FileSystemLayer)))
 );
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
-const decodeGithubChecksFallowFeatureMatrixJsoncForTesting = Jsonc.bind(GithubChecksFallowFeatureMatrix).decode;
 const decodeCoverageRegressionBaselineJsoncForTesting = Jsonc.bind(CoverageRegressionBaseline).decode;
 const isDomainError = S.is(DomainError);
 const isQualityTaskFailed = S.is(QualityTaskFailed);
@@ -669,29 +664,6 @@ const sastSpawner = (changedOutput: string) =>
 
 const spawnedArgv = (spawner: ScriptedSpawner): ReadonlyArray<ReadonlyArray<string>> =>
   A.map(spawner.spawns, (spawn) => [spawn.command, ...spawn.args]);
-
-type FallowFeatureMatrixRowTuple = readonly [
-  featureFamily: GithubChecksFallowFeatureMatrix["features"][number]["featureFamily"],
-  ciMode: "advisory-artifact" | "blocking-check",
-  promotionStatus: "advisory" | "research" | "candidate-blocking" | "blocking",
-];
-
-const fallowFeatureMatrix = (features: ReadonlyArray<FallowFeatureMatrixRowTuple>) =>
-  GithubChecksFallowFeatureMatrix.make({
-    features: A.map(features, ([featureFamily, ciMode, promotionStatus]) => ({
-      ciMode,
-      featureFamily,
-      promotionStatus,
-    })),
-  });
-
-const expectUnpromotedWiredFallowLanes = (matrix: GithubChecksFallowFeatureMatrix): void => {
-  expect(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix)).toEqual([
-    "unpromoted Fallow GitHub check lane is wired: fallow:audit",
-    "unpromoted Fallow GitHub check lane is wired: fallow:dead-code",
-    "unpromoted Fallow GitHub check lane is wired: fallow:health",
-  ]);
-};
 
 const expectSubstringBefore = (text: string, before: string, after: string): void => {
   const beforeIndex = Str.indexOf(before)(text);
@@ -1517,30 +1489,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "quality:jsdoc-ratchet:regenerated")).toEqual(
         expectedTurboArgs("jsdoc:ratchet:check", ["--summarize"])
       );
-      expect(A.map(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), (lane) => lane.id)).toEqual(
-        A.map(lanes, (lane) => lane.id)
-      );
-    });
-
-    it("gives each focused mode its own share of the pre-push lanes and review-fix none", () => {
-      const idsOf = (mode: GithubCheckMode) =>
-        A.map(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id);
-      const sanity = idsOf("repo-sanity");
-      expect(sanity).not.toEqual([]);
-      expect(A.takeRight(idsOf("quality"), sanity.length)).toEqual(sanity);
-      expect(idsOf("quality").length).toBeGreaterThan(sanity.length);
-      expect(idsOf("secrets")).toEqual(["quality:secrets"]);
-      expect(idsOf("security")).toEqual(["quality:security"]);
-      expect(idsOf("sast")).toEqual(["quality:sast"]);
-      expect(idsOf("review-fix")).toEqual([]);
-      expect(idsOf("pre-push")).toEqual(
-        expect.arrayContaining([...idsOf("quality"), "quality:secrets", "quality:security", "quality:sast"])
-      );
     });
 
     it("hands the cheap tier's JSDoc inventory to the pre-push ratchet through the Turbo content hash", () => {
-      const cheap = githubCheckLanesForModeForTesting("/repo", "cheap-gates");
-      const prePush = githubCheckLanesForModeForTesting("/repo", "pre-push");
+      const cheap = githubCheckCheapGateLanes("/repo");
+      const prePush = githubCheckPrePushLanes("/repo");
       // Cheap tier: one Turbo run of the ratchet task, whose dependency produces the inventory.
       expect(qualityLaneArgs(cheap, "quality:jsdoc-ratchet:regenerated")).toEqual(
         expectedTurboArgs("jsdoc:ratchet:check", ["--summarize"])
@@ -1581,8 +1534,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     // label (the `[beep-cli] <label>` log prefix); the tier is metadata, so one
     // command keeps one id whichever tier schedules it.
     it("names every registered lane after its command with the label as its log prefix", () => {
-      const cheapGateLanes = githubCheckLanesForModeForTesting("/repo", "cheap-gates");
-      const prePushLanes = githubCheckLanesForModeForTesting("/repo", "pre-push");
+      const cheapGateLanes = githubCheckCheapGateLanes("/repo");
+      const prePushLanes = githubCheckPrePushLanes("/repo");
       const registered = [...cheapGateLanes, ...prePushLanes];
       const commandOf = (lane: GithubCheckLaneSpec): string => A.join([lane.step.command, ...lane.step.args], " ");
       const idsByCommand = A.reduce(registered, HM.empty<string, ReadonlyArray<string>>(), (acc, lane) =>
@@ -3837,21 +3790,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
     });
 
-    it("accepts the current packet state with audit, dead-code, and health as promoted pre-push lanes", () => {
-      const matrix = fallowFeatureMatrix([
-        ["audit", "blocking-check", "blocking"],
-        ["dead-code", "blocking-check", "blocking"],
-        ["health", "blocking-check", "blocking"],
-      ]);
-
-      expect(promotedFallowGithubCheckLaneIdsForTesting(matrix)).toEqual([
-        "fallow:audit",
-        "fallow:dead-code",
-        "fallow:health",
-      ]);
-      expect(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix)).toEqual([]);
-    });
-
     it.effect("falls back to diff-scoped audit when Fallow cannot create the base worktree", () =>
       Effect.gen(function* () {
         const worktreeError = yield* encodeJson({
@@ -3922,30 +3860,18 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
-    it.effect("keeps wired pre-push Fallow lanes in parity with authoritative promoted matrix lanes", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repoRoot = yield* findRepoRoot();
-        const matrixText = yield* fs.readFileString(path.join(repoRoot, "standards/fallow.feature-matrix.jsonc"));
-        const matrix = yield* decodeGithubChecksFallowFeatureMatrixJsoncForTesting(matrixText);
-        const promotedLaneIds = promotedFallowGithubCheckLaneIdsForTesting(matrix);
-        const wiredFallowLaneIds = pipe(
-          githubCheckLanesForModeForTesting("/repo", "pre-push"),
-          A.map((lane) => lane.id),
-          A.filter(Str.startsWith("fallow:")),
-          A.dedupe,
-          A.sort(Order.String)
-        );
-
-        expect(wiredFallowLaneIds).toEqual(promotedLaneIds);
-        expect(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix)).toEqual([]);
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
-    );
+    it("wires exactly the blocking Fallow lanes into pre-push", () => {
+      const laneIds = A.map(githubCheckPrePushLanes("/repo"), (lane) => lane.id);
+      expect(A.filter(laneIds, Str.startsWith("fallow:"))).toEqual([
+        "fallow:audit",
+        "fallow:dead-code",
+        "fallow:health",
+      ]);
+    });
 
     it("does not wire removed Fallow dupes or reuse clone lanes", () => {
       const laneIds = pipe(
-        githubCheckLanesForModeForTesting("/repo", "pre-push"),
+        githubCheckPrePushLanes("/repo"),
         A.map((lane) => lane.id)
       );
 
@@ -4008,43 +3934,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
-    it("rejects a promoted Fallow matrix row that is not wired into pre-push", () => {
-      // The promoted boundaries lane is intentionally absent from the static pre-push lane set.
-      const matrix = fallowFeatureMatrix([
-        ["audit", "blocking-check", "blocking"],
-        ["dead-code", "blocking-check", "blocking"],
-        ["health", "blocking-check", "blocking"],
-        ["boundaries", "blocking-check", "blocking"],
-      ]);
-
-      expect(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix)).toEqual([
-        "missing promoted Fallow GitHub check lane fallow:boundaries",
-      ]);
-    });
-
-    it("rejects a wired Fallow lane whose matrix row is not promoted", () => {
-      expectUnpromotedWiredFallowLanes(
-        fallowFeatureMatrix([
-          ["audit", "advisory-artifact", "research"],
-          ["dead-code", "advisory-artifact", "research"],
-        ])
-      );
-    });
-
-    it("treats candidate-blocking Fallow rows as promotion contract inputs", () => {
-      // health=candidate-blocking counts as promoted; audit and dead-code stay wired but unpromoted.
-      const matrix = fallowFeatureMatrix([
-        ["health", "advisory-artifact", "candidate-blocking"],
-        ["audit", "advisory-artifact", "research"],
-        ["dead-code", "advisory-artifact", "research"],
-      ]);
-      expect(promotedFallowGithubCheckLaneIdsForTesting(matrix)).toEqual(["fallow:health"]);
-      expect(githubCheckPromotedFallowLaneDiagnosticsForTesting("/repo", "pre-push", matrix)).toEqual([
-        "unpromoted Fallow GitHub check lane is wired: fallow:audit",
-        "unpromoted Fallow GitHub check lane is wired: fallow:dead-code",
-      ]);
-    });
-
     it("requires Fallow CI upload wiring only when the contract requires uploads", () => {
       const uploadStep = {
         uses: "actions/upload-artifact@v4",
@@ -4073,7 +3962,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           featureFamily: "audit",
           id: "audit-introduced-dead-code-1",
           parser: "fallow/audit/v1",
-          sourceRef: "standards/fallow.pilot.inventory.jsonc",
+          sourceRef: ".fallowrc.jsonc",
           subCategory: "fallow:audit:dead-code",
         }).blocking
       ).toBe(true);
@@ -6207,7 +6096,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           owner("docs-tool", { dependsOn: ["repo-cli"] }),
         ];
 
-        expect(planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc"])).toEqual({
+        expect(planCoverageAffectedScope(owners, ["standards/branch-protection-contexts.json"])).toEqual({
           _tag: "selected",
           packageNames: ["@beep/repo-cli"],
           dependentPackageNames: [],
@@ -6359,10 +6248,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           }),
         ];
 
-        expect(planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc"])).toEqual({
+        expect(planCoverageAffectedScope(owners, ["standards/branch-protection-contexts.json"])).toEqual({
           _tag: "full",
           reasons: [
-            "standards/fallow.feature-matrix.jsonc: configured repository fixture coverage owner is unavailable",
+            "standards/branch-protection-contexts.json: configured repository fixture coverage owner is unavailable",
           ],
         });
       });
@@ -6375,7 +6264,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             hasCoverage: true,
           }),
         ];
-        const files = ["standards/fallow.feature-matrix.jsonc"];
+        const files = ["standards/branch-protection-contexts.json"];
         expect(planCoverageAffectedScope(owners, files)).toEqual({
           _tag: "selected",
           packageNames: ["@beep/repo-cli"],
@@ -8094,7 +7983,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
 
       expect(
-        planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc", "goals/demo/ops/verify.ts"])
+        planCoverageAffectedScope(owners, ["standards/branch-protection-contexts.json", "goals/demo/ops/verify.ts"])
       ).toEqual({ _tag: "selected", packageNames: ["@beep/repo-cli"], dependentPackageNames: [] });
     });
 

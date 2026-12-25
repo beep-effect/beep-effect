@@ -1,4 +1,4 @@
-import type { DependencyField } from "@beep/npm-spec/DependencySection";
+import type { DependencyBlocks } from "./manifestFields.ts";
 
 /**
  * Lists every dependency map a manifest declares, in manifest order.
@@ -14,29 +14,9 @@ import type { DependencyField } from "@beep/npm-spec/DependencySection";
  * @category constants
  * @since 0.0.0
  */
-export const ALL_DEPENDENCY_FIELDS: ReadonlyArray<DependencyField> = [
+export const ALL_DEPENDENCY_FIELDS: ReadonlyArray<keyof DependencyBlocks.Encoded> = [
   "dependencies",
   "devDependencies",
   "peerDependencies",
   "optionalDependencies",
-];
-
-/**
- * Lists the maps an installed package's own dependencies come from — never devDependencies.
- *
- * **Example** (Inspect runtime dependency field order)
- *
- * ```ts
- * import { RUNTIME_DEPENDENCY_FIELDS } from "@beep/repo-workspaces/internal/dependencyFields"
- *
- * console.log(RUNTIME_DEPENDENCY_FIELDS.join(", ")) // dependencies, optionalDependencies, peerDependencies
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const RUNTIME_DEPENDENCY_FIELDS: ReadonlyArray<DependencyField> = [
-  "dependencies",
-  "optionalDependencies",
-  "peerDependencies",
 ];

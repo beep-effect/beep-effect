@@ -18,10 +18,10 @@ const $I = $RepoCliId.create("commands/DeletePackage/schemas");
 
 const RepoRelativePath = S.String.check(
   S.isPattern(
-    /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[^\p{Cc}\p{Cf}]+$/u,
+    /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u,
     $I.annote("RepoRelativePathCheck", {
       title: "Repository-Relative Path",
-      description: "A non-empty relative path with no `..` segment, backslash, or control character.",
+      description: "A non-empty relative path with no `..` segment, backslash, control character, or line separator.",
       message: "Expected a repository-relative path without traversal",
     })
   )
