@@ -203,6 +203,9 @@ it.layer(TestLayer, { timeout: "60 seconds" })("Git W7 kit against a real git bi
         const ranged = yield* git.diffPatch(dir, { base: baseSha, head: "main", unified: 0, pathspec: ["b.txt"] });
         assert.include(ranged, "+++ b/b.txt");
         assert.notInclude(ranged, "a.txt");
+        yield* git.configSet(dir, "diff.noprefix", "true");
+        const unprefixed = yield* git.diffPatch(dir, { base: baseSha, head: "main", unified: 0, pathspec: ["b.txt"] });
+        assert.strictEqual(unprefixed, ranged);
         const observedDiffPatch = yield* git.diffPatch(dir, { base: "HEAD" });
         assert.strictEqual(observedDiffPatch, "");
         const outside = path.join(root, "loose.txt");
