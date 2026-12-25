@@ -38,6 +38,7 @@ export * as DailyNotice from "./DailyNotice/index.ts";
  */
 export * from "./PracticeKg.correspondent-lookup.ts";
 export * from "./PracticeKg.matter-lookup.ts";
+export * from "./PracticeKg.matter-references.ts";
 export * from "./PracticeKg.tools.ts";
 /**
  * Attorney question queue: answer submissions, typed errors, the answer-log
