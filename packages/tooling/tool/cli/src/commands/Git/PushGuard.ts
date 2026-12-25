@@ -12,7 +12,10 @@
  * `refs/tags/…` or `tags/…`, and a push that names no destination
  * (`git push`, `git push origin`, `git push origin HEAD`) when the branch
  * checked out in its folder is `main` or cannot be named. Every other push
- * runs.
+ * runs. So does one push to `main`: `git push origin main` as the whole
+ * command, after `cd <dir> &&` or `git -C <dir>` at most, from a checkout
+ * whose `origin` pushes to `beep-effect-private` only, a repository that has
+ * no pull requests.
  *
  * The guard fails closed. A command whose text mentions `push` (with quotes,
  * backslashes, `$`, brackets, separators and blanks taken out) is refused
@@ -698,7 +701,7 @@ const unnamed =
   "a push that names no destination, from a folder whose branch cannot be named (after `cd` into a variable or `-`, a `git switch` or `git checkout` earlier in the command, `--git-dir`, `--work-tree`, `GIT_DIR` or `GIT_WORK_TREE`, a detached head, or a folder that is not a checkout). Name the branch: `git push origin <branch>`";
 
 const why =
-  "`main` is PR-only (CLAUDE.md, Quality Operator), and force pushes and tag pushes are the operator's; he runs such a push himself when he asks for it.";
+  "`main` is PR-only (CLAUDE.md, Quality Operator), and force pushes and tag pushes are the operator's; he runs such a push himself when he asks for it. Only a checkout of `beep-effect-private` takes a push to `main`, with `git push origin main` as the whole command.";
 
 const instead =
   "Push the lane's own branch instead (`git push -u origin <branch>`, or `bun run beep yeet publish`), and let the merge gate land it.";
@@ -729,6 +732,47 @@ const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> 
   ]);
   return O.map(said, (what) => `Refused: ${what}. ${why}\n${instead}`);
 };
+
+const plainPushToMain =
+  /^\s*(?:cd[ \t]+(?!\S*\.\.)(?:~|\.)?\/[\w./~-]*[ \t]+&&[ \t]+)?git(?:[ \t]+-C[ \t]+(?!\S*\.\.)[\w./~-]+)?[ \t]+push(?:[ \t]+(?:--no-verify|--quiet|-q|--verbose|-v|--set-upstream|-u))*[ \t]+origin[ \t]+main\s*$/;
+
+const isPrivateRepository = matches(/[/:](?:beep-effect|elpresidank)\/beep-effect-private(?:\.git)?\/?$/);
+
+const settingsThatWidenAPush = ["push.followTags", "push.recurseSubmodules", "submodule.recurse", "remote.origin.push"];
+
+// decision: push-guard-private-main
+const pushesToPrivateOnly = Effect.fn("Git.pushesToPrivateOnly")(
+  function* (directory: string) {
+    const git = yield* Git;
+    const pushUrls = yield* git.configGetAll(directory, "remote.origin.pushurl");
+    const urls = A.isReadonlyArrayNonEmpty(pushUrls)
+      ? pushUrls
+      : yield* git.configGetAll(directory, "remote.origin.url");
+    const resolved = yield* git.remoteUrl(directory, { remote: "origin", push: true });
+    const widened = yield* Effect.forEach(settingsThatWidenAPush, (key) => git.configGetAll(directory, key), {
+      concurrency: 1,
+    });
+    return (
+      O.exists(resolved, isPrivateRepository) &&
+      A.every(urls, isPrivateRepository) &&
+      A.every(A.flatten(widened), (value) => value === "false")
+    );
+  },
+  Effect.orElseSucceed(() => false)
+);
+
+const unlessPrivateMain = Effect.fn("Git.unlessPrivateMain")(function* (
+  refusal: O.Option<string>,
+  command: string,
+  pushes: ReadonlyArray<GitPush>
+) {
+  if (O.isNone(refusal) || !matches(plainPushToMain)(command)) return refusal;
+  const allowed = yield* O.match(
+    O.flatMap(A.head(pushes), ({ directory }) => directory),
+    { onNone: () => Effect.succeed(false), onSome: pushesToPrivateOnly }
+  );
+  return allowed ? O.none<string>() : refusal;
+});
 
 const plainly =
   "Run the push as its own plain command (`git push -u origin <branch>`), with no here-document, substitution, `eval`, `sh -c`, line continuation, alias or wrapper program around it.";
@@ -766,7 +810,9 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
  * is refused before it is parsed, unless every program in it is proven harmless
  * or the mention sits in a quoted script or here-document body that pushes
  * nothing. Each push of a readable command is read in its folder; the `Git` driver is asked for the checked-out branch only when
- * a push names no destination. A payload that does not decode, or a Bash
+ * a push names no destination, and for the addresses of `origin` and the
+ * settings that widen a push only when the whole command is a plain push to
+ * `main`. A payload that does not decode, or a Bash
  * call with no push, gives none.
  *
  * **Example** (Refuse a push to main)
@@ -826,7 +872,7 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
       ),
     { concurrency: 1 }
   );
-  return A.head(A.getSomes(refusals));
+  return yield* unlessPrivateMain(A.head(A.getSomes(refusals)), command, reading.pushes);
 });
 
 /**
