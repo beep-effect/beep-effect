@@ -372,9 +372,7 @@ export class AuthenticatedSnapshot extends S.Opaque<AuthenticatedSnapshot, { rea
       description: "Auth-snapshot variant for a logged-in provider CLI.",
     })
   )
-) {
-  static readonly is = S.is(AuthenticatedSnapshot);
-}
+) {}
 
 /**
  * **Example** (Decode unauthenticated snapshot)
