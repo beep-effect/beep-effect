@@ -30,6 +30,18 @@ import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts";
 import { QualityScriptCommandError } from "./Quality.errors.ts";
 import type { CoverageScopeOwner } from "./internal/CoverageScope.ts";
 
+const globalDiagnosticsFiles = [
+  "package.json",
+  "bun.lock",
+  "turbo.json",
+  "packages/tooling/tool/cli/src/commands/Ci/FlakeClass.ts",
+  "packages/tooling/tool/cli/src/commands/Ci/JobLog.ts",
+  "packages/tooling/tool/cli/src/commands/Ci/JobShape.ts",
+  "packages/tooling/tool/cli/src/commands/Ci/TestRunLog.ts",
+  "packages/tooling/tool/cli/src/commands/Gate/CheckProbe.ts",
+  "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
+];
+
 /**
  * Select changed workspace owners and their transitive workspace dependents.
  *
@@ -55,7 +67,7 @@ export const effectDiagnosticsAffectedPackages: {
   const global = A.some(
     files,
     (file) =>
-      A.contains(["package.json", "bun.lock", "turbo.json"], file) ||
+      A.contains(globalDiagnosticsFiles, file) ||
       Str.startsWith("tsconfig")(file) ||
       Str.startsWith(".github/")(file) ||
       Str.startsWith("packages/tooling/tool/cli/src/commands/Quality/")(file) ||

@@ -115,6 +115,12 @@ describe("Effect diagnostics affected selection", () => {
       "bun.lock",
       "package.json",
       "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts",
+      "packages/tooling/tool/cli/src/commands/Ci/FlakeClass.ts",
+      "packages/tooling/tool/cli/src/commands/Ci/JobLog.ts",
+      "packages/tooling/tool/cli/src/commands/Ci/JobShape.ts",
+      "packages/tooling/tool/cli/src/commands/Ci/TestRunLog.ts",
+      "packages/tooling/tool/cli/src/commands/Gate/CheckProbe.ts",
+      "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
     ])
       expect(effectDiagnosticsAffectedPackages(owners, [file])).toEqual(["core", "leaf", "mid", "other"]);
   });

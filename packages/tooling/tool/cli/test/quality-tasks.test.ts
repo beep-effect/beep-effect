@@ -6229,6 +6229,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageScope.ts",
           ])._tag
         ).toBe("full");
+        expect(
+          planCoverageAffectedScope(owners, [
+            "packages/tooling/tool/cli/src/commands/VersionSync/internal/CoverageEnvironment.ts",
+          ])._tag
+        ).toBe("full");
       });
 
       it.effect("reads workspace edges from the live inventory and never lists the repository root as an owner", () =>
