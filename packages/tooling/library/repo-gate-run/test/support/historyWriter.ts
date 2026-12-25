@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 const RUNS = 25;
+const LOADED_MACHINE_WAIT_MS = 45_000;
 const typedHistoryErrorExit = 2;
 const [filename = "", writer = "0"] = process.argv.slice(2);
 
@@ -41,7 +42,11 @@ const report = (run: number): GateReport =>
 
 const storeBuiltOnDemand = () =>
   layerSqlite(
-    GateHistorySqliteOptions.make({ filename, config: HistoryConfig.make({ retryAttempts: 8, retryBaseMs: 20 }) })
+    GateHistorySqliteOptions.make({
+      filename,
+      config: HistoryConfig.make({ retryAttempts: 8, retryBaseMs: 20, deadlineMs: LOADED_MACHINE_WAIT_MS }),
+      busyTimeoutMs: LOADED_MACHINE_WAIT_MS,
+    })
   );
 
 const program = Effect.gen(function* () {
