@@ -431,7 +431,7 @@ context's model or host.
 The root of the declared internal namespaces: `https://beep-effect.com/ns/`,
 written once as `IdentityAuthority` in `@beep/identity/Authority`. Every
 internal namespace of the term registry (`research-library:`, `vitest:`,
-`qa:`) sits under it, and a published internal IRI is a declared term of one
+`practice-kg:`) sits under it, and a published internal IRI is a declared term of one
 of them, bound to code through a [Term Binding](#term-binding). It names
 things; it does not decide where anything is hosted. A published IRI comes
 from the registry, and code never writes the authority as a string. It is not the

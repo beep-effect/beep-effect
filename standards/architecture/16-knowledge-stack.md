@@ -459,7 +459,7 @@ Identity has two regimes joined by minting.
   package or file, so a rename edits only `TermBinding.code`.
 - **Kept or re-minted.** P1 sorted every IRI that existed before it into one
   of two cases. A kept value keeps its bytes: it is declared as a term with
-  exactly today's IRI (the internal namespaces such as `qa:`, `skill-contract:`
+  exactly today's IRI (the internal namespaces such as `document:`, `semantica:`
   and `practice-kg:`). Each kept read site reads its IRI from
   `@beep/identity/Registry` (`iri`, `namespace` or `mint`), so its bytes are
   the declared term's by construction, and `identity/test/KeptValues.test.ts`

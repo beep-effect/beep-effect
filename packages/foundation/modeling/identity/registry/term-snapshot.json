@@ -552,7 +552,6 @@
     "https://beep-effect.com/ns/annotation/Title",
     "https://beep-effect.com/ns/annotation/Word",
     "https://beep-effect.com/ns/contracts/",
-    "https://beep-effect.com/ns/contracts/qa-inventory/v1",
     "https://beep-effect.com/ns/document/",
     "https://beep-effect.com/ns/document/citation",
     "https://beep-effect.com/ns/document/pattern",
@@ -599,25 +598,6 @@
     "https://beep-effect.com/ns/practice-kg/patent",
     "https://beep-effect.com/ns/qa/",
     "https://beep-effect.com/ns/qa/1.0/",
-    "https://beep-effect.com/ns/qa/1.0/actionId",
-    "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs",
-    "https://beep-effect.com/ns/qa/1.0/clockOffsetMs",
-    "https://beep-effect.com/ns/qa/1.0/commitSha",
-    "https://beep-effect.com/ns/qa/1.0/scenarioName",
-    "https://beep-effect.com/ns/qa/1.0/sessionId",
-    "https://beep-effect.com/ns/qa/1.0/sourceVideo",
-    "https://beep-effect.com/ns/qa/1.0/toolVersions",
-    "https://beep-effect.com/ns/qa/evidence/cited-artifact-exists/v2",
-    "https://beep-effect.com/ns/qa/evidence/cited-event-id-exists/v2",
-    "https://beep-effect.com/ns/qa/evidence/declared-round-coherent/v2",
-    "https://beep-effect.com/ns/qa/evidence/evidence-cross-check/v2",
-    "https://beep-effect.com/ns/qa/evidence/judge-output-inventory/v2",
-    "https://beep-effect.com/ns/qa/receipts/accepted/v2",
-    "https://beep-effect.com/ns/qa/receipts/delivered/v2",
-    "https://beep-effect.com/ns/qa/receipts/persisted/v2",
-    "https://beep-effect.com/ns/qa/receipts/recovery-attempt/v2",
-    "https://beep-effect.com/ns/qa/receipts/semantically-applied/v2",
-    "https://beep-effect.com/ns/qa/verifiers/judge-settlement/v1",
     "https://beep-effect.com/ns/research-library/",
     "https://beep-effect.com/ns/research-library/Artifact",
     "https://beep-effect.com/ns/research-library/Capture",
@@ -729,11 +709,7 @@
     "https://beep-effect.com/ns/research-library/versions",
     "https://beep-effect.com/ns/research-library/view",
     "https://beep-effect.com/ns/schemas/",
-    "https://beep-effect.com/ns/schemas/qa-judge-input/v1",
-    "https://beep-effect.com/ns/schemas/qa-judge-settlement/v1",
     "https://beep-effect.com/ns/semantic-web/identity/",
-    "https://beep-effect.com/ns/semantic-web/identity/curie",
-    "https://beep-effect.com/ns/semantic-web/identity/identifier",
     "https://beep-effect.com/ns/semantica/",
     "https://beep-effect.com/ns/semantica/abstract",
     "https://beep-effect.com/ns/semantica/affiliatedWith",
@@ -750,9 +726,6 @@
     "https://beep-effect.com/ns/semantica/shows",
     "https://beep-effect.com/ns/semantica/title",
     "https://beep-effect.com/ns/skill-contract/",
-    "https://beep-effect.com/ns/skill-contract/evidence/failure/v2",
-    "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1",
-    "https://beep-effect.com/ns/skill-contract/evidence/gate-summary/v2",
     "https://beep-effect.com/ns/text/",
     "https://beep-effect.com/ns/text/SourceTextCapture",
     "https://beep-effect.com/ns/text/extractorName",
@@ -792,86 +765,6 @@
   ],
   "bindings": [
     {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Artifact",
-      "term": "https://beep-effect.com/ns/research-library/Artifact",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Capture",
-      "term": "https://beep-effect.com/ns/research-library/Capture",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Catalog",
-      "term": "https://beep-effect.com/ns/research-library/Catalog",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Derivation",
-      "term": "https://beep-effect.com/ns/research-library/Derivation",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Finding",
-      "term": "https://beep-effect.com/ns/research-library/Finding",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Intake",
-      "term": "https://beep-effect.com/ns/research-library/Intake",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/IntakeFile",
-      "term": "https://beep-effect.com/ns/research-library/IntakeFile",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/IntakeRoot",
-      "term": "https://beep-effect.com/ns/research-library/IntakeRoot",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Manifest",
-      "term": "https://beep-effect.com/ns/research-library/Manifest",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/ModelRun",
-      "term": "https://beep-effect.com/ns/research-library/ModelRun",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Occurrence",
-      "term": "https://beep-effect.com/ns/research-library/Occurrence",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Qualification",
-      "term": "https://beep-effect.com/ns/research-library/Qualification",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Reference",
-      "term": "https://beep-effect.com/ns/research-library/Reference",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Report",
-      "term": "https://beep-effect.com/ns/research-library/Report",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/Source",
-      "term": "https://beep-effect.com/ns/research-library/Source",
-      "since": "2.0.0"
-    },
-    {
-      "code": "@beep/repo-cli/commands/Research/Library/Library.schemas/SourceVersion",
-      "term": "https://beep-effect.com/ns/research-library/SourceVersion",
-      "since": "2.0.0"
-    },
-    {
       "code": "@beep/test-runner/Vitest/PositiveTimeoutMillis",
       "term": "https://beep-effect.com/ns/vitest/PositiveTimeoutMillis",
       "since": "2.0.0"
@@ -909,6 +802,10 @@
   ],
   "deprecations": [
     {
+      "term": "https://beep-effect.com/ns/contracts/qa-inventory/v1",
+      "since": "4.0.0"
+    },
+    {
       "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
       "since": "4.0.0"
     },
@@ -927,6 +824,82 @@
     {
       "term": "https://beep-effect.com/ns/law-practice/PositionCounterparty",
       "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/actionId",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/clockOffsetMs",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/commitSha",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/scenarioName",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/sessionId",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/sourceVideo",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/toolVersions",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/evidence/cited-artifact-exists/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/evidence/cited-event-id-exists/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/evidence/declared-round-coherent/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/evidence/evidence-cross-check/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/evidence/judge-output-inventory/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/receipts/accepted/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/receipts/delivered/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/receipts/persisted/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/receipts/recovery-attempt/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/receipts/semantically-applied/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/verifiers/judge-settlement/v1",
+      "since": "4.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/",
@@ -1457,6 +1430,34 @@
       "term": "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/versions",
       "since": "2.0.0",
       "replacement": "https://beep-effect.com/ns/research-library/versions"
+    },
+    {
+      "term": "https://beep-effect.com/ns/schemas/qa-judge-input/v1",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/schemas/qa-judge-settlement/v1",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/semantic-web/identity/curie",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/semantic-web/identity/identifier",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/skill-contract/evidence/failure/v2",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/skill-contract/evidence/gate-summary/v2",
+      "since": "4.0.0"
     },
     {
       "term": "https://beep-effect.com/ns/test-utils/Vitest/PositiveTimeoutMillis",

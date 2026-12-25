@@ -3,7 +3,12 @@
     "prefix": "contracts",
     "iri": "https://beep-effect.com/ns/contracts/"
   },
-  "terms": ["qa-inventory/v1"],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/contracts/qa-inventory/v1",
+      "since": "4.0.0"
+    }
+  ]
 }

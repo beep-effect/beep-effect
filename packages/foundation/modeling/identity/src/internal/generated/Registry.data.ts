@@ -37,16 +37,7 @@ export const RegistryVocab = {
   },
   beepQA: {
     iri: `${IdentityAuthority}qa/1.0/`,
-    terms: [
-      "actionId",
-      "capturedAtEpochMs",
-      "clockOffsetMs",
-      "commitSha",
-      "scenarioName",
-      "sessionId",
-      "sourceVideo",
-      "toolVersions",
-    ],
+    terms: [],
   },
   cito: {
     iri: "http://purl.org/spar/cito/",
@@ -57,9 +48,7 @@ export const RegistryVocab = {
   },
   contracts: {
     iri: `${IdentityAuthority}contracts/`,
-    terms: [
-      "qa-inventory/v1",
-    ],
+    terms: [],
   },
   dcat: {
     iri: "http://www.w3.org/ns/dcat#",
@@ -279,10 +268,7 @@ export const RegistryVocab = {
   },
   "identity-rdf": {
     iri: `${IdentityAuthority}semantic-web/identity/`,
-    terms: [
-      "curie",
-      "identifier",
-    ],
+    terms: [],
   },
   instance: {
     iri: `${IdentityAuthority}instance/`,
@@ -454,19 +440,7 @@ export const RegistryVocab = {
   },
   qa: {
     iri: `${IdentityAuthority}qa/`,
-    terms: [
-      "evidence/cited-artifact-exists/v2",
-      "evidence/cited-event-id-exists/v2",
-      "evidence/declared-round-coherent/v2",
-      "evidence/evidence-cross-check/v2",
-      "evidence/judge-output-inventory/v2",
-      "receipts/accepted/v2",
-      "receipts/delivered/v2",
-      "receipts/persisted/v2",
-      "receipts/recovery-attempt/v2",
-      "receipts/semantically-applied/v2",
-      "verifiers/judge-settlement/v1",
-    ],
+    terms: [],
   },
   rdf: {
     iri: "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
@@ -644,10 +618,7 @@ export const RegistryVocab = {
   },
   schemas: {
     iri: `${IdentityAuthority}schemas/`,
-    terms: [
-      "qa-judge-input/v1",
-      "qa-judge-settlement/v1",
-    ],
+    terms: [],
   },
   "semantic-foundation": {
     iri: `${IdentityAuthority}ontology/semantic-foundation/`,
@@ -708,11 +679,7 @@ export const RegistryVocab = {
   },
   "skill-contract": {
     iri: `${IdentityAuthority}skill-contract/`,
-    terms: [
-      "evidence/failure/v2",
-      "evidence/gate-certificate/v1",
-      "evidence/gate-summary/v2",
-    ],
+    terms: [],
   },
   skos: {
     iri: "http://www.w3.org/2004/02/skos/core#",
@@ -806,22 +773,6 @@ export const RegistryVocab = {
  * @since 0.0.0
  */
 export const RegistryBindings = {
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Artifact": { curie: "research-library:Artifact", iri: `${IdentityAuthority}research-library/Artifact` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Capture": { curie: "research-library:Capture", iri: `${IdentityAuthority}research-library/Capture` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Catalog": { curie: "research-library:Catalog", iri: `${IdentityAuthority}research-library/Catalog` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Derivation": { curie: "research-library:Derivation", iri: `${IdentityAuthority}research-library/Derivation` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Finding": { curie: "research-library:Finding", iri: `${IdentityAuthority}research-library/Finding` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Intake": { curie: "research-library:Intake", iri: `${IdentityAuthority}research-library/Intake` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/IntakeFile": { curie: "research-library:IntakeFile", iri: `${IdentityAuthority}research-library/IntakeFile` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/IntakeRoot": { curie: "research-library:IntakeRoot", iri: `${IdentityAuthority}research-library/IntakeRoot` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Manifest": { curie: "research-library:Manifest", iri: `${IdentityAuthority}research-library/Manifest` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/ModelRun": { curie: "research-library:ModelRun", iri: `${IdentityAuthority}research-library/ModelRun` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Occurrence": { curie: "research-library:Occurrence", iri: `${IdentityAuthority}research-library/Occurrence` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Qualification": { curie: "research-library:Qualification", iri: `${IdentityAuthority}research-library/Qualification` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Reference": { curie: "research-library:Reference", iri: `${IdentityAuthority}research-library/Reference` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Report": { curie: "research-library:Report", iri: `${IdentityAuthority}research-library/Report` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/Source": { curie: "research-library:Source", iri: `${IdentityAuthority}research-library/Source` },
-  "@beep/repo-cli/commands/Research/Library/Library.schemas/SourceVersion": { curie: "research-library:SourceVersion", iri: `${IdentityAuthority}research-library/SourceVersion` },
   "@beep/test-runner/Vitest/PositiveTimeoutMillis": { curie: "vitest:PositiveTimeoutMillis", iri: `${IdentityAuthority}vitest/PositiveTimeoutMillis` },
   "@beep/test-runner/Vitest/TestContextUnavailable": { curie: "vitest:TestContextUnavailable", iri: `${IdentityAuthority}vitest/TestContextUnavailable` },
   "@beep/test-runner/Vitest/TestContextUnavailable.method": { curie: "vitest:TestContextUnavailable.method", iri: `${IdentityAuthority}vitest/TestContextUnavailable.method` },
@@ -840,11 +791,31 @@ export const RegistryBindings = {
  * @since 0.0.0
  */
 export const RegistryDeprecations = {
+  "https://beep-effect.com/ns/contracts/qa-inventory/v1": { since: "4.0.0" },
   "https://beep-effect.com/ns/documents/taxonomy/legal-document": { since: "4.0.0" },
   "https://beep-effect.com/ns/law-practice/LegalPositionRelator": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/Party": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/PositionBearer": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/PositionCounterparty": { since: "3.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/actionId": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/clockOffsetMs": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/commitSha": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/scenarioName": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/sessionId": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/sourceVideo": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/1.0/toolVersions": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/evidence/cited-artifact-exists/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/evidence/cited-event-id-exists/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/evidence/declared-round-coherent/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/evidence/evidence-cross-check/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/evidence/judge-output-inventory/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/receipts/accepted/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/receipts/delivered/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/receipts/persisted/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/receipts/recovery-attempt/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/receipts/semantically-applied/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/qa/verifiers/judge-settlement/v1": { since: "4.0.0" },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/Artifact": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/Artifact` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/Capture": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/Capture` },
@@ -951,6 +922,13 @@ export const RegistryDeprecations = {
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/topicIds": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/topicIds` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/topics": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/topics` },
   "https://beep-effect.com/ns/repo-cli/commands/Research/Library/Library.schemas/versions": { since: "2.0.0", replacement: `${IdentityAuthority}research-library/versions` },
+  "https://beep-effect.com/ns/schemas/qa-judge-input/v1": { since: "4.0.0" },
+  "https://beep-effect.com/ns/schemas/qa-judge-settlement/v1": { since: "4.0.0" },
+  "https://beep-effect.com/ns/semantic-web/identity/curie": { since: "4.0.0" },
+  "https://beep-effect.com/ns/semantic-web/identity/identifier": { since: "4.0.0" },
+  "https://beep-effect.com/ns/skill-contract/evidence/failure/v2": { since: "4.0.0" },
+  "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1": { since: "4.0.0" },
+  "https://beep-effect.com/ns/skill-contract/evidence/gate-summary/v2": { since: "4.0.0" },
   "https://beep-effect.com/ns/test-utils/Vitest/PositiveTimeoutMillis": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/PositiveTimeoutMillis` },
   "https://beep-effect.com/ns/test-utils/Vitest/TestContextUnavailable": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/TestContextUnavailable` },
   "https://beep-effect.com/ns/test-utils/Vitest/TestContextUnavailable.method": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/TestContextUnavailable.method` },

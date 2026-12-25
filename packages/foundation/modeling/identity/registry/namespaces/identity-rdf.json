@@ -3,7 +3,16 @@
     "prefix": "identity-rdf",
     "iri": "https://beep-effect.com/ns/semantic-web/identity/"
   },
-  "terms": ["curie", "identifier"],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/semantic-web/identity/curie",
+      "since": "4.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/semantic-web/identity/identifier",
+      "since": "4.0.0"
+    }
+  ]
 }
