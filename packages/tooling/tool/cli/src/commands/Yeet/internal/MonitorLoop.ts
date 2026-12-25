@@ -49,6 +49,7 @@ import {
   GithubJobRecord,
   GithubJobShapeClass,
   GithubJobStepRecord,
+  GithubJobTime,
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../Ci/JobShape.ts";
@@ -719,14 +720,8 @@ class GhMonitorRunJob extends S.Opaque<GhMonitorRunJob, { readonly brand: unique
     name: S.String,
     status: S.String,
     conclusion: S.NullOr(S.String),
-    started_at: S.NullOr(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(null)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(null))
-    ),
-    completed_at: S.NullOr(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(null)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(null))
-    ),
+    started_at: GithubJobTime,
+    completed_at: GithubJobTime,
     steps: S.Array(GithubJobStepRecord).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<GithubJobStepRecord>())),
       S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<GithubJobStepRecord>()))

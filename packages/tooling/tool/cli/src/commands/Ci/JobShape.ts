@@ -86,6 +86,32 @@ export const GithubJobShapeClass = LiteralKit(["setup-5xx", "runner-loss", "inst
 export type GithubJobShapeClass = typeof GithubJobShapeClass.Type;
 
 /**
+ * **Details**
+ *
+ * A payload without the field reads as `null`, like a job that has not started or ended.
+ *
+ * **Example** (Decode a job that has not ended)
+ *
+ * ```ts import.meta.vitest name="Decode a job that has not ended"
+ * import { GithubJobTime } from "@beep/repo-cli/test/SharedInternals"
+ * import * as S from "effect/Schema"
+ *
+ * const decode = S.decodeUnknownSync(S.Struct({ completed_at: GithubJobTime }))
+ * decode({}).completed_at // => null
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const GithubJobTime = S.NullOr(S.String).pipe(
+  $I.annoteSchema("GithubJobTime", {
+    description: "When a GitHub job started or ended, or null while GitHub gives no time.",
+  }),
+  S.withConstructorDefault(Effect.succeed(null)),
+  S.withDecodingDefaultTypeKey(Effect.succeed(null))
+);
+
+/**
  * One step of a GitHub job, in the shape both job APIs return.
  *
  * **Details**

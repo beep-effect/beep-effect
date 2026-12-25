@@ -33,6 +33,7 @@ import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import { GithubJobTime } from "./JobShape.ts";
 import type { FailureKind, ItemOutcome } from "@beep/gate-report/Vocabulary";
 
 const $I = $RepoCliId.create("commands/Ci/CiJobAdapter");
@@ -103,14 +104,8 @@ export class CiRunJob extends S.Opaque<CiRunJob, { readonly brand: unique symbol
     name: Text,
     status: S.String,
     conclusion: S.OptionFromNullOr(S.String),
-    started_at: S.NullOr(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(null)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(null))
-    ),
-    completed_at: S.NullOr(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(null)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(null))
-    ),
+    started_at: GithubJobTime,
+    completed_at: GithubJobTime,
     steps: CiRunStep.pipe(S.Array, S.OptionFromOptionalNullOr),
   }).pipe($I.annoteSchema("CiRunJob", { description: "One job of a workflow run, as the REST job list returns it." }))
 ) {}
