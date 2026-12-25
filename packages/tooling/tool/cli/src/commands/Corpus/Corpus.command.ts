@@ -6,7 +6,6 @@
  */
 
 import { CorpusCommandError } from "@beep/corpus-restore/CorpusRestore.errors";
-import { corpusRootFlag, javaFlag, pffexportFlag, tikaJarFlag } from "@beep/corpus-restore/CorpusRestore.flags";
 import { CorpusSalvageOptions, CorpusSalvageSourceSpec } from "@beep/corpus-restore/CorpusRestore.schemas";
 import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
 import * as O from "@beep/utils/Option";
@@ -50,6 +49,27 @@ import {
   ProvenanceMessagesOptions,
 } from "./internal/ProvenanceIndex.schemas.ts";
 
+/** @since 0.0.0 */
+const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true }).pipe(
+  Flag.withFallbackConfig(Config.String("BEEP_OPPOLD_CORPUS_ROOT")),
+  Flag.withDescription(
+    "Salvaged corpus root containing raw/provenance.jsonl; outputs land under <corpus-root>/catalog and <corpus-root>/staging"
+  )
+);
+/** @since 0.0.0 */
+const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
+  Flag.withDescription("Apache tika-app jar used for text and metadata extraction")
+);
+/** @since 0.0.0 */
+const pffexportFlag = Flag.String("pffexport").pipe(
+  Flag.withDescription("pffexport binary used for PST archive export"),
+  Flag.optional
+);
+/** @since 0.0.0 */
+const javaFlag = Flag.String("java").pipe(
+  Flag.withDescription("java binary used to run the tika-app jar"),
+  Flag.optional
+);
 /** @since 0.0.0 */
 const exportChildrenFlag = Flag.Boolean("export-children").pipe(
   Flag.withDefault(false),

@@ -28,7 +28,7 @@ const [ConfigProvider, Console, Effect, Layer, Logger, R, Runtime, { CliRuntime 
     import("@beep/repo-cli-kit/cli/FailureRendering"),
   ]);
 const { streamConsole } = await import("@beep/repo-cli-kit/cli/Stdout");
-const { drainThenExit } = await import("./internal/runtime/ExitDrain.ts");
+const { drainThenExit } = await import("@beep/repo-cli-kit/cli/ExitDrain");
 const [Dispatch, { loadQualityTasks }, HashSet, Command] = await Promise.all([
   import("./internal/dispatch/Dispatch.ts"),
   import("./internal/dispatch/Dispatch.manifest.ts"),

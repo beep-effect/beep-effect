@@ -3,7 +3,7 @@
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
     141790, 141790, 141790, 141789, 141790, 141789, 142054, 141790, 141790,
-    141790, 141789, 141790, 141788, 141788, 141788, 141788, 141789
+    141790, 141789, 141780, 141788, 141788, 141788, 141788, 141789
   ],
   "shards": [
     [
@@ -403,7 +403,6 @@
       "test/ci-failures.test.ts",
       "test/ci-runner-security.test.ts",
       "test/codex-security-codecs.test.ts",
-      "test/exit-drain.test.ts",
       "test/fallow-locations.test.ts",
       "test/git-worktree.test.ts",
       "test/github-ledger-sampler.test.ts",
@@ -779,7 +778,6 @@
     "test/effect-vitest-identifier-index-parity.test.ts": 145,
     "test/effect-vitest-primitives.test.ts": 8526,
     "test/effect-vitest-store.test.ts": 12,
-    "test/exit-drain.test.ts": 10,
     "test/explore-atlas.test.ts": 177,
     "test/explore-check.test.ts": 195,
     "test/explore-graduate-plan.test.ts": 225,

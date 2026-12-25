@@ -1,19 +1,18 @@
 /**
- * Stream-console drain shared by the full and slim CLI entry points.
+ * Stream-console drain shared by the command-line entry points.
  *
  * **Details**
  *
  * The runner's `onExit` hard-exits on a nonzero code, so the stream console
- * must drain first; a dropped-line report goes to the other stream. Both
- * `bin-main.ts` and `bin-ci.ts` drain here, then exit from their own module.
+ * must drain first; a dropped-line report goes to the other stream. Each entry
+ * point drains here, then exits from its own module.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { drainProcessStreams, ProcessStreamName, writeBestEffortLine } from "@beep/repo-cli-kit/cli/Stdout";
 import * as O from "effect/Option";
+import { drainProcessStreams, ProcessStreamName, writeBestEffortLine } from "./Stdout.ts";
 
 /**
  * Drain the process streams, report any dropped lines, then call `onDrained`.
@@ -21,14 +20,13 @@ import * as O from "effect/Option";
  * **Example** (Exit after the stream console drains)
  *
  * ```ts
- * import { drainThenExit } from "./ExitDrain.ts"
+ * import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain"
  *
  * drainThenExit({ label: "beep-ci", code: 0, onDrained: () => console.log("drained") })
  * ```
  *
  * @param options - The entry point `label` and the teardown's exit `code`, both printed in the dropped-line report, and `onDrained`, called once the streams have drained.
- * @internal
- * @category configuration
+ * @category services
  * @since 0.0.0
  */
 export const drainThenExit = ({

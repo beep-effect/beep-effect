@@ -1,5 +1,5 @@
 /**
- * Command-line flags shared by the corpus restore commands and the corpus curation commands.
+ * Command-line flags shared by the corpus restore commands.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -9,7 +9,7 @@ import * as Config from "effect/Config";
 import * as Flag from "effect/cli/Flag";
 
 /**
- * The corpus root every restore and curation command works under.
+ * The corpus root every restore command works under.
  *
  * **Example** (Name the corpus root option)
  *

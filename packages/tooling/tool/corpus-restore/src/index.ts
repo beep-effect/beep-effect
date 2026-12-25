@@ -20,7 +20,7 @@ export * from "./CorpusRestore.command.ts";
  */
 export * from "./CorpusRestore.errors.ts";
 /**
- * Command-line flags shared with the corpus curation commands.
+ * Command-line flags shared by the corpus restore commands.
  *
  * @category cli-commands
  * @since 0.0.0
