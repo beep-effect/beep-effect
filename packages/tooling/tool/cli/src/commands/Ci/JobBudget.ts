@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import { formatDuration } from "@beep/gate-report/Format";
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import * as A from "effect/Array";
 import { dual, pipe } from "effect/Function";
@@ -32,6 +33,13 @@ const FINISHED_CONCLUSIONS = HashSet.make("success", "failure", "timed_out");
 const FAILED_CONCLUSIONS = HashSet.make("failure", "timed_out");
 const PULL_REQUEST_EVENT = "pull_request";
 
+const isSamePullRequestBranch = (left: CiJobBudgetRun, right: CiJobBudgetRun): boolean =>
+  left.head_branch === right.head_branch &&
+  O.exists(
+    O.product(O.fromNullOr(left.head_repository), O.fromNullOr(right.head_repository)),
+    ([leftRepository, rightRepository]) => leftRepository.id === rightRepository.id
+  );
+
 const isMeasurable =
   (population: CiJobBudgetPopulation) =>
   (run: CiJobBudgetRun): boolean =>
@@ -45,7 +53,7 @@ const isMeasurable =
  *
  * A cancelled run is left out because only its fast jobs finished. A pull
  * request counts with its newest run alone, so one slow branch cannot decide a
- * median.
+ * median. Branches of the same name in two forks count apart.
  *
  * **Example** (Leave a cancelled run out)
  *
@@ -57,6 +65,7 @@ const isMeasurable =
  *   created_at: "2026-12-24T10:37:00Z",
  *   event: "push",
  *   head_branch: "main",
+ *   head_repository: { id: 7 },
  *   id: 42,
  * })
  * console.log(ciJobBudgetRuns([run], "main").length) // 0
@@ -76,9 +85,7 @@ export const ciJobBudgetRuns: {
   (runs: ReadonlyArray<CiJobBudgetRun>, population: CiJobBudgetPopulation): ReadonlyArray<CiJobBudgetRun> =>
     pipe(
       A.filter(runs, isMeasurable(population)),
-      CiJobBudgetPopulation.is["pull-request"](population)
-        ? A.dedupeWith((left, right) => left.head_branch === right.head_branch)
-        : A.fromIterable,
+      CiJobBudgetPopulation.is["pull-request"](population) ? A.dedupeWith(isSamePullRequestBranch) : A.fromIterable,
       A.take(MOST_RUNS)
     )
 );
@@ -221,7 +228,8 @@ const slowestFirst = Order.combineAll([
  *
  * Only green jobs count, the nine newest of each. A job is judged from three
  * green samples on, and only while a run of the workflow's last three days
- * lists it.
+ * lists it. Those days count back from its newest run, so a weekly workflow
+ * stays judged between its runs.
  *
  * **Example** (Name a workflow without runs)
  *
@@ -272,10 +280,7 @@ const rowsWith = (report: CiJobBudgetReport, verdict: CiJobBudgetVerdict): Reado
 export const ciJobsOverBudget = (report: CiJobBudgetReport): ReadonlyArray<CiJobBudgetRow> =>
   rowsWith(report, CiJobBudgetVerdict.Enum["over-budget"]);
 
-const minutesAndSeconds = (seconds: number): string => {
-  const whole = Math.round(seconds);
-  return `${Math.floor(whole / 60)}:${Str.padStart(2, "0")(`${whole % 60}`)}`;
-};
+const durationOf = (seconds: number): string => formatDuration(seconds * 1000);
 
 /**
  * One job over budget as the error line names it.
@@ -294,7 +299,7 @@ const minutesAndSeconds = (seconds: number): string => {
  *   verdict: "over-budget",
  *   workflow: "Check",
  * })
- * console.log(renderCiJobOverBudget(row)) // "Check / Docgen (main) 4:20"
+ * console.log(renderCiJobOverBudget(row)) // "Check / Docgen (main) 4m 20s"
  * ```
  *
  * @param row - The job to name.
@@ -303,7 +308,7 @@ const minutesAndSeconds = (seconds: number): string => {
  * @since 0.0.0
  */
 export const renderCiJobOverBudget = (row: CiJobBudgetRow): string =>
-  `${row.workflow} / ${row.job} (${row.population}) ${minutesAndSeconds(row.medianSeconds)}`;
+  `${row.workflow} / ${row.job} (${row.population}) ${durationOf(row.medianSeconds)}`;
 
 const tableCell = Str.replaceAll("|", "\\|");
 
@@ -313,7 +318,7 @@ const tableOf = (rows: ReadonlyArray<CiJobBudgetRow>): ReadonlyArray<string> => 
   ...A.map(
     rows,
     (row) =>
-      `| ${tableCell(row.workflow)} | ${tableCell(row.job)} | ${row.population} | ${minutesAndSeconds(row.medianSeconds)} | ${minutesAndSeconds(row.slowestSeconds)} | ${row.samples} |`
+      `| ${tableCell(row.workflow)} | ${tableCell(row.job)} | ${row.population} | ${durationOf(row.medianSeconds)} | ${durationOf(row.slowestSeconds)} | ${row.samples} |`
   ),
 ];
 
@@ -339,7 +344,7 @@ const listOf = (title: string, names: ReadonlyArray<string>): ReadonlyArray<stri
  * import * as Str from "effect/String"
  *
  * const summary = renderCiJobBudgetSummary(CiJobBudgetReport.make({ neverGreen: [], rows: [], unmeasured: [] }))
- * console.log(Str.startsWith("# CI job budget: no job is over 4:00")(summary)) // true
+ * console.log(Str.startsWith("# CI job budget: no job is over 4m 0s")(summary)) // true
  * ```
  *
  * @param report - The measured jobs.
@@ -349,7 +354,7 @@ const listOf = (title: string, names: ReadonlyArray<string>): ReadonlyArray<stri
  */
 export const renderCiJobBudgetSummary = (report: CiJobBudgetReport): string => {
   const over = ciJobsOverBudget(report);
-  const budget = minutesAndSeconds(CI_JOB_BUDGET_SECONDS);
+  const budget = durationOf(CI_JOB_BUDGET_SECONDS);
   return A.join(
     [
       A.match(over, {

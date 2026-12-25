@@ -61,11 +61,18 @@ const run = (id: number, overrides: Partial<CiJobBudgetRun> = {}) =>
     created_at: DateTime.formatIso(NOW),
     event: "push",
     head_branch: "main",
+    head_repository: { id: 7 },
     id,
     ...overrides,
   });
 
-const pullRequestRun = (id: number, head_branch: string) => run(id, { event: "pull_request", head_branch });
+const pullRequestRun = (id: number, head_branch: string, overrides: Partial<CiJobBudgetRun> = {}) =>
+  run(id, { event: "pull_request", head_branch, ...overrides });
+
+const listingOf = (workflow_runs: ReadonlyArray<CiJobBudgetRun>, total_count = A.length(workflow_runs)) => ({
+  total_count,
+  workflow_runs,
+});
 
 const idsOf = (runs: ReadonlyArray<CiJobBudgetRun>) => A.map(runs, ({ id }) => id);
 
@@ -98,7 +105,7 @@ interface GithubAnswers {
 
 const answersWith = (answers: Partial<GithubAnswers> = {}): GithubAnswers => ({
   jobs: () => ({ jobs: [job("Docgen", 100)], total_count: 1 }),
-  runs: () => ({ workflow_runs: [] }),
+  runs: () => listingOf([]),
   workflows: { total_count: 3, workflows: [CHECK_WORKFLOW, DELETED_WORKFLOW, GITHUB_WORKFLOW] },
   ...answers,
 });
@@ -109,6 +116,17 @@ const answerFor = (answers: GithubAnswers, endpoint: string): unknown =>
     : Str.includes("/runs?")(endpoint)
       ? answers.runs(endpoint)
       : answers.workflows;
+
+const CANCELLED_PAGE = A.makeBy(100, (id) => run(id, { conclusion: "cancelled" }));
+
+const isCheckOnMain = (endpoint: string) =>
+  Str.includes("/workflows/1/")(endpoint) && Str.includes("branch=main")(endpoint);
+
+const hiddenByCancelledRuns =
+  (total: number, page: (page: number) => ReadonlyArray<CiJobBudgetRun>) => (endpoint: string) =>
+    isCheckOnMain(endpoint)
+      ? listingOf(page(Number(pipe(endpoint, Str.split("&page="), A.lastNonEmpty))), total)
+      : listingOf([]);
 
 const measureWith = Effect.fn("CiJobBudgetTest.measureWith")(function* (
   answers: GithubAnswers,
@@ -153,6 +171,18 @@ describe("ci job budget runs", () => {
     const runs = [pullRequestRun(4, "slow"), pullRequestRun(3, "slow"), pullRequestRun(2, "quick"), run(1)];
 
     expect(idsOf(ciJobBudgetRuns(runs, "pull-request"))).toEqual([4, 2]);
+  });
+
+  it("counts branches of the same name apart when they come from two forks or from deleted ones", () => {
+    const runs = [
+      pullRequestRun(6, "main", { head_repository: { id: 8 } }),
+      pullRequestRun(5, "main", { head_repository: { id: 9 } }),
+      pullRequestRun(4, "main", { head_repository: { id: 8 } }),
+      pullRequestRun(3, "main", { head_repository: null }),
+      pullRequestRun(2, "main", { head_repository: null }),
+    ];
+
+    expect(idsOf(ciJobBudgetRuns(runs, "pull-request"))).toEqual([6, 5, 3, 2]);
   });
 
   it("stops at 36 runs and sets the nine newest apart", () => {
@@ -264,6 +294,12 @@ describe("ci job budget report", () => {
     ]);
   });
 
+  it("still judges a weekly workflow whose newest run is days old", () => {
+    const weekly = A.map([6, 13, 20], (daysAgo) => runJobs([job("Mirror", 300)], daysAgo));
+
+    expect(A.map(verdictsOf(sampleOf(weekly)), ({ verdict }) => verdict)).toEqual(["over-budget"]);
+  });
+
   it("still judges a job that failed in the three newest runs", () => {
     const failing = [job("Docgen", 5, { conclusion: "failure" })];
     const slow = [job("Docgen", 900)];
@@ -290,7 +326,7 @@ describe("ci job budget summary", () => {
     ]);
 
     expect(renderCiJobBudgetSummary(report)).toMatchInlineSnapshot(`
-      "# CI job budget: 1 over 4:00
+      "# CI job budget: 1 over 4m 0s
 
       Median runner time of green first attempts, from the 9 newest of each job. Queue time is not counted.
 
@@ -298,25 +334,25 @@ describe("ci job budget summary", () => {
 
       | Workflow | Job | Runs of | Median | Slowest | Samples |
       | --- | --- | --- | ---: | ---: | ---: |
-      | Check | Test \\| Unit | main | 9:25 | 9:25 | 3 |
+      | Check | Test \\| Unit | main | 9m 25s | 9m 25s | 3 |
 
       ## Within budget
 
       | Workflow | Job | Runs of | Median | Slowest | Samples |
       | --- | --- | --- | ---: | ---: | ---: |
-      | Check | Lint | main | 1:05 | 1:05 | 3 |
+      | Check | Lint | main | 1m 5s | 1m 5s | 3 |
 
       ## Not judged: fewer than 3 green runs
 
       | Workflow | Job | Runs of | Median | Slowest | Samples |
       | --- | --- | --- | ---: | ---: | ---: |
-      | Check | New | main | 0:04 | 0:04 | 1 |
+      | Check | New | main | 4s | 4s | 1 |
 
       ## Not judged: in no run of the workflow's last 3 days
 
       | Workflow | Job | Runs of | Median | Slowest | Samples |
       | --- | --- | --- | ---: | ---: | ---: |
-      | Check | Old | main | 4:10 | 4:10 | 1 |
+      | Check | Old | main | 4m 10s | 4m 10s | 1 |
 
       ## Not measured: workflows without a green job
 
@@ -329,7 +365,7 @@ describe("ci job budget summary", () => {
     const report = ciJobBudgetReport([check([[job("Lint", 60)], [job("Lint", 60)], [job("Lint", 60)]])]);
 
     expect(ciJobsOverBudget(report)).toEqual([]);
-    expect(renderCiJobBudgetSummary(report)).toContain("# CI job budget: no job is over 4:00");
+    expect(renderCiJobBudgetSummary(report)).toContain("# CI job budget: no job is over 4m 0s");
     expect(renderCiJobBudgetSummary(report)).not.toContain("## Over budget");
     expect(renderCiJobBudgetSummary(report)).not.toContain("## Not measured");
   });
@@ -342,11 +378,10 @@ describe("ci job budget measurement", () => {
         const endpoints: Array<string> = [];
         const { rows } = yield* measureWith(
           answersWith({
-            runs: (endpoint) => ({
-              workflow_runs: Str.includes("branch=main")(endpoint)
-                ? [run(41), run(42), run(43)]
-                : [pullRequestRun(51, "feature")],
-            }),
+            runs: (endpoint) =>
+              listingOf(
+                Str.includes("branch=main")(endpoint) ? [run(41), run(42), run(43)] : [pullRequestRun(51, "feature")]
+              ),
           }),
           endpoints
         );
@@ -366,27 +401,37 @@ describe("ci job budget measurement", () => {
       })
     );
 
-    it.effect("reads up to three pages of runs while cancelled runs hide the finished ones", () =>
+    it.effect("reads to the end of a listing while cancelled runs hide the finished ones", () =>
       Effect.gen(function* () {
-        const cancelled = A.makeBy(100, (id) => run(id, { conclusion: "cancelled" }));
         const endpoints: Array<string> = [];
         const { rows } = yield* measureWith(
           answersWith({
-            runs: (endpoint) => ({
-              workflow_runs:
-                Str.includes("/workflows/1/")(endpoint) && Str.includes("branch=main")(endpoint)
-                  ? Str.endsWith("page=3")(endpoint)
-                    ? A.append(A.drop(cancelled, 1), run(700))
-                    : cancelled
-                  : [],
-            }),
+            runs: hiddenByCancelledRuns(1000, (page) =>
+              page === 10 ? A.append(A.drop(CANCELLED_PAGE, 1), run(700)) : CANCELLED_PAGE
+            ),
           }),
           endpoints
         );
 
         expect(A.map(rows, (row) => row.samples)).toEqual([1]);
-        expect(A.filter(endpoints, Str.includes("/workflows/1/runs?")).length).toBe(4);
+        expect(A.filter(endpoints, Str.includes("/workflows/1/runs?")).length).toBe(11);
         expect(A.filter(endpoints, Str.includes("/actions/runs/")).length).toBe(1);
+      })
+    );
+
+    it.effect("stops reading a longer listing once it holds 36 finished runs", () =>
+      Effect.gen(function* () {
+        const endpoints: Array<string> = [];
+        yield* measureWith(
+          answersWith({
+            runs: hiddenByCancelledRuns(5000, (page) =>
+              page === 2 ? A.makeBy(100, (id) => run(700 + id)) : CANCELLED_PAGE
+            ),
+          }),
+          endpoints
+        );
+
+        expect(A.filter(endpoints, Str.includes("/workflows/1/runs?")).length).toBe(3);
       })
     );
 
@@ -399,12 +444,7 @@ describe("ci job budget measurement", () => {
         yield* measureWith(
           answersWith({
             jobs: () => ({ jobs: [job("Plan", 5), job("Deploy", 6, { conclusion })], total_count: 2 }),
-            runs: (endpoint) => ({
-              workflow_runs:
-                Str.includes("/workflows/1/")(endpoint) && Str.includes("branch=main")(endpoint)
-                  ? A.makeBy(12, (id) => run(id))
-                  : [],
-            }),
+            runs: (endpoint) => listingOf(isCheckOnMain(endpoint) ? A.makeBy(12, (id) => run(id)) : []),
           }),
           endpoints
         );
@@ -431,8 +471,17 @@ describe("ci job budget measurement", () => {
       },
       {
         title: "a job page GitHub did not answer",
-        answers: { jobs: () => undefined, runs: () => ({ workflow_runs: [run(41)] }) },
+        answers: { jobs: () => undefined, runs: () => listingOf([run(41)]) },
         message: "Failed to read the jobs of run 41: GitHub did not answer",
+      },
+      {
+        title: "a run listing with too few finished runs in the part GitHub serves",
+        answers: {
+          runs: hiddenByCancelledRuns(1001, (page) =>
+            page === 1 ? A.append(A.drop(CANCELLED_PAGE, 1), run(700)) : CANCELLED_PAGE
+          ),
+        },
+        message: "GitHub serves only the newest 1000 of 1001 runs of Check (main), and 1 of them can be measured.",
       },
     ])("fails on $title", ({ answers, message }) =>
       Effect.gen(function* () {
@@ -461,7 +510,7 @@ const runJobBudget = (seconds: number, environment: Readonly<Record<string, stri
           answerFor(
             answersWith({
               jobs: () => ({ jobs: [job("Docgen", seconds)], total_count: 1 }),
-              runs: (path) => ({ workflow_runs: Str.includes("branch=main")(path) ? [run(41), run(42), run(43)] : [] }),
+              runs: (path) => listingOf(Str.includes("branch=main")(path) ? [run(41), run(42), run(43)] : []),
               workflows: { total_count: 1, workflows: [GITHUB_WORKFLOW] },
             }),
             call.path
@@ -488,7 +537,7 @@ describe("ci job-budget command", () => {
 
         const summary = yield* fs.readFileString(summaryPath);
 
-        expect(summary).toContain("# CI job budget: no job is over 4:00");
+        expect(summary).toContain("# CI job budget: no job is over 4m 0s");
       })
     );
   });
@@ -500,7 +549,7 @@ describe("ci job-budget command", () => {
         const lines = yield* TestConsole.logLines;
         const output = A.join(A.map(lines, String), "\n");
 
-        expect(output).toContain("| Dependabot Updates | Docgen | main | 4:00 | 4:00 | 3 |");
+        expect(output).toContain("| Dependabot Updates | Docgen | main | 4m 0s | 4m 0s | 3 |");
       })
     );
   });
@@ -512,7 +561,7 @@ describe("ci job-budget command", () => {
         const lines = yield* TestConsole.errorLines;
         const errors = A.join(A.map(lines, String), "\n");
 
-        expect(errors).toContain("[ci] 1 over the four-minute budget: Dependabot Updates / Docgen (main) 4:01");
+        expect(errors).toContain("[ci] 1 over the four-minute budget: Dependabot Updates / Docgen (main) 4m 1s");
       })
     );
   });

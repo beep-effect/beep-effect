@@ -6,8 +6,8 @@
  *
  * It reads finished runs of the last 30 days through the GitHub API, for every
  * workflow whose file is in the checkout and for the ones GitHub runs itself.
- * It only reads. A listing or job page it cannot read fails the check, because
- * a partial sample could hide a slow job.
+ * It only reads. A listing or job page it cannot read in full fails the check,
+ * because a partial sample could hide a slow job.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -52,7 +52,7 @@ import type { CiJobBudgetReport, CiJobBudgetRun, CiJobBudgetWorkflow } from "./J
 
 const WINDOW_DAYS = 30;
 const PAGE_SIZE = 100;
-const MOST_RUN_PAGES = 3;
+const LAST_SERVED_RUN_PAGE = 10;
 const READ_CONCURRENCY = 4;
 
 const decodeWorkflows = S.decodeUnknownEffect(CiJobBudgetWorkflowsPage);
@@ -103,12 +103,16 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
       .pipe(
         Effect.flatMap(decodeRuns),
         CiCommandError.mapError(`Failed to read the runs of ${workflow.name}.`),
-        Effect.flatMap(({ workflow_runs }) => {
+        Effect.flatMap(({ total_count, workflow_runs }) => {
           const runs = A.appendAll(earlier, workflow_runs);
           const measured = ciJobBudgetRuns(runs, population);
-          return hasEveryCiJobBudgetRun(measured) || A.length(workflow_runs) < PAGE_SIZE || page === MOST_RUN_PAGES
+          return hasEveryCiJobBudgetRun(measured) || total_count <= page * PAGE_SIZE
             ? Effect.succeed(measured)
-            : readPage(page + 1, runs);
+            : page === LAST_SERVED_RUN_PAGE
+              ? CiCommandError.make({
+                  message: `GitHub serves only the newest ${page * PAGE_SIZE} of ${total_count} runs of ${workflow.name} (${population}), and ${A.length(measured)} of them can be measured.`,
+                })
+              : readPage(page + 1, runs);
         })
       );
   return yield* readPage(1, A.empty());

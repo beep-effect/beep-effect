@@ -30,8 +30,6 @@ const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas");
 export const CI_JOB_BUDGET_SECONDS = 240;
 
 /**
- * One workflow GitHub has registered for the repository.
- *
  * **Details**
  *
  * GitHub keeps a deleted workflow in this listing. Its own workflows, such as
@@ -62,8 +60,6 @@ export class CiJobBudgetWorkflow extends S.Opaque<CiJobBudgetWorkflow, { readonl
 ) {}
 
 /**
- * The workflow listing as GitHub returns it.
- *
  * **Example** (Describe an empty listing)
  *
  * ```ts
@@ -87,7 +83,10 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
 ) {}
 
 /**
- * One completed workflow run the check may measure.
+ * **Details**
+ *
+ * Two forks can use the same branch name, so the head repository tells their
+ * pull requests apart. GitHub returns none for a fork that was deleted.
  *
  * **Example** (Describe a run)
  *
@@ -99,6 +98,7 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *   created_at: "2026-12-24T10:37:00Z",
  *   event: "push",
  *   head_branch: "main",
+ *   head_repository: { id: 7 },
  *   id: 42,
  * })
  * console.log(run.id) // 42
@@ -113,23 +113,23 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
     created_at: S.String,
     event: S.String,
     head_branch: S.NullOr(S.String),
+    head_repository: S.NullOr(S.Struct({ id: S.Finite })),
     id: S.Finite,
   }).pipe(
     $I.annoteSchema("CiJobBudgetRun", {
-      description: "The identity, start, trigger, head branch and conclusion of one completed workflow run.",
+      description:
+        "The identity, start, trigger, head repository, head branch and conclusion of one completed workflow run.",
     })
   )
 ) {}
 
 /**
- * One page of a workflow's completed runs, newest first.
- *
  * **Example** (Describe an empty page)
  *
  * ```ts
  * import { CiJobBudgetRunsPage } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(CiJobBudgetRunsPage.make({ workflow_runs: [] }).workflow_runs.length) // 0
+ * console.log(CiJobBudgetRunsPage.make({ total_count: 0, workflow_runs: [] }).workflow_runs.length) // 0
  * ```
  *
  * @category models
@@ -137,17 +137,16 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
  */
 export class CiJobBudgetRunsPage extends S.Opaque<CiJobBudgetRunsPage, { readonly brand: unique symbol }>()(
   S.Struct({
+    total_count: S.Finite,
     workflow_runs: S.Array(CiJobBudgetRun),
   }).pipe(
     $I.annoteSchema("CiJobBudgetRunsPage", {
-      description: "One page of a workflow's completed runs, newest first.",
+      description: "One page of a workflow's completed runs, newest first, with GitHub's own total.",
     })
   )
 ) {}
 
 /**
- * Which runs of a workflow are measured together.
- *
  * **Details**
  *
  * The same job can run different work on a pull request and on `main`, so each
@@ -171,8 +170,6 @@ export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
 );
 
 /**
- * The runtime type of {@link CiJobBudgetPopulation}.
- *
  * **Example** (Name a population)
  *
  * ```ts
@@ -188,8 +185,6 @@ export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
 export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type;
 
 /**
- * The first-attempt jobs of one measured run.
- *
  * **Example** (Describe a run without jobs)
  *
  * ```ts
@@ -213,8 +208,6 @@ export class CiJobBudgetRunJobs extends S.Opaque<CiJobBudgetRunJobs, { readonly 
 ) {}
 
 /**
- * The first-attempt jobs of the measured runs of one workflow and population.
- *
  * **Example** (Describe a workflow without runs)
  *
  * ```ts
@@ -239,8 +232,6 @@ export class CiJobBudgetSample extends S.Opaque<CiJobBudgetSample, { readonly br
 ) {}
 
 /**
- * What the check concludes about one job.
- *
  * **Details**
  *
  * The check does not judge a job with `too-few-runs` or an `unlisted` one,
@@ -266,8 +257,6 @@ export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "t
 );
 
 /**
- * The runtime type of {@link CiJobBudgetVerdict}.
- *
  * **Example** (Name a verdict)
  *
  * ```ts
@@ -283,8 +272,6 @@ export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "t
 export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type;
 
 /**
- * The measured runner time of one job and the verdict on it.
- *
  * **Example** (Describe a job over budget)
  *
  * ```ts
@@ -322,8 +309,6 @@ export class CiJobBudgetRow extends S.Opaque<CiJobBudgetRow, { readonly brand: u
 ) {}
 
 /**
- * Every measured job, slowest median first, and what has no green time to measure.
- *
  * **Example** (Describe an empty report)
  *
  * ```ts
