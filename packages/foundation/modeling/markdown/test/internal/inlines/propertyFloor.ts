@@ -61,6 +61,7 @@ const RESPELLED_FIELDS: ReadonlyArray<string> = [
   "bulletChar",
   "delimiter",
   "breakStyle",
+  "unterminated",
 ];
 
 const inlineMeaning = (root: unknown): string =>

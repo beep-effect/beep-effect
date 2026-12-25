@@ -48,7 +48,7 @@ const $I = $SchemaId.create("LocalDate");
  * const date = LocalDate.make({ year: 2024, month: 6, day: 15 })
  *
  * console.log(date.toISOString()) // "2024-06-15"
- * console.log(date.toDateTime())
+ * console.log(date.toDate().getTime()) // 1718409600000
  * ```
  *
  * @category constructors
@@ -95,15 +95,6 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   }
 
   /**
-   * Convert to string representation
-   * @returns * @since 0.0.0
-   * @category utilities
-   */
-  override toString(): string {
-    return this.toISOString();
-  }
-
-  /**
    * Value equality for LocalDate instances.
    */
   [Equal.symbol](that: Equal.Equal): boolean {
@@ -115,15 +106,6 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
    */
   [Hash.symbol](): number {
     return localDateHash(this);
-  }
-
-  /**
-   * Convert to Effect DateTime.Utc at midnight UTC
-   * @returns * @since 0.0.0
-   * @category utilities
-   */
-  toDateTime(): DateTime.Utc {
-    return localDateToDateTime(this);
   }
 
   /**

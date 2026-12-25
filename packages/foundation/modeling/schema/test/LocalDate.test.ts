@@ -224,13 +224,6 @@ describe("LocalDate", () => {
     });
   });
 
-  describe("toString", () => {
-    it("returns ISO string", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      expect(date.toString()).toBe("2024-06-15");
-    });
-  });
-
   describe("fromDate", () => {
     it("creates LocalDate from JavaScript Date", () => {
       const jsDate = DateTime.toDateUtc(DateTime.makeUnsafe("2024-06-15T00:00:00.000Z"));
@@ -238,20 +231,6 @@ describe("LocalDate", () => {
       expect(date.year).toBe(2024);
       expect(date.month).toBe(6);
       expect(date.day).toBe(15);
-    });
-  });
-
-  describe("toDateTime", () => {
-    it("converts LocalDate to DateTime at midnight UTC", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const dt = date.toDateTime();
-      const parts = DateTime.toPartsUtc(dt);
-      expect(parts.year).toBe(2024);
-      expect(parts.month).toBe(6);
-      expect(parts.day).toBe(15);
-      expect(parts.hour).toBe(0);
-      expect(parts.minute).toBe(0);
-      expect(parts.second).toBe(0);
     });
   });
 

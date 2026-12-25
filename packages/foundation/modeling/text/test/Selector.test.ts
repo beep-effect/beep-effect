@@ -9,6 +9,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
 const QuoteSelectorJson = S.fromJsonString(QuoteSelector);
+const isEncodedQuoteSelector = S.is(S.toEncoded(QuoteSelector));
 
 const optionalText = Arbitrary.map(
   Arbitrary.all([Arbitrary.schema(S.Boolean), Arbitrary.schema(S.String)]),
@@ -31,9 +32,8 @@ describe("@beep/text QuoteSelector", () => {
   });
 
   it("refuses an empty quote and another selector", () => {
-    const isQuote = S.is(S.toEncoded(QuoteSelector));
-    expect(isQuote({ _tag: "Quote", exact: "fact" })).toBe(true);
-    expect(isQuote({ _tag: "Anchor", exact: "fact" })).toBe(false);
+    expect(isEncodedQuoteSelector({ _tag: "Quote", exact: "fact" })).toBe(true);
+    expect(isEncodedQuoteSelector({ _tag: "Anchor", exact: "fact" })).toBe(false);
     assertTrue(Result.isFailure(S.decodeResult(QuoteSelector)({ _tag: "Quote", exact: "" })));
   });
 
