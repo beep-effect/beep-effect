@@ -61,7 +61,6 @@ What the shape gives you:
 Keep `S.Class` / `S.TaggedClass` / `S.Error` / `S.TaggedError` for:
 
 - errors
-- persisted entities (built on `@beep/effect-drizzle`)
 - schemas with instance members (getters or methods)
 - `.extend` chain roots and subclasses
 

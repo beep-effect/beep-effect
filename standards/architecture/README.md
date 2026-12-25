@@ -51,12 +51,6 @@ Work`, and `Pending Automation/Generator Support`. Cleanup-on-touch is scoped
 to the boundary being edited; it is not a default instruction to sweep whole
 package families.
 
-Compile-ready proof lives in `packages/architecture-lab/*` with
-`apps/architecture-lab-proof`. The numbered docs may use short membership
-sketches to explain the rule, but the architecture lab WorkItem slice is the
-canonical executable example for package shape, boundary subpaths, and
-port-to-action error translation.
-
 ## Start here
 
 New to this architecture? Read
@@ -72,7 +66,7 @@ back here for the rationale once the shape clicks.
 | [`GLOSSARY.md`](GLOSSARY.md)                                         | Canonical taxonomy for architecture terms.                                     |
 | [`DECISIONS.md`](DECISIONS.md)                                       | Dated decision log and amendment trail.                                        |
 | [`00-philosophy.md`](00-philosophy.md)                               | North star and grounding principles.                                           |
-| [`01-hexagonal-vertical-slices.md`](01-hexagonal-vertical-slices.md) | Why a slice is a bounded context in four packages, one per dependency closure, with hexagonal ports; the legacy seven-package shape. |
+| [`01-hexagonal-vertical-slices.md`](01-hexagonal-vertical-slices.md) | Why a slice is a bounded context in four packages, one per dependency closure, with hexagonal ports; the legacy shape. |
 | [`02-shared-kernel.md`](02-shared-kernel.md)                         | Why `shared` is a DDD shared kernel, not a dump.                               |
 | [`03-driver-boundaries.md`](03-driver-boundaries.md)                 | Why drivers expose technical capability while server implements product ports. |
 | [`04-rich-domain-model.md`](04-rich-domain-model.md)                 | Why the repo prefers hybrid rich domain models over anemic data bags.          |
@@ -90,11 +84,7 @@ back here for the rationale once the shape clicks.
 
 ## Known Unknowns
 
-These standards were written from 2026-04-21 to 2026-05-01. The architecture
-lab has since been built from the slice shape and is covered by tests: 7
-packages and 168 tracked files, 68 of them under `src/`, counted with
-`git ls-files packages/architecture-lab` on 2026-09-22. The items below are
-the ones that contact has not settled.
+The items below are not settled yet.
 
 - **Promotion record enforcement.** The schema (`02-shared-kernel.md` Appendix)
   is in place. `lint:promotion-records` is still only a name in these
@@ -111,9 +101,8 @@ the ones that contact has not settled.
   No live trace from this repo has validated that the names render legibly in
   the tracing tooling.
 - **Onboarding walkthrough.** `13-onboarding-the-minimum-viable-slice.md`
-  draws the model-first slice from the prototype. The scaffolder generates that
-  shape, and no repo slice has been generated from it yet; `authority` is the
-  first one planned.
+  draws the model-first slice from the prototype. No repo slice has that shape
+  yet.
 
 When any of the above is revised, append a corresponding `DECISIONS.md` entry
 and remove or update the bullet here.

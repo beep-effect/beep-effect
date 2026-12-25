@@ -143,7 +143,7 @@ packets. The spine must satisfy them.
 | Ontology-*guided* extraction (class hierarchy → allowed types → scoped predicates) | `Workflow/StreamingExtraction.ts`, `Domain/Model/Ontology.ts` | Candidate producer constrained by `@beep/ontology` types |
 | Typed `Entity`/`Relation` (not raw triples) | `Domain/Model/Entity.ts` | Authority shape over Effect Schema |
 | **Monoid-fold merge** (associative, identity = empty graph) | `Workflow/Merge.ts:161` | Deterministic, order-independent claim/graph reduction |
-| Evidence spans + provenance | `Domain/Model/Entity.ts` (`EvidenceSpan`), `claims#` ns | Maps to `@beep/epistemic-domain` Evidence + PROV-O |
+| Evidence spans + provenance | `Domain/Model/Entity.ts` (`EvidenceSpan`), `claims#` ns | Maps to `@beep/epistemics` evidence + PROV-O |
 | **SHACL validation** | `Service/Shacl.ts` | Already mirrored by `@beep/semantic-web` bounded SHACL |
 | Entity resolution (mention → canonical) | `Domain/Model/EntityResolution.ts` | Candidate de-dup before acceptance |
 | *(optional)* executable SPARQL over a materialized store (Oxigraph) | `Service/Sparql.ts` | **Deferred** — beep currently chooses Cypher (ADR-005), no SPARQL runtime |
@@ -187,9 +187,9 @@ packets. The spine must satisfy them.
 
 | Tier | What | beep-effect home |
 |------|------|------------------|
-| **Authority** (spine) | Effect Schema claims + evidence + provenance + lifecycle; ontology-guided extraction emits *candidates*; SHACL gate; monoid-fold merge; EventLog mutation history | `@beep/epistemic-domain`, `@beep/ontology` (specced), `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, EventLog (`knowledge-workspace/00-event-sourced-graph.md`) |
+| **Authority** (spine) | Effect Schema claims + evidence + provenance + lifecycle; ontology-guided extraction emits *candidates*; SHACL gate; monoid-fold merge; EventLog mutation history | `@beep/epistemics`, `@beep/ontology` (specced), `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, EventLog (`knowledge-workspace/00-event-sourced-graph.md`) |
 | **Projection** (read model) | FalkorDB graph (Cypher), GraphRAG subgraph + explainability DAG — **rebuildable** from authority | `ip-law-knowledge-graph` (FalkorDB), `knowledge-workspace` graph projection |
-| **Cache** (candidates) | Graph/doc embeddings, semantic + temporal (Graphiti-style) memory — TTL'd, pruned, **candidates only** | pgvector (`docker-compose.yml` `pgvector/pgvector:pg17`, currently unused) |
+| **Cache** (candidates) | Graph/doc embeddings, semantic + temporal (Graphiti-style) memory — TTL'd, pruned, **candidates only** | a vector store (none in the repository today) |
 
 **This supersedes** `01-memory-layer-taxonomy.md:105` ("BeepGraph (Effect-native TrustGraph
 rewrite)... port the provenance and verification layers"). The sharpening: BeepGraph's spine
@@ -203,7 +203,7 @@ projection's audit trail rather than defining the core.
 
 | Layer | Theorem status | What lands here | Source of pattern |
 |-------|----------------|-----------------|-------------------|
-| **L1 — Durable** | Outside | Curated docs + `@beep/epistemic-domain` accepted claims/evidence (authority) | EO (typed claims) + files |
+| **L1 — Durable** | Outside | Curated docs + `@beep/epistemics` accepted claims/evidence (authority) | EO (typed claims) + files |
 | **L2 — Session** | Inside (managed) | Bi-temporal session cache, consolidation/pruning | Graphiti-style; TG GraphRAG cache |
 | **L3 — Procedural** | Outside | Deterministic AST/JSDoc capability graph — **dev tooling / learning-vehicle residue, not a product moat** | _prior `EffectCapabilityKG.ts` prototype removed; rebuild if pursued_ |
 | **L4 — Relational** | Inside (managed) | **BeepGraph**: EO extraction spine → FalkorDB projection + GraphRAG | EO spine + TG shell |
@@ -236,7 +236,7 @@ runtime doctrine. Concretely:
 ### `agentic-professional-runtime`
 
 **Call: unchanged and reinforced.** Claim + evidence + provenance + lifecycle authority
-(`@beep/epistemic-domain` + EventLog). The EO-style extraction kernel runs as a **candidate
+(the `@beep/epistemics` vocabulary + EventLog). The EO-style extraction kernel runs as a **candidate
 producer**; human/policy approval gates promote candidates to authoritative state; all graph
 views (BeepGraph projection) are rebuildable. v1 stays deterministic-fixture-driven. BeepGraph is
 the runtime's L4 recall surface, fed by — never ahead of — accepted claims.
@@ -256,15 +256,15 @@ graph authority.
 |----------------|-----------------------|------|
 | RDF value models (IRI/Quad/Dataset, OWL/PROV vocab) | **Live** | `packages/foundation/modeling/rdf/src/Rdf.ts`, `Vocab/Owl.ts` |
 | PROV-O provenance + SHACL validation | **Live** | `packages/foundation/modeling/rdf/src/Prov.ts`, `packages/drivers/shacl/src/Shacl.validation.ts` |
-| Epistemic authority (claims/evidence/lifecycle) | **Live (domain only)** | `packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle` |
+| Epistemic authority (claims/evidence/lifecycle) | **Live (vocabulary only)** | `packages/foundation/modeling/epistemics`, `packages/shared/domain/src/values/ClaimLifecycle` |
 | Ontology authoring over Effect Schema → JSON-LD/Turtle | **Specced, blocked** | retired `ontology-modeling-foundation` packet (`@beep/ontology`, retired) |
 | EventLog → graph projection | **Specced** | retired `knowledge-workspace` packet (00-event-sourced-graph) |
 | Curated-doc library + processing queue + grounded retrieval | **Specced** | retired `trustgraph-port` packet → the archived repo-memory package |
 | FalkorDB projection + Cypher | **Specced** | retired `ip-law-knowledge-graph` packet (ADR-002/005) |
-| GraphRAG + explainability DAG; Knowledge Cores; graph/doc embeddings | **Net-new (graft from TG)** | pgvector available (`docker-compose.yml`), unused |
+| GraphRAG + explainability DAG; Knowledge Cores; graph/doc embeddings | **Net-new (graft from TG)** | no vector store in the repository |
 | EO-style ontology-guided extraction + monoid-fold merge | **Net-new (graft from EO)** | pattern bridge cited in the retired `ip-law-knowledge-graph` ontology-grounding-corpus note (line 13) |
 
-Net: the **authority spine is largely already built**; the **projection/retrieval shell** (TG
+Net: the **authority vocabulary is built**; its store, the **projection/retrieval shell** (TG
 grafts) and the **extraction kernel** (EO graft) are the principal net-new work. Their 2026-06-15
 homes (`trustgraph-port`, `ip-law-knowledge-graph`, `knowledge-workspace`) have since been
 deleted from the tree; recover them from git history.
@@ -320,7 +320,7 @@ multi-store projection, retrieval, and packaging that effect-ontology lacks.
 `TG-Py` = the trustgraph repo root (upstream: https://github.com/trustgraph-ai/trustgraph) · `TG-TS` = its `ts/` subtree
 
 - **Authority / criteria:** `beep standards/memory-architecture/{00-no-escape-theorem,01-memory-layer-taxonomy,04-decision-log,05-context-graph-capability-assessment}.md`; beep goals/agentic-professional-runtime/SPEC.md; the retired `ontology-modeling-foundation` SPEC, lines 10-11 (git history).
-- **beep live:** `beep packages/foundation/modeling/rdf/src/{Rdf.ts,Vocab/Owl.ts}`; `beep packages/foundation/modeling/rdf/src/Prov.ts`; `beep packages/drivers/shacl/src/Shacl.validation.ts`; `beep packages/epistemic/domain/src/entities/{CandidateClaim,Evidence,Activity}`, `values/ClaimLifecycle`; `beep docker-compose.yml` (`pgvector/pgvector:pg17`).
+- **beep live:** `beep packages/foundation/modeling/rdf/src/{Rdf.ts,Vocab/Owl.ts}`; `beep packages/foundation/modeling/rdf/src/Prov.ts`; `beep packages/drivers/shacl/src/Shacl.validation.ts`; `beep packages/foundation/modeling/epistemics`; `beep packages/shared/domain/src/values/ClaimLifecycle`.
 - **beep specced (packets since deleted; git history):** `trustgraph-port`, `knowledge-workspace`, `ip-law-knowledge-graph`, `ontology-modeling-foundation`.
 - **EO spine:** `EO Workflow/{StreamingExtraction.ts,Merge.ts:161}`; `EO Service/{Shacl,Sparql,GraphRAG,EntityResolution}.ts`; `EO Domain/Model/{Ontology,Entity,EntityResolution}.ts`; `EO Repository/Embedding.ts`.
 - **TG shell:** `TG-Py trustgraph-flow/trustgraph/storage/triples/{cassandra,neo4j,memgraph,falkordb}`, `trustgraph-base/trustgraph/schema/knowledge/knowledge.py`, `trustgraph-base/trustgraph/base/graph_rag_client.py`; `TG-TS ts/packages/flow/src/{storage/triples/falkordb.ts,retrieval/graph-rag.ts,cores/service.ts,librarian/service.ts}`.

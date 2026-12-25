@@ -10,25 +10,24 @@ shared     = deliberate cross-slice product language
 use-cases  = product ports and driver-neutral boundary/protocol contracts
 server     = live server adapters and package-local Layer composition
 client     = live client adapters and package-local Layer composition
-tables     = product persistence shape
 domain     = driver-neutral semantic language
 ```
 
 ## Why Drivers Are Not Slice Kinds
 
-It is tempting to put a repository implementation beside a slice-local Drizzle
-wrapper because the implementation uses Drizzle. That is locality by library,
+It is tempting to put a repository implementation beside a slice-local SQLite
+wrapper because the implementation uses SQLite. That is locality by library,
 not locality by product language.
 
 The problem is that the wrapper becomes product-aware. It starts to know about
 `Membership`, `Account`, `Organization`, and business errors. At that point it
-is no longer a Drizzle driver. It is a product adapter wearing a technical
+is no longer a SQLite driver. It is a product adapter wearing a technical
 label.
 
 The target layout fixes that by making drivers flat and repo-level:
 
 ```txt
-packages/drivers/postgres  -> @beep/postgres
+packages/drivers/sqlite    -> @beep/sqlite
 packages/drivers/<driver> -> @beep/<driver>
 ```
 
@@ -76,7 +75,6 @@ application layer.
 Direct driver imports are intentionally narrow:
 
 - `server` may import drivers
-- `tables` may import drivers
 - `client` may import only browser-safe driver entrypoints
 - `domain`, `use-cases`, `config`, `ui`, and `shared/*` do not import drivers
 
@@ -109,13 +107,13 @@ They may use Effect `Config`, but their vocabulary must stay technical.
 
 Slice `config` packages own application-facing configuration contracts:
 `/public`, `/server`, `/secrets`, `/layer`, and `/test` exports that describe
-how the product is configured, not how Drizzle or Postgres works internally.
+how the product is configured, not how the database driver works internally.
 
 Live composition happens in `server` or `client`, not in `use-cases`. Those
 adapter packages combine slice config with driver config at the boundary when
 needed.
 
-Do not move Drizzle, Postgres, EventLog, workflow-engine, or queue internals
+Do not move database, EventLog, workflow-engine, or queue internals
 into `@beep/<slice>-config`. Do not put product ports or business repository
 implementations into driver config files.
 
@@ -141,12 +139,3 @@ only place that knows about both sides.
 
 This pattern generalizes: any "should we use the experimental X" tunable is a
 slice-config flag selecting between technical-knob bundles owned by the driver.
-
-## Tables Are Not Drivers
-
-`tables` stays canonical because product-specific persistence shape is not the
-same thing as generic driver capability.
-
-`tables` is the slice-local persistence adapter surface for product schema and
-mappings. `tables` declares the `Membership` table. `server` combines that
-metadata with the database driver to implement the product repository.

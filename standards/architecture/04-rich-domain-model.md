@@ -138,7 +138,7 @@ in the requirements (`R`) channel of any Effect returned from a domain function:
 - `ChildProcessSpawner` (from `effect/process`)
 - `Config` and `ConfigProvider`
 - Anything exported from a `packages/drivers/*` package
-- Anything exported from a slice's `server`, `tables`, `client`, or `ui` packages
+- Anything exported from a slice's `server`, `client`, or `ui` packages
 
 A domain Effect's signature is allowed to use `Effect.Effect<A, E>` (no `R`) or
 `Effect.Effect<A, E, R>` only when `R` resolves to other domain services or to

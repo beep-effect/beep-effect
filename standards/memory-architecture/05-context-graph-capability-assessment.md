@@ -240,7 +240,7 @@ cache must have TTL, pruning, consolidation, and provenance-gated promotion.
 > `episodes[]`), not a transaction ledger with claim lifecycle. Its MCP server
 > is labeled experimental upstream, and the FalkorDB backend option carries
 > the SSPLv1 flag. Verdict update: **primary bitemporal port donor; deployment
-> retires after the `@beep/epistemic-tables` port lands** (write-freeze until
+> retires after the epistemic tables port lands** (write-freeze until
 > then). See [graphiti-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/graphiti-clone.md).
 
 ### GraphZep

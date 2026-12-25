@@ -17,11 +17,9 @@ The assertion says it.
 ## T that a generator re-creates
 
 `packages/drivers/ffmpeg/vitest.config.ts:8`: `// Package-specific overrides`
-inside `test: {}`. 142 vitest configs carry it, and three sources write it:
-`CreatePackage/templates/vitest.config.ts.hbs:8`,
-`Architecture/internal/ModelFirstContext.ts:421` and
-`Architecture/internal/PackageShell.ts:293`. Change the sources first, in their
-own PR, or every new package brings it back.
+inside `test: {}`. 142 vitest configs carried it, and the `create-package`
+template `CreatePackage/templates/vitest.config.ts.hbs` wrote it. Change the
+source first, in its own PR, or every new package brings it back.
 
 ## S, delete, and look for what it was hiding
 
@@ -111,8 +109,8 @@ zones. This one is an ignored setter: H. A `catch` that drops an error is X.
 
 ## Never deletable, though they look like prose
 
-- `packages/drivers/cosmos/src/Cosmos.renderer.ts:7`: `/// <reference ...>`.
-  Deleting it leaves the AST equal and can break the type check. Twelve exist.
+- `packages/drivers/oxigraph/src/Oxigraph.sparql.ts:7`: `/// <reference ...>`.
+  Deleting it leaves the AST equal and can break the type check.
 - `.semgrep/first-party.ts:20`: `// ruleid: ...`. The semgrep test reads it.
 - The start and end markers of a generated segment. A tool edits between them.
 - Line two of a two-line `// biome-ignore` reason.

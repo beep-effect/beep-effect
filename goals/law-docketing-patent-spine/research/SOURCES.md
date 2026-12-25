@@ -61,8 +61,8 @@ after handroll v1, and LawToolBox belongs to the court track.
 | Brick | Live reference | Disposition |
 | --- | --- | --- |
 | USPTO ODP driver | `@beep/uspto`; `packages/drivers/uspto/src/Uspto.service.ts` | reuse/extend for OA coverage and sequential polling |
-| Candidate governance | `CandidateTask`, `ApprovalGate`, `ContextPacket`, `EmailArtifact`; `packages/workspace/domain/src/entities/` | reuse |
-| Law-practice context | `Matter`, `PatentAsset`, thin `OfficeAction`; `packages/law-practice/domain/src/entities/` | reuse/extend; FilingEvent and Deadline NET-NEW |
+| Candidate governance | No candidate task, approval gate, context packet or email artifact model in the repo | NET-NEW |
+| Law-practice context | `DocketDeadline`, `CalendarDate`, `MatterScope`; `packages/law-practice/domain/src/values/` | reuse; Matter, PatentAsset, OfficeAction and FilingEvent NET-NEW |
 | Law workflows | `packages/law-practice/use-cases/` and `packages/law-practice/server/` | extend |
 | Outlook driver | `@beep/m365`; `packages/drivers/m365/` | extend with one-way calendar writes |
 | Durable embedded SQL | `@beep/pglite`; `packages/drivers/pglite/src/PgliteClient.service.ts` | reuse; docketing tables NET-NEW |
