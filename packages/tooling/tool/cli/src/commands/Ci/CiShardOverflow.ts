@@ -4,13 +4,12 @@
  *
  * **Details**
  *
- * Operator decision 2026-11-13 (goals/ci-lane-economics): shards stay on
+ * Operator decision 2026-11-13: shards stay on
  * GitHub-hosted runners, and a shard runs on the self-hosted pool only when
  * the hosted wait would pass ten minutes. Test Plan counts this repository's
  * hosted queue with its own `GITHUB_TOKEN`. The predicted wait is that
  * count times the measured mean hosted body divided by the hosted concurrency
- * ({@link predictedHostedWaitSeconds}); the replay in
- * `research/shard-overflow-routing-2026-11-13.md` calibrates it.
+ * ({@link predictedHostedWaitSeconds}).
  *
  * The shared pool also serves a private repository. A separate workflow on
  * main counts that repository's queued and running overflow jobs. Test Plan

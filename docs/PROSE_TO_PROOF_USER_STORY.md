@@ -59,7 +59,7 @@ But it does **not** assert "the references are distinguishable" as a fact. It ma
 > attached **evidence** and **provenance** (`packages/epistemic/domain/src/entities/`
 > — `CandidateClaim`, `Evidence`, `Activity`). It is *candidate*, not accepted: the
 > agent may read context and propose writes, but only human approval promotes a
-> candidate into authoritative state (`goals/agentic-professional-runtime/SPEC.md`).
+> candidate into authoritative state (goals/agentic-professional-runtime/SPEC.md).
 > Before any proposal is even allowed to *become* a fact later, it must pass the
 > boundary — shape-checked by SHACL and proven consistent
 > (`packages/foundation/capability/semantic-web`). Confidence proposes; proof admits.
@@ -83,7 +83,7 @@ Only now does any of it become part of the practice's permanent memory. And when
 
 > **Behind the glass.** Approval is the promotion gate. Accepted records join the
 > authority spine — typed claims + evidence + provenance + lifecycle, the
-> authoritative memory primitive (`goals/agentic-professional-runtime/docs/runtime-data-loop.md`).
+> authoritative memory primitive (goals/agentic-professional-runtime/docs/runtime-data-loop.md).
 > The graph view, the search index, and any future GraphRAG answer are **projections**
 > rebuilt from that accepted truth, never a second source of it
 > ([BeepGraph](./BEEPGRAPH_ARCHITECTURE.md)). Everything happened on Tom's machine; the

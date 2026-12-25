@@ -7,4 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-Anchor for D-06 in the decision log of `goals/repo-cli-gh-git-consolidation/SPEC.md`, which records providing `Git.layer` once at the runtime edge so command paths take `Git` from their requirements.
+Command paths take `Git` from their requirements, and one `Git.layer` at the runtime edge provides it. A test can then substitute `Git` for a whole command, and no leaf builds a second client.
+
+Rejected: `Git.make` at each leaf, which hides the dependency from the command's type.

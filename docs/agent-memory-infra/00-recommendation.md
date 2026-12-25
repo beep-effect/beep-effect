@@ -12,7 +12,7 @@ compose resource limits, hosted-API defaults, release status).
 
 ## The answer in two lines
 
-- **Role A (product-runtime memory for `goals/agentic-professional-runtime`):
+- **Role A (product-runtime memory for goals/agentic-professional-runtime):
   adopt NO external memory product as a runtime dependency or authority.**
   Durable truth stays repo-native (claim + evidence + provenance + lifecycle
   in Postgres). Port the verified donor-pattern portfolio below behind
@@ -96,7 +96,7 @@ The verified, file-level port list:
    (`graphiti_core/nodes.py:318-351`), and the supersede-don't-delete
    invalidation mechanics
    (`graphiti_core/utils/maintenance/edge_operations.py:538-847`). Exactly the
-   primitive set `explorations/agent-memory-tiers-bitemporal-edges` plans to
+   primitive set explorations/agent-memory-tiers-bitemporal-edges plans to
    borrow; its Postgres-native decision stands.
 2. **Provenance/explainability shell — port from TrustGraph.**
    Three-named-graph split (default facts / `urn:graph:source` /
@@ -191,7 +191,7 @@ session-to-permanent bridge, and lighter posture.
   alone, not a return to Graphiti.
 - Graphiti is decommissioned only **after** the bitemporal primitives port
   lands; until then it stays read-available but stops being written to.
-  *(2026-07-25: the port landed via `goals/epistemic-bitemporal-edge-core`;
+  *(2026-07-25: the port landed via goals/epistemic-bitemporal-edge-core;
   the retirement trigger fired — see the 2026-07-25 entry in
   `standards/memory-architecture/04-decision-log.md`. The cleanup list below
   is now actionable at the operator level.)*
@@ -275,7 +275,7 @@ separately rather than by one slogan. Both slot directly into the
 - Graphiti: narrow "bi-temporal" wording; add MCP-experimental caveat; mark
   as "primary bitemporal port donor, deployment retiring post-port".
 
-**C. `explorations/agent-memory-tiers-bitemporal-edges/DECISIONS.md` — fork
+**C. explorations/agent-memory-tiers-bitemporal-edges/DECISIONS.md — fork
 answers (draft):**
 - Sourcing/licensing → borrow shapes from Apache-2.0 Graphiti only (files
   cited in [graphiti-clone.md](graphiti-clone.md)); no SSPL code paths.

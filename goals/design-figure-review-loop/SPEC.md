@@ -12,13 +12,13 @@ print the approval line while required findings are open on that hash.
 
 ## Non-Goals
 
-- A reopen of `goals/design-figure-generation`; its contract and evidence stay as they are.
-- Image-model figure generation, raster tracing, or the photo-to-DXF on-ramp (narrowed
-  `design-figure-intake` candidate in the exploration MAP).
-- A desktop-app surface (gated `design-figure-desktop`).
+- A reopen of the predecessor goal, design figure generation; its contract and evidence stay as they
+  are.
+- Image-model figure generation, raster tracing, or the photo-to-DXF on-ramp.
+- A desktop-app surface; it waits until the desktop release lane is proven.
 - Sending mail without explicit approval in chat; agent-ruled claim scope.
 - Committing font files, real article geometry, photos, markup text, crops or renders.
-- Utility-patent numeral grammar (agentic-cad P5).
+- Utility-patent numeral grammar.
 
 ## Source Hierarchy
 
@@ -28,9 +28,8 @@ print the approval line while required findings are open on that hash.
 2. `AGENTS.md`, `CLAUDE.md`, and required skills (schema-first-development,
    effect-first-development, yeet, browser-qa-loop for the judge).
 3. `standards/ARCHITECTURE.md`; 37 CFR 1.84 and 1.152; MPEP 1503.02;
-   `goals/agentic-cad-patent-tooling/SPEC.md` D6-D9 with the widened D9 exception (Exception
-   Ledger); the predecessor SPEC's constraints, which stay in force unless this packet's Decision
-   Log reverses one.
+   this packet's `decisions/`: D6 to D9, the two D9 exceptions, and the predecessor's constraints,
+   which stay in force unless this packet's Decision Log reverses one.
 4. This `SPEC.md`.
 5. `PLAN.md`.
 6. `GOAL.md`.
@@ -51,8 +50,7 @@ Higher sources outrank lower sources when they conflict.
   the statement guard, the critic loop (`beep drawings critics`: measured pack, seat fallback); `packages/tooling/tool/cli/src/commands/Qa/` and
   `.claude/skills/browser-qa-loop/resources/drawing-judge-prompt.md` — the claim-scope rule.
 - Generic synthetic fixtures under the owning packages' `test/` directories.
-- Docs: this packet, `explorations/patent-drawing-pipeline`, the predecessor's pointer rows, the
-  agentic-cad D9 exception.
+- Docs: this packet, with its own widened D9 exception (`decisions/` and the Exception Ledger).
 
 ## Constraints
 
@@ -159,7 +157,7 @@ how to reverse, keep going.
 
 | Date | Decision | Reason | How to reverse |
 | --- | --- | --- | --- |
-| 2026-10-13 | A successor packet carries the round-1 response; `design-figure-generation` stays `completed-retained`. | Its contract and evidence are closed and merged (#1439); the review adds new scope (projection, labels, parts, review loop). | Fold this packet into the predecessor and flip it back to `active`. |
+| 2026-10-13 | A successor packet carries the round-1 response; the predecessor, design figure generation, stays closed. | Its contract and evidence are closed and merged (#1439); the review adds new scope (projection, labels, parts, review loop). | Restore the predecessor's contract from the goals archive and fold this packet into it. |
 | 2026-10-13 | Every new field defaults to today's behaviour; goldens move only in a deliberate, logged re-record. | Keeps each PR reviewable and the synthetic golden a regression proof. | Change a default and re-record the golden in the same PR. |
 | 2026-10-13 | `cfr-strict` margins are the per-side maximum of the 37 CFR 1.84(g) cm and inch figures; the validator floor stays the cm figures. | Strict sheets satisfy both; standalone validation keeps its floor. | Drop `cfr-strict` or move the validator floor to the strict values. |
 | 2026-10-13 | Labels are outlined glyphs: a vendored OFL-1.1 Liberation Sans/Serif subset by default, an operator-supplied font file optional; PDFs stay font-free. | Keeps the predecessor's outlined-text law and host independence; Arial and Times New Roman are not redistributable. | Embed fonts instead and lift the font-free validator rule. |
@@ -174,7 +172,7 @@ how to reverse, keep going.
 | 2026-10-13 | The label glyph generator is a committed package script with a `generate:check`, plus a workstation-gated drift test through the `fontFile` route. | A generator kept only in a git-ignored lane directory dies with the lane, so the committed outlines could not be re-derived. | Drop the script and keep only the recipe in `research/label-glyphs.md`. |
 | 2026-10-13 | Review finding ids are scoped by sheet-set hash; judge rounds restart per set. | Ids collided across fixtures (R2-01 meant two different findings). | Return to plain round-local ids. |
 | 2026-10-13 | Attorney questions drafted 2026-10-13 and sent 2026-10-14 about 01:44Z; the attorney answered at 02:09Z (rows of 2026-10-14 below). The defaults above held until then. | Claim scope and wording belong to the attorney; work continued on defaults. | Each answer that differs becomes a spec change and a new row here. |
-| 2026-10-13 | The agentic-cad D9 exception is widened to read-only mailbox intake into the corpus root for this packet (Exception Ledger); flagged to the operator asynchronously. | T1 needs the app-only mailbox lane on the workstation; the data already lands under the corpus root. | Remove the widening from agentic-cad SPEC and this ledger; intake falls back to the operator saving attachments by hand. |
+| 2026-10-13 | The D9 exception is widened to read-only mailbox intake into the corpus root for this packet (Exception Ledger); flagged to the operator asynchronously. | T1 needs the app-only mailbox lane on the workstation; the data already lands under the corpus root. | Delete the `mailbox-intake-exception` decision file and the mailbox part of this packet's ledger row; the operator then saves attachments by hand. |
 | 2026-10-13 | The 1.84(m) shading rules are a pure module in `@beep/technical-drawing` (`Shading.schemas.ts`, `Shading.rules.ts`); `@beep/occt` only reads face facts from the kernel and cuts the section planes the rules return. | The policy is tested without WASM, and the driver keeps no shading types of its own. | Move the module into `@beep/occt` and drop the barrel exports. |
 | 2026-10-13 | Graded tone bands (exposure 0.6 / 0.2 / -0.2), the gap growth (1.3 then; 1.4 since the 2026-10-14 calibration row below) and the per-tone share and line counts are module constants, set by eye against Guide 2002 Example 16; the 1993 Examples 32-38 are not yet in the corpus `reference/` folder. | Only the style, axis and sliver width are matter choices today; the rest is calibration a judge round can move. | Promote any constant to a defaulted `ShadingPlan` field. |
 | 2026-10-13 | The shading-spacing rule (`shading-spacing`, side-by-side lines under 0.5 mm) runs at render time on the sheet's own vectors and is appended to the render's validation report. | A raster cannot tell shading lines from outlines; the render has the exact segments. | Add a raster detector so standalone `beep drawings validate` checks it too. |
@@ -236,9 +234,104 @@ how to reverse, keep going.
 | 2026-10-15 | A critic seat that runs past `--timeout-minutes` is stopped (SIGTERM to its process group, SIGKILL 30 seconds later if it is still alive) and recorded as a seat outcome, not a failed sequence: `CriticRunRecord.unavailable` = `CriticSeatUnavailable` with reason `time-limit` and its `limit` (`CriticSeatLimit`, in minutes), exit code 124 (`CRITIC_TIME_LIMIT_EXIT_CODE`, the `timeout(1)` convention, since the process never exited) and no report, and the sequence goes on with the next seat. A `claude -p` seat whose last `result` event carries `api_error` `max_output_tokens` is recorded the same way with reason `output-limit` and the cap its message names (`claudeOutputLimit`). `prior/SUMMARY.md`, `ALL-FINDINGS.md` and `beep drawings critics summary` list both under the seats that did not run or did not finish, and `beep drawings critics run` prints each seat with its outcome (`criticRunLine`). A seat record written before `limit` existed decodes it as null. | Review loop 4: the Fable seat ended at the 64k and then the 128k output cap in pass 3, each time recorded as a bare exit 1 with no report, and in pass 4 it reached the 90-minute limit, which failed the whole sequence, so the seats after it ran in a second invocation. A stopped seat is a gap to name, like a seat that cannot start; ending the loop on it loses every seat after it. | Replace `Effect.timeoutOption` in `runInvocation` with a failure (a time limit then ends the sequence again) and drop the `claude` case of `seatStop` (the output-cap stop is then a plain failed run). |
 | 2026-10-15 | Every `claude -p` critic seat runs with `CLAUDE_CODE_MAX_OUTPUT_TOKENS=96000` and `MAX_THINKING_TOKENS=48000` (`CRITIC_CLAUDE_LIMITS`, added in `criticInvocation`) unless the operator's environment already sets either, which then wins. | A review seat at xhigh effort ran single responses past 64,000 output tokens (the CLI default) and then past 128,000 when the cap was raised by hand. A 48,000-token thinking cap bounds one response's thinking, and a 96,000-token output cap leaves room for the report after it; pass 4's Fable seat ran with these values set by hand. | Drop `CRITIC_CLAUDE_LIMITS` from the claude route's environment in `criticInvocation`. |
 
+<!-- beep:decisions:begin -->
+_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug design-figure-review-loop`; add a `kind: decision` file there, never edit this block._
+
+### D9: the app runs on the attorney's machine, and client data stays there, 2026-08-17
+
+A ruling of the agentic CAD patent tooling goal, locked on 2026-08-17. It binds this goal.
+
+**Decision.** The app runs on the attorney's box; heavy work goes to cloud APIs, not to the developer's workstation.
+
+**Reason.** Keeps deployment simple and avoids routing privileged files through a non-lawyer's machine (Model Rule 5.3), while leaving cloud services fully available. One install, no second box to operate.
+
+**Machine roles.** Two machines, two roles. D9 fixes all client-data processing on Machine A.
+
+| | Machine A, the attorney | Machine B, the developer |
+| --- | --- | --- |
+| OS | Windows | Linux |
+| GPU | NVIDIA RTX 3070, 8 GB (CUDA, CC 8.6) | 2x AMD Radeon AI PRO R9700, 64 GB (ROCm) |
+| Holds client files | Yes | No, and must stay that way, except under the two D9 exceptions of 2026-10-05 and 2026-10-13 |
+| Role | Runs the shipped app; all privileged processing | Development, and local LLM work on non-client data |
+
+Reverse: Write a new decision here that replaces D9 and says which machines may hold client files
+
+### D7: drivers own engines, law-practice owns meaning, documents owns bytes, 2026-08-17
+
+A ruling of the agentic CAD patent tooling goal, locked on 2026-08-17. It binds this goal.
+
+**Decision.** Ownership split: `drivers/*` engines, `law-practice` meaning, `documents` bytes.
+
+**Reason.** Every piece has a live in-repo template; nothing is invented.
+
+Reverse: Write a new decision here that replaces D7 and names the new owner of each piece
+
+### D6: geometry is staged, WASM worker now, Python sidecar when figures land, 2026-08-17
+
+A ruling of the agentic CAD patent tooling goal, locked on 2026-08-17. It binds this goal.
+
+**Decision.** Geometry staged: WASM worker now, Python sidecar when figures land.
+
+**Reason.** No JS package binds OCCT hidden-line removal; the sidecar is only needed once figures are generated.
+
+Reverse: Write a new decision here that replaces D6 and names the geometry engine for each stage
+
+### D8: never link a GPL DWG reader, never redistribute ODA File Converter, 2026-08-17
+
+A ruling of the agentic CAD patent tooling goal, locked on 2026-08-17. It binds this goal.
+
+**Decision.** Never link a GPL DWG reader; never redistribute ODA File Converter.
+
+**Reason.** LibreDWG is GPL-3-or-later with no LGPL path; a Web Worker is architectural isolation, not legal isolation. ODA's own FAQ: non-members may use the File Converter for non-commercial applications only.
+
+Reverse: Write a new decision here that replaces D8, after the licence of the reader or converter has changed
+
+### D9 exception: beep drawings may run on the developer's machine for one matter, 2026-10-05
+
+Operator decision, 2026-10-05.
+
+This goal's predecessor, design figure generation, runs a developer-operated `beep drawings` CLI on Machine B over one matter's drawing inputs (spec, reference photos, generated sheets) held under the out-of-repo corpus root. This goal inherits the exception.
+
+This is the only client-data processing admitted on Machine B. It is bounded to that CLI and that directory, never enters git, and every sheet set is reviewed and signed off by the attorney before use (the Model Rule 5.3 supervision D9 exists for).
+
+The exception is recorded in the Exception Ledger of this goal's `SPEC.md` and ends when the pipeline ships on Machine A. D9 is otherwise unchanged. D9 and the two machines are described in the decision of 2026-08-17.
+
+Reverse: Delete this decision file and the D9 row of the Exception Ledger; D9 then holds without an exception
+
+### D9 exception widened: beep drawings intake may read the matter's messages, 2026-10-13
+
+Agent-decided, 2026-10-13, under the autonomy charter (AGENTS.md "Autonomy"), and flagged to the operator for asynchronous review. It is not an operator ruling.
+
+This goal inherits the exception of 2026-10-05 and adds one path: `beep drawings intake` reads the matter's request and review messages read-only on the app-only mailbox lane and writes their attachments only under the same corpus root, with a sha256 record per attachment.
+
+Nothing else is admitted, nothing enters git, and attorney review and sign-off still gate every sheet set. The widening is recorded in this goal's Decision Log and Exception Ledger. The removal condition is unchanged: the exception ends when the pipeline ships on the attorney's machine.
+
+Reverse: Delete this decision file and the mailbox part of this goal's Exception Ledger row; intake then falls back to the operator saving attachments under the corpus root by hand
+
+### The predecessor's constraints and sign-off rules stay in force, 2026-12-24
+
+These are the constraints of design figure generation, the goal this one succeeds. They are copied here because this goal keeps them in force. Where a row or decision in this goal's Decision Log differs from one of them, the later row wins. Its Exception Ledger does the same for the outlined-text rule.
+
+- Design order: schema → `Context.Service` contract → implementation. Effect v4 only; `effect/process` for subprocesses; `LiteralKit` for the view domain; `HashMap`/`HashSet` never `Map`/`Set`.
+- Kernel: replicad over opencascade.js in-process; build123d (pixi-pinned) only behind the same service contract as a fallback for figures the spike cannot produce.
+- Each figure carries its own description sentence; the 1:1 FIG↔description rule is a decode-time invariant. Omission statements ("rear identical to front") are typed claims proven by render diff.
+- Sheets: A4 or Letter, all alike; margins ≥ top 2.5 cm, left 2.5 cm, right 1.5 cm, bottom 1.0 cm; no frame; pure black uniform-width strokes; text ≥ 0.32 cm, outlined; "FIG. n" consecutive from 1; "n/N" top centre; no hidden lines, no reference numerals, no solid black, stipple and line shading never on one face.
+- PDF 1.1–1.6, fonts embedded, no layers/annotations/encryption, rasters ≥ 300 dpi. Validator has a structural tier and a raster tier (300 and 600 dpi ink bounding box vs. margins; B/W only).
+- Raster-tier colour rule: render with anti-aliasing disabled (`pdftoppm -aa no -aaVector no`, or the pdfjs equivalent) so vector edges land as pure black or white; then every pixel must have zero chroma and a luminance of exactly 0 or 255. Any other pixel is a finding. A gray stroke, a gray fill, or an embedded grayscale image survives a non-anti-aliased render as gray and fails; a black vector stroke cannot produce gray and passes. The pure-B/W rule is therefore defined on the non-anti-aliased render only; the anti-aliased 300 dpi render is used for the ink-bounding-box margin measurement, never for colour.
+- Reproducibility: outlined text, rounded/sorted SVG coordinates, PDF dates stripped or from `SOURCE_DATE_EPOCH`, seeded jitter, WASM pinned by hash, pixi lockfile committed; `manifest.json` records spec, toolchain, per-figure, and PDF hashes plus the validator report.
+- Licensing: MuPDF.js (AGPL) is never linked; opencascade.js (LGPL) is linked, not vendored; ported code carries attribution per section 2 of `goals/design-figure-review-loop/research/SOURCES.md`.
+- Data: real matter inputs/outputs only under `BEEP_OPPOLD_CORPUS_ROOT`; the repo holds a synthetic fixture.
+- Attorney sign-off is a recorded event (who, when, sheet-set hash) — the 37 CFR 11.18(b) / 89 FR 25614 "reasonable inquiry". `--by` is descriptive metadata, never proof. The event must carry a `confirmation` reference to an artifact the attorney authored, and `drawings sign` refuses to write the event unless all of these hold: (1) the artifact contains, on a line of its own, the verbatim approval statement the CLI prints for that sheet set, `I approve design-figure sheet set <sheet-set-hash> for filing.`; (2) for an email confirmation, the message is read through `@beep/m365`, its `from` and `sender` addresses equal the attorney address recorded in the matter spec, and the approval line appears in the attorney-authored portion (Graph `uniqueBody`, fetched by the dedicated `$select` read in `packages/drivers/m365`, described below), never only in the quoted thread; a response without a plain-text `uniqueBody` fails closed and the check never falls back to `body` or to tag-stripping; (3) for a PDF confirmation, the file lives under the corpus root, the approval line is matched only on the page the attorney initialed (the operator names that page; a sheet-set or request page that merely reprints the statement does not count), and the operator attests in the event that the attorney delivered it. The approval statement must not be sent to the attorney pre-filled in the request body. A hash or approval line that appears only in quoted text, or in a rejection, question, or forward, is refused; the match is whole-line and verbatim, so the check never interprets prose. The event stores the artifact locator, its content hash, and the matched sender alongside the sheet-set hash.
+
+The dedicated read requests `messages/{id}?$select=uniqueBody,from,sender,internetMessageId,receivedDateTime` and sends `Prefer: outlook.body-content-type="text"`, because Graph returns `uniqueBody` only when it is selected, and as HTML by default. A response whose `uniqueBody.contentType` is not `text` is refused.
+
+Reverse: Reverse a single constraint with a new decision here that names it
+
+<!-- beep:decisions:end -->
+
 ## Exception Ledger
 
 | Exception | Scope | Owner | Rationale | Removal condition |
 | --- | --- | --- | --- | --- |
-| agentic-cad D9, widened (client-data processing only on the attorney's machine) | The predecessor's scope (`beep drawings` over one matter's drawing inputs and outputs under `BEEP_OPPOLD_CORPUS_ROOT`) plus `beep drawings intake`: read-only app-only mailbox reads of the matter's request and review messages, attachments written only under the corpus root; nothing in git | Agent-decided 2026-10-13 under the autonomy charter; operator flagged | The corpus home already lives on this workstation; the attorney reviews and signs off every sheet set (Model Rule 5.3 supervision) | The pipeline ships on the attorney's machine (agentic-cad P7 / gated `design-figure-desktop`), or the operator reverses the widening |
+| D9, widened (client-data processing only on the attorney's machine) | On the developer's machine, only two things: the developer-operated `beep drawings` CLI over one matter's drawing inputs and outputs (spec, reference photos, generated sheets) under `BEEP_OPPOLD_CORPUS_ROOT`; and `beep drawings intake`, which reads the matter's request and review messages read-only on the app-only mailbox lane and writes their attachments only under the same corpus root, with a sha256 record per attachment. Nothing enters git | Agent-decided 2026-10-13 under the autonomy charter; operator flagged | The corpus home already lives on this workstation; the attorney reviews and signs off every sheet set (Model Rule 5.3 supervision) | The pipeline ships on the attorney's machine, or the operator reverses the widening |
 | Predecessor outlined-text law (labels as outlined glyphs, sheet PDFs font-free) | This packet's live-matter sheets embed Arial and Times New Roman as text; every other spec and the synthetic fixtures stay outlined | Attorney ruling 2026-10-14, relayed by the agent | The attorney asked for the named fonts as real text | The attorney returns to outlines, or the predecessor's law is amended to allow embedded text |

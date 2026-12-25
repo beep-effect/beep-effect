@@ -686,9 +686,6 @@ const profileRoutedGates = (
     (gate) => gateRouteFor(gate, profile) === "hosted-only" && !A.some(operatorSkips, (skip) => skip.gate === gate)
   );
 
-// Forced coverage measures the diff's own packages only when its affected plan selected them (or
-// none): a whole-workspace fallback, or a plan the probe could not read, may cover the whole repo,
-// which has no measured worker budget (goals/compute-profile-gate-routing, 2026-11-13 decision).
 const forcedCoverageScopeRefusal = (scope: O.Option<CoverageAffectedScope>): O.Option<string> =>
   O.match(scope, {
     onNone: () =>

@@ -6,7 +6,7 @@
  *
  * Split from `GitExec.ts` so library modules (PR provenance) call the
  * run-layer `runGitOutput` with Yeet's wording without importing the Yeet git
- * wrappers (beep-cli-composition W1b).
+ * wrappers.
  *
  * @packageDocumentation
  * @since 0.0.0

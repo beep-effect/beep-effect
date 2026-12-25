@@ -8,8 +8,7 @@
  * standards file or root tooling input selects. A pull request that adds or
  * removes a reader in another package does not select the row's owners, so a
  * repo-cli test alone would go red on a later, unrelated pull request. Repo Sanity runs this lint
- * on every code and docs pull request instead (`goals/hosted-setup-tax`,
- * TURB-01).
+ * on every code and docs pull request instead.
  *
  * @packageDocumentation
  * @since 0.0.0

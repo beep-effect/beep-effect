@@ -341,10 +341,7 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
  *
  * `repo-sanity:config-typecheck` checks the root `tsconfig.configs.json`:
  * every `vitest.*.ts` plus the root config files (syncpack, commitlint), which
- * no package project reaches. `repo-sanity:goals-ops-typecheck` checks
- * `goals/tsconfig.ops.json`, every `goals/*` ops script, as a compiler gate
- * only: the project clears the Effect plugin because those scripts are frozen
- * evidence, not product code.
+ * no package project reaches.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -395,20 +392,6 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
     "repo-sanity",
     "preflight",
     bunRunLane(repoRoot, "repo-sanity:config-typecheck", ["check:configs"])
-  ),
-  githubCheckLane(
-    "repo-sanity:goals-ops-typecheck",
-    "pre-push",
-    "repo-sanity",
-    "preflight",
-    bunxLane(repoRoot, "repo-sanity:goals-ops-typecheck", [
-      "tsrs",
-      "-p",
-      "goals/tsconfig.ops.json",
-      "--noEmit",
-      "--pretty",
-      "false",
-    ])
   ),
   githubCheckLane(
     "repo-sanity:bun-audit",

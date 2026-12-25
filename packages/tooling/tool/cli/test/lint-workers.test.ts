@@ -555,8 +555,6 @@ describe("thin lint workers", { concurrent: false }, () => {
       })
     );
   });
-  // goals/prunable-product-leaves, seam 1b: committed inputs and tasks that name a workspace the
-  // checkout pruned or owns are not drift; every other difference still is.
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
       "ignores fingerprint drift on a pruned or owned workspace, and on nothing else",

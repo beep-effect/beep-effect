@@ -12,7 +12,7 @@ systems may be caches, projections, donors, and candidate producers; accepted
 professional truth remains repo-native, schema-first, evidence-backed, and
 provenance-tracked (`standards/memory-architecture/README.md`,
 `standards/memory-architecture/01-memory-layer-taxonomy.md`,
-`goals/agentic-professional-runtime/README.md`).
+goals/agentic-professional-runtime/README.md).
 
 Verdict for the two requested roles:
 
@@ -155,7 +155,7 @@ facts, but it requires the `graphiti` extra and Neo4j/AuraDB
 for time-aware retrieval, but it does not replace the repo's desired event-log,
 accepted-claim lifecycle, or bitemporal professional truth model
 (`standards/memory-architecture/01-memory-layer-taxonomy.md`,
-`goals/agentic-professional-runtime/README.md`).
+goals/agentic-professional-runtime/README.md).
 
 Ontology support is a real Cognee strength. The docs describe OWL ontology
 upload/delete/list endpoints for Cognee Cloud, `ontology_key` usage in cognify
@@ -276,7 +276,7 @@ session promotion
 [improve](https://docs.cognee.ai/core-concepts/main-operations/improve)); the
 repo's runtime requires accepted candidate writes to promote into authoritative
 state only after policy/human review
-(`goals/agentic-professional-runtime/README.md`).
+(goals/agentic-professional-runtime/README.md).
 
 Role A verdict: **conditional PASS as a donor/cache/projection, FAIL as a
 foundation**. If used, put Cognee behind a driver with explicit import/export,
@@ -433,7 +433,7 @@ Repo files read for doctrine and cross-checking:
 
 - `standards/memory-architecture/README.md`
 - `standards/memory-architecture/01-memory-layer-taxonomy.md`
-- `goals/agentic-professional-runtime/README.md`
+- goals/agentic-professional-runtime/README.md
 - `standards/memory-architecture/05-context-graph-capability-assessment.md`
 - [explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md)
 - `standards/memory-architecture/03-saas-landscape-assessment.md`

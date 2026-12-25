@@ -4,10 +4,10 @@
 
 Status: `active` (P0-P2 merged in #1644; PR-D, PR-F, PR-G open; round-2 render in progress; attorney answers recorded 2026-10-14)
 
-Successor to [`goals/design-figure-generation`](../design-figure-generation/) (completed-retained
-2026-10-06). Opened by the attorney's 2026-10-10 review of the eight draft sheets. `SPEC.md` is the
-contract; this plan is the working order. Design order is the repo law: schema, then the
-`Context.Service` contract, then the implementation.
+Successor to the design figure generation goal (completed 2026-10-06). Opened by the attorney's
+2026-10-10 review of the eight draft sheets. `SPEC.md` is the contract; this plan is the working
+order. Design order is the repo law: schema, then the `Context.Service` contract, then the
+implementation.
 
 Packet prose describes the drawing conventions the review asks for. The reviewer's wording, counts,
 shape names, joint layouts and orientation of the live article stay in the corpus inventory
@@ -64,9 +64,9 @@ Every new field defaults to today's behaviour so
 byte-identical until a deliberate re-record; the matter opts in through its corpus spec.
 
 ### Track C — PR-A docs(goals): admit the successor packet (P0)
-- Reopen `explorations/patent-drawing-pipeline` at `decompose` (the `design-figure-intake` gate fired), add DECISIONS entries, graduate with `links.goals += design-figure-review-loop`.
-- Create this packet (GOAL, README, SPEC, PLAN, ops/manifest, research/SOURCES, research/OPPORTUNITIES) with `relatedPackets` predecessor/successor links both ways; the predecessor gets one Decision Log pointer row and a fixed "Current Phase".
-- Widen the agentic-cad D9 exception to mailbox intake into the corpus (agent-decided, flagged to the operator).
+- Reopen the patent drawing pipeline exploration at `decompose` (its intake gate fired), record its decisions, and graduate it into this packet.
+- Create this packet (GOAL, README, SPEC, PLAN, ops/manifest, research/SOURCES, research/OPPORTUNITIES); the predecessor gets one Decision Log pointer row and a fixed "Current Phase".
+- Widen the D9 exception to mailbox intake into the corpus (agent-decided, flagged to the operator).
 - Add the USPTO Guide sources (HathiTrust `osu.32437010555650` 1993, Examples 32-38 at A-4-77..A-4-89; `mdp.39015051563529` 2002; Google Books `iu5UAAAAMAAJ` 2002 PDF under the corpus `reference/`).
 
 ### Track A — PR-B feat(technical-drawing): spec-carried layout, strict margins, projection, plan facing (P1: F1, F7, F8)
@@ -168,7 +168,7 @@ bun run beep lint reflection-artifacts
 
 ## Progress log
 
-- 2026-10-13 — P0: packet admitted in lane `drawings-review-1` (PR-A, local commit); exploration reopened at `decompose` and re-graduated; predecessor pointer rows added; agentic-cad D9 exception widened; attorney questions sent separately.
+- 2026-10-13 — P0: packet admitted in lane `drawings-review-1` (PR-A, local commit); exploration reopened at `decompose` and re-graduated; predecessor pointer rows added; D9 exception widened; attorney questions sent separately.
 
 - 2026-10-13 — P1 (PR-B, local commit in `drawings-review-1`): `MarginStandard` (`cfr-cm`, `cfr-strict`), `SheetMargins`, `marginsCm`, `SheetOptions.margins` and `labelGapMm`; `PictorialProjection` on `FigureSpec`; `FigureSetSpec.pictorialAzimuthDeg`, `planFacing` (`ElevationView`) and `sheet`; `RenderManifest.sheet` and `FigureRecord.camera`; the render summary names the margin standard, a spec-supplied sheet, and each pictorial's projection. Every default reproduces the earlier output: the live lane re-rendered `synthetic-bracket` to the unchanged golden. The F1, F7 and F8 acceptance ticks wait for the round-2 render (P7), which opts in through the matter spec.
 - 2026-10-13 — P2 (PR-C, local commit in `drawings-review-1`): `LabelTypeface` (`stroke`, `sans`, `serif`), `LabelStyle` (cap height at least 0.32 cm; an absolute `fontFile` only on outlined faces), `SheetOptions.sheetNumberLabel` / `figureLabel`, `RenderManifest.labelFonts`, and `DrawingError` reason `font`. Outlined labels are one filled `label-outlines` path placed by the ink box of the glyph run, each label in its own band; sheets without label styles keep their stroked `labels` path byte for byte. The vendored OFL-1.1 subset, its generator command and source hashes are in [`research/label-glyphs.md`](research/label-glyphs.md); the operator `fontFile` route outlines through the same code and records the file's sha256. F2 and F3 ticks wait for the round-2 render (P7).

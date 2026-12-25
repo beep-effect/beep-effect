@@ -43,10 +43,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import type { ProofJobLauncherShape, ReadyMonitorRunnerProbe } from "@beep/repo-cli/test/Yeet";
 
-// PERIL-02 (goals/local-proof-under-ten): one live readiness monitor per pull
-// request and readiness argv. Every registry, submit and runner probe here is
-// a fake; nothing reads systemd or another process.
-
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 const BRANCH = "feat/reuse";
 const LIVE_ID = "cc5d6bd3-1111-4aaa-8bbb-000000000001";

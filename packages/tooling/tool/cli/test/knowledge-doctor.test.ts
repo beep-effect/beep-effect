@@ -26,7 +26,6 @@ import {
 } from "@beep/repo-cli/commands/Knowledge";
 import { knowledgeDoctorCommand } from "@beep/repo-cli/commands/Knowledge/Knowledge.command";
 import { KnowledgeCommandSurface, renderKnowledgeDoctorHumanReport } from "@beep/repo-cli/test/Knowledge";
-import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -1122,16 +1121,11 @@ describe("knowledge doctor branch-name spans", () => {
   );
 });
 
-// goals/prunable-product-leaves, seam 1b: a missing path the tree's checkout pruned or owns is
-// skipped and counted, and so is a delegated goals-doctor finding of a packet it owns. Every other
-// missing path still fails: undeclared, kept, inside a present subject, or a product leaf under keep.
 describe("knowledge doctor in a trimmed checkout", () => {
   const ROOT_MANIFEST = '{ "name": "@beep/root", "private": true, "workspaces": ["packages/*"] }';
   const DRIFTED_MANIFEST =
     '{ "schemaVersion": "initiative-manifest/v2", "initiative": { "id": "replaced", "status": "active" }, "lifecycle": "paused", "completionGate": { "operator": "yeet", "requiresPullRequest": true, "requiresMergeable": true, "statement": "Ship via yeet.", "grandfathered": false } }';
   const DECLARATION = "standards/checkout-prune.jsonc";
-  // A product-leaf packet, read from the declaration so no test source names a real packet path.
-  const keptProductPacket = O.getOrThrow(A.head(productLeaves.packets));
 
   it.layer(testLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
@@ -1141,13 +1135,15 @@ describe("knowledge doctor in a trimmed checkout", () => {
           files: {
             "package.json": ROOT_MANIFEST,
             "packages/kept/package.json": '{ "name": "@beep/kept" }',
-            [DECLARATION]: `{ "version": 1, "prune": [{ "path": "docs/legal", "why": "not shipped" }], "keep": [{ "path": "docs/legal/README.md", "why": "kept docs link to it" }, { "path": "${keptProductPacket}", "why": "this checkout keeps the packet" }] }`,
+            [DECLARATION]:
+              '{ "version": 1, "prune": [{ "path": "docs/legal", "why": "not shipped" }, { "path": "explorations/demo-*", "why": "not shipped" }], "keep": [{ "path": "docs/legal/README.md", "why": "kept docs link to it" }, { "path": "explorations/demo-kept", "why": "this checkout keeps the packet" }] }',
             "docs/guide.md": doc(
               "`packages/drivers/box/README.md`",
               "`docs/legal/guide.md`",
               "`docs/missing.md`",
               "`docs/legal/README.md`",
-              `\`${keptProductPacket}/README.md\``,
+              "`explorations/demo-gone/README.md`",
+              "`explorations/demo-kept/README.md`",
               "`packages/kept/MISSING.md`"
             ),
           },
@@ -1156,11 +1152,11 @@ describe("knowledge doctor in a trimmed checkout", () => {
         assert.deepStrictEqual(subjects(report, "broken-tracked-path"), [
           "repo-path:docs/legal/README.md",
           "repo-path:docs/missing.md",
-          `repo-path:${keptProductPacket}/README.md`,
+          "repo-path:explorations/demo-kept/README.md",
           "repo-path:packages/kept/MISSING.md",
         ]);
-        assert.strictEqual(report.skippedPrunedCount, 2);
-        assert.include(renderKnowledgeDoctorHumanReport(report), "skipped as pruned from this checkout: 2");
+        assert.strictEqual(report.skippedPrunedCount, 3);
+        assert.include(renderKnowledgeDoctorHumanReport(report), "skipped as pruned from this checkout: 3");
       })
     );
 

@@ -1,14 +1,12 @@
-# Certainty nightly (goals/certainty-scorecard, MEAS-01 slice 2).
+# Certainty nightly.
 #
 # Scores one whole UTC day with `bun run beep ci certainty` from the checked-out
 # default branch: push to every required context green per pull-request head,
-# the main verdict rate, runner-minutes, and the rows sibling goals read
-# (goals/certainty-scorecard/SPEC.md, "Numbers the scorecard reports"). Without
-# a `day` input a run scores the UTC day before the run's own created_at, which
+# the main verdict rate and runner-minutes. Without a `day` input a run scores the UTC day before the run's own created_at, which
 # a GitHub re-run keeps, so re-running a refused night scores that night's day.
 # A dispatch may name the day instead, which is how a dropped night is re-run.
 #
-# A night counts toward the packet's seven only when this run succeeds: the
+# A night counts only when this run succeeds: the
 # capture is bounded, and an api-partial or otherwise uncertified report exits
 # non-zero (the CLI refuses certification), so the run is red, its error
 # annotation names the refusal, and its job summary carries the refusal stamp.
@@ -21,12 +19,11 @@
 #
 # Budget: `/rate_limit` (free) reads the token's core bucket first, and the
 # capture's request bound is the bucket's remaining reads minus the 15%
-# background reserve of goals/github-budget-ledger, capped at the CLI default.
+# background reserve of the GitHub budget ledger, capped at the CLI default.
 # A bucket already inside the reserve refuses the night without reading.
 #
-# The durable record is the packet's history/ note, written by hand or by the
-# driver from this run's artifact (aggregates and run ids only); the artifact
-# itself lives 90 days, this repository's maximum.
+# The report is this run's artifact, which lives 90 days, this repository's
+# maximum.
 name: Certainty Nightly
 
 on:

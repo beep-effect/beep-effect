@@ -116,8 +116,9 @@ remove the partial item by hand, and plan again; the engine never deletes.
   blocker.
 - Re-hash a sample of sources, or all of them, and compare with the map to
   show the sources are unchanged.
-- Record in the packet's `history/`: file and byte counts, action counts,
-  provider calls used, the verdict, and the plan digest prefix. No names.
+- Record file and byte counts, action counts, provider calls used, the
+  verdict, and the plan digest prefix in the private migration folder. No
+  names.
 
 ## 6. Give the attorney access
 

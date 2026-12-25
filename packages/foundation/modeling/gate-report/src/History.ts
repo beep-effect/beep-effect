@@ -8,7 +8,7 @@
  *
  * Ports upstream `classifyTest` (`packages/sdk/src/utils/classify-test.ts`)
  * and the window of `HistoryTrackerLive` (`packages/engine/src/layers/HistoryTrackerLive.ts`)
- * with the rules of `goals/gate-run-history`: the lane and main series are
+ * with these rules: the lane and main series are
  * separate, there is one flaky rule (two outcomes on one input), `recovered`
  * holds for one run, and the window is configuration.
  *

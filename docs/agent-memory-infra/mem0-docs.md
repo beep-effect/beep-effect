@@ -15,7 +15,7 @@ professional truth because stored memories are extracted facts, not accepted
 claim+evidence+provenance records with source spans, actor approval, and
 repo-owned lifecycle (repo doctrine: `standards/memory-architecture/README.md`,
 `standards/memory-architecture/01-memory-layer-taxonomy.md`,
-`goals/agentic-professional-runtime/README.md`; Mem0 docs:
+goals/agentic-professional-runtime/README.md; Mem0 docs:
 https://docs.mem0.ai/core-concepts/how-it-works,
 https://docs.mem0.ai/core-concepts/memory-evaluation).
 
@@ -169,7 +169,7 @@ https://docs.mem0.ai/migration/platform-v2-to-v3).
 Those features are useful for observability and debugging, but they do not
 provide source-span provenance, W3C PROV-style activities, human approval gates,
 or deterministic accepted-claim replay required by the professional runtime
-doctrine (`goals/agentic-professional-runtime/README.md`,
+doctrine (goals/agentic-professional-runtime/README.md,
 `standards/memory-architecture/01-memory-layer-taxonomy.md`).
 
 Temporal support is Platform-heavy. Platform Temporal Reasoning is a v3 feature
@@ -270,7 +270,7 @@ https://docs.mem0.ai/platform/features/graph-memory,
 https://docs.mem0.ai/migration/oss-v2-to-v3). That conflicts with the
 agentic-professional-runtime rule that accepted truth is claim + evidence +
 provenance + lifecycle, and that agents only propose candidate writes until
-human/policy acceptance (`goals/agentic-professional-runtime/README.md`).
+human/policy acceptance (goals/agentic-professional-runtime/README.md).
 
 Best Role A use, if ever adopted: a replaceable `drivers/mem0` cache over
 repo-owned authority that receives bounded context packets, never raw
@@ -401,7 +401,7 @@ https://raw.githubusercontent.com/mem0ai/mem0/main/openmemory/README.md).
 
 - `standards/memory-architecture/README.md`
 - `standards/memory-architecture/01-memory-layer-taxonomy.md`
-- `goals/agentic-professional-runtime/README.md`
+- goals/agentic-professional-runtime/README.md
 - `standards/memory-architecture/05-context-graph-capability-assessment.md`
 - `standards/memory-architecture/03-saas-landscape-assessment.md`
 - [explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/atlas-synthesis/synthesis/21-external-memory-kg-donors.md)

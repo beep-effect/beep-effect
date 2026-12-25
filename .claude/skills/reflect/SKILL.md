@@ -1,8 +1,8 @@
 ---
 name: reflect
 description: >
-  Write a structured agent reflection for a goal packet. Trigger on: a goal's P3
-  Close phase, the user invoking `/reflect <goal-slug>`, or when you notice a TODO
+  Write a structured agent reflection for a goal packet. Trigger on: a goal's Close
+  phase, the user invoking `/reflect <goal-slug>`, or when you notice a TODO
   worth codifying. Produces a schema-valid
   `goals/<slug>/history/reflections/<YYYY-MM-DD>-<agent>.md` enforced by
   `bun run beep lint reflection-artifacts`.
@@ -13,20 +13,21 @@ metadata:
 
 # Reflect
 
-Use this skill to capture a durable, **information-rich** reflection on a goal
-packet's execution. Reflections compound into reusable knowledge; the research
-(`goals/agent-reflection-loop/research/reflection-frontier-report.md`) shows that
-specific, structured reflections grounded in real tooling/CI signals far
-outperform terse free-text advice.
+Use this skill to capture an **information-rich** reflection on a goal packet's
+execution. Specific, structured reflections grounded in real tooling and CI
+signals far outperform terse free-text advice.
+
+When a goal's closeout is verified, its folder is deleted, and git history keeps
+it. A lesson that must outlive the goal therefore goes into a skill, a lint rule
+or the owning package's `decisions/` in the same PR as the reflection.
 
 ## When to run
 
-- **Automatic (P3 Close):** the agent closing a goal packet writes one before
-  running `goals set-status <slug> completed-retained` in the final PR. That
-  is the canonical completed status; legacy `complete` is migration input,
-  not a live lifecycle value. Packets with `reflectionRequired: true` are
-  gated, and a committed closeout also keeps the packet in the reflection
-  gate. A missing or invalid required reflection blocks closeout.
+- **Automatic (Close phase):** the agent closing a goal packet writes one before
+  running `goals set-status <slug> completed-retained` in the final PR.
+  Packets with `reflectionRequired: true` are gated, and a committed closeout
+  also keeps the packet in the reflection gate. A missing or invalid required
+  reflection blocks closeout.
 - **On demand:** `/reflect <goal-slug>` — reflect on any packet now.
 - **TODO codification:** when you spot something that should become a standard,
   skill, lint rule, or issue, capture it as a `codification-todo` finding.

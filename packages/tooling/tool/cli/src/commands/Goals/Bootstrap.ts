@@ -1,13 +1,12 @@
 /**
- * Pure bootstrap plan compiler and the `beep goals bootstrap --plan` command.
+ * Pure bootstrap plan compiler and the `beep goals bootstrap` command.
  *
  * **Details**
  *
- * Workstream E phase 0: `--plan` is not a flag on a mutating command — it is
- * the only mode this command has. No function in this module calls a mutating
- * `FileSystem` member; the compiler hashes through Effect `Crypto` from a
- * decoded `BootstrapInput` and the observed slug set to a content-addressed
- * `MaterializationPlan`, golden-tested before any writer exists.
+ * The compiler hashes through Effect `Crypto` from a decoded `BootstrapInput`
+ * and the observed slug set to a content-addressed `MaterializationPlan`. No
+ * function in this module calls a mutating `FileSystem` member: `--write`
+ * hands the plan to the executor in `Materialize.ts`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -32,7 +31,6 @@ import {
   PhaseArchetype,
   PlanConflict,
   PlanEntry,
-  PlanPreservation,
 } from "./Bootstrap.schemas.ts";
 import { GOAL_DECISION_TARGETS, renderGoalDecisionBlock } from "./Decisions.projection.ts";
 import { GoalPlanInputError, GoalPlanOperationalError } from "./Goals.errors.ts";
@@ -125,23 +123,7 @@ const REPORT_FIRST_PHASES: ReadonlyArray<ArchetypePhase> = [
   { id: "P4", ...CLOSE_PHASE },
 ];
 
-/**
- * Expands one phase archetype into its ordered stable-ID phases.
- *
- * **Example** (Expand the standard archetype)
- *
- * ```ts
- * import { archetypePhases } from "@beep/repo-cli/commands/Goals/Bootstrap"
- *
- * console.log(archetypePhases("standard-delivery").length) // 5
- * ```
- *
- * @param archetype - The archetype to expand.
- * @returns Ordered phase descriptors with stable `P0..Pn` ids.
- * @category mapping
- * @since 0.0.0
- */
-export const archetypePhases = (archetype: PhaseArchetype): ReadonlyArray<ArchetypePhase> =>
+const archetypePhases = (archetype: PhaseArchetype): ReadonlyArray<ArchetypePhase> =>
   PhaseArchetype.is["standard-delivery"](archetype) ? STANDARD_DELIVERY_PHASES : REPORT_FIRST_PHASES;
 
 const renderPrettyJson = (value: unknown): string => `${Result.getOrThrowWith(encodePrettyJson(value), identity)}\n`;
@@ -435,12 +417,17 @@ Before marking the packet closed:
    \`bun run beep goals completion refresh --slug ${input.slug}\` must print verified;
    name any red required check in a committed decision file
    (\`redAttribution\`).
+4. Once it prints verified, open a last pull request: move each durable decision
+   to the owning package's \`decisions/\`, then delete \`goals/${input.slug}/\`. Delete
+   the exploration it came from too, once every goal that exploration produced
+   is closed. Git history keeps them. Steps:
+   [\`goals/README.md\`](../README.md#deletion).
 
 ## Execution Notes
 
 - Preserve unrelated worktree changes.
 - Keep \`SPEC.md\` normative and update it only when the contract changes.
-- Keep this plan current; archive old run outputs under \`history/\`.
+- Keep this plan current; put old run outputs under \`history/\`.
 - Status checkpoints are \`kind: checkpoint\` files under \`decisions/\`
   (\`bun run beep goals decisions add ${input.slug} --kind checkpoint ...\`),
   rendered into the Checkpoints block at the end of this plan.
@@ -507,20 +494,7 @@ ${provenanceLines}
 ${crossLinkLines}`;
 };
 
-/**
- * One plain plan row assembled before schema-class wrapping.
- *
- * **Details**
- *
- * The compilers hash the plain-value projection of a plan (the encoded row
- * shape) before wrapping rows in schema classes, so the content address never
- * depends on class construction details. The alias is derived from
- * {@link PlanEntry}'s encoded side, so it cannot drift from the schema.
- *
- * @category models
- * @since 0.0.0
- */
-export type PlanRow = typeof PlanEntry.Encoded;
+type PlanRow = typeof PlanEntry.Encoded;
 
 const createRow = (
   path: string,
@@ -545,102 +519,29 @@ const BOOTSTRAP_VALIDATIONS: ReadonlyArray<ValidationRequirement> = [
   "goal-md-within-budget",
 ];
 
-/**
- * Plain preservation row assembled before schema-class wrapping.
- *
- * **Details**
- *
- * Derived from {@link PlanPreservation}'s encoded side, so it cannot drift
- * from the schema.
- *
- * @category models
- * @since 0.0.0
- */
-export type PreservationRow = typeof PlanPreservation.Encoded;
+type ConflictRow = typeof PlanConflict.Encoded;
 
-/**
- * Plain conflict row assembled before schema-class wrapping.
- *
- * **Details**
- *
- * Derived from {@link PlanConflict}'s encoded side, so it cannot drift from
- * the schema.
- *
- * @category models
- * @since 0.0.0
- */
-export type ConflictRow = typeof PlanConflict.Encoded;
-
-/**
- * Seals plain plan fields into a content-addressed {@link MaterializationPlan}.
- *
- * **Details**
- *
- * The plan id is the SHA-256 of the compact canonical JSON of every field
- * except the id itself, computed over the plain-value projection the compilers
- * assemble before wrapping rows in schema classes. Both compilers share this
- * one sealing path so bootstrap and adoption plans are addressed identically.
- *
- * **Example** (Build the seal effect for an empty conflicted plan)
- *
- * ```ts
- * import { sealMaterializationPlan } from "@beep/repo-cli/commands/Goals/Bootstrap"
- * import * as Effect from "effect/Effect"
- *
- * const program = sealMaterializationPlan({
- *   mode: "bootstrap",
- *   slug: "x-goal",
- *   packetPath: "goals/x-goal",
- *   entries: [],
- *   preservations: [],
- *   validations: [],
- *   conflicts: [{ reason: "slug-exists", message: "exists" }],
- * })
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param fields - The plain plan fields, without a plan id.
- * @returns Effect yielding the sealed plan carrying its content address.
- * @category use-cases
- * @since 0.0.0
- */
-export const sealMaterializationPlan = Effect.fnUntraced(function* (fields: {
+const sealMaterializationPlan = Effect.fnUntraced(function* (fields: {
   readonly mode: PlanMode;
   readonly slug: string;
   readonly packetPath: string;
   readonly entries: ReadonlyArray<PlanRow>;
-  readonly preservations: ReadonlyArray<PreservationRow>;
   readonly validations: ReadonlyArray<ValidationRequirement>;
   readonly conflicts: ReadonlyArray<ConflictRow>;
-  readonly towardArchetype?: PhaseArchetype;
-  readonly templateSnapshotHash?: string;
 }) {
   const preimage = canonicalJsonText({
     schemaVersion: "goal-materialization-plan/v1",
     compilerVersion: "goal-materialization-compiler/v1",
     ...fields,
   });
-  const towardArchetypeFields = pipe(
-    O.fromUndefinedOr(fields.towardArchetype),
-    O.map((towardArchetype) => ({ towardArchetype })),
-    O.getOrElse(() => ({}))
-  );
-  const templateSnapshotFields = pipe(
-    O.fromUndefinedOr(fields.templateSnapshotHash),
-    O.map((templateSnapshotHash) => ({ templateSnapshotHash })),
-    O.getOrElse(() => ({}))
-  );
   return MaterializationPlan.make({
     planId: `goal-plan/v1:${yield* sha256Hex(preimage)}`,
     mode: fields.mode,
     slug: fields.slug,
     packetPath: fields.packetPath,
     entries: A.map(fields.entries, (row) => PlanEntry.make(row)),
-    preservations: A.map(fields.preservations, (row) => PlanPreservation.make(row)),
     validations: fields.validations,
     conflicts: A.map(fields.conflicts, (row) => PlanConflict.make(row)),
-    ...towardArchetypeFields,
-    ...templateSnapshotFields,
   });
 });
 
@@ -707,12 +608,11 @@ export const compileMaterializationPlan: {
         slug: input.slug,
         packetPath,
         entries: [],
-        preservations: [],
         validations: [],
         conflicts: [
           {
             reason: "slug-exists",
-            message: `Packet "${packetPath}" already exists; adopt it instead of bootstrapping over it.`,
+            message: `Packet "${packetPath}" already exists; choose another slug.`,
           },
         ],
       });
@@ -774,7 +674,6 @@ export const compileMaterializationPlan: {
       slug: input.slug,
       packetPath,
       entries,
-      preservations: [],
       validations: BOOTSTRAP_VALIDATIONS,
       conflicts: [],
     });
@@ -797,7 +696,6 @@ export const compileMaterializationPlan: {
  *   slug: "x-goal",
  *   packetPath: "goals/x-goal",
  *   entries: [],
- *   preservations: [],
  *   validations: [],
  *   conflicts: [],
  * })
@@ -830,7 +728,6 @@ export const renderMaterializationPlanJson: (plan: MaterializationPlan) => Effec
  *   slug: "x-goal",
  *   packetPath: "goals/x-goal",
  *   entries: [],
- *   preservations: [],
  *   validations: [],
  *   conflicts: [],
  * })
@@ -847,11 +744,6 @@ export const renderMaterializationPlanHuman = (plan: MaterializationPlan): strin
     plan.entries,
     (entry) => `  ${entry.action} [${entry.ownership}] ${entry.path}: ${entry.reason}`
   );
-  const preservationLines = A.map(
-    plan.preservations,
-    (preservation) =>
-      `  preserve-keys ${preservation.path}: ${A.join(preservation.unmodeledKeys, ", ")} (pre-image ${preservation.preImageDigest})`
-  );
   const conflictLines = A.map(plan.conflicts, (conflict) => `  ${conflict.reason}: ${conflict.message}`);
   return A.join(
     [
@@ -859,8 +751,6 @@ export const renderMaterializationPlanHuman = (plan: MaterializationPlan): strin
       `mode: ${plan.mode} slug: ${plan.slug} packet: ${plan.packetPath}`,
       `entries (${A.length(plan.entries)})`,
       ...entryLines,
-      `preservations (${A.length(plan.preservations)})`,
-      ...preservationLines,
       `validations: ${A.join(plan.validations, ", ")}`,
       `conflicts (${A.length(plan.conflicts)})`,
       ...conflictLines,
@@ -1019,30 +909,7 @@ export const reportCompiledPlan = Effect.fn("Goals.reportCompiledPlan")(function
   }
 });
 
-/**
- * Prints a compiled plan and fails closed when it carries conflicts.
- *
- * **Details**
- *
- * The plan is always printed before any failure is raised, so the operator
- * sees the conflicts alongside the non-zero exit — the same report-then-gate
- * shape the knowledge semantic-delta command uses.
- *
- * **Example** (Reference the reporter)
- *
- * ```ts
- * import { reportMaterializationPlan } from "@beep/repo-cli/commands/Goals/Bootstrap"
- *
- * console.log(typeof reportMaterializationPlan) // "function"
- * ```
- *
- * @param plan - The sealed plan to print.
- * @param json - Print canonical JSON instead of the human rendering.
- * @returns Void on a conflict-free plan; a reported non-zero exit otherwise.
- * @category use-cases
- * @since 0.0.0
- */
-export const reportMaterializationPlan = Effect.fn("Goals.reportMaterializationPlan")(function* (
+const reportMaterializationPlan = Effect.fn("Goals.reportMaterializationPlan")(function* (
   plan: MaterializationPlan,
   json: boolean
 ) {

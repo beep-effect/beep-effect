@@ -5,8 +5,7 @@ GitHub throttles to a few runs a day) and whenever `Check` or `Heavy Admit` is r
 workflow runs `beep ci fleet-missed-event-check`, unless its guard job (job token,
 `actions: read`, no App token) finds a check that started less than eight minutes ago. The check
 compares the jobs the runner fleet was asked to serve with the deliveries its `workflow_job`
-webhook received and with the organization's self-hosted runners (goal `infra-alchemy-rebuild`,
-P5). It only reads.
+webhook received and with the organization's self-hosted runners. It only reads.
 
 A checking run has three more jobs after the guard. The first-read job reads the runners and saves
 the read as a job output. The gap job waits out the 5-minute timer of the `fleet-watch-gap`
@@ -76,7 +75,7 @@ again.
 - The private key is owned by the workstation-only `InfraGithubSecrets` stack
   (`packages/tooling/infra/github/secrets.alchemy.run.ts`). It reads
   `op://BEEP_SECRETS/beep-fleet-watch GitHub App/private_key` through `op run` at deploy
-  time, so no credential that can read 1Password enters CI (packet-gate ruling 2026-11-13).
+  time, so no credential that can read 1Password enters CI.
   The recipe and its guards are in the package README, under "Secrets from a workstation".
   The CI stack lists `fleet-watch/FLEET_WATCH_APP_PRIVATE_KEY` as unmanaged.
 - `@beep/infra-github` also declares `fleet-watch-gap`, with the same branch policy and a

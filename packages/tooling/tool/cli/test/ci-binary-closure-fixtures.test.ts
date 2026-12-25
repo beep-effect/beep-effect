@@ -10,9 +10,6 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Str from "effect/String";
 
-// PERIH-11 (goals/heavy-pool-diet): the closure computation over a synthetic, in-memory tree, so
-// every path through the walk and its failures is pinned without reading the live checkout.
-
 type SourceTree = Parameters<typeof ciBinaryClosureOf>[0]["tree"];
 
 const CLI = "packages/tooling/tool/cli";

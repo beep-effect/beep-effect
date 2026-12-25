@@ -207,7 +207,7 @@ export const fingerprint: (key: ItemKey) => string = ItemKey.match({
  *
  * Widens upstream's `test_history` key (project, module path, full name) with
  * the gate and the branch, so a red test on a lane never relabels the same
- * test on `main`. The store that reads it is the history goal's.
+ * test on `main`. The history store reads it.
  *
  * **Example** (Build a series key)
  *

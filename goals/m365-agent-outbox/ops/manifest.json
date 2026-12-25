@@ -94,11 +94,10 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "dependsOn": ["goals/m365-driver", "goals/m365-mcp"],
+  "dependsOn": [],
   "statusNote": "Resumed 2026-12-24 on the operator's approval: the tenant mail proof that paused it on 2026-11-13 is recorded, and the goal is one of the five law goals kept by the great deletion. See decisions/2026-12-24-resumed-tenant-mail-proof-done.md.",
   "closeout": {
     "status": "completed-retained",
     "finalPullRequest": 3871
-  },
-  "retentionReason": "One of the five law goals the great deletion keeps (goals/great-deletion/decisions/2026-12-24-five-law-goals-survive.md). The outbox server is live, and its SPEC and decisions D-29 and D-30 are the record of why sending is closed and what the great deletion's P5C removes from @beep/m365-mcp, so the full packet stays on main."
+  }
 }

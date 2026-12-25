@@ -8,8 +8,7 @@ description: >-
 # packages/tooling/tool/cli/src/bin-ci.ts by .github/workflows/beep-ci-binary.yml
 # on main pushes. The release tag and its sha256 are pinned once, below; a pin
 # bump is its own pull request, so the binary that gates a pull request is
-# never built from that pull request's head (goals/scripts-to-beep-cli
-# decision 2026-11-07-ci-binary-release-asset).
+# never built from that pull request's head.
 
 runs:
   using: composite

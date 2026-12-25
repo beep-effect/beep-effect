@@ -24,8 +24,7 @@ Model Context Protocol servers for Microsoft 365 over stdio. Both expose
 The outbox prepares mail in the configured mailbox. Automated sending is
 temporarily disabled because Graph's draft-send action cannot bind the send to
 the draft version that was checked. Contract and original design:
-`goals/m365-agent-outbox/SPEC.md`; security decision:
-`goals/codex-security-findings-2026-10-14/SPEC.md`.
+`goals/m365-agent-outbox/SPEC.md`.
 
 | Tool | Does | Sends mail |
 | --- | --- | --- |

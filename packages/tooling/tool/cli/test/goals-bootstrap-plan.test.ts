@@ -3,29 +3,19 @@ import {
   BootstrapInput,
   buildPortfolioIndexContent,
   canonicalJsonTextPretty,
-  compileAdoptionPlan,
   compileMaterializationPlan,
-  decodeGoalManifest,
-  GoalDoctorFindingKind,
-  GoalManifest,
   GoalSlug,
   goalsCommand,
-  isJsonRecord,
   MaterializationPlan,
   PacketEventStoreLive,
-  PacketSnapshot,
   PORTFOLIO_INDEX_PATH,
-  parseGoalManifestText,
-  readPacketSnapshot,
   renderMaterializationPlanHuman,
-  sealMaterializationPlan,
-  validationRequirementsForGoalDoctorFinding,
 } from "@beep/repo-cli/test/Goals";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
-import { assertExitSuccess, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { assertExitSuccess, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
@@ -33,11 +23,9 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
@@ -64,20 +52,11 @@ const PILOT_SLUG = "knowledge-surface-automation";
 const PROJECTION_REPEAT_RUNS = 20;
 
 const pilotRepository = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
   const root = yield* temporaryWorkingDirectory;
-  const manifest = yield* fs.readFileString(`${FIXTURES_ROOT}/adoption-manifest.json`);
-  yield* writeProjectFile(`goals/${PILOT_SLUG}/ops/manifest.json`, manifest);
-  yield* writeProjectFile(`goals/${PILOT_SLUG}/README.md`, "# Adoption pilot\n");
-  yield* writeProjectFile(`goals/${PILOT_SLUG}/history/reflections/pilot.md`, "# Reflection\n");
-  yield* writeProjectFile(`goals/${PILOT_SLUG}/research/.gitkeep`, "");
-  yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
-  yield* writeProjectFile("goals/_template/SPEC.md", "# Specification\n");
+  yield* writeProjectFile(`goals/${PILOT_SLUG}/README.md`, "# Pilot\n");
   yield* gitFixture(root);
   return root;
 });
-
-const encodeGoalManifest = S.encodeUnknownEffect(GoalManifest);
 
 const encodePlan = (plan: MaterializationPlan) =>
   Effect.map(encodeUnknownMaterializationPlan(plan), canonicalJsonTextPretty);
@@ -276,252 +255,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
     );
   });
 
-  describe("goals adopt --plan evergreen pilot", { concurrent: false }, () => {
-    it.effect(
-      "retains every pilot file once, preserves the four unmodeled manifest keys, and creates nothing authored",
-      () =>
-        Effect.gen(function* () {
-          const repoRoot = yield* pilotRepository;
-          const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
-          expect(snapshot.exists).toBe(true);
-          const plan = yield* compileAdoptionPlan(snapshot, O.none());
-
-          expect(A.length(plan.conflicts)).toBe(0);
-          expect(plan.towardArchetype).toBe("report-first");
-          expect(plan.templateSnapshotHash).toBe(snapshot.templateSnapshotHash);
-
-          for (const file of snapshot.files) {
-            const fullPath = `${snapshot.packetPath}/${file.path}`;
-            const matches = A.filter(plan.entries, (entry) => entry.path === fullPath);
-            expect(A.length(matches)).toBe(1);
-            const action = file.path === "ops/manifest.json" ? "preserve" : "retain";
-            expect(matches[0]?.action).toBe(action);
-          }
-          const marker = A.findFirst(
-            plan.entries,
-            (entry) => entry.path === `${snapshot.packetPath}/research/.gitkeep`
-          );
-          assertSome(
-            O.map(marker, (entry) => entry.ownership),
-            "generated"
-          );
-
-          const unmodeledKeys = pipe(
-            plan.preservations,
-            A.findFirst((row) => row.path === `${snapshot.packetPath}/ops/manifest.json`),
-            O.map((row) => [...row.unmodeledKeys]),
-            O.getOrElse(() => A.empty<string>())
-          );
-          expect(unmodeledKeys).toStrictEqual([
-            "agentLaunchers",
-            "currentSourceOfTruth",
-            "stopConditions",
-            "verificationCommands",
-          ]);
-
-          const authoredCreates = A.filter(
-            plan.entries,
-            (entry) => entry.action === "create" && entry.ownership === "authored"
-          );
-          expect(A.length(authoredCreates)).toBe(0);
-
-          // Zero-write + doctor-input parity: compilation left every packet file's
-          // digest untouched, so any doctor run before and after sees identical input.
-          const after = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
-          expect(A.map(after.files, (file) => file.digest)).toStrictEqual(A.map(snapshot.files, (file) => file.digest));
-        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-
-    it.effect(
-      "is idempotent and a fixed point: recompiling matches, and the simulated overlay plans zero creates",
-      () =>
-        Effect.gen(function* () {
-          const repoRoot = yield* pilotRepository;
-          const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
-          const first = yield* compileAdoptionPlan(snapshot, O.none());
-          const second = yield* compileAdoptionPlan(snapshot, O.none());
-          expect(second.planId).toBe(first.planId);
-
-          const overlayFiles = A.appendAll(
-            snapshot.files,
-            A.getSomes(
-              A.map(first.entries, (entry) =>
-                entry.action === "create" && entry.payload !== undefined && entry.payloadDigest !== undefined
-                  ? O.some({
-                      path: Str.replace(`${snapshot.packetPath}/`, "")(entry.path),
-                      text: entry.payload,
-                      digest: entry.payloadDigest,
-                    })
-                  : O.none<{ path: string; text: string; digest: string }>()
-              )
-            )
-          );
-          const overlay = PacketSnapshot.make({
-            slug: snapshot.slug,
-            packetPath: snapshot.packetPath,
-            exists: true,
-            files: overlayFiles,
-            templateFiles: snapshot.templateFiles,
-            templateSnapshotHash: snapshot.templateSnapshotHash,
-          });
-          const fixedPoint = yield* compileAdoptionPlan(overlay, O.none());
-          const creates = A.filter(fixedPoint.entries, (entry) => entry.action === "create");
-          expect(A.length(creates)).toBe(0);
-        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-  });
-
-  describe("goals adopt --plan preservation counterfactual", { concurrent: false }, () => {
-    it.effect("proves the naive decode-encode round trip destroys the pilot's unmodeled keys", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const manifestText = yield* fs.readFileString(`${FIXTURES_ROOT}/adoption-manifest.json`);
-        const parsedRecord = pipe(
-          parseGoalManifestText(manifestText),
-          O.filter(isJsonRecord),
-          O.getOrElse((): Readonly<Record<string, unknown>> => ({}))
-        );
-        const originalKeys = R.keys(parsedRecord);
-        expect(originalKeys).not.toStrictEqual([]);
-        const parsedUnknown: unknown = parsedRecord;
-        const decoded = yield* decodeGoalManifest(parsedUnknown);
-        const encoded: unknown = yield* encodeGoalManifest(decoded);
-        expect(isJsonRecord(encoded)).toBe(true);
-        const roundTripKeys = isJsonRecord(encoded) ? R.keys(encoded) : A.empty<string>();
-        for (const lost of ["agentLaunchers", "currentSourceOfTruth", "stopConditions", "verificationCommands"]) {
-          expect(originalKeys).toContain(lost);
-          expect(roundTripKeys).not.toContain(lost);
-        }
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-  });
-
-  describe("goals adopt --plan manifest-less packet", { concurrent: false }, () => {
-    it.effect("seeds missing README fields and requires validation for an authored reflection", () =>
-      Effect.andThen(
-        temporaryWorkingDirectory,
-        Effect.gen(function* () {
-          yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
-          yield* writeProjectFile("goals/_template/SPEC.md", "# Specification\n");
-          yield* writeProjectFile("goals/_template/history/reflections/_TEMPLATE.md", "# Reflection\n");
-          yield* writeProjectFile("goals/no-readme/history/reflections/review.md", "# Authored reflection\n");
-          const snapshot = yield* readPacketSnapshot("no-readme");
-          const plan = yield* compileAdoptionPlan(snapshot, O.none());
-          const manifest = A.findFirst(plan.entries, (entry) => entry.path === "goals/no-readme/ops/manifest.json");
-          assertTrue(manifest.pipe(O.isSome));
-          if (O.isSome(manifest)) {
-            expect(manifest.value.payload).toContain('"title": "no-readme"');
-            expect(manifest.value.payload).toContain('"status": "active"');
-          }
-          expect(plan.validations).toContain("reflection-frontmatter-valid");
-          expect(A.findFirst(plan.entries, (entry) => entry.path === "goals/no-readme/SPEC.md")).toMatchObject({
-            _tag: "Some",
-            value: { action: "report", ownership: "authored" },
-          });
-          expect(A.some(plan.entries, (entry) => Str.endsWith("_TEMPLATE.md")(entry.path))).toBe(false);
-        })
-      )
-    );
-    it.effect(
-      "plans exactly one generated manifest plus report rows, never writing the README",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeProjectFile("goals/_template/README.md", "# <Goal Title>\n");
-            yield* writeProjectFile("goals/_template/SPEC.md", "# <Goal Title> Spec\n");
-            yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
-            yield* writeProjectFile("goals/_template/research/.gitkeep", "\n");
-            yield* writeProjectFile("goals/_template/history/reflections/_TEMPLATE.md", "# Reflection\n");
-            yield* writeProjectFile(
-              "goals/hand-rolled/README.md",
-              "# Hand Rolled\n\n## Status\n\nLifecycle: `active`\n\n## Mission\n\nA hand-rolled packet.\n"
-            );
-            yield* writeProjectFile("goals/hand-rolled/SPEC.md", "# Hand Rolled Spec\n");
-
-            const snapshot = yield* readPacketSnapshot("hand-rolled");
-            const plan = yield* compileAdoptionPlan(snapshot, O.none());
-
-            const creates = A.filter(plan.entries, (entry) => entry.action === "create");
-            expect(plan.validations).not.toContain("reflection-frontmatter-valid");
-            const manifestCreate = A.filter(creates, (entry) => entry.path === "goals/hand-rolled/ops/manifest.json");
-            expect(A.length(manifestCreate)).toBe(1);
-            expect(manifestCreate[0]?.ownership).toBe("generated");
-            expect(manifestCreate[0]?.payload).toContain('"id": "hand-rolled"');
-            expect(manifestCreate[0]?.payload).toContain('"title": "Hand Rolled"');
-            expect(manifestCreate[0]?.payload).toContain('"mission": "A hand-rolled packet."');
-
-            const readmeWrites = A.filter(
-              plan.entries,
-              (entry) => entry.path === "goals/hand-rolled/README.md" && entry.action !== "retain"
-            );
-            expect(A.length(readmeWrites)).toBe(0);
-
-            // The reflection template is an optional convention (Workstream E verdict, 2026-10-13):
-            // adoption neither creates nor reports it.
-            expect(
-              A.some(plan.entries, (entry) => entry.path === "goals/hand-rolled/history/reflections/_TEMPLATE.md")
-            ).toBe(false);
-            const authoredCreates = A.filter(creates, (entry) => entry.ownership === "authored");
-            expect(A.length(authoredCreates)).toBe(0);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-
-    it.effect(
-      "fails closed with packet-not-found for a missing packet",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeProjectFile("goals/_template/README.md", "# <Goal Title>\n");
-            const snapshot = yield* readPacketSnapshot("missing-goal");
-            const plan = yield* compileAdoptionPlan(snapshot, O.none());
-            expect(plan.conflicts[0]?.reason).toBe("packet-not-found");
-            expect(A.length(plan.entries)).toBe(0);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-
-    it.effect(
-      "fails closed with manifest-unparseable for a corrupt manifest",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeProjectFile("goals/_template/README.md", "# <Goal Title>\n");
-            yield* writeProjectFile("goals/broken/ops/manifest.json", "{ not json");
-            const snapshot = yield* readPacketSnapshot("broken");
-            const plan = yield* compileAdoptionPlan(snapshot, O.none());
-            expect(plan.conflicts[0]?.reason).toBe("manifest-unparseable");
-            expect(A.length(plan.entries)).toBe(0);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-  });
-
-  describe("goals adopt --plan index parity", { concurrent: false }, () => {
-    it.effect(
-      "a retain-only pilot adoption preserves its manifest",
-      () =>
-        Effect.gen(function* () {
-          const repoRoot = yield* pilotRepository;
-          const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
-          const plan = yield* compileAdoptionPlan(snapshot, O.none());
-          const manifestWrites = A.filter(
-            plan.entries,
-            (entry) => entry.path === `${snapshot.packetPath}/ops/manifest.json` && entry.action !== "preserve"
-          );
-          expect(A.length(manifestWrites)).toBe(0);
-        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      60_000
-    );
-
+  describe("goals index parity", { concurrent: false }, () => {
     it.effect(
       "regenerates the local index deterministically across all 20 directory permutations",
       () =>
@@ -572,56 +306,16 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
     );
   });
 
-  describe("goals plan validation mapping", { concurrent: false }, () => {
-    const BLOCKING_KINDS: ReadonlyArray<GoalDoctorFindingKind> = [
-      "manifest-missing",
-      "manifest-invalid",
-      "lifecycle-mismatch",
-      "readme-status-line",
-      "goal-md-oversize",
-      "phases-terminal-but-active",
-      "reflection-frontmatter-invalid",
-      "capability-duplicate-declaration",
-      "capability-packet-id-mismatch",
-      "capability-reference-provides",
-    ];
-
-    it("maps every blocking doctor finding kind to at least one validation requirement", () => {
-      for (const kind of GoalDoctorFindingKind.literals) {
-        const requirements = validationRequirementsForGoalDoctorFinding(kind);
-        if (A.contains(BLOCKING_KINDS, kind)) {
-          expect(A.isReadonlyArrayNonEmpty(requirements)).toBe(true);
-        } else {
-          expect(A.isArray(requirements)).toBe(true);
-        }
-      }
-    });
-  });
-
   describe("goals plan human rendering", { concurrent: false }, () => {
-    it.effect("renders preserved unmodeled keys with their pre-image digest", () =>
+    it.effect("renders each entry with its action and ownership, then the conflict count", () =>
       Effect.gen(function* () {
-        const plan = yield* sealMaterializationPlan({
-          mode: "adopt",
-          slug: "render-goal",
-          packetPath: "goals/render-goal",
-          entries: [],
-          preservations: [
-            {
-              path: "goals/render-goal/ops/manifest.json",
-              unmodeledKeys: ["risk", "steward"],
-              preImageDigest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              reason: "unmodeled keys survive adoption",
-            },
-          ],
-          validations: [],
-          conflicts: [],
-        });
-
-        expect(renderMaterializationPlanHuman(plan)).toContain(
-          "preserve-keys goals/render-goal/ops/manifest.json: risk, steward (pre-image e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)"
+        const plan = yield* compileMaterializationPlan(minimalInput, []);
+        const rendered = renderMaterializationPlanHuman(plan);
+        expect(rendered).toContain(
+          "  create [generated] goals/example-goal/ops/manifest.json: Every byte derives from the input and the archetype."
         );
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+        expect(rendered).toContain("conflicts (0)");
+      })
     );
   });
 
@@ -706,7 +400,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
     );
 
     it.effect(
-      "refuses without --plan, rejects a provides/requires self-cycle, and prints a JSON plan on the happy path",
+      "refuses without --plan, on a self-cycle and on an existing slug, and prints JSON and human plans",
       () =>
         Effect.andThen(
           temporaryWorkingDirectory,
@@ -752,64 +446,39 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
               ])
             );
             happy.pipe(Exit.isSuccess, assertTrue);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
-  });
 
-  describe("goals adopt command gate", { concurrent: false }, () => {
-    const runGoalsCommand = Command.runWith(goalsCommand, { version: "0.0.0" });
-
-    it.effect(
-      "refuses without --plan, prints a JSON plan for a fixture packet, and gates on packet-not-found",
-      () =>
-        Effect.andThen(
-          temporaryWorkingDirectory,
-          Effect.gen(function* () {
-            yield* writeProjectFile("goals/_template/README.md", "# <Goal Title>\n");
-            yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
-            yield* writeProjectFile("goals/_template/research/.gitkeep", "\n");
-            yield* writeProjectFile(
-              "goals/fixture-packet/README.md",
-              "# Fixture Packet\n\n## Status\n\nLifecycle: `active`\n\n## Mission\n\nAdopt me.\n"
-            );
-
-            const missingPlan = yield* Effect.exit(runGoalsCommand(["adopt", "fixture-packet"]));
-            expectReportedExit(missingPlan);
-
-            const happy = yield* Effect.exit(runGoalsCommand(["adopt", "fixture-packet", "--plan", "--json"]));
-            happy.pipe(Exit.isSuccess, assertTrue);
-
-            const human = yield* Effect.exit(
-              runGoalsCommand(["adopt", "fixture-packet", "--plan", "--toward", "standard-delivery"])
-            );
+            const humanPlanFor = (slug: string) =>
+              Effect.exit(
+                runGoalsCommand([
+                  "bootstrap",
+                  "--slug",
+                  slug,
+                  "--title",
+                  "Human Plan",
+                  "--mission",
+                  "Print the plan for a reader.",
+                  "--today",
+                  "2026-08-17",
+                  "--plan",
+                ])
+              );
+            const human = yield* humanPlanFor("fresh-goal");
             human.pipe(Exit.isSuccess, assertTrue);
 
-            const notFound = yield* Effect.exit(runGoalsCommand(["adopt", "missing-packet", "--plan"]));
-            expectReportedExit(notFound);
+            yield* writeProjectFile("goals/taken-goal/README.md", "# Taken Goal\n");
+            const taken = yield* humanPlanFor("taken-goal");
+            expectReportedExit(taken);
+            const logLines = yield* TestConsole.logLines;
+            expect(A.join(A.filter(logLines, P.isString), "\n")).toContain(
+              '  slug-exists: Packet "goals/taken-goal" already exists; choose another slug.'
+            );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       30_000
     );
   });
 
-  // The sealed design's empirical zero-write proof: git state is byte-identical
-  // around compilation and snapshotting (equality, not emptiness, so a dirty
-  // developer tree does not false-fail the suite).
   describe("goals plan zero-write proof", { concurrent: false }, () => {
-    it.effect(
-      "leaves git status byte-identical around compilation and snapshotting",
-      () =>
-        Effect.gen(function* () {
-          const repoRoot = yield* pilotRepository;
-          const before = gitPorcelain(repoRoot);
-          const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
-          yield* compileAdoptionPlan(snapshot, O.none());
-          expect(gitPorcelain(repoRoot)).toBe(before);
-        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      30_000
-    );
     it.effect("leaves git status byte-identical around minimal bootstrap compilation", () =>
       Effect.gen(function* () {
         const repoRoot = yield* pilotRepository;

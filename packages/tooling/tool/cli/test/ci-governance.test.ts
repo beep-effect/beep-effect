@@ -19,17 +19,20 @@ import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
+import { assertExitSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { flow, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { githubFetch, reply } from "./support/GithubFetch.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
@@ -227,6 +230,18 @@ const withFakeGithub =
     );
   };
 const REPO = "/repos/beep-effect/beep-effect";
+const answersInTurn = (statuses: ReadonlyArray<number>) => {
+  let next = 0;
+  return () => reply(statuses[next++] ?? 200)({ changed_files: 3 });
+};
+const withLiveClient = Effect.fnUntraced(function* <A, E>(
+  use: (client: GithubPolicyClient["Service"]) => Effect.Effect<A, E>
+) {
+  const context = yield* Layer.build(GithubPolicyClientLive);
+  const fiber = yield* use(Context.get(context, GithubPolicyClient)).pipe(Effect.forkScoped);
+  yield* TestClock.adjust("10 seconds").pipe(Effect.repeat({ until: () => fiber.pollUnsafe() !== undefined }));
+  return yield* Fiber.await(fiber);
+});
 const governanceAnswers = (call: GithubFetchCall): unknown => {
   const key = callKey(call);
   if (key === `GET ${REPO}/environments/professional-desktop-release`)
@@ -351,6 +366,55 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
         })
       )
     );
+
+    it.effect("reads again after a 500 until GitHub answers", () =>
+      withFakeGithub(answersInTurn([500, 502, 200]))((calls) =>
+        Effect.gen(function* () {
+          const exit = yield* withLiveClient((client) => client.read("repos/{owner}/{repo}/pulls/7"));
+          assertExitSuccess(exit, { changed_files: 3 });
+          expect(A.length(calls)).toBe(3);
+        })
+      )
+    );
+
+    it.effect("fails closed and counts the attempts when every read answers 500", () =>
+      withFakeGithub(() => reply(500)({}))((calls) =>
+        Effect.gen(function* () {
+          const exit = yield* withLiveClient((client) => client.read("repos/{owner}/{repo}/pulls/7"));
+          expect(String(exit)).toContain(
+            "GitHub policy request failed (HTTP 500) on every one of 5 attempts; state is unknown."
+          );
+          expect(A.length(calls)).toBe(5);
+        })
+      )
+    );
+
+    for (const status of [401, 404]) {
+      it.effect(`does not repeat a read GitHub answered with ${status}`, () =>
+        withFakeGithub(() => reply(status)({}))((calls) =>
+          Effect.gen(function* () {
+            const exit = yield* withLiveClient((client) => client.read("repos/{owner}/{repo}/pulls/7"));
+            expect(String(exit)).toContain(`GitHub policy request failed (HTTP ${status}); state is unknown.`);
+            expect(A.length(calls)).toBe(1);
+          })
+        )
+      );
+    }
+
+    for (const route of [
+      "POST /repos/{owner}/{repo}/issues/7/labels",
+      "DELETE /repos/{owner}/{repo}/issues/7/labels/size%2FL",
+    ]) {
+      it.effect(`sends a write once when GitHub answers 500: ${route}`, () =>
+        withFakeGithub(() => reply(500)({}))((calls) =>
+          Effect.gen(function* () {
+            const exit = yield* withLiveClient((client) => client.write(route));
+            expect(String(exit)).toContain("GitHub policy request failed (HTTP 500); state is unknown.");
+            expect(A.length(calls)).toBe(1);
+          })
+        )
+      );
+    }
 
     it.effect("checks settings, the held group and PR size labels through the commands", () =>
       withFakeGithub(governanceAnswers)((calls) =>

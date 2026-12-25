@@ -7,4 +7,4 @@ governs:
 enforcedBy: []
 ---
 
-Anchor for `goals/verification-route/decisions/2026-11-07-first-enforced-refinement-packet-markdown-and-commits-out-of-build-and-check.md`.
+Packet Markdown lies outside every workspace glob, Turbo has no root build or check task, and no source file outside the tests imports a `.md` or `.mdx` file, so it cannot change a build or check result. Both lanes read only the tree, so commit messages are out as well. Packet data files stay in both footprints. `test/ci-route-refinements.test.ts` holds this.

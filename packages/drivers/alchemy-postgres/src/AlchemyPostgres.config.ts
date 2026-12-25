@@ -3,11 +3,11 @@
  *
  * **Details**
  *
- * The driver is model-agnostic. Provenance stamping (D10 of the vault-sync
- * goal) is configured by naming the request-context key and the two fields the
- * driver copies into its `principal` and `source_kind` columns; the full encoded
- * context is always kept as JSON. Several request-context shapes (for example
- * genesis import and the Session middleware) each get their own mapping.
+ * The driver is model-agnostic. Provenance stamping is configured by naming the
+ * request-context key and the two fields the driver copies into its `principal`
+ * and `source_kind` columns; the full encoded context is always kept as JSON.
+ * Several request-context shapes (for example genesis import and the Session
+ * middleware) each get their own mapping.
  *
  * @packageDocumentation
  * @since 0.0.0

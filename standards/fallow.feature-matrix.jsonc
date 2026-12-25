@@ -37,21 +37,18 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/audit.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
       "baselineArtifact": "standards/fallow.pilot.inventory.jsonc",
       "baselineSummary": {
         "status": "measured",
-        "counts": "Post-remediation audit against origin/main passes under the new-only gate with 0 dead-code issues and 0 introduced dead-code, complexity, or duplication findings (goals/fallow-zero-dead-code).",
+        "counts": "Post-remediation audit against origin/main passes under the new-only gate with 0 dead-code issues and 0 introduced dead-code, complexity, or duplication findings.",
         "notes": "The baseline helper enforces the zero-introduced contract: clean verdict, exit 0, and zero introduced findings in every audit category. Inherited-adjacent counts vary by branch and are not pinned."
       },
       "falsePositiveStatus": "none-known",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": [
-        "research/audit.md",
-        "standards/fallow.pilot.inventory.jsonc"
-      ],
+      "falsePositiveEvidence": ["standards/fallow.pilot.inventory.jsonc"],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": [
@@ -76,7 +73,7 @@
           "bun run fallow:audit -- --base origin/main --gate new-only",
           "bun run audit:github pre-push"
         ],
-        "requiredEvidenceRefs": ["research/audit.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": [
           "Quality Gate Reviewer",
           "Architecture Boundary Reviewer"
@@ -89,10 +86,7 @@
         "bun run fallow:audit -- --base origin/main --gate new-only"
       ],
       "rollbackNotes": "Restore ciMode to advisory-artifact and promotionStatus to advisory to demote the pre-push gate.",
-      "evidenceRefs": [
-        "research/audit.md",
-        "standards/fallow.pilot.inventory.jsonc"
-      ]
+      "evidenceRefs": ["standards/fallow.pilot.inventory.jsonc"]
     },
     {
       "id": "fqe-feature-dead-code",
@@ -124,18 +118,18 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/dead-code.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
       "baselineArtifact": "standards/fallow.dead-code.regression-baseline.jsonc",
       "baselineSummary": {
         "status": "measured",
-        "counts": "Configured Fallow reports 0 issues across every dead-code category; the regression baseline at standards/fallow.dead-code.regression-baseline.jsonc records zero for all counts (goals/fallow-zero-dead-code).",
+        "counts": "Configured Fallow reports 0 issues across every dead-code category; the regression baseline at standards/fallow.dead-code.regression-baseline.jsonc records zero for all counts.",
         "notes": "Knip remains the blocking reference analyzer (keep-knip); false positives were eliminated config-only via app entry roots and provenance-commented ignoreDependencies entries."
       },
       "falsePositiveStatus": "none-known",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/knip-parity.jsonc"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": [
@@ -157,10 +151,7 @@
       "promotionStatus": "blocking",
       "promotionCriteria": {
         "requiredCommands": ["bun run audit:github pre-push"],
-        "requiredEvidenceRefs": [
-          "research/dead-code.md",
-          "research/knip-parity.jsonc"
-        ],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": [
           "Quality Gate Reviewer",
           "Reuse And Duplication Reviewer"
@@ -173,8 +164,6 @@
       "rollbackNotes": "Keep Knip as the reference analyzer and parity gate; remove dead-code from Fallow advisory packets.",
       "evidenceRefs": [
         "standards/fallow.dead-code.regression-baseline.jsonc",
-        "research/dead-code.md",
-        "research/knip-parity.jsonc",
         "standards/fallow.pilot.inventory.jsonc"
       ]
     },
@@ -211,21 +200,18 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/health.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
       "baselineArtifact": "standards/fallow.health.regression-baseline.jsonc",
       "baselineSummary": {
         "status": "measured",
         "counts": "Fallow 3.23.0 analyzed 4,440 files and 68,513 functions on the 2026-09-08 merged candidate. The committed baseline contains 189 entries; all matched with zero stale or moved entries, and no unwaived function remains above cognitive complexity 15.",
-        "notes": "The calibrated maxCognitive 8 policy is governed by review-dated threshold overrides. Three consecutive clean baseline comparisons are recorded in goals/complexity-ceiling-burn-down/reports/clean-runs.md."
+        "notes": "The calibrated maxCognitive 8 policy is governed by review-dated threshold overrides. Promotion had three consecutive clean baseline comparisons."
       },
       "falsePositiveStatus": "waived-with-expiry",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": [
-        "goals/complexity-ceiling-burn-down/research/tail-inventory.md",
-        ".fallowrc.jsonc"
-      ],
+      "falsePositiveEvidence": [".fallowrc.jsonc"],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["tool-threshold", "legacy-hotspot"],
@@ -246,10 +232,7 @@
           "bun run fallow:health:baseline:check",
           "bun run audit:github pre-push"
         ],
-        "requiredEvidenceRefs": [
-          "goals/complexity-ceiling-burn-down/reports/clean-runs.md",
-          "goals/complexity-ceiling-burn-down/research/tail-inventory.md"
-        ],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Effect Law Reviewer"],
         "minimumCleanRuns": 3
       },
@@ -257,12 +240,7 @@
       "owner": "@beep-team",
       "acceptanceCommands": ["bun run fallow:health:baseline:check"],
       "rollbackNotes": "Move health back to the advisory lane set and restore report-only mode while retaining the baseline artifact for the next promotion attempt.",
-      "evidenceRefs": [
-        "research/health.md",
-        "standards/fallow.health.regression-baseline.jsonc",
-        "goals/complexity-ceiling-burn-down/reports/clean-runs.md",
-        "goals/complexity-ceiling-burn-down/research/tail-inventory.md"
-      ]
+      "evidenceRefs": ["standards/fallow.health.regression-baseline.jsonc"]
     },
     {
       "id": "fqe-feature-boundaries",
@@ -330,7 +308,7 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/boundaries.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
       "baselineArtifact": "standards/fallow.boundaries.generated.jsonc",
@@ -341,7 +319,7 @@
       },
       "falsePositiveStatus": "doctrine-gap",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/boundaries.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["transitional-compatibility", "review-gate-only"],
@@ -363,7 +341,7 @@
           "bun run fallow -- dead-code --boundary-violations --config standards/fallow.boundaries.generated.jsonc --format json --quiet --summary",
           "bun run fallow -- list --boundaries --config standards/fallow.boundaries.generated.jsonc --format json --quiet"
         ],
-        "requiredEvidenceRefs": ["research/boundaries.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Architecture Boundary Reviewer"],
         "minimumCleanRuns": 3
       },
@@ -374,10 +352,7 @@
         "bun run fallow -- dead-code --boundary-violations --config standards/fallow.boundaries.generated.jsonc --format json --quiet --summary"
       ],
       "rollbackNotes": "Revert to advisory generated boundary config and keep boundary-violation at warn.",
-      "evidenceRefs": [
-        "research/boundaries.md",
-        "standards/fallow.boundaries.generated.jsonc"
-      ]
+      "evidenceRefs": ["standards/fallow.boundaries.generated.jsonc"]
     },
     {
       "id": "fqe-feature-flags",
@@ -411,10 +386,9 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/flags.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
-      "baselineArtifact": "research/flags.md",
       "baselineSummary": {
         "status": "measured",
         "counts": "Configured run found 0 feature flag detections.",
@@ -422,7 +396,7 @@
       },
       "falsePositiveStatus": "doctrine-gap",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/flags.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["active-rollout", "migration-flag"],
@@ -442,7 +416,7 @@
         "requiredCommands": [
           "bun run fallow -- flags --config .fallowrc.jsonc --format json --quiet --summary --top 50"
         ],
-        "requiredEvidenceRefs": ["research/flags.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Evolution And Deprecation Reviewer"],
         "minimumCleanRuns": 3
       },
@@ -452,10 +426,7 @@
         "bun run fallow -- flags --config .fallowrc.jsonc --format json --quiet --summary --top 50"
       ],
       "rollbackNotes": "Remove flags advisory artifacts from CI and Yeet if registry-policy promotion is rolled back.",
-      "evidenceRefs": [
-        "research/flags.md",
-        "standards/architecture/11-evolution-and-deprecation.md"
-      ]
+      "evidenceRefs": ["standards/architecture/11-evolution-and-deprecation.md"]
     },
     {
       "id": "fqe-feature-security",
@@ -484,10 +455,9 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/security.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
-      "baselineArtifact": "research/security.md",
       "baselineSummary": {
         "status": "measured",
         "counts": "Configured run found 23 security candidates, 0 unresolved edge files, and 26,844 unresolved callee sites.",
@@ -495,7 +465,7 @@
       },
       "falsePositiveStatus": "unknown",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/security.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": [
@@ -518,7 +488,7 @@
         "requiredCommands": [
           "bun run fallow -- security --config .fallowrc.jsonc --format json --quiet --summary"
         ],
-        "requiredEvidenceRefs": ["research/security.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Quality Gate Reviewer"],
         "minimumCleanRuns": 3
       },
@@ -528,7 +498,7 @@
         "bun run fallow -- security --config .fallowrc.jsonc --format json --quiet --summary"
       ],
       "rollbackNotes": "Keep existing security lanes as authority and remove Fallow security advisory output.",
-      "evidenceRefs": ["research/security.md", ".github/workflows/check.yml"]
+      "evidenceRefs": [".github/workflows/check.yml"]
     },
     {
       "id": "fqe-feature-fix-preview",
@@ -557,10 +527,9 @@
           "architecture-example"
         ],
         "adjacentFindingPolicy": "review-inherited-adjacent",
-        "reviewArtifactRefs": ["research/fix-preview.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "measured",
-      "baselineArtifact": "research/fix-preview.md",
       "baselineSummary": {
         "status": "measured",
         "counts": "Dry-run output reported 42 proposed fix entries and 0 applied changes.",
@@ -568,7 +537,7 @@
       },
       "falsePositiveStatus": "unknown",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/fix-preview.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["unsafe-fix-preview"],
@@ -588,7 +557,7 @@
         "requiredCommands": [
           "bun run fallow -- fix --dry-run --format json --no-create-config"
         ],
-        "requiredEvidenceRefs": ["research/fix-preview.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Quality Gate Reviewer"],
         "minimumCleanRuns": 3
       },
@@ -598,7 +567,7 @@
         "bun run fallow -- fix --dry-run --format json --no-create-config"
       ],
       "rollbackNotes": "Remove fix-preview from Yeet packets; never run non-dry-run fix.",
-      "evidenceRefs": ["research/fix-preview.md", "SPEC.md#command-contract"]
+      "evidenceRefs": []
     },
     {
       "id": "fqe-feature-runtime-coverage",
@@ -615,7 +584,7 @@
         "implementationStatus": "research-only",
         "defaultOutputPath": ".beep/fallow/runtime-coverage.json"
       },
-      "configSurfaces": ["research/runtime-coverage.md"],
+      "configSurfaces": [],
       "doctrineTargetRefs": ["standards/architecture/README.md#known-unknowns"],
       "ruleSourceClass": "external-service",
       "boundaryRuleSources": [],
@@ -624,10 +593,9 @@
         "basePolicy": "not-applicable",
         "cleanupOnTouchTriggers": ["not-applicable"],
         "adjacentFindingPolicy": "not-applicable",
-        "reviewArtifactRefs": ["research/runtime-coverage.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "not-applicable",
-      "baselineArtifact": "research/runtime-coverage.md",
       "baselineSummary": {
         "status": "research-only",
         "counts": "No local runtime baseline planned.",
@@ -635,7 +603,7 @@
       },
       "falsePositiveStatus": "unknown",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/runtime-coverage.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["license-deferred", "privacy-deferred"],
@@ -653,7 +621,7 @@
       "promotionStatus": "deferred",
       "promotionCriteria": {
         "requiredCommands": ["bun run fallow -- coverage --help"],
-        "requiredEvidenceRefs": ["research/runtime-coverage.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Quality Gate Reviewer"],
         "minimumCleanRuns": 0
       },
@@ -661,10 +629,7 @@
       "owner": "@beep-team",
       "acceptanceCommands": ["bun run fallow -- coverage --help"],
       "rollbackNotes": "Runtime coverage remains out of implementation scope.",
-      "evidenceRefs": [
-        "research/runtime-coverage.md",
-        "SPEC.md#command-contract"
-      ]
+      "evidenceRefs": []
     },
     {
       "id": "fqe-feature-editor-mcp-hooks",
@@ -682,7 +647,7 @@
         "implementationStatus": "research-only",
         "defaultOutputPath": ".beep/fallow/editor-mcp-hooks.json"
       },
-      "configSurfaces": ["research/editor-mcp-hooks.md"],
+      "configSurfaces": [],
       "doctrineTargetRefs": ["AGENTS.md"],
       "ruleSourceClass": "external-service",
       "boundaryRuleSources": [],
@@ -691,10 +656,9 @@
         "basePolicy": "not-applicable",
         "cleanupOnTouchTriggers": ["not-applicable"],
         "adjacentFindingPolicy": "not-applicable",
-        "reviewArtifactRefs": ["research/editor-mcp-hooks.md"]
+        "reviewArtifactRefs": []
       },
       "baselineStatus": "not-applicable",
-      "baselineArtifact": "research/editor-mcp-hooks.md",
       "baselineSummary": {
         "status": "research-only",
         "counts": "No implementation baseline planned.",
@@ -702,7 +666,7 @@
       },
       "falsePositiveStatus": "unknown",
       "falsePositiveOwner": "@beep-team",
-      "falsePositiveEvidence": ["research/editor-mcp-hooks.md"],
+      "falsePositiveEvidence": [],
       "suppressionPolicy": {
         "recordRequired": true,
         "allowedClasses": ["integration-deferred"],
@@ -720,7 +684,7 @@
       "promotionStatus": "deferred",
       "promotionCriteria": {
         "requiredCommands": ["bun run fallow -- --help"],
-        "requiredEvidenceRefs": ["research/editor-mcp-hooks.md"],
+        "requiredEvidenceRefs": [],
         "requiredReviewerRoles": ["Quality Gate Reviewer"],
         "minimumCleanRuns": 0
       },
@@ -728,7 +692,7 @@
       "owner": "@beep-team",
       "acceptanceCommands": ["bun run fallow -- --help"],
       "rollbackNotes": "Keep editor, MCP, and hook integrations out of the canonical path.",
-      "evidenceRefs": ["research/editor-mcp-hooks.md", "AGENTS.md"]
+      "evidenceRefs": ["AGENTS.md"]
     }
   ]
 }

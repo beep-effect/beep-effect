@@ -6,7 +6,7 @@
 
 Resolving an `extends` chain takes more than `JSON.parse` and a recursive read. tsc reads every config as JSONC. It resolves a bare specifier through `node_modules` the way the module resolver does: it honours `exports` maps (which block every same-package fallback), the `tsconfig` manifest field and the `.json` retry, and it realpaths the result. Relative paths in an inherited config are re-rooted against the config that declared them, and `${configDir}` is substituted once, against the top config. A loader that gets one of these wrong does not fail. It returns slightly wrong options, and every gate that reads them inherits the error.
 
-This package replaces `get-tsconfig` in `@beep/repo-cli`. It is checked against `tsc` itself rather than against another resolver: the differential in `goals/effected-promotion/ops/repo-tsconfig-differential.ts` covers every tracked `tsconfig*.json` in the repo and 666 synthetic package specifiers over the real `node_modules`.
+This package replaces `get-tsconfig` in `@beep/repo-cli`. It follows `tsc` itself rather than another resolver.
 
 The document model (`TsconfigJson`, `CompilerOptions`, `ResolvedTsconfig` and the rest) lives in `@beep/tsconfig`, which has no IO. This package is the IO half. It is ESM-only. Its runtime dependencies are `effect` v4 and the workspace packages `@beep/identity`, `@beep/jsonc`, `@beep/schema`, `@beep/tsconfig` and `@beep/walker`.
 
@@ -94,7 +94,6 @@ console.log(Effect.runSyncExit(TsconfigValidator.validate({ compilerOptions: { s
 ```bash
 # from the repository root
 bun run beep quality package-verify @beep/repo-tsconfig
-bun goals/effected-promotion/ops/repo-tsconfig-differential.ts
 
 # from packages/tooling/library/repo-tsconfig
 bun run check
@@ -115,7 +114,7 @@ Tests live in `test/` and import package source through `@beep/repo-tsconfig/<Mo
 
 ### Deviations
 
-The module-level port deviations recorded in the scratchpad port carry over: Effect collections and helpers in place of native runtime operations, a schema-tagged `UnsupportedPathOperationError` in place of the sync adapter's native `Error`, dual overloads on the exports-resolution helpers, per-module Effect imports, and `@beep/identity` annotations. On promotion (`goals/effected-promotion`, wave 3-2):
+The module-level port deviations recorded in the scratchpad port carry over: Effect collections and helpers in place of native runtime operations, a schema-tagged `UnsupportedPathOperationError` in place of the sync adapter's native `Error`, dual overloads on the exports-resolution helpers, per-module Effect imports, and `@beep/identity` annotations. On promotion:
 
 - **Realpathed package targets (bug fix).** A package-resolved `extends` target is realpathed, as tsc does. The lab kept the `node_modules` path, so a workspace package linked under `node_modules` resolved its own relative `extends` from the link and failed with `not-found`. Relative and rooted targets are still not realpathed, which matches tsc. `SyncFileSystem.realPath` is new and optional; it defaults to the identity.
 - **`.json` siblings of export targets (bug fix).** An `exports` target ending in `.d.ts`, `.ts` or `.js` is read as its `.json` sibling, as tsc's config lookup does. The lab accepted only `.json` targets.

@@ -4,10 +4,9 @@ name: Beep CI Binary
 # into a standalone linux-x64 executable and publish it as the release asset
 # `beep-ci-<12-char sha>` with its sha256 checksum. Hosted jobs fetch a pinned
 # tag and verify the pinned checksum before `bun install`; a pin bump is its
-# own pull request (goals/scripts-to-beep-cli decision
-# 2026-11-07-ci-binary-release-asset), which a main run opens on the fixed branch
+# own pull request, which a main run opens on the fixed branch
 # `ci/beep-ci-pin-bump` for review whenever main pins an older release than the
-# newest one (PERIH-11 slice 2).
+# newest one.
 # Only main commits publish: the binary that gates a pull request is never built
 # from that pull request's head.
 #
@@ -20,7 +19,7 @@ name: Beep CI Binary
 # differ from that release's binary; every release records its digest in its
 # notes and a `beep-linux-x64.closure.json` asset, which a byte-identical
 # rebuild re-records, keeping the superseded manifest as
-# `beep-linux-x64.closure.<digest>.json` (goals/heavy-pool-diet PERIH-11).
+# `beep-linux-x64.closure.<digest>.json`.
 
 on:
   push:
@@ -274,7 +273,7 @@ jobs:
             --notes "Pre-toolchain beep CI binary (linux-x64) compiled from ${TARGET_SHA}. Closure digest: ${CLOSURE_DIGEST} (beep ci binary-closure)." \
             --latest=false
 
-      # PERIH-11 slice 2: when the newest `beep-ci-*` release is not the one
+      # When the newest `beep-ci-*` release is not the one
       # .github/actions/fetch-beep-ci/action.yml pins on main, open or update one
       # reviewed pull request that moves the pin to it. The decision is read from
       # state, not from this run's history, so a re-run after a failed

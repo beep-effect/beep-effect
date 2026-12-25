@@ -35,5 +35,7 @@ The 2026-12-24 measurements. No job has changed yet.
 
 ## Notes
 
-- This packet supersedes [`ci-lane-economics`](../ci-lane-economics/README.md).
+- This packet supersedes
+  [`ci-lane-economics`](https://github.com/beep-effect/beep-effect/blob/b72b7e5fbe34974e13eca0bcbf0c55b51a0d1033/goals/ci-lane-economics/README.md),
+  which is now in git history only.
 - It is deleted when it is done, so great-deletion's end state still holds.

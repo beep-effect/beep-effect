@@ -28,7 +28,6 @@ import { PacketRoot } from "@beep/repo-cli-kit/CheckoutSubject";
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { LiteralKit } from "@beep/schema";
 import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
-import { A } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
@@ -273,7 +272,7 @@ export class PrivateHomePathScopedUser extends S.Opaque<PrivateHomePathScopedUse
  * import * as A from "effect/Array"
  * import { privateHomePathScopedUsers } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
  *
- * console.log(A.map(privateHomePathScopedUsers, (row) => row.user)) // [ "beep", "box" ]
+ * console.log(A.map(privateHomePathScopedUsers, (row) => row.user)) // [ "beep" ]
  * ```
  *
  * @category constants
@@ -288,11 +287,6 @@ export const privateHomePathScopedUsers: ReadonlyArray<PrivateHomePathScopedUser
       "packages/agents/tables/src/entities/ProviderInstance/ProviderInstance.converters.ts",
     ],
     reason: "provider-instance home path examples and their test",
-  }),
-  PrivateHomePathScopedUser.make({
-    user: "box",
-    files: ["goals/cloud-agent-readiness/history/2026-10-14-reviewer-host-access.md"],
-    reason: "reviewer host access record",
   }),
 ];
 
@@ -333,40 +327,29 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
   )
 ) {}
 
-const OPENCLAW_SPIKE_4_CONFIGS = "goals/openclaw-workstation-agent/history/p0/spike-4-upgrade-rollback/configs";
-const OPENCLAW_CONFIG_PREFIX_REASON =
-  "archived config; 16-hex sha256 prefix pinned by logs/v2-setup.log:13-14 and v3-adjudication-of-v2.md:120";
-
 /**
  * Sealed archives whose recorded home paths stay.
  *
  * **Details**
  *
- * Each file's bytes are pinned by a digest that no repository command
- * regenerates: a captured source or transcript listed in an `artifact-hashes`
- * or re-grounding artifact manifest, or an archived config whose
- * sha256 prefix a run log and its adjudication record. Editing one breaks its
- * seal, so the row keeps the recorded paths and the law fails if the count
- * changes.
+ * The list is empty: no tracked file needs a row. A row belongs here only when
+ * a digest that no repository command regenerates pins the file's bytes, such
+ * as a captured source or transcript listed in an artifact hash manifest.
+ * Editing such a file breaks its seal, so the row keeps the recorded paths and
+ * the law fails if the count changes.
  *
  * **Example** (Count the sealed archives)
  *
  * ```ts
  * import { privateHomePathExemptions } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
  *
- * console.log(privateHomePathExemptions.length) // 2
+ * console.log(privateHomePathExemptions.length) // 0
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = A.map(
-  [
-    [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-A.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
-    [`${OPENCLAW_SPIKE_4_CONFIGS}/gen-B.openclaw.json`, 1, OPENCLAW_CONFIG_PREFIX_REASON],
-  ] as const,
-  ([file, count, reason]) => PrivateHomePathExemption.make({ file, count, reason })
-);
+export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = [];
 
 /**
  * **Example** (Construct a finding)
@@ -421,7 +404,7 @@ export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { r
  *
  * const options = PrivateHomePathsOptions.make({ cwd: process.cwd(), strictCheck: true })
  *
- * console.log([options.strictCheck, options.exemptions.length]) // [ true, 15 ]
+ * console.log([options.strictCheck, options.exemptions.length]) // [ true, 0 ]
  * ```
  *
  * @category models

@@ -250,7 +250,7 @@ follows this repository's laws (schema-first models, `Effect.fn` spans,
 | D11 | Product-neutral strings: `_acp_unknown`, client info `{ name: "@beep/acp", version: "unknown" }`, `x/*` test methods, MCP server id `test-server`. | Package law. | — |
 | D12 | `XxxRpc` constants are module-private; only groups and method tables are exported. | No consumer imports them; fewer exports to document. | Re-export when needed. |
 | D13 | `Compat` is authored as schemas; the v1/v2 projections live in `src/internal/normalize.ts` and decide with `S.is` and `Match`, without casts. | Zero schema-first inventory growth; removes about 70 type assertions present upstream. | — |
-| D14 / O3 | No changeset and no goal packet; the decision record lives in the PR body and this section. | Private package. | — |
+| D14 / O3 | No changeset; the decision record lives in the PR body and this section. | Private package. | — |
 | D15 | Codegen kit transforms are opt-in; ecfr, govinfo and runpod output stays byte-identical. | Kit law. | — |
 | D16 | `AcpClientOptions.protocolGeneration` (`negotiate` by default). ai-provider-cli picks the mode per provider; see the table below. | Each managed path is written against the methods of one protocol generation. | Per provider, below. |
 | D17 / O4 | A v2 idle with `stopReason: "error"` still resolves `prompt`. A generation-1 client fails `deleteSession`, `listProviders`, `setProvider` and `disableProvider` locally. `PROTOCOL_METHODS` is not generated; there is no `-32800` constructor. | t3 parity. | Gate generation-1 calls on advertised capabilities; revisit the error idle with the session runtime. |

@@ -7,4 +7,4 @@ governs:
 enforcedBy: []
 ---
 
-Anchor for `goals/certainty-scorecard/decisions/2026-11-10-per-attempt-page-fallback.md`.
+GitHub can answer 502 for every 100-job page of a run attempt that reads cleanly at 30 jobs a page. The runner therefore tries the listing once more in smaller pages. If that fails too, the call fails.

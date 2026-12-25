@@ -1,5 +1,5 @@
 /**
- * WebKitGTK viability spike for the graph-3d driver (goal graph-3d-view P2).
+ * WebKitGTK viability spike for the graph-3d driver.
  *
  * Mounts the instanced three.js renderer on synthetic data inside the desktop
  * webview and reports sustained framerate, projection-update cost, and

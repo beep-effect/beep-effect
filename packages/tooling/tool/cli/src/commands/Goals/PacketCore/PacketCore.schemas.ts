@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * Canonical schema surface for the single colocated packet-core
- * (goals/packet-control-plane-core, D8): versioned per-event CAS records with
+ * Canonical schema surface for the single colocated packet core: versioned
+ * per-event CAS records with
  * parent digests and expected revisions, the derived tip/revision pair, the
  * first-class fork verdict, the fold's derived state, and the trace
  * projection that binds a `sourceTip` to a projector version. The event chain
@@ -197,7 +197,7 @@ export type PacketEventId = typeof PacketEventId.Type;
  * import { PacketSlug } from "@beep/repo-cli/test/Goals"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(PacketSlug)("packet-control-plane-core")) // true
+ * console.log(S.is(PacketSlug)("demo-packet")) // true
  * console.log(S.is(PacketSlug)("Not A Slug")) // false
  * ```
  *
@@ -233,7 +233,7 @@ export const PacketSlug = S.String.check(
  * ```ts
  * import type { PacketSlug } from "@beep/repo-cli/test/Goals"
  *
- * const slug: PacketSlug = "packet-control-plane-core"
+ * const slug: PacketSlug = "demo-packet"
  * console.log(slug)
  * ```
  *
@@ -250,7 +250,7 @@ export type PacketSlug = typeof PacketSlug.Type;
  * ```ts
  * import { isPacketSlug } from "@beep/repo-cli/test/Goals"
  *
- * console.log(isPacketSlug("packet-control-plane-core")) // true
+ * console.log(isPacketSlug("demo-packet")) // true
  * console.log(isPacketSlug("_template")) // false
  * ```
  *

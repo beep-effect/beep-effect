@@ -24,9 +24,6 @@ const afterShardsDocsGuard =
 // predates the output (empty) running the lane.
 const afterShardsRelevanceGuard = (lane: string) =>
   `\${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.${lane}_relevant != 'false' }}`;
-// HOST-06 (goals/heavy-pool-diet): each heavy lane also skips at job level, before a runner boots,
-// when Heavy Admission's `lane_skips` names it or, on a pull request, the route skips it. Lint
-// Policy (ruling D11) runs after the required lanes and still reports when one fails or skips.
 const heavyLaneGuard = (lane: string, afterRequiredLanes = false) =>
   `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
 const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
@@ -125,11 +122,6 @@ const isWorkflowTextList = S.is(S.Array(S.String));
 const isWorkflowRecord = S.is(S.Record(S.String, S.Unknown));
 // A mapping node's entries; anything else (an absent `outputs`, a scalar) has none.
 const workflowRecord = (value: unknown): Readonly<Record<string, unknown>> => (isWorkflowRecord(value) ? value : {});
-// An aggregate is skipped, before it requests a runner, only in a state whose verdict is already a
-// pass: a documentation diff whose shards were skipped, or a code diff whose shard matrix succeeded
-// with every other job its script checks (skip on success, goals/ci-lane-economics 2026-11-13).
-// Every other state runs it and its script fails closed. The tests below run each guard over every
-// combination of the needs results.
 const changeProfileOk = "needs.change-profile.result == 'success'";
 const docsTrue = "needs.change-profile.outputs.docs_only == 'true'";
 const docsFalse = "needs.change-profile.outputs.docs_only == 'false'";
@@ -495,9 +487,6 @@ it.effect(
   })
 );
 
-// Shard overflow (goals/ci-lane-economics, 2026-11-13): Test Plan may route part of the Test Unit plan to
-// the self-hosted pool. The verdict passes only when the two halves hold the plan exactly once and each
-// half passed or, holding nothing, was never allocated.
 it.effect(
   "executes the Test Unit aggregate across the hosted and overflow halves of the plan",
   Effect.fnUntraced(function* () {

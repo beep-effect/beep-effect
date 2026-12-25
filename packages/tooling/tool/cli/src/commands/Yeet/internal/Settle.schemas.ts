@@ -5,8 +5,7 @@
  * **Details**
  *
  * Split from `Settle.ts` so the watch stream and merge-readiness policy read
- * the verdict without importing the settle loop's git and `gh` reads
- * (beep-cli-composition W1b).
+ * the verdict without importing the settle loop's git and `gh` reads.
  *
  * @packageDocumentation
  * @since 0.0.0

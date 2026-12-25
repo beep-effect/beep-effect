@@ -29,15 +29,14 @@ write its code.
   heavy-tier admission, coverage regression, property laws, a JSDoc ratchet,
   secrets and security scans, SAST
   ([`.github/workflows/check.yml`](.github/workflows/check.yml)). Ratchets
-  only tighten ([`goals/quality-gate-ratchets/`](goals/quality-gate-ratchets/README.md)).
+  only tighten.
   In October 2026 that let 900+ agent-authored PRs merge to `main`, up from
   217 in July, while the median PR got smaller.
 - **Review findings block the merge.** Every actionable finding, from a bot
   reviewer or a human, any severity, is fixed in the PR before it lands, and
   whoever merges re-reads the review threads first ([`AGENTS.md`](AGENTS.md)).
 - **Agents get default-deny authority.** A tool call needs a grant, and every
-  verdict, including a refusal, lands in a hash-chained, append-only record
-  ([`goals/agent-execution-authority/`](goals/agent-execution-authority/README.md)).
+  verdict, including a refusal, lands in a hash-chained, append-only record.
 - **Machine output has zero citation authority.** A quote crosses only when
   the proposed span reproduces the source
   ([`docs/product/citation-grounding.md`](docs/product/citation-grounding.md)).
@@ -54,8 +53,8 @@ write its code.
 - **A read-only MCP server over the practice graph**, with tool declarations in
   use-cases and only the process in the app
   ([`apps/practice-kg-mcp`](apps/practice-kg-mcp/README.md)).
-- Scale, for what it is worth: about 200 packages, 280+ goal packets, 3,400+
-  test files, one maintainer.
+- Scale, for what it is worth: about 200 packages, 3,400+ test files, one
+  maintainer.
 
 ---
 
@@ -81,7 +80,6 @@ The full vision, in human and in schema:
 - [`docs/PROSE_TO_PROOF_VISION.md`](docs/PROSE_TO_PROOF_VISION.md)
 - [`docs/PROSE_TO_PROOF_FOR_TOM.md`](docs/PROSE_TO_PROOF_FOR_TOM.md)
 - [`docs/product/prose-to-proof.md`](docs/product/prose-to-proof.md)
-- [`goals/agentic-professional-runtime/`](goals/agentic-professional-runtime/)
 
 ```txt
 document in
@@ -226,7 +224,7 @@ reflection improves the next packet.
 
 ```txt
 explorations/   fuzzy front end
-goals/          the things we actually committed to
+goals/          the things we actually committed to, deleted once done
 research/       machine intel. It proposes; it does not append itself
 ```
 

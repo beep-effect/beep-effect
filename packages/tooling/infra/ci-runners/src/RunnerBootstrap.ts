@@ -464,7 +464,6 @@ BEEP_RUNNER_SHIM
  * The baked Amazon Linux 2023 image includes the toolbelt but lacks
  * Chromium's shared libraries. The bootstrap installs the RPMs with
  * `dnf` on every boot so `ec2-user` can install the browser without root.
- * See `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`.
  * A pool with a different image or job user needs its own bootstrap.
  *
  * **Example** (Check the boundary is present)

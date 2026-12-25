@@ -30,9 +30,6 @@
  * ago, `run=true` otherwise. A `workflow_dispatch` always runs, and a read
  * failure fails open.
  *
- * Specification:
- * `goals/infra-alchemy-rebuild/decisions/2026-11-23-standing-missed-event-check.md`.
- *
  * @since 0.0.0
  */
 

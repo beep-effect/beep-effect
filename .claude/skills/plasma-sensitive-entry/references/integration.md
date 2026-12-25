@@ -25,10 +25,8 @@ bun <checkout>/.claude/skills/plasma-sensitive-entry/scripts/prompt.ts \
   --write-fd 3 --title "<title>" --label "<label>" --timeout 90
 ```
 
-The flags and exit codes match the retired Python prompt helper; only the
-interpreter and file name changed. The repository bans tracked Python
-(`goals/python-free-repo`), so the Python prompt, install and askpass scripts
-no longer exist; `ssh-askpass.ts` and `install.ts` replace the other two. When
+The repository bans tracked Python, so the prompt, install and askpass scripts
+are `prompt.ts`, `install.ts` and `ssh-askpass.ts`. When
 you rename or move a script that external tools call, search the workstation
 for its old path (the user's local bin directory, user systemd units,
 environment.d drop-ins, shell rc files and the SSH client config) in the same

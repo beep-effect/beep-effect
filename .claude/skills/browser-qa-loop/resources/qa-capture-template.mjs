@@ -1,5 +1,4 @@
-// Browser-QA capture harness template (reference instance: the
-// ontology-workbench-migration shell — adapt the scenario list per surface).
+// Browser-QA capture harness template: adapt the scenario list per surface.
 // Drives the dev server with real pointer input, screenshots every scenario,
 // and writes .beep/qa/round-N/manifest.json for the vision-judging pass.
 //

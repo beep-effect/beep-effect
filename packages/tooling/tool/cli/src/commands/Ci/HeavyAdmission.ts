@@ -685,7 +685,7 @@ export const readHeavyAdmissionRoute = Effect.fn("Ci.readHeavyAdmissionRoute")(f
  *
  * `heavy.yml`'s retired in-VM `Determine lane execution` step grepped the
  * pinned PR diff with this text; Heavy Admission now decides the Docgen skip
- * with it and the lane job skips at job level (goals/heavy-pool-diet slice 6).
+ * with it and the lane job skips at job level.
  *
  * **Example** (Print the expression)
  *

@@ -70,7 +70,7 @@ export const ROUTE_REFINEMENTS: ReadonlyArray<RouteRefinement> = [
       "docs markdown edit selects build and check",
       "packet markdown with a source edit selects build and check",
     ],
-    evidence: "goals/verification-route/research/slice-2-replay.md",
+    evidence: "replay of the packet-markdown refinement over the hosted corpus",
   }),
 ];
 

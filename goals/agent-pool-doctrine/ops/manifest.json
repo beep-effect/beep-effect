@@ -14,7 +14,7 @@
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
-    "exploration": "explorations/cursor-agent-pool",
+    "exploration": "goals/agent-pool-doctrine/research/cursor-agent-pool",
     "graduated": "2026-09-16"
   },
   "completionGate": {
@@ -43,10 +43,15 @@
     "goals/agent-pool-doctrine/PLAN.md",
     "goals/agent-pool-doctrine/GOAL.md",
     "goals/agent-pool-doctrine/research/SOURCES.md",
-    "explorations/cursor-agent-pool/BRIEF.md",
-    "explorations/cursor-agent-pool/DECISIONS.md"
+    "goals/agent-pool-doctrine/research/cursor-agent-pool/BRIEF.md",
+    "goals/agent-pool-doctrine/research/cursor-agent-pool/DECISIONS.md"
   ],
-  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/cursor-agent-pool/BRIEF.md",
+    "research/cursor-agent-pool/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

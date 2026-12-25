@@ -402,8 +402,7 @@ T3 Code and Codex create under their own home-directory worktree roots). `bun ru
   explicit registration survives every rescan and is never drained.
 - **Lane**: a linked worktree doing one piece of work. Its owning seat is the
   clone whose `.git` holds it (`git rev-parse --git-common-dir`). Create lanes
-  with `bun run beep worktree new <name>`; the dedicated `lanes/` root and
-  `beep worktree add` arrive with goals/lane-bootstrap.
+  with `bun run beep worktree new <name>`.
 - **Legacy clone**: an origin-matched full clone in a legacy discovery root
   (the numbered `beep-effectN` siblings). The scan registers these `legacy`
   on sight; every other unregistered checkout is registered `adopted`.
@@ -513,10 +512,6 @@ concurrently, the working directory and index are shared mutable state. Rules:
 - Serialize same-file writers up front (disjoint file sets per lane); if two
   lanes must touch one file, hand the file to one lane and have the other send
   a follow-up message.
-
-Evidence: 2026-07-25 `epistemic-bitemporal-edge-core` closeout reflection
-(five-lane execution; the stash hazard is finding #3 in
-`goals/epistemic-bitemporal-edge-core/history/reflections/2026-07-25-claude.md`).
 
 ## Official References
 

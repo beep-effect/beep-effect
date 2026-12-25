@@ -1,6 +1,3 @@
-// goals/certainty-scorecard MEAS-05 slice 1: the lane descriptors are the one job-name map. The committed table
-// records what every mapper answered before the consolidation; each answer must survive it.
-
 import {
   buildCiLaneTimingWindowReport,
   CI_LANE_DESCRIPTORS,

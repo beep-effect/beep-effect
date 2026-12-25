@@ -1,5 +1,4 @@
-# Workstream B update train (knowledge-surface-automation B-5, contracts 5, 6
-# and 9 of goals/knowledge-surface-automation/research/p5-warehouse-update-train-design.md).
+# Update train for the vendored skills.
 #
 # A pull request that touches skills-lock.json or a patch series first gets a
 # replay: every vendored skill's patch series is replayed onto the pristine
@@ -10,8 +9,7 @@
 # relock job records the new snapshot and effective hashes (plan, then
 # --expect), rebuilds the installed trees with materialize, proves them with
 # materialize --check and update --check, and commits the result to the
-# Renovate branch (B22, B28-B31). A weekly run writes the batch's parent
-# tracking issue (contract 9, B32).
+# Renovate branch. A weekly run writes the batch's parent tracking issue.
 
 name: Skills Update Train
 

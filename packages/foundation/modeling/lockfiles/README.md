@@ -153,11 +153,11 @@ bun run test
 bun run check
 ```
 
-The suites read the frozen captures in `test/fixtures/` (each lockfile carries an inert `.fixture` suffix; `test/fixtures/README.md` records their provenance and `digests.json` their bytes) through `import.meta.glob`, so no test reads the filesystem or the repo's own lockfile. The live comparison against the repo's `bun.lock` and `bun pm ls --all` is an ops script outside the package: `bun goals/effected-promotion/ops/lockfiles-oracle.ts`. Parse and `withImporterNames` timings are `goals/effected-promotion/ops/lockfiles-bench.ts`.
+The suites read the frozen captures in `test/fixtures/` (each lockfile carries an inert `.fixture` suffix; `test/fixtures/README.md` records their provenance and `digests.json` their bytes) through `import.meta.glob`, so no test reads the filesystem or the repo's own lockfile.
 
 ## Provenance
 
-Ported from upstream `@effected/lockfiles` (MIT, C. Spencer Beggs) through the effected port, which landed it in the scratchpad module `scratchpad/effected/lockfiles` (last held at `f72d38e17dc896f23976707e4f39298bc6cdbdc2`). Wave 3-5 of `goals/effected-promotion` then promoted it into this package. The promotion moved the sources to `src/`, the tests to `test/` and the fixtures to `test/fixtures/`, and renamed the schema identities from `@beep/scratchpad/effected/lockfiles/<Name>` to `@beep/lockfiles/<Name>`. It also made the changes listed under Deviations. The lab review rounds and canon exceptions are archived under `goals/effected-promotion/history/`.
+Ported from upstream `@effected/lockfiles` (MIT, C. Spencer Beggs) through the effected port, which landed it in the scratchpad module `scratchpad/effected/lockfiles` (last held at `f72d38e17dc896f23976707e4f39298bc6cdbdc2`). It was then promoted into this package. The promotion moved the sources to `src/`, the tests to `test/` and the fixtures to `test/fixtures/`, and renamed the schema identities from `@beep/scratchpad/effected/lockfiles/<Name>` to `@beep/lockfiles/<Name>`. It also made the changes listed under Deviations.
 
 ### Attribution
 

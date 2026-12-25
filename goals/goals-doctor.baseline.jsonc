@@ -1,5 +1,0 @@
-{
-  "schemaVersion": "goals-doctor-baseline/v1",
-  "note": "Inherited goals-doctor findings (advisory). New findings block. This baseline may only shrink; regenerate with bun run beep goals doctor --write-baseline after burning findings down.",
-  "findings": []
-}

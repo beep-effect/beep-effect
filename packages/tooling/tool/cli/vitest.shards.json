@@ -2,7 +2,7 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    275998, 275998, 275997, 275997, 275998, 275997, 275996, 275996, 275997
+    275998, 275998, 275997, 275997, 275998, 271769, 275996, 275996, 275997
   ],
   "shards": [
     [
@@ -360,8 +360,6 @@
       "test/ci-route-budget.test.ts",
       "test/ci-route-git.test.ts",
       "test/codex-security-codecs.test.ts",
-      "test/commands/Goals/Archive.test.ts",
-      "test/commands/Goals/Harvest.test.ts",
       "test/corpus-command.test.ts",
       "test/create-package-security.test.ts",
       "test/decisions-check.test.ts",
@@ -382,7 +380,6 @@
       "test/goals-final-pull-request.test.ts",
       "test/goals-graph.test.ts",
       "test/goals-materialize.test.ts",
-      "test/goals-ops-typecheck.test.ts",
       "test/goals-packet-core.test.ts",
       "test/identity-registry-generator.test.ts",
       "test/identity-registry-tree-shake.test.ts",
@@ -744,8 +741,6 @@
     "test/codex-security-codecs.test.ts": 3,
     "test/codex-security-command.test.ts": 19,
     "test/codex-security-dispatch.test.ts": 172,
-    "test/commands/Goals/Archive.test.ts": 2933,
-    "test/commands/Goals/Harvest.test.ts": 455,
     "test/commitlint-config.test.ts": 50,
     "test/compute-command.test.ts": 58,
     "test/compute-profile.test.ts": 14,
@@ -860,7 +855,6 @@
     "test/goals-manifest-capabilities.test.ts": 2698,
     "test/goals-manifest-projection.test.ts": 670,
     "test/goals-materialize.test.ts": 533,
-    "test/goals-ops-typecheck.test.ts": 840,
     "test/goals-packet-concurrency.test.ts": 8564,
     "test/goals-packet-core.test.ts": 232,
     "test/goals-red-attribution.test.ts": 453,

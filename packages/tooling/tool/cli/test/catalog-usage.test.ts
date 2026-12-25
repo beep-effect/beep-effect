@@ -450,9 +450,6 @@ describe("catalog usage", () => {
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
       );
 
-      // goals/prunable-product-leaves, seam 1b: an entry whose only consumers are workspaces the
-      // checkout pruned or owns, as the lockfile still records them, is skipped and counted; an
-      // entry only an undeclared missing workspace or a kept one consumed is still unused.
       it.effect("skips entries consumed only by pruned or owned workspaces, and reports every other", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;

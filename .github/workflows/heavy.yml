@@ -25,9 +25,8 @@ on:
       route_receipt:
         description: >-
           Compact verification route receipt with footprint, atom counts and
-          skip reasons. Heavy Admission prints it; no lane reads it since the
-          skips moved to job level (goals/heavy-pool-diet slice 6). It stays
-          declared because a caller run that predates slice 6 still passes it.
+          skip reasons. Heavy Admission prints it; no lane reads it, because
+          the skips are decided at job level.
         required: false
         type: string
         default: ""
@@ -38,7 +37,7 @@ on:
           other than the route: every lane on a goals-only pull request, and
           docgen on a pull request whose diff has no Docgen-relevant path.
           Each lane job skips at job level before a runner boots; no lane
-          decides in the VM (goals/heavy-pool-diet slice 6).
+          decides in the VM.
         required: false
         type: string
         default: ""
@@ -56,11 +55,11 @@ jobs:
     name: Lint Policy
     # No matrix: GitHub appends matrix values even to an active literal name.
     # Static names preserve both active and skipped required check contexts.
-    # Ruling D11 (goals/heavy-pool-diet): the required lanes take the cap-2
-    # heavy pool first; `!cancelled()` still runs and reports Lint Policy when
-    # one of them fails or skips. Build is not a required lane, so not needed.
+    # The required lanes take the heavy pool first; `!cancelled()` still runs
+    # and reports Lint Policy when one of them fails or skips. Build is not a
+    # required lane, so not needed.
     needs: [check, docgen, doctest]
-    # HOST-06: a lane in `lane_skips`, or a pull request lane in `route_skips`,
+    # A lane in `lane_skips`, or a pull request lane in `route_skips`,
     # is skipped here before a Spot VM boots; the skipped literal-named job
     # still reports its exact `Heavy / <lane>` context.
     if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',lint-policy,')) }}
@@ -145,24 +144,22 @@ jobs:
       - name: Run verification lane
         env:
           # The knowledge doctor's seal guard admits a baseline change only on the
-          # mint App's pull request (C8 condition i); the App's login is
+          # mint App's pull request; the App's login is
           # `<slug>[bot]`. Unset, every baseline change stays baseline-tamper.
           KNOWLEDGE_MINT_APP_SLUG: ${{ vars.KNOWLEDGE_MINT_APP_SLUG }}
         run: |
           set -euo pipefail
-          # Lane bodies live in the beep CLI (one-round-loop P0 inversion;
-          # same-SHA parity proof recorded in
-          # goals/one-round-loop/history/p0-parity-evidence.md). This case
-          # block carries only GitHub-context orchestration: the
-          # event-dependent shape flags each lane receives.
+          # Lane bodies live in the beep CLI. This case block carries only
+          # GitHub-context orchestration: the event-dependent shape flags
+          # each lane receives.
           #
           # Orphaned lane grandchildren (stuck bun wrappers, daemon sockets)
           # inherit this step's stdio pipes, and the runner does not end a
           # step until those pipes close, so a lane can print success, exit,
-          # and still wedge the job for its full timeout (ship-velocity SPEC
-          # A7; proven on Docgen run 31797064763). Run each lane in its own
-          # session and reap the entire process group once the lane process
-          # finishes, success and failure alike.
+          # and still wedge the job for its full timeout (seen on
+          # Docgen run 31797064763). Run each lane in its own session and reap
+          # the entire process group once the lane process finishes, success and
+          # failure alike.
           run_lane() {
             # The fetched CI binary measures host resources around the lane
             # and preserves its exit status.
@@ -243,12 +240,11 @@ jobs:
         run: bun run beep ci append-turbo-summary --all
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error. The record's job is the name GitHub lists for
-      # this called job, `Heavy / <lane>`, so the feed lookup joins it. A pull request runs
-      # this workflow from main but the action from its own checkout, so a branch that
-      # predates the action skips both steps.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error. The record's job
+      # is the name GitHub lists for this called job, `Heavy / <lane>`, so the feed lookup
+      # joins it. A pull request runs this workflow from main but the action from its own
+      # checkout, so a branch that predates the action skips both steps.
       - name: Report gate records
         if: always() && inputs.admitted && hashFiles('.github/actions/gate-reports/action.yml') != ''
         continue-on-error: true

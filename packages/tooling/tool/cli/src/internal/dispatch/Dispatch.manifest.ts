@@ -17,7 +17,7 @@
  * compile error rather than a runtime "service not found".
  *
  * The module imports nothing from the groups at load time, so it moves to the
- * composition app (`goals/beep-cli-composition` D1) by rewriting the import
+ * composition app by rewriting the import
  * specifiers alone.
  *
  * @internal
@@ -160,7 +160,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     {
       name: "goals",
-      description: "Goal-packet lifecycle tooling (doctor, index, capability graph, transitions, bootstrap, adoption)",
+      description: "Goal-packet lifecycle tooling (doctor, index, capability graph, transitions, bootstrap)",
     },
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),

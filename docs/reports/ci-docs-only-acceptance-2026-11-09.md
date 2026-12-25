@@ -6,7 +6,7 @@ a temporary rendering helper under a goal
 packet's asset directory. Those goal figures reproduce the file formats that
 caused PR #2993 to be classified as product work.
 
-![Documentation routing](../../goals/compute-profile-gate-routing/assets/ci-docs-only-routing.svg)
+Documentation routing
 
 ## Regenerate the diagram
 

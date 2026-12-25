@@ -101,11 +101,10 @@ export class PortfolioIndexRow extends S.Opaque<PortfolioIndexRow, { readonly br
     statusNote: S.optionalKey(S.String),
     phases: GoalPhase.pipe(S.Array, S.optionalKey),
     closeout: S.optionalKey(S.String),
-    archivedAt: S.optionalKey(S.String),
   }).pipe(
     $I.annoteSchema("PortfolioIndexRow", {
       description:
-        "One goals-index row (slug, title, committed status, phase progress, dates, mission, status note, phase entries, committed closeout, archive time).",
+        "One goals-index row (slug, title, committed status, phase progress, dates, mission, status note, phase entries, committed closeout).",
     })
   )
 ) {}
@@ -155,8 +154,6 @@ const truncateCell = (text: string): string =>
 
 const EMPTY_CELL = "—";
 
-const ARCHIVED_DATE_CHARS = 10;
-
 const optionalCell = (value: string | undefined, render: (text: string) => string): string =>
   value === undefined ? EMPTY_CELL : render(value);
 
@@ -164,9 +161,8 @@ const renderIndexRow = (row: PortfolioIndexRow): string => {
   const phases = row.phasesTotal > 0 ? `${row.phasesComplete}/${row.phasesTotal}` : EMPTY_CELL;
   const updated = row.updated ?? EMPTY_CELL;
   const closeout = optionalCell(row.closeout, sanitizeCell);
-  const archived = optionalCell(row.archivedAt, Str.slice(0, ARCHIVED_DATE_CHARS));
   const mission = optionalCell(row.mission, flow(sanitizeCell, truncateCell));
-  return `| [${row.slug}](./${row.slug}/README.md) | ${sanitizeCell(row.title)} | ${phases} | ${updated} | ${closeout} | ${archived} | ${mission} |`;
+  return `| [${row.slug}](./${row.slug}/README.md) | ${sanitizeCell(row.title)} | ${phases} | ${updated} | ${closeout} | ${mission} |`;
 };
 
 const renderIndexGroup = (status: GoalStatus, groupRows: ReadonlyArray<PortfolioIndexRow>): ReadonlyArray<string> =>
@@ -176,8 +172,8 @@ const renderIndexGroup = (status: GoalStatus, groupRows: ReadonlyArray<Portfolio
         "",
         `## ${GROUP_TITLES[status]} (${A.length(groupRows)})`,
         "",
-        "| Packet | Title | Phases | Updated | Closeout | Archived | Mission |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Packet | Title | Phases | Updated | Closeout | Mission |",
+        "| --- | --- | --- | --- | --- | --- |",
         ...A.map(groupRows, renderIndexRow),
       ];
 
@@ -204,8 +200,7 @@ const renderInvalidSection = (invalid: ReadonlyArray<string>): ReadonlyArray<str
  * timestamps are embedded, so identical inputs render byte-identical output. That byte-stability is
  * what lets the drift check compare generated and committed content directly. A row's `closeout`
  * is the manifest's committed closeout record, rendered without consulting the completion
- * receipt store, so the same manifests render the same index in every clone. The archived column
- * shows the `YYYY-MM-DD` date of `archive.archivedAt`, an ISO date-time.
+ * receipt store, so the same manifests render the same index in every clone.
  *
  * **Example** (Render an index with no packets)
  *
@@ -286,10 +281,6 @@ const collectPortfolioIndex = Effect.fn("Goals.collectPortfolioIndex")(function*
         ...optionalProp("updated", O.fromUndefinedOr(manifest.value.initiative.updated)),
         ...optionalProp("mission", mission),
         ...optionalProp("statusNote", O.fromUndefinedOr(manifest.value.statusNote)),
-        ...optionalProp(
-          "archivedAt",
-          O.map(O.fromUndefinedOr(manifest.value.archive), (archive) => archive.archivedAt)
-        ),
         phases,
         ...optionalProp("closeout", O.map(O.fromUndefinedOr(manifest.value.closeout), renderGoalCloseoutRecord)),
       })

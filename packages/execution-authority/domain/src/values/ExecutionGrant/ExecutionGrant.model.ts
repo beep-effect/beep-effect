@@ -6,11 +6,11 @@
  * A grant names what one principal may do — one operation against one sink —
  * under a pinned policy revision and an expiry. Grants are held only by the
  * enforcement boundary and are never issued to the agent as a credential, so
- * there is nothing for a prompt-injected agent to leak, replay, or forward
- * (exploration decision 3). Sinks are modeled as (class, audience, destination)
+ * there is nothing for a prompt-injected agent to leak, replay, or
+ * forward. Sinks are modeled as (class, audience, destination)
  * so an outbound HTTP POST and an MCP workspace write are the same schema
- * differing only in class, and policy keys on audience rather than transport
- * (exploration decision 2).
+ * differing only in class, and policy keys on audience rather than
+ * transport.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -300,7 +300,7 @@ export type GrantOperation = typeof GrantOperation.Type;
  * Policy revision a grant was evaluated under, pinned at composition time and
  * carried into every execution record. Load-bearing per the Zanzibar new-enemy
  * analysis: a record that cannot name its policy revision cannot prove which
- * policy allowed the action (exploration decision 3, consequence a).
+ * policy allowed the action.
  *
  * **Example** (Decode policy revision)
  *

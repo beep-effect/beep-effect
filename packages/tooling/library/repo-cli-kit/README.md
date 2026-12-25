@@ -2,8 +2,7 @@
 
 Repo-specific CLI helpers shared by the beep command tools: JSON and text codecs, process steps, artifacts, systemd units, package-script policy and the shared entry path.
 
-The modules moved here from `@beep/repo-cli`'s `src/internal/` in
-beep-cli-composition W3. The package is private to this repository.
+The package is private to this repository.
 
 ## Usage
 

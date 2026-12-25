@@ -25,10 +25,9 @@
  * that regenerates it rather than guessing at intent.
  *
  * The comparison set is the branch's relevant changed files rather than the
- * whole source tree. Relevance is scoped per artifact because an input can only
- * invalidate a gate that reads it:
- * goal packets feed goals-doctor but not code gates. This keeps the check
- * bounded by the diff without turning unrelated edits into false warnings.
+ * whole source tree. An input can only invalidate a gate that reads it, so goal
+ * packets, explorations and docs never count. This keeps the check bounded by
+ * the diff without turning unrelated edits into false warnings.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -46,7 +45,6 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { sortedUniquePaths } from "../../../internal/repo-run/index.ts";
-import { GOALS_DOCTOR_BASELINE_PATH } from "../../Goals/Doctor.ts";
 import { SchemaFirstInventoryPath } from "../../Lint/Lint.schemas.ts";
 import {
   coverageRegressionBaselinePath,
@@ -106,23 +104,6 @@ export const GateArtifactKind = LiteralKit(["baseline", "inventory", "manifest",
 export type GateArtifactKind = typeof GateArtifactKind.Type;
 
 /**
- * @category models
- * @since 0.0.0
- */
-export const GateInputScope = LiteralKit(["repo-code", "goals-packets"]).pipe(
-  $I.annoteSchema("GateInputScope", {
-    title: "Gate Input Scope",
-    description: "The changed-input family that can invalidate one cached gate artifact.",
-  })
-);
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type GateInputScope = typeof GateInputScope.Type;
-
-/**
  * **Example** (Witness one artifact)
  *
  * ```ts
@@ -157,7 +138,6 @@ export class GateFileWitness extends S.Opaque<GateFileWitness, { readonly brand:
  *   gateId: "coverage-regression",
  *   kind: "baseline",
  *   regenerateCommand: "bun run beep quality coverage --write-baseline",
- *   scope: "repo-code",
  * })
  * console.log(descriptor.gateId)
  * ```
@@ -171,7 +151,6 @@ export class GateArtifactDescriptor extends S.Opaque<GateArtifactDescriptor, { r
     gateId: S.NonEmptyString,
     kind: GateArtifactKind,
     regenerateCommand: S.NonEmptyString,
-    scope: GateInputScope,
   }).pipe(
     $I.annoteSchema("GateArtifactDescriptor", {
       description: "One cached verification-gate artifact paired with the command that regenerates it.",
@@ -310,35 +289,24 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     // Reach for `coverageScopedBaselineWriteCommand` when the regressed package
     // names are known and the whole workspace need not be measured.
     regenerateCommand: coverageRegressionRegenerationCommand,
-    scope: "repo-code",
   }),
   GateArtifactDescriptor.make({
     artifactPath: defaultJSDocTotalsBaselinePath,
     gateId: "jsdoc-totals-ratchet",
     kind: "baseline",
     regenerateCommand: `${jsdocInventoryRegenerationCommand} && ${jsdocTotalsSnapshotCommand}`,
-    scope: "repo-code",
   }),
   GateArtifactDescriptor.make({
     artifactPath: "standards/test-typecheck.blindspot-baseline.jsonc",
     gateId: "test-typecheck-blindspot",
     kind: "baseline",
     regenerateCommand: "bun run beep lint package-test-typecheck --write-baseline",
-    scope: "repo-code",
-  }),
-  GateArtifactDescriptor.make({
-    artifactPath: GOALS_DOCTOR_BASELINE_PATH,
-    gateId: "goals-doctor",
-    kind: "baseline",
-    regenerateCommand: "bun run beep goals doctor --write-baseline",
-    scope: "goals-packets",
   }),
   GateArtifactDescriptor.make({
     artifactPath: defaultJSDocInventoryPath,
     gateId: "jsdoc-documentation-inventory",
     kind: "inventory",
     regenerateCommand: jsdocInventoryRegenerationCommand,
-    scope: "repo-code",
   }),
   // Read by `beep quality fallow health --check` (FallowQuality.command.ts
   // passes it as `--baseline`); the writer is the root script.
@@ -347,7 +315,6 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     gateId: "fallow-health",
     kind: "baseline",
     regenerateCommand: "bun run fallow:health:baseline:write",
-    scope: "repo-code",
   }),
   // Read by `lint:schema-first` (Lint/SchemaFirst.ts) as the tracked-finding
   // inventory it ratchets against. `--write` only shrinks its parity backlog, so
@@ -357,7 +324,6 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     gateId: "schema-first-inventory",
     kind: "inventory",
     regenerateCommand: "bun run beep lint schema-first --write",
-    scope: "repo-code",
   }),
 ];
 
@@ -408,7 +374,6 @@ export const YEET_GATE_AUXILIARY_ARTIFACT_PATHS: ReadonlyArray<string> = [
  *   gateId: "coverage-regression",
  *   kind: "baseline",
  *   regenerateCommand: "bun run beep quality coverage",
- *   scope: "repo-code",
  * })
  * const verdict = assessGateStaleness(
  *   descriptor,
@@ -547,29 +512,16 @@ const witnessOrder = Order.mapInput(Order.Number, (witness: GateFileWitness) => 
 
 const REPO_CODE_IRRELEVANT_PREFIXES = ["goals/", "explorations/", "docs/"];
 
-const isRepoCodeInput = (repoRelativePath: string): boolean =>
-  !A.some(REPO_CODE_IRRELEVANT_PREFIXES, (prefix) => Str.startsWith(prefix)(repoRelativePath));
-
-const isGoalsPacketInput = (repoRelativePath: string): boolean => Str.startsWith("goals/")(repoRelativePath);
-
 /**
- * Test whether a repo-relative changed path can invalidate one gate scope.
+ * Test whether a repo-relative changed path can invalidate a gate artifact.
  *
- * @param scope - The input family consumed by the gate.
  * @param repoRelativePath - One changed path relative to the repository root.
- * @returns Whether the gate reads that path family.
+ * @returns Whether a gate reads that path family.
  * @category detection
  * @since 0.0.0
  */
-export const isGateInputRelevant: {
-  (scope: GateInputScope, repoRelativePath: string): boolean;
-  (repoRelativePath: string): (scope: GateInputScope) => boolean;
-} = dual(2, (scope: GateInputScope, repoRelativePath: string): boolean =>
-  GateInputScope.match(scope, {
-    "repo-code": () => isRepoCodeInput(repoRelativePath),
-    "goals-packets": () => isGoalsPacketInput(repoRelativePath),
-  })
-);
+export const isGateInputRelevant = (repoRelativePath: string): boolean =>
+  !A.some(REPO_CODE_IRRELEVANT_PREFIXES, (prefix) => Str.startsWith(prefix)(repoRelativePath));
 
 const witnessFile = Effect.fn("Yeet.witnessGateFile")(function* (
   repoRoot: string,
@@ -632,7 +584,7 @@ export const collectYeetGateInputPaths = Effect.fn("Yeet.collectYeetGateInputPat
  * Artifacts this branch itself changed are excluded from the input set before
  * the comparison, because a regenerated baseline is both an artifact and a
  * changed file and would otherwise be reported as stale against itself.
- * Each descriptor then keeps only the changed paths in its input scope. An
+ * Only the changed paths a gate reads are then kept. An
  * existing artifact with no relevant changed input remains fresh because an
  * input can only invalidate a gate that reads it.
  *
@@ -685,7 +637,7 @@ export const collectYeetGateStaleness = Effect.fn("Yeet.collectYeetGateStaleness
       const artifact = yield* witnessFile(context.repoRoot, descriptor.artifactPath);
       const newestInput = pipe(
         witnessedInputs,
-        A.filter((witness) => isGateInputRelevant(descriptor.scope, witness.path)),
+        A.filter((witness) => isGateInputRelevant(witness.path)),
         A.sort(witnessOrder),
         A.last
       );

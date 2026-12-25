@@ -21,8 +21,8 @@ This split follows the repository's distinction between an authored contract and
 - The harness trees are configuration/discovery surfaces. `.claude/skills` is the skill-body source, `.agents/skills` is its mirror, and `.codex/config.toml` enumerates enabled skills (`explorations/beep-mode/CAPTURE.md:15-23`; `.codex/config.toml:1-16`). A recurring bot is not a chat skill, and registering every pack there would enlarge the always-loaded prompt prefix that `AGENTS.md` says to keep lean (`AGENTS.md:172-182`).
 - `goals/` holds human-governed delivery packets. `explorations/` is the human fuzzy front end. `research/` is a specifically ratified machine-generated trust domain, not a generic automation dump (`standards/architecture/DECISIONS.md:1235-1269`).
 - `main` is PR-only, Yeet is the canonical publication path, and a merge-ready PR includes hosted checks plus resolved review state (`AGENTS.md:61-96`; `.claude/skills/yeet/SKILL.md:305-348`).
-- The current `beep research` CLI does not expose the SPEC's planned `nightly` subcommands. Its live help exposes `capture`, `cognify`, `daily`, `digest`, `history-sift`, `install-timers`, `notion-pull`, `repo-card`, and `status`; the nightly implementation remains unchecked in `goals/nightly-research-routine/PLAN.md:15-35`.
-- The existing research timer renderer writes systemd user services/timers, uses an optional environment file, gives each run a timeout, and sets `Persistent=true` (`packages/tooling/tool/cli/src/commands/Research/internal/Timers.ts:1-8,39-65`). The nightly SPEC correctly notes that a powered-off workstation catches up at morning boot; it does not run overnight (`goals/nightly-research-routine/SPEC.md:57-64`).
+- The current `beep research` CLI does not expose the SPEC's planned `nightly` subcommands. Its live help exposes `capture`, `cognify`, `daily`, `digest`, `history-sift`, `install-timers`, `notion-pull`, `repo-card`, and `status`; the nightly implementation remains unchecked in the nightly PLAN.
+- The existing research timer renderer writes systemd user services/timers, uses an optional environment file, gives each run a timeout, and sets `Persistent=true` (`packages/tooling/tool/cli/src/commands/Research/internal/Timers.ts:1-8,39-65`). The nightly SPEC correctly notes that a powered-off workstation catches up at morning boot; it does not run overnight.
 - File memory and repo docs are the repository's memory layer. Hosted Bot conversation memory may improve convenience, but it is never authority for a manifest, prior delivery, admission, or dedupe decision. Do not reintroduce basic-memory/codegraph or an equivalent shared-memory control plane for bots without a new decision (`AGENTS.md:148-156`; `standards/memory-architecture/04-decision-log.md:359-384`).
 - A pack declares logical tool capabilities; it does not mutate `.mcp.json` or install connectors during a run. Each deployment provisions and tests its tool surface before scheduling, because the repo requires MCP/tool configuration to remain stable within a session (`AGENTS.md:172-175`).
 - Grok Bot is still an early product surface. Official docs describe a persistent cloud computer, scheduled or event-triggered routines, connectors/MCP, and approval gates. They also state that all of a user's Bots share the same cloud computer, recent routine history is limited, routines may be paused after prolonged absence, and custom MCP servers must be publicly reachable. Those facts make least privilege and durable repo/external receipts mandatory, not optional. See [Grok Bot overview](https://docs.x.ai/grok-bot/overview), [skills and routines](https://docs.x.ai/grok-bot/skills-routines-and-automations), [approvals and security](https://docs.x.ai/grok-bot/approvals-security-and-privacy), and [connectors](https://docs.x.ai/grok/connectors).
@@ -219,7 +219,7 @@ Proxy path:
 
 - `claudeg`/`claudex` runs headless Claude against CLIProxyAPI at `127.0.0.1:8317`, with a deliberately scrubbed environment and only the variables required for the proxy and `op run` injection.
 - `grok-4.6` is the search/fast-mechanical role; `gpt-5.6-sol(medium)` is the precisely specified implementation/verification role; unavailable routes inherit only where the pack allows a fallback. The beep-mode role decision is authoritative for role labels (`explorations/beep-mode/DECISIONS.md:205-220`).
-- Native `x_search` is useful only in the xAI proxy lane and must be capability-tested. The nightly evidence shows parent-environment leakage produces a 401 and therefore requires `env -i` (`goals/nightly-research-routine/README.md:38-50`).
+- Native `x_search` is useful only in the xAI proxy lane and must be capability-tested. The nightly evidence shows parent-environment leakage produces a 401 and therefore requires `env -i`.
 
 Systemd user timer:
 
@@ -424,7 +424,7 @@ The hosted phase must not send a gzip/base64 archive inside the next model promp
 
 Each `FindingRecord` carries a stable record id, claim/finding, source URLs and observation dates, short sanitized evidence, confidence, contradiction/dedupe links, repo-impact hints, and no raw secret or opaque attachment bytes. Set strict per-record and per-run byte ceilings. A missing/duplicate/out-of-order part, size mismatch, decode error, digest mismatch, absent completion marker, or source outside the allowlist yields `partial`/`failed`; the receiver never “recovers what it can” and calls the run complete.
 
-This restores the nightly SPEC's intended separation: search/synthesis has no checkout, the writer consumes structured records, and only the deterministic publisher touches the clone (`goals/nightly-research-routine/SPEC.md:19-43`).
+This restores the nightly SPEC's intended separation: search/synthesis has no checkout, the writer consumes structured records, and only the deterministic publisher touches the clone.
 
 ### C4. Recommendation per candidate bot
 
@@ -503,7 +503,7 @@ Primary repo doctrine and current implementation:
 - `explorations/beep-mode/DECISIONS.md:10-28,205-266,297-325`
 - `explorations/beep-mode/research/pstack-distillation/01-poteto-mode-and-playbooks.md:150-587`
 - `explorations/beep-mode/research/pstack-distillation/04-guide-and-packaging.md:3-19,45-76`
-- `goals/nightly-research-routine/SPEC.md:9-78,99-128`
+- [nightly-research-routine SPEC](../nightly-research-routine-SPEC.md)
 - `research/README.md:10-45`
 - `research/2026-08-31/RUN.json:18-80`
 - `packages/tooling/tool/cli/src/commands/Research/internal/Timers.ts:1-8,39-65,88-164`

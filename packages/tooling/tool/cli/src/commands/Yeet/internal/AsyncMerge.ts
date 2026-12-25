@@ -11,9 +11,7 @@
  * success, and a request still pending when the poll budget runs out settles as
  * `Unsettled`, never as merged.
  *
- * It is the only merge call Yeet has: the legacy `PUT pulls/{n}/merge` call and
- * its environment switch were deleted after their watch day
- * (goals/yeet-async-merge-and-stacks, slice A).
+ * It is the only merge call Yeet has.
  *
  * @internal
  * @packageDocumentation

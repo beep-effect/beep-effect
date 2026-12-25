@@ -6,7 +6,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/apps/professional-desktop/src/runtime/Layer.ts",
         "$TURBO_ROOT$/bun.lock",
@@ -36,7 +35,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/apps/professional-desktop/src/runtime/Layer.ts",
         "$TURBO_ROOT$/bun.lock",
@@ -66,7 +64,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/apps/professional-desktop/src/runtime/Layer.ts",
         "$TURBO_ROOT$/bun.lock",

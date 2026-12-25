@@ -54,10 +54,6 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 
-// SCHE-06 in the live scheduler (goals/local-proof-under-ten PLAN slice 12): the
-// verdict ported from the ciops lab, applied after the deployed skippable checks
-// behind the protocol's backfill and fairness gates, which default off.
-
 const policyOf = (fields: Partial<Parameters<typeof AdmissionBackfillPolicy.make>[0]> = {}) =>
   AdmissionBackfillPolicy.make({
     capacityTokens: 10,

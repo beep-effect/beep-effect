@@ -11,8 +11,7 @@
  * annotations to `.beep/ci/annotations-used.json`; then, if the step wrote
  * no gate record of its own, it records the lane's verdict as a root run of
  * the `lane` gate, `.beep/gates/lane/<run-id>.{json,log}`, through the
- * gate-run services. The step exits with the child's exit code
- * (goals/ci-gate-reports, decision `lane-step-gate-records`).
+ * gate-run services. The step exits with the child's exit code.
  *
  * @packageDocumentation
  * @since 0.0.0

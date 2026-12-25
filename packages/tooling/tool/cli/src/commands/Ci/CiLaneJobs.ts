@@ -448,8 +448,7 @@ const SHARD_CALLED_JOBS: ReadonlyArray<string> = ["Overflow"];
  * Each called job reports as `<shard> / <job>` and is that shard on another runner, so the
  * lane-timings census measures it in its layout and pickup. `Overflow` is the job of
  * shard-overflow.yml: a Test Unit partition that Test Plan routed to the self-hosted overflow pool
- * runs through it, called from check.yml's matrix job of the same name (goals/ci-lane-economics,
- * 2026-11-13).
+ * runs through it, called from check.yml's matrix job of the same name.
  *
  * **Example** (A shard routed to the overflow pool)
  *

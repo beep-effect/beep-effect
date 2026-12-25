@@ -128,8 +128,8 @@ export class KgAnswerItem extends S.Opaque<KgAnswerItem, { readonly brand: uniqu
  * **Details**
  *
  * Only `/time start` and `/time stop` create intervals; the duration is the
- * explicit interval and nothing else (law-time-capture-spine doctrine). The
- * rows stay raw until that goal's entry model exists.
+ * explicit interval and nothing else. The rows stay raw until a time entry
+ * model exists.
  *
  * **Example** (Make a timer interval)
  *
