@@ -32,10 +32,10 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
  *
  * **Example** (Judge a bin weight)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Judge a bin weight"
  * import { CI_UNIT_BIN_SERIAL_BUDGET_SECONDS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(275 <= CI_UNIT_BIN_SERIAL_BUDGET_SECONDS) // true
+ * 275 <= CI_UNIT_BIN_SERIAL_BUDGET_SECONDS // => true
  * ```
  *
  * @category constants

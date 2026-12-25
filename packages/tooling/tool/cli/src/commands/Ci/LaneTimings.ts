@@ -437,10 +437,10 @@ export const ciTimestampSpanSeconds: {
  *
  * **Example** (Read the limit in minutes)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the limit in minutes"
  * import { CI_RECOGNIZED_KILL_LIMIT_SECONDS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(CI_RECOGNIZED_KILL_LIMIT_SECONDS / 60) // 5
+ * CI_RECOGNIZED_KILL_LIMIT_SECONDS / 60 // => 5
  * ```
  *
  * @category constants
@@ -460,11 +460,11 @@ export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300;
  *
  * **Example** (Tell a killed job from a stopped one)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Tell a killed job from a stopped one"
  * import { ciRanToAKillLimit } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:07:01Z")) // true
- * console.log(ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:02:22Z")) // false
+ * ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:07:01Z") // => true
+ * ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:02:22Z") // => false
  * ```
  *
  * @param startedAt - When it started, or null when it never did.

@@ -190,10 +190,10 @@ export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type;
 /**
  * **Example** (Describe a run without jobs)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a run without jobs"
  * import { CiJobBudgetRunJobs } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(CiJobBudgetRunJobs.make({ conclusion: "success", created_at: "2026-12-24T10:37:00Z", jobs: [] }).jobs.length) // 0
+ * CiJobBudgetRunJobs.make({ conclusion: "success", created_at: "2026-12-24T10:37:00Z", jobs: [] }).jobs.length // => 0
  * ```
  *
  * @category models

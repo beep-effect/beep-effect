@@ -891,7 +891,7 @@ const RED_RUN_CONCLUSIONS = ["failure", "timed_out"];
  *
  * **Example** (Read a cancelled run that nothing replaced)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read a cancelled run that nothing replaced"
  * import { GhStatusWorkflowRun, isRedYeetWorkflowRun } from "@beep/repo-cli/test/Yeet"
  *
  * const run = GhStatusWorkflowRun.make({
@@ -901,7 +901,7 @@ const RED_RUN_CONCLUSIONS = ["failure", "timed_out"];
  *   name: "Check",
  *   status: "completed",
  * })
- * console.log(isRedYeetWorkflowRun(run, [run])) // true
+ * isRedYeetWorkflowRun(run, [run]) // => true
  * ```
  *
  * @param run - The run to judge.
@@ -938,14 +938,14 @@ export const isRedYeetWorkflowRun: {
  *
  * **Example** (Prefer the failed run)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Prefer the failed run"
  * import { GhStatusWorkflowRun, redYeetWorkflowRunToRerun } from "@beep/repo-cli/test/Yeet"
  * import * as O from "effect/Option"
  *
  * const head = { headSha: "abc123", status: "completed" }
  * const stopped = GhStatusWorkflowRun.make({ ...head, conclusion: "cancelled", databaseId: 43, name: "Heavy Admit" })
  * const failed = GhStatusWorkflowRun.make({ ...head, conclusion: "failure", databaseId: 42, name: "Check" })
- * console.log(O.map(redYeetWorkflowRunToRerun([stopped, failed], "abc123"), (run) => run.name)) // Some("Check")
+ * O.map(redYeetWorkflowRunToRerun([stopped, failed], "abc123"), (run) => run.name) // => O.some("Check")
  * ```
  *
  * @param runs - The branch's runs, newest first.
