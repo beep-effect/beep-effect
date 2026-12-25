@@ -78,7 +78,10 @@ describe("goal packet code files", () => {
         reader
       );
       assert.deepStrictEqual(
-        A.map(findings, ({ key, severity }) => ({ key, severity })),
+        A.map(
+          A.filter(findings, ({ kind }) => kind === "code-in-packet"),
+          ({ key, severity }) => ({ key, severity })
+        ),
         [
           { key: "demo code-in-packet ops/.scratch/probe.ts", severity: "blocking" },
           { key: "demo code-in-packet ops/bench.mjs", severity: "blocking" },

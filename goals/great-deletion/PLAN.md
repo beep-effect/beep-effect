@@ -10,7 +10,7 @@ Status: `in-progress`
 | --- | --- | --- | --- |
 | P1 Prepare | complete | Make deletion safe. | Fork sync paused with its packages marked owned; recovery tag exists; the desktop check is out of the ruleset; the Storybook deployment is gone; both research timers are off. |
 | P2 Bulk files | complete | Delete finished packets and generated ledgers. | Live inputs moved; only surviving packets and templates remain; the dead ledgers and their writers are gone. |
-| P3 Easy code | in-progress | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
+| P3 Easy code | complete | Apps, labs, scratchpad, every unreached package, Nix, Changesets and the root essays. | Each is gone with its registrations, docs and CI rows. |
 | P4 Database packages | pending | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
 | P5 Legal engines | in-progress | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
 | P6 CLI first cut | pending | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
@@ -104,6 +104,24 @@ The packet merged as pull request 3837. The recovery tag pre-great-deletion-2026
 Still open in P1: the ruleset change for the desktop check and the Storybook teardown. One pull request carries both.
 
 P2 runs in three lanes at once: the cache qualification ledger, the generated catalogs, and the code that reads files out of packets. The packets themselves go after those three merge. A rehearsal in a throwaway clone removed 423 packet folders and 20,510 files, and the goals doctor found no blockers.
+
+Reverse: None needed, this records state
+
+### The easy code is gone, 2026-12-24
+
+P3 ends with the pull request that carries this note. Before it, 3857 deleted the
+scratchpad, the six labs, todox, Storybook, the Nix shell and Changesets, and 3891
+removed what those left behind. This one deletes the desktop app, the document
+identification app, the contacts app and every package that only they or nothing
+reached: 37 workspaces in all.
+
+Three groups of unused code stay on purpose. The four named exceptions wait for the
+decisions that own them. `apps/architecture-lab-proof` and the architecture-lab,
+ontology and party packages go with the database packages in P4. The metrics drivers
+go with the command groups of P6.
+
+Next in order: mail tagging (P5), the dead command groups (P6), then the database
+packages (P4). All three are prepared on branches.
 
 Reverse: None needed, this records state
 
