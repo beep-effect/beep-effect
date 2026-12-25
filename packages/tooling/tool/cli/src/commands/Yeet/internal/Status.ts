@@ -39,12 +39,6 @@ import type { Git } from "@beep/git/Git";
 
 export { deriveYeetMergeReady } from "./MergeReadiness.policy.ts";
 
-import { provideYeetGhLogin, readYeetReviewWindowAsGhLogin } from "./GhOps.ts";
-import { NO_CHECKS_REPORTED } from "./MonitorChecks.ts";
-import { yeetCommentExcerpt } from "./MonitorComments.schemas.ts";
-import { YeetHeadTimeline } from "./MonitorPolicy.ts";
-import { YEET_STATUS_CHECK_FIELDS } from "./Planner.ts";
-import { findOpenPullRequestViaRest } from "./PullRequest.ts";
 import {
   deriveYeetReviewThreadState,
   ghActorFromReviewThread,
@@ -55,7 +49,13 @@ import {
   YeetReviewThreadStateSource,
   yeetReviewCommentAuthorKind,
   yeetReviewThreadStateInput,
-} from "./ReviewThreadState.ts";
+} from "../../Pr/internal/ReviewThreadState.ts";
+import { provideYeetGhLogin, readYeetReviewWindowAsGhLogin } from "./GhOps.ts";
+import { NO_CHECKS_REPORTED } from "./MonitorChecks.ts";
+import { yeetCommentExcerpt } from "./MonitorComments.schemas.ts";
+import { YeetHeadTimeline } from "./MonitorPolicy.ts";
+import { YEET_STATUS_CHECK_FIELDS } from "./Planner.ts";
+import { findOpenPullRequestViaRest } from "./PullRequest.ts";
 import { renderYeetReviewWindowHold, yeetReviewWindowDue } from "./ReviewWindow.ts";
 import {
   YeetStatusArtifact,
@@ -81,13 +81,13 @@ import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
-import type { PrCloseoutReport } from "./Closeout.ts";
-import type { GateStalenessVerdict } from "./GateStaleness.ts";
 import type {
   YeetReviewThreadState,
   YeetReviewThreadStateInput,
   YeetReviewThreadStateTag,
-} from "./ReviewThreadState.ts";
+} from "../../Pr/internal/ReviewThreadState.ts";
+import type { PrCloseoutReport } from "./Closeout.ts";
+import type { GateStalenessVerdict } from "./GateStaleness.ts";
 import type { YeetReviewWindow } from "./ReviewWindow.ts";
 import type { YeetMergeReady } from "./Verdict.ts";
 
