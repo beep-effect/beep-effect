@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * Every Yeet merge (`yeet merge-gate`, `yeet merge`, `yeet gh merge` and the
- * owner checkpoint) goes through {@link settleYeetMerge}: one
+ * Every Yeet merge (`yeet merge-gate`, `yeet merge` and `yeet gh merge`)
+ * goes through {@link settleYeetMerge}: one
  * `PUT pulls/{n}/merge-async` pinned to the gated head, then a bounded poll of
  * its result until GitHub reports a terminal outcome. GitHub evaluates the
  * base's rules after it accepts the request, so acceptance is never read as
