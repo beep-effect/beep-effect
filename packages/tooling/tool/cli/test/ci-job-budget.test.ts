@@ -13,9 +13,9 @@ import {
   ciJobBudgetRuns,
   ciJobsOverBudget,
   hasEveryCiJobBudgetRun,
+  hasEveryCiJobBudgetTime,
   measureCiJobBudget,
   renderCiJobBudgetSummary,
-  skipsCiJobs,
   splitCiJobBudgetRuns,
 } from "@beep/repo-cli/commands/Ci";
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
@@ -66,6 +66,10 @@ const run = (id: number, overrides: Partial<CiJobBudgetRun> = {}) =>
     ...overrides,
   });
 
+const daysBeforeNow = (days: number) => DateTime.formatIso(DateTime.subtract(NOW, { days }));
+
+const dailyRuns = (count: number) => A.makeBy(count, (id) => run(id, { created_at: daysBeforeNow(id) }));
+
 const pullRequestRun = (id: number, head_branch: string, overrides: Partial<CiJobBudgetRun> = {}) =>
   run(id, { event: "pull_request", head_branch, ...overrides });
 
@@ -77,7 +81,7 @@ const listingOf = (workflow_runs: ReadonlyArray<CiJobBudgetRun>, total_count = A
 const idsOf = (runs: ReadonlyArray<CiJobBudgetRun>) => A.map(runs, ({ id }) => id);
 
 const runJobs = (jobs: ReadonlyArray<CiWorkflowJob>, daysAgo = 0) =>
-  CiJobBudgetRunJobs.make({ created_at: DateTime.formatIso(DateTime.subtract(NOW, { days: daysAgo })), jobs });
+  CiJobBudgetRunJobs.make({ created_at: daysBeforeNow(daysAgo), jobs });
 
 const sampleOf = (runs: ReadonlyArray<CiJobBudgetRunJobs>) =>
   CiJobBudgetSample.make({ population: "main", runs, workflow: "Check" });
@@ -185,24 +189,40 @@ describe("ci job budget runs", () => {
     expect(idsOf(ciJobBudgetRuns(runs, "pull-request"))).toEqual([6, 5, 3, 2]);
   });
 
-  it("stops at 36 runs and sets the nine newest apart", () => {
+  it("stops at 36 runs", () => {
     const measured = ciJobBudgetRuns(
       A.makeBy(40, (id) => run(id)),
       "main"
     );
-    const [newest, older] = splitCiJobBudgetRuns(measured);
 
-    expect(idsOf(newest)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(idsOf(older)).toEqual(A.range(9, 35));
+    expect(idsOf(measured)).toEqual(A.range(0, 35));
     expect(hasEveryCiJobBudgetRun(measured)).toBe(true);
     expect(hasEveryCiJobBudgetRun(A.drop(measured, 1))).toBe(false);
   });
 
-  it("sees a skipped job in any of the runs", () => {
-    const skipped = job("Deploy", 0, { conclusion: "skipped" });
+  it("sets the runs of the last three days apart, and at least nine", () => {
+    const busy = [
+      ...A.makeBy(12, (id) => run(id)),
+      ...A.map(dailyRuns(6), ({ created_at, id }) => run(100 + id, { created_at })),
+    ];
+    const [newestOfBusy, olderOfBusy] = splitCiJobBudgetRuns(busy);
+    const [newestOfDaily, olderOfDaily] = splitCiJobBudgetRuns(dailyRuns(12));
 
-    expect(skipsCiJobs([runJobs([job("Plan", 5)]), runJobs([job("Plan", 5), skipped])])).toBe(true);
-    expect(skipsCiJobs([runJobs([job("Plan", 5)])])).toBe(false);
+    expect(idsOf(newestOfBusy)).toEqual([...A.range(0, 11), 100, 101, 102, 103]);
+    expect(idsOf(olderOfBusy)).toEqual([104, 105]);
+    expect(idsOf(newestOfDaily)).toEqual(A.range(0, 8));
+    expect(idsOf(olderOfDaily)).toEqual([9, 10, 11]);
+  });
+
+  it("has every time once each job of the last three days was green nine times", () => {
+    const plan = A.makeBy(8, () => runJobs([job("Plan", 5)]));
+    const ninth = runJobs([job("Plan", 5)], 6);
+    const skipped = runJobs([job("Plan", 5), job("Deploy", 0, { conclusion: "skipped" })]);
+
+    expect(hasEveryCiJobBudgetTime(plan)).toBe(false);
+    expect(hasEveryCiJobBudgetTime([...plan, ninth])).toBe(true);
+    expect(hasEveryCiJobBudgetTime([skipped, ...plan])).toBe(false);
+    expect(hasEveryCiJobBudgetTime([...plan, ninth, runJobs([job("Renamed", 5)], 6)])).toBe(true);
   });
 });
 
@@ -436,20 +456,41 @@ describe("ci job budget measurement", () => {
     );
 
     it.effect.each([
-      { conclusion: "skipped", reads: 12, title: "every chosen run of a workflow that skips a job" },
-      { conclusion: "success", reads: 9, title: "nine runs of a workflow that skips none" },
+      { conclusion: "skipped", reads: 12, title: "every chosen run while a job has fewer than nine green times" },
+      { conclusion: "success", reads: 9, title: "nine runs when they hold nine green times of every job" },
     ])("reads $title", ({ conclusion, reads }) =>
       Effect.gen(function* () {
         const endpoints: Array<string> = [];
         yield* measureWith(
           answersWith({
             jobs: () => ({ jobs: [job("Plan", 5), job("Deploy", 6, { conclusion })], total_count: 2 }),
-            runs: (endpoint) => listingOf(isCheckOnMain(endpoint) ? A.makeBy(12, (id) => run(id)) : []),
+            runs: (endpoint) => listingOf(isCheckOnMain(endpoint) ? dailyRuns(12) : []),
           }),
           endpoints
         );
 
         expect(A.filter(endpoints, Str.includes("/actions/runs/")).length).toBe(reads);
+      })
+    );
+
+    it.effect("judges a slow job that nine newer runs of the same days do not list", () =>
+      Effect.gen(function* () {
+        const production = A.makeBy(9, (id) => run(100 + id));
+        const staging = A.makeBy(3, (id) => run(200 + id, { created_at: daysBeforeNow(2) }));
+        const { rows } = yield* measureWith(
+          answersWith({
+            jobs: (endpoint) => ({
+              jobs: [Str.includes("/actions/runs/20")(endpoint) ? job("Staging", 900) : job("Production", 60)],
+              total_count: 1,
+            }),
+            runs: (endpoint) => listingOf(isCheckOnMain(endpoint) ? [...production, ...staging] : []),
+          })
+        );
+
+        expect(A.map(rows, (row) => [row.job, row.samples, row.verdict])).toEqual([
+          ["Staging", 3, "over-budget"],
+          ["Production", 9, "within-budget"],
+        ]);
       })
     );
 

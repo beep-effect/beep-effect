@@ -109,9 +109,17 @@ export const ciJobBudgetRuns: {
 export const hasEveryCiJobBudgetRun = (measured: ReadonlyArray<CiJobBudgetRun>): boolean =>
   A.length(measured) === MOST_RUNS;
 
+const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "created_at">>(runs: ReadonlyArray<Run>): ReadonlyArray<Run> =>
+  A.filter(runs, (run) =>
+    O.exists(
+      O.flatMap(A.head(runs), (newest) => ciTimestampSpanSeconds(run.created_at, newest.created_at)),
+      (seconds) => seconds <= LISTED_DAYS * SECONDS_PER_DAY
+    )
+  );
+
 /**
  * Split the chosen runs into those the check always reads and those it reads
- * only for a workflow that skips jobs.
+ * only while a job still lacks green times.
  *
  * **Example** (Split a short listing)
  *
@@ -122,46 +130,20 @@ export const hasEveryCiJobBudgetRun = (measured: ReadonlyArray<CiJobBudgetRun>):
  * ```
  *
  * @param measured - The runs {@link ciJobBudgetRuns} chose.
- * @returns The nine newest runs, then the older ones.
+ * @returns The runs of the last three days, or the nine newest when those are fewer, then the older ones.
  * @category use-cases
  * @since 0.0.0
  */
 export const splitCiJobBudgetRuns = (
   measured: ReadonlyArray<CiJobBudgetRun>
-): [newest: ReadonlyArray<CiJobBudgetRun>, older: ReadonlyArray<CiJobBudgetRun>] => A.splitAt(measured, MEASURED_RUNS);
-
-/**
- * Whether one of these runs skipped a job, so the workflow may have jobs the runs do not show.
- *
- * **Example** (Read runs without jobs)
- *
- * ```ts
- * import { skipsCiJobs } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(skipsCiJobs([])) // false
- * ```
- *
- * @param runs - The jobs of the newest runs.
- * @returns Whether older runs can hold a job that these runs left out.
- * @category predicates
- * @since 0.0.0
- */
-export const skipsCiJobs = (runs: ReadonlyArray<CiJobBudgetRunJobs>): boolean =>
-  A.some(runs, ({ jobs }) => A.some(jobs, (job) => job.conclusion === "skipped"));
+): [newest: ReadonlyArray<CiJobBudgetRun>, older: ReadonlyArray<CiJobBudgetRun>] =>
+  A.splitAt(measured, Math.max(MEASURED_RUNS, A.length(lastDaysOf(measured))));
 
 const greenSeconds = (job: CiWorkflowJob): O.Option<number> =>
   job.conclusion === "success" ? ciTimestampSpanSeconds(job.started_at, job.completed_at) : O.none();
 
-const verdictFor = (samples: number, medianSeconds: number, isListed: boolean): CiJobBudgetVerdict =>
-  !isListed
-    ? CiJobBudgetVerdict.Enum.unlisted
-    : samples < FEWEST_SAMPLES
-      ? CiJobBudgetVerdict.Enum["too-few-runs"]
-      : medianSeconds > CI_JOB_BUDGET_SECONDS
-        ? CiJobBudgetVerdict.Enum["over-budget"]
-        : CiJobBudgetVerdict.Enum["within-budget"];
-
-const jobsOf = (sample: CiJobBudgetSample): ReadonlyArray<CiWorkflowJob> => A.flatMap(sample.runs, ({ jobs }) => jobs);
+const jobsOf = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<CiWorkflowJob> =>
+  A.flatMap(runs, ({ jobs }) => jobs);
 
 const namesOf = (jobs: ReadonlyArray<CiWorkflowJob>): ReadonlyArray<string> => A.dedupe(A.map(jobs, (job) => job.name));
 
@@ -173,21 +155,42 @@ const secondsOf = (jobs: ReadonlyArray<CiWorkflowJob>, name: string): ReadonlyAr
     A.take(MEASURED_RUNS)
   );
 
-const listedNames = ({ runs }: CiJobBudgetSample): HashSet.HashSet<string> =>
-  pipe(
-    A.filter(runs, (run) =>
-      O.exists(
-        O.flatMap(A.head(runs), (newest) => ciTimestampSpanSeconds(run.created_at, newest.created_at)),
-        (seconds) => seconds <= LISTED_DAYS * SECONDS_PER_DAY
-      )
-    ),
-    A.flatMap(({ jobs }) => namesOf(jobs)),
-    HashSet.fromIterable
-  );
+const listedNames = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<string> =>
+  namesOf(jobsOf(lastDaysOf(runs)));
+
+/**
+ * Whether these runs hold nine green times of every job the check may judge.
+ *
+ * **Example** (Read runs without jobs)
+ *
+ * ```ts
+ * import { hasEveryCiJobBudgetTime } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(hasEveryCiJobBudgetTime([])) // true
+ * ```
+ *
+ * @param runs - The jobs of the newest runs, with every run of the last three days among them.
+ * @returns Whether an older run could not change a verdict.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const hasEveryCiJobBudgetTime = (runs: ReadonlyArray<CiJobBudgetRunJobs>): boolean => {
+  const jobs = jobsOf(runs);
+  return A.every(listedNames(runs), (name) => A.length(secondsOf(jobs, name)) === MEASURED_RUNS);
+};
+
+const verdictFor = (samples: number, medianSeconds: number, isListed: boolean): CiJobBudgetVerdict =>
+  !isListed
+    ? CiJobBudgetVerdict.Enum.unlisted
+    : samples < FEWEST_SAMPLES
+      ? CiJobBudgetVerdict.Enum["too-few-runs"]
+      : medianSeconds > CI_JOB_BUDGET_SECONDS
+        ? CiJobBudgetVerdict.Enum["over-budget"]
+        : CiJobBudgetVerdict.Enum["within-budget"];
 
 const rowsOf = (sample: CiJobBudgetSample): ReadonlyArray<CiJobBudgetRow> => {
-  const jobs = jobsOf(sample);
-  const listed = listedNames(sample);
+  const jobs = jobsOf(sample.runs);
+  const listed = HashSet.fromIterable(listedNames(sample.runs));
   return A.getSomes(
     A.map(namesOf(jobs), (name) => {
       const seconds = secondsOf(jobs, name);
@@ -207,7 +210,7 @@ const rowsOf = (sample: CiJobBudgetSample): ReadonlyArray<CiJobBudgetRow> => {
 };
 
 const neverGreenOf = (sample: CiJobBudgetSample): ReadonlyArray<string> => {
-  const jobs = jobsOf(sample);
+  const jobs = jobsOf(sample.runs);
   return pipe(
     A.filter(jobs, (job) => O.exists(O.fromNullOr(job.conclusion), (value) => HashSet.has(FAILED_CONCLUSIONS, value))),
     namesOf,

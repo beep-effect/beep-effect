@@ -37,9 +37,9 @@ import {
   ciJobBudgetRuns,
   ciJobsOverBudget,
   hasEveryCiJobBudgetRun,
+  hasEveryCiJobBudgetTime,
   renderCiJobBudgetSummary,
   renderCiJobOverBudget,
-  skipsCiJobs,
   splitCiJobBudgetRuns,
 } from "./JobBudget.ts";
 import {
@@ -134,7 +134,7 @@ const readRunJobs = Effect.fn("Ci.readJobBudgetRunJobs")(function* (
 ): Effect.fn.Return<ReadonlyArray<CiJobBudgetRunJobs>, CiCommandError, CiLaneTimingGithubClient> {
   const [newest, older] = splitCiJobBudgetRuns(runs);
   const newestJobs = yield* Effect.forEach(newest, readFirstAttemptJobs, { concurrency: READ_CONCURRENCY });
-  if (!skipsCiJobs(newestJobs)) {
+  if (hasEveryCiJobBudgetTime(newestJobs)) {
     return newestJobs;
   }
   const olderJobs = yield* Effect.forEach(older, readFirstAttemptJobs, { concurrency: READ_CONCURRENCY });
