@@ -26,7 +26,7 @@ import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { makeReviewHubLayer, TAILSCALE_LOGIN_HEADER } from "@/runtime/Layer";
+import { makeReviewHubLayer, TAILSCALE_LOGIN_HEADER } from "@/hub/Layer";
 import { Platform } from "./Hub.fixture.ts";
 import type { CallToolResult } from "effect/ai/McpSchema";
 
@@ -84,7 +84,7 @@ const question = ReviewItem.cases.question.make({
   ],
 });
 
-describe("@beep/practice-review-hub", () => {
+describe("@beep/practice-service review hub", () => {
   it.layer(HubTest, { timeout: "20 seconds" })("in process", (it) => {
     it.effect("answers 403 to a request without a login and to an unknown login", () =>
       Effect.gen(function* () {

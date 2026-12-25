@@ -36,7 +36,9 @@ type FakeM365Shape = {
   readonly script: Ref.Ref<M365Script>;
 };
 
-export class FakeM365 extends Context.Service<FakeM365, FakeM365Shape>()("@beep/docket-intake/test/support/FakeM365") {}
+export class FakeM365 extends Context.Service<FakeM365, FakeM365Shape>()(
+  "@beep/practice-service/test/docket/support/FakeM365"
+) {}
 
 export const refused = M365Error.fromReason("response status", { status: 403 });
 export const unreachable = M365Error.fromReason("transport");

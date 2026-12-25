@@ -115,13 +115,11 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "test-runner",
   "tesseract",
   "poppler",
-  "docket-intake",
   "occt",
   "pdf-tools",
   "technical-drawing",
   "practice-claude-mod",
   "mcpb-kit",
-  "practice-review-hub",
   "palantiri",
   "jsonc",
   "jsonl",
@@ -171,7 +169,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "repo-gate-vitest",
   "text",
   "annotation",
-  "test-throw"
+  "test-throw",
+  "practice-service"
 );
 
 /**
@@ -1228,25 +1227,6 @@ export const $TesseractId: Identity.IdentityComposer<"@beep/tesseract"> = /*#__P
 export const $PopplerId: Identity.IdentityComposer<"@beep/poppler"> = /*#__PURE__*/ $I.create("poppler");
 
 /**
- * Identity composer for `@beep/docket-intake`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $DocketIntakeId } from "@beep/identity/packages"
- *
- * const id = $DocketIntakeId.make("DocketIntake")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $DocketIntakeId: Identity.IdentityComposer<"@beep/docket-intake"> = /*#__PURE__*/ $I.create(
-  "docket-intake"
-);
-
-/**
  * Identity composer for `@beep/occt`.
  *
  * **Example** (Make package ID)
@@ -1317,25 +1297,6 @@ export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-dra
 export const $PracticeClaudeModId: Identity.IdentityComposer<"@beep/practice-claude-mod"> = /*#__PURE__*/ $I.create(
   "practice-claude-mod"
 );
-/**
- * Identity composer for `@beep/practice-review-hub`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PracticeReviewHubId } from "@beep/identity/packages"
- *
- * const id = $PracticeReviewHubId.make("PracticeReviewHub")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PracticeReviewHubId: Identity.IdentityComposer<"@beep/practice-review-hub"> = /*#__PURE__*/ $I.create(
-  "practice-review-hub"
-);
-
 /**
  * Identity composer for `@beep/palantiri`.
  *
@@ -2232,3 +2193,22 @@ export const $AnnotationId: Identity.IdentityComposer<"@beep/annotation"> = /*#_
  * @since 0.0.0
  */
 export const $TestThrowId: Identity.IdentityComposer<"@beep/test-throw"> = /*#__PURE__*/ $I.create("test-throw");
+
+/**
+ * Identity composer for `@beep/practice-service`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $PracticeServiceId } from "@beep/identity/packages"
+ *
+ * const id = $PracticeServiceId.make("PracticeService")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PracticeServiceId: Identity.IdentityComposer<"@beep/practice-service"> = /*#__PURE__*/ $I.create(
+  "practice-service"
+);

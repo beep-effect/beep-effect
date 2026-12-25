@@ -6,12 +6,12 @@ import * as Inspectable from "effect/Inspectable";
 import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { decodeReviewHubConfig, ReviewHubConfig } from "@/Config";
+import { ReviewHubConfig, ReviewHubConfigFromEnv } from "@/hub/Config";
 
-const flags = {
-  allowedLogins: "attorney@example.test",
-  dataDirectory: "/synthetic-review-hub",
-  port: 8787,
+const environment = {
+  PORT: "8787",
+  PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: "attorney@example.test",
+  PRACTICE_REVIEW_HUB_DATA_DIR: "/synthetic-review-hub",
 };
 
 const token = "synthetic-test-token-with-32-characters";
@@ -21,8 +21,8 @@ const encodeConfig = ReviewHubConfig.pipe(S.toCodecJson, S.fromJsonString, S.enc
 describe("review hub credential configuration", () => {
   it.effect("fails closed when the independent application credential is absent", () =>
     Effect.gen(function* () {
-      const error = yield* Effect.flip(decodeReviewHubConfig(flags)).pipe(
-        Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
+      const error = yield* Effect.flip(ReviewHubConfigFromEnv).pipe(
+        Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment))
       );
       expect(Inspectable.toStringUnknown(error)).toContain("PRACTICE_REVIEW_HUB_API_TOKEN");
     })
@@ -31,10 +31,10 @@ describe("review hub credential configuration", () => {
   for (const invalid of ["", "short-synthetic-token", Str.repeat(257)("x")]) {
     it.effect(`rejects a credential of length ${Str.length(invalid)}`, () =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(decodeReviewHubConfig(flags)).pipe(
+        const error = yield* Effect.flip(ReviewHubConfigFromEnv).pipe(
           Effect.provideService(
             ConfigProvider.ConfigProvider,
-            ConfigProvider.fromUnknown({ PRACTICE_REVIEW_HUB_API_TOKEN: invalid })
+            ConfigProvider.fromUnknown({ ...environment, PRACTICE_REVIEW_HUB_API_TOKEN: invalid })
           )
         );
         if (Str.isNonEmpty(invalid)) expect(Inspectable.toStringUnknown(error)).not.toContain(invalid);
@@ -44,10 +44,10 @@ describe("review hub credential configuration", () => {
 
   it.effect("retains the credential as Redacted and prevents config JSON from exposing it", () =>
     Effect.gen(function* () {
-      const config = yield* decodeReviewHubConfig(flags).pipe(
+      const config = yield* ReviewHubConfigFromEnv.pipe(
         Effect.provideService(
           ConfigProvider.ConfigProvider,
-          ConfigProvider.fromUnknown({ PRACTICE_REVIEW_HUB_API_TOKEN: token })
+          ConfigProvider.fromUnknown({ ...environment, PRACTICE_REVIEW_HUB_API_TOKEN: token })
         )
       );
       expect(Redacted.value(config.apiToken)).toBe(token);

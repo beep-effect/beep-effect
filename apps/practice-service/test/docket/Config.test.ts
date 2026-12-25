@@ -1,6 +1,7 @@
 /**
  * Configuration decoding proofs. Every value is synthetic.
  */
+import { M365AppOnlyCredential } from "@beep/m365";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
@@ -10,11 +11,13 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { DocketIntakeAppConfigFromEnv } from "@/Config";
+import * as Str from "effect/String";
+import { DocketIntakeAppConfigFromEnv } from "@/docket/Config";
+import { FIXTURE_THUMBPRINT } from "./support/Config.ts";
 
 const required = {
   DOCKET_INTAKE_CERT_PRIVATE_KEY: "fixture-private-key",
-  DOCKET_INTAKE_CERT_THUMBPRINT_SHA256: "AB12",
+  DOCKET_INTAKE_CERT_THUMBPRINT_SHA256: FIXTURE_THUMBPRINT,
   DOCKET_INTAKE_CLIENT_ID: "client-id",
   DOCKET_INTAKE_MAILBOX: "docket@fixture.invalid",
   DOCKET_INTAKE_TENANT_ID: "tenant-id",
@@ -23,9 +26,11 @@ const required = {
 };
 
 const load = (env: Readonly<Record<string, string>>) =>
-  DocketIntakeAppConfigFromEnv.parse(ConfigProvider.fromUnknown(env));
+  DocketIntakeAppConfigFromEnv.pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))
+  );
 
-describe("@beep/docket-intake configuration", () => {
+describe("@beep/practice-service docket configuration", () => {
   it.effect(
     "applies the defaults: negatives are reviewed, three review rounds at 0.85, no start time, state under the home directory",
     Effect.fnUntraced(function* () {
@@ -40,8 +45,23 @@ describe("@beep/docket-intake configuration", () => {
       assertNone(config.reviewHubDirectory);
       expect(config.stateDirectory).toBe("/home/fixture/.local/state/beep/docket-intake");
       expect(DateTime.zoneToString(config.timeZone)).toBe("America/Chicago");
-      expect(Redacted.value(config.certPrivateKey)).toBe("fixture-private-key");
-      expect(`${config.certPrivateKey}`).not.toContain("fixture-private-key");
+      expect([config.appOnly.tenantId, config.appOnly.clientId, config.mailbox]).toStrictEqual([
+        "tenant-id",
+        "client-id",
+        "docket@fixture.invalid",
+      ]);
+      const certificate = O.liftPredicate(
+        config.appOnly.credential,
+        M365AppOnlyCredential.guards.M365CertificateCredential
+      );
+      assertSome(
+        O.map(certificate, ({ privateKey }) => Redacted.value(privateKey)),
+        "fixture-private-key"
+      );
+      assertSome(
+        O.map(certificate, ({ privateKey }) => Str.includes("fixture-private-key")(`${privateKey}`)),
+        false
+      );
     })
   );
 
@@ -55,11 +75,11 @@ describe("@beep/docket-intake configuration", () => {
         DOCKET_INTAKE_KG_BUNDLE_DIR: "/srv/fixture/practice-kg-bundle",
         DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2",
         DOCKET_INTAKE_REVIEW_ACCEPT_THRESHOLD: "0.9",
-        DOCKET_INTAKE_REVIEW_HUB_DIR: "/srv/fixture/review-hub",
         DOCKET_INTAKE_REVIEW_MAX_ROUNDS: "5",
         DOCKET_INTAKE_REVIEW_NEGATIVES: "false",
         DOCKET_INTAKE_START_AT: "2030-01-01T06:00:00Z",
         DOCKET_INTAKE_STATE_DIR: "/srv/fixture/docket",
+        PRACTICE_REVIEW_HUB_DATA_DIR: "/srv/fixture/review-hub",
         XDG_STATE_HOME: "/var/fixture/state",
       });
 
@@ -85,6 +105,8 @@ describe("@beep/docket-intake configuration", () => {
         [
           Effect.exit(load(withoutZone)),
           Effect.exit(load(withoutMailbox)),
+          Effect.exit(load({ ...required, DOCKET_INTAKE_CERT_THUMBPRINT_SHA256: "AB12" })),
+          Effect.exit(load({ ...required, DOCKET_INTAKE_CERT_PRIVATE_KEY: "op://fixture/docket/key" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_TIME_ZONE: "Fixture/Nowhere" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_START_AT: "next Tuesday" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "0" })),

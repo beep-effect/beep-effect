@@ -10,7 +10,7 @@ import * as Arbitrary from "effect/Arbitrary";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { DigestProgress, digestDayDue } from "@/Digest";
+import { DigestProgress, digestDayDue } from "@/docket/Digest";
 
 const today = LocalDate.make({ year: 2030, month: 3, day: 1 });
 const yesterday = LocalDate.make({ year: 2030, month: 2, day: 28 });
@@ -22,7 +22,7 @@ const iso = O.map((day: LocalDate) => day.toISOString());
 
 const DayOffset = S.Int.check(S.isBetween({ maximum: 400, minimum: -400 }));
 
-describe("@beep/docket-intake digest day", () => {
+describe("@beep/practice-service docket digest day", () => {
   it("owes nothing before any digest when no message has been processed", () => {
     assertNone(digestDayDue(today, progress(O.none(), O.none())));
   });

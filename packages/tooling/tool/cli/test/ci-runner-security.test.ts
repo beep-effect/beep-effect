@@ -3771,7 +3771,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(workflow, ["permissions", "contents"])).toBe("read");
       expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 0, "with", "persist-credentials"])).toBe(false);
       expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 0, "with", "sparse-checkout"])).toBe(
-        "/apps/practice-review-hub/deploy/windows/"
+        "/apps/practice-service/deploy/windows/"
       );
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "needs"])).toBe("pipe-scripts");
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "runs-on"])).toBe("windows-latest");
@@ -3782,7 +3782,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         jobSteps(jobs, "windows-pipe"),
         "Check same-user transfer and foreign-owned replacements"
       );
-      expect(verification.run).toBe("./apps/practice-review-hub/deploy/windows/test-send-token.ps1");
+      expect(verification.run).toBe("./apps/practice-service/deploy/windows/test-send-token.ps1");
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell");
     })
   );

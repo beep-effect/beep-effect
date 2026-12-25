@@ -3,7 +3,12 @@
  * file system. The test clock stands at the Unix epoch, so in the fixture time
  * zone today is 1969-12-31 and yesterday is 1969-12-30.
  */
-import { DocketIntake, DocketIntakeState, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake";
+import {
+  DocketIntake,
+  DocketIntakeError,
+  DocketIntakeState,
+  DocketIntakeStore,
+} from "@beep/law-practice-use-cases/DocketIntake";
 import { addDays, LocalDate } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -19,12 +24,18 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { pollCycle, pollOnSchedule, seedCursor } from "@/Cycle";
+import { pollCycle, pollOnSchedule, seedCursor } from "@/docket/Cycle";
+import { makeDocketLoopMonitorLayer } from "@/docket/Status";
 import { fixtureConfig, STATE_DIRECTORY } from "./support/Config.ts";
 import { FilesLayer, PipelineHarness, PipelineLayer } from "./support/Pipeline.ts";
 
-const CycleLayer = Layer.merge(PipelineLayer, FilesLayer);
+const CycleLayer = makeDocketLoopMonitorLayer(O.some(STATE_DIRECTORY)).pipe(
+  Layer.provideMerge(FilesLayer),
+  Layer.provideMerge(PipelineLayer)
+);
+const START_AT = "2030-01-01T06:00:00.000Z";
 const DIGESTS = `${STATE_DIRECTORY}/digests`;
 const TODAY = LocalDate.make({ year: 1969, month: 12, day: 31 });
 const DAY_ONE = addDays(TODAY, -3);
@@ -41,7 +52,7 @@ const failureOf = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<O.Opt
 
 const iso = O.map((day: { readonly toISOString: () => string }) => day.toISOString());
 
-describe("@beep/docket-intake poll cycle", () => {
+describe("@beep/practice-service docket poll cycle", () => {
   it.layer(CycleLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
       "seeds the cursor on a first run and leaves a saved cursor alone",
@@ -184,7 +195,7 @@ describe("@beep/docket-intake poll cycle", () => {
 
         yield* Ref.set(harness.listingFailures, [true, false, true, false]);
 
-        yield* pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(3) });
+        yield* pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(3), startAt: START_AT });
         const state = yield* store.load;
 
         const got4 = yield* Ref.get(harness.listings);
@@ -205,10 +216,15 @@ describe("@beep/docket-intake poll cycle", () => {
         const harness = yield* PipelineHarness;
         yield* Ref.set(harness.listingFailures, [true, true, false]);
 
-        const failure = yield* failureOf(pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(5) }));
+        const failure = yield* failureOf(
+          pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(5), startAt: START_AT })
+        );
 
         assertSome(
-          O.map(failure, (error) => [error.stage, error.cause]),
+          failure.pipe(
+            O.filter(S.is(DocketIntakeError)),
+            O.map((error) => [error.stage, error.cause])
+          ),
           ["mailbox", "transport"]
         );
         const got5 = yield* Ref.get(harness.listings);

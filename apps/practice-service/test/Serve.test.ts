@@ -1,0 +1,365 @@
+/**
+ * Proofs of the always-on program: the three loops side by side, over the
+ * real pipeline with in-memory ports, a scripted `M365` service, and the real
+ * hub behind an HTTP server on an ephemeral loopback port. Every value is
+ * synthetic.
+ */
+import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem";
+import {
+  DocketIntakeState,
+  DocketLedgerRecord,
+  DocketModelAccessError,
+  DocketNeedsReview,
+  DocketWrittenEntry,
+} from "@beep/law-practice-use-cases/DocketIntake";
+import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub";
+import { connect, layerProtocolHttp, McpHttpProtocolOptions } from "@beep/mcp-kit/client";
+import { LocalDate } from "@beep/schema/LocalDate";
+import { it } from "@beep/test-runner";
+import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
+import { describe, expect } from "@effect/vitest";
+import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as O from "effect/Option";
+import * as Ref from "effect/Ref";
+import * as Runtime from "effect/Runtime";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
+import { makeReviewHubLayer, TAILSCALE_LOGIN_HEADER } from "@/hub/Layer";
+import { serve } from "@/Serve";
+import { FIXTURE_THUMBPRINT, fixtureEnv } from "./docket/support/Config.ts";
+import { FakeM365, FakeM365Layer } from "./docket/support/FakeM365.ts";
+import {
+  CryptoLayer,
+  dryRunPipelineLayer,
+  FilesLayer,
+  PipelineHarness,
+  PipelineLayer,
+} from "./docket/support/Pipeline.ts";
+import { readStatus } from "./docket/support/StatusFile.ts";
+import { asleepUntil, eventually } from "./support/Eventually.ts";
+import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts";
+import type { ReviewHubConfig } from "@/hub/Config";
+
+const API_TOKEN = "synthetic-test-token-with-32-characters";
+const ATTORNEY = "attorney@example.test";
+const FIVE_MINUTES = 300_000;
+const HALF_A_MINUTE = 30_000;
+const NOTHING_SERVED = 503;
+const LOOP_STOPPED = "practice service loop stopped";
+const DOCKET_STOPPED = { level: "Error", parts: [LOOP_STOPPED, { loop: "docket-intake" }] };
+
+const dataDirectoryEnv = { PRACTICE_REVIEW_HUB_DATA_DIR: "/fixture/review-hub" };
+
+const hubEnv = {
+  ...dataDirectoryEnv,
+  PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: ATTORNEY,
+  PRACTICE_REVIEW_HUB_API_TOKEN: API_TOKEN,
+};
+
+const docketEnv = { ...fixtureEnv, PRACTICE_SERVICE_DOCKET_INTAKE: "true" };
+
+const { DOCKET_INTAKE_MAILBOX: _mailbox, ...docketEnvWithoutMailbox } = docketEnv;
+
+const noticeEnv = {
+  PRACTICE_REVIEW_HUB_TIME_ZONE: "America/Chicago",
+  PRACTICE_REVIEW_NOTICE_CERT_PRIVATE_KEY: "fixture-private-key",
+  PRACTICE_REVIEW_NOTICE_CERT_THUMBPRINT_SHA256: FIXTURE_THUMBPRINT,
+  PRACTICE_REVIEW_NOTICE_CLIENT_ID: "client-id",
+  PRACTICE_REVIEW_NOTICE_MAILBOX: ATTORNEY,
+  PRACTICE_REVIEW_NOTICE_TENANT_ID: "tenant-id",
+  PRACTICE_SERVICE_NOTICE: "true",
+};
+
+const serveLayer = (env: Readonly<Record<string, string>>) =>
+  Layer.mergeAll(
+    PipelineLayer,
+    FilesLayer,
+    FakeM365Layer,
+    CryptoLayer,
+    CapturedLogsLayer,
+    FetchHttpClient.layer,
+    BunHttpServer.layerServer({ disablePreemptiveShutdown: true, hostname: "127.0.0.1", port: 0 }),
+    ConfigProvider.layer(ConfigProvider.fromUnknown(env))
+  );
+
+const hubOnTestServer = (config: ReviewHubConfig) =>
+  HttpRouter.serve(makeReviewHubLayer(config.allowedLogins, config.apiToken), {
+    disableListenLog: true,
+    disableLogger: true,
+  });
+
+const wiring = {
+  dryRun: ({ directory }: { readonly directory: string }) => dryRunPipelineLayer(directory),
+  hub: hubOnTestServer,
+  intake: () => PipelineLayer,
+  mailbox: () => FakeM365Layer,
+};
+
+const serveOptions = { intervalMinutes: 5, since: O.none(), wiring };
+
+const serveFailure = serve(serveOptions).pipe(Effect.catchTag("ConfigError", Effect.die), Effect.flip);
+
+const rejectedKey = DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" });
+
+const needsReview = DocketLedgerRecord.make({
+  attempts: 1,
+  outcome: DocketNeedsReview.make({
+    entry: DocketWrittenEntry.make({ eventId: "event-old" }),
+    flags: [],
+    messageId: "m-review",
+    reason: "no-usable-date",
+  }),
+  processedOn: LocalDate.make({ year: 2030, month: 1, day: 9 }),
+  receivedAt: "2030-01-09T09:00:00.000Z",
+});
+
+const endpoint = Effect.map(HttpServer.HttpServer, (server) =>
+  Match.value(server.address).pipe(
+    Match.tag("InetAddressV4", "InetAddressV6", ({ port }) => `http://127.0.0.1:${port}/mcp`),
+    Match.orElse(() => "http://127.0.0.1:0/mcp")
+  )
+);
+
+const hubAnswers = Effect.gen(function* () {
+  const url = yield* endpoint;
+  yield* eventually(Effect.map(HttpClient.get(url), ({ status }) => status !== NOTHING_SERVED));
+});
+
+const decodeOpenItems = S.decodeUnknownEffect(OpenItems);
+
+const openItemIds = Effect.gen(function* () {
+  yield* hubAnswers;
+  const url = yield* endpoint;
+  const protocol = yield* Layer.build(
+    layerProtocolHttp(
+      McpHttpProtocolOptions.make({
+        url,
+        headers: { [TAILSCALE_LOGIN_HEADER]: ATTORNEY, authorization: `Bearer ${API_TOKEN}` },
+      })
+    )
+  );
+  const { rpc } = yield* connect.pipe(Effect.provideContext(protocol));
+  const result = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2030-01-09" } });
+  const { items } = yield* decodeOpenItems(result.structuredContent);
+  return A.map(A.filter(items, isCurrentReviewItem), ({ itemId }) => itemId);
+});
+
+const linesNamed = Effect.fnUntraced(function* (message: string) {
+  const logs = yield* CapturedLogs;
+  return yield* logs.named(message);
+});
+
+const logged = (message: string) => eventually(Effect.map(linesNamed(message), A.isReadonlyArrayNonEmpty));
+
+describe("@beep/practice-service serve", () => {
+  it.layer(serveLayer({ ...docketEnv, ...hubEnv, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2" }), {
+    timeout: "20 seconds",
+  })((it) => {
+    it.effect(
+      "keeps the hub answering tool calls after docket intake stopped, and does not start docket intake again",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.listingFailures, [true, true]);
+
+        const program = yield* Effect.forkChild(serve(serveOptions));
+        yield* asleepUntil(FIVE_MINUTES);
+        yield* TestClock.adjust("5 minutes");
+        yield* logged(LOOP_STOPPED);
+        yield* TestClock.adjust("1 hour");
+        const items = yield* openItemIds;
+        const listings = yield* Ref.get(harness.listings);
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+        const status = yield* readStatus;
+
+        expect(items).toStrictEqual([]);
+        expect(listings).toBe(2);
+        expect(stopped).toStrictEqual([DOCKET_STOPPED]);
+        expect(status).toStrictEqual({
+          consecutiveFailures: 2,
+          label: "mailbox: transport",
+          lastSuccessAt: "never",
+          state: "stopped",
+        });
+        expect(program.pollUnsafe()).toBeUndefined();
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...docketEnvWithoutMailbox, ...hubEnv, ...noticeEnv }), { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "leaves the hub and the notice running when docket intake misses a setting",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const fake = yield* FakeM365;
+
+        const program = yield* Effect.forkChild(serve(serveOptions));
+        yield* logged(LOOP_STOPPED);
+        yield* logged("daily notice");
+        const items = yield* openItemIds;
+        const notices = yield* linesNamed("daily notice");
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+        const status = yield* readStatus;
+        const listings = yield* Ref.get(harness.listings);
+        const calls = yield* Ref.get(fake.calls);
+
+        expect(items).toStrictEqual([]);
+        expect(notices).toStrictEqual([{ level: "Info", parts: ["daily notice", '{"status":"nothing-waiting"}'] }]);
+        expect(stopped).toStrictEqual([DOCKET_STOPPED]);
+        expect([status.state, status.label]).toStrictEqual(["stopped", "settings"]);
+        expect([listings, calls]).toStrictEqual([0, []]);
+        expect(program.pollUnsafe()).toBeUndefined();
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...docketEnv, ...hubEnv }), { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "serves the question docket intake has just stored",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.state, DocketIntakeState.make({ ledger: { "m-review": needsReview } }));
+
+        yield* Effect.forkChild(serve(serveOptions));
+        yield* asleepUntil(FIVE_MINUTES);
+        const items = yield* openItemIds;
+
+        expect(A.map(items, Str.startsWith("docket-intake:no-usable-date:"))).toStrictEqual([true]);
+      })
+    );
+  });
+
+  it.layer(serveLayer(hubEnv), { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "starts the hub's server again 30 seconds after it could not start",
+      Effect.fnUntraced(function* () {
+        const starts = yield* Ref.make(0);
+        const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
+          Effect.filterOrFail(
+            (count) => count > 1,
+            () => "port taken"
+          )
+        );
+        const hub = (config: ReviewHubConfig) =>
+          hubOnTestServer(config).pipe(Layer.provideMerge(Layer.effectDiscard(firstStartFails)));
+
+        yield* Effect.forkChild(serve({ ...serveOptions, wiring: { ...wiring, hub } }));
+        yield* asleepUntil(HALF_A_MINUTE);
+        const startsBefore = yield* Ref.get(starts);
+        yield* TestClock.adjust("30 seconds");
+        const items = yield* openItemIds;
+        const startsAfter = yield* Ref.get(starts);
+        const ended = yield* linesNamed("review hub server ended; it starts again in 30 seconds");
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+
+        expect([startsBefore, startsAfter]).toStrictEqual([1, 2]);
+        expect(items).toStrictEqual([]);
+        expect(A.map(ended, ({ level }) => level)).toStrictEqual(["Error"]);
+        expect(stopped).toStrictEqual([]);
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...fixtureEnv, ...hubEnv, PRACTICE_SERVICE_REVIEW_HUB: "false" }), {
+    timeout: "20 seconds",
+  })((it) => {
+    it.effect(
+      "refuses to start with every loop switched off, with exit code 2",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+
+        const failure = yield* serveFailure;
+        const checks = yield* Ref.get(harness.modelChecks);
+
+        expect([failure._tag, failure[Runtime.errorExitCode]]).toStrictEqual(["PracticeServiceCommandError", 2]);
+        expect(checks).toBe(0);
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...docketEnv, ...dataDirectoryEnv, PRACTICE_SERVICE_NOTICE: "true" }), {
+    timeout: "20 seconds",
+  })((it) => {
+    it.effect(
+      "ends with exit code 4 once every loop that is on has stopped, and names each of them once",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.modelAnswers, [O.some(rejectedKey)]);
+
+        const failure = yield* serveFailure;
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+        const status = yield* readStatus;
+
+        expect([failure._tag, failure[Runtime.errorExitCode]]).toStrictEqual(["PracticeServiceCommandError", 4]);
+        expect(stopped).toHaveLength(3);
+        expect(A.map(stopped, ({ parts }) => parts)).toEqual(
+          expect.arrayContaining([
+            [LOOP_STOPPED, { loop: "docket-intake" }],
+            [LOOP_STOPPED, { loop: "notice" }],
+            [LOOP_STOPPED, { loop: "review-hub" }],
+          ])
+        );
+        expect([status.state, status.label]).toStrictEqual(["stopped", "model: model:AuthenticationError"]);
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...docketEnv, ...dataDirectoryEnv, PRACTICE_SERVICE_REVIEW_HUB: "false" }), {
+    timeout: "20 seconds",
+  })((it) => {
+    it.effect(
+      "ends with exit code 4 when the only loop that is on has stopped, and never starts the one that is off",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.modelAnswers, [O.some(rejectedKey)]);
+
+        const failure = yield* serveFailure;
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+
+        expect(failure[Runtime.errorExitCode]).toBe(4);
+        expect(stopped).toStrictEqual([DOCKET_STOPPED]);
+      })
+    );
+  });
+
+  it.layer(serveLayer({ ...docketEnv, ...hubEnv }), { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "closes what docket intake and the hub hold when it is interrupted",
+      Effect.fnUntraced(function* () {
+        const open = yield* Ref.make(0);
+        const held = () =>
+          Layer.effectDiscard(
+            Effect.acquireRelease(
+              Ref.update(open, (count) => count + 1),
+              () => Ref.update(open, (count) => count - 1)
+            )
+          );
+        const holding = {
+          ...wiring,
+          hub: (config: ReviewHubConfig) => Layer.merge(hubOnTestServer(config), held()),
+          intake: () => Layer.merge(PipelineLayer, held()),
+        };
+
+        const program = yield* Effect.forkChild(serve({ ...serveOptions, wiring: holding }));
+        yield* asleepUntil(FIVE_MINUTES);
+        yield* hubAnswers;
+        const during = yield* Ref.get(open);
+        yield* Fiber.interrupt(program);
+        const after = yield* Ref.get(open);
+        const stopped = yield* linesNamed(LOOP_STOPPED);
+
+        expect([during, after]).toStrictEqual([2, 0]);
+        expect(stopped).toStrictEqual([]);
+      })
+    );
+  });
+});

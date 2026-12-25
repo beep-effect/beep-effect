@@ -3,24 +3,46 @@
  * connects until a layer is launched, so this only proves the wiring composes
  * from a configuration.
  */
+import { DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
+import * as A from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
-import { DocketIntakeAppConfig } from "@/Config";
+import * as Redacted from "effect/Redacted";
+import { DocketIntakeAppConfig } from "@/docket/Config";
+import { makeMatterLookupLayer } from "@/docket/Layer";
+import { ReviewHubConfig } from "@/hub/Config";
 import { main } from "@/Main";
-import { liveWiring } from "@/runtime/Layer";
+import { liveWiring } from "@/Wiring";
+import { CapturedLogs, CapturedLogsLayer } from "../support/Logs.ts";
 import { fixtureConfig } from "./support/Config.ts";
+import { FilesLayer } from "./support/Pipeline.ts";
 
-describe("@beep/docket-intake live wiring", () => {
+describe("@beep/practice-service docket live wiring", () => {
   it("composes the pipeline, dry-run and mailbox layers from a configuration", () => {
     const options = { config: fixtureConfig, initialSince: "2030-01-01T06:00:00.000Z" };
     const intake = liveWiring.intake(options);
     const dryRun = liveWiring.dryRun({ ...options, directory: "/fixture/state/docket-intake/dry-run" });
-    const mailbox = liveWiring.mailbox(fixtureConfig);
+    const mailbox = liveWiring.mailbox(fixtureConfig.appOnly);
 
     expect([Layer.isLayer(intake), Layer.isLayer(dryRun), Layer.isLayer(mailbox)]).toStrictEqual([true, true, true]);
+  });
+
+  it("composes the review hub's server from its settings", () => {
+    const hub = liveWiring.hub(
+      ReviewHubConfig.make({
+        allowedLogins: ["attorney@example.test"],
+        apiToken: Redacted.make("synthetic-test-token-with-32-characters"),
+        dataDirectory: "/fixture/review-hub",
+        port: 8787,
+      })
+    );
+
+    expect(Layer.isLayer(hub)).toBe(true);
   });
 
   it("composes the pipeline over a practice-KG bundle and a docket sheet export when both are configured", () => {
@@ -35,5 +57,36 @@ describe("@beep/docket-intake live wiring", () => {
 
   it("exposes the command line as one program", () => {
     expect(Effect.isEffect(main)).toBe(true);
+  });
+
+  it.layer(Layer.merge(FilesLayer, CapturedLogsLayer), { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "starts without the matter lookup when the knowledge bundle is not set, missing or unreadable",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const logs = yield* CapturedLogs;
+        yield* fs.makeDirectory("/fixture/broken-bundle", { recursive: true });
+        yield* fs.writeFileString("/fixture/broken-bundle/bundle.manifest.json", "not a manifest");
+
+        const causes = yield* Effect.forEach(
+          [O.none(), O.some("/fixture/missing-bundle"), O.some("/fixture/broken-bundle")],
+          Effect.fnUntraced(function* (directory) {
+            const services = yield* Layer.build(makeMatterLookupLayer(directory));
+            const failure = yield* Effect.flip(Context.get(services, DocketMatterLookup).lookup(["FIX-0001"]));
+            return failure.cause;
+          }),
+          { concurrency: 1 }
+        );
+        const lines = yield* logs.named("docket intake runs without the matter lookup");
+
+        expect(causes).toStrictEqual(A.replicate("practice-kg-lookup-not-wired", 3));
+        expect(lines).toStrictEqual(
+          A.map(["not-set", "unreadable", "unreadable"], (knowledgeBundle) => ({
+            level: "Warn",
+            parts: ["docket intake runs without the matter lookup", { knowledgeBundle }],
+          }))
+        );
+      })
+    );
   });
 });

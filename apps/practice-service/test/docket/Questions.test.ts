@@ -5,7 +5,7 @@
  * data directory is a temporary directory on the tests' in-memory file
  * system; every message is synthetic.
  */
-import { isCurrentReviewItem } from "@beep/law-practice-domain";
+import { isCurrentReviewItem, ReviewItemId } from "@beep/law-practice-domain";
 import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
 import {
   DocketCandidateDate,
@@ -15,7 +15,7 @@ import {
   DocketWrittenEntry,
   IntakeFailed,
 } from "@beep/law-practice-use-cases/DocketIntake";
-import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
+import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { LocalDate } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -28,10 +28,12 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
-import { pollCycle } from "@/Cycle";
-import { DocketQuestionPublisher, makeDocketQuestionPublisherLayer, questionInput } from "@/Questions";
+import { pollCycle } from "@/docket/Cycle";
+import { DocketQuestionPublisher, DocketQuestionPublisherLive, questionInput } from "@/docket/Questions";
+import { CapturedLogs, CapturedLogsLayer } from "../support/Logs.ts";
 import { fixtureConfig } from "./support/Config.ts";
 import { CryptoLayer, FilesLayer, PipelineHarness, PipelineLayer } from "./support/Pipeline.ts";
+import type { ReviewItemStoreShape } from "@beep/law-practice-use-cases/ReviewItemStore";
 
 const needsReview = DocketLedgerRecord.make({
   attempts: 1,
@@ -73,9 +75,28 @@ const emailIdentifiedReview = DocketLedgerRecord.make({
   receivedAt: "2030-01-09T09:00:00.000Z",
 });
 
+const questionsIn = (dataDirectory: string) =>
+  DocketQuestionPublisherLive.pipe(
+    Layer.provideMerge(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
+    Layer.provide(CryptoLayer)
+  );
+
+const publishInto = Effect.fnUntraced(function* (upsert: ReviewItemStoreShape["upsert"]) {
+  const store = Layer.succeed(
+    ReviewItemStore,
+    ReviewItemStore.of({ list: Effect.succeed([]), repair: () => Effect.void, upsert })
+  );
+  const services = yield* Layer.build(
+    DocketQuestionPublisherLive.pipe(Layer.provide(store), Layer.provide(CryptoLayer))
+  );
+  yield* Context.get(services, DocketQuestionPublisher).publish(
+    DocketIntakeState.make({ ledger: { "m-review": needsReview } })
+  );
+});
+
 const lineCount = (text: string) => A.length(A.filter(Str.split(text, "\n"), Str.isNonEmpty));
 
-describe("@beep/docket-intake review hub questions", () => {
+describe("@beep/practice-service docket review hub questions", () => {
   it("maps a needs-review record's email, links, matter, docket and dates into the question input", () => {
     const input = questionInput(emailIdentifiedReview);
 
@@ -114,10 +135,9 @@ describe("@beep/docket-intake review hub questions", () => {
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const directory = yield* fs.makeTempDirectoryScoped({ prefix: "review-hub-" });
-        const build1 = yield* Layer.build(makeDocketQuestionPublisherLayer(directory).pipe(Layer.provide(CryptoLayer)));
-        const publisher = Context.get(build1, DocketQuestionPublisher);
-        const build2 = yield* Layer.build(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: directory })));
-        const store = Context.get(build2, ReviewItemStore);
+        const questions = yield* Layer.build(questionsIn(directory));
+        const publisher = Context.get(questions, DocketQuestionPublisher);
+        const store = Context.get(questions, ReviewItemStore);
 
         yield* publisher.publish(DocketIntakeState.make({ ledger: { "m-named": emailIdentifiedReview } }));
         const listed = yield* store.list;
@@ -163,11 +183,8 @@ describe("@beep/docket-intake review hub questions", () => {
         yield* Ref.update(harness.state, (state) =>
           DocketIntakeState.make({ ...state, ledger: { ...state.ledger, "m-review": needsReview } })
         );
-        const publisher = yield* Layer.build(
-          makeDocketQuestionPublisherLayer(directory).pipe(Layer.provide(CryptoLayer))
-        );
-        const build3 = yield* Layer.build(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: directory })));
-        const store = Context.get(build3, ReviewItemStore);
+        const publisher = yield* Layer.build(questionsIn(directory));
+        const store = Context.get(publisher, ReviewItemStore);
 
         const first = yield* pollCycle(fixtureConfig).pipe(Effect.provideContext(publisher));
         const once = yield* fs.readFileString(`${directory}/items.jsonl`);
@@ -185,6 +202,39 @@ describe("@beep/docket-intake review hub questions", () => {
         expect(lineCount(once)).toBe(1);
         const readFileString4 = yield* fs.readFileString(`${directory}/items.jsonl`);
         expect(readFileString4).toBe(once);
+      })
+    );
+  });
+
+  it.layer(CapturedLogsLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "logs the questions held behind an unresolved import, and a store that takes none, without failing",
+      Effect.fnUntraced(function* () {
+        const logs = yield* CapturedLogs;
+        const heldId = ReviewItemId.make("question:held-1");
+
+        yield* publishInto(() => Effect.succeed([heldId]));
+        yield* publishInto(() =>
+          Effect.fail(ReviewItemStoreError.make({ operation: "upsert", reason: "items.jsonl cannot be written" }))
+        );
+        const held = yield* logs.named("docket intake questions held behind unresolved review-item imports");
+        const notStored = yield* logs.named("docket intake questions were not stored");
+
+        expect(held).toStrictEqual([
+          {
+            level: "Warn",
+            parts: ["docket intake questions held behind unresolved review-item imports", { held: [heldId] }],
+          },
+        ]);
+        expect(notStored).toStrictEqual([
+          {
+            level: "Error",
+            parts: [
+              "docket intake questions were not stored",
+              { operation: "upsert", reason: "items.jsonl cannot be written" },
+            ],
+          },
+        ]);
       })
     );
   });

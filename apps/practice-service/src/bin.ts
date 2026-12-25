@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 /**
- * Process entrypoint of the docket intake service.
+ * Process entrypoint of the practice service.
  *
  * @packageDocumentation
  * @since 0.0.0

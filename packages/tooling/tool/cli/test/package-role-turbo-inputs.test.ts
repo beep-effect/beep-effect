@@ -30,12 +30,7 @@ const $I = $RepoCliId.create("test/package-role-turbo-inputs");
 const PROSE = ["!README.md", "!CHANGELOG.md", "!LICENSE"];
 const TESTS = "!test/**";
 // Workspaces whose build program compiles their tests.
-const TEST_COMPILING_WORKSPACES = [
-  "@beep/docket-intake",
-  "@beep/oip-web",
-  "@beep/practice-claude-mod",
-  "@beep/practice-review-hub",
-];
+const TEST_COMPILING_WORKSPACES = ["@beep/oip-web", "@beep/practice-claude-mod", "@beep/practice-service"];
 const EXTENDS = "$TURBO_EXTENDS$";
 const Strings = S.Array(S.String);
 

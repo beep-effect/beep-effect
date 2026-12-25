@@ -7,8 +7,7 @@
  * @since 0.0.0
  */
 
-import { $DocketIntakeId } from "@beep/identity/packages";
-import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import {
   DocketIntakeOutcome,
   DocketQuestionInput,
@@ -27,24 +26,23 @@ import * as Str from "effect/String";
 import type { DocketIntakeState, DocketLedgerRecord } from "@beep/law-practice-use-cases/DocketIntake";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
 
-const $I = $DocketIntakeId.create("Questions");
+const $I = $PracticeServiceId.create("docket/Questions");
 
 /**
  * Publishes the questions of the needs-review messages in the ledger.
  *
  * **Details**
  *
- * Present only when the review hub is configured; the poll cycle skips the
- * step when no publisher is provided. `publish` never fails: a question that
- * could not be raised or stored is logged and published again next cycle.
+ * `serve` always provides it and `poll` does so only when the review hub's
+ * data directory is set; the poll cycle skips the step without a publisher.
+ * `publish` never fails: a question that could not be raised or stored is
+ * logged and published again next cycle.
  *
  * **Example** (Reference the publisher service)
  *
  * ```ts
- * import { DocketQuestionPublisher } from "../../src/Questions.ts"
+ * import { DocketQuestionPublisher } from "@/docket/Questions"
  *
  * console.log(DocketQuestionPublisher.key)
  * ```
@@ -75,7 +73,7 @@ export class DocketQuestionPublisher extends Context.Service<
  * ```ts
  * import { DocketLedgerRecord, NotDocketItem } from "@beep/law-practice-use-cases/DocketIntake"
  * import { LocalDate } from "@beep/schema/LocalDate"
- * import { questionInput } from "../../src/Questions.ts"
+ * import { questionInput } from "@/docket/Questions"
  *
  * const record = DocketLedgerRecord.make({
  *   attempts: 1,
@@ -109,7 +107,7 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
   });
 
 /**
- * The publisher over the review hub's item store in `directory`.
+ * The publisher over the review hub's item store.
  *
  * **Details**
  *
@@ -121,51 +119,49 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
  * warning until the item is repaired. A record pruned from the ledger
  * leaves its last stored question as it was.
  *
- * **Example** (Make the publisher layer)
+ * **Gotchas**
+ *
+ * The item store orders its writes inside one process only through one
+ * instance, so in `serve` this layer takes the instance the hub uses.
+ *
+ * **Example** (Reference the publisher layer)
  *
  * ```ts
  * import * as Layer from "effect/Layer"
- * import { makeDocketQuestionPublisherLayer } from "../../src/Questions.ts"
+ * import { DocketQuestionPublisherLive } from "@/docket/Questions"
  *
- * console.log(Layer.isLayer(makeDocketQuestionPublisherLayer("/var/lib/practice-review-hub"))) // true
+ * console.log(Layer.isLayer(DocketQuestionPublisherLive)) // true
  * ```
  *
  * @category layers
  * @since 0.0.0
  */
-export const makeDocketQuestionPublisherLayer = (
-  directory: string
-): Layer.Layer<
+export const DocketQuestionPublisherLive: Layer.Layer<
   DocketQuestionPublisher,
   never,
-  Digest.Digest | FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom
-> =>
-  Layer.effect(
-    DocketQuestionPublisher,
-    Effect.gen(function* () {
-      const questions = yield* DocketQuestions;
-      const store = yield* ReviewItemStore;
-      return DocketQuestionPublisher.of({
-        publish: Effect.fn("DocketIntakeApp.publishQuestions")(
-          function* (state: DocketIntakeState) {
-            const raised = yield* Effect.forEach(R.values(state.ledger), flow(questionInput, questions.raise), {
-              concurrency: 1,
-            });
-            const held = yield* store.upsert(A.getSomes(raised));
-            yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
-              held,
-            }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))));
-          },
-          Effect.catchTags({
-            DocketIntakeError: ({ stage }) => Effect.logError("docket intake questions were not raised", { stage }),
-            ReviewItemStoreError: ({ operation, reason }) =>
-              Effect.logError("docket intake questions were not stored", { operation, reason }),
-          })
-        ),
-      });
-    })
-  ).pipe(
-    Layer.provide(
-      Layer.merge(DocketQuestionsLive, makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: directory })))
-    )
-  );
+  Digest.Digest | ReviewItemStore | SecureRandom.SecureRandom
+> = Layer.effect(
+  DocketQuestionPublisher,
+  Effect.gen(function* () {
+    const questions = yield* DocketQuestions;
+    const store = yield* ReviewItemStore;
+    return DocketQuestionPublisher.of({
+      publish: Effect.fn("DocketIntakeApp.publishQuestions")(
+        function* (state: DocketIntakeState) {
+          const raised = yield* Effect.forEach(R.values(state.ledger), flow(questionInput, questions.raise), {
+            concurrency: 1,
+          });
+          const held = yield* store.upsert(A.getSomes(raised));
+          yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
+            held,
+          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))));
+        },
+        Effect.catchTags({
+          DocketIntakeError: ({ stage }) => Effect.logError("docket intake questions were not raised", { stage }),
+          ReviewItemStoreError: ({ operation, reason }) =>
+            Effect.logError("docket intake questions were not stored", { operation, reason }),
+        })
+      ),
+    });
+  })
+).pipe(Layer.provide(DocketQuestionsLive));

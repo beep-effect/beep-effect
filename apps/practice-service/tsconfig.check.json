@@ -9,6 +9,9 @@
       "path": "../../packages/drivers/m365/tsconfig.json"
     },
     {
+      "path": "../../packages/foundation/capability/mcp-kit/tsconfig.json"
+    },
+    {
       "path": "../../packages/foundation/capability/xdg/tsconfig.json"
     },
     {
@@ -16,6 +19,9 @@
     },
     {
       "path": "../../packages/foundation/modeling/schema/tsconfig.json"
+    },
+    {
+      "path": "../../packages/foundation/modeling/utils/tsconfig.json"
     },
     {
       "path": "../../packages/law-practice/domain/tsconfig.json"

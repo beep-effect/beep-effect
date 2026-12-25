@@ -6,9 +6,9 @@
  * @since 0.0.0
  */
 
-import { $DocketIntakeId } from "@beep/identity/packages";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
-import { docketDayInZone } from "@beep/law-practice-server/DocketIntake";
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
 import {
   M365,
   M365CreateEventRequest,
@@ -31,13 +31,13 @@ import * as S from "effect/Schema";
 import type { M365Error, M365Shape } from "@beep/m365";
 import type { DocketIntakeAppConfig } from "./Config.ts";
 
-const $I = $DocketIntakeId.create("Smoke");
+const $I = $PracticeServiceId.create("docket/Smoke");
 
 /**
  * **Example** (Report two failed smoke steps)
  *
  * ```ts
- * import { DocketIntakeSmokeFailed } from "../../src/Smoke.ts"
+ * import { DocketIntakeSmokeFailed } from "@/docket/Smoke"
  *
  * console.log(DocketIntakeSmokeFailed.make({ failed: 2 }).failed) // 2
  * ```
@@ -145,7 +145,7 @@ const writeSteps = Effect.fnUntraced(function* (m365: M365Shape, config: DocketI
  * **Example** (Reference the smoke check)
  *
  * ```ts
- * import { smoke } from "../../src/Smoke.ts"
+ * import { smoke } from "@/docket/Smoke"
  *
  * console.log(smoke)
  * ```

@@ -1,5 +1,5 @@
 /**
- * Layer wiring of the docket intake service.
+ * Layer wiring of the docket intake pipeline.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -26,25 +26,16 @@ import {
   DocketReviewConfig,
   makeDocketIntakeLayer,
 } from "@beep/law-practice-use-cases/DocketIntake";
-import { M365, M365AppOnlyConfigInput, M365CertificateCredential } from "@beep/m365";
+import { M365 } from "@beep/m365";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
+import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
-import { DocketDryRunPortsLive } from "../DryRun.ts";
-import { makeDocketQuestionPublisherLayer } from "../Questions.ts";
-import type { DocketIntakeAppConfig } from "../Config.ts";
-
-const makeM365Layer = (config: DocketIntakeAppConfig) =>
-  M365.makeAppOnlyLiveLayer(
-    M365AppOnlyConfigInput.make({
-      clientId: config.clientId,
-      credential: M365CertificateCredential.make({
-        privateKey: config.certPrivateKey,
-        thumbprintSha256: config.certThumbprintSha256,
-      }),
-      tenantId: config.tenantId,
-    })
-  );
+import { DocketDryRunPortsLive } from "./DryRun.ts";
+import type { DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
+import type * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
+import type { DocketIntakeAppConfig } from "./Config.ts";
 
 type IntakeOptions = {
   readonly config: DocketIntakeAppConfig;
@@ -58,16 +49,43 @@ const graphConfig = (options: IntakeOptions) =>
     timeZone: options.config.timeZone,
   });
 
-const matterLookupLayer = (config: DocketIntakeAppConfig) =>
-  O.match(config.kgBundleDirectory, {
-    onNone: () => DocketMatterLookupUnavailableLive,
-    onSome: (bundleDir) => makeDocketMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir })),
-  });
+const unavailableMatterLookup = (reason: "not-set" | "unreadable") =>
+  Layer.merge(
+    DocketMatterLookupUnavailableLive,
+    Layer.effectDiscard(Effect.logWarning("docket intake runs without the matter lookup", { knowledgeBundle: reason }))
+  );
 
-const questionPublisherLayer = (config: DocketIntakeAppConfig) =>
-  O.match(config.reviewHubDirectory, {
-    onNone: () => Layer.empty,
-    onSome: (directory) => makeDocketQuestionPublisherLayer(directory).pipe(Layer.provide(BunCrypto.layer)),
+/**
+ * The matter lookup over the practice knowledge bundle, or the lookup that
+ * answers "unavailable".
+ *
+ * **Details**
+ *
+ * A bundle that is not set, is missing or cannot be read never stops docket
+ * intake: one warning is logged and every item is entered without its matter.
+ *
+ * **Example** (Go on without a bundle)
+ *
+ * ```ts
+ * import * as Layer from "effect/Layer"
+ * import * as O from "effect/Option"
+ * import { makeMatterLookupLayer } from "@/docket/Layer"
+ *
+ * console.log(Layer.isLayer(makeMatterLookupLayer(O.none()))) // true
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const makeMatterLookupLayer = (
+  bundleDirectory: O.Option<string>
+): Layer.Layer<DocketMatterLookup, never, FileSystem.FileSystem | Path.Path> =>
+  O.match(bundleDirectory, {
+    onNone: () => unavailableMatterLookup("not-set"),
+    onSome: (bundleDir) =>
+      makeDocketMatterLookupLayer(DocketKgBundleOptions.make({ bundleDir })).pipe(
+        Layer.catch(() => unavailableMatterLookup("unreadable"))
+      ),
   });
 
 const trackedDatesLayer = (config: DocketIntakeAppConfig) =>
@@ -91,27 +109,72 @@ const pipelineOver = <ROut, E, R>(config: DocketIntakeAppConfig, ports: Layer.La
       Layer.mergeAll(
         ports,
         makeDocketAgentsLayer().pipe(Layer.provide(makeAnthropicLanguageModelLiveLayer({ temperature: 0 }))),
-        matterLookupLayer(config),
+        makeMatterLookupLayer(config.kgBundleDirectory),
         trackedDatesLayer(config)
       )
     ),
     Layer.provide(BunCrypto.layer)
   );
 
-const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
+/**
+ * The pipeline, its store, its write journal and its model check, over the
+ * mailbox and the agents in the settings.
+ *
+ * **Gotchas**
+ *
+ * Every calendar create and message mark is journaled. The state directory is
+ * locked for as long as the layer lives, so a second docket intake on the
+ * same directory does not start.
+ *
+ * **Example** (Reference the layer builder)
+ *
+ * ```ts
+ * import { makeDocketIntakeAppLayer } from "@/docket/Layer"
+ *
+ * console.log(makeDocketIntakeAppLayer.length) // 1
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
   const storeOptions = DocketFileStoreOptions.make({ directory: options.config.stateDirectory });
   const journal = makeDocketFileJournalLayer(storeOptions).pipe(
     Layer.provideMerge(makeDocketFileStoreLayer(storeOptions))
   );
-  const graph = makeDocketGraphLayer(graphConfig(options)).pipe(Layer.provide(makeM365Layer(options.config)));
-  return Layer.merge(
-    pipelineOver(options.config, DocketJournalingPortsLive.pipe(Layer.provide(graph), Layer.provideMerge(journal))),
-    questionPublisherLayer(options.config)
+  const graph = makeDocketGraphLayer(graphConfig(options)).pipe(
+    Layer.provide(M365.makeAppOnlyLiveLayer(options.config.appOnly))
+  );
+  return pipelineOver(
+    options.config,
+    DocketJournalingPortsLive.pipe(Layer.provide(graph), Layer.provideMerge(journal))
   );
 };
 
-const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory: string }) => {
-  const graph = makeDocketGraphReadOnlyLayer(graphConfig(options)).pipe(Layer.provide(makeM365Layer(options.config)));
+/**
+ * The pipeline over ports that record instead of writing, with a throwaway
+ * store in `directory`.
+ *
+ * **Details**
+ *
+ * It uses the same agents as the live pipeline, so a dry run reads a message
+ * the way the next poll does.
+ *
+ * **Example** (Reference the layer builder)
+ *
+ * ```ts
+ * import { makeDocketDryRunAppLayer } from "@/docket/Layer"
+ *
+ * console.log(makeDocketDryRunAppLayer.length) // 1
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory: string }) => {
+  const graph = makeDocketGraphReadOnlyLayer(graphConfig(options)).pipe(
+    Layer.provide(M365.makeAppOnlyLiveLayer(options.config.appOnly))
+  );
   return pipelineOver(
     options.config,
     Layer.merge(
@@ -119,28 +182,4 @@ const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory:
       makeDocketFileStoreLayer(DocketFileStoreOptions.make({ directory: options.directory }))
     )
   );
-};
-
-/**
- * The live wiring of the service's commands.
- *
- * **Gotchas**
- *
- * Live and dry-run pipelines use the same Anthropic agents at temperature 0 so they interpret messages consistently, with review rounds and threshold from configuration. Live wiring journals every calendar create and message mark, exposes the store and journal for cursor seeding and cycle runs, and exposes the question publisher when a review hub is configured.
- *
- * **Example** (List the live wiring members)
- *
- * ```ts
- * import { liveWiring } from "../../src/runtime/Layer.ts"
- *
- * console.log(Object.keys(liveWiring))
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const liveWiring = {
-  dryRun: makeDocketDryRunAppLayer,
-  intake: makeDocketIntakeAppLayer,
-  mailbox: makeM365Layer,
 };

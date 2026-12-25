@@ -22,7 +22,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
-import { DocketDryRunPortsLive, DocketDryRunRecorder, prepareDryRun } from "@/DryRun";
+import { DocketDryRunPortsLive, DocketDryRunRecorder, prepareDryRun } from "@/docket/DryRun";
 import { fixtureConfig } from "./support/Config.ts";
 import { fixtureMessage } from "./support/Pipeline.ts";
 
@@ -73,7 +73,7 @@ const UnremovableLayer = Layer.merge(
   Path.layer
 );
 
-describe("@beep/docket-intake dry run", () => {
+describe("@beep/practice-service docket dry run", () => {
   it.layer(DocketDryRunPortsLive.pipe(Layer.provide(BelowLayer)), { timeout: "10 seconds" })((it) => {
     it.effect(
       "records creates, finds what it recorded, asks the calendar below otherwise, and marks nothing",

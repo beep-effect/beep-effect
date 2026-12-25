@@ -16,7 +16,7 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { DocketIntakeSmokeFailed, smoke } from "@/Smoke";
+import { DocketIntakeSmokeFailed, smoke } from "@/docket/Smoke";
 import { fixtureConfig } from "./support/Config.ts";
 import {
   ambiguous,
@@ -53,7 +53,7 @@ const runSmoke = Effect.fnUntraced(function* (script: Partial<M365Script>, write
   };
 });
 
-describe("@beep/docket-intake smoke check", () => {
+describe("@beep/practice-service docket smoke check", () => {
   it.layer(SmokeLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
       "reads one page of messages and the categories, prints counts only, and writes nothing",

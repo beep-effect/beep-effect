@@ -7,12 +7,16 @@
  */
 
 import { ReviewItem } from "@beep/law-practice-domain";
-import { docketDayInZone } from "@beep/law-practice-server/DocketIntake";
 import { makeNoticeMailboxLayer, NoticeClaudeLink, NoticeMailboxConfig } from "@beep/law-practice-server/NoticeMailbox";
-import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
-import { DailyNotice, DailyNoticeLive, DailyNoticeOutcome } from "@beep/law-practice-use-cases/DailyNotice";
+import {
+  DailyNotice,
+  DailyNoticeLive,
+  DailyNoticeOutcome,
+  docketDayInZone,
+} from "@beep/law-practice-use-cases/DailyNotice";
 import { DigestSelection, QuestionQueue, QuestionQueueLive } from "@beep/law-practice-use-cases/QuestionQueue";
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
+import { loadM365AppOnlyEnv, M365MailAddress } from "@beep/m365";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -20,10 +24,13 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
+import { runWith } from "../Run.ts";
 import type { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
-import type { M365, M365MailAddress } from "@beep/m365";
+import type { AnswerLog } from "@beep/law-practice-use-cases/QuestionQueue";
+import type { M365, M365AppOnlyConfigInput } from "@beep/m365";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
+import type { ReviewNoticeConfig } from "../hub/Config.ts";
 
 /**
  * Prefix of the notice's mailbox settings: `PRACTICE_REVIEW_NOTICE_TENANT_ID`,
@@ -32,7 +39,7 @@ import type * as Path from "effect/Path";
  * **Example** (Name a notice setting)
  *
  * ```ts
- * import { NOTICE_ENV_PREFIX } from "@/Notice"
+ * import { NOTICE_ENV_PREFIX } from "@/notice/Notice"
  *
  * console.log(`${NOTICE_ENV_PREFIX}_MAILBOX`) // "PRACTICE_REVIEW_NOTICE_MAILBOX"
  * ```
@@ -57,7 +64,7 @@ const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions.";
  * ```ts
  * import * as DateTime from "effect/DateTime"
  * import * as Effect from "effect/Effect"
- * import { sendDailyNotice } from "@/Notice"
+ * import { sendDailyNotice } from "@/notice/Notice"
  *
  * console.log(Effect.isEffect(sendDailyNotice(DateTime.zoneMakeNamedUnsafe("America/Chicago")))) // true
  * ```
@@ -92,7 +99,7 @@ const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome));
  * ```ts
  * import * as DateTime from "effect/DateTime"
  * import * as Effect from "effect/Effect"
- * import { noticeOutcomeLine } from "@/Notice"
+ * import { noticeOutcomeLine } from "@/notice/Notice"
  *
  * console.log(Effect.isEffect(noticeOutcomeLine(DateTime.zoneMakeNamedUnsafe("America/Chicago")))) // true
  * ```
@@ -103,26 +110,25 @@ const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome));
 export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutcomeLine));
 
 /**
- * The services `sendDailyNotice` needs, over the hub's files in
- * `dataDirectory` and a notice mailbox that sends from `mailbox` to itself.
+ * The services `sendDailyNotice` needs besides the hub's stores, over a notice
+ * mailbox that sends from `mailbox` to itself.
  *
  * **Details**
  *
- * The questions come from `items.jsonl` and their answers from
- * `answers.jsonl`. Each notice day is claimed by creating
- * `notice-sent/<YYYY-MM-DD>` beside them before the notice is sent, so two
- * runs on the same day send at most one notice. With a `claudeFolder`, the
+ * Each notice day is claimed by creating `notice-sent/<YYYY-MM-DD>` in
+ * `dataDirectory` before the notice is sent, so two runs on the same day send
+ * at most one notice. With a `claudeFolder`, the
  * email adds an "Answer them in Claude Code" link that opens Claude Code there
  * with "Walk me through my waiting review questions." typed in; the notice's
  * outcome stays count-only either way. The caller provides the `M365`
- * connection.
+ * connection and the stores the questions and their answers are read from.
  *
  * **Example** (Make the notice layer)
  *
  * ```ts
  * import * as Layer from "effect/Layer"
  * import * as O from "effect/Option"
- * import { makeNoticeLayer } from "@/Notice"
+ * import { makeNoticeLayer } from "@/notice/Notice"
  *
  * const layer = makeNoticeLayer({
  *   claudeFolder: O.none(),
@@ -139,7 +145,7 @@ export const makeNoticeLayer = (options: {
   readonly claudeFolder: O.Option<NoticeClaudeFolder>;
   readonly dataDirectory: string;
   readonly mailbox: M365MailAddress;
-}): Layer.Layer<DailyNotice | QuestionQueue | ReviewItemStore, never, FileSystem.FileSystem | M365 | Path.Path> =>
+}): Layer.Layer<DailyNotice | QuestionQueue, never, AnswerLog | FileSystem.FileSystem | M365 | Path.Path> =>
   Layer.merge(
     DailyNoticeLive.pipe(
       Layer.provide(
@@ -155,4 +161,38 @@ export const makeNoticeLayer = (options: {
       )
     ),
     QuestionQueueLive
-  ).pipe(Layer.provideMerge(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: options.dataDirectory }))));
+  );
+
+/**
+ * Read the notice's mailbox settings and return the program that sends one
+ * notice and gives its outcome line.
+ *
+ * **Details**
+ *
+ * The settings are read once, here, so a missing one fails before the first
+ * notice. The mailbox connection is opened anew for each notice.
+ *
+ * **Example** (Reference the preparation)
+ *
+ * ```ts
+ * import { prepareNotice } from "@/notice/Notice"
+ *
+ * console.log(prepareNotice.length) // 1
+ * ```
+ *
+ * @category workflows
+ * @since 0.0.0
+ */
+export const prepareNotice = Effect.fn("ReviewNotice.prepare")(function* <E, R>(options: {
+  readonly config: ReviewNoticeConfig;
+  readonly mailbox: (appOnly: M365AppOnlyConfigInput) => Layer.Layer<M365, E, R>;
+}) {
+  const connection = yield* loadM365AppOnlyEnv(NOTICE_ENV_PREFIX);
+  const mailbox = yield* S.decodeEffect(M365MailAddress)(connection.mailbox);
+  const layer = makeNoticeLayer({
+    claudeFolder: options.config.claudeFolder,
+    dataDirectory: options.config.dataDirectory,
+    mailbox,
+  }).pipe(Layer.provide(options.mailbox(connection.appOnly)));
+  return runWith(noticeOutcomeLine(options.config.timeZone), layer);
+});

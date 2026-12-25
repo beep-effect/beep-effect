@@ -6,7 +6,7 @@
  * @since 0.0.0
  */
 
-import { $DocketIntakeId } from "@beep/identity/packages";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import {
   applyDocketUndo,
   DocketRunId,
@@ -21,17 +21,17 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { DocketIntakeCommandError } from "./Errors.ts";
+import { PracticeServiceCommandError } from "../Errors.ts";
 import type { DocketJournalEntry } from "@beep/law-practice-server/DocketIntake";
 import type { DocketIntakeAppConfig } from "./Config.ts";
 
-const $I = $DocketIntakeId.create("Undo");
+const $I = $PracticeServiceId.create("docket/Undo");
 
 /**
  * **Example** (Check run selectors)
  *
  * ```ts
- * import { DocketRunSelector } from "../../src/Undo.ts"
+ * import { DocketRunSelector } from "@/docket/Undo"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(DocketRunSelector)("latest")) // true
@@ -51,7 +51,7 @@ export const DocketRunSelector = S.Union([S.Literal("latest"), DocketRunId]).pip
  * **Example** (Type a selector)
  *
  * ```ts
- * import type { DocketRunSelector } from "../../src/Undo.ts"
+ * import type { DocketRunSelector } from "@/docket/Undo"
  *
  * const selector: DocketRunSelector = "latest"
  * console.log(selector)
@@ -67,12 +67,12 @@ const isRunId = S.is(DocketRunId);
 const resolveRun = (
   entries: ReadonlyArray<DocketJournalEntry>,
   selector: DocketRunSelector
-): Effect.Effect<DocketRunId, DocketIntakeCommandError> =>
+): Effect.Effect<DocketRunId, PracticeServiceCommandError> =>
   Effect.fromOption(
     isRunId(selector)
       ? O.liftPredicate(selector, (runId) => A.some(entries, (entry) => entry.runId === runId))
       : latestDocketRun(entries)
-  ).pipe(Effect.mapError(() => DocketIntakeCommandError.failed(`no run ${selector} in the journal`)));
+  ).pipe(Effect.mapError(() => PracticeServiceCommandError.failed(`no run ${selector} in the journal`)));
 
 const planRun = Effect.fnUntraced(function* (config: DocketIntakeAppConfig, selector: DocketRunSelector) {
   const entries = yield* readDocketJournal(config.stateDirectory);
@@ -88,7 +88,7 @@ const planRun = Effect.fnUntraced(function* (config: DocketIntakeAppConfig, sele
  * **Example** (Reference the dry-run undo)
  *
  * ```ts
- * import { undoDryRun } from "../../src/Undo.ts"
+ * import { undoDryRun } from "@/docket/Undo"
  *
  * console.log(undoDryRun)
  * ```
@@ -111,7 +111,7 @@ export const undoDryRun = Effect.fn("DocketIntakeApp.undoDryRun")(function* (
  * **Example** (Reference the undo)
  *
  * ```ts
- * import { undoRun } from "../../src/Undo.ts"
+ * import { undoRun } from "@/docket/Undo"
  *
  * console.log(undoRun)
  * ```
@@ -141,7 +141,7 @@ export const undoRun = Effect.fn("DocketIntakeApp.undoRun")(function* (
  * **Example** (Reference the run listing)
  *
  * ```ts
- * import { listRuns } from "../../src/Undo.ts"
+ * import { listRuns } from "@/docket/Undo"
  *
  * console.log(listRuns)
  * ```

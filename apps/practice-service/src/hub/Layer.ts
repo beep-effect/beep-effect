@@ -6,7 +6,6 @@
  * @since 0.0.0
  */
 
-import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
 import { QuestionQueueLive } from "@beep/law-practice-use-cases/QuestionQueue";
 import { ReviewHub, ReviewHubLive, ReviewHubToolkit } from "@beep/law-practice-use-cases/ReviewHub";
 import { ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue";
@@ -24,7 +23,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
-import type { ReviewHubConfig } from "../Config.ts";
+import type { ReviewHubConfig } from "./Config.ts";
 
 /**
  * Header `tailscale serve` sets to the caller's tailnet login.
@@ -32,7 +31,7 @@ import type { ReviewHubConfig } from "../Config.ts";
  * **Example** (Read the caller's login header)
  *
  * ```ts
- * import { TAILSCALE_LOGIN_HEADER } from "@/runtime/Layer"
+ * import { TAILSCALE_LOGIN_HEADER } from "@/hub/Layer"
  *
  * console.log(TAILSCALE_LOGIN_HEADER) // "tailscale-user-login"
  * ```
@@ -109,7 +108,7 @@ const makeReviewHubLayerInternal = (allowedLogins: ReadonlyArray<string>, apiTok
  * ```ts
  * import * as Layer from "effect/Layer"
  * import * as Redacted from "effect/Redacted"
- * import { makeReviewHubLayer } from "@/runtime/Layer"
+ * import { makeReviewHubLayer } from "@/hub/Layer"
  *
  * console.log(Layer.isLayer(makeReviewHubLayer(["attorney@example.test"], Redacted.make("synthetic-test-token-with-32-characters")))) // true
  * ```
@@ -128,15 +127,16 @@ export const makeReviewHubLayer: {
 } = dual(2, makeReviewHubLayerInternal);
 
 /**
- * The hub served on `127.0.0.1` at the configured port, over JSONL stores in
- * the configured data directory.
+ * The hub served on `127.0.0.1` at the configured port, over the review
+ * stores the caller provides.
  *
  * **Details**
  *
  * The hub never listens on another interface: `tailscale serve` exposes the
  * loopback port on the tailnet and sets the login header. Clients must also
  * provide the independent bearer credential; loopback does not authenticate
- * other local OS accounts.
+ * other local OS accounts. The stores come from outside because docket intake
+ * writes its questions through the same instance.
  *
  * **Example** (Make the hub server)
  *
@@ -145,8 +145,8 @@ export const makeReviewHubLayer: {
  * import * as Redacted from "effect/Redacted"
  * import * as S from "effect/Schema"
  * import * as Effect from "effect/Effect"
- * import { ReviewHubConfig } from "@/Config"
- * import { makeReviewHubServer } from "@/runtime/Layer"
+ * import { ReviewHubConfig } from "@/hub/Config"
+ * import { makeReviewHubServer } from "@/hub/Layer"
  *
  * const config = S.decodeUnknownEffect(ReviewHubConfig)({
  *   apiToken: Redacted.make("synthetic-test-token-with-32-characters"),
@@ -163,6 +163,5 @@ export const makeReviewHubLayer: {
  */
 export const makeReviewHubServer = (config: ReviewHubConfig) =>
   HttpRouter.serve(makeReviewHubLayer(config.allowedLogins, config.apiToken)).pipe(
-    Layer.provide(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: config.dataDirectory }))),
     Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port: config.port }))
   );

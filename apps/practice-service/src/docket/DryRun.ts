@@ -7,14 +7,10 @@
  * @since 0.0.0
  */
 
-import { $DocketIntakeId } from "@beep/identity/packages";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
-import {
-  DocketRunId,
-  docketDayInZone,
-  makeDocketRunId,
-  readDocketStateFile,
-} from "@beep/law-practice-server/DocketIntake";
+import { DocketRunId, makeDocketRunId, readDocketStateFile } from "@beep/law-practice-server/DocketIntake";
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
 import {
   DocketCalendar,
   DocketEntryFlag,
@@ -49,7 +45,7 @@ import type {
 } from "@beep/law-practice-use-cases/DocketIntake";
 import type { DocketIntakeAppConfig } from "./Config.ts";
 
-const $I = $DocketIntakeId.create("DryRun");
+const $I = $PracticeServiceId.create("docket/DryRun");
 
 const DRY_RUN_DIRECTORY = "dry-run";
 
@@ -63,7 +59,7 @@ interface DocketDryRunRecorderShape {
  * **Example** (Reference the recorder)
  *
  * ```ts
- * import { DocketDryRunRecorder } from "../../src/DryRun.ts"
+ * import { DocketDryRunRecorder } from "@/docket/DryRun"
  *
  * console.log(DocketDryRunRecorder.key)
  * ```
@@ -91,7 +87,7 @@ const recordedEntry = (key: string) => DocketWrittenEntry.make({ eventId: key })
  * **Example** (Reference the recording ports)
  *
  * ```ts
- * import { DocketDryRunPortsLive } from "../../src/DryRun.ts"
+ * import { DocketDryRunPortsLive } from "@/docket/DryRun"
  *
  * console.log(DocketDryRunPortsLive)
  * ```
@@ -165,7 +161,7 @@ class DocketDryRunEntry extends S.Opaque<DocketDryRunEntry, { readonly brand: un
  * **Example** (Read the report fields)
  *
  * ```ts
- * import { DocketDryRunReport } from "../../src/DryRun.ts"
+ * import { DocketDryRunReport } from "@/docket/DryRun"
  *
  * console.log(Object.keys(DocketDryRunReport.fields))
  * ```
@@ -217,7 +213,7 @@ const entryReport =
  * **Example** (Reference the preparation step)
  *
  * ```ts
- * import { prepareDryRun } from "../../src/DryRun.ts"
+ * import { prepareDryRun } from "@/docket/DryRun"
  *
  * console.log(prepareDryRun)
  * ```
@@ -251,7 +247,7 @@ export const prepareDryRun = Effect.fn("DocketIntakeApp.prepareDryRun")(function
  * **Example** (Reference the dry-run pass)
  *
  * ```ts
- * import { dryRunCycle } from "../../src/DryRun.ts"
+ * import { dryRunCycle } from "@/docket/DryRun"
  *
  * console.log(dryRunCycle)
  * ```

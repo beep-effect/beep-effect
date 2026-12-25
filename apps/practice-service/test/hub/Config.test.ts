@@ -3,6 +3,7 @@ import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -11,7 +12,7 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Terminal from "effect/Terminal";
-import { decodeReviewHubConfig, ReviewNoticeConfig, reviewNoticeFlags } from "@/Config";
+import { ReviewHubConfigFromEnv, ReviewNoticeConfig, ReviewNoticeConfigFromEnv, reviewNoticeFlags } from "@/hub/Config";
 import { Platform } from "./Hub.fixture.ts";
 
 const CommandEnvironment = Layer.mergeAll(
@@ -33,6 +34,17 @@ const CommandEnvironment = Layer.mergeAll(
     ChildProcessSpawner.make(() => Effect.die("Unexpected process execution"))
   )
 );
+
+const hubEnvironment = {
+  PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: " attorney@example.test, , paralegal@example.test ",
+  PRACTICE_REVIEW_HUB_API_TOKEN: "synthetic-test-token-with-32-characters",
+  PRACTICE_REVIEW_HUB_DATA_DIR: "/synthetic/review-hub",
+};
+
+const withEnvironment =
+  (environment: Readonly<Record<string, string>>) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.provideService(effect, ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment));
 
 const noticeConfig = (claudeFolder: O.Option<string>) =>
   S.decodeEffect(ReviewNoticeConfig)({ claudeFolder, dataDirectory: "/synthetic/review-hub", timeZone: "UTC" });
@@ -60,16 +72,7 @@ const resolvedFolder = Effect.fnUntraced(function* (
 describe("review hub configuration", () => {
   it.effect("trims the login allow-list and preserves the configured server settings", () =>
     Effect.gen(function* () {
-      const config = yield* decodeReviewHubConfig({
-        allowedLogins: " attorney@example.test, , paralegal@example.test ",
-        dataDirectory: "/synthetic/review-hub",
-        port: 8787,
-      }).pipe(
-        Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromUnknown({ PRACTICE_REVIEW_HUB_API_TOKEN: "synthetic-test-token-with-32-characters" })
-        )
-      );
+      const config = yield* ReviewHubConfigFromEnv.pipe(withEnvironment({ ...hubEnvironment, PORT: "8787" }));
       expect(config.allowedLogins).toEqual(["attorney@example.test", "paralegal@example.test"]);
       expect(config.dataDirectory).toBe("/synthetic/review-hub");
       expect(config.port).toBe(8787);
@@ -78,26 +81,59 @@ describe("review hub configuration", () => {
 
   it.effect("rejects an empty allow-list, an empty data directory, and an invalid port", () =>
     Effect.gen(function* () {
-      const valid = {
-        allowedLogins: "attorney@example.test",
-        dataDirectory: "/synthetic/review-hub",
-        port: 8787,
-      };
+      const valid = { ...hubEnvironment, PORT: "8787" };
       for (const invalid of [
-        { ...valid, allowedLogins: " , " },
-        { ...valid, dataDirectory: "" },
-        { ...valid, port: 65536 },
+        { ...valid, PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: " , " },
+        { ...valid, PRACTICE_REVIEW_HUB_DATA_DIR: "" },
+        { ...valid, PORT: "65536" },
       ]) {
-        expect(
-          (yield* decodeReviewHubConfig(invalid).pipe(
-            Effect.provideService(
-              ConfigProvider.ConfigProvider,
-              ConfigProvider.fromUnknown({ PRACTICE_REVIEW_HUB_API_TOKEN: "synthetic-test-token-with-32-characters" })
-            ),
-            Effect.result
-          ))._tag
-        ).toBe("Failure");
+        const result = yield* ReviewHubConfigFromEnv.pipe(withEnvironment(invalid), Effect.result);
+        expect(result._tag).toBe("Failure");
       }
+    })
+  );
+
+  it.effect("listens on port 8787 when PORT is not set", () =>
+    Effect.gen(function* () {
+      const config = yield* ReviewHubConfigFromEnv.pipe(withEnvironment(hubEnvironment));
+      expect(config.port).toBe(8787);
+    })
+  );
+
+  it.effect("reads the notice settings of serve, with or without a Claude Code folder", () =>
+    Effect.gen(function* () {
+      const plain = { PRACTICE_REVIEW_HUB_DATA_DIR: "/synthetic/review-hub", PRACTICE_REVIEW_HUB_TIME_ZONE: "UTC" };
+      const withoutFolder = yield* ReviewNoticeConfigFromEnv.pipe(withEnvironment(plain));
+      const withFolder = yield* ReviewNoticeConfigFromEnv.pipe(
+        withEnvironment({ ...plain, PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER: "C:/Users/attorney/Review" })
+      );
+
+      expect(
+        A.map([withoutFolder, withFolder], ({ claudeFolder, dataDirectory, timeZone }) => [
+          O.getOrElse(claudeFolder, () => "none"),
+          dataDirectory,
+          DateTime.zoneToString(timeZone),
+        ])
+      ).toStrictEqual([
+        ["none", "/synthetic/review-hub", "UTC"],
+        ["C:/Users/attorney/Review", "/synthetic/review-hub", "UTC"],
+      ]);
+    })
+  );
+
+  it.effect("rejects notice settings without a time zone, with an unknown one, and with a relative folder", () =>
+    Effect.gen(function* () {
+      const valid = { PRACTICE_REVIEW_HUB_DATA_DIR: "/synthetic/review-hub", PRACTICE_REVIEW_HUB_TIME_ZONE: "UTC" };
+      const results = yield* Effect.forEach(
+        [
+          { PRACTICE_REVIEW_HUB_DATA_DIR: "/synthetic/review-hub" },
+          { ...valid, PRACTICE_REVIEW_HUB_TIME_ZONE: "Nowhere/Atlantis" },
+          { ...valid, PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER: "Review" },
+        ],
+        (environment) => ReviewNoticeConfigFromEnv.pipe(withEnvironment(environment), Effect.result),
+        { concurrency: 1 }
+      );
+      expect(A.map(results, ({ _tag }) => _tag)).toStrictEqual(["Failure", "Failure", "Failure"]);
     })
   );
 

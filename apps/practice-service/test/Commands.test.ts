@@ -9,6 +9,7 @@ import { DocketRunId, makeDocketRunId, readDocketJournal } from "@beep/law-pract
 import {
   DocketIntakeState,
   DocketLedgerRecord,
+  DocketModelAccessError,
   DocketNeedsReview,
   DocketWrittenEntry,
   IntakeFailed,
@@ -40,13 +41,19 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { makeCommand, makeHandlers } from "@/Commands";
-import { DocketCycleReport } from "@/Cycle";
-import { DocketDryRunReport } from "@/DryRun";
-import { DocketIntakeCommandError } from "@/Errors";
-import { DocketRunSelector } from "@/Undo";
-import { fixtureEnv, STATE_DIRECTORY } from "./support/Config.ts";
-import { FakeM365, FakeM365Layer, passingScript, throttled } from "./support/FakeM365.ts";
-import { dryRunPipelineLayer, FilesLayer, fixtureMessage, PipelineHarness, PipelineLayer } from "./support/Pipeline.ts";
+import { DocketCycleReport } from "@/docket/Cycle";
+import { DocketDryRunReport } from "@/docket/DryRun";
+import { DocketRunSelector } from "@/docket/Undo";
+import { PracticeServiceCommandError } from "@/Errors";
+import { FIXTURE_THUMBPRINT, fixtureEnv, STATE_DIRECTORY } from "./docket/support/Config.ts";
+import { FakeM365, FakeM365Layer, passingScript, throttled } from "./docket/support/FakeM365.ts";
+import {
+  dryRunPipelineLayer,
+  FilesLayer,
+  fixtureMessage,
+  PipelineHarness,
+  PipelineLayer,
+} from "./docket/support/Pipeline.ts";
 import type { DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake";
 
 type WiringLogShape = {
@@ -54,7 +61,7 @@ type WiringLogShape = {
 };
 
 class WiringLog extends Context.Service<WiringLog, WiringLogShape>()(
-  "@beep/docket-intake/test/Commands.test/WiringLog"
+  "@beep/practice-service/test/Commands.test/WiringLog"
 ) {}
 
 const WiringLogLayer = Layer.effect(
@@ -72,6 +79,7 @@ const makeTestHandlers = Effect.gen(function* () {
   const shared = Layer.succeedContext(context);
   return makeHandlers({
     dryRun: (options) => dryRunPipelineLayer(options.directory).pipe(Layer.provide(shared)),
+    hub: () => Layer.empty,
     intake: (options) =>
       Layer.unwrap(
         Ref.update(log.initialSince, A.append(options.initialSince)).pipe(
@@ -88,13 +96,17 @@ const commandsLayer = (env: Readonly<Record<string, string>>) =>
     FilesLayer,
     FakeM365Layer,
     WiringLogLayer,
-    BunCrypto.layerSecureRandom,
+    BunCrypto.layer,
     ConfigProvider.layer(ConfigProvider.fromUnknown(env))
   );
 
 const CommandsLayer = commandsLayer(fixtureEnv);
 
 const { DOCKET_INTAKE_START_AT: _startAt, ...envWithoutStart } = fixtureEnv;
+
+const REVIEW_HUB_DIRECTORY = "/fixture/review-hub";
+
+const rejectedKey = DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" });
 
 const noFlags = { maxMessages: O.none(), since: O.none() };
 
@@ -112,30 +124,32 @@ const failureOf = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<O.Opt
   Effect.exit(effect).pipe(Effect.map(Exit.match({ onFailure: Cause.findErrorOption, onSuccess: O.none })));
 
 const kindOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.map(failureOf(effect), O.flatMap(O.liftPredicate(S.is(DocketIntakeCommandError))));
+  Effect.map(failureOf(effect), O.flatMap(O.liftPredicate(S.is(PracticeServiceCommandError))));
 
 const DAY = LocalDate.make({ year: 2030, month: 1, day: 9 });
 const record = (outcome: DocketLedgerRecord["outcome"]) =>
   DocketLedgerRecord.make({ attempts: 1, outcome, processedOn: DAY, receivedAt: "2030-01-09T09:00:00.000Z" });
 
+const needsReview = record(
+  DocketNeedsReview.make({
+    entry: DocketWrittenEntry.make({ eventId: "event-old" }),
+    flags: [],
+    messageId: "m-review",
+    reason: "no-usable-date",
+  })
+);
+
 const savedState = DocketIntakeState.make({
   ledger: {
     "m-failing": record(IntakeFailed.make({ messageId: "m-failing", stage: "review" })),
     "m-quiet": record(NotDocketItem.make({ messageId: "m-quiet" })),
-    "m-review": record(
-      DocketNeedsReview.make({
-        entry: DocketWrittenEntry.make({ eventId: "event-old" }),
-        flags: [],
-        messageId: "m-review",
-        reason: "no-usable-date",
-      })
-    ),
+    "m-review": needsReview,
   },
 });
 
 const STATE_FILE = `${STATE_DIRECTORY}/state.json`;
 
-describe("@beep/docket-intake commands", () => {
+describe("@beep/practice-service commands", () => {
   it.prop(
     "undo --run accepts the id of any run the service can mint, and latest",
     [Arbitrary.schema(S.DateTimeUtc)],
@@ -150,11 +164,12 @@ describe("@beep/docket-intake commands", () => {
   it("names the service command", () => {
     const command = makeCommand({
       dryRun: (options) => dryRunPipelineLayer(options.directory),
+      hub: () => Layer.empty,
       intake: () => PipelineLayer,
       mailbox: () => FakeM365Layer,
     });
 
-    expect(command.name).toBe("docket-intake");
+    expect(command.name).toBe("practice-service");
   });
 
   it.layer(CommandsLayer, { timeout: "10 seconds" })((it) => {
@@ -270,12 +285,93 @@ describe("@beep/docket-intake commands", () => {
 
   it.layer(CommandsLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "run keeps polling until it is stopped",
+      "poll reads and writes nothing when the model refuses the key",
+      Effect.fnUntraced(function* () {
+        const handlers = yield* makeTestHandlers;
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.modelAnswers, [O.some(rejectedKey)]);
+
+        const refused = yield* kindOf(handlers.poll(noFlags));
+        const journal = yield* readDocketJournal(STATE_DIRECTORY);
+        const lines = yield* printed;
+        const listings = yield* Ref.get(harness.listings);
+        const entries = yield* Ref.get(harness.entries);
+        const state = yield* Ref.get(harness.state);
+
+        assertSome(
+          O.map(refused, (error) => [error.kind, error.message]),
+          ["failed", "model rejected: model:AuthenticationError"]
+        );
+        expect([listings, HashMap.size(entries), R.keys(state.ledger)]).toStrictEqual([0, 0, []]);
+        assertNone(state.cursor);
+        expect(journal).toStrictEqual([]);
+        expect(lines).toStrictEqual([]);
+      })
+    );
+  });
+
+  it.layer(commandsLayer({ ...fixtureEnv, PRACTICE_REVIEW_HUB_DATA_DIR: REVIEW_HUB_DIRECTORY }), {
+    timeout: "10 seconds",
+  })((it) => {
+    it.effect(
+      "poll stores a question for a needs-review message when a review hub directory is set",
+      Effect.fnUntraced(function* () {
+        const handlers = yield* makeTestHandlers;
+        const harness = yield* PipelineHarness;
+        const fs = yield* FileSystem.FileSystem;
+        yield* Ref.set(harness.state, DocketIntakeState.make({ ledger: { "m-review": needsReview } }));
+
+        yield* handlers.poll(noFlags);
+        const items = yield* fs.readFileString(`${REVIEW_HUB_DIRECTORY}/items.jsonl`);
+
+        expect(A.filter(Str.split(items, "\n"), Str.isNonEmpty)).toHaveLength(1);
+        expect(items).toContain("docket-intake:no-usable-date:");
+      })
+    );
+  });
+
+  it.layer(
+    commandsLayer({
+      PRACTICE_REVIEW_NOTICE_CERT_PRIVATE_KEY: "fixture-private-key",
+      PRACTICE_REVIEW_NOTICE_CERT_THUMBPRINT_SHA256: FIXTURE_THUMBPRINT,
+      PRACTICE_REVIEW_NOTICE_CLIENT_ID: "client-id",
+      PRACTICE_REVIEW_NOTICE_MAILBOX: "attorney@example.test",
+      PRACTICE_REVIEW_NOTICE_TENANT_ID: "tenant-id",
+    }),
+    { timeout: "10 seconds" }
+  )((it) => {
+    it.effect(
+      "notice prints one line with its outcome",
+      Effect.fnUntraced(function* () {
+        const handlers = yield* makeTestHandlers;
+        const fake = yield* FakeM365;
+
+        yield* handlers.notice({ claudeFolder: O.none(), dataDirectory: REVIEW_HUB_DIRECTORY, timeZone: "UTC" });
+        const lines = yield* printed;
+        const calls = yield* Ref.get(fake.calls);
+
+        expect(lines).toStrictEqual(['{"status":"nothing-waiting"}']);
+        expect(calls).toStrictEqual([]);
+      })
+    );
+  });
+
+  it.layer(
+    commandsLayer({
+      ...fixtureEnv,
+      PRACTICE_REVIEW_HUB_DATA_DIR: REVIEW_HUB_DIRECTORY,
+      PRACTICE_SERVICE_DOCKET_INTAKE: "true",
+      PRACTICE_SERVICE_REVIEW_HUB: "false",
+    }),
+    { timeout: "10 seconds" }
+  )((it) => {
+    it.effect(
+      "serve keeps polling until it is stopped",
       Effect.fnUntraced(function* () {
         const handlers = yield* makeTestHandlers;
         const harness = yield* PipelineHarness;
 
-        const running = yield* Effect.forkChild(handlers.run({ intervalMinutes: 5, since: O.none() }));
+        const running = yield* Effect.forkChild(handlers.serve({ intervalMinutes: 5, since: O.none() }));
         yield* Deferred.await(harness.listed);
         const stopped = yield* Fiber.interrupt(running).pipe(Effect.andThen(Fiber.await(running)));
 

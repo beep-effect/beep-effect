@@ -7,6 +7,7 @@
 import { QuestionOption } from "@beep/law-practice-domain/values/Question";
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem";
 import { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
+import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
 import { QuestionQueue, RecordAnswerInput } from "@beep/law-practice-use-cases/QuestionQueue";
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { GraphMessage, M365 } from "@beep/m365";
@@ -20,8 +21,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Ref from "effect/Ref";
-import { makeNoticeLayer, noticeOutcomeLine, sendDailyNotice } from "@/Notice";
-import { Platform } from "./Hub.fixture.ts";
+import { makeNoticeLayer, noticeOutcomeLine, sendDailyNotice } from "@/notice/Notice";
+import { Platform } from "../hub/Hub.fixture.ts";
 
 const MAILBOX = "attorney@example.test";
 const UTC = DateTime.zoneMakeNamedUnsafe("UTC");
@@ -29,11 +30,11 @@ const UTC = DateTime.zoneMakeNamedUnsafe("UTC");
 type Sent = { readonly summary: string; readonly content: string };
 
 class SentMail extends Context.Service<SentMail, Ref.Ref<ReadonlyArray<Sent>>>()(
-  "@beep/practice-review-hub/test/Notice.test/SentMail"
+  "@beep/practice-service/test/notice/Notice.test/SentMail"
 ) {}
 
 class DataDirectory extends Context.Service<DataDirectory, string>()(
-  "@beep/practice-review-hub/test/Notice.test/DataDirectory"
+  "@beep/practice-service/test/notice/Notice.test/DataDirectory"
 ) {}
 
 const FakeMailbox = Layer.unwrap(
@@ -64,6 +65,7 @@ const noticeTest = (claudeFolder: O.Option<NoticeClaudeFolder>) =>
       const dataDirectory = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({ prefix: "review-notice-" });
       return makeNoticeLayer({ claudeFolder, dataDirectory, mailbox: MAILBOX }).pipe(
         Layer.provide(FakeMailbox),
+        Layer.provideMerge(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
         Layer.provideMerge(Layer.succeed(DataDirectory, dataDirectory))
       );
     })
@@ -85,7 +87,7 @@ const question = (itemId: string) =>
     ],
   });
 
-describe("@beep/practice-review-hub daily notice", () => {
+describe("@beep/practice-service daily notice", () => {
   it.layer(NoticeTest, { timeout: "10 seconds" })("questions waiting", (it) => {
     it.effect(
       "counts only the questions the digest selects, sends once, and keeps the day",

@@ -5,13 +5,13 @@
  * @since 0.0.0
  */
 
-import { $DocketIntakeId } from "@beep/identity/packages";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import { addDays, isAfter, LocalDate } from "@beep/schema/LocalDate";
 import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 
-const $I = $DocketIntakeId.create("Digest");
+const $I = $PracticeServiceId.create("docket/Digest");
 
 /**
  * How far the digests have come, read from the saved state.
@@ -19,7 +19,7 @@ const $I = $DocketIntakeId.create("Digest");
  * **Example** (Describe digest progress)
  *
  * ```ts
- * import { DigestProgress } from "../../src/Digest.ts"
+ * import { DigestProgress } from "@/docket/Digest"
  * import * as O from "effect/Option"
  *
  * const nothingYet = DigestProgress.make({ digestedThrough: O.none(), earliestProcessed: O.none() })
@@ -52,7 +52,7 @@ export class DigestProgress extends S.Opaque<DigestProgress, { readonly brand: u
  * **Example** (Find the next owed day after a gap)
  *
  * ```ts
- * import { DigestProgress, digestDayDue } from "../../src/Digest.ts"
+ * import { DigestProgress, digestDayDue } from "@/docket/Digest"
  * import { LocalDate } from "@beep/schema/LocalDate"
  * import * as O from "effect/Option"
  *

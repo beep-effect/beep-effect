@@ -18,6 +18,7 @@ import {
   DocketIntakeStore,
   DocketMailbox,
   DocketMessage,
+  DocketModelAccess,
   DocketParalegal,
   DocketSecretary,
   DocketWrittenEntry,
@@ -40,8 +41,8 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
-import { DocketDryRunPortsLive } from "@/DryRun";
-import type { DocketCalendarEntry } from "@beep/law-practice-use-cases/DocketIntake";
+import { DocketDryRunPortsLive } from "@/docket/DryRun";
+import type { DocketCalendarEntry, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake";
 
 export const MAILBOX = "docket@fixture.invalid";
 export const STATE_DIRECTORY = "/fixture/state/docket-intake";
@@ -58,11 +59,18 @@ type PipelineHarnessShape = {
   readonly marked: Ref.Ref<ReadonlyArray<string>>;
 
   readonly messages: Ref.Ref<ReadonlyArray<DocketMessage>>;
+
+  readonly modelAnswers: Ref.Ref<ReadonlyArray<O.Option<DocketModelAccessError>>>;
+
+  readonly modelChecks: Ref.Ref<number>;
+
+  readonly beforeParalegal: Ref.Ref<Effect.Effect<void, DocketIntakeError>>;
+
   readonly state: Ref.Ref<DocketIntakeState>;
 };
 
 export class PipelineHarness extends Context.Service<PipelineHarness, PipelineHarnessShape>()(
-  "@beep/docket-intake/test/support/Pipeline/PipelineHarness"
+  "@beep/practice-service/test/docket/support/Pipeline/PipelineHarness"
 ) {}
 
 const HarnessLayer = Layer.effect(
@@ -75,6 +83,9 @@ const HarnessLayer = Layer.effect(
       listings: yield* Ref.make(0),
       marked: yield* Ref.make<ReadonlyArray<string>>([]),
       messages: yield* Ref.make<ReadonlyArray<DocketMessage>>([message]),
+      modelAnswers: yield* Ref.make<ReadonlyArray<O.Option<DocketModelAccessError>>>([]),
+      modelChecks: yield* Ref.make(0),
+      beforeParalegal: yield* Ref.make<Effect.Effect<void, DocketIntakeError>>(Effect.void),
       state: yield* Ref.make(DocketIntakeState.make({})),
     });
   })
@@ -150,12 +161,30 @@ const MailboxCalendarLayer = Layer.mergeAll(
 );
 
 const AgentsLayer = Layer.mergeAll(
-  Layer.succeed(
+  Layer.effect(
+    DocketModelAccess,
+    Effect.gen(function* () {
+      const harness = yield* PipelineHarness;
+      return DocketModelAccess.of({
+        check: Effect.gen(function* () {
+          yield* Ref.update(harness.modelChecks, (count) => count + 1);
+          const answers = yield* Ref.getAndUpdate(harness.modelAnswers, A.drop(1));
+          yield* O.match(O.flatten(A.head(answers)), {
+            onNone: () => Effect.void,
+            onSome: (error) => Effect.fail(error),
+          });
+        }),
+      });
+    })
+  ),
+  Layer.effect(
     DocketParalegal,
-    DocketParalegal.of({
-      enter: Effect.fnUntraced(function* () {
-        return yield* Effect.succeed(
-          ParalegalDocketEntry.make({
+    Effect.gen(function* () {
+      const harness = yield* PipelineHarness;
+      return DocketParalegal.of({
+        enter: Effect.fnUntraced(function* () {
+          yield* Effect.flatten(Ref.get(harness.beforeParalegal));
+          return ParalegalDocketEntry.make({
             citedText: O.some(CITED),
             mailDate: O.some(MAIL_DATE),
             matterReferences: ["FIX-0001"],
@@ -163,13 +192,13 @@ const AgentsLayer = Layer.mergeAll(
             responsePeriod: O.some(THREE_MONTHS),
             statedDueDate: LocalDate.makeOption({ year: 2030, month: 4, day: 8 }),
             title: "Due Date: fixture response",
-          })
-        );
-      }),
+          });
+        }),
 
-      revise: Effect.fnUntraced(function* (input) {
-        return yield* Effect.succeed(ParalegalRevision.make({ entry: input.previous }));
-      }),
+        revise: Effect.fnUntraced(function* (input) {
+          return yield* Effect.succeed(ParalegalRevision.make({ entry: input.previous }));
+        }),
+      });
     })
   ),
   Layer.succeed(

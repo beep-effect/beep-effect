@@ -1,5 +1,5 @@
 /**
- * The docket intake command line over its live wiring.
+ * The practice service command line over its live wiring.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import { makeCommand } from "./Commands.ts";
-import { liveWiring } from "./runtime/Layer.ts";
+import { liveWiring } from "./Wiring.ts";
 
 /**
  * The whole program: parse the command line and run the chosen command. Logs
@@ -22,7 +22,7 @@ import { liveWiring } from "./runtime/Layer.ts";
  * **Example** (Reference the entry program)
  *
  * ```ts
- * import { main } from "../../src/Main.ts"
+ * import { main } from "@/Main"
  *
  * console.log(main)
  * ```

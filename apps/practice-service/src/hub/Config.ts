@@ -1,11 +1,11 @@
 /**
- * Settings of the review hub, from flags or the environment.
+ * Settings of the review hub and of the daily notice.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { $PracticeReviewHubId } from "@beep/identity/packages";
+import { $PracticeServiceId } from "@beep/identity/packages";
 import { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
 import { Port } from "@beep/schema/Port";
 import { splitCommaSeparatedTrimmed } from "@beep/utils/Text";
@@ -13,14 +13,15 @@ import * as Config from "effect/Config";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
+import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts";
 
-const $I = $PracticeReviewHubId.create("Config");
+const $I = $PracticeServiceId.create("hub/Config");
 
 /**
  * **Example** (Decode the settings)
  *
  * ```ts
- * import { ReviewHubConfig } from "@/Config"
+ * import { ReviewHubConfig } from "@/hub/Config"
  * import * as S from "effect/Schema"
  * import * as Effect from "effect/Effect"
  * import * as Redacted from "effect/Redacted"
@@ -58,84 +59,41 @@ export class ReviewHubConfig extends S.Opaque<ReviewHubConfig, { readonly brand:
 
 const DEFAULT_PORT = 8787;
 
-const dataDirectoryFlag = Flag.String("data-dir").pipe(
-  Flag.withFallbackConfig(Config.String("PRACTICE_REVIEW_HUB_DATA_DIR")),
-  Flag.withDescription("Directory of the hub's verdict, answer and item files.")
-);
-
 /**
- * Command-line flags of `serve`, each falling back to its environment
- * variable.
+ * The hub's settings, read from the environment.
  *
  * **Details**
  *
- * `--port` falls back to `PORT`, then 8787; `--allowed-logins` (comma
- * separated) to `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS`; `--data-dir` to
- * `PRACTICE_REVIEW_HUB_DATA_DIR`. The application token is read separately
- * from `PRACTICE_REVIEW_HUB_API_TOKEN` and is never a command-line flag.
+ * `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS` is a comma-separated list,
+ * `PRACTICE_REVIEW_HUB_DATA_DIR` the data directory, and `PORT` the loopback
+ * port, 8787 when unset. The application token comes from
+ * `PRACTICE_REVIEW_HUB_API_TOKEN`.
  *
- * **Example** (List the flags)
- *
- * ```ts
- * import { reviewHubFlags } from "@/Config"
- *
- * console.log(Object.keys(reviewHubFlags)) // ["allowedLogins", "dataDirectory", "port"]
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const reviewHubFlags = {
-  allowedLogins: Flag.String("allowed-logins").pipe(
-    Flag.withFallbackConfig(Config.String("PRACTICE_REVIEW_HUB_ALLOWED_LOGINS")),
-    Flag.withDescription("Comma-separated Tailscale logins allowed to call the hub.")
-  ),
-  dataDirectory: dataDirectoryFlag,
-  port: Flag.Int("port").pipe(
-    Flag.withFallbackConfig(Config.Int("PORT")),
-    Flag.withDefault(DEFAULT_PORT),
-    Flag.withDescription("Loopback port to listen on.")
-  ),
-};
-
-/**
- * Decode the parsed flags into the hub's settings.
- *
- * **Example** (Decode parsed flags)
+ * **Example** (Read the settings)
  *
  * ```ts
- * import { decodeReviewHubConfig } from "@/Config"
- * import * as Effect from "effect/Effect"
- *
  * import * as ConfigProvider from "effect/ConfigProvider"
+ * import * as Effect from "effect/Effect"
+ * import { ReviewHubConfigFromEnv } from "@/hub/Config"
  *
- * const config = decodeReviewHubConfig({
- *   allowedLogins: "attorney@example.test, paralegal@example.test",
- *   dataDirectory: "/var/lib/practice-review-hub",
- *   port: 8787
- * })
  * const provider = ConfigProvider.fromUnknown({
- *   PRACTICE_REVIEW_HUB_API_TOKEN: "synthetic-test-token-with-32-characters"
+ *   PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: "attorney@example.test, paralegal@example.test",
+ *   PRACTICE_REVIEW_HUB_API_TOKEN: "synthetic-test-token-with-32-characters",
+ *   PRACTICE_REVIEW_HUB_DATA_DIR: "/var/lib/practice-review-hub"
  * })
- * Effect.runPromise(config.pipe(Effect.provideService(ConfigProvider.ConfigProvider, provider)))
+ * Effect.runPromise(ReviewHubConfigFromEnv.pipe(Effect.provideService(ConfigProvider.ConfigProvider, provider)))
  *   .then(({ allowedLogins }) => console.log(allowedLogins.length)) // 2
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const decodeReviewHubConfig = Effect.fn("ReviewHubConfig.decode")(function* (flags: {
-  readonly allowedLogins: string;
-  readonly dataDirectory: string;
-  readonly port: number;
-}) {
-  const apiToken = yield* Config.Redacted("PRACTICE_REVIEW_HUB_API_TOKEN");
-  return yield* S.decodeUnknownEffect(ReviewHubConfig)({
-    ...flags,
-    apiToken,
-    allowedLogins: splitCommaSeparatedTrimmed(flags.allowedLogins),
-  });
-});
+export const ReviewHubConfigFromEnv: Effect.Effect<ReviewHubConfig, Config.ConfigError | S.SchemaError> = Config.all({
+  allowedLogins: Config.String("PRACTICE_REVIEW_HUB_ALLOWED_LOGINS").pipe(Config.map(splitCommaSeparatedTrimmed)),
+  apiToken: Config.Redacted("PRACTICE_REVIEW_HUB_API_TOKEN"),
+  dataDirectory: ReviewHubDataDirectoryFromEnv,
+  port: Config.Int("PORT").pipe(Config.withDefault(DEFAULT_PORT)),
+}).pipe(Effect.flatMap(S.decodeUnknownEffect(ReviewHubConfig)));
 
 /**
  * **Details**
@@ -147,7 +105,7 @@ export const decodeReviewHubConfig = Effect.fn("ReviewHubConfig.decode")(functio
  * **Example** (Decode the notice settings)
  *
  * ```ts
- * import { ReviewNoticeConfig } from "@/Config"
+ * import { ReviewNoticeConfig } from "@/hub/Config"
  * import * as O from "effect/Option"
  * import * as S from "effect/Schema"
  *
@@ -177,6 +135,40 @@ export class ReviewNoticeConfig extends S.Opaque<ReviewNoticeConfig, { readonly 
 ) {}
 
 /**
+ * The notice's settings, read from the environment.
+ *
+ * **Details**
+ *
+ * They are `PRACTICE_REVIEW_HUB_DATA_DIR`, `PRACTICE_REVIEW_HUB_TIME_ZONE` and
+ * the optional `PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER`. The mailbox connection
+ * is read separately from the other `PRACTICE_REVIEW_NOTICE_*` variables.
+ *
+ * **Example** (Read the settings)
+ *
+ * ```ts
+ * import * as ConfigProvider from "effect/ConfigProvider"
+ * import * as Effect from "effect/Effect"
+ * import { ReviewNoticeConfigFromEnv } from "@/hub/Config"
+ *
+ * const provider = ConfigProvider.fromUnknown({
+ *   PRACTICE_REVIEW_HUB_DATA_DIR: "/var/lib/practice-review-hub",
+ *   PRACTICE_REVIEW_HUB_TIME_ZONE: "America/Chicago"
+ * })
+ * Effect.runPromise(ReviewNoticeConfigFromEnv.pipe(Effect.provideService(ConfigProvider.ConfigProvider, provider)))
+ *   .then(({ dataDirectory }) => console.log(dataDirectory)) // "/var/lib/practice-review-hub"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const ReviewNoticeConfigFromEnv: Effect.Effect<ReviewNoticeConfig, Config.ConfigError | S.SchemaError> =
+  Config.all({
+    claudeFolder: Config.option(Config.String("PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER")),
+    dataDirectory: ReviewHubDataDirectoryFromEnv,
+    timeZone: Config.String("PRACTICE_REVIEW_HUB_TIME_ZONE"),
+  }).pipe(Effect.flatMap(S.decodeEffect(ReviewNoticeConfig)));
+
+/**
  * Command-line flags of `notice`: `--data-dir` and `--time-zone`, falling
  * back to `PRACTICE_REVIEW_HUB_DATA_DIR` and `PRACTICE_REVIEW_HUB_TIME_ZONE`,
  * and the optional `--claude-folder`, falling back to
@@ -192,7 +184,7 @@ export class ReviewNoticeConfig extends S.Opaque<ReviewNoticeConfig, { readonly 
  * **Example** (List the flags)
  *
  * ```ts
- * import { reviewNoticeFlags } from "@/Config"
+ * import { reviewNoticeFlags } from "@/hub/Config"
  *
  * console.log(Object.keys(reviewNoticeFlags)) // ["claudeFolder", "dataDirectory", "timeZone"]
  * ```
@@ -208,7 +200,10 @@ export const reviewNoticeFlags = {
       "Absolute Windows folder on the attorney's PC, such as C:/Users/attorney/Review, that the email's Claude Code answer link opens."
     )
   ),
-  dataDirectory: dataDirectoryFlag,
+  dataDirectory: Flag.String("data-dir").pipe(
+    Flag.withFallbackConfig(ReviewHubDataDirectoryFromEnv),
+    Flag.withDescription("Directory of the hub's verdict, answer and item files.")
+  ),
   timeZone: Flag.String("time-zone").pipe(
     Flag.withFallbackConfig(Config.String("PRACTICE_REVIEW_HUB_TIME_ZONE")),
     Flag.withDescription("IANA time zone the notice's day is counted in, such as America/Chicago.")

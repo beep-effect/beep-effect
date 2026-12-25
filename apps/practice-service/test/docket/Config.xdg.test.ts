@@ -9,13 +9,14 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
-import { DocketIntakeAppConfigFromEnv } from "@/Config";
+import { DocketIntakeAppConfigFromEnv } from "@/docket/Config";
+import { FIXTURE_THUMBPRINT } from "./support/Config.ts";
 
 type Env = Readonly<Record<string, string>>;
 
 const required = {
   DOCKET_INTAKE_CERT_PRIVATE_KEY: "fixture-private-key",
-  DOCKET_INTAKE_CERT_THUMBPRINT_SHA256: "AB12",
+  DOCKET_INTAKE_CERT_THUMBPRINT_SHA256: FIXTURE_THUMBPRINT,
   DOCKET_INTAKE_CLIENT_ID: "client-id",
   DOCKET_INTAKE_MAILBOX: "docket@fixture.invalid",
   DOCKET_INTAKE_TENANT_ID: "tenant-id",
@@ -23,7 +24,8 @@ const required = {
 };
 
 const stateDirectoryIn = (env: Env) =>
-  DocketIntakeAppConfigFromEnv.parse(ConfigProvider.fromUnknown({ ...required, ...env })).pipe(
+  DocketIntakeAppConfigFromEnv.pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ ...required, ...env })),
     Effect.map((config): string | null => config.stateDirectory),
     Effect.orElseSucceed((): string | null => null)
   );
@@ -54,7 +56,7 @@ const divergent: ReadonlyArray<readonly [string, Env, string | null, string | nu
   ["a root XDG_STATE_HOME", { XDG_STATE_HOME: "/" }, `//${suffix}`, `/${suffix}`],
 ];
 
-describe("@beep/docket-intake state directory env matrix", () => {
+describe("@beep/practice-service docket state directory env matrix", () => {
   for (const [name, env, expected] of rows) {
     it.effect(name, () =>
       Effect.gen(function* () {
