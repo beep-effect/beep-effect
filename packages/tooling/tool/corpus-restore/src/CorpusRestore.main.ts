@@ -12,11 +12,17 @@
 
 import { CliRuntime } from "@beep/cli-kit/CliRuntime";
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering";
-import { drainProcessStreams, streamConsole } from "@beep/repo-cli-kit/cli/Stdout";
+import {
+  drainProcessStreams,
+  ProcessStreamName,
+  streamConsole,
+  writeBestEffortLine,
+} from "@beep/repo-cli-kit/cli/Stdout";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as Runtime from "effect/Runtime";
 import { corpusRestoreCommand } from "./CorpusRestore.command.ts";
 import type * as Digest from "effect/crypto/Digest";
@@ -79,7 +85,8 @@ export const corpusRestoreMain = <E>({
  * **Details**
  *
  * The teardown writes out the stream console before it exits, because a
- * nonzero code ends the process at once.
+ * nonzero code ends the process at once. Lines that could not be written are
+ * counted in one line on the other stream.
  *
  * **Example** (Read the run options)
  *
@@ -99,7 +106,17 @@ export const corpusRestoreRunMainOptions: {
   disableErrorReporting: true,
   teardown: (exit, onExit) =>
     Runtime.defaultTeardown(exit, (code) =>
-      drainProcessStreams(() => {
+      drainProcessStreams((failure) => {
+        if (O.isSome(failure)) {
+          const { stream, message, droppedLines } = failure.value;
+          const channel = ProcessStreamName.is.stderr(stream) ? process.stdout : process.stderr;
+          const fallback = ProcessStreamName.is.stderr(stream) ? process.stderr : process.stdout;
+          writeBestEffortLine(
+            channel,
+            fallback,
+            `[corpus-restore] exiting with code ${code}; ${stream} write failed: ${message}; ${droppedLines} line(s) dropped\n`
+          );
+        }
         onExit(code);
         process.exit(code);
       })

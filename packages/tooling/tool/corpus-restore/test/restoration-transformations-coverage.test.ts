@@ -2908,6 +2908,21 @@ else exit 92; fi
         TransformationLedgerRecord.cases["recycle-mapping"].make({ ...mapping, digest: sha("wrong") }),
       ]).pipe(Effect.option)).pipe(assertNone);
 
+      const nestedMapping = TransformationLedgerRecord.cases["recycle-mapping"].make({
+        ...mapping,
+        restoredRelativePath: "surface/folder/nested.txt",
+      });
+      yield* fs.makeDirectory(path.join(recycleRoot, "restored/surface/folder"), { recursive: true });
+      yield* fs.writeFileString(path.join(recycleRoot, "restored/surface/folder/nested.txt"), "item");
+      yield* RT.requireRecyclePhysicalEntriesOwned(recycleContext, [mapping, nestedMapping], []);
+      yield* fs.makeDirectory(path.join(recycleRoot, "restored/stray"));
+      const strayFolder = yield* RT.requireRecyclePhysicalEntriesOwned(
+        recycleContext,
+        [mapping, nestedMapping],
+        []
+      ).pipe(Effect.flip);
+      expect(strayFolder.message).toContain("not owned by terminal evidence");
+
       const legacyRoot = path.join(root, "legacy");
       const originalSha256 = sha("legacy-original");
       const convertedPath = path.join(legacyRoot, `converted/${originalSha256}.docx`);

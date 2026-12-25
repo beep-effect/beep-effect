@@ -126,7 +126,8 @@ const makeFixture = Effect.fn("CorpusRestoreLauncherTest.makeFixture")(function*
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "corpus-restore-launcher-test-" }));
+  const temporaryRoot = yield* fs.makeTempDirectoryScoped({ prefix: "corpus-restore-launcher-test-" });
+  const root = yield* fs.realPath(temporaryRoot);
   const corpusRoot = path.join(root, "corpus");
   const stateDirectory = path.join(root, "state");
   const manifestPath = path.join(root, "manifest.json");
@@ -380,8 +381,12 @@ it.layer(platform)("corpus restore launcher", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const fixture = yield* makeFixture(ordinal);
         yield* launchOn(fixture);
+        const calls = yield* Ref.get(fixture.calls);
+        const started = yield* fs.readFileString(fixture.startedPath);
+        const result = yield* fs.readFileString(fixture.resultPath);
+        const log = yield* fs.readFileString(fixture.logPath);
 
-        expect(yield* Ref.get(fixture.calls)).toStrictEqual([
+        expect(calls).toStrictEqual([
           { command: "df", args: ["-B1", "--output=avail", fixture.options.corpusRoot], cwd: undefined },
           { command: "git", args: ["rev-parse", "--show-toplevel"], cwd: undefined },
           {
@@ -439,11 +444,9 @@ it.layer(platform)("corpus restore launcher", (it) => {
             cwd: FROZEN_CHECKOUT,
           },
         ]);
-        expect(yield* fs.readFileString(fixture.startedPath)).toMatch(
-          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\n$/u
-        );
-        expect(yield* fs.readFileString(fixture.resultPath)).toBe("0\n");
-        expect(yield* fs.readFileString(fixture.logPath)).toBe("synthetic restore\n");
+        expect(started).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\n$/u);
+        expect(result).toBe("0\n");
+        expect(log).toBe("synthetic restore\n");
       })
   );
 
@@ -451,10 +454,13 @@ it.layer(platform)("corpus restore launcher", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const { fixture } = yield* refuse(refusalCase);
+      const calls = yield* Ref.get(fixture.calls);
+      const logDirectoryExists = yield* fs.exists(fixture.logDirectory);
+      const stateDirectoryExists = yield* fs.exists(fixture.options.stateDirectory);
 
-      expect(yield* Ref.get(fixture.calls)).toStrictEqual([]);
-      expect(yield* fs.exists(fixture.logDirectory)).toBe(false);
-      expect(yield* fs.exists(fixture.options.stateDirectory)).toBe(refusalCase.reason === "already-started");
+      expect(calls).toStrictEqual([]);
+      expect(logDirectoryExists).toBe(false);
+      expect(stateDirectoryExists).toBe(refusalCase.reason === "already-started");
     })
   );
 
@@ -465,11 +471,14 @@ it.layer(platform)("corpus restore launcher", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const { error, fixture } = yield* refuse(refusalCase);
         const calls = yield* Ref.get(fixture.calls);
+        const startedExists = yield* fs.exists(fixture.startedPath);
+        const result = yield* fs.readFileString(fixture.resultPath);
+        const log = yield* fs.readFileString(fixture.logPath);
 
         expect(A.some(calls, ({ command }) => command === "bun")).toBe(false);
-        expect(yield* fs.exists(fixture.startedPath)).toBe(true);
-        expect(yield* fs.readFileString(fixture.resultPath)).toBe(`${refusalCase.exitCode}\n`);
-        expect(yield* fs.readFileString(fixture.logPath)).toBe(`${error.message}\n`);
+        expect(startedExists).toBe(true);
+        expect(result).toBe(`${refusalCase.exitCode}\n`);
+        expect(log).toBe(`${error.message}\n`);
       })
   );
 
@@ -487,6 +496,33 @@ it.layer(platform)("corpus restore launcher", (it) => {
     })
   );
 
+  it.effect("a refused attempt cannot be started again with another state directory", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { error: firstError, fixture } = yield* refuse({
+        name: "a disk one byte below the floor",
+        host: { df: prints("Avail\n99999999999\n") },
+        reason: "free-space",
+        exitCode: 70,
+      });
+      const firstCalls = yield* Ref.get(fixture.calls);
+      const stateDirectory = `${fixture.options.stateDirectory}-2`;
+      const error = yield* launchOn({
+        ...fixture,
+        options: CorpusRestoreLaunchOptions.make({ ...fixture.options, stateDirectory }),
+      }).pipe(Effect.flip);
+      const calls = yield* Ref.get(fixture.calls);
+      const log = yield* fs.readFileString(fixture.logPath);
+      const stateDirectoryExists = yield* fs.exists(stateDirectory);
+
+      expect(error).toMatchObject({ reason: "already-started", exitCode: 65 });
+      expect(calls).toStrictEqual(firstCalls);
+      expect(A.some(calls, ({ command }) => command === "bun")).toBe(false);
+      expect(log).toBe(`${firstError.message}\n`);
+      expect(stateDirectoryExists).toBe(false);
+    })
+  );
+
   it.effect("passes on the exit code of restore-mail and keeps its output", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -494,11 +530,13 @@ it.layer(platform)("corpus restore launcher", (it) => {
       const error = yield* launchOn(fixture, { ...frozenHost, bun: prints("", "store refused\n", 3) }).pipe(
         Effect.flip
       );
+      const result = yield* fs.readFileString(fixture.resultPath);
+      const log = yield* fs.readFileString(fixture.logPath);
 
       expect(isReportedExit(error)).toBe(true);
       expect(Runtime.getErrorExitCode(error)).toBe(3);
-      expect(yield* fs.readFileString(fixture.resultPath)).toBe("3\n");
-      expect(yield* fs.readFileString(fixture.logPath)).toBe("store refused\n");
+      expect(result).toBe("3\n");
+      expect(log).toBe("store refused\n");
     })
   );
 
@@ -507,22 +545,77 @@ it.layer(platform)("corpus restore launcher", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const fixture = yield* makeFixture("7");
       const error = yield* launchOn(fixture, { ...frozenHost, bun: cannotStart }).pipe(Effect.flip);
+      const result = yield* fs.readFileString(fixture.resultPath);
 
       expect(isCorpusCommandError(error)).toBe(true);
-      expect(yield* fs.readFileString(fixture.resultPath)).toBe("1\n");
+      expect(result).toBe("1\n");
+    })
+  );
+
+  it.effect("a file in the place of the log folder leaves the attempt unused", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { fixture } = yield* refuse({
+        name: "a log path that cannot be checked",
+        reason: "already-started",
+        exitCode: 65,
+        spoil: overwrite(({ logDirectory }) => logDirectory),
+      });
+      const calls = yield* Ref.get(fixture.calls);
+      const stateDirectoryExists = yield* fs.exists(fixture.options.stateDirectory);
+
+      expect(calls).toStrictEqual([]);
+      expect(stateDirectoryExists).toBe(false);
     })
   );
 
   it.effect("records exit code 1 when the log cannot be created", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const fixture = yield* makeFixture("7");
-      yield* fs.writeFileString(fixture.logDirectory, "not a folder");
+      yield* fs.makeDirectory(path.dirname(fixture.logPath), { recursive: true });
+      yield* fs.symlink(`${fixture.logPath}-missing`, fixture.logPath);
       const error = yield* launchOn(fixture).pipe(Effect.flip);
+      const calls = yield* Ref.get(fixture.calls);
+      const result = yield* fs.readFileString(fixture.resultPath);
 
       expect(isCorpusCommandError(error)).toBe(true);
-      expect(yield* Ref.get(fixture.calls)).toStrictEqual([]);
-      expect(yield* fs.readFileString(fixture.resultPath)).toBe("1\n");
+      expect(calls).toStrictEqual([]);
+      expect(result).toBe("1\n");
+    })
+  );
+
+  it.effect("starts nothing when the started file cannot be created", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeFixture("7");
+      yield* fs.makeDirectory(fixture.options.stateDirectory);
+      yield* fs.symlink(`${fixture.startedPath}-missing`, fixture.startedPath);
+      const error = yield* launchOn(fixture).pipe(Effect.flip);
+      const calls = yield* Ref.get(fixture.calls);
+      const logDirectoryExists = yield* fs.exists(fixture.logDirectory);
+      const resultExists = yield* fs.exists(fixture.resultPath);
+
+      expect(isCorpusCommandError(error)).toBe(true);
+      expect(calls).toStrictEqual([]);
+      expect(logDirectoryExists).toBe(false);
+      expect(resultExists).toBe(false);
+    })
+  );
+
+  it.effect("fails when the result file cannot be written", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeFixture("7");
+      yield* fs.makeDirectory(`${fixture.resultPath}.tmp`, { recursive: true });
+      const error = yield* launchOn(fixture).pipe(Effect.flip);
+      const log = yield* fs.readFileString(fixture.logPath);
+      const resultExists = yield* fs.exists(fixture.resultPath);
+
+      expect(isCorpusCommandError(error)).toBe(true);
+      expect(log).toBe("synthetic restore\n");
+      expect(resultExists).toBe(false);
     })
   );
 
@@ -533,8 +626,9 @@ it.layer(platform)("corpus restore launcher", (it) => {
       yield* runCorpusRestore(launchArguments(fixture)).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, makeSpawner(frozenHost, fixture.calls))
       );
+      const result = yield* fs.readFileString(fixture.resultPath);
 
-      expect(yield* fs.readFileString(fixture.resultPath)).toBe("0\n");
+      expect(result).toBe("0\n");
     })
   );
 
@@ -557,9 +651,10 @@ it.layer(platform)("corpus restore launcher", (it) => {
       const fixture = yield* makeFixture("7");
       yield* fs.remove(fixture.options.corpusRoot, { recursive: true });
       const error = yield* corpusRestoreMain({ argv: launchArguments(fixture), platform }).pipe(Effect.flip);
+      const stateDirectoryExists = yield* fs.exists(fixture.options.stateDirectory);
 
       expect(Runtime.getErrorExitCode(error)).toBe(1);
-      expect(yield* fs.exists(fixture.options.stateDirectory)).toBe(false);
+      expect(stateDirectoryExists).toBe(false);
     })
   );
 });

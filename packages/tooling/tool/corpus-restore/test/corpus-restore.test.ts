@@ -3983,7 +3983,8 @@ it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })("corpus restor
       ]).pipe(Effect.flip);
 
       expect(error.message).toBe("Collector copied row denominator mismatch: expected 10871, observed 1.");
-      expect(yield* fs.exists(path.join(fixture.corpusRoot, "raw", "synthetic-restoration"))).toBe(false);
+      const archiveExists = yield* fs.exists(path.join(fixture.corpusRoot, "raw", "synthetic-restoration"));
+      expect(archiveExists).toBe(false);
     })
   );
 

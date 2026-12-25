@@ -69,7 +69,7 @@ The checks run in this order, and the first one that fails ends the launch:
 | --- | --- |
 | 64 | The ordinal is not 7, 8 or 9 |
 | 64 | The manifest cannot be read, does not match its schema, or names another ordinal |
-| 65 | The ordinal already has a result file or a started file |
+| 65 | The ordinal already has a result file, a started file or a log file |
 | 66 | The corpus already has a run folder for the run label |
 | 70 | The corpus disk has less than 100,000,000,000 bytes free |
 | 71 | `packages/tooling/tool/corpus-restore` or `packages/drivers/libpff` in the checkout differs from the manifest's `codeHead` |
@@ -79,7 +79,8 @@ The checks run in this order, and the first one that fails ends the launch:
 | 75 | The manifest's `objectId` is not this ordinal's member of the membership file |
 
 Each ordinal gets one attempt. The started file is written after the check for code 66, so a refusal with code 70 or
-higher uses up the attempt. Compare the manifest with the machine by hand before you launch.
+higher uses up the attempt. The log file marks the attempt under the corpus root, so another `--state-dir` does not give a
+second one. Compare the manifest with the machine by hand before you launch.
 
 After the started file is written, the launch ends with a result file that holds its exit code, unless the launch itself is
 killed. If `restore-mail` runs, the launch exits with the code of `restore-mail`. Any other failure, and a missing
@@ -113,14 +114,11 @@ bun run check
 # Test
 bun run test
 
-# Integration test
-bun run test:integration
-
 # Lint
 bun run lint:fix
 ```
 
-Unit tests stay outside `test/integration`; package integration tests live under `test/integration` and use `bun run test:integration`. Tests import package source through `@beep/corpus-restore` or other `@beep/*` aliases. Use relative imports only for local helpers, fixtures, and snapshots.
+Tests import package source through `@beep/corpus-restore` or other `@beep/*` aliases. Use relative imports only for local helpers, fixtures, and snapshots.
 
 ## License
 

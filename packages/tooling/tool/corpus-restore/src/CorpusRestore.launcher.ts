@@ -185,7 +185,7 @@ const refusals: Readonly<
   manifest: { exitCode: 64, message: "The launch manifest is unreadable, malformed or names another ordinal." },
   "already-started": {
     exitCode: 65,
-    message: "This ordinal already has a started or result file. It gets one attempt.",
+    message: "This ordinal already has a started, result or log file. It gets one attempt.",
   },
   "run-folder": { exitCode: 66, message: "The corpus already has a run folder for this run label." },
   "free-space": { exitCode: 70, message: "The corpus disk has less free space than the manifest's floor." },
@@ -330,6 +330,7 @@ const openLaunch = Effect.fn("CorpusRestoreLauncher.openLaunch")(function* (opti
   });
   yield* refuseUnless("already-started", isAbsent(launch.resultPath));
   yield* refuseUnless("already-started", isAbsent(launch.startedPath));
+  yield* refuseUnless("already-started", isAbsent(launch.logPath));
   yield* refuseUnless(
     "run-folder",
     isAbsent(path.join(options.corpusRoot, "staging", "restoration", "runs", manifest.runLabel))
@@ -351,7 +352,8 @@ const hasFreeSpace = Effect.fn("CorpusRestoreLauncher.hasFreeSpace")(function* (
 const resolveFrozenCheckout = Effect.fn("CorpusRestoreLauncher.resolveFrozenCheckout")(
   function* ({ manifest }: FrozenLaunch) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const checkout = Str.trimEnd(yield* spawner.string(ChildProcess.make("git", ["rev-parse", "--show-toplevel"])));
+    const topLevel = yield* spawner.string(ChildProcess.make("git", ["rev-parse", "--show-toplevel"]));
+    const checkout = Str.trimEnd(topLevel);
     const difference = yield* spawner.exitCode(
       ChildProcess.make("git", ["diff", "--quiet", manifest.codeHead, "--", ...FROZEN_SOURCE_PATHS], { cwd: checkout })
     );
@@ -395,7 +397,8 @@ const membershipSelectsOccurrence = Effect.fn("CorpusRestoreLauncher.membershipS
   options,
 }: FrozenLaunch) {
   const fs = yield* FileSystem.FileSystem;
-  const membership = yield* membershipJson.decode(yield* fs.readFileString(options.membershipPath));
+  const text = yield* fs.readFileString(options.membershipPath);
+  const membership = yield* membershipJson.decode(text);
   return pipe(
     A.get(membership.members, manifest.waveOrdinal - 1),
     O.exists((member) => member.objectId === manifest.objectId)
@@ -471,7 +474,7 @@ const runAttempt = Effect.fn("CorpusRestoreLauncher.runAttempt")(function* (laun
   yield* fs
     .makeDirectory(path.dirname(launch.logPath), { recursive: true })
     .pipe(
-      Effect.andThen(fs.writeFileString(launch.logPath, "")),
+      Effect.andThen(fs.writeFileString(launch.logPath, "", { flag: "wx" })),
       CorpusCommandError.mapError("Failed creating the log of a frozen launch.")
     );
   const checkout = yield* checkFrozenInputs(launch).pipe(
@@ -532,11 +535,11 @@ export const launchCorpusRestore = Effect.fn("CorpusRestoreLauncher.launch")(fun
 > {
   const fs = yield* FileSystem.FileSystem;
   const launch = yield* openLaunch(options);
-  const startedAt = DateTime.formatIso(yield* DateTime.now);
+  const now = yield* DateTime.now;
   yield* fs
     .makeDirectory(options.stateDirectory, { recursive: true })
     .pipe(
-      Effect.andThen(fs.writeFileString(launch.startedPath, `${startedAt}\n`, { flag: "wx" })),
+      Effect.andThen(fs.writeFileString(launch.startedPath, `${DateTime.formatIso(now)}\n`, { flag: "wx" })),
       CorpusCommandError.mapError("Failed writing the started file of a frozen launch.")
     );
   const attempt = yield* Effect.result(runAttempt(launch));
