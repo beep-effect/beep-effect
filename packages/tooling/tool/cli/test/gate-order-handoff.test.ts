@@ -536,7 +536,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             Order.String
           )
         ).toEqual(["quality:coverage", "quality:sast", "quality:security"]);
-        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(23);
+        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(22);
         expect(
           A.every(handoff.lanes, (lane) =>
             O.exists(
@@ -546,7 +546,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           )
         ).toBe(true);
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
-        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(26);
+        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(25);
         expect(A.sort(costIds, Order.String)).toEqual(
           A.sort(
             A.map(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId),
