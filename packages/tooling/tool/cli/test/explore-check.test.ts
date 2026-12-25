@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import { exploreCommand, packetForkFindingKey } from "@beep/repo-cli/test/Explore";
 import {
   foldPacketEvents,
@@ -28,7 +29,12 @@ import { withTempWorkingDirectory, writeProjectFile } from "./support/CommandTes
 
 const runExploreCommand = Command.runWith(exploreCommand, { version: "0.0.0" });
 
-const testLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer);
+const testLayer = Layer.mergeAll(
+  NodeServices.layer,
+  NodeCrypto.layer,
+  TestConsole.layer,
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
+);
 
 const writeEvent = Effect.fnUntraced(function* (packetPath: string, event: PacketEvent) {
   const id = yield* packetEventDigest(event);

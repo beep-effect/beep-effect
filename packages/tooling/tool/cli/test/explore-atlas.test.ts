@@ -120,7 +120,8 @@ const runGit = Effect.fnUntraced(function* (root: string, args: ReadonlyArray<st
     stdout: "ignore",
     stderr: "ignore",
   });
-  strictEqual(yield* child.exitCode, 0);
+  const exitCode = yield* child.exitCode;
+  strictEqual(exitCode, 0);
 });
 
 const writeExplorationFile = Effect.fnUntraced(function* (root: string, relativePath: string) {

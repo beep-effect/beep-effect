@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import {
   compileGraduationPlan,
   exploreCommand,
@@ -70,7 +71,10 @@ const decodeManifestJson = S.decodeUnknownEffect(
   )
 );
 const runExploreCommand = Command.runWith(exploreCommand, { version: "0.0.0" });
-const layer = Layer.provideMerge(PacketEventStoreLive, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer));
+const layer = Layer.provideMerge(
+  PacketEventStoreLive,
+  Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, Git.layer.pipe(Layer.provide(NodeServices.layer)))
+);
 
 const manifestText = `${Result.getOrThrowWith(
   S.encodeUnknownResult(S.fromJsonString(S.Unknown, { space: 2 }))({
