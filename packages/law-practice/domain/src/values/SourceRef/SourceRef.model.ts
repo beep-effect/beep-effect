@@ -13,9 +13,9 @@ import * as Eq from "effect/Equal";
 import { constTrue } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { PosInt } from "../../internal/PosInt.ts";
 
 const $I = $LawPracticeDomainId.create("values/SourceRef/SourceRef.model");
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
 const PAGE_CROP_MAX_DATA_LENGTH = 120_000;
 
@@ -168,7 +168,7 @@ export declare namespace PageCrop {
 }
 
 const SourceRefCropPageCheck = S.makeFilter(
-  ({ page, crop }: { readonly page: O.Option<PosInt>; readonly crop: O.Option<PageCrop> }) =>
+  ({ page, crop }: { readonly page: O.Option<number>; readonly crop: O.Option<PageCrop> }) =>
     O.getOrElse(
       O.zipWith(page, crop, (refPage, pageCrop) => Eq.equals(pageCrop.page, refPage)),
       constTrue

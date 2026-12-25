@@ -1,12 +1,13 @@
 import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope";
-import { MatterAuthorityLayer } from "@beep/law-practice-server/MatterAuthority";
+import { MatterAuthorityConfig, MatterWallLive } from "@beep/law-practice-server/MatterAuthority";
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import type { MatterAuthorityConfig } from "@beep/law-practice-server/MatterAuthority";
+import * as S from "effect/Schema";
 
 export const fixturePrincipal = LawPrincipalId.make(7);
 
@@ -33,8 +34,21 @@ export const serviceOf =
   <E, R>(layer: Layer.Layer<I, E, R>) =>
     Effect.map(Layer.build(layer), (context) => Context.get(context, key));
 
+const encodeConfigJson = S.encodeEffect(S.fromJsonString(MatterAuthorityConfig));
+
+const configuredMatterAuthority = Effect.fn("MatterWallFixture.configuredMatterAuthority")(function* (
+  config: MatterAuthorityConfig
+) {
+  const env = {
+    BEEP_LAW_PRACTICE_PRINCIPAL: `${fixturePrincipal}`,
+    BEEP_LAW_PRACTICE_MATTER_AUTHORITY: yield* encodeConfigJson(config),
+  };
+  const wall = MatterWallLive.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))));
+  return yield* serviceOf(MatterAuthority)(wall);
+});
+
 export const provideMatterAuthority = (config: MatterAuthorityConfig) =>
-  Effect.provideServiceEffect(MatterAuthority, serviceOf(MatterAuthority)(MatterAuthorityLayer(config)));
+  Effect.provideServiceEffect(MatterAuthority, configuredMatterAuthority(config));
 
 export const matterWallGrantingLayer = (granted: GrantedScopes) =>
   Layer.mergeAll(
