@@ -13,6 +13,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as MutableHashSet from "effect/MutableHashSet";
+import * as N from "effect/Number";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
@@ -29,6 +30,8 @@ import {
 } from "./Workspace.ts";
 import type { FsUtils, NoSuchFileError } from "@beep/repo-utils";
 import type { DocgenWorkspacePackage } from "../Docgen.schemas.ts";
+
+const DOCS_COPY_CONCURRENCY = 16 as const;
 
 const expectedCanonicalDocgenPath = (
   path: Path.Path,
@@ -62,43 +65,61 @@ const copyDocsTree: (
       .readDirectory(sourceDir)
       .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${sourceDir}"`)));
 
-    let copiedFiles = 0;
+    const copiedFileCounts = yield* Effect.forEach(
+      entries,
+      Effect.fnUntraced(function* (entry) {
+        const sourcePath = path.join(sourceDir, entry);
+        const destinationPath = path.join(destinationDir, entry);
+        const canonicalSourcePath = yield* fs
+          .realPath(sourcePath)
+          .pipe(Effect.mapError(DomainError.newCause(`Failed to resolve "${sourcePath}"`)));
 
-    for (const entry of entries) {
-      const sourcePath = path.join(sourceDir, entry);
-      const destinationPath = path.join(destinationDir, entry);
-      const canonicalSourcePath = yield* fs
-        .realPath(sourcePath)
-        .pipe(Effect.mapError(DomainError.newCause(`Failed to resolve "${sourcePath}"`)));
+        if (canonicalSourcePath !== expectedCanonicalDocgenPath(path, sourceRoot, canonicalSourceRoot, sourcePath)) {
+          return 0;
+        }
 
-      if (canonicalSourcePath !== expectedCanonicalDocgenPath(path, sourceRoot, canonicalSourceRoot, sourcePath)) {
-        continue;
-      }
+        const stat = yield* fs
+          .stat(sourcePath)
+          .pipe(Effect.mapError(DomainError.newCause(`Failed to stat "${sourcePath}"`)));
 
-      const stat = yield* fs
-        .stat(sourcePath)
-        .pipe(Effect.mapError(DomainError.newCause(`Failed to stat "${sourcePath}"`)));
+        if (stat.type === "Directory") {
+          return yield* copyDocsTree(sourcePath, destinationPath, packageName, sourceRoot, canonicalSourceRoot);
+        }
 
-      if (stat.type === "Directory") {
-        copiedFiles += yield* copyDocsTree(sourcePath, destinationPath, packageName, sourceRoot, canonicalSourceRoot);
-        continue;
-      }
+        const content = yield* fs
+          .readFileString(sourcePath)
+          .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${sourcePath}"`)));
+        const rewritten = Str.replace(/^parent: Modules$/m, `parent: "${packageName}"`)(content);
+        yield* fs
+          .writeFileString(destinationPath, rewritten)
+          .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${destinationPath}"`)));
+        return 1;
+      }),
+      { concurrency: DOCS_COPY_CONCURRENCY }
+    );
 
-      const content = yield* fs
-        .readFileString(sourcePath)
-        .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${sourcePath}"`)));
-      const rewritten = Str.replace(/^parent: Modules$/m, `parent: "${packageName}"`)(content);
-      yield* fs
-        .writeFileString(destinationPath, rewritten)
-        .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${destinationPath}"`)));
-      copiedFiles += 1;
-    }
-
-    return copiedFiles;
+    return N.sumAll(copiedFileCounts);
   }
 );
 
-const assertUniqueDocsOutputPaths = (
+/**
+ * Fail when two packages would write their docs to the same aggregate path.
+ *
+ * **Example** (Check an empty workspace)
+ *
+ * ```ts import.meta.vitest name="Check an empty workspace"
+ * import { assertUniqueDocsOutputPaths } from "@beep/repo-cli/test/Docgen"
+ * import * as Effect from "effect/Effect"
+ *
+ * Effect.isEffect(assertUniqueDocsOutputPaths([])) // => true
+ * ```
+ *
+ * @param packages - Packages whose aggregate paths must differ.
+ * @returns An effect that fails with every duplicated path.
+ * @category validation
+ * @since 0.0.0
+ */
+export const assertUniqueDocsOutputPaths = (
   packages: ReadonlyArray<DocgenWorkspacePackage>
 ): Effect.Effect<void, DomainError> => {
   const seen = MutableHashSet.empty<string>();

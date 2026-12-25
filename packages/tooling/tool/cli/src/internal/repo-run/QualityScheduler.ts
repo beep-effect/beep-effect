@@ -4322,7 +4322,7 @@ export const reapAdmissionState = Effect.fn("QualityScheduler.reapAdmissionState
  *
  * **Example** (Admit work through the live scheduler)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Admit work through the live scheduler"
  * import { AdmissionRequest, noAdmissionOriginGate, QualityScheduler, QualitySchedulerLive } from "@beep/repo-cli/test/RepoRun"
  * import * as Effect from "effect/Effect"
  *
@@ -4333,12 +4333,12 @@ export const reapAdmissionState = Effect.fn("QualityScheduler.reapAdmissionState
  *   originKey: "",
  *   checkoutRoot: "/repo",
  *   branch: "",
- *   command: "bun run beep cache warm"
+ *   command: "bun run beep cache probe"
  * })
  * const admitted = QualityScheduler.use((scheduler) =>
  *   scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("ran"))
  * ).pipe(Effect.provide(QualitySchedulerLive))
- * console.log(Effect.isEffect(admitted)) // true
+ * Effect.isEffect(admitted) // => true
  * ```
  *
  * @category services

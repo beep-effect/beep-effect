@@ -51,6 +51,23 @@ describe("coverage owners for root tooling inputs", () => {
     });
   });
 
+  it.each([
+    ["packages/outer/inner/src/deep/a.ts", "@beep/inner"],
+    ["packages/outer/innermost/src/a.ts", "@beep/outer"],
+    ["packages/outer/src/a.ts", "@beep/outer"],
+    ["packages/outer", "@beep/outer"],
+  ] as const)("gives %s to the nearest workspace above it, whatever the owner order", (file, packageName) => {
+    const nested = A.map(
+      [
+        ["@beep/outer", "packages/outer"],
+        ["@beep/inner", "packages/outer/inner"],
+      ] as const,
+      ([name, packagePath]) => CoverageScopeOwner.make({ packageName: name, packagePath, hasCoverage: true })
+    );
+    expect(planCoverageAffectedScope(nested, [file])).toEqual(selected([packageName]));
+    expect(planCoverageAffectedScope(A.reverse(nested), [file, file])).toEqual(selected([packageName]));
+  });
+
   describe("planner fixtures", () => {
     it.each([
       [".claude/skills/explore/SKILL.md", CLAUDE_READERS],

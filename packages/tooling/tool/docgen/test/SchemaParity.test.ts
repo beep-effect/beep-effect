@@ -77,7 +77,7 @@ describe("schema parity", () => {
       outDir: "docs",
       srcDir: "src",
       theme: Configuration.DEFAULT_THEME,
-      tscExecutable: "tsc",
+      tscExecutable: "tsrs",
     });
   });
 

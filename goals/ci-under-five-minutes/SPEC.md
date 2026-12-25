@@ -1,0 +1,287 @@
+# CI Under Five Minutes Spec
+
+## Objective
+
+Every CI job finishes in under five minutes of runner time. Jobs are sized for a
+median of 3:30 so that a slow runner still fits.
+
+Runner time is a job's `completed_at` minus its `started_at`. Only green first
+attempts count. Time spent waiting for a free runner is reported and never
+judged.
+
+## Non-Goals
+
+- Shorter waits for a free runner, or a shorter run from push to green. Both
+  should improve, but neither is a gate here.
+- Weakening, delaying or thinning any check.
+- Work on the citation shards. great-deletion removes them.
+- More self-hosted machines, paid runners or a larger GitHub plan.
+- Preventing the loss of a Spot machine in the middle of a job.
+
+## Source Hierarchy
+
+1. The operator's rulings in [`decisions/`](./decisions/).
+2. `AGENTS.md`, `CLAUDE.md`, and required skills.
+3. Governing architecture and package standards.
+4. This `SPEC.md`, then `PLAN.md`, then `GOAL.md`.
+5. [`research/measurements-2026-12-24.md`](./research/measurements-2026-12-24.md).
+
+## Target Surfaces
+
+- `.github/workflows/` and `.github/actions/`
+- `packages/tooling/tool/cli`: the Ci and Quality commands and their tests
+- `packages/tooling/infra` and the `@alchemy.run/aws` patch in `patches/`
+- Vitest and shard configuration of the slow packages
+
+## Constraints
+
+- A full pull-request run asks for at most 70 GitHub-hosted jobs.
+- The heavy pool stays at five machines.
+- A split lane keeps its check name. Its aggregate fails when a piece is
+  missing.
+- A check leaves a job only when another job proves the same thing on the same
+  commit, and the pull request shows it.
+- At most three open pull requests for this packet at a time.
+- The labs, Storybook, Nix, desktop and citation jobs belong to
+  great-deletion. Do not tune them.
+
+## Acceptance Criteria
+
+- [ ] In 20 consecutive full `main` runs of Check, at least 99 of 100 green
+      first-attempt jobs are under 5:00 and none is over 6:00.
+- [ ] The latest three runs of every nightly, deploy and release workflow meet
+      the same limits.
+- [ ] A repo check fails when a job's median runner time passes 4:00.
+- [ ] Every job that is not a deploy has a kill limit of seven minutes or less.
+- [ ] A full pull-request run asks for at most 70 hosted jobs.
+- [ ] Each removed check is listed with the job that still proves it.
+- [ ] No unrelated refactors or formatting churn.
+
+## Verification Matrix
+
+| Check | Command or evidence | Required result |
+| --- | --- | --- |
+| Launcher size | `test "$(wc -m < goals/ci-under-five-minutes/GOAL.md)" -le 4000` | Passes |
+| Manifest JSON | `jq . goals/ci-under-five-minutes/ops/manifest.json` | Passes |
+| Whitespace | `git diff --check -- goals/ci-under-five-minutes` | Passes |
+| Job times | Actions jobs API, first attempts, by job name | Meets the first two criteria |
+| Each pull request | Hosted required checks | Green, or each red attributed |
+
+## Stop Conditions
+
+- Any spend: a larger pool, paid runners, plan changes or quota top-ups.
+- A job that can only reach the target by weakening a check.
+- A finding that contradicts a ruling in `decisions/`.
+- The same blocker repeats after reasonable investigation.
+
+## Decision log
+
+<!-- beep:decisions:begin -->
+_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug ci-under-five-minutes`; add a `kind: decision` file there, never edit this block._
+
+### D1. The target is runner time, 2026-12-24
+
+Question: what does "under five minutes" measure for a CI job?
+
+Answer: runner time, from the runner starting the job to the job finishing, on green first attempts, cold cache
+and slow runner included. Waiting for a free runner is reported beside it and does not decide pass or fail.
+
+Rejected: runner time at p95 only; queue wait plus runner time, which depends on branch load and the 60-job limit;
+the whole run under five minutes, which needs dropped or deferred checks.
+
+D7 sets the share of jobs that may run over.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restate the metric in SPEC.md; the budget check reads the same definition
+
+### D2. Every workflow counts, 2026-12-24
+
+Question: which jobs count as "every CI job"?
+
+Answer: every workflow, meaning pull request, main, nightly, deploy and release jobs. There is no exceptions list.
+
+Rejected: pull request and main checks only; the 15 required checks only.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Name the excluded workflows in SPEC.md's scope
+
+### D3. Fix the jobs that outlive great-deletion now, 2026-12-24
+
+Question: how does this goal line up with great-deletion, whose phase 5 deletes the citation engine and whose
+phase 6 deletes the unused repo CLI groups?
+
+Answer: start now on the jobs that outlive the deletion. No work goes into the citation shards. The goal is only fully
+met once great-deletion phase 5 has landed.
+
+Rejected: pulling the citation deletion forward; re-sharding the citation tests now.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Re-pack packages/law-practice/server/vitest.shards.json and vitest.integration.shards.json for the 3:30 budget
+
+### D4. One small packet, which supersedes ci-lane-economics, 2026-12-24
+
+Question: where do this goal and its decisions live? great-deletion closes every CI goal and keeps five law goals.
+
+Answer: in this packet. It supersedes `ci-lane-economics`, whose target was 20 minutes with queue wait included, in the
+same pull request. It is deleted when it is done, so great-deletion's end state still holds.
+
+Rejected: a phase inside great-deletion; re-chartering ci-lane-economics.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Run goals set-status ci-lane-economics active and delete this packet
+
+### D5. A budget check first, an automatic kill later, 2026-12-24
+
+Question: once jobs are fast, what keeps them fast?
+
+Answer: a repo check first. It fails when a job's median runner time passes four minutes. Once the measurements prove
+there is room, every job also gets a kill limit. Deploy jobs keep a longer limit, because killing one halfway can leave
+infrastructure half changed; their measured time still has to meet the target.
+
+The operator first chose a five-minute kill. D7 moved it to seven.
+
+Rejected: a kill from day one, which fails every slow job until it is fixed; the budget check alone; no guard.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restore the previous timeout-minutes values and remove the budget check
+
+### D6. Twenty full main runs in a row prove it, 2026-12-24
+
+Question: what proves this goal is done?
+
+Answer: twenty consecutive full runs on main that meet the target, plus the latest three runs of each nightly, deploy
+and release workflow.
+
+Rejected: one clean week, because any job change restarts it and ci-lane-economics never closed one; five full runs,
+because a slow runner may not turn up.
+
+D7 sets the share of jobs that may run over inside those runs.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restate the evidence rule in SPEC.md's acceptance criteria
+
+### D7. Jobs are sized for 3:30 and one in a hundred may run over, 2026-12-24
+
+Question: the first rulings asked for every job under 5:00 in twenty runs in a row, at a 3:30 median. Can GitHub's
+runners do that?
+
+Answer: no, so the rule changes. Jobs are sized for a 3:30 median. Across the twenty main runs at least 99 of 100 green
+first-attempt jobs are under 5:00 and none is over 6:00. The automatic kill is seven minutes. Deploy jobs keep a longer
+limit.
+
+Evidence: 1,388 green first-attempt sharded Test Unit jobs since 2026-12-10, each compared with the median of its own
+shard on the same day. The ratio is 1.28 at p95, 1.41 at p99 and 1.60 at most. At a 210 s median 0.72% of jobs pass
+300 s and the slowest takes 336 s. If 60 jobs per run sat at that size, twenty clean runs would have a 0.02% chance.
+One cancelled job ran on a machine two to three times slower in setup and is not in the sample.
+
+Rejected: 3:00 with no exceptions, which the repo CLI tests probably cannot reach before great-deletion phase 7; 3:30
+with no exceptions, which would probably never be provable.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restate the share, the hard maximum and the kill limit in SPEC.md
+
+### D8. Every check stays; only exact repeats go, 2026-12-24
+
+Question: may any check be weakened, delayed or dropped to get jobs under five minutes?
+
+Answer: no. Every check still runs before merge at the same depth. A check is removed only where another job proves the
+same thing on the same commit, and the pull request shows that.
+
+Rejected: lighter property runs on pull requests, which save at most about 50 s because most of the time is module
+loading; moving coverage, property tests or full docgen after merge.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Name the check and its new schedule in a decision file here
+
+### D9. Make the slow repo CLI tests cheaper, then split them, 2026-12-24
+
+Question: how do the repo CLI tests get under five minutes, given that great-deletion phase 7 replaces the CLI core
+later?
+
+Answer: rework the slow files first, then split. About 17 files hold 1,557 of the 2,966 file seconds that survive the
+deletion. The model then needs about 21 jobs. Pull request #3861 already covers `schema-idioms-command` and
+`ci-runner-security`, so this goal leaves those to it.
+
+Rejected: only splitting, about 31 jobs; waiting for phase 7, which has no date.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Re-pack packages/tooling/tool/cli/vitest.shards.json; the test rewrites stand on their own
+
+### D10. No new spending, 2026-12-24
+
+Question: may the self-hosted pool grow?
+
+Answer: no. The heavy pool stays at five machines. Build and Doctest move to free hosted runners if their memory fits
+there. Docgen and Lint Policy pieces may wait longer for a machine, which the target does not count.
+
+Rejected: a cap of six, the top of the current budget; a cap of eight, the top of the account quota.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Raise maximumCount in packages/tooling/infra/ci-runners/src/Config.ts under a budget ruling
+
+### D11. A full pull-request run asks for at most 70 hosted jobs, 2026-12-24
+
+Question: how many GitHub-hosted jobs may one full pull-request run ask for? It is 65 to 69 today, against 60 slots
+shared by every repository of the organization.
+
+Answer: never above 70. Jobs get cheaper first and are split only as far as slots allow. Splitting finishes once
+great-deletion phase 5 has removed the citation shards. Some jobs stay over five minutes until then.
+
+Evidence, simulated hosted wall in minutes for 1, 3, 6 and 15 full runs at once on 60 servers:
+
+| Layout | 1 | 3 | 6 | 15 |
+| --- | ---: | ---: | ---: | ---: |
+| Today | 19.9 | 33.5 | 48.1 | 91.7 |
+| Split before the deletion, 101 jobs | 16.2 | 27.3 | 44.7 | 97.6 |
+| Split after the deletion, 70 jobs | 13.1 | 20.6 | 31.9 | 64.4 |
+
+Rejected: splitting at once to about 100 jobs; a ceiling of 60.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restate the ceiling in SPEC.md
+
+### D12. The plan is confirmed, with three smaller choices, 2026-12-24
+
+The operator confirmed the plan in PLAN.md and three choices the agent made:
+
+- Delete the Cache Warm workflow. Its last four scheduled runs failed, and pushes to main already write the same cache.
+- Leave Release Desktop to great-deletion, which removes the app it builds.
+- Keep Certainty Nightly until this goal closes, because it reports CI times.
+
+Work goes out in small pull requests, at most three open, merged through the normal gate. The agent comes back only for
+spending, a weaker check, or a contradiction with a ruling.
+
+Lane goals/ci-under-five-minutes
+
+Reverse: Restore .github/workflows/cache-warm.yml from the parent of the deleting commit
+
+### Step 2 turns off Bun's file cloning instead of moving the patch, 2026-12-24
+
+The plan was to move the `@alchemy.run/aws` patch into our own code, because installing it cost every fleet job about a minute. The cost was not the patch but how Bun copies the package it patches: file by file, about 35,700 files, trying the `FICLONE` ioctl first and `copy_file_range` second. On the fleet's XFS root both clone the file, which writes the source to disk first.
+
+Two environment variables on the install step turn both off. Heavy / Build then installed in 5.7 s, against 76.9 s with only `copy_file_range` off. Check, Docgen and Doctest installed in 5.5 to 5.8 s on the same head.
+
+The patch stays as it is, so nothing about roles, permission boundaries or function URLs changes.
+
+Lane perf/ci-fleet-install-clone · PR #3867
+
+Reverse: Remove BUN_CONFIG_DISABLE_ioctl_ficlonerange and BUN_CONFIG_DISABLE_COPY_FILE_RANGE from the install step of setup-monorepo-ci
+
+<!-- beep:decisions:end -->
+
+## Exception Ledger
+
+| Exception | Scope | Owner | Rationale | Removal condition |
+| --- | --- | --- | --- | --- |
+| None | N/A | N/A | N/A | N/A |

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "initiative-manifest/v2",
+  "initiative": {
+    "id": "ci-under-five-minutes",
+    "packetId": "goal-packet/v1:31352298137ce3b213400985b932a97b4de263d4ad42aa19b47215dc098ab755",
+    "title": "CI Under Five Minutes",
+    "status": "active",
+    "created": "2026-12-24",
+    "updated": "2026-12-24",
+    "packetAnchorDocument": "SPEC.md"
+  },
+  "packetPath": "goals/ci-under-five-minutes",
+  "lifecycle": "active",
+  "mission": "Every CI job finishes in under five minutes of runner time, without weakening a check.",
+  "executionCapable": true,
+  "reflectionRequired": true,
+  "completionGate": {
+    "operator": "yeet",
+    "requiresPullRequest": true,
+    "requiresMergeable": true,
+    "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
+    "grandfathered": false
+  },
+  "currentSourceOfTruth": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "goals/ci-under-five-minutes/README.md",
+    "goals/ci-under-five-minutes/SPEC.md",
+    "goals/ci-under-five-minutes/PLAN.md",
+    "goals/ci-under-five-minutes/GOAL.md",
+    "goals/ci-under-five-minutes/research/SOURCES.md",
+    "goals/ci-under-five-minutes/research/measurements-2026-12-24.md"
+  ],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/measurements-2026-12-24.md"
+  ],
+  "agentLaunchers": [
+    {
+      "kind": "codex-goal",
+      "path": "GOAL.md",
+      "targetChars": 3500,
+      "maxChars": 4000,
+      "command": "/goal follow the instructions in goals/ci-under-five-minutes/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's"
+    }
+  ],
+  "provides": [],
+  "requires": [],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Research",
+      "status": "complete"
+    },
+    {
+      "id": "P1",
+      "name": "Implement",
+      "status": "in-progress"
+    },
+    {
+      "id": "P2",
+      "name": "Verify",
+      "status": "pending"
+    },
+    {
+      "id": "P3",
+      "name": "Yeet: PR to mergeable",
+      "status": "pending"
+    },
+    {
+      "id": "P4",
+      "name": "Close",
+      "status": "pending"
+    }
+  ],
+  "verificationCommands": [
+    "test \"$(wc -m < goals/ci-under-five-minutes/GOAL.md)\" -le 4000",
+    "jq . goals/ci-under-five-minutes/ops/manifest.json",
+    "rg -n \"ci-under-five-minutes|GOAL.md|agentLaunchers|packetAnchorDocument\" goals/ci-under-five-minutes",
+    "git diff --check -- goals/ci-under-five-minutes",
+    "bun run beep lint reflection-artifacts"
+  ],
+  "stopConditions": [
+    "Any spend: a larger pool, paid runners, plan changes or quota top-ups.",
+    "A job that can only reach the target by weakening a check.",
+    "A finding that contradicts a ruling in decisions/.",
+    "The same blocker repeats after reasonable investigation."
+  ]
+}

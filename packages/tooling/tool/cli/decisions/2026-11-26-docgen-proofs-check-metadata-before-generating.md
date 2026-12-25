@@ -3,7 +3,7 @@ title: Both docgen proofs check JSDoc metadata from docgen config before generat
 date: 2026-11-26
 reversal: Drop the metadata check from runFullDocgen, or derive the checked packages from proof manifests.
 governs:
-  - src/commands/Docgen/internal/Local.ts#discoverFullMetadataCheckPackages
+  - src/commands/Docgen/internal/Local.ts#filterDocgenMetadataCheckPackagesForTesting
   - src/commands/Docgen/internal/Local.ts#runFullDocgen
 enforcedBy: []
 ---
