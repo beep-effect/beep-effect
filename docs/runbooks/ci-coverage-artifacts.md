@@ -7,8 +7,8 @@ or regenerate the baseline.
 
 ## Producers
 
-The Test Unit partitions are `unit-a` through `unit-m`, `law-practice`
-and `repo-cli-1` through `repo-cli-17`. A sharded partition runs three Vitest workers. The
+The Test Unit partitions are `unit-a` through `unit-h`, `law-practice`
+and `repo-cli-1` through `repo-cli-14`. A sharded partition runs three Vitest workers. The
 sharded partitions follow the committed `vitest.shards.json` plan of their
 package, packed by `bun run beep ci partitions rebalance --write --run <id>`
 from green runs (repeat `--run` to pack each file at its worst measurement

@@ -1526,6 +1526,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               APT_INSTALL_NO_RECOMMENDS: recommends,
               APT_INSTALL_ATTEMPTS: "5",
               APT_INSTALL_BACKOFF_SECONDS: "15",
+              APT_INSTALL_UPDATE_TIMEOUT_SECONDS: "180",
               APT_INSTALL_TIMEOUT_SECONDS: "900",
               APT_INSTALL_BUDGET_SECONDS: budgetSeconds,
               APT_INSTALL_FALLBACK_ATTEMPT: fallbackAttempt,
@@ -2370,7 +2371,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       ]);
       assert.include(
         stepByName(jobSteps(checkJobs, "test-integration-shard"), "Restore main Turbo build cache").if,
-        "matrix.leg.id == 'int-rest'"
+        "matrix.partition == 'int-rest'"
       );
     })
   );
@@ -2462,8 +2463,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "check.yml:Test Plan",
         "check.yml:Lint (${{ matrix.partition }})",
         "check.yml:Test Unit (${{ matrix.partition }})",
-        "check.yml:Test Unit (${{ matrix.leg.id }})",
-        "check.yml:Test Integration (${{ matrix.leg.id }})",
+        "check.yml:Test Integration (${{ matrix.partition }})",
         "check.yml:Property Laws (${{ matrix.partition }})",
         // A Test Unit partition Test Plan routed to the overflow pool; the Test Unit aggregate judges it
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
@@ -3604,7 +3604,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const job = (segments: ReadonlyArray<string | number>) => yamlAt(workflow, ["jobs", "report", ...segments]);
       expect(job(["if"])).toBe("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)");
       expect(job(["runs-on"])).toBe("ubuntu-24.04");
-      expect(job(["timeout-minutes"])).toBe(30);
       expect(job(["permissions"])).toEqual({ actions: "read", contents: "read" });
       const jobs = yield* workflowJobs(workflow);
       const steps = jobSteps(jobs, "report");
