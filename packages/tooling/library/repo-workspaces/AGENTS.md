@@ -1,6 +1,6 @@
 # @beep/repo-workspaces
 
-Effect workspace discovery, dependency graph, package-manager detection, catalogs, lockfile reads and config-dependency hooks for repo tooling
+Effect workspace root lookup, package discovery and dependency graph for repo tooling
 
 ## Surface
 

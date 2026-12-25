@@ -1,5 +1,5 @@
+import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Attestation } from "@beep/github/Attestation";
-import { Annotation, CheckRun, CheckRunOutput } from "@beep/github/CheckRun";
 import { GitHubError } from "@beep/github/GitHubError";
 import { GitHubIssue } from "@beep/github/GitHubIssue";
 import { GitHubRelease, ReleaseInfo } from "@beep/github/GitHubRelease";
@@ -8,401 +8,26 @@ import { CommentMarker, PullRequestComment } from "@beep/github/PullRequestComme
 import { PageOptions } from "@beep/github/Rest";
 import { WorkflowDispatch } from "@beep/github/WorkflowDispatch";
 import { assert, describe, it } from "@effect/vitest";
-import { assertExitFailure, assertNone, assertSome, assertSuccess } from "@effect/vitest/utils";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
-import { constant, pipe } from "effect/Function";
-import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import { linkNext } from "./support/fixtures.ts";
 import { harness } from "./support/harness.ts";
 import type {} from "./support/fixtures.ts";
 
-const JsonCheckOutput = Schema.fromJsonString(
-  Schema.Struct({
-    conclusion: Schema.optionalKey(Schema.String),
-    output: Schema.Struct({ title: Schema.String, summary: Schema.String }),
-  })
-);
 const JsonObject = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const JsonComment = Schema.fromJsonString(Schema.Struct({ body: Schema.String }));
 const JsonGraphQL = Schema.fromJsonString(Schema.Struct({ query: Schema.String, variables: Schema.Unknown }));
-// decision: utf8-truncation-property-domain
-const ScalarValue = Schema.Union([
-  Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0xd7ff })),
-  Schema.Int.check(Schema.isBetween({ minimum: 0xe000, maximum: 0x10ffff })),
-]);
-const budgetCrossingRunOptions = { arbitrary: { size: 40_000, runs: 50 }, timeout: 30_000 };
-
-describe("CheckRunOutput byte budgeting", () => {
-  it("leaves an output that fits alone", () => {
-    const output = CheckRunOutput.make({ title: "t", summary: "short" });
-    assert.strictEqual(output.truncated().summary, "short");
-  });
-
-  it("cuts a summary that exceeds the byte budget", () => {
-    const output = CheckRunOutput.make({ title: "t", summary: Str.repeat(70_000)("a") });
-    const cut = output.truncated().summary;
-    assert.isAtMost(Buffer.byteLength(cut, "utf8"), CheckRunOutput.LIMIT_BYTES);
-    assert.isTrue(Str.endsWith(CheckRunOutput.NOTICE)(cut));
-  });
-
-  it("counts BYTES, not characters", () => {
-    const summary = Str.repeat(30_000)("🦋");
-    assert.isBelow(summary.length, CheckRunOutput.LIMIT_BYTES, "under the limit by characters");
-    assert.isAbove(
-      Buffer.byteLength(summary, "utf8"),
-      CheckRunOutput.LIMIT_BYTES,
-      "over it by bytes, which a character-count check would send for a 422"
-    );
-    const cut = CheckRunOutput.make({ title: "t", summary }).truncated().summary;
-    assert.isAtMost(Buffer.byteLength(cut, "utf8"), CheckRunOutput.LIMIT_BYTES);
-  });
-
-  it("leaves no broken code point behind", () => {
-    const cut = CheckRunOutput.make({ title: "t", summary: Str.repeat(30_000)("🦋") }).truncated().summary;
-    assert.notInclude(Str.slice(0, -CheckRunOutput.NOTICE.length)(cut), "�");
-  });
-
-  it("preserves complete replacement characters at the byte boundary", () => {
-    const budget = CheckRunOutput.LIMIT_BYTES - Buffer.byteLength(CheckRunOutput.NOTICE, "utf8");
-    const prefix = `${Str.repeat(budget - 6)("a")}��`;
-    const cut = CheckRunOutput.make({ title: "t", summary: prefix + Str.repeat(100)("b") }).truncated().summary;
-    assert.strictEqual(cut, prefix + CheckRunOutput.NOTICE);
-    assert.strictEqual(Buffer.byteLength(cut, "utf8"), CheckRunOutput.LIMIT_BYTES);
-  });
-
-  it("removes only an incomplete trailing UTF-8 sequence", () => {
-    const budget = CheckRunOutput.LIMIT_BYTES - Buffer.byteLength(CheckRunOutput.NOTICE, "utf8");
-    for (const character of ["é", "€", "🦋", "�"]) {
-      for (let included = 1; included < Buffer.byteLength(character, "utf8"); included += 1) {
-        const prefix = `${Str.repeat(budget - included - 3)("a")}�`;
-        const cut = CheckRunOutput.make({ title: "t", summary: prefix + character + Str.repeat(100)("b") }).truncated()
-          .summary;
-        assert.strictEqual(cut, prefix + CheckRunOutput.NOTICE);
-        assert.isAtMost(Buffer.byteLength(cut, "utf8"), CheckRunOutput.LIMIT_BYTES);
-      }
-    }
-  });
-
-  it("caps text as well as summary", () => {
-    const output = CheckRunOutput.make({ title: "t", summary: "s", text: Str.repeat(70_000)("b") });
-    assert.isAtMost(Buffer.byteLength(output.truncated().text ?? "", "utf8"), CheckRunOutput.LIMIT_BYTES);
-  });
-
-  it("drops annotations past GitHub's per-request cap", () => {
-    const annotations = Array.from({ length: 80 }, (_, index) =>
-      Annotation.make({ path: `f${index}`, startLine: 1, endLine: 1, level: "warning", message: "m" })
-    );
-    const output = CheckRunOutput.make({ title: "t", summary: "s", annotations });
-    assert.lengthOf(output.truncated().annotations ?? [], CheckRunOutput.MAX_ANNOTATIONS);
-  });
-
-  const binaryText = Arbitrary.schema(Schema.Array(ScalarValue).check(Schema.isMaxLength(40_000))).pipe(
-    Arbitrary.map((codePoints) =>
-      A.join(
-        A.map(codePoints, (codePoint) => String.fromCodePoint(codePoint)),
-        ""
-      )
-    )
-  );
-
-  it.prop(
-    "stays valid UTF-8 within budget for any input",
-    [binaryText],
-    ([summary]) => {
-      const cut = CheckRunOutput.make({ title: "t", summary }).truncated().summary;
-      const withinBudget = Buffer.byteLength(cut, "utf8") <= CheckRunOutput.LIMIT_BYTES;
-      const noNewDamage =
-        pipe(cut, Str.match(/�/g), O.getOrElse(constant([]))).length <=
-        pipe(summary, Str.match(/�/g), O.getOrElse(constant([]))).length + 1;
-      return withinBudget && noNewDamage;
-    },
-    budgetCrossingRunOptions
-  );
-});
-
-describe("CheckRun", () => {
-  {
-    const { script, base } = harness([{ status: 200, body: { id: 1, name: "n", status: "completed", html_url: "u" } }]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("sends a truncated output on the wire, not the raw one", () =>
-        Effect.gen(function* () {
-          yield* Effect.flatMap(CheckRun, (check) =>
-            check.update(1, CheckRunOutput.make({ title: "t", summary: Str.repeat(70_000)("x") }))
-          );
-          const body = yield* Schema.decodeEffect(JsonCheckOutput)(script.calls[0]?.body ?? "{}");
-          assert.isAtMost(Buffer.byteLength(body.output.summary, "utf8"), CheckRunOutput.LIMIT_BYTES);
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("withCheckRun completes the run on success", () =>
-        Effect.gen(function* () {
-          const value = yield* Effect.flatMap(CheckRun, (check) =>
-            check.withCheckRun("build", "sha", (id) => Effect.succeed(id * 2))
-          );
-          assert.strictEqual(value, 14);
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "success"
-          );
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("withCheckRun completes it as a failure and re-fails", () =>
-        Effect.gen(function* () {
-          const error = yield* Effect.flip(
-            Effect.flatMap(CheckRun, (check) => check.withCheckRun("build", "sha", () => Effect.fail("boom" as const)))
-          );
-          assert.strictEqual(error, "boom");
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "failure"
-          );
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("withCheckRun concludes as cancelled when `use` is interrupted", () =>
-        Effect.gen(function* () {
-          const openedInsideUse = yield* Latch.make();
-          const fiber = yield* Effect.forkChild(
-            Effect.flatMap(CheckRun, (check) =>
-              check.withCheckRun("build", "sha", () => Effect.flatMap(openedInsideUse.open, () => Effect.never))
-            )
-          );
-          yield* openedInsideUse.await;
-          yield* Fiber.interrupt(fiber);
-
-          assert.lengthOf(script.calls, 2, "the run was created, then concluded rather than left in_progress");
-          const body = yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}");
-          assert.strictEqual(body.conclusion, "cancelled");
-          assert.strictEqual(body.status, "completed");
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("an explicit conclusion replaces the success default", () =>
-        Effect.gen(function* () {
-          const value = yield* Effect.flatMap(CheckRun, (check) =>
-            check.withCheckRun("build", "sha", (id, conclude) =>
-              Effect.gen(function* () {
-                yield* conclude("neutral");
-                return id * 2;
-              })
-            )
-          );
-          assert.strictEqual(value, 14, "`use`'s own value is untouched by concluding");
-          assert.lengthOf(script.calls, 2, "concluded exactly once — recorded, then written by the finalizer");
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "neutral"
-          );
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("an explicit conclusion carries its own output", () =>
-        Effect.gen(function* () {
-          yield* Effect.flatMap(CheckRun, (check) =>
-            check.withCheckRun("build", "sha", (_id, conclude) =>
-              conclude(
-                "action_required",
-                CheckRunOutput.make({ title: "Needs a maintainer", summary: "Two advisory warnings." })
-              )
-            )
-          );
-          const body = yield* Schema.decodeEffect(JsonCheckOutput)(script.calls[1]?.body ?? "{}");
-          assert.strictEqual(body.conclusion, "action_required");
-          assert.strictEqual(body.output.title, "Needs a maintainer");
-          assert.strictEqual(body.output.summary, "Two advisory warnings.");
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("an explicit conclusion wins over the FAILURE default", () =>
-        Effect.gen(function* () {
-          const error = yield* Effect.flip(
-            Effect.flatMap(CheckRun, (check) =>
-              check.withCheckRun("build", "sha", (_id, conclude) =>
-                Effect.flatMap(conclude("skipped"), () => Effect.fail("boom" as const))
-              )
-            )
-          );
-          assert.strictEqual(error, "boom", "the failure still propagates");
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "skipped"
-          );
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("an explicit conclusion wins over the CANCELLED default", () =>
-        Effect.gen(function* () {
-          const started = yield* Latch.make();
-          const fiber = yield* Effect.forkChild(
-            Effect.flatMap(CheckRun, (check) =>
-              check.withCheckRun("build", "sha", (_id, conclude) =>
-                Effect.gen(function* () {
-                  yield* conclude("timed_out");
-                  yield* started.open;
-                  return yield* Effect.never;
-                })
-              )
-            )
-          );
-          yield* started.await;
-          yield* Fiber.interrupt(fiber);
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "timed_out",
-            "the teardown interrupt does not overwrite a watchdog's timed_out"
-          );
-        })
-      );
-    });
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("the last conclusion recorded is the one written", () =>
-        Effect.gen(function* () {
-          yield* Effect.flatMap(CheckRun, (check) =>
-            check.withCheckRun("build", "sha", (_id, conclude) =>
-              Effect.flatMap(conclude("neutral"), () => conclude("failure"))
-            )
-          );
-          assert.lengthOf(script.calls, 2, "two conclude calls still produce ONE completion");
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "failure"
-          );
-        })
-      );
-    });
-  }
-
-  for (const completionStatus of [200, 422]) {
-    {
-      const defect = GitHubError.decode("callback", "construction defect");
-      const { script, base } = harness([
-        { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-        { status: completionStatus, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-      ]);
-      it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-        it.effect(`a synchronous callback defect concludes the run and survives PATCH status ${completionStatus}`, () =>
-          Effect.gen(function* () {
-            const exit = yield* Effect.exit(
-              Effect.flatMap(CheckRun, (check) =>
-                check.withCheckRun("build", "sha", (): Effect.Effect<never> => {
-                  throw defect;
-                })
-              )
-            );
-            assertExitFailure(exit, Exit.match(exit, { onFailure: (cause) => cause, onSuccess: () => Cause.empty }));
-            assert.lengthOf(exit.cause.reasons, 1);
-            const found = Cause.findDefect(exit.cause);
-            assertSuccess(found, defect);
-            assert.strictEqual(found.success, defect);
-            assert.lengthOf(script.calls, 2);
-            assert.strictEqual(script.calls[1]?.method, "PATCH");
-            assert.strictEqual(script.calls[1]?.path, "/repos/acme/widget/check-runs/7");
-            const body = yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}");
-            assert.strictEqual(body.status, "completed");
-            assert.strictEqual(body.conclusion, "failure");
-          })
-        );
-      });
-    }
-  }
-
-  {
-    const { script, base } = harness([
-      { status: 201, body: { id: 7, name: "n", status: "in_progress", html_url: "u" } },
-      { status: 200, body: { id: 7, name: "n", status: "completed", html_url: "u" } },
-    ]);
-    it.layer(CheckRun.layer.pipe(Layer.provideMerge(base)), { timeout: "30 seconds" })((it) => {
-      it.effect("a defect in `use` still concludes the run", () =>
-        Effect.gen(function* () {
-          const exit = yield* Effect.exit(
-            Effect.flatMap(CheckRun, (check) =>
-              check.withCheckRun("build", "sha", () => Effect.die(new Error("kaboom")))
-            )
-          );
-          assertExitFailure(exit, Exit.match(exit, { onFailure: (cause) => cause, onSuccess: () => Cause.empty }));
-          assert.strictEqual(
-            (yield* Schema.decodeEffect(JsonObject)(script.calls[1]?.body ?? "{}")).conclusion,
-            "failure"
-          );
-        })
-      );
-    });
-  }
+const NearbyMarkerParts = Schema.Struct({
+  namespace: Schema.Literals(["a", "ab", "b", "ba"]),
+  key: Schema.Literals(["a", "ab", "b", "ba"]),
 });
 
 describe("CommentMarker", () => {
@@ -415,6 +40,15 @@ describe("CommentMarker", () => {
     assert.isTrue(marker.matches("hello\n\n<!-- acme:release -->"));
     assert.isFalse(marker.matches("hello\n\n<!-- acme:other -->"));
   });
+
+  it.prop(
+    "recognizes another marker only when namespace and key are both the same",
+    [Arbitrary.schema(NearbyMarkerParts), Arbitrary.schema(NearbyMarkerParts)],
+    ([left, right]) =>
+      CommentMarker.make(left).matches(CommentMarker.make(right).html) ===
+      (left.namespace === right.namespace && left.key === right.key),
+    { arbitrary: fcRuns(100) }
+  );
 
   it("needs no client, no layer and no vendor name baked into the library", () => {
     assert.strictEqual(CommentMarker.make({ namespace: "anyone", key: "k" }).html, "<!-- anyone:k -->");

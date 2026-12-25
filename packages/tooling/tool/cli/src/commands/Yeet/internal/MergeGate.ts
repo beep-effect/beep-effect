@@ -1454,7 +1454,6 @@ const readMergeBaseRuns = Effect.fnUntraced(function* (
 const readMergeGateForPull = Effect.fn("Yeet.readMergeGateForPull")(function* (
   context: RepoRunContext,
   pull: GithubPullRequestRecord,
-  authenticatedRules: boolean,
   squash: SquashCommitlintTarget
 ): Effect.fn.Return<
   MergeGateRead,
@@ -1478,16 +1477,9 @@ const readMergeGateForPull = Effect.fn("Yeet.readMergeGateForPull")(function* (
   // The PR's own base decides the required contexts, not the caller's --base;
   // a stack layer is gated on its trunk's rules, which GitHub evaluates at merge.
   const rulesBranch = yeetStackRulesBranch(pull);
-  const legacyRules = authenticatedRules
-    ? O.none()
-    : yield* readYeetRulesetRequiredContexts(RepoRunContext.make({ ...context, base: `origin/${rulesBranch}` }));
-  const nativeRules = authenticatedRules
-    ? yield* rest
-        .requiredStatusContexts(rulesBranch)
-        .pipe(Effect.mapError(yeetGithubFailure("read authenticated branch rules")))
-    : undefined;
-  const requiredContexts =
-    nativeRules === undefined ? O.map(legacyRules, (rules) => rules.contexts) : O.some(nativeRules);
+  const rules = yield* readYeetRulesetRequiredContexts(
+    RepoRunContext.make({ ...context, base: `origin/${rulesBranch}` })
+  );
   const squashCommitlint = yield* readSquashCommitlint(
     context,
     SquashPullRequestFacts.make({ number: pull.number, title: pull.title, body }),
@@ -1507,7 +1499,7 @@ const readMergeGateForPull = Effect.fn("Yeet.readMergeGateForPull")(function* (
       O.map((record) => record.checks),
       O.getOrElse(A.empty<string>)
     ),
-    requiredContexts,
+    requiredContexts: O.map(rules, ({ contexts }) => contexts),
     checkRuns: A.map(checkRuns, toMergeGateCheckRun),
     baseRuns,
     window: yield* readYeetReviewWindow({ prNumber: pull.number, headSha: pull.headSha, pull }).pipe(
@@ -1520,17 +1512,9 @@ const readMergeGateForPull = Effect.fn("Yeet.readMergeGateForPull")(function* (
   });
 });
 
-const readMergeGateUsing = Effect.fn("Yeet.readMergeGate")(function* (
-  context: RepoRunContext,
-  prNumber: number,
-  authenticatedRules: boolean
-) {
-  const pull = yield* readMergeGatePull(prNumber);
-  return yield* readMergeGateForPull(context, pull, authenticatedRules, "merge-request");
-});
-
 /**
- * Read the ordinary Yeet gate using its retained ruleset reader.
+ * Read the merge gate facts of one pull request.
+ *
  * **Example** (Inspect the reader)
  * ```ts
  * import { readMergeGate } from "@beep/repo-cli/test/Yeet"
@@ -1539,30 +1523,9 @@ const readMergeGateUsing = Effect.fn("Yeet.readMergeGate")(function* (
  * @category services
  * @since 0.0.0
  */
-export const readMergeGate = Effect.fn("Yeet.readMergeGateLegacy")(function* (
-  context: RepoRunContext,
-  prNumber: number
-) {
-  return yield* readMergeGateUsing(context, prNumber, false);
-});
-
-/**
- * Fixed authenticated-client gate for the dormant authority adapter.
- * **Details** Every ruleset page comes from the same retained GitHub service;
- * this path cannot invoke the legacy command reader or accept caller rule facts.
- * **Example** (Inspect the authenticated reader)
- * ```ts
- * import { readAuthenticatedMergeGate } from "@beep/repo-cli/test/Yeet"
- * console.log(typeof readAuthenticatedMergeGate) // function
- * ```
- * @category services
- * @since 0.0.0
- */
-export const readAuthenticatedMergeGate = Effect.fn("Yeet.readAuthenticatedMergeGate")(function* (
-  context: RepoRunContext,
-  prNumber: number
-) {
-  return yield* readMergeGateUsing(context, prNumber, true);
+export const readMergeGate = Effect.fn("Yeet.readMergeGate")(function* (context: RepoRunContext, prNumber: number) {
+  const pull = yield* readMergeGatePull(prNumber);
+  return yield* readMergeGateForPull(context, pull, "merge-request");
 });
 
 /**
@@ -2011,7 +1974,7 @@ const runMergeGateStack = Effect.fnUntraced(function* (
   }
   const group = plan;
   const lowerRead = yield* readMergeGatePull(group.lower.number).pipe(
-    Effect.flatMap((pull) => readMergeGateForPull(context, pull, false, "github-default"))
+    Effect.flatMap((pull) => readMergeGateForPull(context, pull, "github-default"))
   );
   yield* Console.log(
     `[yeet] squash-commitlint #${lowerRead.prNumber} (GitHub's default, stack #${group.stackNumber} layer ${group.lower.position}): ${renderSquashCommitlintVerdict(lowerRead.squashCommitlint.verdict)} (header "${lowerRead.squashCommitlint.message.header}")`
@@ -2070,7 +2033,7 @@ const runMergeGateStack = Effect.fnUntraced(function* (
 
 const runMergeGateAsGhLogin = Effect.fnUntraced(function* (context: RepoRunContext, options: MergeGateRunOptions) {
   const pull = yield* readMergeGatePull(options.prNumber);
-  const read = yield* readMergeGateForPull(context, pull, false, "merge-request");
+  const read = yield* readMergeGateForPull(context, pull, "merge-request");
   yield* Console.log(
     `[yeet] squash-commitlint #${read.prNumber}: ${renderSquashCommitlintVerdict(read.squashCommitlint.verdict)} (header "${read.squashCommitlint.message.header}")`
   );

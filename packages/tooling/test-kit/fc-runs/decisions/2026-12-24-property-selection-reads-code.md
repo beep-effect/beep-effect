@@ -17,4 +17,4 @@ expression and JSX text that holds a property word. Module specifiers stay, beca
 is evidence. A source that does not parse is read as written: too many files swept, never one too few.
 A file whose support module registers the law counts too, as in eight files of `@beep/markdown`.
 Rejected: a hand-written lexer, which has to tell a regular expression from a division; ts-morph, whose load
-time every swept package would pay; the lexer of `@beep/repo-workspaces`, which would close a cycle.
+time every swept package would pay.

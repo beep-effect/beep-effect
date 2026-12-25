@@ -1,7 +1,7 @@
 {
   "name": "@beep/repo-workspaces",
   "version": "0.0.0",
-  "description": "Effect workspace discovery, dependency graph, package-manager detection, catalogs, lockfile reads and config-dependency hooks for repo tooling",
+  "description": "Effect workspace root lookup, package discovery and dependency graph for repo tooling",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -39,7 +39,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing.ts",
     "./*": "./src/*.ts",
     "./internal/*": "./src/internal/*.ts",
     "./package.json": "./package.json"
@@ -57,29 +56,18 @@
     "provenance": true,
     "exports": {
       ".": "./dist/index.js",
-      "./testing": "./dist/testing.js",
       "./*": "./dist/*.js",
       "./internal/*": "./dist/internal/*.js",
       "./package.json": "./package.json"
     }
   },
   "dependencies": {
-    "@beep/commands": "workspace:^",
-    "@beep/git": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/lockfiles": "workspace:^",
-    "@beep/npm-spec": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/schema": "workspace:^",
-    "@beep/semver": "workspace:^",
     "@beep/utils": "workspace:^",
     "@beep/walker": "workspace:^",
     "@beep/yaml": "workspace:^",
-    "@pnpm/catalogs.config": "catalog:",
-    "@pnpm/catalogs.protocol-parser": "catalog:",
-    "@pnpm/catalogs.resolver": "catalog:",
-    "@pnpm/catalogs.types": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

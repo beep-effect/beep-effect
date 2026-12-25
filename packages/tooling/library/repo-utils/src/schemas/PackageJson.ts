@@ -35,10 +35,7 @@ import * as SchemaGetter from "effect/SchemaGetter";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Tuple from "effect/Tuple";
 import { NoSuchFileError } from "../errors/index.ts";
-import { jsonStringifyPretty } from "../JsonUtils.ts";
 import type { PackageFormatOptions } from "@beep/package-json/Package";
-import type * as Exit from "effect/Exit";
-import type { DomainError } from "../errors/index.ts";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
 
@@ -812,36 +809,6 @@ export class PackageJson extends PackageManifest.extend<PackageJson>($I`PackageJ
   static readonly schema: S.Codec<PackageJson, { readonly [k: string]: unknown }> = makeClosedWire(PackageJson);
 
   /**
-   * Decode an unknown strict package.json value into a Result.
-   *
-   * **Example** (Decode to Result)
-   *
-   * ```ts
-   * import { PackageJson } from "@beep/repo-utils/schemas/PackageJson"
-   * const result = PackageJson.decodeStrictResult({ name: "@beep/example" }, { onExcessProperty: "error" })
-   * console.log(result)
-   * ```
-   *
-   * @category validation
-   * @since 0.0.0
-   */
-  static readonly decodeStrictResult = S.decodeUnknownResult(PackageJson);
-  /**
-   * Decode an unknown strict package.json value into an Exit.
-   *
-   * **Example** (Decode to Exit)
-   *
-   * ```ts
-   * import { PackageJson } from "@beep/repo-utils/schemas/PackageJson"
-   * const exit = PackageJson.decodeStrictExit({ name: "@beep/example" }, { onExcessProperty: "error" })
-   * console.log(exit)
-   * ```
-   *
-   * @category validation
-   * @since 0.0.0
-   */
-  static readonly decodeStrictExit = S.decodeUnknownExit(PackageJson);
-  /**
    * Decode an unknown strict package.json value as an Effect.
    *
    * **Example** (Decode to Effect)
@@ -871,21 +838,6 @@ export class PackageJson extends PackageManifest.extend<PackageJson>($I`PackageJ
    * @since 0.0.0
    */
   static readonly encodeStrictEffect = S.encodeUnknownEffect(PackageJson);
-  /**
-   * Encode a strict package.json value to a JSON string as an Effect.
-   *
-   * **Example** (Encode to JSON string)
-   *
-   * ```ts
-   * import { PackageJson } from "@beep/repo-utils/schemas/PackageJson"
-   * const effect = PackageJson.encodeJsonStringEffect(PackageJson.make({ name: "@beep/example" }))
-   * console.log(effect)
-   * ```
-   *
-   * @category validation
-   * @since 0.0.0
-   */
-  static readonly encodeJsonStringEffect = S.encodeUnknownEffect(S.fromJsonString(PackageJson));
 
   /**
    * Decode an unknown JSON value through the strict repo model, failing with
@@ -1061,46 +1013,6 @@ export type PackageImports = (typeof PackageImports)["Type"];
 export type PublishConfig = (typeof PublishConfig)["Type"];
 
 /**
- * Synchronously decode an unknown value into a strict `PackageJson`.
- * Throws a `SchemaError` if validation fails.
- *
- * **Example** (Decode package.json value)
- *
- * ```ts
- * import { decodePackageJson } from "@beep/repo-utils/schemas/PackageJson"
- * const packageJson = decodePackageJson({ name: "@beep/example" })
- * console.log(packageJson)
- * ```
- *
- * @param input - Unknown package.json-shaped value to validate and decode.
- * @returns Decoded strict `PackageJson` value.
- * @category validation
- * @since 0.0.0
- */
-export const decodePackageJson = (input: unknown): PackageJson.Type =>
-  Result.getOrThrow(PackageJson.decodeStrictResult(input, strictDecodeOptions));
-
-/**
- * Synchronously decode an unknown value into a strict `PackageJson`,
- * returning an `Exit` instead of throwing.
- *
- * **Example** (Decode to Exit)
- *
- * ```ts
- * import { decodePackageJsonExit } from "@beep/repo-utils/schemas/PackageJson"
- * const exit = decodePackageJsonExit({ name: "@beep/example" })
- * console.log(exit)
- * ```
- *
- * @param input - Unknown package.json-shaped value to validate and decode.
- * @returns Exit describing either the decoded package.json or the schema failure.
- * @category validation
- * @since 0.0.0
- */
-export const decodePackageJsonExit: (input: unknown) => Exit.Exit<PackageJson.Type, S.SchemaError> = (input) =>
-  PackageJson.decodeStrictExit(input, strictDecodeOptions);
-
-/**
  * Decode an unknown value into a strict `PackageJson` as an Effect.
  *
  * **Details**
@@ -1177,70 +1089,6 @@ export const encodePackageJsonEffect: (input: unknown) => Effect.Effect<PackageJ
     return yield* PackageJson.encodeStrictEffect(validated);
   }
 );
-
-/**
- * Encode a strict `PackageJson` value to a compact JSON string as an Effect.
- *
- * **Example** (Encode to JSON string)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { encodePackageJsonToJsonEffect } from "@beep/repo-utils/schemas/PackageJson"
- * const json = Effect.runSync(
- *   encodePackageJsonToJsonEffect({
- *     name: "@beep/example",
- *     type: "module"
- *   })
- * )
- * console.log(json.includes("\"type\":\"module\"")) // true
- * ```
- *
- * @effects
- * Validates the package manifest and serializes the encoded value through the
- * schema JSON-string encoder; failures are reported as `S.SchemaError`.
- * @category validation
- * @since 0.0.0
- */
-export const encodePackageJsonToJsonEffect: (input: unknown) => Effect.Effect<string, S.SchemaError> = Effect.fn(
-  function* (input) {
-    const validated = yield* decodePackageJsonEffect(input);
-    return yield* PackageJson.encodeJsonStringEffect(validated);
-  }
-);
-
-/**
- * Encode a strict `PackageJson` value to a pretty-printed JSON string.
- *
- * **Details**
- *
- * Formatting happens after schema validation and encoding, so invalid manifest
- * fields fail as schema errors before JSON rendering is attempted.
- *
- * **Example** (Pretty-print package.json)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { encodePackageJsonPrettyEffect } from "@beep/repo-utils/schemas/PackageJson"
- * const pretty = Effect.runSync(
- *   encodePackageJsonPrettyEffect({
- *     name: "@beep/example",
- *     private: true
- *   })
- * )
- * console.log(pretty.includes("\n")) // true
- * ```
- *
- * @effects
- * Validates and encodes the manifest, then pretty-prints the JSON payload;
- * formatting failures surface as `DomainError`.
- * @category validation
- * @since 0.0.0
- */
-export const encodePackageJsonPrettyEffect: (input: unknown) => Effect.Effect<string, S.SchemaError | DomainError> =
-  Effect.fn(function* (input) {
-    const validated = yield* encodePackageJsonEffect(input);
-    return yield* jsonStringifyPretty(validated);
-  });
 
 const decodeUnknownFromJsonString = S.decodeUnknownEffect(UnknownJson);
 

@@ -1,6 +1,10 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { MemoryFileSystem } from "@beep/memfs";
-import { WorkspacePatternReadFailureKind, WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
+import {
+  WorkspacePatternReadError,
+  WorkspacePatternReadFailureKind,
+  WorkspacePatterns,
+} from "@beep/repo-workspaces/WorkspacePatterns";
 import { Yaml } from "@beep/yaml";
 import { assert, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -30,6 +34,20 @@ it.effect.prop(
       assert.isTrue(S.toEquivalence(WorkspacePatternReadFailureKind)(decoded, value));
       const value1 = yield* S.encodeEffect(WorkspacePatternReadFailureKind)(decoded);
       assert.deepStrictEqual(value1, encoded);
+    }),
+  runs
+);
+
+it.effect.prop(
+  "WorkspacePatternReadError decode(encode(x)) equals x and never fails",
+  [Arbitrary.schema(WorkspacePatternReadError)],
+  ([value]) =>
+    Effect.gen(function* () {
+      const encoded = yield* S.encodeEffect(WorkspacePatternReadError)(value);
+      const decoded = yield* S.decodeEffect(WorkspacePatternReadError)(encoded);
+      assert.isTrue(S.toEquivalence(WorkspacePatternReadError)(decoded, value));
+      const encodedAgain = yield* S.encodeEffect(WorkspacePatternReadError)(decoded);
+      assert.deepStrictEqual(encodedAgain, encoded);
     }),
   runs
 );
