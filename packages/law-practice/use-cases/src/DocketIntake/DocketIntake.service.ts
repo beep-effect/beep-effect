@@ -49,7 +49,7 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-lookup.ts";
+import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-references.ts";
 import {
   DocketCalendar,
   DocketIntakeStore,

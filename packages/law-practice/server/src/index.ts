@@ -39,6 +39,7 @@ export * from "./PracticeKg.host.ts";
  * @since 0.0.0
  */
 export * from "./PracticeKg.mail-index.ts";
+export * from "./PracticeKg.matter-lookup.ts";
 export * from "./PracticeKg.matters.ts";
 /**
  * @category services
