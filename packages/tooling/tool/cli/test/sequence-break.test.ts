@@ -93,11 +93,12 @@ const SequenceBreakDamping = S.Struct({
 });
 const decodeDamping = S.decodeUnknownEffect(S.fromJsonString(SequenceBreakDamping), exactKeys);
 
-const hookLine = (hookEvent: string, ts: string, toolUseId: string, sessionId = SESSION_ID) =>
+const hookLine = (hookEvent: string, ts: string, toolUseId: string, sessionId = SESSION_ID, agentId = "") =>
   encodePermissionEventRow({
     ts,
     agentKind: "claude-code",
     sessionId,
+    agentId,
     hookEvent,
     toolName: "AskUserQuestion",
     toolUseId,
@@ -108,6 +109,10 @@ const preToolUseLine = (sessionId = SESSION_ID, ts = PRE_TS, toolUseId = TOOL_US
 const permissionRequestLine = hookLine("PermissionRequest", REQUEST_TS, "");
 const postToolUseLine = hookLine("PostToolUse", POST_TS, TOOL_USE_ID);
 const ambiguousPostToolUseLine = hookLine("PostToolUse", POST_TS, AMBIGUOUS_TOOL_USE_ID);
+const SUBAGENT_ID = "ab1eaeb6ff3540ca4";
+const BATCH_TS = "2026-09-03T12:00:02.000Z";
+const agentLine = (agentId: string, hookEvent: string, ts: string, toolUseId: string) =>
+  hookLine(hookEvent, ts, toolUseId, SESSION_ID, agentId);
 
 interface NotifierStore {
   readonly circuitEventDir: string;
@@ -199,6 +204,7 @@ const runNotifier = (
     BEEP_HOOK_PULSE_DISARM_SENTINEL: "",
     BEEP_SEQUENCE_BREAK_DESKTOP_ENABLED: "1",
     BEEP_SEQUENCE_BREAK_MAX_STAGE: maxStage,
+    BEEP_SEQUENCE_BREAK_SETTLE_SECONDS: "0",
     BEEP_SEQUENCE_BREAK_NTFY_BASE_URL: NTFY_BASE_URL,
     BEEP_SEQUENCE_BREAK_NTFY_TOPIC: ntfyTopic,
     BEEP_SEQUENCE_BREAK_NTFY_TOKEN: ntfyToken,
@@ -238,6 +244,7 @@ const runWriter = (
       BEEP_SEQUENCE_BREAK_DESKTOP_ENABLED: "1",
       BEEP_SEQUENCE_BREAK_FOREGROUND: foreground === false ? "0" : "1",
       BEEP_SEQUENCE_BREAK_MAX_STAGE: "initial",
+      BEEP_SEQUENCE_BREAK_SETTLE_SECONDS: "0",
       BEEP_SEQUENCE_BREAK_CLOSE_WATCH_SECONDS:
         foreground === false ? "0" : foregroundLeavesTheWriterToDisableTheCloseWatch,
       BEEP_SEQUENCE_BREAK_NTFY_TOPIC: "",
@@ -393,6 +400,110 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("sequence-break notification 
         A.every(notificationRows7, (row) => !Str.includes(CANARY)(row)),
         assertTrue
       );
+    })
+  );
+
+  it.effect("keeps a wait open while a parallel call runs and ends it with the batch of the same agent", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const waitAfter = Effect.fnUntraced(function* (events: ReadonlyArray<ReturnType<typeof agentLine>>) {
+        const store = yield* makeNotifierStore();
+        const lines = yield* Effect.all(events, { concurrency: 1 });
+        yield* fs.writeFileString(store.hookPath, `${A.join(lines, "\n")}\n`);
+        const run = yield* runNotifier(store);
+        expectSilentSuccess(run);
+        const [desktop] = yield* decodedNotifications(store);
+        return desktop?.delivery;
+      });
+      const refusedByClaudeCode = (agentId = "") => [
+        agentLine(agentId, "PreToolUse", PRE_TS, TOOL_USE_ID),
+        agentLine(agentId, "PermissionRequest", REQUEST_TS, ""),
+      ];
+      const parallelSibling = [
+        agentLine("", "PreToolUse", "2026-09-03T12:00:00.030Z", AMBIGUOUS_TOOL_USE_ID),
+        agentLine("", "PostToolUse", "2026-09-03T12:00:01.900Z", AMBIGUOUS_TOOL_USE_ID),
+      ];
+      const open = { status: "sent" };
+      const ended = { status: "skipped", reason: "bracket-resolved" };
+
+      const whileSiblingRuns = yield* waitAfter([...refusedByClaudeCode(), ...parallelSibling]);
+      expect(whileSiblingRuns).toEqual(open);
+
+      const afterBatch = yield* waitAfter([
+        ...refusedByClaudeCode(),
+        ...parallelSibling,
+        agentLine("", "PostToolBatch", BATCH_TS, ""),
+      ]);
+      expect(afterBatch).toEqual(ended);
+
+      const afterNextPrompt = yield* waitAfter([
+        ...refusedByClaudeCode(),
+        agentLine("", "UserPromptSubmit", BATCH_TS, ""),
+      ]);
+      expect(afterNextPrompt).toEqual(ended);
+
+      const subagentAfterEventsOfTheMainAgent = yield* waitAfter([
+        ...refusedByClaudeCode(SUBAGENT_ID),
+        agentLine("", "PostToolBatch", BATCH_TS, ""),
+        agentLine("", "UserPromptSubmit", BATCH_TS, ""),
+      ]);
+      expect(subagentAfterEventsOfTheMainAgent).toEqual(open);
+
+      const subagentAfterItsBatch = yield* waitAfter([
+        ...refusedByClaudeCode(SUBAGENT_ID),
+        agentLine(SUBAGENT_ID, "PostToolBatch", BATCH_TS, ""),
+      ]);
+      expect(subagentAfterItsBatch).toEqual(ended);
+    })
+  );
+
+  it.effect("gives a request to the call of its own agent when another agent uses the same tool", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const store = yield* makeNotifierStore();
+      const lines = yield* Effect.all(
+        [
+          agentLine("", "PreToolUse", "2026-09-03T11:59:59.900Z", TOOL_USE_ID),
+          agentLine(SUBAGENT_ID, "PreToolUse", PRE_TS, AMBIGUOUS_TOOL_USE_ID),
+          agentLine("", "PermissionRequest", REQUEST_TS, ""),
+          agentLine(SUBAGENT_ID, "PostToolUse", POST_TS, AMBIGUOUS_TOOL_USE_ID),
+        ],
+        { concurrency: 1 }
+      );
+      yield* fs.writeFileString(store.hookPath, `${A.join(lines, "\n")}\n`);
+
+      const run = yield* runNotifier(store);
+      expectSilentSuccess(run);
+      const [desktop] = yield* decodedNotifications(store);
+      expect(desktop?.delivery).toEqual({ status: "sent" });
+    })
+  );
+
+  it.effect("waits a moment before the first notice so a call refused at once sends none", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const store = yield* makeNotifierStore();
+      yield* fs.writeFileString(store.hookPath, `${yield* preToolUseLine()}\n${yield* permissionRequestLine}\n`);
+      const batchLine = yield* agentLine("", "PostToolBatch", BATCH_TS, "");
+      yield* fs.writeFileString(
+        `${store.fakeBin}/sleep`,
+        `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >>"$HOME/slept.txt"\nprintf '%s\\n' '${batchLine}' >>"${store.hookPath}"\n`
+      );
+      yield* fs.chmod(`${store.fakeBin}/sleep`, 0o755);
+
+      const run = yield* runNotifier(store, "", "", "initial", "", "", "", "", {
+        BEEP_SEQUENCE_BREAK_SETTLE_SECONDS: "",
+      });
+      expectSilentSuccess(run);
+      const slept = yield* fs.readFileString(`${store.stateHome}/slept.txt`);
+      expect(slept).toBe("3\n");
+      const notifications = yield* decodedNotifications(store);
+      expect(A.map(notifications, ({ delivery }) => delivery)).toEqual([
+        { status: "skipped", reason: "bracket-resolved" },
+        { status: "skipped", reason: "bracket-resolved" },
+      ]);
+      const dampingClaimed = yield* fs.exists(store.dampingPath);
+      assertFalse(dampingClaimed);
     })
   );
 

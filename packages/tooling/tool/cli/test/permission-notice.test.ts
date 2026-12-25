@@ -75,6 +75,8 @@ const hookPayload = (hookEvent: string, extra: Readonly<Record<string, unknown>>
     tool_use_id: "toolu_permission_notice_1",
     tool_input: { question: CANARY },
     tool_response: CANARY,
+    tool_calls: [{ tool_input: { question: CANARY }, tool_response: CANARY }],
+    prompt: CANARY,
     ...extra,
   });
 
@@ -144,6 +146,7 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
         A.map(PermissionHookEvent.literals, (hookEvent) => ({
           agentKind: "claude-code",
           sessionId: digest,
+          agentId: "",
           hookEvent,
           toolName: "AskUserQuestion",
           toolUseId: "toolu_permission_notice_1",
@@ -165,6 +168,18 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
             `claude-code|${digest}|${ts}|tool-permission|human-input|AskUserQuestion|desktop-ntfy-1|${RAW_CWD}|||self`
         )
       );
+    })
+  );
+
+  it.effect("records which subagent an event belongs to", () =>
+    Effect.gen(function* () {
+      const fixture = yield* makeNoticeFixture();
+      const payload = yield* hookPayload("PostToolBatch", { agent_id: "ab1eaeb6ff3540ca4" });
+
+      const run = yield* runNotice(fixture, payload);
+      const rows = yield* decodedRows(fixture);
+      expect(run).toEqual(SILENT_SUCCESS);
+      expect(A.map(rows, ({ agentId }) => agentId)).toEqual(["ab1eaeb6ff3540ca4"]);
     })
   );
 
@@ -220,6 +235,7 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
         yield* hookPayload("Stop"),
         yield* hookPayload("PermissionRequest", { session_id: "" }),
         yield* hookPayload("PermissionRequest", { tool_name: 'Bash","extra":"value' }),
+        yield* hookPayload("PermissionRequest", { agent_id: 'a1","extra":"value' }),
         "not json",
       ];
 

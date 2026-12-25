@@ -268,7 +268,7 @@ describe("@beep/law-practice-use-cases docket questions", () => {
     );
 
     it.effect(
-      "treats a subject or sender of only whitespace as unknown",
+      "treats a subject, sender or message link of only whitespace as unknown",
       Effect.fnUntraced(function* () {
         const outcome = needsReview("no-usable-date");
         const raise9 = yield* raise(DocketQuestionInput.make({ outcome }));
@@ -276,6 +276,7 @@ describe("@beep/law-practice-use-cases docket questions", () => {
         const raise10 = yield* raise(
           DocketQuestionInput.make({
             outcome,
+            messageLink: O.some("  "),
             receivedDate: O.some(day(10, 20)),
             sender: O.some(" \n "),
             subject: O.some("   "),
@@ -283,7 +284,10 @@ describe("@beep/law-practice-use-cases docket questions", () => {
         );
         const blank = yield* Effect.fromOption(raise10);
 
-        expect(A.take(factTexts(blank), 1)).toStrictEqual(["The email was received October 20, 2026."]);
+        expect(A.take(factTexts(blank), 2)).toStrictEqual([
+          "The email was received October 20, 2026.",
+          "The message is on the calendar as a needs-review entry.",
+        ]);
         expect(blank.text).toBe(plain.text);
       })
     );

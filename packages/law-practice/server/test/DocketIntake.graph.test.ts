@@ -256,6 +256,7 @@ const secondPage = {
   value: [
     { from: fromOther, id: "m2", receivedDateTime: "2030-01-10T12:00:00Z" },
     { from: fromOther, id: "undated-1" },
+    { from: fromOther, id: "undated-2", receivedDateTime: "not a date" },
   ],
 };
 
