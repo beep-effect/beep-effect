@@ -90,9 +90,10 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "topo-sort", description: "Output workspace packages in topological dependency order" }, [
     "fs-utils",
   ])(() => import("../../commands/TopoSort/index.ts").then((module) => module.topoSortCommand)),
-  groupRoute({ name: "cache", description: "Turbo cache recovery and evidence operations" }, ["fs-utils"])(() =>
-    import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)
-  ),
+  groupRoute(
+    { name: "cache", description: "Turbo cache task execution, lint profile, remote-read and R2 operations" },
+    ["fs-utils"]
+  )(() => import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)),
   groupRoute({ name: "ci", description: "Continuous integration helper commands" }, ["fs-utils"])(() =>
     import("../../commands/Ci/index.ts").then((module) => module.ciCommand)
   ),

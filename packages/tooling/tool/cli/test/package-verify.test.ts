@@ -650,6 +650,38 @@ export const invalidCategory = 1;
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
+    it.effect("selects the deepest workspace that holds the changed files", () =>
+      Effect.gen(function* () {
+        const nested = PackageVerifyWorkspace.make({
+          name: "@beep/demo-fixture",
+          dir: "/repo/packages/demo/fixture",
+          scripts: {},
+        });
+        const selected = yield* selectPackageVerifyTargetForTesting({
+          changedFiles: ["packages/demo/fixture/src/index.ts", "/repo/packages/demo/fixture/package.json", "README.md"],
+          packageName: O.none(),
+          repoRoot: "/repo",
+          workspaces: [demoWorkspace, nested, appWorkspace],
+        });
+
+        expect(selected).toEqual(nested);
+      })
+    );
+
+    it.effect("asks for a package name when no workspace holds a changed file", () =>
+      Effect.gen(function* () {
+        const error = yield* selectPackageVerifyTargetForTesting({
+          changedFiles: ["README.md"],
+          packageName: O.none(),
+          repoRoot: "/repo",
+          workspaces: [demoWorkspace],
+        }).pipe(Effect.flip);
+
+        expect(error.exitCode).toBe(2);
+        expect(error.message).toContain("no package specified and could not auto-detect a unique changed package");
+      })
+    );
+
     it.effect("fails when changed files span multiple packages", () =>
       Effect.gen(function* () {
         const exit = yield* Effect.exit(

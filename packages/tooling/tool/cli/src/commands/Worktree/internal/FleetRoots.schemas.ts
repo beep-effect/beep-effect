@@ -1,7 +1,7 @@
 /**
  * Schema-first models for the per-repository fleet discovery roots.
  *
- * The fleet mirror, the residue janitor and Yeet economics all ask "where is
+ * The fleet mirror, the residue janitor and the attempt journal reader all ask "where is
  * the fleet?". The answer is one ordered list of discovery roots, read from
  * `BEEP_FLEET_ROOTS` or `~/.local/state/beep/fleet/<repo-key>/roots.json`, and
  * derived from the invoking checkout when neither is set.

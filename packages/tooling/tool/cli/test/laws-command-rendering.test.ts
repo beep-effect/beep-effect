@@ -7,10 +7,6 @@ import { MarkdownFenceDiagnostic, MarkdownFencesSummary } from "@beep/repo-cli/c
 import * as Native from "@beep/repo-cli/commands/Laws/NoNativeRuntime";
 import * as Homes from "@beep/repo-cli/commands/Laws/PrivateHomePaths";
 import { PrivateHomePathsSummary } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model";
-import * as Retired from "@beep/repo-cli/commands/Laws/RetiredEffectPaths";
-import { RetiredEffectPathsSummary } from "@beep/repo-cli/commands/Laws/RetiredEffectPaths.model";
-import * as Iri from "@beep/repo-cli/commands/Laws/RetiredIriAuthorities";
-import { RetiredIriAuthoritiesSummary } from "@beep/repo-cli/commands/Laws/RetiredIriAuthorities.model";
 import * as Terse from "@beep/repo-cli/commands/Laws/TerseEffect";
 import { it } from "@beep/test-runner";
 import { expect, vi } from "@effect/vitest";
@@ -149,28 +145,8 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
   );
 
   it.effect(
-    "keeps each text law's strict failure exit and renders skipped exemptions",
+    "keeps a text law's strict failure exit and renders skipped exemptions",
     Effect.fnUntraced(function* () {
-      const retired = vi.spyOn(Retired, "runRetiredEffectPaths").mockReturnValue(
-        Effect.succeed(
-          RetiredEffectPathsSummary.make({
-            scannedFiles: 1,
-            skippedBinaryFiles: 0,
-            allowlistedFiles: 0,
-            strictFailure: true,
-          })
-        )
-      );
-      const iri = vi.spyOn(Iri, "runRetiredIriAuthorities").mockReturnValue(
-        Effect.succeed(
-          RetiredIriAuthoritiesSummary.make({
-            scannedFiles: 1,
-            skippedBinaryFiles: 0,
-            exemptFiles: 0,
-            strictFailure: true,
-          })
-        )
-      );
       const homes = vi.spyOn(Homes, "runPrivateHomePaths").mockReturnValue(
         Effect.succeed(
           PrivateHomePathsSummary.make({
@@ -182,22 +158,13 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
           })
         )
       );
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          retired.mockRestore();
-          iri.mockRestore();
-          homes.mockRestore();
-        })
+      yield* Effect.addFinalizer(() => Effect.sync(() => homes.mockRestore()));
+      const result = yield* command(["private-home-paths", "--check"]);
+      result.exit.pipe(Exit.isFailure, assertTrue);
+      expect(String(result.exit)).toContain("check failed");
+      expect(result.lines).toContain(
+        "[effect-governance-private-home-paths] skipped goals/absent/SPEC.md: its packet is absent from this checkout"
       );
-      for (const law of ["retired-effect-paths", "retired-iri-authorities", "private-home-paths"]) {
-        const result = yield* command([law, "--check"]);
-        result.exit.pipe(Exit.isFailure, assertTrue);
-        expect(String(result.exit)).toContain("check failed");
-        if (law === "private-home-paths")
-          expect(result.lines).toContain(
-            "[effect-governance-private-home-paths] skipped goals/absent/SPEC.md: its packet is absent from this checkout"
-          );
-      }
     })
   );
 

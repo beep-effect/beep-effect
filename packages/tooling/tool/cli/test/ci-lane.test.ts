@@ -34,7 +34,6 @@ import {
   withCiLaneDefaultPlacements,
 } from "@beep/repo-cli/commands/Ci";
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
-import { ROUTE_SETUP_STEP_NAMES, routeStepClass } from "@beep/repo-cli/commands/Ci/RouteCensus";
 import { CHECK_CENSUS_BASELINE_PATH } from "@beep/repo-cli/commands/Quality/CheckCensusGate";
 import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks";
 import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality";
@@ -2862,9 +2861,7 @@ it.layer(ciExecutionLayer(unreadableCensusBaseline), { timeout: "10 seconds" })(
 describe("Check lane census step classification", () => {
   const HeavyLaneStep = S.Struct({ name: S.optionalKey(S.String), run: S.optionalKey(S.String) });
 
-  // A red from a step the route census classes `setup` or `aggregate` is charged to no lane, so the
-  // census must run inside the lane body's own step, never as a workflow step of its own.
-  it.effect("runs inside the Heavy / Check job's lane step, which the route census classes as a task", () =>
+  it.effect("runs inside the Heavy / Check job's lane step, never as a workflow step of its own", () =>
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
         try: () => Bun.file(heavyWorkflowUrl).text(),
@@ -2878,8 +2875,6 @@ describe("Check lane census step classification", () => {
       );
 
       expect(A.map(laneSteps, (step) => step.name)).toStrictEqual(["Run verification lane"]);
-      expect(routeStepClass("Run verification lane")).toBe("task");
-      expect(ROUTE_SETUP_STEP_NAMES).not.toContain("Run verification lane");
       expect(workflowText).not.toContain("check-census");
     })
   );

@@ -35,7 +35,6 @@ import {
 } from "../../Quality/internal/GithubChecks.ts";
 import { HEAD_INSTALL_PREFLIGHT_STEP_ID } from "./HeadInstallPreflight.ts";
 import { GIT_PUSH_STEP_ID, YeetPullRequestOpenMode, YeetRunMode } from "./Planner.schemas.ts";
-import { DEFAULT_GATE_ORDER_SEED, orderWaveLanes } from "./WaveOrder.ts";
 import type { RepoRunContext, TurboPlanTask } from "../../../internal/repo-run/RepoRun.models.ts";
 import type { GithubCheckLaneSpec } from "../../Quality/Quality.schemas.ts";
 
@@ -346,26 +345,6 @@ const feedbackSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> =>
     feedbackStep(context, "feedback:04-test", "feedback:test", "test", "test"),
   ]);
 
-const fallowAdvisoryFeedbackStep = (context: RepoRunContext): RepoPlanStep =>
-  bunRunStep(
-    context,
-    "advisory:01-fallow-feedback",
-    "fallow-advisory-feedback",
-    "feedback",
-    "beep",
-    [
-      "yeet",
-      "fallow-feedback",
-      "--from",
-      ".beep/fallow",
-      "--emit",
-      ".beep/yeet/fallow-quality-issues.json",
-      "--advisory",
-    ],
-    "write",
-    "repo"
-  );
-
 const proofDefinitionForTier = (tier: YeetProofTier) =>
   YeetProofTier.match(tier, {
     full: () => repoProofStepDefinition("pre-push"),
@@ -399,8 +378,6 @@ const proofStep = (context: RepoRunContext, tier: YeetProofTier, collectAll: boo
   const proof = proofDefinitionForTier(tier);
   const proofArgs = proofArgsForTier(context, tier, collectAll, proof.args);
   const step = bunRunStep(context, proof.id, proof.label, "full", "beep", proofArgs, "readonly", "repo");
-  const lanes = proofLanesForTier(context, tier);
-  const orderedLanes = tier === "full" ? orderWaveLanes(DEFAULT_GATE_ORDER_SEED, lanes) : lanes;
   return RepoPlanStep.make({
     ...step,
     env: {
@@ -412,11 +389,8 @@ const proofStep = (context: RepoRunContext, tier: YeetProofTier, collectAll: boo
       // read `origin/main` by name, so any other base stays a ref.
       BEEP_YEET_PROOF_BASE: proofBaseForLanes(context),
     },
-    waves: A.map(
-      tier === "full"
-        ? githubCheckLanePlan.githubCheckOrderedLaneWaves(orderedLanes)
-        : githubCheckLanePlan.githubCheckLaneWaves(orderedLanes),
-      (wave) => RepoPlanWave.make({ id: wave.wave, laneIds: A.map(wave.lanes, (lane) => lane.id) })
+    waves: A.map(githubCheckLanePlan.githubCheckLaneWaves(proofLanesForTier(context, tier)), (wave) =>
+      RepoPlanWave.make({ id: wave.wave, laneIds: A.map(wave.lanes, (lane) => lane.id) })
     ),
   });
 };
@@ -930,7 +904,6 @@ const proveFirstPublishSteps = (
   message: O.Option<string>,
   options: YeetRunPlanModeOptions
 ): ReadonlyArray<RepoPlanStep> => [
-  fallowAdvisoryFeedbackStep(context),
   commitStep(context, message, options),
   ...fullProofSteps(context, options.collectAll),
   ciParityStep(context),
@@ -946,7 +919,6 @@ const pushFirstPublishSteps = (
   message: O.Option<string>,
   options: YeetRunPlanModeOptions
 ): ReadonlyArray<RepoPlanStep> => [
-  fallowAdvisoryFeedbackStep(context),
   commitStep(context, message, options),
   proofStep(context, "cheap-gates", true),
   headInstallPreflightStep(context, "publish"),
@@ -1000,7 +972,6 @@ const stepsForMode = (
   YeetRunMode.match(options.mode, {
     repair: () => [...repairSteps(context), repairCheapGateStep(context), ...feedbackSteps(context)],
     verify: () => [
-      fallowAdvisoryFeedbackStep(context),
       ...(options.ciParity
         ? [ciParityStep(context)]
         : options.tier === "full"
@@ -1017,9 +988,7 @@ const stepsForMode = (
 const withTurboForce = (steps: ReadonlyArray<RepoPlanStep>, forceTurbo: boolean): ReadonlyArray<RepoPlanStep> =>
   forceTurbo
     ? A.map(steps, (step) =>
-        step.command === "bun" &&
-        (step.phase === "feedback" || step.phase === "full") &&
-        step.label !== "fallow-advisory-feedback"
+        step.command === "bun" && (step.phase === "feedback" || step.phase === "full")
           ? RepoPlanStep.make({ ...step, env: { ...step.env, TURBO_FORCE: "true" } })
           : step
       )

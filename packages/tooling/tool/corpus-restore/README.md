@@ -90,6 +90,10 @@ After the started file is written, the launch ends with a result file that holds
 killed. If `restore-mail` runs, the launch exits with the code of `restore-mail`. Any other failure, and a missing
 argument or corpus root, exits with code 1. The output goes to `<corpus-root>/logs/corpus-restore/`.
 
+If the started file exists, the result file is missing and nothing is running any more, the launch was killed and the
+restore may have stopped halfway. A missing result file is not a reason to launch again, with this ordinal or with a new
+one. Keep the log, the ledger, the output and the started file as they are, and first compare the output with the ledger.
+
 `launchScriptSha256` is the digest of the launcher's source file at the frozen commit:
 
 ```bash

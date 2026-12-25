@@ -166,8 +166,7 @@ is the accepted miss. Inline review comments reach the inbox as
    (`PRRT_...`) or the numeric `commentId`; `resolve` defaults to true.
    Declare `disposition` on every draft, how you disposed of the finding:
    `fixed`, `rejected`, `intentional` (correct, kept on purpose) or
-   `immaterial` (true, did not matter). It is what `yeet economics` measures
-   reviewer precision from; a draft without one records `unknown`,
+   `immaterial` (true, did not matter). A draft without one records `unknown`,
    and nothing reads the body to guess.
 3. Run `bun run beep yeet reply`. Drafts are validated against the live threads
    first, and each one is routed by the thread's state: an `unresolved` thread is
@@ -188,5 +187,5 @@ is the accepted miss. Inline review comments reach the inbox as
    command; when the agent session lacks the write scope, hand the operator the
    one command instead of pasted bodies. The pass also appends one row per
    written thread to the owning clone's `.beep/yeet/review-lane.ndjson`, the
-   ledger `bun run beep yeet economics` reads for rounds-to-ready and reviewer
-   precision; a failed append is one warning line and never fails the pass.
+   ledger of review rounds and dispositions; a failed append is one warning line
+   and never fails the pass.

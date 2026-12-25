@@ -16,12 +16,7 @@ export { cacheTaskSelectionArgs, collectCacheTaskSelection, resolveCacheTurboBin
  * @category cli-commands
  * @since 0.0.0
  */
-export {
-  buildCacheDashboard,
-  cacheCommand,
-  configureCacheRemoteReads,
-  runCacheRestorationProbe,
-} from "./Cache.command.ts";
+export { cacheCommand, configureCacheRemoteReads } from "./Cache.command.ts";
 /**
  * @category errors
  * @since 0.0.0
@@ -58,18 +53,13 @@ export {
   CacheCensusNode,
   CacheCensusSource,
   CacheCensusWorkspace,
-  CacheDashboardReport,
-  CacheDashboardReportJson,
   CacheDependencyLink,
   CacheDependencyTree,
   CacheExecutablePin,
   CacheFileCreationMask,
-  CacheLambdaSummary,
   CacheLinkedFile,
   CacheLinkerResolution,
-  CacheProbeLane,
   CacheRemoteReadsRequest,
-  CacheRunMode,
   CacheRuntimeExecutable,
   CacheRuntimeLinkerSnapshot,
   CacheSigningKeyState,
@@ -77,5 +67,4 @@ export {
   CacheSigningRequest,
   CacheSigningRole,
   CacheToolchainSnapshot,
-  CacheWallTime,
 } from "./Cache.schemas.ts";

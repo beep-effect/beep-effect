@@ -2266,10 +2266,8 @@ environment read. The identity authority stays a type-level literal in
 drift. App base-path configs and `@beep/repo-configs` consume
 `@beep/public-site`; each surface's deployment goal wires its own consumer,
 and none is wired yet. Product code outside those two packages never writes
-the origin as a string literal (tests and a short allowlist with reasons are
-exempt), and no file outside `**/history/**` and the top-level `research/`
-tree names a retired authority; `bun run beep laws retired-iri-authorities`
-enforces both.
+the origin as a string literal (tests are exempt), and no file outside
+`**/history/**` and the top-level `research/` tree names a retired authority.
 The operator brief, the decisions D1 to D6 and the rulings that refine them
 are in [goals/public-origin-beep-effect-com/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/public-origin-beep-effect-com/SPEC.md).
 
@@ -2288,9 +2286,7 @@ projection); tooling as owner of the hosting map (product code such as MCP
 output and `llms.txt` generation cannot import tooling). Consequences: the
 identity authority moved in a hard cut with no alias map, evidence predicate
 types in skill-contract and the QA judge bumped to `/v2`, and deployment of
-each route is a separate goal. Reverse by reverting its PR and running
-`bun run beep laws retired-iri-authorities` in report mode to list what would
-re-flag.
+each route is a separate goal. Reverse by reverting its PR.
 
 ## 2026-10-21: Epistemic Vocabulary Is Foundation; Party Is A Product Slice; Propositions Are Slice-Owned
 

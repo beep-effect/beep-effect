@@ -275,13 +275,13 @@
       "reason": "Each invocation needs a freshly captured fixture context over a fake Git, PATH, config and reference root. Owner: @beep/repo-cli. Exit: retire when EV002 recognises a Context built by Layer.build inside an explicit shorter scope (#1855 wave 8 register)."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:216:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:215:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 216,
-      "endLine": 234,
+      "line": 215,
+      "endLine": 233,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:5a40ab2cf186e0dfa00bda12419a54fe1c5eebf0a1c5045625b9fa2e1b2ffef1",
       "class": "resource-wrapper",
@@ -297,13 +297,13 @@
       "reason": "Sets and restores one Bun.env key around a CI lane call. CiLane reads BEEP_CACHE_TOOLCHAIN_DIGEST, BEEP_QUALITY_CHECK_CONCURRENCY and the TURBO_* names from Bun.env directly and passes the ambient environment to native children; withPartitionShim also uses it for PATH and the CI_LANE_TEST_* inputs its shim reads. Process environment is global, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: CiLane reads its ambient environment through Config or an injected environment service and hands spawned children an explicit env, so the test provides both. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:301:withWorkingDirectory@29#1",
+      "id": "EV003:packages/tooling/tool/cli/test/ci-lane.test.ts:300:withWorkingDirectory@29#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 301,
-      "endLine": 310,
+      "line": 300,
+      "endLine": 309,
       "symbol": "withWorkingDirectory",
       "occurrence": "v2:1aaf61b6a4363d4b459df10a3d09e774f3400d2a519a0ee4da00e369d4da0534",
       "class": "resource-wrapper",
@@ -385,13 +385,13 @@
       "reason": "Retain the deliberately SHORT PATH acquireUseRelease bracket: prepend only the disposable systemctl shim during fixture-owner reaping, restore the exact previous/unset PATH before later journal/export assertions. Root ownership is already per-test and outer native services runner-owned. Broadening PATH to the entire layer/test or deleting restoration changes global state/isolation. Sequential fixture scope and synchronous final restoration are required. Source and import provenance: research/cli-continuation-nine-lineage.json; reviewed scope: research/cli-continuation-nine-proof.md. Owner: @beep/repo-cli. Exit: the fixture-owner reaper resolves systemctl through Config or an injected executable path. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/quality-tasks.test.ts:388:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/quality-tasks.test.ts:385:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/quality-tasks.test.ts",
-      "line": 388,
-      "endLine": 412,
+      "line": 385,
+      "endLine": 409,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:7a4f71fe20382ddc1c39e6fb461768ddeb358a00ea78878e97d203874b0453bf",
       "class": "resource-wrapper",
@@ -605,13 +605,13 @@
       "reason": "Changes the OS-level working directory: the archive fence reads /proc/<pid>/cwd, so only process.chdir exercises it. A cwd override is process state, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: the fence takes the invoking process's working directory as an injected input instead of reading its own /proc entry. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/yeet.test.ts:314:withEnvVarEffect@25#1",
+      "id": "EV003:packages/tooling/tool/cli/test/yeet.test.ts:300:withEnvVarEffect@25#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/yeet.test.ts",
-      "line": 314,
-      "endLine": 332,
+      "line": 300,
+      "endLine": 318,
       "symbol": "withEnvVarEffect",
       "occurrence": "v2:9de6cbb26ee2cc4269eebbc213519cc12670f526f85838a1fd4843bf89bed741",
       "class": "resource-wrapper",
@@ -2752,13 +2752,13 @@
       "reason": "The command block runs ci job-budget through Command.run, which resolves the checkout with findRepoRoot() and needs the platform services bundle. The measurement tests use MemoryFileSystem. Owner: @beep/repo-cli. Exit: retire when the command takes an injected root."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/ci-lane.test.ts:52:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/ci-lane.test.ts:51:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-lane.test.ts",
-      "line": 52,
-      "endLine": 52,
+      "line": 51,
+      "endLine": 51,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -2796,13 +2796,13 @@
       "reason": "The test reads committed sources at path.join(findRepoRoot(), relative) to pin the rerun contract. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the pinned sources are passed as fixture text instead of read from the checkout."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:28:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:17:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 28,
-      "endLine": 28,
+      "line": 17,
+      "endLine": 17,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -3188,28 +3188,6 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "open"
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/gate-order-handoff.test.ts:28:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/gate-order-handoff.test.ts",
-      "line": 28,
-      "endLine": 28,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The committed fixtures/gate-order-handoff-knip-retired.json is read at findRepoRoot(). The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the handoff fixture is seeded into a MemoryFileSystem volume."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/gate-query.test.ts:34:@effect/platform-node/NodeServices@0#1",
@@ -3959,28 +3937,6 @@
       "reason": "The scanner reads /proc descriptors and cwd links, follows real symlinks and spawns an inotify watcher. #1875 wave 7 memory trial (H4): fails on the live process and /proc reads. Owner: @beep/repo-cli. Exit: retire when EV010 recognises /proc scanner suites as a native-process subject (#1855 wave 8 register)."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/proof-digest.test.ts:3:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/proof-digest.test.ts",
-      "line": 3,
-      "endLine": 3,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The digest is computed over the committed fixtures/proof-epoch tree under import.meta.dirname. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the proof-epoch fixture is seeded into a MemoryFileSystem volume."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/proof-job.test.ts:20:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -4001,28 +3957,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The test writes systemd-run, systemctl and busctl shims on PATH and spawns them. #1875 wave 7 memory trial (H4): fails on the spawned shims. Owner: @beep/repo-cli. Exit: retire when the proof job resolves systemd-run, systemctl and busctl through Config or an injected executable path (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/proof-ledger.test.ts:18:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/proof-ledger.test.ts",
-      "line": 18,
-      "endLine": 18,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "One test reads the committed src/commands/Yeet/internal sources under import.meta.dirname. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when that source check reads fixture text instead of the checkout."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/property-sweep-live-checkout.test.ts:11:@effect/platform-node/NodeFileSystem@0#1",
@@ -4090,13 +4024,13 @@
       "reason": "Real scheduler lease publication, link behavior and queue state need the native filesystem; the two procfs cases already use MemoryFileSystem (research/cli-scheduler-drift-package-proof.json). Owner: @beep/repo-cli. Exit: retire when MemoryFileSystem models link-based lease publication and the drift cases move to it."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/quality-tasks.test.ts:207:@effect/platform-node/NodeFileSystem@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/quality-tasks.test.ts:204:@effect/platform-node/NodeFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/quality-tasks.test.ts",
-      "line": 207,
-      "endLine": 207,
+      "line": 204,
+      "endLine": 204,
       "symbol": "@effect/platform-node/NodeFileSystem",
       "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
       "class": "platform-filesystem-candidate",
@@ -4463,13 +4397,13 @@
       "reason": "Each test sets rootDir = process.cwd() after chdir, and the file merges NodeServices.layer after MemoryFileSystem.layer. process.chdir needs the directory on the real filesystem (#1875 wave 7 trial: ENOENT on chdir). Owner: @beep/repo-cli. Exit: retire when tsconfig-sync takes an injected root instead of process.cwd()."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/turbo-lane-digest.test.ts:21:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/turbo-lane-digest.test.ts:18:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/turbo-lane-digest.test.ts",
-      "line": 21,
-      "endLine": 21,
+      "line": 18,
+      "endLine": 18,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -4639,13 +4573,13 @@
       "reason": "The check-fidelity monitor appends inbox rows, and the inbox active projection runs flock, sh and jq through Bun.spawnSync in the real inbox directory. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when the inbox projection runs in process or behind an injected lock service."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/yeet-command-wiring.test.ts:58:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/yeet-command-wiring.test.ts:57:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/yeet-command-wiring.test.ts",
-      "line": 58,
-      "endLine": 58,
+      "line": 57,
+      "endLine": 57,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -5362,72 +5296,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "The hoisted mock stubs the ambient Turbo secret-session and environment-health probes so dispatch tests own process execution without reading the operator's 1Password or Turbo environment. Owner: @beep/repo-cli (goals/beep-cli-composition D29 W3). Exit: retire when EV012 resolves relative-path module mocks, or lint dispatch takes the runner and the Turbo/1Password probes as injected services."
-    },
-    {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:350:TestClock.adjust@15#1",
-      "lens": "resource",
-      "ruleId": "EV015",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 350,
-      "endLine": 350,
-      "symbol": "TestClock.adjust",
-      "occurrence": "v2:593cc7e237415be656b27b8c2bf78989faab3ca73aae1a1c12a393e7da35eea8",
-      "class": "shared-test-clock-adjustment",
-      "evidence": "TestClock.adjust(\"5 seconds\")",
-      "replacement": {
-        "primitive": "TestClock.adjust",
-        "sketch": "it.layer.option.excludeTestServices: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) only when the block intentionally needs live default Clock and Console and supplies any required test services explicitly. TestClock.adjust: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) to review ownership of a shared deterministic clock and forked work before advancing it. Preserve deterministic timeout subjects; prove serial ownership or isolate test services before considering a reset."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The REST-runner case forks one runner call whose first artifact listing fails, then advances its own TestClock past the runner's one-second retry backoff; nothing else in the case shares the clock or forks work, so the adjustment owns the only waiting fiber. Owner: @beep/repo-cli. Exit: retire when the route runner takes its retry schedule from an injectable service the test can make immediate."
-    },
-    {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:476:TestClock.adjust@13#1",
-      "lens": "resource",
-      "ruleId": "EV015",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 476,
-      "endLine": 476,
-      "symbol": "TestClock.adjust",
-      "occurrence": "v2:32fa76db919c065610e8464d5c24a592381eb3c43b43b92ddae803210142eea2",
-      "class": "shared-test-clock-adjustment",
-      "evidence": "TestClock.adjust(\"5 seconds\")",
-      "replacement": {
-        "primitive": "TestClock.adjust",
-        "sketch": "it.layer.option.excludeTestServices: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) only when the block intentionally needs live default Clock and Console and supplies any required test services explicitly. TestClock.adjust: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) to review ownership of a shared deterministic clock and forked work before advancing it. Preserve deterministic timeout subjects; prove serial ownership or isolate test services before considering a reset."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The REST-runner case forks one runner call whose first artifact listing fails, then advances its own TestClock past the runner's one-second retry backoff; nothing else in the case shares the clock or forks work, so the adjustment owns the only waiting fiber. Owner: @beep/repo-cli. Exit: retire when the route runner takes its retry schedule from an injectable service the test can make immediate."
-    },
-    {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:727:TestClock.adjust@13#1",
-      "lens": "resource",
-      "ruleId": "EV015",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 727,
-      "endLine": 727,
-      "symbol": "TestClock.adjust",
-      "occurrence": "v2:dd3524ced37cf691299c171901b94d5d3a2f75e0ade270d64404fd6af7030e28",
-      "class": "shared-test-clock-adjustment",
-      "evidence": "TestClock.adjust(\"1 second\")",
-      "replacement": {
-        "primitive": "TestClock.adjust",
-        "sketch": "it.layer.option.excludeTestServices: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) only when the block intentionally needs live default Clock and Console and supplies any required test services explicitly. TestClock.adjust: Use for shared-test-clock-adjustment judgments (EV015, candidate class shared-test-clock-adjustment) to review ownership of a shared deterministic clock and forked work before advancing it. Preserve deterministic timeout subjects; prove serial ownership or isolate test services before considering a reset."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The rate-limit capture case forks one capture whose task-outcome read is refused once, then advances its own TestClock in one-second steps until that capture finishes the reset wait; nothing else in the case shares the clock or forks work. Owner: @beep/repo-cli. Exit: retire when the corpus takes its rate-limit wait from an injectable service the test can make immediate."
     }
   ]
 }

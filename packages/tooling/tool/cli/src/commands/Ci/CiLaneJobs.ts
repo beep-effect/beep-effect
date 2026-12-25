@@ -8,18 +8,17 @@
  * carries the lane id, its workflow, its reporting job (`contextName`), the
  * earlier and conditional names of that job (`jobAliases`), the family its
  * partition jobs report under (`shardFamily`, else `contextName`) and whether
- * its context is required. The route census, the lane-timings census, the
- * certainty scorecard, heavy admission and the ruleset governance check read
- * job names from here instead of spelling them.
+ * its context is required. The lane-timings census, the certainty scorecard,
+ * heavy admission and the ruleset governance check read job names from here
+ * instead of spelling them.
  *
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
+import { dual } from "effect/Function";
 import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -140,9 +139,8 @@ export const ciJobPartition = (name: string): O.Option<string> =>
  * **Details**
  *
  * `Test Plan` must match the `name:` of the `test-plan` job in
- * `.github/workflows/check.yml`. `PR Size Label` is a support job too; it is
- * the `pr-size` descriptor's context, so {@link isCiSupportJobName} reads it
- * from the descriptors.
+ * `.github/workflows/check.yml`. `PR Size Label` belongs to no lane either;
+ * the `pr-size` descriptor names it.
  *
  * **Example** (Name the test plan job)
  *
@@ -399,43 +397,6 @@ export const ciLaneOfShardFamily = (family: string): O.Option<CiLaneId> => HashM
  * @since 0.0.0
  */
 export const isCiHeavyLane = (lane: CiLaneId): boolean => Str.Equivalence(ciLaneDescriptor(lane).workflow, "heavy");
-
-const SUPPORT_JOB_NAMES: HashSet.HashSet<string> = HashSet.fromIterable(
-  A.appendAll(
-    CiSupportJobName.literals,
-    pipe(
-      CI_LANE_DESCRIPTORS,
-      A.filter((descriptor) => !isCiLaneId(descriptor.id)),
-      A.map((descriptor) => descriptor.contextName),
-      A.filter((name) => O.isNone(ciLaneOfReportingName(name)))
-    )
-  )
-);
-
-/**
- * Whether a job name is a known job outside every lane.
- *
- * **Details**
- *
- * Support jobs are the named ones plus the context of every descriptor that is no lane
- * (`PR Size Label`) and that no lane reports under (`Security` is the security lane's).
- *
- * **Example** (Two support jobs and a lane job)
- *
- * ```ts import.meta.vitest name="Two support jobs and a lane job"
- * import { isCiSupportJobName } from "@beep/repo-cli/commands/Ci/CiLaneJobs"
- *
- * isCiSupportJobName("Test Plan") // => true
- * isCiSupportJobName("PR Size Label") // => true
- * isCiSupportJobName("Security") // => false
- * ```
- *
- * @param name - A job name as GitHub lists it.
- * @returns `true` for a {@link CiSupportJobName} or a non-lane check's context.
- * @category utilities
- * @since 0.0.0
- */
-export const isCiSupportJobName = (name: string): boolean => HashSet.has(SUPPORT_JOB_NAMES, name);
 
 const SHARD_CALLED_JOBS: ReadonlyArray<string> = ["Overflow"];
 

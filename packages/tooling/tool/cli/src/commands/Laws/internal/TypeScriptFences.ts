@@ -9,9 +9,9 @@
  * counts when its info string starts with a language word, with no space after
  * the marker run: `typescript`, `tsx`, `mts`, `cts` or `ts` for
  * {@link typescriptFences}, and those plus `javascript`, `jsx`, `mjs`, `cjs`
- * and `js` for {@link scriptFences}. The schema tag idiom law, the Markdown
- * fence typecheck law and the root Effect import law read fences through this
- * module, so they agree on which blocks are code.
+ * and `js` for {@link scriptFences}. The Markdown fence typecheck law and the
+ * root Effect import law read fences through this module, so they agree on which
+ * blocks are code.
  *
  * Both extractors return `[fences, warnings]`. A text with no run of three
  * backticks or tildes holds no fence and is not parsed. A text the parser

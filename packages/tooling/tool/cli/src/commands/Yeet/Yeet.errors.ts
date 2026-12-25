@@ -20,14 +20,13 @@ const $I = $RepoCliId.create("commands/Yeet/Yeet.errors");
 /**
  * **Details**
  *
- * The kinds of the handler errors economics used to read as `unlocated`
- * (MEAS-03 slice 2): `publish-input` is publish refusing the worktree, staging
- * or commit message it was handed; `review-threads` is merge readiness
- * refusing outstanding review threads; `github-rate-limit` is a GitHub call
- * refused on a rate limit; `github-transport` is any other failed GitHub call
- * the handler needed (no usable answer, or GitHub refused the request). A
- * handler error with no kind is still a handler error; economics then reads
- * its message, and anything it does not recognise stays `unlocated`.
+ * What a handler error refused or failed on (MEAS-03 slice 2): `publish-input`
+ * is publish refusing the worktree, staging or commit message it was handed;
+ * `review-threads` is merge readiness refusing outstanding review threads;
+ * `github-rate-limit` is a GitHub call refused on a rate limit;
+ * `github-transport` is any other failed GitHub call the handler needed (no
+ * usable answer, or GitHub refused the request). A handler error with no kind
+ * is still a handler error, and only its message says what failed.
  *
  * **Example** (List the kinds)
  *
@@ -71,7 +70,7 @@ type YeetCommandErrorOptions =
  *
  * `handlerErrorKind` names what the error refused or failed on when the raise
  * site knows it ({@link YeetHandlerErrorKind}); the run verdict records it, so
- * economics locates the red without reading the message.
+ * a reader locates the red without parsing the message.
  *
  * **Example** (Make yeet command error)
  *
@@ -160,7 +159,7 @@ const githubCauseKind = (cause: unknown): O.Option<YeetHandlerErrorKind> =>
  * The raise site's own `handlerErrorKind` wins. Otherwise an error whose
  * `cause` is a `GitHubError` is a GitHub call failure: `github-rate-limit`
  * when GitHub's kind is `rateLimited`, else `github-transport`. Any other
- * error has no kind, and economics reads its message instead.
+ * error has no kind, and its message is all the verdict records.
  *
  * **Example** (A GitHub rate limit under a Yeet error)
  *

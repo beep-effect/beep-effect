@@ -16,7 +16,6 @@ import {
   buildYeetEconomicsReport,
   decodeYeetAttemptJournalEvent,
   deriveYeetMergeReady,
-  EconomicsScope,
   EconomicsScopeRequest,
   FINAL_CHECK_ATTEMPT_MODE,
   FINAL_CHECK_RECEIPT_DIR,
@@ -48,7 +47,6 @@ import { assertInclude, assertNone, assertSome, assertTrue, deepStrictEqual } fr
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -346,7 +344,7 @@ const startedRows = A.filter(YeetAttemptJournalEvent.guards["attempt-started"]);
 
 it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journal", (it) => {
   it.effect(
-    "journals each run with the receipt it wrote, and economics counts the runs beside the comparable modes",
+    "journals each run with the receipt it wrote, and the mode rows count the runs",
     Effect.fnUntraced(function* () {
       const root = yield* scratchRepository();
       const head = yield* git(root, ["rev-parse", "HEAD"]);
@@ -405,29 +403,10 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
         )
       ).toEqual([["final-check:repo-sanity", "passed"]]);
 
-      // Economics folds the rows as their own mode, outside the comparable
-      // red-to-green modes; the red gate is an actionable lane and the moved
-      // tree a typed refusal (MEAS-03). The dirty-tree refusal never opened an
-      // attempt, so the mode row counts three runs and none of them terminated.
       const journals = yield* YeetEconomicsSource.use((source) =>
         source.read(EconomicsScopeRequest.make({ repoRoot: root, branch: O.some("main"), fleet: false }))
       );
-      const report = buildYeetEconomicsReport(
-        journals,
-        EconomicsScope.make({ kind: "checkout", checkouts: [root], branch: O.some("main") }),
-        DateTime.makeUnsafe("2026-11-13T00:00:00.000Z"),
-        []
-      );
-      expect(A.map(report.attempts.all.modeMix, (row) => [row.key, row.count])).toEqual([["final-check", 3]]);
-      expect(report.attempts.comparable.modeMix).toEqual([]);
-      expect(A.map(report.firstFailure.actionableLaneMix, (row) => [row.key, row.count])).toEqual([
-        ["final-check:repo-sanity", 1],
-        ["refusal:moved-tree", 1],
-      ]);
-      expect(A.map(report.attempts.all.classMix, (row) => [row.key, row.count])).toEqual([
-        ["red", 2],
-        ["green", 1],
-      ]);
+      const report = buildYeetEconomicsReport(journals);
       expect(
         A.map(report.modeDurations, (row) => [
           row.mode,

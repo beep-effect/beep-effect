@@ -140,8 +140,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               assertNone(skipped.durationMs);
               assertNone(skipped.exitCode);
               assertNone(skipped.inputDigest);
-              expect(skipped.inputPackages).toEqual([]);
-              expect(skipped.inputsCacheable).toBe(false);
             }
           }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
         );

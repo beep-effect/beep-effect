@@ -890,7 +890,7 @@ const makeProofJobLauncher = Effect.fn("Yeet.ProofJobLauncher.make")(function* (
 
 /**
  * Context tag for the detached proof job launcher. The live implementation is
- * constructed per checkout root, like the proof ledger, so records, logs, and
+ * constructed per checkout root, so records, logs, and
  * the inbox all resolve under that checkout's `.beep/yeet`.
  *
  * **Example** (Reference the service tag)

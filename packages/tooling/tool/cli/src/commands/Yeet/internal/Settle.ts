@@ -57,10 +57,9 @@ import { YeetCommandError } from "../Yeet.errors.ts";
 import { YeetCheckOutcome, YeetSettleReason } from "./CheckOutcome.ts";
 import { YeetGitErrorWording, yeetGitErrorAdapter } from "./GitErrorAdapter.ts";
 import { isMatrixChildOf, YeetExpectedContextCensus, YeetSettleVerdict } from "./Settle.schemas.ts";
-import type { GitInvocation } from "@beep/git/GitCommand";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitCommandErrorAdapter, GitKitError, RepoRunContext } from "../../../internal/repo-run/index.ts";
+import type { GitCommandErrorAdapter, RepoRunContext } from "../../../internal/repo-run/index.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Settle");
 
@@ -396,50 +395,6 @@ const strictGitKitAdapter = (onSpawnFailure: string): GitCommandErrorAdapter<Yee
   );
 
 /**
- * Fold a `Git` read's typed error into the strict reader's `YeetCommandError`, so a read that
- * did not produce its whole answer fails rather than degrading to nothing.
- *
- * **Details**
- *
- * The strict counterpart of a tolerant `git.<read>(...).pipe(Effect.orElseSucceed(...))`: a run
- * git never reached (spawn failure, timeout, a pre-spawn refusal) carries `onSpawnFailure` as its
- * message, a run git reported fails with `<command line> exited with code <n>.` (128 for an unknown
- * ref or a non-repository), and a run past the kit's output bound fails with
- * `<command line> produced more output than the capture bound.`. The command line is `git` plus
- * the kit invocation's redacted argv (repo-cli-gh-git-consolidation W2b, SPEC D-11).
- *
- * **Example** (Fold a status read strictly)
- *
- * ```ts
- * import { Git } from "@beep/git/Git"
- * import { GitCommand } from "@beep/git/GitCommand"
- * import { strictGitKitError } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect"
- *
- * const read = Effect.flatMap(Git, (git) =>
- *   git.status(".", { untrackedFiles: "all" }).pipe(
- *     Effect.mapError(
- *       strictGitKitError(GitCommand.status({ untrackedFiles: "all" }), "Failed to read the working-tree status.")
- *     )
- *   )
- * )
- * console.log(Effect.isEffect(read)) // true
- * ```
- *
- * @param invocation - The kit invocation the read ran, for the redacted command line.
- * @param onSpawnFailure - The message when git never ran.
- * @returns The fold from one kit failure to the strict reader's error.
- * @category services
- * @since 0.0.0
- */
-export const strictGitKitError: {
-  (invocation: GitInvocation, onSpawnFailure: string): (error: GitKitError) => YeetCommandError;
-  (onSpawnFailure: string): (invocation: GitInvocation) => (error: GitKitError) => YeetCommandError;
-} = dual(2, (invocation: GitInvocation, onSpawnFailure: string): ((error: GitKitError) => YeetCommandError) =>
-  adaptGitKitError(invocation, strictGitKitAdapter(onSpawnFailure))
-);
-
-/**
  * Read the paths the head changed against its base, failing when the read did
  * not produce the whole list.
  *
@@ -447,12 +402,9 @@ export const strictGitKitError: {
  *
  * The same merge-base diff {@link readYeetChangedPaths} performs, with the
  * opposite failure direction: a spawn failure, a non-zero exit and an output
- * past the kit's bound each fail rather than degrade to no paths. A caller that
- * must not silently shrink its changed set — the proof shadow pass's
- * changed-package tripwire, which decides nothing when the set is unknown and
- * everything scoped when it is (time-to-certainty ruling 69) — reads this; the
- * docs-only settle rule keeps the tolerant reader, whose failure direction is
- * `hold`.
+ * past the kit's bound each fail rather than degrade to no paths. The docs-only
+ * settle rule reads the tolerant reader over this one, whose failure direction
+ * is `hold`.
  *
  * **Gotchas**
  *
@@ -499,9 +451,9 @@ export const readYeetChangedPathsStrict = Effect.fn("Yeet.readYeetChangedPathsSt
     .changedFiles(context.repoRoot, { base: context.base, head: "HEAD", noRenames: true })
     .pipe(
       Effect.mapError(
-        strictGitKitError(
+        adaptGitKitError(
           GitCommand.changedFiles(context.base, "HEAD", false, { noRenames: true }),
-          `Failed to read the paths changed across ${range}.`
+          strictGitKitAdapter(`Failed to read the paths changed across ${range}.`)
         )
       )
     );
@@ -521,13 +473,13 @@ export const readYeetChangedPathsStrict = Effect.fn("Yeet.readYeetChangedPathsSt
  * {@link readYeetChangedPathsStrict} for why the read is NUL-separated and
  * rename-free.
  *
- * `-z` corrects the docs-only rule as well as the tripwire, and the correction
- * is intended. Without it git applies `core.quotePath`, so
- * `packages/x/README-café.md` arrived as a quoted, backslash-escaped literal
- * that failed the heavy-admission `\.md$` test and held a head that is in fact
- * docs-only. It now arrives unquoted and matches, so such a head skips the
- * heavy matrix. A rename likewise now contributes both of its paths rather than
- * only the destination, which can only widen what the rule sees.
+ * `-z` corrects the docs-only rule, and the correction is intended. Without it
+ * git applies `core.quotePath`, so `packages/x/README-café.md` arrived as a
+ * quoted, backslash-escaped literal that failed the heavy-admission `\.md$`
+ * test and held a head that is in fact docs-only. It now arrives unquoted and
+ * matches, so such a head skips the heavy matrix. A rename likewise now
+ * contributes both of its paths rather than only the destination, which can
+ * only widen what the rule sees.
  *
  * **Example** (Build the reader effect)
  *

@@ -252,16 +252,16 @@ export * from "./CiUnitTimings.schemas.ts";
  */
 export * from "./CiUnitTimings.ts";
 /**
- * Public per-check cost ledger schemas.
+ * Public schemas of a run's empty test legs.
  *
  * @category models
  * @since 0.0.0
  */
 export * from "./CostLedger.schemas.ts";
 /**
- * Public per-check cost ledger (`beep ci ledger`).
+ * Public fold of a run's empty test legs, which `beep ci certainty` reports.
  *
- * @category cli-commands
+ * @category use-cases
  * @since 0.0.0
  */
 export * from "./CostLedger.ts";
@@ -369,62 +369,19 @@ export * from "./JobBudget.ts";
  */
 export * from "./LaneTimings.ts";
 /**
- * The merge-timestamp replay subcommand (`beep ci main-replay`).
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./MainReplay.command.ts";
-/**
- * The workloads, capacities, calibration and report the merge-timestamp replay builds.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./MainReplay.schemas.ts";
-/**
- * The corpus source contract of the merge-timestamp replay.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./MainReplay.service.ts";
-/**
- * The merge-timestamp replay: workload, simulation, calibration and rendering.
- *
- * @category use-cases
- * @since 0.0.0
- */
-export * from "./MainReplay.ts";
-export * from "./MainVerdictDecision.ts";
-/**
- * Public verification-route command (`beep ci route`).
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Route.command.ts";
-/**
- * Public verification-route schemas: change atoms, footprints, plans, corpus and reports.
+ * Public verification-route schemas: change atoms, footprints and task outcomes.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export * from "./Route.schemas.ts";
 /**
- * Public verification-route service contracts.
+ * Public verification-route change classifier contract.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export * from "./Route.service.ts";
-/**
- * Public verification-route plan, census and replay services.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./RouteCensus.ts";
 /**
  * Public verification-route change classifier.
  *
@@ -432,13 +389,6 @@ export * from "./RouteCensus.ts";
  * @since 0.0.0
  */
 export * from "./RouteClassify.ts";
-/**
- * Public verification-route corpus service.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./RouteCorpus.ts";
 /**
  * Public total footprint record and its pure selection queries.
  *

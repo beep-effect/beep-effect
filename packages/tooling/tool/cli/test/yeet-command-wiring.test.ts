@@ -33,7 +33,6 @@ import {
   ProofJobRequest,
   ProofJobSubmitter,
   ProofJobUnit,
-  proofLedgerPathForCheckout,
   RepoRunContext,
   requireOpenReadyProofForTesting,
   runArtifactPathForContext,
@@ -67,7 +66,7 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import { flow, pipe } from "effect/Function";
+import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
@@ -362,31 +361,6 @@ describe("yeet merge-loop command wiring", () => {
         Effect.flip,
         Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
       );
-
-    it.effect(
-      "routes fallow-feedback to its handler, which refuses an envelope directory outside the repository",
-      Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "yeet-fallow-feedback-command-" });
-        const from = path.join(root, "fallow");
-        const emit = path.join(root, "fallow-quality-issues.json");
-        const commandFailure4 = yield* commandFailure([
-          "fallow-feedback",
-          "--advisory",
-          "--from",
-          from,
-          "--emit",
-          emit,
-        ]);
-        expect(commandFailure4).toMatchObject({
-          _tag: "YeetCommandError",
-          message: `Path "${from}" is not contained within the allowed Fallow feedback root.`,
-        });
-        const exists5 = yield* fs.exists(emit);
-        expect(exists5).toBe(false);
-      })
-    );
 
     it.effect(
       "reports a command error for status outside a repository",
@@ -695,7 +669,6 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("yeet push-first publish p
 
   it("plans the default publish as cheap-gates, preflight, push, draft PR, label, stamp, detached monitor", () => {
     expect(stepIds(publishPlan({ pr: true }))).toEqual([
-      "advisory:01-fallow-feedback",
       "commit:01-git-commit",
       "full:00-cheap-gates",
       "publish:00-head-install-preflight",
@@ -722,7 +695,6 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("yeet push-first publish p
 
   it("plans --no-pr as a bare push with no pull request or monitor steps", () => {
     expect(stepIds(publishPlan({ pr: false }))).toEqual([
-      "advisory:01-fallow-feedback",
       "commit:01-git-commit",
       "full:00-cheap-gates",
       "publish:00-head-install-preflight",
@@ -2209,15 +2181,7 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("published commit identity
   );
 });
 
-// The publish attempt starts on the checked-out commit and then creates its own
-// commit. Goal completion binds a publish verdict to the merged PR head through
-// `resolvedHeadSha`, so every fact written after that commit (the cheap-gates
-// admission lease, the proof-shadow fact, the verdict and the terminal journal
-// row) must name the commit the publish created, not the one it started from.
 const encodeInnerLaneReportJson = S.encodeEffect(S.fromJsonString(QualityTaskLaneRunReport));
-const decodeLedgerFactHead = S.decodeUnknownOption(
-  S.fromJsonString(S.Struct({ fact: S.Struct({ provenance: S.Struct({ headSha: S.String }) }) }))
-);
 
 type CommittingPublishOutcome = "pushed" | "push-failed" | "commit-failed" | "interrupted-after-commit";
 
@@ -2244,16 +2208,12 @@ it.layer(commandTestLayer, { timeout: "60 seconds" })("committing publish verdic
     yield* fs.makeDirectory(root);
     yield* runFixtureGit(directory, ["init", "--bare", "-q", remote]);
     yield* runFixtureGit(root, ["init", "-q", "--initial-branch=main"]);
-    // The proof-shadow epoch reads these six root files.
-    const policyPackDir = path.join(root, "packages", "tooling", "policy-pack", "lint-rules");
-    yield* fs.makeDirectory(policyPackDir, { recursive: true });
     yield* fs.writeFileString(path.join(root, ".gitignore"), ".beep/\nnode_modules/\n");
     yield* fs.writeFileString(path.join(root, "bun.lock"), "lockfile\n");
     yield* fs.writeFileString(path.join(root, ".bun-version"), "1.4.0\n");
     yield* fs.writeFileString(path.join(root, ".nvmrc"), "24\n");
     yield* fs.writeFileString(path.join(root, "turbo.json"), "{}\n");
     yield* fs.writeFileString(path.join(root, "tsconfig.base.json"), "{}\n");
-    yield* fs.writeFileString(path.join(policyPackDir, "package.json"), '{"version":"9.8.7"}\n');
     yield* runFixtureGit(root, ["add", "."]);
     yield* runFixtureGit(root, ["commit", "-q", "-m", "test: starting head"]);
     yield* runFixtureGit(root, ["remote", "add", "origin", remote]);
@@ -2301,9 +2261,6 @@ it.layer(commandTestLayer, { timeout: "60 seconds" })("committing publish verdic
       mutability: "publish",
       resume: "never",
     });
-    // The cheap-gates stand-in copies its own admission lease out of the
-    // checkout, leaves one shadowable inner lane, and optionally holds so the
-    // test can interrupt the attempt after its commit.
     const gate = RepoPlanStep.make({
       ...commit,
       id: "full:00-cheap-gates",
@@ -2384,24 +2341,12 @@ it.layer(commandTestLayer, { timeout: "60 seconds" })("committing publish verdic
       (line) => decodeYeetAttemptJournalEvent(line),
       { concurrency: 1 }
     );
-    const proofLedgerPathForCheckout31 = yield* proofLedgerPathForCheckout(root);
-    const ledgerHeads = yield* fs.readFileString(proofLedgerPathForCheckout31).pipe(
-      Effect.map(
-        flow(
-          Str.split("\n"),
-          A.map((line) => O.map(decodeLedgerFactHead(line), (row) => row.fact.provenance.headSha)),
-          A.getSomes
-        )
-      ),
-      Effect.orElseSucceed(A.empty<string>)
-    );
     const lease = yield* fs.readFileString(observedLease).pipe(Effect.flatMap(decodeAdmissionLease), Effect.option);
     return {
       events,
       exit,
       finalHead: yield* readHead,
       leaseHead: O.flatMap(lease, (value) => value.resolvedHeadSha),
-      ledgerHeads,
       remoteHead: yield* fs
         .readFileString(path.join(remote, "refs/heads/main"))
         .pipe(Effect.map(Str.trim), Effect.option),
@@ -2448,7 +2393,6 @@ it.layer(commandTestLayer, { timeout: "60 seconds" })("committing publish verdic
       );
       // The cheap-gates admission ran after the commit, on the commit's tree.
       assertSome(run.leaseHead, run.finalHead);
-      expect(run.ledgerHeads).toEqual([run.finalHead]);
     })
   );
 
@@ -2464,7 +2408,6 @@ it.layer(commandTestLayer, { timeout: "60 seconds" })("committing publish verdic
       assertNone(verdict.publishedHeadSha);
       assertSome(finishedHead(run.events), run.finalHead);
       assertSome(run.leaseHead, run.finalHead);
-      expect(run.ledgerHeads).toEqual([run.finalHead]);
     })
   );
 

@@ -24,7 +24,7 @@ const $I = $RepoCliId.create("commands/Cache/Cache.errors");
  * ```ts
  * import { CacheCommandError } from "@beep/repo-cli/commands/Cache"
  *
- * console.log(CacheCommandError.make({ message: "cache probe failed" })._tag) // "CacheCommandError"
+ * console.log(CacheCommandError.make({ message: "cache execute failed" })._tag) // "CacheCommandError"
  * ```
  *
  * @category errors

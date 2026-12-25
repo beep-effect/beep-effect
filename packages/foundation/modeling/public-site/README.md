@@ -40,9 +40,9 @@ Reserved now, deployed later by per-surface goals.
 
 - Hosted URLs come from `@beep/public-site` (`hostedUrl`).
 - IRIs come from `@beep/identity` (`$I` and its composers).
-- Never write either as a string literal elsewhere. The
-  `retired-iri-authorities` law rejects `https://beep-effect.com` literals in
-  code outside `@beep/identity` and `@beep/public-site`.
+- Never write either as a string literal elsewhere. A
+  `https://beep-effect.com` literal in code belongs only in `@beep/identity`
+  and `@beep/public-site`.
 - `@beep/public-site` depends on `@beep/identity`, never the reverse. A test
   here asserts `hostedUrl("ns") + "/"` equals the identity authority so the two
   literals cannot drift.

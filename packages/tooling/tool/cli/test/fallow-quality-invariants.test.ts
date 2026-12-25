@@ -1,11 +1,9 @@
 import {
-  FALLOW_LOCATIONS_MAX,
   FallowReportOk,
   FallowReportToolFailed,
   failedFallowInvocationMessage,
+  fallowEnvelopeFileName,
   fallowFeatureArgsForTesting,
-  fallowFindingLocations,
-  inheritedCodemodClonesForTesting,
   PositiveExitStatus,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
@@ -14,7 +12,6 @@ import {
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Str from "effect/String";
 
 // Without a section flag Fallow also computes hotspots and change coupling from git
 // history, about 110 s per run here after any commit that changes a file (audit M17).
@@ -94,6 +91,11 @@ it("prints what Fallow wrote to stderr when it gave no report", () => {
   );
 });
 
+it("names the envelope files the workflow reads by feature and mode", () => {
+  expect(fallowEnvelopeFileName("audit", false)).toBe("audit.check.json");
+  expect(fallowEnvelopeFileName("health", true)).toBe("health.advisory.json");
+});
+
 it("reports malformed Fallow failure attribution and exit invariants", () => {
   expect(
     reportInvariantDiagnosticsForTesting({
@@ -127,115 +129,6 @@ it("reports malformed Fallow failure attribution and exit invariants", () => {
       status: "tool-failed",
     })
   ).toEqual(["Fallow tool-failed envelope exitStatus must be positive."]);
-});
-
-const cloneFile = "packages/example/src/Options.ts";
-const renameSite = {
-  ruleId: "exact-optional-keys",
-  facet: "optional",
-  filePath: cloneFile,
-  line: 10,
-  column: 3,
-  before: "optional",
-  after: "optionalKey",
-};
-const writeReport = {
-  mode: "write",
-  rules: ["exact-optional-keys"],
-  paths: [cloneFile],
-  filesScanned: 1,
-  candidateFiles: 1,
-  filesChanged: [cloneFile],
-  facetCounts: [],
-  sites: [renameSite],
-  residue: [],
-  quarantines: [],
-};
-const cloneDocument = {
-  duplication: {
-    clone_groups: [{ introduced: true, instances: [{ file: cloneFile, start_line: 8, end_line: 15 }] }],
-  },
-};
-const renameDiff = A.join(
-  [
-    `diff --git a/${cloneFile} b/${cloneFile}`,
-    `--- a/${cloneFile}`,
-    `+++ b/${cloneFile}`,
-    "@@ -10 +10 @@",
-    "-S.optional(S.String)",
-    "+S.optionalKey(S.String)",
-  ],
-  "\n"
-);
-
-it("attributes only identifier renames at sites recorded by registered write reports", () => {
-  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [writeReport])).toEqual([0]);
-  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [])).toEqual([]);
-  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [{ ...writeReport, mode: "dry-run" }])).toEqual(
-    []
-  );
-  expect(inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [{ ...writeReport, rules: ["unknown"] }])).toEqual(
-    []
-  );
-  expect(
-    inheritedCodemodClonesForTesting(cloneDocument, renameDiff, [
-      { ...writeReport, sites: [{ ...renameSite, column: 4 }] },
-    ])
-  ).toEqual([]);
-});
-
-it("keeps mixed edits, additions, string changes and incomplete evidence introduced", () => {
-  const mixed = Str.replace("+S.optionalKey(S.String)", "+S.optionalKey(S.Number)")(renameDiff);
-  expect(inheritedCodemodClonesForTesting(cloneDocument, mixed, [writeReport])).toEqual([]);
-  const addition = Str.replace("@@ -10 +10 @@\n-S.optional(S.String)", "@@ -9,0 +10 @@")(renameDiff);
-  expect(inheritedCodemodClonesForTesting(cloneDocument, addition, [writeReport])).toEqual([]);
-  const strings = Str.replace(
-    "+S.optionalKey(S.String)",
-    '+"optionalKey"'
-  )(Str.replace("-S.optional(S.String)", '-"optional"')(renameDiff));
-  expect(
-    inheritedCodemodClonesForTesting(cloneDocument, strings, [
-      { ...writeReport, sites: [{ ...renameSite, column: 2 }] },
-    ])
-  ).toEqual([]);
-  expect(inheritedCodemodClonesForTesting({}, renameDiff, [writeReport])).toEqual([]);
-  expect(inheritedCodemodClonesForTesting(cloneDocument, "", [writeReport])).toEqual([]);
-});
-
-it("does not let a rename in one instance hide an unregistered edit in another", () => {
-  const sibling = "packages/example/src/Sibling.ts";
-  const document = {
-    duplication: {
-      clone_groups: [
-        {
-          introduced: true,
-          instances: [
-            { file: cloneFile, start_line: 8, end_line: 15 },
-            { file: sibling, start_line: 8, end_line: 15 },
-          ],
-        },
-      ],
-    },
-  };
-  const siblingDiff = Str.replaceAll(cloneFile, sibling)(renameDiff);
-  expect(inheritedCodemodClonesForTesting(document, `${renameDiff}\n${siblingDiff}`, [writeReport])).toEqual([]);
-});
-
-it("locates the introduced clones beside an accepted rename, and spends no line of the cap on it", () => {
-  const [renamed] = cloneDocument.duplication.clone_groups;
-  const copied = (line: number) => ({
-    introduced: true,
-    instances: [{ file: "packages/example/src/Copied.ts", start_line: line, end_line: line + 7 }],
-  });
-  const document = {
-    duplication: { clone_groups: [renamed, ...A.makeBy(FALLOW_LOCATIONS_MAX, (index) => copied(index + 1))] },
-  };
-  const accepted = inheritedCodemodClonesForTesting(document, renameDiff, [writeReport]);
-  expect(accepted).toEqual([0]);
-  const lines = fallowFindingLocations(document, "audit", accepted);
-  expect(lines).toHaveLength(FALLOW_LOCATIONS_MAX);
-  expect(lines[0]).toBe("  - packages/example/src/Copied.ts:1 duplication");
-  expect(fallowFindingLocations(document, "audit", [])[0]).toBe(`  - ${cloneFile}:8 duplication`);
 });
 
 it.effect("reads workflow YAML into a plain value", () =>

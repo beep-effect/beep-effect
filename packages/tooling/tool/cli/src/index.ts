@@ -20,14 +20,14 @@
  */
 export { accountsCommand } from "./commands/Accounts/index.ts";
 /**
- * Turbo cache recovery and evidence command group.
+ * Turbo cache command group.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export {
   /**
-   * Turbo cache recovery and evidence command group.
+   * Turbo cache command group.
    *
    * @category cli-commands
    * @since 0.0.0

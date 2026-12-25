@@ -73,7 +73,6 @@ import {
 } from "../../internal/repo-run/index.ts";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
-import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
 import { checkCensusCommand } from "./CheckCensus.ts";
 import { checkPackageReferencesBuilt } from "./CheckProbe.ts";
@@ -351,7 +350,7 @@ export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
 export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl;
 
 const $I = $RepoCliId.create("commands/Quality/ScriptCommands");
-const { githubCheckLaneWaves, githubCheckOrderedLaneWaves } = githubCheckLanePlan;
+const { githubCheckLaneWaves } = githubCheckLanePlan;
 
 const moduleTagScannedRoots = [".patterns", "apps", "packages", "tooling"] as const;
 const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
@@ -967,28 +966,6 @@ const runGithubCheckLaneGroup = Effect.fn("QualityScriptCommands.runGithubCheckL
   yield* runQualityTaskGithubCheckLaneWaves(label, githubCheckLaneWaves(lanes), failurePolicy, width);
 });
 
-const runEvidenceOrderedGithubCheckLaneGroup = Effect.fn(
-  "QualityScriptCommands.runEvidenceOrderedGithubCheckLaneGroup"
-)(function* (
-  label: string,
-  lanes: ReadonlyArray<GithubCheckLaneSpec>,
-  failurePolicy: GithubCheckFailurePolicyType
-): Effect.fn.Return<
-  void,
-  QualityTaskConfigurationError | QualityTaskGroupFailed,
-  QualityScriptEnvironment | WaveOrder | Digest.Digest
-> {
-  const waveOrder = yield* WaveOrder;
-  const qualityConcurrencyPlan1 = yield* qualityConcurrencyPlan;
-  const width = githubCheckTierConcurrency("pre-push", qualityConcurrencyPlan1);
-  yield* runQualityTaskGithubCheckLaneWaves(
-    label,
-    githubCheckOrderedLaneWaves(waveOrder.order(lanes)),
-    failurePolicy,
-    width
-  );
-});
-
 const collectOutput = Effect.fn("QualityScriptCommands.collectOutput")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<
@@ -1305,7 +1282,7 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  yield* runEvidenceOrderedGithubCheckLaneGroup(
+  yield* runGithubCheckLaneGroup(
     "github-checks:pre-push",
     [
       ...githubCheckRepoSanityLanes(repoRoot),
@@ -1314,7 +1291,7 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
       ...githubCheckPrePushExternalLanes(repoRoot),
     ],
     failurePolicy
-  ).pipe(Effect.provide(WaveOrder.Default));
+  );
 });
 
 const runCheapGates = Effect.fn("QualityScriptCommands.runCheapGates")(function* (
@@ -3533,7 +3510,7 @@ const githubChecksCommand = Command.make(
     ),
     noFailFast: Flag.Boolean("no-fail-fast").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Keep launching local gates after a precise red to collect the full diagnostic picture")
+      Flag.withDescription("Keep launching local gates after a red to collect the full diagnostic picture")
     ),
     mode: Argument.Literals("mode", GITHUB_CHECK_MODE_VALUES).pipe(
       Argument.withDescription("GitHub check mode to run")

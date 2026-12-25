@@ -25,20 +25,11 @@ export * from "../commands/Yeet/internal/closeout/GreptileSignal.ts";
 export * from "../commands/Yeet/internal/closeout/WritePlan.ts";
 export * from "../commands/Yeet/internal/Economics.schemas.ts";
 export * from "../commands/Yeet/internal/Economics.ts";
-export * from "../commands/Yeet/internal/EconomicsPressure.schemas.ts";
-export * from "../commands/Yeet/internal/EconomicsPressure.ts";
 export * from "../commands/Yeet/internal/ExpectationRewrite.ts";
-export {
-  FallowFeedbackAllowedRoot,
-  layerFallowFeedbackAllowedRoot as layerFallowFeedbackAllowedRootForTesting,
-  runYeetFallowFeedback as runYeetFallowFeedbackForTesting,
-} from "../commands/Yeet/internal/FallowFeedback.ts";
 export * from "../commands/Yeet/internal/FinalCheck.schemas.ts";
 export * from "../commands/Yeet/internal/FinalCheck.ts";
 export * from "../commands/Yeet/internal/FinalCheckRefresh.schemas.ts";
 export * from "../commands/Yeet/internal/FinalCheckRefresh.ts";
-export * from "../commands/Yeet/internal/FleetHostRead.ts";
-export * from "../commands/Yeet/internal/FleetHosts.schemas.ts";
 export * from "../commands/Yeet/internal/GateStaleness.ts";
 export * from "../commands/Yeet/internal/GateTable.ts";
 export * from "../commands/Yeet/internal/GhOps.ts";
@@ -101,11 +92,8 @@ export * from "../commands/Yeet/internal/Planner.ts";
 export * from "../commands/Yeet/internal/Porcelain.ts";
 export * from "../commands/Yeet/internal/PortfolioIndexGuard.ts";
 export * from "../commands/Yeet/internal/ProofDigest.ts";
-export * from "../commands/Yeet/internal/ProofFact.ts";
 export * from "../commands/Yeet/internal/ProofJob.ts";
 export * from "../commands/Yeet/internal/ProofJobLauncher.ts";
-export * from "../commands/Yeet/internal/ProofLedger.ts";
-export * from "../commands/Yeet/internal/ProofShadow.ts";
 export * from "../commands/Yeet/internal/ProofState.ts";
 export * from "../commands/Yeet/internal/Provenance.ts";
 export * from "../commands/Yeet/internal/ProvenanceFooter.ts";
@@ -154,7 +142,6 @@ export * from "../commands/Yeet/internal/Verdict.ts";
 export * from "../commands/Yeet/internal/WatchMode.ts";
 export * from "../commands/Yeet/internal/WatchStream.ts";
 export * from "../commands/Yeet/internal/WaveNotifier.ts";
-export * from "../commands/Yeet/internal/WaveOrder.ts";
 export {
   yeetJobRuntimeCap,
   yeetMonitorCommandRoute,

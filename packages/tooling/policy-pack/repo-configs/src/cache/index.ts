@@ -1,13 +1,13 @@
 /**
- * Turbo task configuration and evidence references.
+ * Turbo task configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 /**
- * Turbo task configuration and evidence references.
+ * Turbo task configuration.
  *
  * @category policies
  * @since 0.0.0
  */
-export { CacheEvidenceReference, CacheTaskConfiguration } from "./Cache.policy.ts";
+export { CacheTaskConfiguration } from "./Cache.policy.ts";
