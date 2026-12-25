@@ -1,5 +1,5 @@
 /**
- * Command-line flags shared by the corpus restore commands and the corpus curation commands.
+ * Command-line flags the corpus restore commands share.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -9,7 +9,7 @@ import * as Config from "effect/Config";
 import * as Flag from "effect/cli/Flag";
 
 /**
- * The corpus root every restore and curation command works under.
+ * The corpus root every restore command works under.
  *
  * **Example** (Name the corpus root option)
  *
@@ -32,7 +32,7 @@ export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true })
 );
 
 /**
- * The Tika jar shared by the extraction, mail and legacy Word commands.
+ * The Tika jar shared by the mail and legacy Word commands.
  *
  * **Example** (Name the Tika option)
  *
@@ -52,7 +52,7 @@ export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
 );
 
 /**
- * The PST exporter shared by the extraction and mail commands.
+ * The PST exporter of the mail command.
  *
  * **Example** (Name the PST exporter option)
  *

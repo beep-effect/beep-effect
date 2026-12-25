@@ -20,7 +20,7 @@ export * from "./CorpusRestore.command.ts";
  */
 export * from "./CorpusRestore.errors.ts";
 /**
- * Command-line flags shared with the corpus curation commands.
+ * Command-line flags the corpus restore commands share.
  *
  * @category cli-commands
  * @since 0.0.0
@@ -34,7 +34,7 @@ export * from "./CorpusRestore.flags.ts";
  */
 export * from "./CorpusRestore.launcher.ts";
 /**
- * Recycle-bin metadata parsing and pairing helpers.
+ * Recycle-bin metadata parsing and name classification.
  *
  * @category utilities
  * @since 0.0.0

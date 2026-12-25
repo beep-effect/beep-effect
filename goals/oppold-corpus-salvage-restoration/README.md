@@ -30,6 +30,9 @@ No accepted recovery output.
 ### When the goal resumes
 
 The restore tool is now the package `packages/tooling/tool/corpus-restore`.
+The other beep corpus commands this packet cites, such as beep corpus provenance, were last on main at the tag
+pre-great-deletion-2026-12-24.
+
 The [2026-12-24 freeze amendment](./decisions/2026-12-24-recovery-freeze-moves-to-the-corpus-restore-package.md)
 says how ordinals 7, 8 and 9 can run:
 

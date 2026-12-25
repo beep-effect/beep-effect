@@ -11,10 +11,8 @@ import {
   encodeArchiveLedgerRecordJson,
   encodeTransformationLedgerRecordJson,
   MailOccurrenceMembership,
-  pairRecycleBinEntries,
   parseRecycleBinMetadata,
   preserveRestorationArchive,
-  RecycleBinScanEntry,
   RestorationLegacyWordOptions,
   RestorationMailOptions,
   RestorationPreserveOptions,
@@ -1168,19 +1166,6 @@ it.layer(testLayer, { timeout: "30 seconds" })("Corpus recycle-bin parsing", (it
     classifyRecycleBinName("README.md").pipe(assertNone);
     classifyRecycleBinName("$Xnope.txt").pipe(assertNone);
     classifyRecycleBinName("$Recycle.Bin").pipe(assertNone);
-  });
-
-  it("pairs metadata with content and reports leftovers", () => {
-    const pairing = pairRecycleBinEntries([
-      RecycleBinScanEntry.make({ kind: "metadata", pairKey: "A1.docx", relativePath: "$IA1.docx" }),
-      RecycleBinScanEntry.make({ kind: "content", pairKey: "A1.docx", relativePath: "$RA1.docx" }),
-      RecycleBinScanEntry.make({ kind: "metadata", pairKey: "B2.pdf", relativePath: "$IB2.pdf" }),
-      RecycleBinScanEntry.make({ kind: "content", pairKey: "C3.txt", relativePath: "$RC3.txt" }),
-    ]);
-
-    expect(A.map(pairing.matched, (pair) => pair.pairKey)).toStrictEqual(["A1.docx"]);
-    expect(A.map(pairing.unmatchedMetadata, (entry) => entry.relativePath)).toStrictEqual(["$IB2.pdf"]);
-    expect(A.map(pairing.unmatchedContent, (entry) => entry.relativePath)).toStrictEqual(["$RC3.txt"]);
   });
 });
 

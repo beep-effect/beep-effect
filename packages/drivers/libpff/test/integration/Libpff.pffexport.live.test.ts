@@ -1,6 +1,11 @@
-import { ArtifactLocator, SourceArtifact } from "@beep/file-processing/Artifact";
+import {
+  ArtifactId,
+  ArtifactLocator,
+  ContentDigest,
+  OperationId,
+  SourceArtifact,
+} from "@beep/file-processing/Artifact";
 import { ExportArchiveOperation } from "@beep/file-processing/Operation";
-import { decodeTestOperationIdentifiers } from "@beep/file-processing/test";
 import {
   encodePffexportMessageRecordJson,
   makePffexportFileProcessingEngine,
@@ -28,6 +33,10 @@ import * as Str from "effect/String";
 
 const TestServices = Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest);
 
+const fixtureIdentifierHex = "3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7";
+const decodeArtifactId = S.decodeEffect(ArtifactId);
+const decodeContentDigest = S.decodeEffect(ContentDigest);
+const decodeOperationId = S.decodeEffect(OperationId);
 const decodePosixPath = S.decodeEffect(PosixPath);
 
 const BEEP_TEST_LIBPFF_PST_ENV = "BEEP_TEST_LIBPFF_PST";
@@ -46,7 +55,9 @@ const liveOperation = Effect.fn("LibpffLive.operation")(function* (pstPath: stri
   const sourceBytes = yield* fs.readFile(pstPath);
   const exportRoot = yield* fs.makeTempDirectoryScoped({ prefix: "libpff-pffexport-live-" });
 
-  const { artifactId, digest, operationId } = yield* decodeTestOperationIdentifiers();
+  const artifactId = yield* decodeArtifactId(`artifact:${fixtureIdentifierHex}`);
+  const digest = yield* decodeContentDigest(`sha256:${fixtureIdentifierHex}`);
+  const operationId = yield* decodeOperationId(`operation:${fixtureIdentifierHex}`);
   const locatorValue = yield* decodePosixPath(pstPath);
   const relativePath = yield* decodePosixPath(path.basename(pstPath));
 
@@ -102,7 +113,7 @@ describe("@beep/libpff live pffexport", () => {
             PffexportEngineConfig.make({ existingExportPolicy: "replace", exportRoot })
           );
 
-          expect(engine.descriptor.version).toBeDefined();
+          expect(O.isSome(engine.version)).toBe(true);
 
           const result = yield* engine.exportArchive(operation);
 

@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * Every libpff engine funnels its failures through this module so no process,
+ * The pffexport engine funnels its failures through this module so no process,
  * filesystem, or libpff error escapes the operation contract.
  *
  * @packageDocumentation
@@ -15,14 +15,11 @@ import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import { O } from "@beep/utils";
 import { dual } from "effect/Function";
 import * as Match from "effect/Match";
-import * as S from "effect/Schema";
-import { LibpffError } from "./Libpff.errors.ts";
 import type { ExportArchiveOperation } from "@beep/file-processing/Operation";
-
-const isLibpffError = S.is(LibpffError);
+import type { LibpffError } from "./Libpff.errors.ts";
 
 /**
- * Engine name reported by every libpff engine descriptor and operation error.
+ * Engine name reported by every archive export result and operation error.
  *
  * **Example** (Log engine name constant)
  *
@@ -53,69 +50,9 @@ export const LIBPFF_ENGINE_NAME = "libpff";
  */
 export const LIBPFF_ENGINE_UNAVAILABLE_MESSAGE = "pffexport is not available on this host.";
 
-/**
- * Engine-unavailable message emitted by the P1 scaffold engine.
- *
- * **Details**
- *
- * The scaffold predates the live pffexport engine and keeps its own wording so
- * its emitted errors stay stable across the shared-translator migration.
- *
- * **Example** (Check scaffold message prefix)
- *
- * ```ts
- * import { LIBPFF_SCAFFOLD_ENGINE_UNAVAILABLE_MESSAGE } from "@beep/libpff"
- *
- * console.log(LIBPFF_SCAFFOLD_ENGINE_UNAVAILABLE_MESSAGE.startsWith("libpff export is deferred")) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const LIBPFF_SCAFFOLD_ENGINE_UNAVAILABLE_MESSAGE =
-  "libpff export is deferred because no libpff runtime is configured for this proof.";
-
-/**
- * Timeout message emitted by the P1 scaffold engine.
- *
- * **Example** (Log scaffold timeout message)
- *
- * ```ts
- * import { LIBPFF_SCAFFOLD_TIMEOUT_MESSAGE } from "@beep/libpff"
- *
- * console.log(LIBPFF_SCAFFOLD_TIMEOUT_MESSAGE) // "libpff export timed out."
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const LIBPFF_SCAFFOLD_TIMEOUT_MESSAGE = "libpff export timed out.";
-
-/**
- * Export-failed message emitted by the P1 scaffold engine.
- *
- * **Example** (Log scaffold export failure)
- *
- * ```ts
- * import { LIBPFF_SCAFFOLD_EXPORT_FAILED_MESSAGE } from "@beep/libpff"
- *
- * console.log(LIBPFF_SCAFFOLD_EXPORT_FAILED_MESSAGE) // "libpff export failed inside the driver boundary."
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const LIBPFF_SCAFFOLD_EXPORT_FAILED_MESSAGE = "libpff export failed inside the driver boundary.";
-
-const defaultTimeoutMessage = "pffexport timed out while exporting the archive.";
-const defaultExportFailedMessage = "pffexport failed while exporting the archive.";
+const timeoutMessage = "pffexport timed out while exporting the archive.";
+const exportFailedMessage = "pffexport failed while exporting the archive.";
 const outputLimitMessage = "libpff export exceeded the configured materialization limit.";
-
-type LibpffOperationErrorOptions = {
-  readonly engineUnavailableMessage?: string | undefined;
-  readonly exportFailedMessage?: string | undefined;
-  readonly timeoutMessage?: string | undefined;
-};
 
 const operationErrorContext = (operation: ExportArchiveOperation) => ({
   artifactId: operation.source.id,
@@ -133,8 +70,7 @@ const operationErrorContext = (operation: ExportArchiveOperation) => ({
  * as `operation-timed-out`; budget overruns surface as
  * `output-limit-exceeded`; configuration and process failures surface as
  * `archive-export-failed` carrying the process exit code in `details` when
- * one was available. `options` changes only the message text: every caller
- * gets the same reason and details for the same failure.
+ * one was available.
  *
  * **Example** (Translate timeout to timed-out)
  *
@@ -169,39 +105,27 @@ const operationErrorContext = (operation: ExportArchiveOperation) => ({
  *
  * @param operation - Archive export operation whose artifact, format, and operation id annotate the error.
  * @param error - Technical driver failure being translated.
- * @param options - Per-arm wording overrides; the P1 scaffold engine supplies its own messages.
  * @returns The sanitized operation error for this failure.
  * @category constructors
  * @since 0.0.0
  */
 export const libpffOperationError: {
-  (
-    error: LibpffError,
-    options?: LibpffOperationErrorOptions
-  ): (operation: ExportArchiveOperation) => FileProcessingOperationError;
-  (
-    operation: ExportArchiveOperation,
-    error: LibpffError,
-    options?: LibpffOperationErrorOptions
-  ): FileProcessingOperationError;
+  (error: LibpffError): (operation: ExportArchiveOperation) => FileProcessingOperationError;
+  (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError;
 } = dual(
-  (args) => !isLibpffError(args[0]),
-  (
-    operation: ExportArchiveOperation,
-    error: LibpffError,
-    options: LibpffOperationErrorOptions = {}
-  ): FileProcessingOperationError =>
+  2,
+  (operation: ExportArchiveOperation, error: LibpffError): FileProcessingOperationError =>
     Match.value(error.reason).pipe(
       Match.when("engine-unavailable", () =>
         FileProcessingOperationError.fromReason("engine-unavailable", {
           ...operationErrorContext(operation),
-          message: options.engineUnavailableMessage ?? LIBPFF_ENGINE_UNAVAILABLE_MESSAGE,
+          message: LIBPFF_ENGINE_UNAVAILABLE_MESSAGE,
         })
       ),
       Match.when("timeout", () =>
         FileProcessingOperationError.fromReason("operation-timed-out", {
           ...operationErrorContext(operation),
-          message: options.timeoutMessage ?? defaultTimeoutMessage,
+          message: timeoutMessage,
         })
       ),
       Match.when("output-limit", () =>
@@ -213,7 +137,7 @@ export const libpffOperationError: {
       Match.whenOr("config", "process", () =>
         FileProcessingOperationError.fromReason("archive-export-failed", {
           ...operationErrorContext(operation),
-          message: options.exportFailedMessage ?? defaultExportFailedMessage,
+          message: exportFailedMessage,
           ...O.getSomesStruct({
             details: O.liftPredicate(
               {
