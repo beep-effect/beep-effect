@@ -145,6 +145,32 @@ export const OXLINT_SOURCES: {
           `export default Chosen;`
         ),
       },
+      {
+        scenario: "One data member beside a function makes a shape data.",
+        count: 4,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Mixed { readonly id: string; readonly get: (id: string) => string }`,
+          `export type MixedType = { run(): void; readonly id: string };`,
+          `export type Untyped = { readonly id };`,
+          `export type Indexed = { readonly [key: string]: number };`
+        ),
+      },
+      {
+        scenario: "A value of the same name that is no exported schema, and an extended type, are no excuse.",
+        count: 4,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Widget { readonly id: string }`,
+          `export const Widget = { id: "one" };`,
+          `export interface Hidden { readonly id: string }`,
+          `const Hidden = S.Struct({ id: S.String });`,
+          `export interface Bare { readonly id: string }`,
+          `export class Bare {}`,
+          `export interface Extended extends Widget {}`,
+          `export let Pending: string;`
+        ),
+      },
     ],
     valid: [
       {
@@ -166,6 +192,34 @@ export const OXLINT_SOURCES: {
           `type Local = { readonly id: string };`,
           `export const read = (value: Local): string => value.id;`,
           `export type { Local as Elsewhere } from "./Elsewhere.ts";`
+        ),
+      },
+      {
+        scenario: "A companion that shares its name with a schema exported from the same file.",
+        count: 0,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `import * as S from "effect/Schema";`,
+          `export const Foo = S.Struct({ id: S.String });`,
+          `export interface Foo extends S.Schema.Type<typeof Foo> {}`,
+          `export class Bar extends S.Opaque<Bar, { readonly brand: unique symbol }>()(Foo) {}`,
+          `export interface Bar { readonly id: string }`,
+          `const Later = S.Struct({ id: S.String });`,
+          `interface Later extends S.Schema.Type<typeof Later> {}`,
+          `export { Later };`
+        ),
+      },
+      {
+        scenario: "Shapes whose members are all functions, and an empty shape.",
+        count: 0,
+        filename: DOMAIN_MODEL_PATH,
+        source: lines(
+          `export interface Svc { readonly get: (id: string) => string }`,
+          `export type Handler = { readonly run: () => void };`,
+          `export interface Methods { get(id: string): string; (id: string): string; new (id: string): Methods }`,
+          `export type Wrapped = { readonly run?: (() => void); readonly make: new () => Svc };`,
+          `export type Handlers = { readonly [key: string]: () => void };`,
+          `export interface Empty {}`
         ),
       },
       {

@@ -942,8 +942,8 @@ const runIsolated = program.pipe(
 - Every `S.Class` / `S.TaggedClass` / `S.Error` / `S.TaggedError` / `S.Opaque`
   declaration carries `{ readonly brand: unique symbol }` as its brand type
   argument. A structural `{}` brand needs a stated reason.
-  `schemaClassMissingBrand` becomes an
-  error at the `@effect/tsgo` 0.52 bump.
+  `schemaClassMissingBrand` is an error in the root compiler map
+  (`tsconfig.base.json`).
 - Why not `S.Class` for data: its type-side check is `instanceof`, so a
   structurally valid plain object fails `S.is`, encoding, and `HttpApiClient`
   payload encoding, and `structuredClone` / `postMessage` strip the class.

@@ -2161,7 +2161,8 @@ persisted entities (built on @beep/effect-drizzle), schemas with instance
 members, and `.extend` chain roots and subclasses. Every `S.Class`,
 `S.TaggedClass`, `S.Error`, `S.TaggedError`, and `S.Opaque` declaration carries
 `{ readonly brand: unique symbol }`; a structural `{}` brand needs a stated
-reason. `schemaClassMissingBrand` becomes an error at the `@effect/tsgo` 0.52 bump.
+reason. `schemaClassMissingBrand` is an error in the root compiler map
+(`tsconfig.base.json`).
 The migration, its codemod, and the decisions behind each case are in
 [goals/schema-opaque-default/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/schema-opaque-default/SPEC.md), D1 to D8.
 

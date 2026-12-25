@@ -7,7 +7,7 @@ import { parseSync } from "oxc-parser";
 import { OXLINT_SOURCES } from "./oxlint-sources.ts";
 
 type RuleName = keyof typeof plugin.rules;
-type SourceText = (node: { readonly value?: string }) => string;
+type SourceText = (node: { readonly value?: string; readonly start?: number; readonly end?: number }) => string;
 
 const identifier = (name: string) => ({ name, type: "Identifier" });
 const literal = (value: string) => ({
@@ -82,7 +82,9 @@ describe("oxlint rules in process", () => {
     const { invalid, valid } = OXLINT_SOURCES["no-exported-data-type-in-domain"];
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = [];
-      const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports);
+      const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
+        source.slice(start, end)
+      );
       rule.Program?.(parseSync("fixture.ts", source).program as never);
       expect(reports, scenario).toHaveLength(count);
     }
