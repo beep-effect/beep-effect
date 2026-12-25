@@ -1,14 +1,7 @@
-import {
-  classifyCause,
-  fingerprintCause,
-  renderObservedCause,
-  summarizeCause,
-  summarizeExit,
-} from "@beep/observability";
+import { classifyCause, fingerprintCause, renderObservedCause, summarizeCause } from "@beep/observability";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as Cause from "effect/Cause";
-import * as Exit from "effect/Exit";
 import * as S from "effect/Schema";
 
 class TestCauseError extends S.TaggedError<TestCauseError, { readonly brand: unique symbol }>()("TestCauseError", {
@@ -41,12 +34,33 @@ describe("CauseDiagnostics", () => {
     expect(renderObservedCause(cause)).toContain(fingerprint.value);
   });
 
-  it("summarizes success and failure exits", () => {
-    const success = summarizeExit(Exit.succeed("ok"));
-    const failure = TestCauseError.make({ message: "boom" }).pipe(Cause.fail, Exit.failCause, summarizeExit);
+  it("summarizes empty, interrupted, and mixed causes", () => {
+    const boom = TestCauseError.make({ message: "boom" });
 
-    expect(success.outcome).toBe("success");
-    expect(failure.outcome).toBe("failure");
-    expect(failure.classification).toBe("failure");
+    expect(summarizeCause(Cause.empty)).toStrictEqual({
+      classification: "empty",
+      fingerprint: { value: "empty::0:" },
+      reasonCount: 0,
+      errorCount: 0,
+      defectCount: 0,
+      interruptCount: 0,
+      primaryMessage: "",
+      pretty: "",
+    });
+    expect(summarizeCause(Cause.interrupt(1))).toMatchObject({
+      classification: "interrupted",
+      reasonCount: 1,
+      errorCount: 0,
+      defectCount: 0,
+      interruptCount: 1,
+    });
+    expect(summarizeCause(Cause.combine(Cause.fail(boom), Cause.die("kapow")))).toMatchObject({
+      classification: "mixed",
+      reasonCount: 2,
+      errorCount: 1,
+      defectCount: 1,
+      interruptCount: 0,
+      primaryMessage: "boom",
+    });
   });
 });
