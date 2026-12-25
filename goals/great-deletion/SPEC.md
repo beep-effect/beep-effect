@@ -509,8 +509,8 @@ Otherwise keep only the part that sorts dependency entries, with Effect reading
 the version ranges. That part would then be a named exception to the ruling that
 all seven parsers become libraries.
 
-Today four packages depend on it: `github-actions`, `lockfiles`, `package-json`
-and `repo-workspaces`.
+Today three packages depend on it: `github-actions`, `lockfiles` and
+`package-json`.
 
 Rejected: `npm-package-arg` with our own additions; keeping the package whole.
 

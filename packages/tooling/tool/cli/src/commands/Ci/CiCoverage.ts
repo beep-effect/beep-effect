@@ -761,7 +761,6 @@ const CI_COVERAGE_ONE_WORKER_ARG = "--maxWorkers=1";
 const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=3";
 // decision: coverage-long-packages-more-workers
 const CI_COVERAGE_LONG_PACKAGE_WORKERS = HashMap.make(
-  ["@beep/repo-workspaces", 4],
   ["@beep/markdown", 3],
   ["@beep/test-utils", 2],
   ["@beep/duckdb", 2],
