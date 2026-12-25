@@ -27,6 +27,13 @@ export * from "./CorpusRestore.errors.ts";
  */
 export * from "./CorpusRestore.flags.ts";
 /**
+ * Launcher of a frozen mail recovery run, its manifest schema and its refusals.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.launcher.ts";
+/**
  * Recycle-bin metadata parsing and pairing helpers.
  *
  * @category utilities

@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import { CorpusCommandError } from "./CorpusRestore.errors.ts";
 import { corpusRootFlag, javaFlag, pffexportFlag, tikaJarFlag } from "./CorpusRestore.flags.ts";
+import { corpusRestoreLaunchCommand } from "./CorpusRestore.launcher.ts";
 import {
   RestorationLegacyWordOptions,
   RestorationMailOptions,
@@ -450,6 +451,7 @@ export const corpusRestoreCommand = Command.make("corpus-restore").pipe(
   Command.withSubcommands([
     restorePreserveCommand,
     restoreAcceptCommand,
+    corpusRestoreLaunchCommand,
     restoreLegacyWordCommand,
     restoreMailCommand,
     restoreRecycleCommand,
