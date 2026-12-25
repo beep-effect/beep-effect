@@ -165,7 +165,10 @@ export const makeDocketLoopMonitorLayer = (
         onNone: () =>
           Effect.succeed({ lastSuccessAt: O.none<DateTime.Utc>(), write: (_: DocketLoopStatus) => Effect.void }),
         onSome: (stateDirectory) =>
-          Effect.all({ lastSuccessAt: readLastSuccess(stateDirectory), write: makeStatusWriter(stateDirectory) }),
+          Effect.all(
+            { lastSuccessAt: readLastSuccess(stateDirectory), write: makeStatusWriter(stateDirectory) },
+            { concurrency: 1 }
+          ),
       });
       const builtAt = yield* DateTime.now;
       const current = yield* Ref.make(
