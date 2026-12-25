@@ -112,6 +112,12 @@ export const GithubJobTime = S.NullOr(S.String).pipe(
 );
 
 /**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type GithubJobTime = typeof GithubJobTime.Type;
+
+/**
  * One step of a GitHub job, in the shape both job APIs return.
  *
  * **Details**
