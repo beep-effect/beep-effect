@@ -7,6 +7,13 @@
  */
 
 /**
+ * The generated list of recent Effect changes.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./EffectChanges.extract.ts";
+/**
  * The effect idiom tell table and hint schemas.
  *
  * @category models
@@ -70,3 +77,31 @@ export * from "./EffectIdioms.ts";
  * @since 0.0.0
  */
 export * from "./EffectModuleNeeds.model.ts";
+/**
+ * The change a second look reads.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./EffectReview.extract.ts";
+/**
+ * Suggestion, outcome and record schemas of the second look.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./EffectReview.model.ts";
+/**
+ * The printed review and outcome.
+ *
+ * @category formatting
+ * @since 0.0.0
+ */
+export * from "./EffectReview.render.ts";
+/**
+ * The second look itself: review, try and answer.
+ *
+ * @category services
+ * @since 0.0.0
+ */
+export * from "./EffectReview.service.ts";

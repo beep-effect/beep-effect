@@ -223,7 +223,24 @@ const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: strin
   return moduleDocSummary(text);
 });
 
-const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (effectRoot: string) {
+/**
+ * Read the public leaf modules of one unpacked or installed `effect` package.
+ *
+ * **Example** (Build the program that reads the installed effect)
+ *
+ * ```ts import.meta.vitest name="Build the program that reads the installed effect"
+ * import { readEffectLeaves } from "@beep/repo-cli/commands/EffectIdioms"
+ * import * as Effect from "effect/Effect"
+ *
+ * Effect.isEffect(readEffectLeaves("node_modules/effect")) // => true
+ * ```
+ *
+ * @param effectRoot - Absolute directory that holds the package's `package.json` and `dist`.
+ * @returns The package version and one entry per public leaf module, in directory order.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (effectRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const manifest = yield* readPackageManifest(
