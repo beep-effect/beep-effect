@@ -3,11 +3,8 @@
  *
  * **Details**
  *
- * Shared-kernel product language: the admission lifecycle of a claim, deliberately
- * shared across knowledge verticals (epistemic owns the gate/projection mechanism;
- * law-practice and future verticals type their work-product state from this same
- * vocabulary). Product-agnostic — it names the stages of a claim's journey, not any
- * one domain's claims.
+ * Shared-kernel product language: the admission lifecycle of a claim. It names the
+ * stages of a claim's journey, not any one domain's claims.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -70,8 +67,7 @@ export type ClaimLifecycle = typeof ClaimLifecycle.Type;
  * A single claim lifecycle transition: the state before, the state after, and a
  * reason describing why the move occurred (e.g. a gate verdict or a reasoner
  * result). Pure value object — it records a transition, it does not authorize
- * one. Legality of a transition is enforced by the owning slice's transition
- * service.
+ * one. A slice that uses it checks the legality of a transition itself.
  *
  * **Example** (Make a transition record)
  *

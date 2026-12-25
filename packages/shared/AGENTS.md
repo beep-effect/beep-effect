@@ -2,8 +2,8 @@
 
 ## Scope
 
-This guide applies to `packages/shared/**`. More specific package guides under
-the leaf package directories add role-level details.
+This guide applies to `packages/shared/**`. `packages/shared/domain/AGENTS.md`
+adds the details for the one package here.
 
 ## Mission
 
@@ -16,21 +16,16 @@ standard. Shared code is cross-slice product language, not a convenience bucket.
   `standards/architecture/` before changing package boundaries.
 - Treat `standards/architecture/02-shared-kernel.md` as the primary rulebook for
   this directory.
-- Check the current leaf package source before assuming a package already owns a
-  runtime surface. `domain/`, `use-cases/`, and `tables/` are active. `config/`,
-  `client/`, `server/`, and `ui/` are reserved roles, not package directories
-  today.
+- `domain/` is the only package directory. Every other role is reserved.
 
 ## Package Roles
 
-| Package | Status | Add only when the content is |
-| --- | --- | --- |
-| `@beep/shared-domain` | Active | Driver-neutral shared product concepts, values, schemas, domain events, and pure behavior. |
-| `@beep/shared-use-cases` | Active | Contract-only promoted cross-slice application contracts; product ports remain server-only and require a promotion record. |
-| `@beep/shared-tables` | Active | Shared persistence/read-model metadata tied to shared product language. |
+| Package | Add only when the content is |
+| --- | --- |
+| `@beep/shared-domain` | Driver-neutral shared product concepts, values, schemas, domain events, and pure behavior. |
 
-Reserved future packages: `@beep/shared-config`, `@beep/shared-client`,
-`@beep/shared-server`, and `@beep/shared-ui`. Do not create them for symmetry.
+Do not create a package for a reserved role for symmetry. Create one only when
+real exported behavior meets the promotion bar in `README.md`.
 
 ## Rules
 
@@ -38,38 +33,17 @@ Reserved future packages: `@beep/shared-config`, `@beep/shared-client`,
   agree on the same product semantics.
 - Prefer foundation packages for reusable domain-agnostic substrate.
 - Do not import product slices, drivers, tooling packages, or agent bundles from
-  `shared/*`.
+  `shared/*`. Package tests may use the test kit.
 - Do not add global registries, God Layers, catch-all config objects, or
   app-wide aggregation here.
-- Keep `shared/use-cases` contract-only: no workflows,
-  schedulers, handlers, concrete adapters, transports, persistence, driver
-  imports, or live Layers.
-- Keep the `shared-tables` Drizzle allowance narrow: metadata-only `pgTable`
-  definitions and indexes may be projected from shared-domain models, but
-  connections, query execution, migrations, repositories, and live DB access are
-  banned.
-- Keep config browser safety explicit: client code may consume only `/public`
-  config surfaces when those surfaces exist.
-- Keep new domain payloads, wire payloads, persisted shapes, and config payloads
+- Do not add persistence here: no tables, queries, migrations or repositories.
+- Keep new domain payloads, wire payloads, stored shapes, and config payloads
   schema-first when Effect Schema can represent them.
 - Add tests and JSDoc/docgen metadata when new exported behavior appears.
 
-## Tables role contract
-
-Applies to every `*-tables` package (`@beep/shared-tables`,
-`@beep/epistemic-tables`, `@beep/workspace-tables`, …):
-
-- Keep table meaning tied to the owning domain's product language.
-- Generic schema-derived projection lives at `@beep/effect-drizzle` (member
-  root `packages/ecosystem/effect-drizzle/**`). Shared and slice tables call
-  `toPgTable(EntityModel)` and publish only concrete tables for their domain.
-- The only Drizzle allowance is metadata-only `pgTable` definition and index
-  construction from domain descriptors — no connections, query execution,
-  repositories, migrations, seeders, or live DB access.
-
 ## Verification
 
-Use package-local checks for the leaf package you touched:
+Run the package checks from `packages/shared/domain`:
 
 ```bash
 bun run check
@@ -78,7 +52,7 @@ bun run docgen
 bun run lint
 ```
 
-For repo-root targeted checks, use Turbo filters:
+Or use Turbo filters from the repo root:
 
 ```bash
 bunx turbo run check --filter=@beep/shared-domain
@@ -86,5 +60,3 @@ bunx turbo run test --filter=@beep/shared-domain
 bunx turbo run docgen --filter=@beep/shared-domain
 bunx turbo run lint --filter=@beep/shared-domain
 ```
-
-Replace `@beep/shared-domain` with the touched shared package.
