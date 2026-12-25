@@ -763,20 +763,26 @@ const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 3;
 const CI_COVERAGE_ONE_WORKER_ARG = "--maxWorkers=1";
 // decision: coverage-shard-three-workers
 const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=3";
-// decision: coverage-long-packages-two-workers
-const CI_COVERAGE_LONG_PACKAGE_WORKERS_ARG = "--maxWorkers=2";
-const CI_COVERAGE_LONG_PACKAGES = HashSet.make(
-  "@beep/professional-desktop",
-  "@beep/repo-ai-metrics",
-  "@beep/repo-workspaces"
+// decision: coverage-long-packages-more-workers
+const CI_COVERAGE_LONG_PACKAGE_WORKERS = HashMap.make(
+  ["@beep/repo-ai-metrics", 4],
+  ["@beep/professional-desktop", 4],
+  ["@beep/repo-workspaces", 4],
+  ["@beep/markdown", 3],
+  ["@beep/agent-memory-store", 3],
+  ["@beep/documents-server", 2],
+  ["@beep/test-utils", 2],
+  ["@beep/duckdb", 2],
+  ["@beep/yaml", 2]
 );
 const producerWorkersArg = (entry: CoverageProducerPackage) => {
   const workers =
     entry.shard !== undefined
       ? CI_COVERAGE_SHARD_WORKERS_ARG
-      : HashSet.has(CI_COVERAGE_LONG_PACKAGES, entry.packageName)
-        ? CI_COVERAGE_LONG_PACKAGE_WORKERS_ARG
-        : CI_COVERAGE_ONE_WORKER_ARG;
+      : O.match(HashMap.get(CI_COVERAGE_LONG_PACKAGE_WORKERS, entry.packageName), {
+          onNone: () => CI_COVERAGE_ONE_WORKER_ARG,
+          onSome: (count) => `--maxWorkers=${count}`,
+        });
   return (arg: string): string => (arg === CI_COVERAGE_ONE_WORKER_ARG ? workers : arg);
 };
 // decision: coverage-runner-layout

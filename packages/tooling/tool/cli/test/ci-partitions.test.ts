@@ -230,15 +230,15 @@ describe("partition table shape", () => {
     const ids = HashSet.fromIterable(A.map(sharded, (partition) => partition.id));
     expect(HashSet.size(ids)).toBe(A.length(sharded));
     const unit = A.filter(sharded, (partition) => partition.lane === "test-unit");
-    expect(A.length(A.filter(unit, (partition) => A.contains(partition.packages, "@beep/repo-cli")))).toBe(9);
+    expect(A.length(A.filter(unit, (partition) => A.contains(partition.packages, "@beep/repo-cli")))).toBe(17);
     expect(sharded).toEqual(unit);
-    expect(A.length(unit)).toBe(9);
+    expect(A.length(unit)).toBe(17);
     assertSome(
       O.map(
-        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-g"),
+        A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-p"),
         (partition) => partition.id
       ),
-      "unit-g"
+      "unit-p"
     );
   });
 });

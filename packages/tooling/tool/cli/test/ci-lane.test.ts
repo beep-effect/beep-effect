@@ -463,15 +463,23 @@ describe("CI lane partitions", () => {
     expect(A.map(CI_LANE_PARTITIONS, (partition) => ({ id: partition.id, shard: partition.shard }))).toEqual([
       { id: "lint-a", shard: undefined },
       { id: "lint-b", shard: undefined },
-      { id: "repo-cli-1", shard: CiLanePartitionShard.make({ index: 1, total: 9 }) },
-      { id: "repo-cli-2", shard: CiLanePartitionShard.make({ index: 2, total: 9 }) },
-      { id: "repo-cli-3", shard: CiLanePartitionShard.make({ index: 3, total: 9 }) },
-      { id: "repo-cli-4", shard: CiLanePartitionShard.make({ index: 4, total: 9 }) },
-      { id: "repo-cli-5", shard: CiLanePartitionShard.make({ index: 5, total: 9 }) },
-      { id: "repo-cli-6", shard: CiLanePartitionShard.make({ index: 6, total: 9 }) },
-      { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 9 }) },
-      { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 9 }) },
-      { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 9 }) },
+      { id: "repo-cli-1", shard: CiLanePartitionShard.make({ index: 1, total: 17 }) },
+      { id: "repo-cli-2", shard: CiLanePartitionShard.make({ index: 2, total: 17 }) },
+      { id: "repo-cli-3", shard: CiLanePartitionShard.make({ index: 3, total: 17 }) },
+      { id: "repo-cli-4", shard: CiLanePartitionShard.make({ index: 4, total: 17 }) },
+      { id: "repo-cli-5", shard: CiLanePartitionShard.make({ index: 5, total: 17 }) },
+      { id: "repo-cli-6", shard: CiLanePartitionShard.make({ index: 6, total: 17 }) },
+      { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 17 }) },
+      { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 17 }) },
+      { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 17 }) },
+      { id: "repo-cli-10", shard: CiLanePartitionShard.make({ index: 10, total: 17 }) },
+      { id: "repo-cli-11", shard: CiLanePartitionShard.make({ index: 11, total: 17 }) },
+      { id: "repo-cli-12", shard: CiLanePartitionShard.make({ index: 12, total: 17 }) },
+      { id: "repo-cli-13", shard: CiLanePartitionShard.make({ index: 13, total: 17 }) },
+      { id: "repo-cli-14", shard: CiLanePartitionShard.make({ index: 14, total: 17 }) },
+      { id: "repo-cli-15", shard: CiLanePartitionShard.make({ index: 15, total: 17 }) },
+      { id: "repo-cli-16", shard: CiLanePartitionShard.make({ index: 16, total: 17 }) },
+      { id: "repo-cli-17", shard: CiLanePartitionShard.make({ index: 17, total: 17 }) },
       { id: "law-practice", shard: undefined },
       { id: "unit-a", shard: undefined },
       { id: "unit-b", shard: undefined },
@@ -480,6 +488,15 @@ describe("CI lane partitions", () => {
       { id: "unit-e", shard: undefined },
       { id: "unit-f", shard: undefined },
       { id: "unit-g", shard: undefined },
+      { id: "unit-h", shard: undefined },
+      { id: "unit-i", shard: undefined },
+      { id: "unit-j", shard: undefined },
+      { id: "unit-k", shard: undefined },
+      { id: "unit-l", shard: undefined },
+      { id: "unit-m", shard: undefined },
+      { id: "unit-n", shard: undefined },
+      { id: "unit-o", shard: undefined },
+      { id: "unit-p", shard: undefined },
       { id: "int-rest", shard: undefined },
     ]);
     for (const id of ["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6"] as const) {
@@ -570,7 +587,7 @@ describe("CI lane partitions", () => {
       "--filter=@beep/repo-cli",
       "--summarize",
       "--",
-      "--shard=1/9",
+      "--shard=1/17",
     ];
     expect([...sharded.execution]).toEqual([
       "turbo",
@@ -579,8 +596,8 @@ describe("CI lane partitions", () => {
       ...expectedTurboCacheArgs(shardedShape),
       ...shardedShape,
     ]);
-    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/9"]);
-    expect(sharded.selection).not.toContain("--shard=1/9");
+    expect(A.takeRight(sharded.execution, 2)).toEqual(["--", "--shard=1/17"]);
+    expect(sharded.selection).not.toContain("--shard=1/17");
 
     const unitA = O.getOrThrow(A.findFirst(CI_LANE_PARTITIONS, (partition) => partition.id === "unit-a"));
     const unsharded = ciLanePartitionArgsForTesting(
@@ -654,6 +671,15 @@ describe("CI lane partitions", () => {
       "unit-e",
       "unit-f",
       "unit-g",
+      "unit-h",
+      "unit-i",
+      "unit-j",
+      "unit-k",
+      "unit-l",
+      "unit-m",
+      "unit-n",
+      "unit-o",
+      "unit-p",
     ]);
     expect(
       ciLaneDefaultPlacements(
@@ -1286,7 +1312,7 @@ describe("partitioned CI lane execution", () => {
             const logLines7 = yield* TestConsole.logLines;
             const output = A.join(A.filter(logLines7, P.isString), "\n");
             expect(output).toContain("test-unit repo-cli-1: planned execution: bunx turbo run @beep/repo-cli#test");
-            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/9");
+            expect(output).toContain("--filter=@beep/repo-cli -- --shard=1/17");
             expect(output).toContain("test-unit repo-cli-1: dry-run proof complete; no tasks executed");
           })
         )

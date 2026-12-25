@@ -2062,14 +2062,9 @@ const CI_TEST_INTEGRATION_SHARDED_SINCE = DateTime.makeUnsafe("2026-11-09T17:15:
 // decision: docgen-splits-into-three-shards
 const CI_DOCGEN_SHARDED_BY = DateTime.makeUnsafe("2026-12-28T00:00:00Z");
 
-const applicableLayouts = (jobs: ReadonlyArray<CiWorkflowAttemptOneJob>, spec: CiEffectiveLaneSpec) => {
-  const current = A.lastNonEmpty(spec.shardLayouts);
-  const previous = A.initNonEmpty(spec.shardLayouts);
-  const retired = A.difference(specShardNames(spec), current);
-  return A.isReadonlyArrayNonEmpty(previous) &&
-    A.some(jobs, (job) => A.some(retired, (name) => isCiShardJobNamed(job.name, name)))
-    ? previous
-    : spec.shardLayouts;
+const layoutsCoveringPresentShards = (jobs: ReadonlyArray<CiWorkflowAttemptOneJob>, spec: CiEffectiveLaneSpec) => {
+  const present = A.filter(specShardNames(spec), (name) => A.some(jobs, (job) => isCiShardJobNamed(job.name, name)));
+  return A.filter(spec.shardLayouts, (layout) => A.every(present, (name) => A.contains(layout, name)));
 };
 
 // The layout whose every shard has an attempt-one job in this run; the newest layout wins a tie (a layout
@@ -2078,7 +2073,7 @@ const completeShardLayout = (
   jobs: ReadonlyArray<CiWorkflowAttemptOneJob>,
   spec: CiEffectiveLaneSpec
 ): O.Option<ReadonlyArray<string>> =>
-  A.findFirst(A.reverse(applicableLayouts(jobs, spec)), (layout) =>
+  A.findFirst(A.reverse(layoutsCoveringPresentShards(jobs, spec)), (layout) =>
     A.every(layout, (shardName) => O.isSome(attemptOneShardJob(jobs, shardName)))
   );
 
@@ -2092,12 +2087,8 @@ const plannedShardLayout = (
   pipe(
     O.fromUndefinedOr(spec.plannedBy),
     O.filter((marker) => O.isSome(attemptOneJobNamed(jobs, marker))),
-    O.map(
-      (): ReadonlyArray<string> =>
-        A.filter(A.lastNonEmpty(applicableLayouts(jobs, spec)), (shardName) =>
-          A.some(jobs, (job) => isCiShardJobNamed(job.name, shardName))
-        )
-    ),
+    O.flatMap(() => A.last(layoutsCoveringPresentShards(jobs, spec))),
+    O.map((layout) => A.filter(layout, (shardName) => A.some(jobs, (job) => isCiShardJobNamed(job.name, shardName)))),
     O.filter((layout) => A.isReadonlyArrayNonEmpty(layout))
   );
 
@@ -2233,6 +2224,42 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
         "unit-e",
         "unit-f",
         "unit-g",
+      ],
+      [
+        "repo-cli-1",
+        "repo-cli-2",
+        "repo-cli-3",
+        "repo-cli-4",
+        "repo-cli-5",
+        "repo-cli-6",
+        "repo-cli-7",
+        "repo-cli-8",
+        "repo-cli-9",
+        "repo-cli-10",
+        "repo-cli-11",
+        "repo-cli-12",
+        "repo-cli-13",
+        "repo-cli-14",
+        "repo-cli-15",
+        "repo-cli-16",
+        "repo-cli-17",
+        "law-practice",
+        "unit-a",
+        "unit-b",
+        "unit-c",
+        "unit-d",
+        "unit-e",
+        "unit-f",
+        "unit-g",
+        "unit-h",
+        "unit-i",
+        "unit-j",
+        "unit-k",
+        "unit-l",
+        "unit-m",
+        "unit-n",
+        "unit-o",
+        "unit-p",
       ],
     ],
     { plannedBy: CI_TEST_PLAN_JOB_NAME }

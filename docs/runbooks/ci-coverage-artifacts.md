@@ -8,23 +8,23 @@ execute tests or regenerate the baseline.
 
 ## Producers
 
-The seventeen Test Unit partitions are `unit-a` through `unit-g`, `law-practice`
-and `repo-cli-1` through `repo-cli-9`. A sharded partition runs two Vitest workers. The
+The Test Unit partitions are `unit-a` through `unit-p`, `law-practice`
+and `repo-cli-1` through `repo-cli-17`. A sharded partition runs three Vitest workers. The
 sharded partitions follow the committed `vitest.shards.json` plan of their
 package, packed by `bun run beep ci partitions rebalance --write --run <id>`
 from green runs (repeat `--run` to pack each file at its worst measurement
 across them; hosted durations swing between runs) and judged by
-`rebalance --check` against the budgets in `CiPartitions.schemas.ts`. Each unit partition runs its packages two at a
+`rebalance --check` against the budgets in `CiPartitions.schemas.ts`. Each unit partition runs its packages three at a
 time with buffered output. They run each package's canonical coverage
 commands, preserving environment assignments, configuration and test selection.
-Node invocations use V8; Bun invocations use Istanbul. The CLI's nine partitions
+Node invocations use V8; Bun invocations use Istanbul. The CLI's partitions
 use its existing Node/V8 coverage command. The Labs job supplies its own additional
 artifact. Providers are recorded per invocation, and a package's canonical
 coverage shards must use the same provider before their raw counters can be merged.
 The coverage scope planner supplies required owners in addition to ordinary
 unit-test selection, so affected dependents and labs remain represented.
 
-A push allocates all seventeen. A pull request allocates only the partitions with
+A push allocates all of them. A pull request allocates only the partitions with
 selected work: the Check workflow's `Test Plan` job runs
 
 ```sh

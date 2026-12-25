@@ -1,5 +1,5 @@
 ---
-title: the unit lane packs packages into LPT bins that start their heaviest packages first
+title: the unit lane packs packages into even bins that start their heaviest packages first
 date: 2026-11-26
 reversal: Restore fixed bins in CiLanePartitions.ts and check.yml and remove the startFirst lists and the ciLaneStartOrder call; steps then run in name order.
 governs:
@@ -7,6 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-Bins are packed by each package's worst measured time over several green runs, so every job ends in less than ten minutes. The heaviest packages in a bin start first, because a heavy package that starts last runs alone while the other workers idle.
+Bins are packed by each package's mean measured time over green runs, so that every job's median stays near 3.5 minutes. Setup takes about two of those minutes, which leaves about 90 seconds for tests: sixteen unit bins and seventeen repo-cli shards. The heaviest packages in a bin start first, because a heavy package that starts last runs alone while the other workers idle.
 
-Rejected: one more bin, which leaves the start order to chance.
+Merge bins again when packages are deleted. Rejected: fewer, longer bins, whose slow runs pass five minutes; more bins, where setup takes most of every job.
