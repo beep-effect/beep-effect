@@ -1,11 +1,12 @@
 # Agent desktop notifications
 
 Claude Code and Codex run `.claude/hooks/permission-notice.sh` on `PreToolUse`,
-`PermissionRequest`, `PostToolUse`, `PostToolUseFailure`, `PermissionDenied` and
-`SessionEnd`. The hook records each event as one row. After a `PermissionRequest`
-row it starts the `.claude/hooks/sequence-break-notifier.sh` worker, which reads
-the rows to see whether the wait is still open. Cursor has no permission-request
-event, so it has no such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
+`PermissionRequest`, `PostToolUse`, `PostToolUseFailure` and `SessionEnd`. Claude
+Code also runs it on `PermissionDenied`, `PostToolBatch` and `UserPromptSubmit`.
+The hook records each event as one row. After a `PermissionRequest` row it starts the
+`.claude/hooks/sequence-break-notifier.sh` worker, which reads the rows to see
+whether the wait is still open. Cursor has no permission-request event, so it has no
+such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
 the rows but starts no worker, because there is no desktop to notify.
 
 Codex runs a project hook only after you trust it in that checkout. When a hook in
@@ -31,6 +32,19 @@ Dead-owner pull request waves use a separate worker,
 `yeet monitor --until-ready` job. It writes its own ledger under
 `$BEEP_AGENT_EVIDENCE_ROOT/pr-wave/notification-events/` and never touches the
 sequence-break worker or its evidence.
+
+## When a wait ends
+
+A wait ends when the tool call it belongs to succeeds, fails or is denied. Some
+calls get no such event: Claude Code can refuse a call by itself, and a call you
+reject in the dialog is dropped without a word. Those waits end with the next
+`PostToolBatch` or `UserPromptSubmit` of the same agent, because an agent cannot
+finish its batch or take a prompt while a dialog blocks it. A parallel call that
+finishes does not end the wait, and neither does an event of another agent in the
+session. `SessionEnd` ends every wait.
+
+The worker waits `BEEP_SEQUENCE_BREAK_SETTLE_SECONDS` (default 3) before the first
+notice, so a call that Claude Code refuses at once sends none.
 
 ## Returning to the originating session
 
@@ -115,9 +129,10 @@ file.
 
 `permission-notice.sh` writes to
 `hook-events/permission-events-<day>-<session>.ndjson` in the evidence folder. A row
-holds the time, agent kind, session digest, event, tool name and tool use ID, and
-nothing else. The digest is a salted SHA-256 of the session ID. When a session ends,
-the hook deletes its own files older than two days.
+holds the time, agent kind, session digest, agent ID, event, tool name and tool use
+ID, and nothing else. The agent ID is the random ID Claude Code gives a subagent, and
+it is empty for the main agent. The digest is a salted SHA-256 of the session ID. When
+a session ends, the hook deletes its own files older than two days.
 
 Clone/worktree names and session destinations are local presentation context.
 They are neither added to the rows or the worker's evidence nor sent to ntfy.

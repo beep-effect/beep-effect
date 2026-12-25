@@ -195,13 +195,20 @@ append_pair_skipped() {
 }
 
 # Replays one session's permission-notice.sh rows (ts, agentKind, sessionId,
-# hookEvent, toolName, toolUseId) in two hops, request to tool use and tool use
-# to its end, and returns only the state of this exact PermissionRequest
-# timestamp. Each request claims the unique nearest preceding unpaired
-# PreToolUse for the same tool. If distinct candidates share that nearest
-# timestamp, attribution is refused; row sort order is not evidence of invocation
-# identity. Only the claimed toolUseId's terminal event can close it. SessionEnd
-# tombstones open brackets.
+# agentId, hookEvent, toolName, toolUseId) in two hops, request to tool use and
+# tool use to its end, and returns only the state of this exact
+# PermissionRequest timestamp. Each request claims the unique nearest preceding
+# unpaired PreToolUse of the same agent and tool. If distinct candidates share
+# that nearest timestamp, attribution is refused; row sort order is not evidence
+# of invocation identity.
+#
+# The claimed toolUseId's own terminal event closes it. A call that Claude Code
+# refuses by itself, or that the operator rejects in the dialog, has no terminal
+# event. For those, two events prove that the agent has no open call left:
+# PostToolBatch, which follows the last call of a message, and UserPromptSubmit,
+# which the main agent cannot take while a dialog blocks it. A sibling call that
+# finishes proves nothing, because it can start and end while the dialog is open.
+# SessionEnd closes everything.
 bracket_status() {
   local files=()
   shopt -s nullglob
@@ -222,22 +229,24 @@ bracket_status() {
            else 4 end),
           .hookEvent,
           (.toolName // ""),
-          (.toolUseId // "")
+          (.toolUseId // ""),
+          (.agentId // "")
         ] | @tsv
     ' "${files[@]}" 2>/dev/null \
     | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n \
     | gawk -F '\t' -v targetTs="${request_ts}" -v targetTool="${tool_name}" '
         function key2(a,b) { return a SUBSEP b }
         {
-          ts=$1; event=$3; tool=$4; toolUseId=$5
+          ts=$1; event=$3; tool=$4; toolUseId=$5; agent=$6
           if (event == "PreToolUse" && tool != "" && toolUseId != "") {
-            stack=tool
+            stack=key2(agent,tool)
+            owner[toolUseId]=agent
             top[stack]++
             stackId[key2(stack,top[stack])]=toolUseId
             stackTs[key2(stack,top[stack])]=ts
             status[toolUseId]="unpaired"
           } else if (event == "PermissionRequest") {
-            stack=tool
+            stack=key2(agent,tool)
             found=""
             foundTs=""
             ambiguous=0
@@ -268,6 +277,12 @@ bracket_status() {
           } else if ((event == "PostToolUse" || event == "PostToolUseFailure" || event == "PermissionDenied") && toolUseId != "") {
             if (status[toolUseId] == "claimed") status[toolUseId]="closed"
             else if (status[toolUseId] == "unpaired") status[toolUseId]="closed-auto"
+          } else if (event == "PostToolBatch" || event == "UserPromptSubmit") {
+            for (candidate in status) {
+              if (owner[candidate] != agent) continue
+              if (status[candidate] == "claimed") status[candidate]="closed"
+              else if (status[candidate] == "unpaired") status[candidate]="closed-auto"
+            }
           } else if (event == "SessionEnd") {
             for (candidate in status) if (status[candidate] == "claimed") status[candidate]="tombstoned"
           }
@@ -279,6 +294,13 @@ bracket_status() {
         }
       '
 }
+
+# Claude Code asks about a call and refuses it by itself within a moment when no
+# dialog can be shown. This pause keeps such a call from sending a notice and from
+# using up the damping window of the next real wait.
+settle_seconds="${BEEP_SEQUENCE_BREAK_SETTLE_SECONDS:-3}"
+case "${settle_seconds}" in "" | *[!0-9]*) settle_seconds=3 ;; esac
+sleep "${settle_seconds}" || exit 0
 
 initial_status="$(bracket_status)" || initial_status="unknown"
 case "${initial_status}" in

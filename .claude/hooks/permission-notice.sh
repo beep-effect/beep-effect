@@ -7,8 +7,8 @@
 #
 # Usage: permission-notice.sh [claude-code|codex-cli] <hook-payload.json
 #
-# A row holds only the time, agent kind, salted session digest, event, tool name
-# and tool use id. Prompts, tool input and tool output are never read.
+# A row holds only the time, agent kind, salted session digest, agent id, event,
+# tool name and tool use id. Prompts, tool input and tool output are never read.
 #
 # PermissionRequest is a decision hook: its stdout can answer the permission. This
 # script never writes to stdout and always exits 0.
@@ -34,24 +34,26 @@ fi
 # cursor_version. Those events are not Claude Code waits.
 {
   IFS= read -r -d '' raw_session_id
+  IFS= read -r -d '' agent_id
   IFS= read -r -d '' hook_event
   IFS= read -r -d '' tool_name
   IFS= read -r -d '' tool_use_id
   IFS= read -r -d '' raw_cwd
 } < <(jq -j '
   select(type == "object" and (has("cursor_version") | not))
-  | (.session_id, .hook_event_name, .tool_name, .tool_use_id, .cwd)
+  | (.session_id, .agent_id, .hook_event_name, .tool_name, .tool_use_id, .cwd)
   | (if type == "string" then . else "" end) + "\u0000"
 ')
 [ -n "${raw_session_id}" ] || exit 0
 raw_cwd="${raw_cwd:-${PWD}}"
 
 case "${hook_event}" in
-  PreToolUse | PermissionRequest | PostToolUse | PostToolUseFailure | PermissionDenied | SessionEnd) ;;
+  PreToolUse | PermissionRequest | PostToolUse | PostToolUseFailure | PermissionDenied) ;;
+  PostToolBatch | UserPromptSubmit | SessionEnd) ;;
   *) exit 0 ;;
 esac
-# These two values go into the JSON row as they are.
-case "${tool_name}${tool_use_id}" in *[\"\\[:cntrl:]]*) exit 0 ;; esac
+# These three values go into the JSON row as they are.
+case "${agent_id}${tool_name}${tool_use_id}" in *[\"\\[:cntrl:]]*) exit 0 ;; esac
 
 # The NUL separator must go straight into the pipe: a shell variable drops it.
 session_digest="$(printf 'beep-permission-notice\000%s' "${raw_session_id}" | hash_stdin)"
@@ -64,8 +66,8 @@ case "${ts}" in *N*) ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)" ;; esac
 evidence_root="${BEEP_AGENT_EVIDENCE_ROOT:-${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}/beep/agent-evidence}"
 store="${evidence_root}/hook-events"
 [ -d "${store}" ] || mkdir -p "${store}" || exit 0
-printf '{"ts":"%s","agentKind":"%s","sessionId":"%s","hookEvent":"%s","toolName":"%s","toolUseId":"%s"}\n' \
-  "${ts}" "${agent_kind}" "${session_digest}" "${hook_event}" "${tool_name}" "${tool_use_id}" \
+printf '{"ts":"%s","agentKind":"%s","sessionId":"%s","agentId":"%s","hookEvent":"%s","toolName":"%s","toolUseId":"%s"}\n' \
+  "${ts}" "${agent_kind}" "${session_digest}" "${agent_id}" "${hook_event}" "${tool_name}" "${tool_use_id}" \
   >>"${store}/permission-events-${ts:0:10}-${session_digest}.ndjson" || exit 0
 
 # A row is useful only while its wait can be open, so old files of this hook go.
