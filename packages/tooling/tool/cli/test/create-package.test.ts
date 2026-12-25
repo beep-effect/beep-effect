@@ -1421,10 +1421,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       CreatePackageTestTimeoutMs
     );
 
-    // Regression for the hosted reds a freshly created package used to hit:
-    // partition placement, generated-config drift, the JSDoc ratchet, Fallow,
-    // the effect-vitest inventory, and a service template that no longer
-    // compiled against the installed Effect.
     it.effect(
       "scaffolds a library and a service app that pass the repo gates create-package owns",
       () =>
@@ -1568,7 +1564,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const serviceManifest = yield* decodeGeneratedPackageManifest(readJsonFile62);
             expect(R.keys(serviceManifest.devDependencies ?? {})).not.toContain("@beep/test-utils");
 
-            // check, test, and the effect-vitest inventory for the service template.
             const serviceMain = yield* fs.readFileString(path.join(serviceDir, "src", "main.ts"));
             expect(serviceMain).toContain(`Config.Port("PORT")`);
             for (const [filePath, family, module] of [

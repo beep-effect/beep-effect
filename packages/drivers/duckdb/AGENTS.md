@@ -54,7 +54,6 @@ and describes code that does not exist until that issue closes.
 | D21 | Reason `message` = human operation message; native text stays in `reason.cause` | upstream convention; `isNoTransactionError` needs the raw cause | put native text in `message` |
 | D22 | Refused commit = `UnknownError` (`commitTransaction`), cause = original failure or the nested marker | not retryable: the caller swallowed an error | reuse the original reason |
 | D23 | The commit effect refuses without issuing ROLLBACK; `onCommitFailure` rolls back | one rollback path, upstream poisoning semantics | roll back inside commit |
-| D24 | File-backed tests live in `test/DuckDb.service.test.ts` | any other file would add an EV010 effect-vitest row (S31) | new file plus an accepted row |
 | D25 | Legacy `DuckDb.makeNodeClient` deleted (#2087); `makeNodeLayer` is the managed constructor | it was unscoped and never closed its shared connection, and nothing in the repo called it | restore `makeNodeClient` from `src/DuckDb.service.ts` at `61dcdbad9d` |
 | D26 | Legacy `DuckDbError.cause` = classified `SqlError` | classifier reuse; still an `Error` with the native error one level down | keep the raw error |
 | D27 | `threads`, `memory_limit`, `temp_directory` stay in `databaseOptions`; no default temp directory | minimal typed surface; a default needs a path policy the driver does not own | typed fields later |

@@ -3638,7 +3638,6 @@ const policyMediumTasks = [
   "lint:holds",
   "lint:tsconfig-overlay",
   "lint:package-test-typecheck",
-  "lint:effect-vitest",
 ];
 // Index-only membership changes cannot drive native affected selection until
 // the complete discovery boundary is qualified, even with result caching off.
@@ -4051,11 +4050,6 @@ const abreastChangedScopeStages = (
 const runsPolicyStepsAbreast = ({ hosted, plan }: LintPolicyContext): boolean =>
   hosted && QualityHardwareProfile.is.ci(plan.profile) && plan.policyLint >= HOSTED_ABREAST_POLICY_LINT_WIDTH;
 
-// The overlay, test-typecheck, effect-vitest and JSDoc ratchet checks are root Turbo
-// tasks (cached, fingerprint-closed) inside the medium and state phases; the JSDoc ratchet
-// depends on the inventory task, so Turbo's `--continue=dependencies-successful` skips the
-// compare whenever the inventory phase is red instead of a label-keyed rule here. The
-// documentation input digest stays a plan input for consumers; the argv does not carry it.
 const rootRepoLintPolicyStages = (
   repoRoot: string,
   base: string | undefined,

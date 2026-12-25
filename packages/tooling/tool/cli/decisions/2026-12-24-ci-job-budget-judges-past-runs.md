@@ -1,7 +1,7 @@
 ---
 title: The CI job budget is a daily check that judges finished runs
 date: 2026-12-24
-reversal: Delete .github/workflows/ci-job-budget.yml, the three JobBudget source files with their test, shard entry and effect-vitest exception, the job-budget import, help line and subcommand in Ci.command.ts, and the three re-exports in Ci/index.ts; no other check reads them.
+reversal: Delete .github/workflows/ci-job-budget.yml, the three JobBudget source files with their test and shard entry, the job-budget import, help line and subcommand in Ci.command.ts, and the three re-exports in Ci/index.ts; no other check reads them.
 governs:
   - src/commands/Ci/JobBudget.command.ts#ciJobBudgetCommand
   - src/commands/Ci/JobBudget.ts#ciJobBudgetReport

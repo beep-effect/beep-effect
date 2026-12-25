@@ -83,8 +83,7 @@ that instance for the target environment, then use `delegate_task` with
 
 `bun run beep compute profile` detects the `worker` profile from the memory
 ceiling; dankserver's slice resolves to it. On `worker`, only
-`expectation-rewrite` and package-scoped `lint` (with `lint effect-vitest --files`
-over the diff's test files) run locally.
+`expectation-rewrite` and package-scoped `lint` run locally.
 Every other gate is hosted-only: the scheduler refuses it and
 `yeet final-check` skips it as `compute-profile=worker`. Publish with
 `bun run beep yeet open --body-file <md>`; `yeet publish` redirects to the

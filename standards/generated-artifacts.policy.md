@@ -9,8 +9,8 @@ refreshed **only in dedicated chore PRs**, never on feature branches.
 | --- | --- | --- |
 | `goals/<slug>/ops/manifest.json` `researchReports` | `bun run beep goals manifest --write` | per-packet projection of `research/`; gated by the `research-reports-drift` finding of `goals:doctor`; the file sits on the `regenerate` merge driver, so a concurrent edit is left conflicted and the writer resolves it after the merge |
 
-The JSDoc documentation inventory and the effect-vitest census used to sit in
-this table. They are no longer committed; see "Uncommitted scans" below.
+The JSDoc documentation inventory used to sit in this table. It is no longer
+committed; see "Uncommitted scans" below.
 
 Hand-maintained files (e.g. `standards/effect-laws.allowlist.jsonc`) are out of
 scope — they are edited, not regenerated.
@@ -30,25 +30,20 @@ scope — they are edited, not regenerated.
 ## Uncommitted scans (2026-11-14)
 
 Decision: `bun run beep quality jsdoc-inventory` writes the JSDoc inventory
-JSONC and its Markdown report under .beep/ci/, and
-`bun run beep lint effect-vitest --census` writes the census under
-.beep/effect-vitest/. Both directories are gitignored. The committed copies
-that used to sit in standards/ (the JSDoc inventory pair and the effect-vitest
-census) are deleted.
+JSONC and its Markdown report under .beep/ci/, which is gitignored. The
+committed copies that used to sit in standards/ are deleted.
 
 - Reason: no gate read the committed copies. Hosted `jsdoc-ratchet`
   regenerates into `.beep/ci/` and compares totals with the committed
-  `standards/jsdoc-totals.regression-baseline.jsonc`. Nothing read the census.
+  `standards/jsdoc-totals.regression-baseline.jsonc`.
   But `beep:preflight`, `delete-package` and the yeet staleness hint all ran
-  the whole-file writers into `standards/`, so any lane that ran one picked up
+  the whole-file writer into `standards/`, so any lane that ran it picked up
   every other lane's drift. Measured on `main` at `e051bd152f3`: the JSDoc
   writer rewrote +38,526/−19,318 lines. It added 929 export and module rows and
   removed 80 (25 of them in deleted files). Of the 31,780 rows on both sides,
   1,607 differed only in `line`/`anchor` and 46 changed content, and 185 of
-  202 packages had a shifted `topoOrder`. The census rewrote +10,816/−4,124 lines: 1,031 new
-  files, 71 deleted files, 4 gitignored `dist/*.d.ts` rows from an earlier
-  build, and 1,642 rows whose byte or line counts changed. Neither writer is
-  nondeterministic apart from the JSDoc `generatedAt` stamp. All of that
+  202 packages had a shifted `topoOrder`. The writer is
+  deterministic apart from its `generatedAt` stamp. All of that
   drift was ordinary content change, which per-row checks do not see because
   nothing checks these rows. The committed copy was a projection that went
   stale on every merge.
@@ -63,11 +58,11 @@ census) are deleted.
 - Reverse: set `outputJsonRelativePath` and
   `defaultJSDocDocumentationInventoryMarkdownPath` in
   `packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts`,
-  `defaultJSDocInventoryPath` in `JSDocRatchet.ts` and `EffectVitestCensusPath`
-  in `Lint/Lint.schemas.ts` back to their `standards/` paths. Restore the
+  and `defaultJSDocInventoryPath` in `JSDocRatchet.ts` back to their
+  `standards/` paths. Restore the
   `jsdoc-inventory` surface and writer step in `delete-package`, the
   `FinalCheckRefresh` and `CoverageScope` rows and the `biome.jsonc` exclude
-  (then `bun run beep cache profile --write`). Then run both writers.
+  (then `bun run beep cache profile --write`). Then run the writer.
 
 ## Standing posture
 

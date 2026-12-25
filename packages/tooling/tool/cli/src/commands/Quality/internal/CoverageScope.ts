@@ -139,7 +139,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   ["standards/fallow.feature-matrix.jsonc", "@beep/repo-cli"],
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
   ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
-  ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
   ["standards/effect-laws.allowlist.jsonc", "@beep/repo-configs"],
   [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],
   // The final-check docs-drift test reads these documents (ciTestedDocumentPatterns).

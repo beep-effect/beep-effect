@@ -150,8 +150,7 @@ checkout that changed during the run gets no receipt.
 On a `worker` compute profile (`bun run beep compute profile`; table and
 per-host ceilings in `docs/runbooks/agent-pools.md` "Compute profiles"),
 `final-check` skips every gate marked `hosted-only` above on its own, with
-the reason `compute-profile=worker`, and runs `lint effect-vitest --files`
-over the diff's test files inside the `lint` gate. `--force-local` runs
+the reason `compute-profile=worker`. `--force-local` runs
 only `coverage`, over the packages of the diff's affected plan, one task
 at a time (concurrency 1), and the receipt records `forceLocal: true`. It
 refuses `cheap-gates`, `lint-policy`, `check`, `fallow`, `docgen`, the full

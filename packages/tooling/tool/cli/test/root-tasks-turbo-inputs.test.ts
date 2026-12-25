@@ -7,12 +7,6 @@ import {
   EffectImportsMarkdownOnlyExcludedDirectories,
   EffectImportsPrunedDirectoryNames,
 } from "@beep/repo-cli/commands/Laws/EffectImports";
-import {
-  EffectVitestConfigFileGlobs,
-  EffectVitestInventoryPath,
-  EffectVitestPrimitiveGraphPath,
-  EffectVitestSourceFileGlobs,
-} from "@beep/repo-cli/commands/Lint";
 import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { isPackageSourceFile, TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
@@ -253,7 +247,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "jsdoc:inventory:check": "packages/fixture/docgen.json",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
   "lint:package-test-typecheck": "standards/test-typecheck.blindspot-baseline.jsonc",
-  "lint:effect-vitest": "standards/effect-vitest.inventory.jsonc",
   "lint:opaque-roundtrips": "packages/fixture/test/opaque.test.ts",
   "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
   "config-sync:check": "packages/fixture/docgen.json",
@@ -833,12 +826,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores gitignored Vitest runtime residue in the tasks whose scanners skip it",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
-        // `Vitest.runtime.test.ts` creates `.runtime-<mode>-*` under this fixture directory and
-        // leaves it behind when killed before its scoped finalizer runs. The repository ignores
-        // the family; every task below reads git-visible files, walks without entering dot
-        // directories, prunes `test`, or (Fallow) ignores `**/test/fixtures/**`. `lint:effect-vitest`
-        // walks with `dot: false`; its pinned scope (`EffectVitestSourceFileGlobs`) negates every dot
-        // directory, so the inputs drop exactly what the walk skips.
         const residueRoot = "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation";
         yield* writeFile(root, ".gitignore", `node_modules\n.turbo\n/${residueRoot}/.runtime-*/\n`);
         const negated = [
@@ -855,7 +842,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#lint:deprecated-imports",
           "//#lint:effect-imports",
           "//#lint:effect-imports-markdown",
-          "//#lint:effect-vitest",
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
           "//#lint:jsdoc:root",
@@ -883,42 +869,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         }
         expect(R.has(rowFor(changed, control).inputs, residue[0] ?? "")).toBe(true);
         expect(rowFor(changed, control).hash).not.toBe(rowFor(baseline, control).hash);
-        // A real test file outside a dot directory still re-keys the effect-vitest row.
-        const authored = "packages/fixture/test/c3-probe.test.ts";
-        yield* writeFile(root, authored, "export const authored = 1;\n");
-        const edited = yield* dryRun(root, binary, ["//#lint:effect-vitest"], false);
-        expect(R.has(rowFor(edited, "//#lint:effect-vitest").inputs, authored)).toBe(true);
-        expect(rowFor(edited, "//#lint:effect-vitest").hash).not.toBe(rowFor(changed, "//#lint:effect-vitest").hash);
-      }),
-      { timeout: 60_000 }
-    );
-
-    it.effect(
-      "keeps build output out of the effect-vitest inputs while a real test edit re-keys them",
-      Effect.fnUntraced(function* () {
-        const { root, binary } = yield* fixture();
-        // `tsc` emits `dist/test/*.d.ts` beside a built package, which the `test/**` glob would
-        // otherwise match. The scanner's pinned scope negates `**/dist/**`, so a local build
-        // never re-keys the row and a hosted cache entry still serves a built lane.
-        const id = "//#lint:effect-vitest";
-        yield* writeFile(root, ".gitignore", "node_modules\n.turbo\ndist/\n");
-        const baseline = yield* dryRun(root, binary, [id], false);
-        const built = [
-          "packages/fixture/dist/test/c3-probe.test-kit.d.ts",
-          "packages/fixture/dist/internal/test/c3-probe.d.ts",
-          "apps/fixture/dist/c3-probe.test.js",
-        ];
-        yield* Effect.forEach(built, (file) => writeFile(root, file, "export declare const built: 1;\n"), {
-          concurrency: 1,
-        });
-        const withBuild = yield* dryRun(root, binary, [id], false);
-        expect(rowFor(withBuild, id).hash).toBe(rowFor(baseline, id).hash);
-        for (const file of built) expect(R.has(rowFor(withBuild, id).inputs, file), file).toBe(false);
-        const authored = "packages/fixture/test/c3-dist-control.test.ts";
-        yield* writeFile(root, authored, "export const authored = 1;\n");
-        const edited = yield* dryRun(root, binary, [id], false);
-        expect(R.has(rowFor(edited, id).inputs, authored)).toBe(true);
-        expect(rowFor(edited, id).hash).not.toBe(rowFor(withBuild, id).hash);
       }),
       { timeout: 60_000 }
     );
@@ -999,10 +949,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/build/Legacy.ts"),
           Tuple.make("//#jsdoc:ratchet:check", "packages/fixture/src/coverage/Legacy.ts"),
           Tuple.make("//#jsdoc:inventory:check", "tools/fixture/src/c3-probe.ts"),
-          Tuple.make("//#lint:effect-vitest", "packages/drivers/fixture/test/fixtures/zz-probe.test.ts"),
-          // The browser-mode filter parses every vitest config, so a config edit re-keys the row.
-          Tuple.make("//#lint:effect-vitest", "packages/fixture/vitest.browser.config.ts"),
-          Tuple.make("//#lint:effect-vitest", "apps/fixture/vitest.config.mts"),
           Tuple.make("//#lint:opaque-roundtrips", "packages/fixture/src/Nested.ts"),
           Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/tsconfig.test.json"),
           Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/test/opaque.test.tsx"),
@@ -1021,18 +967,9 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
     );
 
     it.effect(
-      "keeps scanner-owned root inputs equal to the scanner's own constants",
+      "keeps the JSDoc ratchet inputs in step with the sources its gate reads",
       Effect.fnUntraced(function* () {
         const { tasks } = yield* fixture();
-        const effectVitest = O.getOrThrow(R.get(tasks, "//#lint:effect-vitest"));
-        expect(effectVitest.inputs).toEqual([
-          ...EffectVitestSourceFileGlobs,
-          ...EffectVitestConfigFileGlobs,
-          EffectVitestInventoryPath,
-          EffectVitestPrimitiveGraphPath,
-        ]);
-        // Build output is negated in the prunable `**/<name>/**` shape the shared walk skips outright.
-        expect(effectVitest.inputs).toContain("!**/dist/**");
         // The ratchet's input glob and the gate's predicate must agree on fixture sources.
         const fixtureSource = "packages/tooling/fixture/test/fixtures/pkg/src/index.ts";
         expect(isPackageSourceFile(fixtureSource)).toBe(true);
