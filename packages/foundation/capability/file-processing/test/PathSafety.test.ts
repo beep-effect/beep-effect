@@ -9,6 +9,7 @@ import * as Eq from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 
 const PathSafetyTestLayer = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
 
@@ -72,6 +73,27 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
       }).pipe(Effect.flip);
 
       expect(resolveError.reason).toBe("canonical-root-not-absolute");
+    })
+  );
+
+  it.effect(
+    "reports a candidate as not resolvable when no ancestor has a real path",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const realPathFailure = PlatformError.systemError({
+        _tag: "PermissionDenied",
+        module: "FileSystem",
+        method: "realPath",
+        description: "simulated unreadable file system",
+      });
+      const unreadableFileSystem: FileSystem.FileSystem = { ...fs, realPath: () => Effect.fail(realPathFailure) };
+
+      const error = yield* resolvePathWithinCanonicalRoot({
+        canonicalRoot: "/workspace",
+        candidate: "nested/report.bin",
+      }).pipe(Effect.provideService(FileSystem.FileSystem, unreadableFileSystem), Effect.flip);
+
+      expect(error.reason).toBe("candidate-not-resolvable");
     })
   );
 
