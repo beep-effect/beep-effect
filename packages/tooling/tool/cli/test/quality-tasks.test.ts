@@ -1080,7 +1080,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const ignoreRules = yield* fs.readFileString(
           NodeURL.fileURLToPath(new URL("../../../../../.semgrepignore", import.meta.url))
         );
-        expect(ignoreRules).toContain("goals/**/history/outputs/");
+        expect(ignoreRules).toContain(".semgrep/");
       })
     );
 
