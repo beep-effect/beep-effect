@@ -29,6 +29,7 @@
     "@beep/commands",
     "@beep/config-file",
     "@beep/contract-kit",
+    "@beep/corpus-restore",
     "@beep/cosmos",
     "@beep/csv",
     "@beep/db-admin",
