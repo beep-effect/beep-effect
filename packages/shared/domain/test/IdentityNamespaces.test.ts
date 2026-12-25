@@ -26,7 +26,7 @@ describe("identity namespaces", () => {
     Effect.fnUntraced(function* () {
       for (const spec of specs) {
         const decode = S.decodeUnknownEffect(spec.schema);
-        const equivalent = S.toEquivalence(spec.schema);
+        const equivalent = S.toEquivalence<number>(spec.schema);
 
         const decoded1 = yield* decode(1);
         expect(decoded1, spec.label).toBe(1);
@@ -41,7 +41,7 @@ describe("identity namespaces", () => {
     for (const spec of specs) {
       const decode = S.decodeEffect(spec.schema);
       const encode = S.encodeEffect(spec.schema);
-      const equivalent = S.toEquivalence(spec.schema);
+      const equivalent = S.toEquivalence<number>(spec.schema);
       it.effect.prop(
         spec.label,
         [spec.schema],

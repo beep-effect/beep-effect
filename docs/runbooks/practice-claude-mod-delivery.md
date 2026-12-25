@@ -22,16 +22,18 @@ copy that no other process holds open.
 
 ## Deliver to the attorney's PC
 
-1. Copy `.claude-plugin/` and `skills/` into the PC's local marketplace folder
-   (the operator's notes name it), replacing the old copy. A copy delivered
-   before version 0.2.0 also has a `plugin/` folder: export its verdict and timer
-   rows with `/practice export` first if they are still wanted, then remove it.
-2. First install only:
+1. If the PC's copy has a `plugin/` folder, it was delivered before version
+   0.2.0. Export its verdict and timer rows with `/practice export` now if they
+   are still wanted: the next step removes the command.
+2. Copy `.claude-plugin/` and `skills/` into the PC's local marketplace folder
+   (the operator's notes name it), replacing the old copy, and remove a leftover
+   `plugin/` folder. Leave out `.claude-plugin/types/` if Claude Code wrote one.
+3. First install only:
    `claude plugin marketplace add <folder>` then
    `claude plugin install oip-practice@oip-practice-local --scope user`.
-3. Updates: in an open session run `/reload-plugins`; new sessions load the
+4. Updates: in an open session run `/reload-plugins`; new sessions load the
    new copy automatically. If the old version still shows, run
    `claude plugin marketplace update oip-practice-local` and
    `claude plugin update oip-practice@oip-practice-local`.
-4. Check: `claude plugin list` shows `oip-practice` at the version in
+5. Check: `claude plugin list` shows `oip-practice` at the version in
    `.claude-plugin/plugin.json`, and `/` offers its skills.
