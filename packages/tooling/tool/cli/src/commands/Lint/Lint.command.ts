@@ -25,9 +25,7 @@ import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts";
 import { lintPolicyFingerprintCommand } from "./PolicyFingerprint.ts";
 import { lintReflectionArtifactsCommand } from "./ReflectionArtifact.ts";
 import { lintRoadmapRefsCommand } from "./RoadmapRefs.ts";
-import { lintSchemaFirstCommand } from "./SchemaFirst.ts";
 import { lintSchemaTopologyCommand } from "./SchemaTopology.ts";
-import { lintToolingSchemaFirstCommand } from "./ToolingSchemaFirst.command.ts";
 import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts";
 
 const lintSubcommands = [
@@ -46,9 +44,7 @@ const lintSubcommands = [
   lintPolicyCommand,
   lintReflectionArtifactsCommand,
   lintRoadmapRefsCommand,
-  lintSchemaFirstCommand,
   lintSchemaTopologyCommand,
-  lintToolingSchemaFirstCommand,
   lintTsconfigOverlayCommand,
 ];
 

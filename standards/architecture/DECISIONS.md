@@ -1038,13 +1038,14 @@ Decision:
    family, gated by `bun run beep yeet verify`, and ships as small per-package
    PRs. This is not a general license for family-wide sweeps outside that
    program.
-2. A per-owner blocking policy at `standards/schema-crispening.policy.jsonc`
+2. A per-owner blocking policy (the file schema-crispening.policy.jsonc)
    governs the four novel schema-first lint cards (`SFV4-fn-schema`,
    `SFV4-normalization`, `SFV4-null-return`, `SFV4-getsomes-struct`). Findings
    for those cards in families/owners marked non-blocking are exempt from
    `schemaFirstLintHasFailures`; a family flips to blocking only after its
    remediation wave is yeet-verify-green. This is the durable anti-regression
-   ratchet.
+   ratchet. Amended 2026-12-25: the lint, the four cards and this policy file
+   are deleted.
 3. Effect-first Laws 20 and 47 (and their mirrors in
    `standards/effect-first-development.md` and the schema-first skill) are
    amended: prefer `O.getSomesStruct` (`@beep/utils`) for heterogeneous
@@ -1450,8 +1451,8 @@ payload); nothing is excluded at the class.
 The schema-first rule `SFV4-tagged-error-equivalence` is inverted: it now
 reports a `toEquivalence` key reached from the annotations argument of any
 Schema class factory call, including through a referenced annotation record.
-Intentional divergences enter `standards/schema-first.inventory.jsonc` through
-`bun run beep lint schema-first --write` with a justification.
+Intentional divergences entered the schema-first inventory with a
+justification.
 
 Amended 2026-09-29: the `SFV4-tagged-error-equivalence` rule is retired by
 the schema parity gate cut (ruled 2026-09-14). The derived-equivalence
@@ -1484,10 +1485,9 @@ declared stable fields and excludes opaque `S.Defect(...)` values. Tests and
 consumers use `S.toEquivalence(ErrorClass)` without local overrides.
 
 The schema-first rule `SFV4-tagged-error-equivalence` blocks untracked new or
-changed declarations. Existing declarations enter
-`standards/schema-first.inventory.jsonc` as exceptions through
-`bun run beep lint schema-first --write`, then leave the inventory as the
-burn-down adds declaration-level comparators.
+changed declarations. Existing declarations enter the schema-first inventory
+as exceptions, then leave it as the burn-down adds declaration-level
+comparators.
 
 Rationale:
 
@@ -2160,15 +2160,18 @@ no `.extend`, and annotations go on the Struct inside the pipe because
 persisted entities (built on @beep/effect-drizzle), schemas with instance
 members, and `.extend` chain roots and subclasses. Every `S.Class`,
 `S.TaggedClass`, `S.Error`, `S.TaggedError`, and `S.Opaque` declaration carries
-`{ readonly brand: unique symbol }`; a structural `{}` brand needs a documented
-exception in `standards/schema-first.inventory.jsonc`.
-`bun run beep lint schema-first` reports a new plain-data `S.Class`, and
-`schemaClassMissingBrand` becomes an error at the `@effect/tsgo` 0.52 bump.
+`{ readonly brand: unique symbol }`; a structural `{}` brand needs a stated
+reason. `schemaClassMissingBrand` is an error in the root compiler map
+(`tsconfig.base.json`).
 The migration, its codemod, and the decisions behind each case are in
 [goals/schema-opaque-default/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/schema-opaque-default/SPEC.md), D1 to D8.
 
 Amended 2026-12-24: the entity library is deleted and no persisted entity class
 is left.
+
+Amended 2026-12-25: the schema-first lint is deleted, so no check reports a new
+plain-data `S.Class`. The oxlint rule `beep/no-exported-data-type-in-domain`
+refuses an exported plain data type in the domain packages.
 
 Rationale:
 
@@ -2184,8 +2187,7 @@ the rule rather than an option.
 
 Rejected: `S.Class` plus a brand everywhere (the instance check and its
 plain-object failures stay); plain `S.Struct` with a same-name type alias
-(loses the opaque type and the statics, and the schema-first lint already
-rejects exported object structs). Consequences: runtime values of converted
+(loses the opaque type and the statics). Consequences: runtime values of converted
 schemas change from class instances to plain objects, so `Equal.equals`
 between a decoded value and a plain literal now holds; error, entity,
 behavior, and `.extend` classes are unchanged apart from the brand; moving

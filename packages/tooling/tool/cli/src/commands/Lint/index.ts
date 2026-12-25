@@ -29,33 +29,6 @@ export * from "./Lint.command.ts";
  */
 export * from "./Lint.errors.ts";
 /**
- * Schema-first lint schema-role utilities.
- *
- * @category models
- * @since 0.0.0
- */
-export {
-  encodeSchemaFirstInventoryDocument,
-  isActiveSchemaFirstRuleAdvisory,
-  LiteralKitConstAssertionViolation,
-  makeSchemaFirstEntryIdentity,
-  makeSchemaFirstEntryKey,
-  SchemaCrispeningPolicyPath,
-  SchemaFirstBacklogRow,
-  SchemaFirstEntryIdentity,
-  SchemaFirstInventoryDocument,
-  SchemaFirstInventoryPath,
-  SchemaFirstLintOptions,
-  SchemaFirstLintSummary,
-  SchemaFirstOccurrenceAnchor,
-  SchemaFirstParityFindings,
-  SchemaFirstParityRuleId,
-  SchemaFirstParityRuleSummary,
-  schemaFirstBacklogRowKeys,
-  schemaFirstEntryOrder,
-  sortSchemaFirstEntries,
-} from "./Lint.schemas.ts";
-/**
  * @category cli-commands
  * @since 0.0.0
  */
@@ -134,43 +107,12 @@ export * from "./PolicyFingerprint.schemas.ts";
  */
 export * from "./PolicyFingerprint.ts";
 /**
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  diffSchemaFirstParity,
-  fnSchemaEntryFromFunctionLike,
-  getsomesStructEntryFromCallExpression,
-  isSchemaCrispeningPolicyExempt,
-  lintSchemaFirstCommand,
-  literalMemberEquals,
-  makeSchemaFirstOwnerResolver,
-  makeSchemaFirstProject,
-  normalizationEntryFromCallExpression,
-  nullReturnEntryFromFunctionLike,
-  runSchemaFirstLint,
-  SchemaCrispeningFamilyPolicy,
-  SchemaCrispeningPolicyDocument,
-  SchemaFirstIncludedGlobs,
-  SchemaFirstInventoryEntry,
-  SchemaFirstSourceFileGlobs,
-  schemaCrispeningFamilyForFile,
-  schemaFirstParityEntriesFromSourceFile,
-  sourceTextHasSchemaArbitraryPropertyCoverage,
-  toSchemaFirstBacklog,
-} from "./SchemaFirst.ts";
-/**
  * Schema topology lint utilities.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export * from "./SchemaTopology.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./ToolingSchemaFirst.command.ts";
 /**
  * Check-overlay allowlist lint utilities.
  *

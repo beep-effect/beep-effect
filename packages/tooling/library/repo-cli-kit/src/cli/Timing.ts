@@ -2,7 +2,7 @@
  * Shared time, duration, and text-bounding helpers for repo-cli command
  * adapters. These reproduce the byte-copied `timestampIso` / `durationMsSince`
  * / `errorMessage` trio in the docgen quality workers and the duplicated
- * `todayYmd` / `boundedText` / `firstLine` helpers across lint and laws
+ * `boundedText` / `firstLine` helpers across lint and laws
  * commands.
  *
  * **Details**
@@ -55,29 +55,6 @@ export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe(
  */
 export const durationMsSince = (startedAtMs: number): number =>
   Math.max(0, Math.round(globalThis.performance.now() - startedAtMs));
-
-/**
- * Today's UTC date rendered as a zero-padded `YYYY-MM-DD` string.
- *
- * **Example** (YYYY-MM-DD string length)
- *
- * ```ts
- * import { todayYmd } from "@beep/repo-cli-kit/cli/Timing"
- *
- * console.log(todayYmd().length)
- * ```
- *
- * @returns Today's UTC date as `YYYY-MM-DD`.
- * @category utilities
- * @since 0.0.0
- */
-export const todayYmd = (): string => {
-  const now = DateTime.nowUnsafe();
-  const year = `${DateTime.getPartUtc(now, "year")}`;
-  const month = Str.padStart(2, "0")(`${DateTime.getPartUtc(now, "month")}`);
-  const day = Str.padStart(2, "0")(`${DateTime.getPartUtc(now, "day")}`);
-  return `${year}-${month}-${day}`;
-};
 
 /**
  * First physical line of a multi-line value, trimmed of surrounding whitespace.

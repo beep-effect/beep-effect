@@ -300,15 +300,6 @@
         "reason": "The public prop surface and hook integration account for the measured boundary; changing the prop contract is out of scope and helper extraction cannot reduce it honestly. Review by 2026-12-03: re-measure after any public component API redesign and remove the exception when the boundary naturally shrinks."
       },
       {
-        "files": [
-          "packages/tooling/tool/cli/src/commands/Lint/ToolingSchemaFirst.command.ts"
-        ],
-        "functions": ["walk"],
-        "maxCognitive": 19,
-        "maxCrap": 50,
-        "reason": "Path confinement, symlink rejection, cycle protection, exclusions, and recursion intentionally remain one safety boundary. Review by 2026-12-03: re-audit the traversal invariants and remove this exception if a smaller equally explicit boundary is available."
-      },
-      {
         "files": ["packages/foundation/modeling/identity/src/PnLocal.ts"],
         "functions": ["tokenizeLocal"],
         "maxCognitive": 19,

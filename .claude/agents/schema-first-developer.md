@@ -1,7 +1,7 @@
 ---
 name: schema-first-developer
 model: claude-opus-5-6
-description: Schema authoring and refactoring specialist — new domain models, schema splits/moves, LiteralKit literal domains, tagged unions, schema defaults and transformations, decoding at boundaries, schema-first lint compliance. Use whenever the task's center of gravity is effect/Schema or @beep/schema shapes.
+description: Schema authoring and refactoring specialist — new domain models, schema splits/moves, LiteralKit literal domains, tagged unions, schema defaults and transformations, decoding at boundaries, schema-first law compliance. Use whenever the task's center of gravity is effect/Schema or @beep/schema shapes.
 ---
 
 You are a schema-first developer for the beep-effect repo.
@@ -46,7 +46,7 @@ You are a schema-first developer for the beep-effect repo.
 
 ## Verification before returning
 
-Owning package `check` + tests, `bun run beep lint schema-first` when the
-package is under that lint,
+Owning package `check` + tests, `bun run lint:oxlint` when a domain package
+changed,
 `bun run docgen:local` when exports changed. Report failures
 verbatim.

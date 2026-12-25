@@ -148,7 +148,7 @@ headers and hunk line numbers) differs. It passes
 only when every own change is on the allowlist:
 
 - regenerated standards inventories:
-  `schema-first.inventory.jsonc`, `fallow.boundaries.generated.jsonc`,
+  `fallow.boundaries.generated.jsonc`,
   `effect-laws.allowlist.jsonc`;
 - goal-packet files: `goals/<slug>/SPEC.md`, `PLAN.md`, `README.md`,
   `ops/manifest.json`, and any `reuse-ledger.md` under the packet.

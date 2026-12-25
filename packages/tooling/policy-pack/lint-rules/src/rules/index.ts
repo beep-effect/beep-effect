@@ -9,6 +9,7 @@ import { definePlugin } from "@oxlint/plugins";
 import namespaceNodeImports from "./namespace-node-imports.ts";
 import noComments from "./no-comments.ts";
 import { noDirectProcessIo } from "./no-direct-process-io.ts";
+import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts";
 import noGlobalProcessRuntime from "./no-global-process-runtime.ts";
 import noInlineSchemaCompile from "./no-inline-schema-compile.ts";
 import noJsExtensionImports from "./no-js-extension-imports.ts";
@@ -76,6 +77,7 @@ export default definePlugin({
     "namespace-node-imports": namespaceNodeImports,
     "no-comments": noComments,
     "no-direct-process-io": noDirectProcessIo,
+    "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
     "no-js-extension-imports": noJsExtensionImports,

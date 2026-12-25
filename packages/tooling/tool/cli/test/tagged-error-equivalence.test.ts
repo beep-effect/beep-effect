@@ -21,12 +21,7 @@ import {
   NoNativeRuntimeRulesExecutionError,
   TerseEffectRulesPersistenceError,
 } from "@beep/repo-cli/commands/Laws/Laws.errors";
-import {
-  LintCircularAnalysisError,
-  LintFileDiscoveryError,
-  SchemaFirstInventoryReadError,
-  TestTypecheckBaselineError,
-} from "@beep/repo-cli/commands/Lint/Lint.errors";
+import { LintCircularAnalysisError, TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors";
 import {
   QualityScriptCommandError,
   QualityTaskConfigurationError,
@@ -369,25 +364,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
 
     expectDeclaredEquivalence(LintCircularAnalysisError, first, second, different);
   });
-  it("compares LintFileDiscoveryError by declared fields", () => {
-    const first = LintFileDiscoveryError.make({
-      message: "same",
-      root: "same",
-      path: "same",
-    });
-    const second = LintFileDiscoveryError.make({
-      message: "same",
-      root: "same",
-      path: "same",
-    });
-    const different = LintFileDiscoveryError.make({
-      message: "different",
-      root: "same",
-      path: "same",
-    });
-
-    expectDeclaredEquivalence(LintFileDiscoveryError, first, second, different);
-  });
   it("compares TestTypecheckBaselineError by declared fields", () => {
     const first = TestTypecheckBaselineError.make({
       message: "same",
@@ -400,19 +376,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(TestTypecheckBaselineError, first, second, different);
-  });
-  it("compares SchemaFirstInventoryReadError by declared fields", () => {
-    const first = SchemaFirstInventoryReadError.make({
-      message: "same",
-    });
-    const second = SchemaFirstInventoryReadError.make({
-      message: "same",
-    });
-    const different = SchemaFirstInventoryReadError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(SchemaFirstInventoryReadError, first, second, different);
   });
   it("compares QualityScriptCommandError by declared fields", () => {
     const first = QualityScriptCommandError.make({
