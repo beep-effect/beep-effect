@@ -400,7 +400,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-8",
     lane: "test-unit",
-    weightSeconds: 104,
+    weightSeconds: 97,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 8, total: 17 }),
   }),
@@ -428,7 +428,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-12",
     lane: "test-unit",
-    weightSeconds: 104,
+    weightSeconds: 80,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 12, total: 17 }),
   }),
@@ -456,7 +456,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "repo-cli-16",
     lane: "test-unit",
-    weightSeconds: 104,
+    weightSeconds: 86,
     packages: ["@beep/repo-cli"],
     shard: CiLanePartitionShard.make({ index: 16, total: 17 }),
   }),

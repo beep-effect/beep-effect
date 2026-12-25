@@ -149,12 +149,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
       membershipKey: target.packagePath,
     }),
     GeneratedInventorySurface.make({
-      id: "schema-first-inventory",
-      writer: "schema-first-inventory",
-      outputs: [PosixPath.make("standards/schema-first.inventory.jsonc")],
-      membershipKey: target.packagePath,
-    }),
-    GeneratedInventorySurface.make({
       id: "test-typecheck-baseline",
       writer: "test-typecheck-baseline",
       outputs: [PosixPath.make("standards/test-typecheck.blindspot-baseline.jsonc")],

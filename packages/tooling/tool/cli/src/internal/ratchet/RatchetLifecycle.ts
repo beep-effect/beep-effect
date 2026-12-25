@@ -16,9 +16,7 @@
  * {@link @beep/repo-cli-kit/artifacts/ArtifactIo!renderTruncatedLines};
  * baseline regeneration is `formatJsonc` + `writeArtifact` from the same
  * module, applied to each command's own `schema_version`-carrying baseline
- * schema. The schema-first inventory ratchet keeps
- * their bespoke per-diagnostic logging and strict-failure gating; see the
- * divergence catalog in the wave report.
+ * schema.
  *
  * @packageDocumentation
  * @since 0.0.0

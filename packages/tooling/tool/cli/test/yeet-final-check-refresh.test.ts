@@ -47,7 +47,7 @@ const encodePrettyJson = S.encodeUnknownResult(S.fromJsonString(S.Unknown, { spa
 // `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
 
-const SCHEMA_FIRST = "standards/schema-first.inventory.jsonc";
+const BOUNDARIES = "standards/fallow.boundaries.generated.jsonc";
 const EFFECT_VITEST = "standards/effect-vitest.inventory.jsonc";
 const SPEC = "goals/demo/SPEC.md";
 
@@ -129,7 +129,7 @@ const makeMergedLane = Effect.fn("FinalCheckRefreshTest.makeMergedLane")(functio
   yield* writeFile(repoRoot, ".gitignore", ".beep/\n");
   yield* writeFile(repoRoot, "src/a.ts", "export const a = 1;\n");
   yield* writeFile(repoRoot, "src/b.ts", "export const b = 1;\n");
-  yield* writeFile(repoRoot, SCHEMA_FIRST, '{ "entries": ["main-0"] }\n');
+  yield* writeFile(repoRoot, BOUNDARIES, '{ "entries": ["main-0"] }\n');
   yield* writeFile(repoRoot, EFFECT_VITEST, effectVitestInventory(["exception", "exception"], "EV", evidenceBytes));
   yield* writeFile(repoRoot, SPEC, "# Demo\n\nstatus: active\n");
   yield* commitAll(repoRoot, "main 0");
@@ -139,7 +139,7 @@ const makeMergedLane = Effect.fn("FinalCheckRefreshTest.makeMergedLane")(functio
   yield* writeReceipt(repoRoot, receiptFor(receiptHead));
   yield* run(["switch", "--quiet", "main"]);
   yield* writeFile(repoRoot, "src/b.ts", "export const b = 2;\n");
-  yield* writeFile(repoRoot, SCHEMA_FIRST, '{ "entries": ["main-0", "main-1"] }\n');
+  yield* writeFile(repoRoot, BOUNDARIES, '{ "entries": ["main-0", "main-1"] }\n');
   yield* commitAll(repoRoot, "main 1");
   yield* run(["switch", "--quiet", "lane"]);
   yield* run(["merge", "--quiet", "--no-ff", "--no-edit", "main"]);
@@ -344,12 +344,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     it.effect("passes an inventory-only refresh after the merge", () =>
       Effect.gen(function* () {
         const { repoRoot, receiptHead } = yield* makeMergedLane();
-        yield* writeFile(repoRoot, SCHEMA_FIRST, '{ "entries": ["main-0", "main-1", "lane"] }\n');
-        const finalHead = yield* commitAll(repoRoot, "lane: regenerate schema-first inventory");
+        yield* writeFile(repoRoot, BOUNDARIES, '{ "entries": ["main-0", "main-1", "lane"] }\n');
+        const finalHead = yield* commitAll(repoRoot, "lane: regenerate the fallow boundaries");
         const verdict = yield* refreshAt(repoRoot, finalHead);
         assertTrue(verdict._tag === "pass");
         expect(verdict.receipt.headSha).toBe(receiptHead);
-        expect(ownPaths(verdict)).toEqual([SCHEMA_FIRST]);
+        expect(ownPaths(verdict)).toEqual([BOUNDARIES]);
       })
     );
 
@@ -459,7 +459,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     it.effect("refuses on the nearest ancestor receipt when it failed, never falling back to an older pass", () =>
       Effect.gen(function* () {
         const { repoRoot, receiptHead } = yield* makeMergedLane();
-        yield* writeFile(repoRoot, SCHEMA_FIRST, '{ "entries": ["main-0", "main-1", "lane"] }\n');
+        yield* writeFile(repoRoot, BOUNDARIES, '{ "entries": ["main-0", "main-1", "lane"] }\n');
         const failedHead = yield* commitAll(repoRoot, "lane: inventory refresh whose final-check failed");
         yield* writeReceipt(repoRoot, receiptFor(failedHead, { verdict: "fail" }));
         yield* writeFile(repoRoot, SPEC, "# Demo\n\nstatus: completed-retained\n");

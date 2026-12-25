@@ -644,13 +644,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     rootTaskLane(repoRoot, "lint:holds", "lint:holds")
   ),
   githubCheckLane(
-    "lint:schema-first",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:schema-first", "lint:schema-first")
-  ),
-  githubCheckLane(
     "lint:effect-vitest",
     "cheap-gates",
     "repo-quality",

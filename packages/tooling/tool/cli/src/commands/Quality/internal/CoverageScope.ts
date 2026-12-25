@@ -55,7 +55,6 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * @since 0.0.0
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
-  ["standards/schema-first.inventory.jsonc", "standards/schema-first.inventory.jsonc", "@beep/repo-cli"],
   ["standards/policy-tools.fingerprint.json", "standards/policy-tools.fingerprint.json", "@beep/repo-cli"],
   ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
   [
@@ -124,7 +123,7 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
  * import { COVERAGE_SCANNED_OWNER_ROWS } from "@beep/repo-cli/test/Quality"
  * import * as A from "effect/Array"
  *
- * console.log(A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath)).length) // 8
+ * console.log(A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath)).length) // 7
  * ```
  *
  * @category constants
@@ -138,7 +137,6 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["standards/fallow.feature-matrix.jsonc", "@beep/repo-cli"],
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
-  ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
   ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
   ["standards/effect-laws.allowlist.jsonc", "@beep/repo-configs"],
   [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],

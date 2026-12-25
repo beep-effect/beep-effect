@@ -302,7 +302,7 @@ describe("B8 heavy admission contracts", () => {
     for (const input of [
       "packages/a/src/index.ts",
       ".github/workflows/check.yml",
-      "standards/schema-first.inventory.jsonc",
+      "standards/fallow.boundaries.generated.jsonc",
     ]) {
       expect(decideHeavyAdmission(event({ changedPaths: [...changedPaths, input] })).docsOnly).toBe(false);
     }
@@ -370,8 +370,8 @@ describe("B8 heavy admission contracts", () => {
       ["README.md", true],
       ["standards/ARCHITECTURE.md", true],
       ["standards/architecture/DECISIONS.md", true],
-      ["standards/schema-first.inventory.jsonc", false],
-      ["standards/schema-first.inventory.json", false],
+      ["standards/fallow.boundaries.generated.jsonc", false],
+      ["standards/fallow.boundaries.generated.json", false],
       [".github/workflows/check.yml", false],
       ["scripts/cloud/bootstrap.sh", false],
       ["mydocs/file.ts", false],

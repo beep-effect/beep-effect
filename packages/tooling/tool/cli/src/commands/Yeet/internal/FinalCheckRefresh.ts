@@ -7,7 +7,7 @@
  * **Details**
  *
  * The typical F is R plus a main merge and the inventory re-runs that merge
- * forces (`beep lint schema-first --write` and friends), or a goal-packet
+ * forces (`beep fallow boundaries --write` and friends), or a goal-packet
  * flip. Re-running the ~45 minute final-check for that buys nothing: the
  * lane's code is the code R proved, and main's own changes were proved by
  * main's CI.
@@ -92,7 +92,7 @@ import type { YeetHeadMoveUnchanged } from "./HeadMove.schemas.ts";
  * ```ts
  * import { FINAL_CHECK_REFRESH_INVENTORIES } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(FINAL_CHECK_REFRESH_INVENTORIES.includes("standards/schema-first.inventory.jsonc")) // true
+ * console.log(FINAL_CHECK_REFRESH_INVENTORIES.includes("standards/fallow.boundaries.generated.jsonc")) // true
  * ```
  *
  * @category constants
@@ -100,7 +100,6 @@ import type { YeetHeadMoveUnchanged } from "./HeadMove.schemas.ts";
  */
 export const FINAL_CHECK_REFRESH_INVENTORIES: ReadonlyArray<string> = [
   EffectVitestInventoryPath,
-  "standards/schema-first.inventory.jsonc",
   "standards/fallow.boundaries.generated.jsonc",
   "standards/effect-laws.allowlist.jsonc",
 ];

@@ -339,7 +339,7 @@ standing authority for procedural work and states what requires Benjamin.
   package-scoped checks. Run only the gates the host’s compute profile allows.
 - Every workspace manifest's scripts block is generated: run
   `bun run beep lint package-scripts --write` instead of hand-editing task-facing keys.
-- Quality lane ids name the command they run (`quality:fallow`, `lint:schema-first`);
+- Quality lane ids name the command they run (`quality:fallow`, `lint:oxlint`);
   the tier is `GithubCheckLaneSpec.tier`, never an id prefix, and the step label
   is the log prefix (TTC ruling 28).
 - Yeet is the canonical repo-quality path: `bun run beep yeet repair`,

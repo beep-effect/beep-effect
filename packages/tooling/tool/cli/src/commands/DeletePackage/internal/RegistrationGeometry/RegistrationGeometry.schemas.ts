@@ -80,7 +80,6 @@ export const RegistrationWriter = LiteralKit([
   "tsconfig-sync",
   "install",
   "fallow-boundaries",
-  "schema-first-inventory",
   "coverage-baseline-replacement",
   "test-typecheck-baseline",
   "docs-aggregate-clean",

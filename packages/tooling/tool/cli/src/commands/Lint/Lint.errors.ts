@@ -6,7 +6,6 @@
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
 import * as Inspectable from "effect/Inspectable";
 import * as S from "effect/Schema";
 
@@ -46,58 +45,6 @@ export class LintCircularAnalysisError extends S.TaggedError<
 
   static readonly mapError = Err.mapCauseError<LintCircularAnalysisError, [message: string]>((cause, message) =>
     LintCircularAnalysisError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
- * Failure raised when lint file discovery cannot read a source root.
- *
- * **Example** (Create file discovery error)
- *
- * ```ts
- * import { LintFileDiscoveryError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = LintFileDiscoveryError.new("src/index.ts", ".", "Could not discover TypeScript files.")
- * console.log(error.path)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class LintFileDiscoveryError extends S.TaggedError<LintFileDiscoveryError, { readonly brand: unique symbol }>(
-  $I`LintFileDiscoveryError`
-)(
-  "LintFileDiscoveryError",
-  {
-    message: S.String,
-    root: S.String,
-    path: S.String,
-  },
-  $I.annoteError<LintFileDiscoveryError>("LintFileDiscoveryError", {
-    description: "TypeScript file discovery failed for a lint root.",
-  })
-) {
-  /**
-   * Construct a lint file discovery error for a root and path.
-   *
-   * @category constructors
-   */
-  static readonly new: {
-    (path: string, root: string, message: string): LintFileDiscoveryError;
-    (root: string, message: string): (path: string) => LintFileDiscoveryError;
-  } = dual(
-    3,
-    (path: string, root: string, message: string): LintFileDiscoveryError =>
-      LintFileDiscoveryError.make({ message, root, path })
-  );
-
-  static readonly mapError = Err.mapCauseError<LintFileDiscoveryError, [root: string, path: string, action: string]>(
-    (cause, root, path, action) =>
-      LintFileDiscoveryError.new(
-        path,
-        root,
-        `${action} "${path}" while collecting TypeScript files under "${root}": ${Inspectable.toStringUnknown(cause, 0)}`
-      )
   );
 }
 
@@ -144,92 +91,6 @@ export class TestTypecheckBaselineError extends S.TaggedError<
     TestTypecheckBaselineError.new(cause, message)
   );
 }
-
-/**
- * **Example** (Create inventory read error)
- *
- * ```ts
- * import { SchemaFirstInventoryReadError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = SchemaFirstInventoryReadError.new("Could not read standards/schema-first.inventory.jsonc.")
- * console.log(error.message)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class SchemaFirstInventoryReadError extends S.TaggedError<
-  SchemaFirstInventoryReadError,
-  { readonly brand: unique symbol }
->($I`SchemaFirstInventoryReadError`)(
-  "SchemaFirstInventoryReadError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<SchemaFirstInventoryReadError>("SchemaFirstInventoryReadError", {
-    description: "Raised when the committed schema-first inventory cannot be parsed or decoded.",
-  })
-) {
-  static readonly new = (message: string): SchemaFirstInventoryReadError =>
-    SchemaFirstInventoryReadError.make({ message });
-
-  static readonly mapError = Err.mapCauseError<SchemaFirstInventoryReadError, [message: string]>((cause, message) =>
-    SchemaFirstInventoryReadError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
- * **Example** (Refuse a scoped run that would write)
- *
- * ```ts
- * import { SchemaFirstFilesModeError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = SchemaFirstFilesModeError.make({ message: "--files cannot be combined with --write." })
- * console.log(error._tag) // SchemaFirstFilesModeError
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class SchemaFirstFilesModeError extends S.TaggedError<
-  SchemaFirstFilesModeError,
-  { readonly brand: unique symbol }
->($I`SchemaFirstFilesModeError`)(
-  "SchemaFirstFilesModeError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<SchemaFirstFilesModeError>("SchemaFirstFilesModeError", {
-    description: "Raised when a schema-first run limited to named files is also asked to write the inventory.",
-  })
-) {}
-
-/**
- * **Example** (Refuse a mistyped path)
- *
- * ```ts
- * import { SchemaFirstFilesPathError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = SchemaFirstFilesPathError.make({ message: "packages/example/src is a directory." })
- * console.log(error._tag) // SchemaFirstFilesPathError
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class SchemaFirstFilesPathError extends S.TaggedError<
-  SchemaFirstFilesPathError,
-  { readonly brand: unique symbol }
->($I`SchemaFirstFilesPathError`)(
-  "SchemaFirstFilesPathError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<SchemaFirstFilesPathError>("SchemaFirstFilesPathError", {
-    description:
-      "Raised when a path given to a schema-first run is a directory, or is missing and has no inventory rows.",
-  })
-) {}
 
 /**
  * **Example** (Create overlay read error from cause)

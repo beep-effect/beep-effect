@@ -235,7 +235,7 @@ P1 writes under the run root in this location inventory:
 - Manifest: `jq . goals/oppold-corpus-salvage-restoration/ops/manifest.json`
   passes.
 - Packet health: `bun run beep goals doctor` introduces no blocking finding.
-- Schema law: `bun run beep lint schema-first` passes for changed schema
+- Schema law: `bun run lint:oxlint` passes for changed schema
   surfaces.
 - P0: an independent destination-manifest reparse and full verification report
   returns PASS with zero unapproved terminal rows.

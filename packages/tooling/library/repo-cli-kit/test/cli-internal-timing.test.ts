@@ -1,14 +1,5 @@
-import {
-  boundedText,
-  durationMsSince,
-  errorMessage,
-  firstLine,
-  timestampIso,
-  todayYmd,
-} from "@beep/repo-cli-kit/cli/Timing";
+import { boundedText, durationMsSince, errorMessage, firstLine, timestampIso } from "@beep/repo-cli-kit/cli/Timing";
 import { describe, expect, it } from "@effect/vitest";
-import * as DateTime from "effect/DateTime";
-import * as Str from "effect/String";
 
 describe("cli/Timing", () => {
   it("formats the current instant as an ISO-8601 UTC string", () => {
@@ -21,14 +12,6 @@ describe("cli/Timing", () => {
     expect(durationMsSince(now)).toBeGreaterThanOrEqual(0);
     expect(durationMsSince(now + 60_000)).toBe(0);
     expect(durationMsSince(now - 1_000)).toBeGreaterThanOrEqual(1_000);
-  });
-
-  it("renders today's UTC date as a zero-padded YYYY-MM-DD string", () => {
-    const today = todayYmd();
-    expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    const now = DateTime.nowUnsafe();
-    const year = `${DateTime.getPartUtc(now, "year")}`;
-    expect(Str.startsWith(year)(today)).toBe(true);
   });
 
   it("takes the trimmed first line across CRLF and empty input", () => {

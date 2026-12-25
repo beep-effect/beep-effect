@@ -46,9 +46,7 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "policy-fingerprint",
   "reflection-artifacts",
   "roadmap-refs",
-  "schema-first",
   "schema-topology",
-  "tooling-schema-first",
   "tsconfig-overlay"
 );
 

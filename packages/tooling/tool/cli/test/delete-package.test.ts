@@ -130,12 +130,11 @@ const writeDeletedDeployLayout = Effect.fn("writeDeletedDeployLayout")(function*
 
 // The generated inventories keyed by file path (`membershipKey: target.packagePath`), each holding
 // one entry for `file`.
-const PATH_KEYED_INVENTORY_SURFACES = ["fallow-health-baseline", "fallow-dead-code-baseline", "schema-first-inventory"];
+const PATH_KEYED_INVENTORY_SURFACES = ["fallow-health-baseline", "fallow-dead-code-baseline"];
 
 const pathKeyedInventories = (file: string): ReadonlyArray<readonly [string, string]> => [
   ["standards/fallow.health.regression-baseline.jsonc", `{ "files": { "${file}": { "cyclomatic": 3 } } }\n`],
   ["standards/fallow.dead-code.regression-baseline.jsonc", `{ "unused_exports": ["${file}:helper"] }\n`],
-  ["standards/schema-first.inventory.jsonc", `{ "entries": [{ "file": "${file}", "symbol": "Stack" }] }\n`],
 ];
 
 type ObservationRow = { readonly surfaceId: string; readonly status: string; readonly evidence: ReadonlyArray<string> };
@@ -380,7 +379,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(A.map(PATH_KEYED_INVENTORY_SURFACES, (surfaceId) => statusOf(observations, surfaceId))).toEqual([
             "clean",
             "clean",
-            "clean",
           ]);
           expect(DeletePackagePolicyEvaluation.doctorIsClean(observations)).toBe(true);
         })
@@ -395,7 +393,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           const observations = yield* inspectTargetAtRoot(repoRoot, rootDeployTarget);
           expect(A.map(PATH_KEYED_INVENTORY_SURFACES, (surfaceId) => statusOf(observations, surfaceId))).toEqual([
-            "residue",
             "residue",
             "residue",
           ]);
@@ -1101,7 +1098,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "bun run beep fallow boundaries --write",
             "bun run fallow:health:baseline:write",
             "bun run fallow:dead-code:baseline:write",
-            "bun run beep lint schema-first --write",
             "bun run beep lint package-test-typecheck --write-baseline",
             "bun run beep lint package-scripts --write",
           ]);

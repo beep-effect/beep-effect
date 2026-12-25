@@ -44,7 +44,6 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "//#lint:package-scripts",
   "//#knowledge:semantic-delta",
   "//#knowledge:refs-check",
-  "//#lint:schema-first",
   "//#lint:identity-registry",
   "//#lint:effect-imports",
   "//#lint:tsgo-rules",

@@ -45,7 +45,6 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { sortedUniquePaths } from "../../../internal/repo-run/index.ts";
-import { SchemaFirstInventoryPath } from "../../Lint/Lint.schemas.ts";
 import {
   coverageRegressionBaselinePath,
   coverageRegressionRegenerationCommand,
@@ -315,15 +314,6 @@ export const YEET_GATE_ARTIFACT_DESCRIPTORS: ReadonlyArray<GateArtifactDescripto
     gateId: "fallow-health",
     kind: "baseline",
     regenerateCommand: "bun run fallow:health:baseline:write",
-  }),
-  // Read by `lint:schema-first` (Lint/SchemaFirst.ts) as the tracked-finding
-  // inventory it ratchets against. `--write` only shrinks its parity backlog, so
-  // this repair never admits a new parity occurrence.
-  GateArtifactDescriptor.make({
-    artifactPath: SchemaFirstInventoryPath,
-    gateId: "schema-first-inventory",
-    kind: "inventory",
-    regenerateCommand: "bun run beep lint schema-first --write",
   }),
 ];
 

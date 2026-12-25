@@ -43,6 +43,5 @@ Given code that already works, make the schema the single source of truth:
 
 ## Verification before returning
 
-Owning package `check` + targeted tests; `bun run beep lint schema-first`
-where applicable. Report the LOC delta and every invariant you moved into a
-schema; report failures verbatim."""
+Owning package `check` + targeted tests. Report the LOC delta and every
+invariant you moved into a schema; report failures verbatim."""

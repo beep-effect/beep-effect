@@ -41,7 +41,6 @@ const unrelated = CoverageScopeOwner.make({
 const owners = [repoCli, repoCliKit, unrelated];
 
 const SAMPLE_CHANGED_FILES = [
-  "standards/schema-first.inventory.jsonc",
   "standards/policy-tools.fingerprint.json",
   "standards/fallow.boundaries.generated.jsonc",
   "standards/check-census.regression-baseline.jsonc",
@@ -80,10 +79,10 @@ describe("coverage owners for generated standards inventories", () => {
 
     it("falls back to full when the scanned owner cannot measure coverage", () => {
       const unmeasured = CoverageScopeOwner.make({ ...repoCli, hasCoverage: false });
-      expect(planCoverageAffectedScope([unmeasured], ["standards/schema-first.inventory.jsonc"])).toEqual({
+      expect(planCoverageAffectedScope([unmeasured], ["standards/fallow.boundaries.generated.jsonc"])).toEqual({
         _tag: "full",
         reasons: [
-          "standards/schema-first.inventory.jsonc: configured repository fixture coverage owner is unavailable",
+          "standards/fallow.boundaries.generated.jsonc: configured repository fixture coverage owner is unavailable",
         ],
       });
     });
@@ -181,11 +180,11 @@ describe("owner drift rows", () => {
   it("reports a new test-tree reader in another package that the rows miss", () => {
     const kitReader = source(
       "packages/repo-cli-kit/test/Inventory.test.ts",
-      'const inventory = "standards/schema-first.inventory.jsonc";'
+      'const inventory = "standards/fallow.boundaries.generated.jsonc";'
     );
     expect(coverageOwnerDriftRows(rowOwners, [...rowReaders, kitReader])).toEqual([
       {
-        readerPath: "standards/schema-first.inventory.jsonc",
+        readerPath: "standards/fallow.boundaries.generated.jsonc",
         rowOwners: ["@beep/repo-cli"],
         scannedOwners: ["@beep/repo-cli", "@beep/repo-cli-kit"],
       },
@@ -227,7 +226,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })("coverage reader source scan"
         files,
         (file) =>
           Effect.andThen(fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true }), () =>
-            fs.writeFileString(path.join(root, file), '"standards/schema-first.inventory.jsonc"')
+            fs.writeFileString(path.join(root, file), '"standards/fallow.boundaries.generated.jsonc"')
           ),
         { concurrency: 1, discard: true }
       );

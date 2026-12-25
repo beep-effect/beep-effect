@@ -2,140 +2,20 @@ import { Git, GitCommandError } from "@beep/git/Git";
 import {
   collectBaseRangeChangedFiles,
   collectDirtyWorktreeFiles,
-  decodeSchemaFirstPolicyFindingLine,
-  encodeSchemaFirstPolicyFinding,
   GhPrView,
   JsonStringCodec,
-  renderSchemaFirstPolicyFindingLine,
-  SchemaFirstPolicyFinding,
-  SchemaFirstPolicyIssuePrefix,
-  SchemaFirstPolicySeverity,
 } from "@beep/repo-cli/test/SharedInternals";
 import { it } from "@beep/test-runner";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
-const UnknownJson = S.fromJsonString(S.Unknown);
-
 it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((it) => {
-  describe("SchemaFirstPolicyFinding wire contract", { concurrent: false }, () => {
-    const line = renderSchemaFirstPolicyFindingLine;
-
-    it.effect("round-trips the emitter's warning finding unchanged", () =>
-      Effect.gen(function* () {
-        const finding = SchemaFirstPolicyFinding.make({
-          category: "schema-first-policy",
-          ruleId: "SFV4-defaults",
-          severity: "warning",
-          file: "packages/example/src/Widget.ts",
-          line: 12,
-          symbol: "Widget",
-          message: "Prefer schema defaults.",
-          remediation: "Apply S.withConstructorDefault.",
-        });
-        const rendered = yield* line(finding);
-        expect(Str.startsWith(SchemaFirstPolicyIssuePrefix)(rendered)).toBe(true);
-        const decoded = decodeSchemaFirstPolicyFindingLine(rendered);
-        decoded.pipe(O.isSome, assertTrue);
-        if (O.isSome(decoded)) {
-          expect(decoded.value.severity).toBe("warning");
-          expect(decoded.value.ruleId).toBe("SFV4-defaults");
-          expect(decoded.value.remediation).toBe("Apply S.withConstructorDefault.");
-          expect(decoded.value.line).toBe(12);
-        }
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("round-trips an error finding", () =>
-      Effect.gen(function* () {
-        const finding = SchemaFirstPolicyFinding.make({
-          category: "schema-first-policy",
-          ruleId: "schema-first-inventory",
-          severity: "error",
-          file: "a.ts",
-          message: "m",
-          remediation: "r",
-        });
-        const line1 = yield* line(finding);
-        const decoded = decodeSchemaFirstPolicyFindingLine(line1);
-        assertSome(
-          O.map(decoded, (f) => f.severity),
-          "error"
-        );
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it("represents both the 'warn' and 'warning' severity spellings", () => {
-      expect(SchemaFirstPolicySeverity.is.warn("warn")).toBe(true);
-      expect(SchemaFirstPolicySeverity.is.warning("warning")).toBe(true);
-      const warnLine = `${SchemaFirstPolicyIssuePrefix}${Result.getOrThrowWith(
-        S.encodeUnknownResult(UnknownJson)({
-          category: "schema-first-policy",
-          ruleId: "native-runtime",
-          severity: "warn",
-          file: "a.ts",
-          message: "m",
-        }),
-        identity
-      )}`;
-      const decoded = decodeSchemaFirstPolicyFindingLine(warnLine);
-      assertSome(
-        O.map(decoded, (f) => f.severity),
-        "warn"
-      );
-    });
-
-    it("decodes a line with severity and remediation omitted", () => {
-      const bare = `${SchemaFirstPolicyIssuePrefix}${Result.getOrThrowWith(
-        S.encodeUnknownResult(UnknownJson)({
-          category: "schema-first-policy",
-          ruleId: "r",
-          file: "a.ts",
-          message: "m",
-        }),
-        identity
-      )}`;
-      const decoded = decodeSchemaFirstPolicyFindingLine(bare);
-      decoded.pipe(O.isSome, assertTrue);
-      if (O.isSome(decoded)) {
-        expect(decoded.value.severity).toBeUndefined();
-        expect(decoded.value.remediation).toBeUndefined();
-      }
-    });
-
-    it("drops non-matching and malformed lines", () => {
-      decodeSchemaFirstPolicyFindingLine("plain output line").pipe(assertNone);
-      decodeSchemaFirstPolicyFindingLine(`${SchemaFirstPolicyIssuePrefix}{not json`).pipe(assertNone);
-    });
-
-    it.effect("encodes to compact JSON with no prefix", () =>
-      Effect.gen(function* () {
-        const json = yield* encodeSchemaFirstPolicyFinding(
-          SchemaFirstPolicyFinding.make({
-            category: "schema-first-policy",
-            ruleId: "r",
-            file: "a.ts",
-            message: "m",
-          })
-        );
-        expect(Str.startsWith("{")(json)).toBe(true);
-        expect(Str.includes(SchemaFirstPolicyIssuePrefix)(json)).toBe(false);
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-  });
-
   describe("Github plumbing", { concurrent: false }, () => {
     const codec = JsonStringCodec(GhPrView);
 
