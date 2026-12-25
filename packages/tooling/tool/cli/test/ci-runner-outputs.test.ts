@@ -30,7 +30,7 @@ const ENVIRONMENT: ReadonlyArray<readonly [string, string]> = [
   ["TURBO_CACHE", "local:rw,remote:rw"],
   ["AUTH_SECRET", "auth-secret\nwith newline"],
   ["BETTER_AUTH_URL", ""],
-  ["DATABASE_URL", "postgres://push-only\n"],
+  ["EMAIL_RESEND_API_KEY", "resend-push-only\n"],
   // A value naming either delimiter family cannot close its own block.
   ["ADVERSARIAL", "EFFECTED_EOF\nbeep_ci_env_fixed_not\nEFFECTED_EOF_"],
 ];

@@ -328,8 +328,6 @@ jobs:
           free-disk: ${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}
           free-disk-min-gib: "64"
           app-secrets: ${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
           email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
           auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
           better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
@@ -565,8 +563,6 @@ jobs:
           turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
           turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
           turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
           email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
           auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
           better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
@@ -988,8 +984,6 @@ jobs:
           turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
           turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
           turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
           email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
           auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
           better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
@@ -1266,8 +1260,6 @@ jobs:
           turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
           turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
           turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
           email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
           auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
           better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
@@ -1598,8 +1590,6 @@ jobs:
           turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
           turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
           turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
-          database-url: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
-          database-url-unpooled: ${{ github.event_name == 'push' && secrets.DATABASE_URL_UNPOOLED || '' }}
           email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
           auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
           better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
