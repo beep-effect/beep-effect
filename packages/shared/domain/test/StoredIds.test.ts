@@ -3,7 +3,9 @@ import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic";
 import { MatterId } from "@beep/shared-domain/identity/LawPractice";
 import { UserId } from "@beep/shared-domain/identity/Shared";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
+import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
@@ -49,6 +51,18 @@ describe("stored ids keep the values recorded from the EntityId factory codec", 
         expect(Result.getOrThrow(encodeJson(id))).toBe(`${id}`);
       }
     });
+
+    it.effect.prop(
+      `${title} round-trips every generated id through its JSON text`,
+      [schema],
+      Effect.fnUntraced(function* ([id]) {
+        const text = yield* S.encodeEffect(S.fromJsonString(schema))(id);
+        expect(text).toBe(`${id}`);
+        const decoded = yield* S.decodeEffect(S.fromJsonString(schema))(text);
+        expect(decoded).toBe(id);
+      }),
+      { arbitrary: fcRuns(10) }
+    );
 
     it(`${title} rejects every other value with the recorded message`, () => {
       const rejected: ReadonlyArray<readonly [value: unknown, message: string]> = [
