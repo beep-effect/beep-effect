@@ -676,6 +676,7 @@
     "packages/tooling/test-kit/test-utils/src/**",
     "packages/tooling/tool/cli/package.json",
     "packages/tooling/tool/cli/src/**",
+    "packages/tooling/tool/corpus-restore/package.json",
     "packages/tooling/tool/docgen/package.json",
     "packages/tooling/tool/docgen/src/**",
     "packages/workspace/domain/package.json",

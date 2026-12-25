@@ -253,11 +253,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Corpus/Corpus.recyclebin.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Docgen/internal/JsDocAnalysis.ts": {
       "complexity_moderate": {
         "count": 1
@@ -413,6 +408,11 @@
       }
     },
     "packages/tooling/tool/cli/test/research-library-acquisition.test.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts": {
       "complexity_moderate": {
         "count": 1
       }
