@@ -1,0 +1,45 @@
+# Template of the systemd USER unit for the practice service: the docket intake
+# loop, the review hub's MCP endpoint and the daily notice in one process.
+#
+# Nothing installs this file. Copy it to $HOME/.config/systemd/user/ by hand.
+# Install steps, settings, the switch-over from the older units, upgrades and
+# removal: docs/runbooks/practice-service.md.
+# Replace every REPLACE_ value first: systemd does not expand them.
+#
+# The hub listens on 127.0.0.1 only; `tailscale serve` exposes it on the
+# tailnet and sets the Tailscale-User-Login header the allow-list checks. It
+# also requires an independent bearer token. The login header alone is not
+# enough, because any local process can forge it.
+
+[Unit]
+Description=Practice service: docket intake, review hub and daily notice
+Documentation=https://github.com/beep-effect/beep-effect/blob/main/docs/runbooks/practice-service.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+UMask=0077
+# PLACEHOLDER: absolute path of the deploy checkout the service runs from.
+WorkingDirectory=/REPLACE_WITH_CHECKOUT_PATH
+# The op shim must come before /usr/bin on PATH.
+Environment=PATH=/REPLACE_WITH_HOME/.local/bin:/REPLACE_WITH_HOME/.local/share/mise/shims:/usr/bin:/bin
+# The environment file holds op:// references, so op run resolves it. Do not
+# use EnvironmentFile= for it: systemd would pass each reference through as a
+# literal string, and the loops refuse a value that is still a reference.
+# PLACEHOLDERS: the op shim, the environment file (mode 0600), the bun shim.
+ExecStart=/REPLACE_WITH_HOME/.local/bin/op run --env-file=/REPLACE_WITH_ENV_FILE -- /REPLACE_WITH_BUN_PATH run apps/practice-service/src/bin.ts serve
+# always: memory-pressure killers send SIGTERM, which on-failure treats as a
+# clean exit, so the service would stay down.
+Restart=always
+RestartSec=30s
+# 78: the op shim could not resolve the references. A restart does not fix it.
+# 4: every loop that is switched on has stopped. A docket loop that stopped on
+# purpose must not be started again by systemd; a person looks first. While the
+# hub runs, 4 never comes: watch status.json and the journal (runbook section 9).
+RestartPreventExitStatus=78 4
+MemoryHigh=1536M
+MemoryMax=2G
+
+[Install]
+WantedBy=default.target
