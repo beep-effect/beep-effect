@@ -196,6 +196,13 @@ describe("skills command", () => {
     expect(renderCodexConfigWithSkills(rendered, ["closeout"])).toBe(rendered);
   });
 
+  it("enables a listed row without an enabled field and keeps a row without a name", () => {
+    const table = "include_instructions = true\n[[skills.config]]";
+    const unnamed = "[[skills.config]]\nenabled = false";
+    const rendered = renderCodexConfigWithSkills(`[skills]\n${table}\nname = "closeout"\n${unnamed}`, ["closeout"]);
+    expect(rendered).toBe(`[skills]\n  ${table}\nname = "closeout"\n    enabled = true\n${unnamed}`);
+  });
+
   it("renders Codex skills while preserving later tables", () => {
     const rendered = renderCodexConfigWithSkills(
       A.join(
@@ -390,6 +397,19 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       yield* fs.symlink(`${root}/absent`, `${root}/.claude/skills/dangling`);
       const { printed } = yield* newLines(checkSkills(root, false));
       expect(printed).toEqual(["skills:check: 2 skills are current"]);
+    })
+  );
+
+  it.effect("names a repository and a skill that it cannot read", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const noRepository = yield* Effect.flip(checkSkills(`${root}/absent`, false));
+      expect(noRepository.message).toContain("Cannot resolve the repository root.");
+      yield* fs.remove(`${root}/.claude/skills/alpha/SKILL.md`);
+      yield* fs.makeDirectory(`${root}/.claude/skills/alpha/SKILL.md`);
+      const unreadable = yield* Effect.flip(checkSkills(root, false));
+      expect(unreadable).toMatchObject({ _tag: "SkillsCommandError", skill: "alpha" });
     })
   );
 

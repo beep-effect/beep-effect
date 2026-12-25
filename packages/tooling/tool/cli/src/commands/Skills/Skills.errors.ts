@@ -63,20 +63,6 @@ export class SkillsCommandError extends S.TaggedError<SkillsCommandError, { read
     description: "Failed to read, hash, or write repo-local skill configuration.",
   })
 ) {
-  /**
-   * Construct a skills command error from an underlying cause.
-   *
-   * @category constructors
-   */
-  static readonly new: {
-    (cause: unknown, message: string, file?: string, skill?: string): SkillsCommandError;
-    (message: string, file?: string, skill?: string): (cause: unknown) => SkillsCommandError;
-  } = dual(
-    4,
-    (cause: unknown, message: string, file?: string, skill?: string): SkillsCommandError =>
-      makeSkillsCommandError(cause, message, file, skill)
-  );
-
   static readonly mapError = Err.mapCauseError<SkillsCommandError, [message: string, file?: string, skill?: string]>(
     (cause, message, file, skill) => makeSkillsCommandError(cause, messageWithCause(message, cause), file, skill)
   );

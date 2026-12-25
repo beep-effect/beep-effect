@@ -139,8 +139,7 @@ export const renderCodexConfigWithSkills: {
   let seen = HashSet.empty<string>();
   let cursor = 0;
   let inManagedBlock = true;
-  while (cursor < remainder.length) {
-    const line = O.getOrElse(A.get(remainder, cursor), () => "");
+  for (let line = remainder[cursor]; line !== undefined; line = remainder[cursor]) {
     if (!/^\s*\[\[skills\.config\]\]\s*$/.test(line)) {
       if (/^\s*\[/.test(line)) inManagedBlock = false;
       kept = A.append(kept, line);

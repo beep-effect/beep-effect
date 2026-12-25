@@ -76,7 +76,8 @@ const listSkills = Effect.fn("Skills.listSkills")(function* (
   const entries = yield* fs
     .readDirectory(skillsDir)
     .pipe(SkillsCommandError.mapError(`Failed to read ${CLAUDE_SKILLS_DIR}.`, skillsDir));
-  const folders = yield* Effect.filter(A.sort(entries, Str.Order), isFolder, { concurrency: 1 });
+  const names = A.sort(entries, Str.Order);
+  const folders = yield* Effect.filter(names, isFolder, { concurrency: 1 });
   const installed = yield* Effect.filter(
     folders,
     (entry) => fs.exists(path.join(skillsDir, entry, "SKILL.md")).pipe(inspectFailure(entry)),
@@ -168,6 +169,8 @@ const checkLock = Effect.fn("Skills.checkLock")(function* (
   };
 });
 
+type CheckedLock = Effect.Success<ReturnType<typeof checkLock>>;
+
 const mirrorIsCurrent = Effect.fn("Skills.mirrorIsCurrent")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -216,6 +219,36 @@ const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(functi
     "Agent Skills frontmatter allows name, description, license, compatibility, metadata, and allowed-tools, plus Claude Code's native keys; put repo extras such as version and status under metadata."
   );
 });
+
+const printDrift = Effect.fn("Skills.printDrift")(function* (drift: ReadonlyArray<string>, renew: boolean) {
+  if (A.isReadonlyArrayEmpty(drift)) {
+    return;
+  }
+  yield* Console.log(`skills:check: ${renew ? "renewed" : "drift"} (${drift.length})`);
+  yield* Effect.forEach(drift, (line) => Console.log(`- ${line}`), { concurrency: 1, discard: true });
+});
+
+const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.Option<SkillsDriftError> => {
+  if (A.isReadonlyArrayNonEmpty(lock.lost)) {
+    const unlisted = A.isReadonlyArrayEmpty(lock.unlisted)
+      ? ""
+      : ` Folders without an entry: ${A.join(lock.unlisted, ", ")}.`;
+    return O.some(
+      SkillsDriftError.new(
+        driftCount,
+        `${SKILLS_LOCK_PATH} would lose its record of ${A.join(lock.lost, ", ")}, so \`--write\` refuses.${unlisted} Restore the entry from Git, move it by hand to the new name of a renamed folder, or remove a deleted skill from \`LockedSkill\`.`
+      )
+    );
+  }
+  return write
+    ? O.none()
+    : O.some(
+        SkillsDriftError.new(
+          driftCount,
+          "Skill files differ from their record. Undo the change, or accept it with `bun run beep skills check --write`."
+        )
+      );
+};
 
 /**
  * Checks every installed skill, or renews the generated files with `write`.
@@ -279,31 +312,16 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
     ...(mirrored ? [] : [`${AGENTS_SKILLS_DIR} is not a link to ${CLAUDE_SKILLS_DIR}`]),
   ];
 
-  const renew = write && A.isReadonlyArrayEmpty(report.issues) && A.isReadonlyArrayEmpty(lock.lost);
-  if (A.isReadonlyArrayNonEmpty(drift)) {
-    yield* Console.log(`skills:check: ${renew ? "renewed" : "drift"} (${drift.length})`);
-    yield* Effect.forEach(drift, (line) => Console.log(`- ${line}`), { concurrency: 1, discard: true });
-  }
+  const refusal = driftRefusal(lock, drift.length, write);
+  yield* printDrift(drift, A.isReadonlyArrayEmpty(report.issues) && O.isNone(refusal));
   if (A.isReadonlyArrayNonEmpty(report.issues)) {
     return yield* SkillFrontmatterError.new(report.issues);
   }
   if (A.isReadonlyArrayEmpty(drift)) {
     return yield* Console.log(`skills:check: ${installed.length} skills are current`);
   }
-  if (A.isReadonlyArrayNonEmpty(lock.lost)) {
-    const unlisted = A.isReadonlyArrayEmpty(lock.unlisted)
-      ? ""
-      : ` Folders without an entry: ${A.join(lock.unlisted, ", ")}.`;
-    return yield* SkillsDriftError.new(
-      drift.length,
-      `${SKILLS_LOCK_PATH} would lose its record of ${A.join(lock.lost, ", ")}, so \`--write\` refuses.${unlisted} Restore the entry from Git, move it by hand to the new name of a renamed folder, or remove a deleted skill from \`LockedSkill\`.`
-    );
-  }
-  if (!renew) {
-    return yield* SkillsDriftError.new(
-      drift.length,
-      "Skill files differ from their record. Undo the change, or accept it with `bun run beep skills check --write`."
-    );
+  if (O.isSome(refusal)) {
+    return yield* refusal.value;
   }
   yield* fs
     .writeFileString(lockPath, lock.rendered)
