@@ -47,6 +47,12 @@ The phases run in this order:
 Docket intake restarts only after the operator approves the deadlines its dry run
 found. Nothing is written to the attorney's calendar before that.
 
+### [`ci-under-five-minutes`](../goals/ci-under-five-minutes/README.md)
+
+It brings every CI job under five minutes of runner time without weakening a
+check. The great deletion removes the citation, lab, Storybook, Nix and desktop
+jobs, so this goal leaves those alone. Its folder is deleted when it is done.
+
 ### [`design-figure-review-loop`](../goals/design-figure-review-loop/README.md)
 
 It answers the attorney's review of the design figures and gives `beep drawings`

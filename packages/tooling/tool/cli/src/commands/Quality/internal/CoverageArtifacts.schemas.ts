@@ -177,6 +177,10 @@ export class CoverageProducerWriteOptions extends S.Opaque<
  * A pull request's comparison sets `base`: lowered rows are then judged at the
  * base floor unless the pull request could not have moved them.
  *
+ * `sourceCensus` holds the source files the comparator itself resolved for each
+ * package invocation, under its `packageInvocationKey`. It never comes from an
+ * artifact. An invocation without an entry is resolved during validation.
+ *
  * **Example** (Inspect the consumer contract)
  * ```ts
  * import { CoverageProducerCompareOptions } from "@beep/repo-cli/test/Quality"
@@ -196,6 +200,7 @@ export class CoverageProducerCompareOptions extends S.Opaque<
     expectedPartitions: S.Array(CoverageProducerPartition),
     scoped: S.Boolean,
     base: S.optionalKey(S.NonEmptyString),
+    sourceCensus: S.optionalKey(S.Record(S.String, S.Array(S.String))),
   }).pipe(
     $I.annoteSchema("CoverageProducerCompareOptions", {
       description: "Trusted execution identity and complete partition plan required before coverage comparison.",

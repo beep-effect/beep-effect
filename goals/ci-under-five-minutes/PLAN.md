@@ -1,0 +1,77 @@
+# CI Under Five Minutes Plan
+
+## Status
+
+Status: `in-progress`
+
+## Phases
+
+| Phase | Status | Goal | Exit criteria |
+| --- | --- | --- | --- |
+| P0 Research | complete | Measure every job, find each cause, settle the rules. | [`research/measurements-2026-12-24.md`](./research/measurements-2026-12-24.md) and D1 to D12. |
+| P1 Implement | in-progress | Steps 1 to 10 below. | Every job that outlives great-deletion has a 3:30 median cold, as far as 70 hosted jobs allow. |
+| P2 Verify | pending | Step 11, after great-deletion phase 5. | The acceptance criteria in `SPEC.md` hold. |
+| P3 Yeet: PR to mergeable | pending | Drive each pull request through yeet. | Required checks green and no open review thread. |
+| P4 Close | pending | Reflection and closeout. | `goals completion refresh` prints verified. |
+
+## Steps
+
+The p95 column is the job today. Expected results are estimates until a hosted
+run confirms them.
+
+| Step | Status | Change | p95 today |
+| --- | --- | --- | --- |
+| 1 | complete | Open this packet and close ci-lane-economics. | |
+| 2 | complete | Turn off Bun's file cloning on the install step (#3867). The fleet install drops from 77 s to 6 s, so the `@alchemy.run/aws` patch stays. | five jobs |
+| 3 | complete | Cut hosted setup (#3868): an install-script allowlist, a pinned poppler package, the CI binary for jobs that run one small command. | every job |
+| 4 | complete | Repo Sanity (#3885): speed up the classifier differential test, then run the other steps side by side. The first full hosted run took 3:08. | 8:06 |
+| 5 | complete | Lint Policy (#3877): one process for the package laws, no scans that Repo Sanity already runs. Its own full run took 4:36, so no split yet. | 9:55 |
+| 6 | in-progress | Make the work cheaper first: one warm recount in Coverage Regression, a faster example check in Docgen, a wider Check, parallel Doctest (these three are #3884). Cold, #3884 measured Docgen 7:22, Check 2:11 and Doctest 3:22. Docgen still needs a split: three fleet machines, about 3:05 estimated, in the pull request after #3884. | 12:52, 7:44, 5:42, 5:27 |
+| 7 | in-progress | Repo CLI tests: rework the slow files (compiler fixtures built once per file, #3880), then split. | 9:46, 16:57 paired |
+| 8 | in-progress | Property Laws: fix the selector, then split. The nightly becomes a matrix. | 6:38, 34:55 nightly |
+| 9 | in-progress | Fleet Missed-Event Check: two short jobs around the five-minute gap. Delete Cache Warm. | 6:25 |
+| 10 | pending | Add the four-minute budget check. | |
+| 11 | pending | After great-deletion phase 5: repack the package bins, unpair the main shards, set the kill limit, measure 20 runs. | 11:01 |
+
+## Order Rules
+
+- Make a job cheaper before splitting it. A split pays checkout and setup again.
+- Before each split, count the hosted jobs of a full pull-request run. The
+  ceiling is 70.
+- Measure a lever on a hosted run before the next step builds on it.
+- Set a kill limit on a lane only after its measured times fit under it.
+
+## Neighbours
+
+| Work | What it changes | Rule here |
+| --- | --- | --- |
+| [great-deletion](../great-deletion/README.md) | Removes the citation, labs, Nix, Storybook and desktop jobs, and shrinks the repo CLI. | Do not tune what it deletes. |
+| Pull request #3861 | Cheaper `schema-idioms-command` and `ci-runner-security` tests. | Leave those two files alone. |
+| Pull request #3862 | Dependency catalog and lockfile. | Merge `main` after it lands and before step 2's lockfile change. |
+
+## Verification Commands
+
+```sh
+test "$(wc -m < goals/ci-under-five-minutes/GOAL.md)" -le 4000
+jq . goals/ci-under-five-minutes/ops/manifest.json
+git diff --check -- goals/ci-under-five-minutes
+```
+
+## Closeout Checklist
+
+1. Write a reflection with the `/reflect` skill in `history/reflections/`.
+2. Run `bun run beep lint reflection-artifacts`.
+3. With the final pull request open, run
+   `bun run beep goals set-status ci-under-five-minutes completed-retained`.
+4. After the merge, `bun run beep goals completion refresh --slug ci-under-five-minutes`
+   must print verified.
+5. Delete the packet, as D4 rules.
+
+## Checkpoints
+
+<!-- beep:decisions:begin -->
+_Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug ci-under-five-minutes`; add a `kind: checkpoint` file there, never edit this block._
+
+_No checkpoint files yet._
+
+<!-- beep:decisions:end -->

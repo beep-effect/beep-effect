@@ -34,6 +34,7 @@ import { assert, describe } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
+import * as Context from "effect/Context";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -915,13 +916,44 @@ describe("knowledge static option surface", () => {
         }
       })
     );
+  });
+});
 
+const BYTE_FREE_LIVE_FORMS = A.appendAll(KnowledgePathsEvaluator.forms, KnowledgeCommandsEvaluator.forms);
+
+class LiveCheckout extends Context.Service<
+  LiveCheckout,
+  { readonly head: KnowledgeDoctorTree; readonly repoRoot: string }
+>()("@beep/repo-cli/test/knowledge-doctor.test/LiveCheckout") {}
+
+// decision: cli-tests-share-immutable-fixtures
+const LiveCheckoutLive = Layer.effect(
+  LiveCheckout,
+  Effect.gen(function* () {
+    const repoRoot = yield* findRepoRoot();
+    const head = yield* makeKnowledgeDoctorTreePaths("HEAD", ["AGENTS.md"]);
+    return { head, repoRoot };
+  })
+);
+
+const workingCommandTree = Effect.gen(function* () {
+  const { head, repoRoot } = yield* LiveCheckout;
+  const git = yield* Git;
+  const changes = yield* git.status(repoRoot, { noOptionalLocks: true, noRenames: true, untrackedFiles: "all" });
+  const differsFromHead = A.some(changes, (entry) => KnowledgeCommandSurface.isStaticCommandTreeInput(entry.path));
+  return differsFromHead
+    ? yield* KnowledgeCommandSurface.buildStaticCommandTree(repoRoot)
+    : yield* Effect.flatMap(head.commandTree, Effect.fromOption);
+});
+
+describe("knowledge doctor on this checkout", () => {
+  it.layer(Layer.provideMerge(LiveCheckoutLive, testLayer), { timeout: "90 seconds" })((it) => {
     it.effect(
       "matches the runtime flag declarations of every statically derivable command in this checkout",
       Effect.fnUntraced(function* () {
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const repoRoot = yield* findRepoRoot();
+        const { repoRoot } = yield* LiveCheckout;
         const cliRoot = path.join(repoRoot, "packages/tooling/tool/cli");
         const bun = yield* spawner
           .string(ChildProcess.make("which", ["bun"], { extendEnv: true }))
@@ -943,7 +975,7 @@ describe("knowledge static option surface", () => {
         const output = yield* spawner.string(ChildProcess.make(bun, ["-e", probe], { cwd: cliRoot, extendEnv: true }));
         const runtime = yield* S.decodeEffect(RuntimeCommandFlagsJson)(output);
         const runtimeFlags = R.fromEntries(A.map(runtime, (row) => [row.path, row.flags] as const));
-        const tree = yield* KnowledgeCommandSurface.buildStaticCommandTree(repoRoot);
+        const tree = yield* workingCommandTree;
         let derived = 0;
         let mismatches = A.empty<string>();
         const walk = (node: typeof tree, commandPath: ReadonlyArray<string>): void => {
@@ -967,15 +999,10 @@ describe("knowledge static option surface", () => {
         walk(tree, []);
         assert.deepStrictEqual(mismatches, []);
         assert.isAbove(derived, A.length(runtime) - 10);
-      })
+      }),
+      { timeout: 90_000 }
     );
-  });
-});
 
-const BYTE_FREE_LIVE_FORMS = A.appendAll(KnowledgePathsEvaluator.forms, KnowledgeCommandsEvaluator.forms);
-
-describe("knowledge doctor on this checkout", () => {
-  it.layer(testLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
       "reads HEAD and has no vacuous live witness",
       Effect.fnUntraced(function* () {
@@ -984,7 +1011,7 @@ describe("knowledge doctor on this checkout", () => {
         // therefore limited to the path and command evaluators, which read the entry list and the
         // command surface but no other tracked bytes; symbol, packet-status and skill spans read
         // manifests and source files outside the extraction and are covered by the fixture tests.
-        const tree: KnowledgeDoctorTree = yield* makeKnowledgeDoctorTreePaths("HEAD", ["AGENTS.md"]);
+        const { head: tree } = yield* LiveCheckout;
         assert.isAbove(A.length(tree.trackedEntries), 0);
         const sample = yield* Effect.forEach(
           A.take(

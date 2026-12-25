@@ -311,6 +311,30 @@ export const routeFootprintRecord = (): Record<CiLaneId, CheckFootprint> =>
     CheckFootprint
   >;
 
+const decideLane =
+  (
+    atoms: ReadonlyArray<ChangeAtom>,
+    required: HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>>,
+    revoked: ReadonlyArray<string>
+  ) =>
+  (lane: CiLaneId): RouteLaneDecision => {
+    if (HashMap.has(required, lane)) {
+      return RouteLaneDecision.make({ lane, decision: "selected", refinements: [] });
+    }
+    const responsible = A.filter(refinementsOf(lane), (refinement) =>
+      A.some(atoms, (atom) => A.contains(refinement.removedKinds, atom.kind))
+    );
+    const acting = A.every(
+      responsible,
+      (refinement) => RouteRefinementMode.is.enforced(refinement.mode) && !A.contains(revoked, refinement.id)
+    );
+    return RouteLaneDecision.make({
+      lane,
+      decision: acting ? "skipped" : "shadow-skipped",
+      refinements: A.map(responsible, (refinement) => refinement.id),
+    });
+  };
+
 /**
  * The route decision for one lane, given a change and the revoked refinement
  * ids from the sentinel.
@@ -342,23 +366,11 @@ export const routeFootprintRecord = (): Record<CiLaneId, CheckFootprint> =>
 export const routeLaneDecision: {
   (lane: CiLaneId, revoked: ReadonlyArray<string>): (atoms: ReadonlyArray<ChangeAtom>) => RouteLaneDecision;
   (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision;
-} = dual(3, (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision => {
-  if (HashMap.has(requiredLanes(atoms), lane)) {
-    return RouteLaneDecision.make({ lane, decision: "selected", refinements: [] });
-  }
-  const responsible = A.filter(refinementsOf(lane), (refinement) =>
-    A.some(atoms, (atom) => A.contains(refinement.removedKinds, atom.kind))
-  );
-  const acting = A.every(
-    responsible,
-    (refinement) => RouteRefinementMode.is.enforced(refinement.mode) && !A.contains(revoked, refinement.id)
-  );
-  return RouteLaneDecision.make({
-    lane,
-    decision: acting ? "skipped" : "shadow-skipped",
-    refinements: A.map(responsible, (refinement) => refinement.id),
-  });
-});
+} = dual(
+  3,
+  (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision =>
+    decideLane(atoms, requiredLanes(atoms), revoked)(lane)
+);
 
 /**
  * The route decision for every lane, in lane-id declaration order.
@@ -385,5 +397,5 @@ export const routeLaneDecisions: {
 } = dual(
   2,
   (atoms: ReadonlyArray<ChangeAtom>, revoked: ReadonlyArray<string>): ReadonlyArray<RouteLaneDecision> =>
-    A.map(CI_LANE_ID_VALUES, (lane) => routeLaneDecision(atoms, lane, revoked))
+    A.map(CI_LANE_ID_VALUES, decideLane(atoms, requiredLanes(atoms), revoked))
 );

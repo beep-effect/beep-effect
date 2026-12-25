@@ -10,7 +10,7 @@ import { JsoncCodec } from "@beep/config-file/JsoncCodec";
 import { $RepoDocgenId } from "@beep/identity/packages";
 import { PackageJsonFile } from "@beep/package-json/PackageJsonFile";
 import { StrictCompilerOptions, StrictTsconfig, TsconfigValidator } from "@beep/repo-tsconfig/TsconfigValidator";
-import { jsonStringifyPretty } from "@beep/repo-utils";
+import { jsonStringifyPretty } from "@beep/repo-utils/JsonUtils";
 import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
 import { ClosedCompilerOptions } from "@beep/tsconfig/CompilerOptions";
 import { A } from "@beep/utils";
@@ -173,7 +173,8 @@ export class ConfigurationSchema extends S.Opaque<ConfigurationSchema, { readonl
     theme: stringKeyDefault(DEFAULT_THEME).annotateKey({
       description: "Jekyll remote theme emitted into generated documentation.",
     }),
-    tscExecutable: stringKeyDefault("tsc").annotateKey({
+    // decision: examples-compile-with-the-gate-compiler
+    tscExecutable: stringKeyDefault("tsrs").annotateKey({
       description: "TypeScript compiler executable used for example checks.",
     }),
   }).pipe(
@@ -261,7 +262,7 @@ export const configurationJsonSchema = (): JsonSchema.JsonSchema => {
  *   srcDir: "src",
  *   srcLink: "https://github.com/beep-effect/beep-effect/blob/main/packages/tooling/tool/docgen/src",
  *   theme: DEFAULT_THEME,
- *   tscExecutable: "tsc"
+ *   tscExecutable: "tsrs"
  * })
  *
  * console.log(config.include)
@@ -353,7 +354,7 @@ export class ConfigurationShape extends S.Opaque<ConfigurationShape, { readonly 
  *   srcDir: "src",
  *   srcLink: "https://github.com/beep-effect/beep-effect/blob/main/packages/tooling/tool/docgen/src",
  *   theme: DEFAULT_THEME,
- *   tscExecutable: "tsc"
+ *   tscExecutable: "tsrs"
  * })
  *
  * const projectName = Effect.runSync(

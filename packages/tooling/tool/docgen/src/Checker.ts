@@ -306,7 +306,7 @@ export function checkExports(_models: ReadonlyArray<Domain.Export>) {
  *   srcDir: "src",
  *   srcLink: "",
  *   theme: DEFAULT_THEME,
- *   tscExecutable: "tsc"
+ *   tscExecutable: "tsrs"
  * })
  * const parsedModule = Effect.runSync(parseModule.pipe(Effect.provide(Source.layer(source))))
  * const errors = Effect.runSync(checkModule(parsedModule).pipe(Effect.provide(Configuration.layer(config))))

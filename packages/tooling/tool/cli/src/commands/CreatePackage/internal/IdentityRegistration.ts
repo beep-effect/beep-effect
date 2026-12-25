@@ -158,7 +158,7 @@ const removeAccessorExportStatements = (sourceFile: SourceFile, packageName: str
   const readsComposerAccessor = mentionsToken(`composers.${toIdentityAccessorName(packageName)}`);
   for (const declaration of sourceFile.getVariableDeclarations()) {
     const statement = declaration.getVariableStatement();
-    if (statement === undefined || !statement.isExported()) continue;
+    if (statement === undefined || !statement.hasExportKeyword()) continue;
     if (isRegistryExportFor(declaration, packageName) || readsComposerAccessor(declaration.getText())) {
       statement.remove();
     }
@@ -232,7 +232,7 @@ const registryExportDeclarations = (
 ): ReadonlyArray<readonly [declaration: VariableDeclaration, slug: string]> =>
   A.flatMap(sourceFile.getVariableDeclarations(), (declaration) => {
     const statement = declaration.getVariableStatement();
-    if (statement === undefined || !statement.isExported()) return A.empty();
+    if (statement === undefined || !statement.hasExportKeyword()) return A.empty();
     const slug = pipe(
       typedExportSlug(declaration),
       O.orElse(() => O.filter(rootLeafSlug(declaration), (literal) => A.contains(composerSlugs, literal))),
