@@ -622,7 +622,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-k",
     lane: "test-unit",
     weightSeconds: 104,
-    startFirst: [],
+    startFirst: ["@beep/repo-gate-run"],
     packages: [
       "@beep/ai-sync",
       "@beep/alchemy-vercel",
@@ -642,7 +642,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-l",
     lane: "test-unit",
     weightSeconds: 84,
-    startFirst: [],
+    startFirst: ["@beep/shared-domain"],
     packages: [
       "@beep/alchemy-aws-extras",
       "@beep/chalk",

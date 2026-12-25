@@ -104,7 +104,7 @@ describe("ci ledger reference runs", () => {
       deepStrictEqual(
         A.map(report.runs, (row) => [row.runId, row.jobs, row.totalMs, row.laneMs, row.supportMs, row.unknownMs]),
         [
-          [FULL_MATRIX, 82, 18_423_000, 17_899_000, 110_000, 414_000],
+          [FULL_MATRIX, 82, 18_423_000, 17_819_000, 110_000, 494_000],
           [DOCS_ONLY, 36, 427_000, 334_000, 93_000, 0],
           [EMPTY_PARTITION, 63, 12_223_000, 11_849_000, 221_000, 153_000],
         ]
@@ -120,7 +120,7 @@ describe("ci ledger reference runs", () => {
       // The lane share alone: a documentation-only run is mostly its support jobs.
       deepStrictEqual(
         A.map(report.runs, (row) => O.map(row.laneShare, (share) => Num.round(share, 4))),
-        [O.some(0.9716), O.some(0.7822), O.some(0.9694)]
+        [O.some(0.9672), O.some(0.7822), O.some(0.9694)]
       );
     })
   );
