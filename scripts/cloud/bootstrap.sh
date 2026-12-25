@@ -701,7 +701,7 @@ else
       break
     fi
     if [ "${attempt}" -ge "${install_attempts}" ]; then
-      die "bun install --frozen-lockfile failed after ${install_attempts} attempts (on Claude cloud check the environment's Custom allowlist carries buf.build; see docs/runbooks/cloud-environments.md)."
+      die "bun install --frozen-lockfile failed after ${install_attempts} attempts (on Claude cloud check the environment's Custom allowlist carries buf.build and cdn.sheetjs.com; see docs/runbooks/cloud-environments.md)."
     fi
     warn "bun install failed (attempt ${attempt}/${install_attempts}); retrying in $((attempt * 15))s"
     sleep $((attempt * 15))

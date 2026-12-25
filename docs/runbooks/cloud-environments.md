@@ -82,12 +82,14 @@ nothing here can be shared or exported.
    Trusted list already covers `github.com` release assets (the Bun download
    and the optional typos and gitleaks publication-hook downloads),
    `nodejs.org`, `registry.npmjs.org`, and `*.amazonaws.com` (the Turbo remote
-   cache API); it does not cover the `@buf` registry scope in `bunfig.toml` or
-   the 1Password CLI download.
+   cache API); it does not cover the `@buf` registry scope in `bunfig.toml`,
+   the `xlsx` tarball that `@beep/xlsx` installs from `cdn.sheetjs.com`, or the
+   1Password CLI download.
 
    ```text
    buf.build
    cache.agilebits.com
+   cdn.sheetjs.com
    downloads.1password.com
    ```
 
@@ -274,7 +276,7 @@ so record each id when you create it.
    ```
 
 5. **Agent internet access**: `On`, preset **Common dependencies**, plus the
-   same three extra domains as Claude. Restrict methods to `GET, HEAD, OPTIONS`
+   same extra domains as Claude. Restrict methods to `GET, HEAD, OPTIONS`
    unless the lane must push through something other than the Codex git
    integration.
 6. **Secrets** are visible only during setup on Codex, so `OP_SERVICE_ACCOUNT_TOKEN`
