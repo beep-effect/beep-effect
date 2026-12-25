@@ -1,11 +1,10 @@
 /**
- * Cache recovery and evidence schemas.
+ * Cache runtime, signing and remote-read schemas.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as Effect from "effect/Effect";
@@ -37,28 +36,6 @@ export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, {
     })
   )
 ) {}
-
-/**
- * **Example** (Recognize a remote-eligible run)
- *
- * ```ts
- * import { CacheRunMode } from "@beep/repo-cli/commands/Cache"
- *
- * console.log(CacheRunMode.is["remote-eligible"]("remote-eligible")) // true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const CacheRunMode = LiteralKit(["remote-eligible", "local-only", "forced", "disabled"]).pipe(
-  $I.annoteSchema("CacheRunMode", { description: "Cache posture inferred for one Turbo summary run." })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type CacheRunMode = typeof CacheRunMode.Type;
 
 /**
  * Capability role whose signed-cache key requirement is being evaluated.
@@ -160,126 +137,6 @@ export const CacheSigningPosture = S.TaggedUnion({
  * @since 0.0.0
  */
 export type CacheSigningPosture = typeof CacheSigningPosture.Type;
-
-/**
- * Wall-clock distribution for one cache posture.
- *
- * **Example** (Validate a wall-time row)
- *
- * ```ts
- * import { CacheWallTime } from "@beep/repo-cli/commands/Cache"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(CacheWallTime)({ mode: "local-only", runs: 2, p50Ms: 100, p95Ms: 150 })) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheWallTime extends S.Opaque<CacheWallTime, { readonly brand: unique symbol }>()(
-  S.Struct({
-    mode: CacheRunMode,
-    runs: S.Natural,
-    p50Ms: S.Natural,
-    p95Ms: S.Natural,
-  }).pipe(
-    $I.annoteSchema("CacheWallTime", { description: "Turbo run wall-clock percentiles grouped by cache posture." })
-  )
-) {}
-
-/**
- * Lambda cache access counters imported from sanitized log rows.
- *
- * **Example** (Validate aggregate access counters)
- *
- * ```ts
- * import { CacheLambdaSummary } from "@beep/repo-cli/commands/Cache"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(CacheLambdaSummary)({ rows: 3, reads: 2, hits: 1, puts: 1 })) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheLambdaSummary extends S.Opaque<CacheLambdaSummary, { readonly brand: unique symbol }>()(
-  S.Struct({
-    rows: S.Natural,
-    reads: S.Natural,
-    hits: S.Natural,
-    puts: S.Natural,
-  }).pipe(
-    $I.annoteSchema("CacheLambdaSummary", { description: "Aggregate remote-cache access counts without secret data." })
-  )
-) {}
-
-/**
- * **Example** (Inspect the dashboard schema)
- *
- * ```ts
- * import { CacheDashboardReport } from "@beep/repo-cli/commands/Cache"
- *
- * console.log(CacheDashboardReport.ast._tag) // "Transformation"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheDashboardReport extends S.Opaque<CacheDashboardReport, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schema: S.tag("cache-dashboard/v1"),
-    generatedAt: S.String,
-    runFiles: S.Natural,
-    eligibleFirstTouches: S.Natural,
-    remoteHits: S.Natural,
-    eligibleRemoteHitRate: S.Finite,
-    excludedForcedOrDisabled: S.Natural,
-    correctnessViolations: S.Array(S.String),
-    wallTimes: S.Array(CacheWallTime),
-    lambda: CacheLambdaSummary,
-  }).pipe(
-    $I.annoteSchema("CacheDashboardReport", {
-      description: "First-touch remote-cache rate, timing distributions, and correctness tripwires.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Validate a probe-lane receipt)
- *
- * ```ts import.meta.vitest name="Validate a probe-lane receipt"
- * import { CacheProbeLane } from "@beep/repo-cli/commands/Cache"
- * import * as S from "effect/Schema"
- *
- * S.is(CacheProbeLane)({ command: ["bun", "x", "turbo"], durationMs: 42, exitCode: 0 }) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheProbeLane extends S.Opaque<CacheProbeLane, { readonly brand: unique symbol }>()(
-  S.Struct({
-    command: S.Array(S.String),
-    durationMs: S.Natural,
-    exitCode: S.Int,
-  }).pipe($I.annoteSchema("CacheProbeLane", { description: "One restoration-probe subprocess receipt." }))
-) {}
-
-/**
- * JSON codec for dashboard reports.
- *
- * **Example** (Inspect the dashboard codec)
- *
- * ```ts
- * import { CacheDashboardReportJson } from "@beep/repo-cli/commands/Cache"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(CacheDashboardReportJson.decode("{}"))) // true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const CacheDashboardReportJson = JsonStringCodec(CacheDashboardReport);
 
 /**
  * **Example** (Inspect CacheCensusWorkspace)

@@ -1,11 +1,10 @@
 /**
- * Turbo task configuration and evidence references.
+ * Turbo task configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { $RepoConfigsId } from "@beep/identity/packages";
-import { Sha256Hex } from "@beep/schema";
 import * as S from "effect/Schema";
 
 const $I = $RepoConfigsId.create("cache/Cache.policy");
@@ -37,31 +36,6 @@ export class CacheTaskConfiguration extends S.Opaque<CacheTaskConfiguration, { r
   }).pipe(
     $I.annoteSchema("CacheTaskConfiguration", {
       description: "Reviewed effective Turbo settings, including dependency and persistence boundaries.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Validate CacheEvidenceReference)
- *
- * ```ts
- * import { CacheEvidenceReference } from "@beep/repo-configs/cache"
- * import * as S from "effect/Schema"
- * console.assert(!S.is(CacheEvidenceReference)({ path: "/private/raw.log", sha256: "missing" }))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheEvidenceReference extends S.Opaque<CacheEvidenceReference, { readonly brand: unique symbol }>()(
-  S.Struct({
-    path: S.NonEmptyString.check(
-      S.isPattern(/^(?:[.@]?[A-Za-z0-9_-][A-Za-z0-9._-]*)(?:\/[.@]?[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/)
-    ),
-    sha256: Sha256Hex,
-  }).pipe(
-    $I.annoteSchema("CacheEvidenceReference", {
-      description: "Content-addressed portable receipt reference; Cache verifies the referenced bytes.",
     })
   )
 ) {}
