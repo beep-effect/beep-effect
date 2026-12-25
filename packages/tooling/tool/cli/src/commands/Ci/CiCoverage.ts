@@ -763,10 +763,22 @@ const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 3;
 const CI_COVERAGE_ONE_WORKER_ARG = "--maxWorkers=1";
 // decision: coverage-shard-three-workers
 const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=3";
-const producerWorkersArg =
-  (entry: CoverageProducerPackage) =>
-  (arg: string): string =>
-    entry.shard !== undefined && arg === CI_COVERAGE_ONE_WORKER_ARG ? CI_COVERAGE_SHARD_WORKERS_ARG : arg;
+// decision: coverage-long-packages-two-workers
+const CI_COVERAGE_LONG_PACKAGE_WORKERS_ARG = "--maxWorkers=2";
+const CI_COVERAGE_LONG_PACKAGES = HashSet.make(
+  "@beep/professional-desktop",
+  "@beep/repo-ai-metrics",
+  "@beep/repo-workspaces"
+);
+const producerWorkersArg = (entry: CoverageProducerPackage) => {
+  const workers =
+    entry.shard !== undefined
+      ? CI_COVERAGE_SHARD_WORKERS_ARG
+      : HashSet.has(CI_COVERAGE_LONG_PACKAGES, entry.packageName)
+        ? CI_COVERAGE_LONG_PACKAGE_WORKERS_ARG
+        : CI_COVERAGE_ONE_WORKER_ARG;
+  return (arg: string): string => (arg === CI_COVERAGE_ONE_WORKER_ARG ? workers : arg);
+};
 // decision: coverage-runner-layout
 const CI_COVERAGE_DISCOVERY_CONCURRENCY = 4;
 

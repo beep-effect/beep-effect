@@ -585,6 +585,31 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expect(A.dedupe(A.map(manifest.packages, (entry) => entry.reportPath))).toHaveLength(2);
         })
       );
+      it.effect("seals the packages of one partition side by side and lists them in plan order", () =>
+        Effect.gen(function* () {
+          const f = yield* compoundFixture("node");
+          const secondStarted = yield* Deferred.make<void>();
+          const receipt = (index: number) => f.path.join(f.packageRoot, `coverage/invocation-${index}/runtime.json`);
+          const meetingFs = FileSystem.make({
+            ...f.fs,
+            readFile: Effect.fnUntraced(function* (file: string) {
+              if (file === receipt(1)) yield* Deferred.succeed(secondStarted, void 0);
+              if (file === receipt(0)) yield* Deferred.await(secondStarted);
+              return yield* f.fs.readFile(file);
+            }),
+          });
+          yield* f.write.pipe(Effect.provideService(FileSystem.FileSystem, meetingFs));
+          const met = yield* Deferred.isDone(secondStarted);
+          expect(met).toBe(true);
+          const manifest = yield* f.fs
+            .readFileString(f.path.join(f.root, ".beep/compound/one/manifest.json"))
+            .pipe(Effect.flatMap(decodeManifest));
+          expect(A.map(manifest.packages, (entry) => entry.selection.invocationId)).toEqual([
+            "invocation-0",
+            "invocation-1",
+          ]);
+        })
+      );
       it.effect("rejects two canonical invocations that use different coverage providers", () =>
         Effect.gen(function* () {
           const f = yield* compoundFixture("bun", true);

@@ -8,7 +8,7 @@ governs:
 enforcedBy: []
 ---
 
-Hosted ubuntu runners expose 4 vCPUs and 16 GB. With `--maxWorkers=1` per producer, three producers fit beside the step runner; their steps are buffered so the logs do not interleave. Two at a time left a unit bin at 351 to 530 seconds (run 51702710634) with two vCPUs idle.
+Hosted ubuntu runners expose 4 vCPUs and 16 GB. With one worker for each producer, or two for the packages in `coverage-long-packages-two-workers`, three producers fit beside the step runner; their steps are buffered so the logs do not interleave. Two at a time left a unit bin at 351 to 530 seconds (run 51702710634) with two vCPUs idle.
 Discovery is one CPU-bound `vitest list` boot per invocation, about 1.4 s, so it runs four at a time, one per core; a producer only discovers its own partition. The Coverage Regression consumer discovers every owner, and since `2026-12-24-coverage-census-warm-processes.md` it answers those lookups from one census, whose width follows the host. The width here still bounds the package scripts it reads and the few unit-only commands that the census has to add.
 
 Go back to two producers if package walls rise by more than 1.3 times or a producer is killed for memory.

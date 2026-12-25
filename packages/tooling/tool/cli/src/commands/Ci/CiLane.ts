@@ -833,6 +833,19 @@ const directTurboArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<strin
   ...args,
 ];
 
+// decision: selection-dry-run-local-cache
+const TURBO_SELECTION_CACHE_ARG = "--cache=local:r";
+
+const turboSelectionArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): ReadonlyArray<string> => [
+  "turbo",
+  "run",
+  ...tasks,
+  TURBO_SELECTION_CACHE_ARG,
+  ...args,
+  "--only",
+  "--dry-run=json",
+];
+
 const rootTaskStep = (repoRoot: string, label: string, task: string, base?: string): QualityTaskStep =>
   QualityTaskStep.make({
     label,
@@ -1290,9 +1303,9 @@ const partitionedLaneTask = (laneId: PartitionedCiLane): string =>
   });
 
 const partitionDryRunArgs = (laneId: PartitionedCiLane, options: CiLaneRunOptions): ReadonlyArray<string> =>
-  directTurboArgs(
+  turboSelectionArgs(
     [partitionedLaneTask(laneId)],
-    [...(options.affected ? ["--affected"] : A.empty<string>()), LABS_TURBO_EXCLUDE_FILTER, "--only", "--dry-run=json"]
+    [...(options.affected ? ["--affected"] : A.empty<string>()), LABS_TURBO_EXCLUDE_FILTER]
   );
 
 const shardPassThroughArgs = (shard: O.Option<CiLanePartitionShard>): ReadonlyArray<string> =>
@@ -2133,11 +2146,10 @@ const resolveAutoDocgenLaneMode = Effect.fn("CiLane.resolveAutoDocgenLaneMode")(
 });
 
 const runTurboSelectionDryRun = Effect.fn("CiLane.runTurboSelectionDryRun")(function* (
-  probe: QualityTaskStep,
+  step: QualityTaskStep,
   logLabel: string,
   subject: string
 ): Effect.fn.Return<TurboDryRun, CiCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const step = yield* resolveTurboCacheStep(probe);
   yield* Console.log(`[ci] ${logLabel}: ${renderStepCommand(step)}`);
   const envOverrides = yield* turboEnvOverrides(step.command, step.args, Bun.env);
   const result = yield* runCaptured({
@@ -2201,13 +2213,11 @@ const checkCensusSelectionProbe = (
   QualityTaskStep.make({
     label: "ci:check:census-selection",
     command: "bunx",
-    args: directTurboArgs(
+    args: turboSelectionArgs(
       [CHECK_CENSUS_TURBO_TASK],
       [
         ...(options.filter === undefined ? A.map(rowPackages, (name) => `--filter=${name}`) : A.empty<string>()),
         ...turboShapeArgs(CiLaneRunOptions.make({ ...options, summarize: false })),
-        "--only",
-        "--dry-run=json",
       ]
     ),
     cwd: repoRoot,
@@ -2680,15 +2690,13 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
   const task = partitionedLaneTask(laneId);
   const selectionArgs = partitionDryRunArgs(laneId, options);
 
-  const selection = yield* resolveTurboCacheStep(
-    QualityTaskStep.make({
-      label: `ci:${laneId}:${label}:selection`,
-      command: "bunx",
-      args: selectionArgs,
-      cwd: repoRoot,
-      env: options.affected ? { TURBO_SCM_BASE: options.base } : {},
-    })
-  );
+  const selection = QualityTaskStep.make({
+    label: `ci:${laneId}:${label}:selection`,
+    command: "bunx",
+    args: selectionArgs,
+    cwd: repoRoot,
+    env: options.affected ? { TURBO_SCM_BASE: options.base } : {},
+  });
   yield* Console.log(`[ci] ci:${laneId}:${label}: ${renderStepCommand(selection)}`);
   const envOverrides = yield* turboEnvOverrides(selection.command, selection.args, Bun.env);
   const selectedResult = yield* runCaptured({

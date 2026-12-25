@@ -845,7 +845,6 @@ describe("CI lane partitions", () => {
       force: true,
     });
     const args = ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli", "@beep/types"], options);
-    const selectionShape = ["--affected", "--filter=!./apps/labs/**", "--only", "--dry-run=json"];
     const executionShape = [
       "--only",
       "--concurrency=2",
@@ -860,8 +859,11 @@ describe("CI lane partitions", () => {
       "turbo",
       "run",
       "lint",
-      ...expectedTurboCacheArgs(selectionShape),
-      ...selectionShape,
+      "--cache=local:r",
+      "--affected",
+      "--filter=!./apps/labs/**",
+      "--only",
+      "--dry-run=json",
     ]);
     expect([...args.execution]).toEqual([
       "turbo",

@@ -260,6 +260,8 @@ export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.
  * drifts from its plan or a partition exceeds its budget. The weights are
  * evidence, not runtime scheduling inputs; a bin's `startFirst` list is the one
  * scheduling input, the order its heaviest packages start in.
+ * The bin weights are the Vitest seconds of PR run 51704780716, after three packages moved to even
+ * them out.
  * A package the table does not name is placed by `ciLaneDefaultPlacements`, so
  * a new workspace needs no edit here; add it explicitly only when rebalancing.
  *
@@ -494,8 +496,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-a",
     lane: "test-unit",
-    weightSeconds: 594,
-    startFirst: ["@beep/law-practice-domain", "@beep/alchemy-postgres", "@beep/ontology-client"],
+    weightSeconds: 513,
+    startFirst: ["@beep/yaml", "@beep/glob", "@beep/alchemy-postgres", "@beep/ontology-client"],
     packages: [
       "@beep/agents-use-cases",
       "@beep/alchemy-postgres",
@@ -507,6 +509,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/ecfr",
       "@beep/execution-authority-tables",
       "@beep/github",
+      "@beep/glob",
       "@beep/jsonl",
       "@beep/law-practice-domain",
       "@beep/law-practice-tables",
@@ -521,12 +524,13 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/ui",
       "@beep/uspto",
       "@beep/workspace-domain",
+      "@beep/yaml",
     ],
   }),
   CiLanePartition.make({
     id: "unit-b",
     lane: "test-unit",
-    weightSeconds: 593,
+    weightSeconds: 542,
     startFirst: ["@beep/repo-ai-metrics", "@beep/epistemic-server", "@beep/occt"],
     packages: [
       "@beep/agents-tables",
@@ -560,9 +564,10 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-c",
     lane: "test-unit",
-    weightSeconds: 594,
-    startFirst: ["@beep/markdown", "@beep/box-provisioning", "@beep/practice-kg-mcp"],
+    weightSeconds: 535,
+    startFirst: ["@beep/markdown", "@beep/agent-memory-store", "@beep/box-provisioning", "@beep/practice-kg-mcp"],
     packages: [
+      "@beep/agent-memory-store",
       "@beep/architecture-lab-ui",
       "@beep/box-provisioning",
       "@beep/chalk",
@@ -594,7 +599,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-d",
     lane: "test-unit",
-    weightSeconds: 594,
+    weightSeconds: 506,
     startFirst: ["@beep/professional-desktop", "@beep/repo-cli-kit", "@beep/doc-text", "@beep/technical-drawing"],
     packages: [
       "@beep/box",
@@ -626,7 +631,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-e",
     lane: "test-unit",
-    weightSeconds: 593,
+    weightSeconds: 513,
     startFirst: ["@beep/repo-workspaces", "@beep/md", "@beep/db-admin", "@beep/editor"],
     packages: [
       "@beep/architecture-lab-server",
@@ -659,8 +664,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-f",
     lane: "test-unit",
-    weightSeconds: 593,
-    startFirst: ["@beep/documents-server", "@beep/duckdb", "@beep/glob", "@beep/cli-kit"],
+    weightSeconds: 529,
+    startFirst: ["@beep/documents-server", "@beep/duckdb", "@beep/practice-gateway", "@beep/cli-kit"],
     packages: [
       "@beep/agents-client",
       "@beep/agents-domain",
@@ -677,7 +682,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/epistemic-ui",
       "@beep/file-processing",
       "@beep/github-reporting",
-      "@beep/glob",
       "@beep/gov-legal-mcp",
       "@beep/m365",
       "@beep/memfs",
@@ -685,6 +689,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/observability",
       "@beep/ontology-use-cases",
       "@beep/party-use-cases",
+      "@beep/practice-gateway",
       "@beep/rdf",
       "@beep/rdf-canonize",
       "@beep/shared-domain",
@@ -695,8 +700,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-g",
     lane: "test-unit",
-    weightSeconds: 594,
-    startFirst: ["@beep/test-utils", "@beep/lint-rules", "@beep/yaml", "@beep/ontology-server"],
+    weightSeconds: 557,
+    startFirst: ["@beep/lint-rules", "@beep/test-utils", "@beep/ontology-server"],
     packages: [
       "@beep/acp",
       "@beep/data",
@@ -711,7 +716,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/ontology-server",
       "@beep/phoenix",
       "@beep/postgres",
-      "@beep/practice-gateway",
       "@beep/runtime-env",
       "@beep/schema",
       "@beep/semantic-web",
@@ -721,7 +725,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/uspto-mcp",
       "@beep/utils",
       "@beep/workspace-use-cases",
-      "@beep/yaml",
     ],
   }),
   CiLanePartition.make({

@@ -390,6 +390,34 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
+  it.effect("gives a package that outlasts its bin a second worker and every other package one", () =>
+    Effect.gen(function* () {
+      const long = owner("@beep/repo-workspaces", "packages/long");
+      const short = owner("@beep/markdown", "packages/short");
+      const { root } = yield* fixture([long, short]);
+      const proof = CiLanePartitionProof.make({
+        laneId: "test-unit",
+        partition: "unit-e",
+        selectedTaskCount: 2,
+        partitionTaskCount: 2,
+        packages: [long.packageName, short.packageName],
+      });
+      const step = QualityTaskStep.make({
+        label: "unit",
+        command: "bunx",
+        cwd: root,
+        args: ["turbo", "run", "@beep/repo-workspaces#test", "@beep/markdown#test"],
+      });
+      yield* runCiCoveragePartition(root, options(), plan([long, short]), proof, step);
+      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/repo-workspaces:0", [
+        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=2"]) }),
+      ]);
+      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/markdown:0", [
+        expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=1"]) }),
+      ]);
+    })
+  );
+
   it.effect("emits an explicit empty partition without executing tests", () =>
     Effect.gen(function* () {
       const { root } = yield* fixture([]);

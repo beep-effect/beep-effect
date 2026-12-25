@@ -687,6 +687,9 @@ const sealPackage = Effect.fn("CoverageArtifacts.sealPackage")(function* (
   });
 });
 
+// decision: coverage-packages-sealed-four-wide
+const COVERAGE_SEAL_WIDTH = 4;
+
 const checkCheckout = Effect.fn("CoverageArtifacts.checkCheckout")(function* (
   repoRoot: string,
   identity: CoverageProducerIdentity
@@ -728,7 +731,7 @@ export const writeCoverageProducerArtifact = Effect.fn("CoverageArtifacts.writeP
     return yield* configurationError("producer manifest already exists; refusing stale output.");
   }
   const packages = yield* Effect.forEach(options.packages, (entry) => sealPackage(repoRoot, artifactRoot, entry), {
-    concurrency: 1,
+    concurrency: COVERAGE_SEAL_WIDTH,
   });
   const manifest = CoverageProducerManifest.make({
     identity: options.identity,
