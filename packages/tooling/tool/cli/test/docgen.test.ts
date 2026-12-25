@@ -15,11 +15,14 @@ import {
   DocgenExportAnalysis,
   DocgenLocalSelectedPackage,
   DocgenPackageAnalysis,
+  DocgenShard,
+  DocgenShardFromString,
   DoctestReport,
   discoverDocgenWorkspacePackages,
   discoverOrphanDocgenConfigPaths,
   docgenLocalFullReasonsForTesting,
   docgenLocalTurboArgsForTesting,
+  docgenShardPackages,
   filterDocgenMetadataCheckPackagesForTesting,
   generateAnalysisReport,
   generateQualityJson,
@@ -116,6 +119,36 @@ const rangeRejectingSpawner = () =>
 const spawnedLines = (spawner: ScriptedSpawner) =>
   A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
 
+const DOCGEN_SHARDS = A.map([1, 2, 3], (index) => DocgenShard.make({ count: 3, index }));
+const SHARDED_PACKAGES = ["alpha", "bravo", "charlie", "delta", "repo-cli"];
+const shardedPackageName = (directory: string): string => `@beep/${directory}`;
+const UNCONFIGURED_PACKAGE = "@beep/unconfigured";
+const localRunOptions = {
+  allowFull: false,
+  base: "origin/main",
+  full: true,
+  head: "HEAD",
+  json: false,
+  packageSelector: O.none<string>(),
+  parallel: 6,
+  plan: false,
+};
+
+const packagesSelectedByTurboLine = (line: string, candidates: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const filters = A.map(A.filter(Str.split(line, " "), Str.startsWith("--filter=")), Str.replace("--filter=", ""));
+  const excluded = A.map(A.filter(filters, Str.startsWith("!")), Str.replace("!", ""));
+  const named = A.filter(filters, (filter) => !Str.startsWith("!")(filter) && !Str.startsWith("...")(filter));
+  return A.filter(
+    candidates,
+    (name) => (A.isReadonlyArrayEmpty(named) || A.contains(named, name)) && !A.contains(excluded, name)
+  );
+};
+const turboRunLines = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
+  A.filter(
+    spawnedLines(spawner),
+    (line) => Str.includes("/turbo run docgen")(line) && !Str.includes("--dry-run")(line)
+  );
+
 const expectReportedExit = (exit: Exit.Exit<unknown, unknown>, exitCode = 1) => {
   assertTrue(exit._tag === "Failure");
   if (Exit.isFailure(exit)) {
@@ -208,6 +241,24 @@ const seedUnconfiguredCheckPackage = Effect.fn("DocgenTest.seedUnconfiguredCheck
   const encodedJson4 = yield* encodeJson({ name, version: "0.0.0" });
   yield* fs.writeFileString(argument3, encodedJson4);
 });
+const seedShardedPackages = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* seedCheckWorkspace;
+  yield* Effect.forEach(
+    SHARDED_PACKAGES,
+    Effect.fnUntraced(function* (directory) {
+      yield* seedCheckPackage(directory, shardedPackageName(directory), documentedCheckSource);
+      const modulesDir = path.join(process.cwd(), "packages", "foundation", "modeling", directory, "docs", "modules");
+      yield* fs.makeDirectory(modulesDir, { recursive: true });
+      yield* fs.writeFileString(path.join(modulesDir, "index.ts.md"), "---\nparent: Modules\n---\n");
+    }),
+    { concurrency: 1, discard: true }
+  );
+  yield* seedUnconfiguredCheckPackage("unconfigured", UNCONFIGURED_PACKAGE);
+});
+const dryRunOf = (names: ReadonlyArray<string>) =>
+  encodeJson({ tasks: A.map(names, (name) => ({ package: name, task: "docgen", taskId: `${name}#docgen` })) });
 const withConfigEnv = <A, E, R>(
   env: { readonly [key: string]: string },
   use: Effect.Effect<A, E, R>
@@ -1257,6 +1308,150 @@ export const ProofFixture = 1;
       expect(lines[0]).toBe(A.join([turbo, ...scopedArgs, "--dry-run=json"], " "));
       expect(lines).toContain(A.join([turbo, ...unselectedArgs, "--filter=@beep/repo-cli", "--concurrency=1"], " "));
       expect(lines).toContain(A.join([turbo, ...scopedArgs, "--filter=!@beep/repo-cli"], " "));
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it("gives every package to exactly one shard", () => {
+    const packages = A.makeBy(11, (position) => `package-${position}`);
+    const owned = A.map(DOCGEN_SHARDS, (shard) => docgenShardPackages(packages, shard));
+    expect(A.map(owned, A.length)).toEqual([4, 4, 3]);
+    expect(A.sort(A.flatten(owned), Str.Order)).toEqual(A.sort(packages, Str.Order));
+  });
+
+  it.effect("round-trips a shard and rejects one that is out of range or malformed", () =>
+    Effect.gen(function* () {
+      const shard = yield* S.decodeEffect(DocgenShardFromString)("2/3");
+      expect(shard).toEqual({ count: 3, index: 2 });
+      const selector = yield* S.encodeEffect(DocgenShardFromString)(shard);
+      expect(selector).toBe("2/3");
+      for (const invalid of ["", "2", "0/3", "4/3", "1.5/3", "2/0", "a/3", "1/3/3"]) {
+        expect(O.isNone(S.decodeUnknownOption(DocgenShardFromString)(invalid)), invalid).toBe(true);
+      }
+    })
+  );
+
+  it.effect("fails on a malformed shard instead of running the whole proof", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedDocgenPackage();
+      const spawner = recordingSpawner();
+      yield* Effect.forEach(
+        ["third", "4/3"],
+        Effect.fnUntraced(function* (selector) {
+          const error = yield* withConfigEnv(
+            { BEEP_DOCGEN_SHARD: selector },
+            runDocgenCommand(["local", "--full"])
+          ).pipe(provideSpawner(spawner), Effect.flip);
+          expect(String(error)).toContain("BEEP_DOCGEN_SHARD");
+        }),
+        { concurrency: 1, discard: true }
+      );
+      expect(spawnedLines(spawner)).toEqual([]);
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("names the shard of a plan and reads an empty shard as the whole proof", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedDocgenPackage();
+      const args = ["local", "--full", "--plan", "--package", "@beep/schema"];
+      yield* withConfigEnv({ BEEP_DOCGEN_SHARD: "2/3" }, runDocgenCommand(args));
+      yield* withConfigEnv({ BEEP_DOCGEN_SHARD: "" }, runDocgenCommand(args));
+      const logLines = yield* TestConsole.logLines;
+      const output = A.join(A.filter(logLines, isString), "\n");
+      expect(output).toContain("- shard: 2/3");
+      expect(output).toContain("- shard: whole proof");
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("runs a full proof as three shards that cover every package once", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedShardedPackages;
+      const candidates = [...A.map(SHARDED_PACKAGES, shardedPackageName), UNCONFIGURED_PACKAGE];
+      const selections = yield* Effect.forEach(
+        DOCGEN_SHARDS,
+        Effect.fnUntraced(function* (shard) {
+          const spawner = recordingSpawner();
+          yield* runDocgenLocal({ ...localRunOptions, shard }).pipe(provideSpawner(spawner));
+          expect(A.last(spawnedLines(spawner))).toEqual(O.some("bun run docs:aggregate"));
+          return A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates));
+        }),
+        { concurrency: 1 }
+      );
+      expect(A.map(selections, A.sort(Str.Order))).toEqual([
+        ["@beep/alpha", "@beep/delta", UNCONFIGURED_PACKAGE],
+        ["@beep/bravo", "@beep/repo-cli"],
+        ["@beep/charlie"],
+      ]);
+      const logLines = yield* TestConsole.logLines;
+      const output = A.join(A.filter(logLines, isString), "\n");
+      expect(output).toContain("docgen:local: shard 2/3 owns 2 of 5 package(s)");
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("runs a scoped proof as shards that cover every selected package once", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedShardedPackages;
+      const candidates = ["@beep/alpha", "@beep/bravo", "@beep/repo-cli", UNCONFIGURED_PACKAGE];
+      const dryRun = yield* dryRunOf(candidates);
+      const selections = yield* Effect.forEach(
+        DOCGEN_SHARDS,
+        Effect.fnUntraced(function* (shard) {
+          const spawner = ScriptedSpawner.make(() => ({ stdout: dryRun }));
+          yield* runDocgenLocal({
+            ...localRunOptions,
+            full: false,
+            packageSelector: O.some("@beep/alpha"),
+            shard,
+          }).pipe(provideSpawner(spawner));
+          return A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates));
+        }),
+        { concurrency: 1 }
+      );
+      expect(A.map(selections, A.sort(Str.Order))).toEqual([
+        ["@beep/alpha", UNCONFIGURED_PACKAGE],
+        ["@beep/bravo", "@beep/repo-cli"],
+        [],
+      ]);
+      const logLines = yield* TestConsole.logLines;
+      const output = A.join(A.filter(logLines, isString), "\n");
+      expect(output).toContain("docgen:local: this shard owns no selected package");
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("runs a package without docgen.json on the first shard when that shard owns nothing else", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedShardedPackages;
+      const candidates = ["@beep/bravo", UNCONFIGURED_PACKAGE];
+      const dryRun = yield* dryRunOf(candidates);
+      const spawner = ScriptedSpawner.make(() => ({ stdout: dryRun }));
+      yield* runDocgenLocal({
+        ...localRunOptions,
+        full: false,
+        packageSelector: O.some("@beep/bravo"),
+        shard: DocgenShard.make({ count: 3, index: 1 }),
+      }).pipe(provideSpawner(spawner));
+      expect(A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates))).toEqual([
+        UNCONFIGURED_PACKAGE,
+      ]);
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("starts no Turbo run for a full shard that owns no package", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      yield* seedDocgenPackage();
+      const spawner = recordingSpawner();
+      yield* runDocgenLocal({ ...localRunOptions, shard: DocgenShard.make({ count: 3, index: 2 }) }).pipe(
+        provideSpawner(spawner)
+      );
+      expect(spawnedLines(spawner)).toEqual([]);
+      const logLines = yield* TestConsole.logLines;
+      const output = A.join(A.filter(logLines, isString), "\n");
+      expect(output).toContain("docgen:local: this shard owns no package");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 

@@ -4341,6 +4341,7 @@
         "packages/tooling/tool/cli/src/commands/Docgen/internal/Local.ts",
         "packages/tooling/tool/cli/src/commands/Docgen/internal/Operations.ts",
         "packages/tooling/tool/cli/src/commands/Docgen/internal/RunDocgen.ts",
+        "packages/tooling/tool/cli/src/commands/Docgen/internal/Shard.ts",
         "packages/tooling/tool/cli/src/commands/Docgen/internal/Workspace.ts",
         "packages/tooling/tool/cli/src/commands/Gate/GateCheck.ts",
         "packages/tooling/tool/cli/src/commands/Gate/GateHistoryRuntime.ts",
