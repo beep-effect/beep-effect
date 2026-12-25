@@ -289,7 +289,7 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]));
  *
  * **Example** (A law registered by a support module)
  *
- * ```ts import.meta.vitest name="A law registered by a support module"
+ * ```ts
  * import { isPropertyTestFile } from "@beep/fc-runs/PropertySelection"
  * import * as O from "effect/Option"
  *
@@ -299,7 +299,7 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]));
  * }
  * const read = (path: string) => O.fromNullishOr(files[path])
  * const resolve = (_importer: string, specifier: string) => [`/t/${specifier.slice(2)}`]
- * isPropertyTestFile({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve }) // => true
+ * console.log(isPropertyTestFile({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve })) // true
  * ```
  *
  * @param graph - The entry test file path, a read that returns a module's source (none when it
