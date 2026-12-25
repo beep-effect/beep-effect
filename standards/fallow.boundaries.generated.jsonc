@@ -6,12 +6,6 @@
   "boundaries": {
     "zones": [
       {
-        "name": "@beep/agent-memory-store",
-        "patterns": [
-          "packages/tooling/library/agent-memory-store/src/**"
-        ]
-      },
-      {
         "name": "@beep/agents-client",
         "patterns": [
           "packages/agents/client/src/**"
@@ -204,12 +198,6 @@
         ]
       },
       {
-        "name": "@beep/doc-text",
-        "patterns": [
-          "packages/drivers/doc-text/src/**"
-        ]
-      },
-      {
         "name": "@beep/docket-intake",
         "patterns": [
           "apps/docket-intake/src/**"
@@ -381,12 +369,6 @@
         "name": "@beep/infra-github",
         "patterns": [
           "packages/tooling/infra/github/src/**"
-        ]
-      },
-      {
-        "name": "@beep/infra-hosts",
-        "patterns": [
-          "packages/tooling/infra/infra-hosts/src/**"
         ]
       },
       {
@@ -582,12 +564,6 @@
         ]
       },
       {
-        "name": "@beep/openclaw",
-        "patterns": [
-          "packages/drivers/openclaw/src/**"
-        ]
-      },
-      {
         "name": "@beep/oxigraph",
         "patterns": [
           "packages/drivers/oxigraph/src/**"
@@ -636,12 +612,6 @@
         ]
       },
       {
-        "name": "@beep/phoenix",
-        "patterns": [
-          "packages/drivers/phoenix/src/**"
-        ]
-      },
-      {
         "name": "@beep/poppler",
         "patterns": [
           "packages/drivers/poppler/src/**"
@@ -660,33 +630,15 @@
         ]
       },
       {
-        "name": "@beep/practice-gateway",
-        "patterns": [
-          "apps/practice-gateway/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-kg-mcp",
         "patterns": [
           "apps/practice-kg-mcp/src/**"
         ]
       },
       {
-        "name": "@beep/practice-mail-tagging",
-        "patterns": [
-          "apps/practice-mail-tagging/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-review-hub",
         "patterns": [
           "apps/practice-review-hub/src/**"
-        ]
-      },
-      {
-        "name": "@beep/practice-setup",
-        "patterns": [
-          "apps/practice-setup/src/**"
         ]
       },
       {
@@ -711,12 +663,6 @@
         "name": "@beep/rdf-canonize",
         "patterns": [
           "packages/drivers/rdf-canonize/src/**"
-        ]
-      },
-      {
-        "name": "@beep/repo-ai-metrics",
-        "patterns": [
-          "packages/tooling/library/ai-metrics/src/**"
         ]
       },
       {
@@ -948,12 +894,6 @@
         ]
       },
       {
-        "name": "@beep/windows-secrets",
-        "patterns": [
-          "packages/drivers/windows-secrets/src/**"
-        ]
-      },
-      {
         "name": "@beep/workspace-domain",
         "patterns": [
           "packages/workspace/domain/src/**"
@@ -985,27 +925,6 @@
       }
     ],
     "rules": [
-      {
-        "from": "@beep/agent-memory-store",
-        "allow": [
-          "@beep/agent-memory-store",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/sqlite",
-          "@beep/text"
-        ],
-        "allowTypeOnly": [
-          "@beep/agent-memory-store",
-          "@beep/epistemics",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/sqlite",
-          "@beep/text"
-        ]
-      },
       {
         "from": "@beep/agents-client",
         "allow": [
@@ -1667,27 +1586,6 @@
         ]
       },
       {
-        "from": "@beep/doc-text",
-        "allow": [
-          "@beep/doc-text",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/doc-text",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/docket-intake",
         "allow": [
           "@beep/anthropic",
@@ -2267,29 +2165,6 @@
         ]
       },
       {
-        "from": "@beep/infra-hosts",
-        "allow": [
-          "@beep/identity",
-          "@beep/infra-hosts",
-          "@beep/memfs",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/infra-hosts",
-          "@beep/memfs",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/infra-turbo-cache",
         "allow": [
           "@beep/identity",
@@ -2366,7 +2241,6 @@
       {
         "from": "@beep/law-practice-server",
         "allow": [
-          "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
@@ -2388,11 +2262,9 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/uspto",
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
@@ -2414,7 +2286,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/uspto",
           "@beep/utils"
         ]
       },
@@ -3048,25 +2919,6 @@
         ]
       },
       {
-        "from": "@beep/openclaw",
-        "allow": [
-          "@beep/identity",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/openclaw",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/oxigraph",
         "allow": [
           "@beep/identity",
@@ -3119,7 +2971,6 @@
           "@beep/identity",
           "@beep/observability",
           "@beep/palantiri",
-          "@beep/repo-ai-metrics",
           "@beep/schema"
         ],
         "allowTypeOnly": [
@@ -3127,7 +2978,6 @@
           "@beep/identity",
           "@beep/observability",
           "@beep/palantiri",
-          "@beep/repo-ai-metrics",
           "@beep/schema"
         ]
       },
@@ -3237,25 +3087,6 @@
         ]
       },
       {
-        "from": "@beep/phoenix",
-        "allow": [
-          "@beep/identity",
-          "@beep/phoenix",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/phoenix",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/poppler",
         "allow": [
           "@beep/file-processing",
@@ -3313,49 +3144,6 @@
         ]
       },
       {
-        "from": "@beep/practice-gateway",
-        "allow": [
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/m365-mcp",
-          "@beep/mcp-kit",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-gateway",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/windows-secrets"
-        ],
-        "allowTypeOnly": [
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/m365-mcp",
-          "@beep/mcp-kit",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-gateway",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/windows-secrets"
-        ]
-      },
-      {
         "from": "@beep/practice-kg-mcp",
         "allow": [
           "@beep/duckdb",
@@ -3389,37 +3177,6 @@
         ]
       },
       {
-        "from": "@beep/practice-mail-tagging",
-        "allow": [
-          "@beep/box",
-          "@beep/duckdb",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/practice-mail-tagging",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/box",
-          "@beep/duckdb",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/practice-mail-tagging",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
         "from": "@beep/practice-review-hub",
         "allow": [
           "@beep/identity",
@@ -3444,25 +3201,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/practice-setup",
-        "allow": [
-          "@beep/identity",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-setup",
-          "@beep/schema",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-setup",
-          "@beep/schema",
-          "@beep/test-runner"
         ]
       },
       {
@@ -3546,49 +3284,6 @@
         ]
       },
       {
-        "from": "@beep/repo-ai-metrics",
-        "allow": [
-          "@beep/cli-kit",
-          "@beep/duckdb",
-          "@beep/fc-runs",
-          "@beep/file-processing",
-          "@beep/git",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/memfs",
-          "@beep/observability",
-          "@beep/phoenix",
-          "@beep/repo-ai-metrics",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/xdg",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/cli-kit",
-          "@beep/duckdb",
-          "@beep/fc-runs",
-          "@beep/file-processing",
-          "@beep/git",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/memfs",
-          "@beep/observability",
-          "@beep/phoenix",
-          "@beep/repo-ai-metrics",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/xdg",
-          "@beep/yaml"
-        ]
-      },
-      {
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
@@ -3636,11 +3331,9 @@
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/phoenix",
           "@beep/poppler",
           "@beep/qa-capture",
           "@beep/rdf",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
@@ -3661,7 +3354,6 @@
           "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/tika",
           "@beep/tsconfig",
           "@beep/uspto",
@@ -3716,11 +3408,9 @@
           "@beep/package-json",
           "@beep/palantiri",
           "@beep/pdf-tools",
-          "@beep/phoenix",
           "@beep/poppler",
           "@beep/qa-capture",
           "@beep/rdf",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
@@ -3741,7 +3431,6 @@
           "@beep/tesseract",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
           "@beep/tika",
           "@beep/tsconfig",
           "@beep/uspto",
@@ -4488,19 +4177,6 @@
           "@beep/memfs",
           "@beep/schema",
           "@beep/walker"
-        ]
-      },
-      {
-        "from": "@beep/windows-secrets",
-        "allow": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/windows-secrets"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/windows-secrets"
         ]
       },
       {

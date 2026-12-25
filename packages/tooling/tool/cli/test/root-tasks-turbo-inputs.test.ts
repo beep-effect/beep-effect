@@ -702,7 +702,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("c7ee2061265e7601d6af7df553f7428f5914e2fdf46eec6ab299b0a598e98821");
+        expect(Hex.encode(bytes)).toBe("6d69bd3dc21fc17dc124cab4261302aa9fc51240c195ff6af10110a51d3e2622");
       })
     );
   });

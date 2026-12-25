@@ -43,7 +43,6 @@ separates workstation adoption from checks on a worker with an older manifest.
 ## Verification Commands
 
 ```sh
-bun run beep quality package-verify @beep/repo-ai-metrics --quick
 jq . .cursor/hooks.json .cursor/cli.json goals/agent-pool-doctrine/ops/manifest.json
 git diff --check -- AGENTS.md docs/runbooks/agent-pools.md .cursor
 test "$(wc -m < goals/agent-pool-doctrine/GOAL.md)" -le 4000

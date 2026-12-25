@@ -62,7 +62,6 @@ import type {
   DuckDbClientConfigData,
   DuckDbDatabaseExport,
   DuckDbDatabaseImport,
-  DuckDbParquetExport,
 } from "./DuckDb.models.ts";
 
 const $I = $DuckdbId.create("DuckDbClient.service");
@@ -214,7 +213,7 @@ export type DuckDbClientFromConnectionOptions = Omit<
  *
  * `updateValues` is supported (`(values ...) AS alias(cols)`). The extras run
  * on the transaction connection inside `withTransaction`, except
- * `copyTableToParquet`, `exportDatabase` and `checkpoint`, which refuse there.
+ * `exportDatabase` and `checkpoint`, which refuse there.
  *
  * **Example** (Read the client configuration)
  *
@@ -239,7 +238,6 @@ export type DuckDbClientValue = SqlClient.SqlClient & {
   readonly exportDatabase: (request: typeof DuckDbDatabaseExport.Encoded) => Effect.Effect<void, SqlError>;
   readonly importDatabase: (request: typeof DuckDbDatabaseImport.Encoded) => Effect.Effect<void, SqlError>;
   readonly appendRows: (request: typeof DuckDbAppendRows.Encoded) => Effect.Effect<void, SqlError>;
-  readonly copyTableToParquet: (request: DuckDbParquetExport) => Effect.Effect<void, SqlError>;
   readonly checkpoint: (
     options?: { readonly force?: boolean | undefined } | undefined
   ) => Effect.Effect<void, SqlError>;

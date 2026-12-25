@@ -20,21 +20,6 @@
  */
 export { accountsCommand } from "./commands/Accounts/index.ts";
 /**
- * Agent-effectiveness evidence command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Agent-effectiveness evidence command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  agentEffectivenessCommand,
-} from "./commands/AgentEffectiveness/index.ts";
-/**
  * Turbo cache recovery and evidence command group.
  *
  * @category cli-commands
@@ -228,12 +213,6 @@ export {
    */
   imageCommand,
 } from "./commands/Image/index.ts";
-/**
- * Generic knowledge ledger command group.
- * @category cli-commands
- * @since 0.0.0
- */
-export { kbCommand } from "./commands/Kb/index.ts";
 /**
  * Knowledge-surface verification command group.
  *

@@ -7,24 +7,18 @@ import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
-import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { decodeHookRegistrations } from "./support/AgentHooks.ts";
 
 const settingsPath = NodeURL.fileURLToPath(new URL("../../../../../.claude/settings.json", import.meta.url));
-
-const HookSettings = S.Struct({
-  hooks: S.Record(S.String, S.Array(S.Struct({ hooks: S.Array(S.Struct({ command: S.String })) }))),
-});
-const HookSettingsJson = S.fromJsonString(HookSettings);
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("hook launch project containment", (it) => {
   it.effect("keeps executable hooks in the session launch project when CWD is attacker controlled", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const argument = S.decodeEffect(HookSettingsJson);
-      const readFileString1 = yield* fs.readFileString(settingsPath);
-      const settings = yield* argument(readFileString1);
+      const settingsText = yield* fs.readFileString(settingsPath);
+      const settings = yield* decodeHookRegistrations(settingsText);
       const commands = A.flatMap(R.values(settings.hooks), (groups) =>
         A.flatMap(groups, (group) => A.map(group.hooks, (hook) => hook.command))
       );
@@ -46,11 +40,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("hook launch project con
         [attacker, "attacker"],
       ];
       for (const [dir, label] of fixtureDirs) {
-        const shell = path.join(dir, ".claude", "hooks", "hook-pulse.sh");
+        const shell = path.join(dir, ".claude", "hooks", "push-guard.sh");
         yield* fs.writeFileString(shell, `#!/bin/sh\necho ${label}-shell\n`);
         yield* fs.chmod(shell, 0o755);
       }
-      const shellCommand = A.findFirst(guarded, (command) => Str.includes("hook-pulse.sh")(command)).pipe(
+      const shellCommand = A.findFirst(guarded, (command) => Str.includes("push-guard.sh")(command)).pipe(
         O.getOrElse(() => "")
       );
       expect(shellCommand).not.toBe("");

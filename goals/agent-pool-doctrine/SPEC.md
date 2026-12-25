@@ -6,11 +6,13 @@ Bind the pool order and admit the Cursor lane as a measurable second volume pool
 the cursor-agent-pool exploration: its [brief](./research/cursor-agent-pool/BRIEF.md) and its
 [decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D21, which are the decision log.
 
+The hook pulse adapter (D9, D13, D14, D19), its ledger and the metrics package were deleted on
+2026-12-24. Their surfaces, criteria and checks are no longer part of this contract.
+
 ## Non-Goals
 
 - Reading Cursor usage programmatically (private endpoints; D17). No scraper, cookie reuse, or client.
 - A CLIProxyAPI Cursor executor or any path that makes Cursor a Workflow-child model (D6).
-- Deduplicating the three `hook-pulse.sh` copies before adding the fourth (D14).
 - Cloud Agents API or the self-hosted worker as the volume surface.
 - A `.cursor/rules/*.mdc` restating `AGENTS.md`; copied skills; a full agents mirror (D20).
 - Any change to how `codex exec` lanes run when the operator opts into one (pins, sandbox,
@@ -23,7 +25,6 @@ the cursor-agent-pool exploration: its [brief](./research/cursor-agent-pool/BRIE
 2. [`DECISIONS.md`](./research/cursor-agent-pool/DECISIONS.md) D1–D21 and [`BRIEF.md`](./research/cursor-agent-pool/BRIEF.md).
 3. [explorations/cursor-agent-pool/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/RESEARCH.md) and its `research/2026-09-16-L{1,2,3,4}-brief.md` for
    facts (prices, flags, hook events, sandbox rules); every cited fact carries its brief URL.
-4. `packages/tooling/library/ai-metrics/src/hook-pulse.ts` — the ledger schema is the oracle for rows.
 
 ## Target Surfaces
 
@@ -32,11 +33,7 @@ the cursor-agent-pool exploration: its [brief](./research/cursor-agent-pool/BRIE
 - `.cursor/cli.json` — deny `Shell(git)`, `Shell(sudo)`, `Shell(pkexec)` (D21, first-token match); plus
   `.cursor/hooks/deny-shell.sh` on `beforeShellExecution` with `failClosed` denying any token whose
   basename is git/sudo/pkexec (review finding, PR #1162).
-- `.cursor/hooks.json`, `.cursor/hooks/hook-pulse.sh` — camelCase→PascalCase adapter over the shared
-  writer, `agentKind cursor-cli` (D14, D19); `.claude/hooks/hook-pulse.sh` gains one env knob for the
-  agent kind.
-- `packages/tooling/library/ai-metrics/src/hook-pulse.ts` — `HookPulseAgentKind` += `"cursor-cli"`;
-  `test/hook-pulse-writer.test.ts` — conformance case through the Cursor adapter.
+- `.cursor/hooks.json` — registers the shell denial hook.
 - `.cursor/agents/<name>.md` — only where a model pin pays (D20); none required for acceptance.
 - [goals/tsgo-045-effect-idiom-sweep/ops/prompts/50-cursor-lane.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/tsgo-045-effect-idiom-sweep/ops/prompts/50-cursor-lane.md) — cite the runbook (optional PR 2).
 
@@ -56,11 +53,7 @@ the cursor-agent-pool exploration: its [brief](./research/cursor-agent-pool/BRIE
   `gpt-6.2-sol` medium (since 2026-11-27) and the `review.panel` Codex seat `gpt-6.2-astra` xhigh.
   R16 supersedes these earlier routing decisions on 2026-12-16.
   R17 (`history/2026-12-21-opus-5-6.md`) moves its Opus pins to `claude-opus-5-6`, except Junie.
-- Hooks (D9, D13): pulse rows must flow for preToolUse, postToolUse, postToolUseFailure, sessionEnd;
-  `stop`/`beforeSubmitPrompt` are registered but recorded as headless GAPs; Notification is a GAP.
-- Permission hooks must answer `{"permission":"allow"}` (empty stdout on a permission event blocks), and
-  the answer is written before any metrics work, which is capped at 3 s.
-- Only events with a `HookPulseEvent` literal are wired to the pulse adapter (no `sessionStart`).
+- Permission hooks must answer `{"permission":"allow"}` (empty stdout on a permission event blocks).
 - Corpus rule (D11): nothing from the out-of-repo corpus, client documents, or secrets in a lane.
 - Runbook and AGENTS.md wrap at 100 columns; AGENTS.md is the prompt-cache prefix — keep it lean.
 
@@ -89,6 +82,9 @@ Agents use API or CLI first, then paste the password and one-time code in the br
 with `op-clip`. Ask through the native tool when an interactive challenge blocks sign-in.
 The workstation service account writes agent vaults, and the block states the production
 and hard-stop boundaries for standing authority.
+[Ruling R18](./history/2026-12-24-one-hour-default.md) amends R14. After one hour without an
+answer, an agent takes its recommended option if every option is easy to undo. It also asks
+before one job starts more than 50 helpers.
 
 ## Acceptance Criteria
 
@@ -97,12 +93,6 @@ and hard-stop boundaries for standing authority.
   success rule and jq cookbook, the seat map with list prices and buckets, the deny list rationale, the
   hooks/GAPs section, sandbox notes, failure signatures, and cited sources.
 - `.cursor/cli.json` denies git/sudo/pkexec and a headless lane's transcript shows zero `git` commands.
-- `bun run beep quality package-verify @beep/repo-ai-metrics --quick` passes with the new literal and a
-  test that runs `.cursor/hooks/hook-pulse.sh` on a Cursor-shaped `preToolUse` payload and decodes a
-  row with `agentKind: cursor-cli`.
-- A real headless `cursor-agent -p` run in the worktree leaves pulse rows with `agentKind: cursor-cli`
-  in the agent-evidence ledger (admission proof, D9).
-
 - The source and installed Asking Benjamin blocks match. Projection preserves unowned file
   bytes and places Junie's copy before the mirror marker.
 
@@ -110,9 +100,7 @@ and hard-stop boundaries for standing authority.
 
 | Claim | Command / evidence |
 | --- | --- |
-| Literal + adapter decode | `bun run beep quality package-verify @beep/repo-ai-metrics --quick` |
 | Deny list structural | lane transcript: `grep -oE '"command":"[^"]*"' <lane>.ndjson \| grep -cE '\bgit\b'` = 0 |
-| Hooks fire headless | rows in `$XDG_STATE_HOME/beep/agent-evidence/hook-pulse-*.ndjson` with `cursor-cli` |
 | Docs shape | `git diff --check -- AGENTS.md docs/runbooks/agent-pools.md`; wrap ≤ 100 cols |
 | Packet hygiene | `jq . goals/agent-pool-doctrine/ops/manifest.json`; `bun run beep lint reflection-artifacts` |
 
@@ -231,6 +219,17 @@ names, so a run never records findings under a model that did not produce them.
 Keep `junie.volume` on `claude-opus-5-5`, and keep `claude-opus-5-6` accepted as an account-pool model.
 
 Reverse: Restore claude-opus-5-5 in Models.seed.ts and the workstation manifest, re-project with beep models, then restore the pins listed under Reversal
+
+### R18: One-hour default for questions that are easy to undo, and a question before 50 helpers, 2026-12-24
+
+After one hour without an answer, an agent takes its recommended option if every option is easy to undo, records it
+and tells Benjamin. Spending, deleting, production and access always wait for him. An agent asks before one job
+starts more than 50 helpers.
+The R18 record, `goals/agent-pool-doctrine/history/2026-12-24-one-hour-default.md`, holds the rulings and the test.
+
+Lane docs/asking-timed-answer
+
+Reverse: Restore the R14 text in the canonical Asking Benjamin block and re-project it with beep models
 
 <!-- beep:decisions:end -->
 

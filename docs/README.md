@@ -10,7 +10,6 @@ Tracked, authored documentation for the beep-effect monorepo.
 | `docs/ROADMAP.md` | yes | The only place that orders work across goals (now, paused, resume conditions); lifecycle status truth stays in tracked packet manifests. |
 | `docs/product/` | yes | Per-product specs and PRDs (one named file per product — no generic `PRD.md`). |
 | `docs/security/` | yes | Reviewed shared threat models and security context. |
-| `docs/history/` | yes | Commit-history overlay data: the reviewed commit-message map that `beep history notes` projects into `refs/notes/history` (no SHA is ever rewritten). |
 | `docs/runbooks/` | yes | Operational runbooks: step-by-step command sequences with gates. |
 | `docs/generated/` | **no** (gitignored) | Docgen aggregate output. Produced by `bun run docgen` / `bun run docs:aggregate`; safe to delete, regenerable. |
 | `docs/_internal/` | **no** (gitignored) | Private working notes. This repository is public — never commit anything under `_internal/`. |
@@ -30,10 +29,9 @@ new UI workspace joins it: [design-system lint](runbooks/design-system-lint.md).
 reusable audit base snapshots live, who reclaims them, and how to inspect or purge them: [Fallow audit cache](runbooks/fallow-audit-cache.md). The operator-attended Entra
 registration for the docket intake service, scoped to one mailbox: [docket intake registration](runbooks/docket-intake-entra-registration.md). The
 operator-attended first live run of the docket intake service, with its undo: [docket intake first run](runbooks/docket-intake-first-run.md). The operator-attended Entra
-registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). First run, counts, undo, and failure modes of the
-mail-tagging job: [practice mail tagging](runbooks/practice-mail-tagging.md). Admitting, probing, renewing and retiring
+registration for the agent outbox (mail with attachments, drafts, calendar writes): [agent outbox registration](runbooks/m365-agent-outbox-registration.md). Admitting, probing, renewing and retiring
 dependency holds, and what `deps:update` does with them: [hold ledger](runbooks/hold-ledger.md).
-Running the docket intake and mail-tagging jobs as always-on user services from
+Running the docket intake job as an always-on user service from
 a pinned deploy checkout, with upgrades and removal:
 [practice services](runbooks/practice-services.md).
 Connecting to the `tbk-worker` guest, starting it, answering a protective stop, and its limits and credentials:

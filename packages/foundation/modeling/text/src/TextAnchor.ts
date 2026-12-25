@@ -171,40 +171,5 @@ export class TextAnchor extends S.Class<TextAnchor, { readonly brand: unique sym
       "A non-empty half-open character range [startChar, endChar) whose UTF-16 width equals its exact quote.",
   })
 ) {
-  /**
-   * Whether an anchor is internally consistent without needing the source text:
-   * a non-empty half-open range whose width equals the quote length.
-   *
-   * **Example** (Checking internal consistency)
-   *
-   * ```ts import.meta.vitest name="Checking internal consistency"
-   * import { TextAnchor } from "@beep/text/TextAnchor"
-   *
-   * TextAnchor.isInternallyConsistent({ startChar: 0, endChar: 4, quote: "fact" }) // => true
-   * ```
-   *
-   * @category validation
-   * @since 0.0.0
-   */
-  static readonly isInternallyConsistent = (
-    anchor: Pick<typeof TextAnchor.Encoded, "startChar" | "endChar" | "quote">
-  ): boolean => hasConsistentTextAnchorWidth(anchor);
-
   static readonly decodeEffect = S.decodeEffect(TextAnchor);
 }
-
-/**
- * Whether an anchor is internally consistent without needing the source text.
- *
- * **Example** (Matching width and quote)
- *
- * ```ts import.meta.vitest name="Matching width and quote"
- * import { isInternallyConsistent } from "@beep/text/TextAnchor"
- *
- * isInternallyConsistent({ startChar: 0, endChar: 4, quote: "fact" }) // => true
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const isInternallyConsistent = TextAnchor.isInternallyConsistent;

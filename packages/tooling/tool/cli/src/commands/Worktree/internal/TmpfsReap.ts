@@ -65,7 +65,6 @@ const SCOPED_TEMP_PREFIXES = [
   "beep-research-history-",
   "beep-fallow-audit-diff-",
   "beep-docgen-worker-eval-",
-  "agent-effectiveness-schema-first-",
 ];
 const GIT_WORKTREE_MARKER = "/.git/worktrees/";
 const VitestForksChild = LiteralKit(["ssr", "client"]);

@@ -154,8 +154,7 @@ const FIXTURE_GIT_STEPS: ReadonlyArray<ReadonlyArray<string>> = [
  * `git init`/`git add` at the real checkout, and an inherited object directory would make `git add` write
  * blobs into another store. With `extendEnv: true`, an `undefined` value removes the variable from the
  * child environment (Effect `ChildProcess` `env` docs; the Node spawner deletes the key), so the rest of
- * the inherited environment stays. The removed keys match the repository-locating keys of ai-metrics
- * `git-root-evidence.ts`; its `GIT_OPTIONAL_LOCKS=0` is left out because fixtures write.
+ * the inherited environment stays.
  *
  * **Example** (Name a removed variable)
  * ```ts

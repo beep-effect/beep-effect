@@ -26,6 +26,11 @@ const PackageJson = S.Struct({
   version: S.String,
 });
 const decodePackageJson = S.decodeUnknownEffect(S.fromJsonString(PackageJson));
+const FixtureTsconfig = S.Struct({
+  compilerOptions: S.Struct({ types: S.Array(S.String) }),
+  include: S.Array(S.String),
+});
+const decodeFixtureTsconfig = S.decodeUnknownEffect(S.fromJsonString(FixtureTsconfig));
 const readText = (relativePath: string) => Effect.promise(() => Bun.file(joinPath(packageRoot, relativePath)).text());
 const compilerOutputLimit = 4_096;
 const collectCompilerOutput = Stream.runFold(
@@ -63,39 +68,44 @@ const runTypecheck = Effect.fn("BoundaryTest.runTypecheck")(function* (tscPath: 
 
 describe("Boundary", () => {
   it.effect(
-    "keeps package exports explicit and removes root node ambient types",
+    "keeps package exports explicit",
     () =>
       Effect.gen(function* () {
         const packageJson = yield* readText("package.json").pipe(Effect.flatMap(decodePackageJson));
-        const tsconfigSource = yield* readText("tsconfig.json");
 
         expect(packageJson.exports).toMatchObject({
           ".": "./src/index.ts",
           "./experimental/server": "./src/experimental/server/index.ts",
           "./server": "./src/server/index.ts",
           "./strict": "./src/strict/index.ts",
-          "./web": "./src/web/index.ts",
         });
         expect(packageJson.exports).not.toHaveProperty("./*");
-        expect(tsconfigSource).not.toMatch(/"types"\s*:\s*\[[^\]]*"node"/m);
       }),
     { timeout: 60_000 }
   );
 
   it.effect(
-    "keeps the root and web entrypoints free from server-only imports",
+    "checks the root entrypoint in a program without Node or Bun types",
+    () =>
+      Effect.gen(function* () {
+        const browserTsconfig = yield* readText("test/fixtures/tsconfig.browser.json").pipe(
+          Effect.flatMap(decodeFixtureTsconfig)
+        );
+
+        expect(browserTsconfig.compilerOptions.types).toStrictEqual([]);
+        expect(browserTsconfig.include).toStrictEqual(["./browser-safe.ts", "./browser/optional-node.d.ts"]);
+      }),
+    { timeout: 60_000 }
+  );
+
+  it.effect(
+    "keeps the root entrypoint free from server-only imports",
     () =>
       Effect.gen(function* () {
         const indexSource = yield* readText("src/index.ts");
-        const webLayerSource = yield* readText("src/web/Layer.ts");
 
         expect(indexSource).not.toContain("./server");
-        expect(indexSource).not.toContain("./web");
         expect(indexSource).not.toContain("./experimental");
-        expect(webLayerSource).not.toContain("effect/devtools");
-        expect(webLayerSource).not.toContain("effect/observability");
-        expect(webLayerSource).not.toContain("@effect/platform-");
-        expect(webLayerSource).not.toContain("node:");
       }),
     { timeout: 60_000 }
   );
@@ -124,7 +134,6 @@ describe("Boundary", () => {
         for (const source of strictSources) {
           expect(source).not.toContain("../server");
           expect(source).not.toContain("../experimental");
-          expect(source).not.toContain("../web");
           expect(source).not.toContain("@effect/opentelemetry");
           expect(source).not.toContain("@opentelemetry/");
           expect(source).not.toContain("@effect/platform-");

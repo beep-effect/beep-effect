@@ -29,11 +29,6 @@ export * from "./CorrectionDelta/index.ts";
  */
 export * from "./IdsSubmissionFact/index.ts";
 /**
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./LawPracticeEntity.fields.ts";
-/**
  * @category entities
  * @since 0.0.0
  */

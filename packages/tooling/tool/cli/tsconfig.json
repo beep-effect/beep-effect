@@ -60,9 +60,6 @@
       "path": "../../../drivers/pdf-tools/tsconfig.json"
     },
     {
-      "path": "../../../drivers/phoenix/tsconfig.json"
-    },
-    {
       "path": "../../../drivers/poppler/tsconfig.json"
     },
     {
@@ -177,9 +174,6 @@
       "path": "../../../foundation/modeling/spdx/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/text/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/tsconfig/tsconfig.json"
     },
     {
@@ -187,9 +181,6 @@
     },
     {
       "path": "../../../foundation/modeling/yaml/tsconfig.json"
-    },
-    {
-      "path": "../../library/ai-metrics/tsconfig.json"
     },
     {
       "path": "../../library/ai-sync/tsconfig.json"

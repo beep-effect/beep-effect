@@ -2914,27 +2914,6 @@ describe("Git", () => {
       })
     );
 
-    it.effect("configUnset refuses an option-like VALUE without spawning and redacts it", () =>
-      Effect.gen(function* () {
-        let spawned = false;
-        const program = Effect.gen(function* () {
-          const git = yield* Git;
-          return yield* git.configUnset(cwd, "remote.origin.fetch", { value: "--exec=evil" });
-        });
-        const failure = yield* Effect.flip(
-          run(program, () => {
-            spawned = true;
-            return { exit: 0 };
-          })
-        );
-        assert.instanceOf(failure, GitCommandError);
-        if (S.is(GitCommandError)(failure)) {
-          assert.deepStrictEqual(failure.args, ["<redacted>"]);
-        }
-        assert.isFalse(spawned);
-      })
-    );
-
     it.effect("configSet refuses an option-like KEY without spawning", () =>
       Effect.gen(function* () {
         let spawned = false;
@@ -3845,11 +3824,11 @@ describe("Git — remaining tiers (round 2)", () => {
       })
     );
 
-    it.effect("configUnset of a never-set key fails loudly (git exits 5, silently)", () =>
+    it.effect("configSet over a multi-valued key fails loudly (git exits 5)", () =>
       Effect.gen(function* () {
         const program = Effect.gen(function* () {
           const git = yield* Git;
-          return yield* git.configUnset(cwd, "missing.key");
+          return yield* git.configSet(cwd, "multi.key", "value");
         });
         const failure = yield* Effect.flip(run(program, () => ({ exit: 5 })));
         assert.instanceOf(failure, GitCommandError);

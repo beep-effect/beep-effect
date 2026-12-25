@@ -1451,7 +1451,7 @@ Rationale:
 The 2026-08-24 rule encoded a premise that upstream removed two RCs later. A
 lint that demands the hook teaches every new error class the wrong thing and
 hides the derived law behind a ritual. The 60-seed by 400-run measurement on
-`packages/drivers/doc-text` that motivated the hook (682/24,000 unequal on
+the doc-text driver that motivated the hook (682/24,000 unequal on
 rc.109 without it) reports 0/24,000 on rc.113 with the hook deleted
 ([goals/tsgo-045-effect-idiom-sweep/history/2026-09-12-annote-error-proof.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/tsgo-045-effect-idiom-sweep/history/2026-09-12-annote-error-proof.md)).
 

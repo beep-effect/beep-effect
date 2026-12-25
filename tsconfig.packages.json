@@ -22,19 +22,10 @@
       "path": "apps/practice-claude-mod"
     },
     {
-      "path": "apps/practice-gateway"
-    },
-    {
       "path": "apps/practice-kg-mcp"
     },
     {
-      "path": "apps/practice-mail-tagging"
-    },
-    {
       "path": "apps/practice-review-hub"
-    },
-    {
-      "path": "apps/practice-setup"
     },
     {
       "path": "packages/_internal/db-admin"
@@ -91,9 +82,6 @@
       "path": "packages/drivers/cosmos"
     },
     {
-      "path": "packages/drivers/doc-text"
-    },
-    {
       "path": "packages/drivers/duckdb"
     },
     {
@@ -142,9 +130,6 @@
       "path": "packages/drivers/onepassword-cli"
     },
     {
-      "path": "packages/drivers/openclaw"
-    },
-    {
       "path": "packages/drivers/oxigraph"
     },
     {
@@ -152,9 +137,6 @@
     },
     {
       "path": "packages/drivers/pglite"
-    },
-    {
-      "path": "packages/drivers/phoenix"
     },
     {
       "path": "packages/drivers/poppler"
@@ -182,9 +164,6 @@
     },
     {
       "path": "packages/drivers/uspto"
-    },
-    {
-      "path": "packages/drivers/windows-secrets"
     },
     {
       "path": "packages/ecosystem/effect-drizzle"
@@ -400,16 +379,7 @@
       "path": "packages/tooling/infra/github"
     },
     {
-      "path": "packages/tooling/infra/infra-hosts"
-    },
-    {
       "path": "packages/tooling/infra/turbo-cache"
-    },
-    {
-      "path": "packages/tooling/library/agent-memory-store"
-    },
-    {
-      "path": "packages/tooling/library/ai-metrics"
     },
     {
       "path": "packages/tooling/library/ai-sync"

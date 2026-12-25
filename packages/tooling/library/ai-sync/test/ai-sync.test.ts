@@ -706,7 +706,7 @@ it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds
           Effect.fn(function* (permission) {
             const encodedJson7 = yield* encodeJson({
               permissions: { ...repoSafeClaudePermissions, allow: [permission] },
-              enabledMcpjsonServers: ["phoenix"],
+              enabledMcpjsonServers: ["shadcn"],
             });
             yield* writeText(claudePath, encodedJson7);
             assert.strictEqual(

@@ -512,16 +512,12 @@ Identity has two regimes joined by minting.
   rule 5 for the packages it names. Where rows are stored, the stored-format
   law governs: bytes are not rewritten, and an incompatible change is a
   declared read-time transform proved by a frozen old-format fixture. The
-  stored anchor columns and the stored node events take that route:
-  `epistemic_evidence.span` stored an `EvidenceSpan` (anchor fields plus
-  confidence) and keeps those bytes: since P4 the epistemic domain `EvidenceRow`
-  reads the current and legacy shapes and returns an `EvidencePosition`, a text
-  position plus an extractor-confidence signal, and new rows are written only in
-  the `evidence-position/v2` shape; the
-  `@beep/agent-memory-store` node events store an `OccurrenceAnchor` and keep
-  their bytes, and since P2 `occurrenceIdOf` derives `OccurrenceId` from it at
-  read time, mapping its `utf16` unit literal to `utf16-code-unit`. Three
-  stored columns hold an anchor shape (`epistemic_evidence.span`, and a
+  stored anchor columns take that route: `epistemic_evidence.span` stored an
+  `EvidenceSpan` (anchor fields plus confidence) and keeps those bytes: since
+  P4 the epistemic domain `EvidenceRow` reads the current and legacy shapes and
+  returns an `EvidencePosition`, a text position plus an extractor-confidence
+  signal, and new rows are written only in the `evidence-position/v2` shape.
+  Three stored columns hold an anchor shape (`epistemic_evidence.span`, and a
   verification receipt in `epistemic_evidence_verification.verified_anchor` and
   `law_practice_patent_citation_event.grounding`); a `VerifiedTextAnchor` is
   runtime-only and is never stored. A parallel encoding kept beside the new one
@@ -650,12 +646,12 @@ consumer. P1 registered six namespaces (`prov:`, `oa:`, `nif:`, `xsd:`,
 `doco:` and the SPAR `deo:`, `fabio:` and `cito:`. The registry shards in
 `@beep/identity` list the terms, and
 `src/Vocab/generated/NamespacePins.data.ts` in `@beep/rdf` holds the pins. No
-command acquires them. SHACL `sh:` and VoID `void:` are registered unpinned, holding the
-terms the repo uses, and every SHACL and VoID constant imports
-`@beep/rdf/Vocab/Shacl` or `@beep/rdf/Vocab/Void`. LKIF and ELI are candidate
-entries with no commitment, like OntoLex `lexicog`, and enter when a decision
-names their first consumer. The license and digest test over every external
-namespace is `NamespacePin.test.ts` in `@beep/rdf`.
+command acquires the artifacts. SHACL `sh:` and VoID `void:` are registered
+unpinned, holding the terms the repo uses, and every SHACL and VoID constant
+imports `@beep/rdf/Vocab/Shacl` or `@beep/rdf/Vocab/Void`. LKIF and ELI are
+candidate entries with no commitment, like OntoLex `lexicog`, and enter when a
+decision names their first consumer. The license and digest test over every
+external namespace is `NamespacePin.test.ts` in `@beep/rdf`.
 
 The annotation codec supports one declared OA profile and nothing else.
 Decoding third-party input returns the annotation document, a table of

@@ -16,7 +16,7 @@
  * @since 0.0.0
  */
 
-export { AbsolutePath, AbsolutePosixPath, absolutePathPattern, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts";
+export { AbsolutePath, AbsolutePosixPath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts";
 export {
   AppDirKind,
   AppDirOverrides,

@@ -5,7 +5,7 @@
     "title": "Agent Pool Doctrine",
     "status": "completed-retained",
     "created": "2026-09-16",
-    "updated": "2026-12-21",
+    "updated": "2026-12-24",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-pool-doctrine",
@@ -96,7 +96,6 @@
     "git diff --check -- goals/agent-pool-doctrine",
     "bun run beep lint reflection-artifacts",
     "bun run beep models check --offline",
-    "bun run beep quality package-verify @beep/repo-ai-metrics --quick",
     "jq . .cursor/hooks.json .cursor/cli.json"
   ],
   "stopConditions": [

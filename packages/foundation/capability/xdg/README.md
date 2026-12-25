@@ -131,7 +131,7 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 - `AppDirs` / `ResolvedAppDirs`: the five app-namespaced directories plus the config and data search paths, with `ensureConfig`, `ensureData`, `ensureCache`, `ensureState`, `ensureRuntime` and `ensure` for on-demand creation. `AppDirsOptions` and `AppDirOverrides` are branded schemas; `AppDirs.layer` takes their encoded form.
 - `NativeDirs`: the macOS and Windows conventions, resolved purely from a platform, a namespace and an environment.
 - `currentPlatform`: `HostProcessPlatform` mapped onto `XdgPlatform`.
-- `@beep/xdg/Absolute`: `isAbsolutePosix`, `isAbsoluteWin32`, `absolutePathPattern` and the `AbsolutePosixPath` / `AbsolutePath` schemas, the one meaning of an absolute root shared with callers that keep a Windows rung beside `XdgBase` (repo-cli person-match cache, ai-metrics state home).
+- `@beep/xdg/Absolute`: `isAbsolutePosix`, `isAbsoluteWin32` and the `AbsolutePosixPath` / `AbsolutePath` schemas, the one meaning of an absolute root shared with callers that keep a Windows rung beside `XdgBase` (repo-cli person-match cache and `BeepCacheRoot`).
 - `@beep/xdg/XdgConfig` (subpath only): `resolver`, `nativeResolver` and `savePath` for `@beep/config-file`'s `ConfigResolver` and `defaultPath` slots.
 - `XdgEnvError` / `AppDirsError` / `AppDirsNamespaceError` / `AppDirsOverrideError`: tagged errors carrying their cause structurally.
 
@@ -142,7 +142,7 @@ The capability gate for `foundation/capability` requires at least two importing 
 - `@beep/m365-mcp`: `OutboxConfig` resolves the default attachment staging root and the audit directory through `XdgBase.dir("data")` and `XdgBase.dir("state")`.
 - `@beep/repo-cli`: `internal/state/WorkstationState.ts` `resolveWorkstationStateDir` resolves the workstation state root through `XdgBase.require("state")` for its five callers (Accounts, Palantiri, Session Register, SessionLedger and the Yeet PR-session registry).
 
-Other `XdgBase` users are `@beep/repo-ai-metrics` (`data-root.ts` `aiMetricsStateHome` and the forwarder's hook-evidence root), `@beep/repo-cli` (`BeepCacheRoot`, the Fleet scanner cache, the HarnessLedger hook-pulse directory, the ai-metrics command data root through `aiMetricsStateHome`, and the `files match-person` cache) and `@beep/docket-intake` (`stateDirectory`). `aiMetricsStateHome` and the person-match cache keep their Windows branches beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain, each for a reason: `apps/practice-mail-tagging`, `apps/practice-gateway` and `apps/practice-kg-mcp` are deployed practice services that would change directory under a new rule, and `@beep/repo-workspaces` `configDependencyResolution` mirrors pnpm's own store lookup rather than resolving a beep directory.
+Other sites on `XdgBase`: `@beep/repo-cli` (`BeepCacheRoot`, the Fleet scanner cache and the `files match-person` cache) and `@beep/docket-intake` (`stateDirectory`). `BeepCacheRoot` and the person-match cache keep their Windows branches beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain: `apps/practice-kg-mcp` is a deployed practice service that would change directory under a new rule, and `@beep/repo-workspaces` `configDependencyResolution` mirrors pnpm's own store lookup rather than resolving a beep directory.
 
 ## Development
 

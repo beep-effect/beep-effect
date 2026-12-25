@@ -123,9 +123,8 @@ regexes = ['''^runtimeKey(?:Digest|Value|ObservationSha256)"\s*:\s*"[0-9a-f]{64}
 paths = ['''^(?:/repo/)?goals/turborepo-task-qualification/research/(?:runtime-key-checkpoint|runtime-keyed-invalidation-observation|pilot-runtime-key-v5-stable|pilot-runtime-key-v5-canary)\.json$''']
 
 [[allowlists]]
-description = "Vendored subtrees (openclaw, effect) contain upstream docs and test fixtures with placeholder secrets"
+description = "The vendored effect subtree contains upstream docs and test fixtures with placeholder secrets"
 paths = [
-  '''^\.repos/openclaw/.*$''',
   '''^\.repos/effect/.*$''',
 ]
 

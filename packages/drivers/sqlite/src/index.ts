@@ -3,9 +3,8 @@
  *
  * **Details**
  *
- * Wraps `@effect/sql-sqlite-bun` as a driver layer with typed
- * {@link SqliteError} failures, native extension loading for sqlite-vec, and an
- * FTS5 capability probe.
+ * Opens `@effect/sql-sqlite-bun` clients with typed {@link SqliteError}
+ * failures.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -28,33 +27,18 @@
  */
 export * from "./Sqlite.errors.ts";
 /**
- * Public SQLite in-memory test layer exports.
+ * Public SQLite client constructor exports.
  *
- * **Example** (Import test layer)
- *
- * ```ts
- * import { SqliteTestLayer } from "@beep/sqlite"
- *
- * console.log(SqliteTestLayer)
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export * from "./Sqlite.test-layer.ts";
-/**
- * Public SQLite client service and layer exports.
- *
- * **Example** (Create layer with filename)
+ * **Example** (Open a file-backed client)
  *
  * ```ts
- * import { makeLayer } from "@beep/sqlite"
+ * import { make } from "@beep/sqlite"
  *
- * const layer = makeLayer({ filename: "./.beep/memory.db" })
- * console.log(layer)
+ * const effect = make({ filename: "./.beep/history.db" })
+ * console.log(effect)
  * ```
  *
- * @category services
+ * @category constructors
  * @since 0.0.0
  */
 export * from "./SqliteClient.service.ts";

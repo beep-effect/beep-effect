@@ -96,14 +96,14 @@ export * from "./ClaimDispositionStatus/index.ts";
  */
 export * from "./ClaimEvidenceReview/index.ts";
 /**
- * **Example** (Decode gate severity value)
+ * **Example** (Decode gate verdict)
  *
  * ```ts
- * import { ClaimGateSeverity } from "@beep/epistemics/ClaimGate"
+ * import { ClaimGateResult } from "@beep/epistemics/ClaimGate"
  * import * as S from "effect/Schema"
  *
- * const severity = S.decodeUnknownSync(ClaimGateSeverity)("violation")
- * console.log(severity)
+ * const result = S.decodeUnknownSync(ClaimGateResult)({ verdict: "admitted" })
+ * console.log(result.verdict)
  * ```
  *
  * @category value-objects

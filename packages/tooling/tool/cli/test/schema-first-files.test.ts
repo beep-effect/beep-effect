@@ -78,10 +78,9 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
         [other, dataInterface("OtherPayload")],
       ]);
 
-      const scoped = yield* runSchemaFirst(["--files", `./${named}`, "--report-scanned-files"]);
+      const scoped = yield* runSchemaFirst(["--files", `./${named}`]);
       expectReportedExit(scoped.exit);
       expect(scoped.log).toContain("[schema-first] files=1 (scoped; the full run covers the repository)");
-      expect(scoped.log).toContain(`[schema-first:scanned] ["${named}"]`);
       expect(scoped.error).toContain(`- ${named} :: NamedPayload [exported-interface]`);
       expect(scoped.error).not.toContain("OtherPayload");
       expect(scoped.error).not.toMatch(/HiddenAlias|TextAlias/u);
@@ -132,18 +131,21 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       const declaration = "packages/example/src/vendor.d.ts";
       const finding = `- ${named} :: Probe [exported-interface]`;
       yield* enterRepository([
-        [named, 'import type { Timer } from "ambient-vendor";\nexport interface Probe { readonly timer: Timer }'],
+        [
+          named,
+          `import type { Timer } from "ambient-vendor";\nexport interface Probe { readonly timer: Timer }\n${dataInterface("NamedPayload")}`,
+        ],
         [
           declaration,
           'declare module "ambient-vendor" {\n  export interface Timer { readonly stop: () => void }\n  export interface VendorPayload { readonly id: string }\n}',
         ],
       ]);
-      const scoped = yield* runSchemaFirst(["--files", named, "--report-scanned-files"]);
-      const full = yield* runSchemaFirst(["--report-scanned-files"]);
+      const scoped = yield* runSchemaFirst(["--files", named]);
+      const full = yield* runSchemaFirst([]);
       for (const run of [scoped, full]) {
         expect(run.error).not.toContain(finding);
         expect(run.error).not.toContain(declaration);
-        expect(run.log).toContain(`[schema-first:scanned] ["${named}"]`);
+        expect(run.error).toContain(`- ${named} :: NamedPayload [exported-interface]`);
       }
       expect(scoped.log).toContain("[schema-first] files=1 ");
 

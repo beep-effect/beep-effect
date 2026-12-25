@@ -54,6 +54,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, identity, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
@@ -689,29 +690,47 @@ const workspaceTaskFilters = Effect.fn("QualityTasks.workspaceTaskFilters")(func
 
 const SPLIT_INTEGRATION_SCRIPTS = ["test:integration:parallel", "test:integration:serial"];
 
+const INTEGRATION_TEST_FILTER = "test/integration";
+
+const GENERATED_INTEGRATION_SCRIPTS: Readonly<Record<string, string>> = {
+  "test:integration": "bun run beep:test:integration",
+  "beep:test:integration": `bunx --bun vitest run ${INTEGRATION_TEST_FILTER} --passWithNoTests`,
+};
+
+// decision: integration-lane-skips-empty-packages
+const hasNoIntegrationTest = Effect.fn("QualityTasks.hasNoIntegrationTest")(function* (
+  owner: WorkspaceTaskOwner
+): Effect.fn.Return<boolean, QualityTaskConfigurationError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const usesGeneratedScripts = pipe(
+    R.toEntries(GENERATED_INTEGRATION_SCRIPTS),
+    A.every(([script, command]) => O.contains(R.get(owner.scripts, script), command))
+  );
+  if (!usesGeneratedScripts) return false;
+  const testDir = path.join(owner.packageDir, "test");
+  const testPaths = yield* fs.exists(testDir).pipe(
+    Effect.flatMap((exists) => (exists ? fs.readDirectory(testDir, { recursive: true }) : Effect.succeed(A.empty()))),
+    QualityTaskConfigurationError.mapError(`Failed to list the tests of ${owner.packageName}`)
+  );
+  return !A.some(testPaths, (testPath) => Str.includes(INTEGRATION_TEST_FILTER)(Str.toLowerCase(`test/${testPath}`)));
+});
+
 const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTaskArgs")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<string>, QualityTaskConfigurationError, FileSystem.FileSystem | Path.Path> {
   const owners = yield* workspaceTaskOwners(repoRoot);
-  const unsplit = A.filter(
-    owners,
-    (owner) =>
-      ownerDefinesScript("test:integration")(owner) &&
-      !A.some(SPLIT_INTEGRATION_SCRIPTS, (script) => ownerDefinesScript(script)(owner))
-  );
-  return A.match(unsplit, {
+  const isSplit = (owner: WorkspaceTaskOwner): boolean =>
+    A.some(SPLIT_INTEGRATION_SCRIPTS, (script) => ownerDefinesScript(script)(owner));
+  const unsplit = A.filter(owners, (owner) => ownerDefinesScript("test:integration")(owner) && !isSplit(owner));
+  const emptyOwners = yield* Effect.filter(unsplit, hasNoIntegrationTest, { concurrency: 8 });
+  const excluded = [...A.filter(owners, isSplit), ...emptyOwners];
+  return A.match(A.difference(unsplit, emptyOwners), {
     onEmpty: A.empty<string>,
     onNonEmpty: (unsplitOwners) =>
       A.some(args, isExplicitTurboAffectedOrScopeArg)
-        ? [
-            ...pipe(
-              owners,
-              A.filter((owner) => A.some(SPLIT_INTEGRATION_SCRIPTS, (script) => ownerDefinesScript(script)(owner))),
-              A.map((owner) => `--filter=!${owner.packageName}`)
-            ),
-            ...args,
-          ]
+        ? [...A.map(excluded, (owner) => `--filter=!${owner.packageName}`), ...args]
         : [...A.map(unsplitOwners, ownerFilter), ...args],
   });
 });
@@ -723,7 +742,8 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
  *
  * A package that still ships a plain `test:integration`, without the parallel and
  * serial split, runs in the root integration lane beside the bounded-parallel
- * packages instead of being dropped from it.
+ * packages instead of being dropped from it. A package whose generated script would find
+ * no integration test file is left out.
  *
  * **Example** (Prepare affected integration arguments)
  *
@@ -5584,6 +5604,30 @@ const runRootCheckTask = Effect.fn("QualityTasks.runRootCheckTask")(function* (
   yield* failRootGateLanes("check", gateExit, streamedFailures);
 });
 
+// decision: integration-database-starts-with-the-lane
+const collectRootIntegrationFailures = Effect.fn("QualityTasks.collectRootIntegrationFailures")(function* (
+  repoRoot: string,
+  args: ReadonlyArray<string>,
+  plan: QualityConcurrencyPlan
+) {
+  const parallelArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:parallel", args);
+  const unsplitArgs = yield* unsplitIntegrationTaskArgs(repoRoot, args);
+  const serialArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:serial", args);
+  const database = yield* Effect.forkScoped(acquireDefaultSqlIntegrationResource);
+  const parallelFailures = yield* collectStreamingStepFailures("test:integration:parallel", [
+    boundedRootTurboStep(repoRoot, "test:integration:parallel", ["test:integration:parallel"], parallelArgs, plan),
+    ...optionalQualityTaskStep({
+      enabled: A.isReadonlyArrayNonEmpty(unsplitArgs),
+      step: () => boundedRootTurboStep(repoRoot, "test:integration", ["test:integration"], unsplitArgs, plan),
+    }),
+  ]);
+  const resource = yield* Fiber.join(database);
+  const serialFailures = yield* collectStreamingStepFailures("test:integration:serial", [
+    sqlIntegrationStep(repoRoot, serialArgs, resource, undefined, plan),
+  ]);
+  return A.appendAll(parallelFailures, serialFailures);
+}, Effect.scoped);
+
 const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
@@ -5596,28 +5640,9 @@ const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
     step: () => boundedRootTurboStep(repoRoot, "test:unit", ["test"], withTurboSummary(lanes.args), plan),
   });
   const unitExit = yield* runRootGateSteps(repoRoot, "test", unitSteps, flags);
-  let integrationFailures = A.empty<QualityTaskFailed>();
-  if (lanes.integration) {
-    const parallelArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:parallel", lanes.args);
-    const unsplitArgs = yield* unsplitIntegrationTaskArgs(repoRoot, lanes.args);
-    const parallelFailures = yield* collectStreamingStepFailures("test:integration:parallel", [
-      boundedRootTurboStep(repoRoot, "test:integration:parallel", ["test:integration:parallel"], parallelArgs, plan),
-      ...optionalQualityTaskStep({
-        enabled: A.isReadonlyArrayNonEmpty(unsplitArgs),
-        step: () => boundedRootTurboStep(repoRoot, "test:integration", ["test:integration"], unsplitArgs, plan),
-      }),
-    ]);
-    const serialFailures = yield* Effect.scoped(
-      Effect.gen(function* () {
-        const serialArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:serial", lanes.args);
-        const resource = yield* acquireDefaultSqlIntegrationResource;
-        return yield* collectStreamingStepFailures("test:integration:serial", [
-          sqlIntegrationStep(repoRoot, serialArgs, resource, undefined, plan),
-        ]);
-      })
-    );
-    integrationFailures = A.appendAll(parallelFailures, serialFailures);
-  }
+  const integrationFailures = lanes.integration
+    ? yield* collectRootIntegrationFailures(repoRoot, lanes.args, plan)
+    : A.empty<QualityTaskFailed>();
 
   yield* failRootGateLanes("test", unitExit, integrationFailures);
 });

@@ -33,6 +33,7 @@ import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import conservationJson from "./fixtures/ci-lane-jobs/job-name-conservation.json" with { type: "json" };
 import type { CiLaneTimingWindowReport } from "@beep/repo-cli/commands/Ci";
@@ -267,11 +268,9 @@ describe("CI lane job map", () => {
     })
   );
 
-  it.effect("measures every recorded shard layout's runs exactly as before", () =>
+  it.effect("measures every recorded shard layout's runs and never a run with a red shard as green", () =>
     Effect.gen(function* () {
       const conservation = yield* decodeConservation(conservationJson);
-      // Per layout: one green run, then one run per shard with only that shard red, each read by the census
-      // before the consolidation (`layoutCases`). A layout the map lost, widened or renamed reads differently.
       const cases = A.flatMap(conservation.effectiveLanes, (effective) =>
         A.flatMap(effective.shardLayouts, (layout, layoutIndex) =>
           A.prepend(
@@ -292,6 +291,12 @@ describe("CI lane job map", () => {
       }));
       expect(A.length(cases)).toBe(130);
       expect(observed).toEqual(conservation.layoutCases);
+      expect(
+        A.filter(
+          observed,
+          ({ red, rows }) => P.isNotNull(red) && A.some(rows, ({ population }) => population === "duration")
+        )
+      ).toEqual([]);
     })
   );
 

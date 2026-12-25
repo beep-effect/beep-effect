@@ -491,7 +491,7 @@ export const toRepoPath: {
 
 /**
  * Test whether a repo-relative `path` equals `suffix` or ends at a path boundary (`/suffix`).
- * Avoids the false positives of a bare `endsWith` (e.g. `.../notAIMetrics.test.ts`).
+ * Avoids the false positives of a bare `endsWith` (e.g. `.../notParcels.test.ts`).
  *
  * **Example** (Boundary-aware suffix match)
  *

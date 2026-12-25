@@ -1,10 +1,11 @@
 import { ValidTime } from "@beep/epistemics/Claim";
 import { ClaimReference, claimReferenceKey } from "@beep/epistemics/ClaimImport.schema";
-import { ActivityStart, mintActivityId } from "@beep/jsonc/ActivityStart";
+import { ActivityStart } from "@beep/jsonc/ActivityStart";
 import {
   HoldAgentRef,
   HoldClaim,
   HoldClaimEvent,
+  HoldEvidenceSignals,
   HoldId,
   HoldPrincipalId,
   HoldProposition,
@@ -21,31 +22,10 @@ import {
   makeHoldRenewal,
   planHoldAppend,
 } from "@beep/repo-cli/commands/Holds/internal/HoldStore";
-import {
-  KbAgentRef,
-  KbClaim,
-  KbClaimCore,
-  KbClaimEvent,
-  KbCoreEvent,
-  KbCoreRecord,
-  KbEvidenceSignals,
-  KbReviewState,
-  kbClaimKey,
-  kbClaimLabel,
-  kbLogicalKey,
-  kbProposition,
-} from "@beep/repo-cli/commands/Kb";
-import {
-  decodeKbAssertionLine,
-  decodeKbClaimLine,
-  joinKbClaims,
-  kbArrows,
-  planKbAppend,
-} from "@beep/repo-cli/commands/Kb/internal/KbStore";
 import { fcRuns } from "@beep/test-utils";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { describe, expect, it, layer } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
@@ -62,11 +42,9 @@ const decodeJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
 const decodeRecord = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, S.Unknown)));
 const decodeHoldRow = S.decodeUnknownEffect(HoldClaimsV1Row);
 const encodeHoldRow = S.encodeEffect(S.fromJsonString(HoldClaimsV1Row));
-const encodeKbViews = S.encodeEffect(S.fromJsonString(S.Array(KbClaim)));
 const encodeHoldViews = S.encodeEffect(S.fromJsonString(S.Array(HoldClaim)));
 const decodeActivity = S.decodeUnknownEffect(ActivityStart);
 const decodeValid = S.decodeUnknownEffect(ValidTime);
-const encodeKbEvent = S.encodeEffect(S.fromJsonString(KbClaimEvent));
 const encodeHoldEvent = S.encodeEffect(S.fromJsonString(HoldClaimEvent));
 const envelopeKeys = ["id", "claimId", "supersedes", "logicalKey", "holdVersionId"] as const;
 
@@ -81,18 +59,6 @@ const lineSha = Effect.fnUntraced(function* (line: string) {
   const digest = yield* Digest.Digest;
   const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(line));
   return `sha256:${hex}`;
-});
-
-const readKb = Effect.fnUntraced(function* (lines: ReadonlyArray<string>) {
-  const decoded = yield* Effect.forEach(
-    lines,
-    Effect.fnUntraced(function* (line) {
-      const json = yield* decodeJson(line);
-      return yield* decodeKbClaimLine(line, json);
-    }),
-    { concurrency: 1 }
-  );
-  return { decoded, claims: yield* joinKbClaims(decoded) };
 });
 
 const readHolds = Effect.fnUntraced(function* (lines: ReadonlyArray<string>) {
@@ -116,50 +82,6 @@ const expectNoEnvelope = Effect.fnUntraced(function* (line: string, version: str
 layer(Layer.mergeAll(NodeFileSystem.layer, Digest.layerWebCrypto), { timeout: "30 seconds" })(
   "CliClaimMigration",
   (it) => {
-    it.effect("reads the kb v1 log to LegacyClaimImported and links assertions by old id", () =>
-      Effect.gen(function* () {
-        const lines = yield* fixtureLines("kb-claims-v1.jsonl");
-        const { claims } = yield* readKb(lines);
-        expect(claims).toHaveLength(1);
-        const [claim] = claims;
-        const line = lines[0];
-        if (claim === undefined || line === undefined) return yield* Effect.die("empty kb fixture");
-        const source = claim.source;
-        if (source.version !== "legacy-claim-import/v1") return yield* Effect.die("expected an imported row");
-        expect(source.ledger).toBe("kb");
-        expect(source.oldId).toBe("claim/1");
-        const lineDigest = yield* lineSha(line);
-        expect(source.payloadDigest).toBe(lineDigest);
-        expect(source.logicalKey).toBe("Published|8:entity/1|8:entity/2|26:Synthetic guide published.");
-        expect(source.proposition.text).toBe("Synthetic guide published.");
-        expect(source.supportRefs).toEqual(["assertion/1"]);
-        expect(source.challengeRefs).toEqual([]);
-        assertNone(source.predecessor);
-        assertNone(source.originalKnowledge.expiredAt);
-        expect(source.review._tag).toBe("Accepted");
-        expect(claim.review._tag).toBe("Accepted");
-        expect(HashSet.size(source.missingFacts)).toBeGreaterThan(0);
-        expect(source.signals.sourceTrust).toMatchObject({ _tag: "Present", value: "high" });
-        expect(source.signals.sourceAssertedConfidence._tag).toBe("Present");
-        expect(source.signals.extractorConfidence._tag).toBe("Present");
-        expect(source.signals.validator._tag).toBe("Present");
-        expect(source.signals.reviewer._tag).toBe("Present");
-        claim.signals.pipe(O.isSome, assertTrue);
-        expect(claim.reference).toEqual(ClaimReference.cases.Imported.make({ ledger: "kb", oldId: "claim/1" }));
-        const assertionLines = yield* fixtureLines("kb-assertions-v1.jsonl");
-        const assertions = yield* Effect.forEach(
-          assertionLines,
-          Effect.fnUntraced(function* (text) {
-            const json = yield* decodeJson(text);
-            return yield* decodeKbAssertionLine(json);
-          }),
-          { concurrency: 1 }
-        );
-        expect(A.map(assertions, (a) => claimReferenceKey(a.claim))).toEqual([kbClaimKey(claim)]);
-        expect(kbClaimKey(claim)).toBe("imported:kb:claim/1");
-      })
-    );
-
     it.effect("reads the hold v1 log with time bounds, predecessors and probe-run links", () =>
       Effect.gen(function* () {
         const lines = yield* fixtureLines("hold-claims-v1.jsonl");
@@ -250,38 +172,38 @@ layer(Layer.mergeAll(NodeFileSystem.layer, Digest.layerWebCrypto), { timeout: "3
       })
     );
 
-    it.effect("appends a separate kb review event, keeps the imported review and re-reads deterministically", () =>
+    it.effect("appends a separate hold review event, keeps the imported review and re-reads deterministically", () =>
       Effect.gen(function* () {
-        const lines = yield* fixtureLines("kb-claims-v1.jsonl");
-        const before = yield* readKb(lines);
-        const claim = before.claims[0];
-        if (claim === undefined) return yield* Effect.die("empty kb fixture");
+        const lines = yield* fixtureLines("hold-claims-v1.jsonl");
+        const before = yield* readHolds(lines);
+        const claim = before.claims[1];
+        if (claim === undefined) return yield* Effect.die("short hold fixture");
         const at = DateTime.makeUnsafe(9);
-        const review = KbClaimEvent.cases.Review.make({
+        const review = HoldClaimEvent.cases.Review.make({
           claim: claim.reference,
-          review: KbReviewState.cases.Retracted.make({ reason: "Synthetic correction", at }),
+          review: HoldReviewState.cases.Retracted.make({ reason: "Synthetic correction", at }),
           at,
         });
-        const appended = yield* planKbAppend(before.decoded, [review]);
-        yield* Effect.forEach(appended, (line) => expectNoEnvelope(line, "kb-claim-record/v2"), {
+        const appended = yield* planHoldAppend(before.decoded, [review]);
+        yield* Effect.forEach(appended, (line) => expectNoEnvelope(line, "hold-claim-record/v2"), {
           concurrency: 1,
           discard: true,
         });
         const mixed = A.appendAll(lines, appended);
-        const after = yield* readKb(mixed);
-        expect(A.map(after.claims, kbClaimKey)).toEqual([kbClaimKey(claim)]);
-        expect(after.claims[0]?.review._tag).toBe("Retracted");
-        expect(after.claims[0]?.source).toEqual(claim.source);
-        const again = yield* readKb(mixed);
-        const firstRead = yield* encodeKbViews(after.claims);
-        const secondRead = yield* encodeKbViews(again.claims);
+        const after = yield* readHolds(mixed);
+        expect(A.map(after.claims, holdClaimKey)).toEqual(A.map(before.claims, holdClaimKey));
+        expect(after.claims[1]?.review._tag).toBe("Retracted");
+        expect(after.claims[1]?.source).toEqual(claim.source);
+        const again = yield* readHolds(mixed);
+        const firstRead = yield* encodeHoldViews(after.claims);
+        const secondRead = yield* encodeHoldViews(again.claims);
         expect(secondRead).toBe(firstRead);
-        const unknown = KbClaimEvent.cases.Review.make({
-          claim: ClaimReference.cases.Imported.make({ ledger: "kb", oldId: "claim/missing" }),
-          review: KbReviewState.cases.Proposed.make({}),
+        const unknown = HoldClaimEvent.cases.Review.make({
+          claim: ClaimReference.cases.Imported.make({ ledger: "holds", oldId: "missing-hold@1" }),
+          review: HoldReviewState.cases.Proposed.make({}),
           at,
         });
-        const refused = yield* Effect.flip(planKbAppend(before.decoded, [unknown]));
+        const refused = yield* Effect.flip(planHoldAppend(before.decoded, [unknown]));
         expect(refused).toMatchObject({ _tag: "ClaimHistoryRefused", reason: "unknown-target" });
       })
     );
@@ -316,38 +238,6 @@ const holdHistory = Effect.fnUntraced(function* () {
   const head = before.claims[1];
   if (head === undefined) return yield* Effect.die("short hold fixture");
   return { lines, before, head, renew };
-});
-
-const kbRenewal = Effect.fnUntraced(function* (predecessor: KbClaim, at: number) {
-  const activity = yield* decodeActivity({
-    operation: "https://example.org/ops/kb-renew",
-    pin: { _tag: "Engine", engine: "beep", edition: "0.0.0" },
-    used: [],
-    started: at,
-  });
-  const proposition = kbProposition(predecessor);
-  const core = KbClaimCore.make({
-    proposition,
-    logicalKey: kbLogicalKey(proposition),
-    supportAtCreation: HashSet.empty(),
-    derivedFrom: HashSet.empty(),
-    supersedes: O.none(),
-    generatedBy: yield* mintActivityId(activity),
-    assertedBy: KbAgentRef.cases.Person.make({ principal: "reviewer/1" }),
-    valid: predecessor.valid,
-    knowledgeStart: DateTime.makeUnsafe(at),
-    scope: "kb",
-  });
-  const claim = yield* kbArrows.mint(core);
-  const events: ReadonlyArray<KbClaimEvent> = [
-    KbCoreEvent.make({ record: KbCoreRecord.make({ claim, core }), activity, generatedAt: DateTime.makeUnsafe(at) }),
-    KbClaimEvent.cases.Succession.make({
-      claim,
-      predecessor: predecessor.reference,
-      at: DateTime.makeUnsafe(at),
-    }),
-  ];
-  return { claim, events };
 });
 
 const replaceOnce = (line: string, search: string, replacement: string): string => {
@@ -410,22 +300,12 @@ layer(Layer.mergeAll(NodeFileSystem.layer, Digest.layerWebCrypto), { timeout: "3
 
     it.effect("refuses a versioned line whose version is not the current one instead of reading it as v1", () =>
       Effect.gen(function* () {
-        const [kbLine] = yield* fixtureLines("kb-claims-v1.jsonl");
-        const [assertionLine] = yield* fixtureLines("kb-assertions-v1.jsonl");
-        const [holdLine] = yield* fixtureLines("hold-claims-v1.jsonl");
-        if (kbLine === undefined || assertionLine === undefined || holdLine === undefined)
-          return yield* Effect.die("empty fixture");
-        const tag = (line: string, version: string) => `{"version":"${version}",${Str.slice(1)(line)}`;
-        const kbClaimLine = (line: string) => Effect.flatMap(decodeJson(line), (json) => decodeKbClaimLine(line, json));
-        const kbClaim = yield* Effect.flip(kbClaimLine(tag(kbLine, "kb-claim-record/v3")));
-        strictEqual(kbClaim._tag, "SchemaError");
-        const assertion = yield* Effect.flip(
-          Effect.flatMap(decodeJson(tag(assertionLine, "kb-assertion/v3")), decodeKbAssertionLine)
-        );
-        strictEqual(assertion._tag, "SchemaError");
-        const hold = yield* Effect.flip(decodeHoldClaimLine(tag(holdLine, "hold-claim-record/v3")));
-        strictEqual(hold._tag, "SchemaError");
-        const untagged = yield* kbClaimLine(kbLine);
+        const [line] = yield* fixtureLines("hold-claims-v1.jsonl");
+        if (line === undefined) return yield* Effect.die("empty hold fixture");
+        const versioned = `{"version":"hold-claim-record/v3",${Str.slice(1)(line)}`;
+        const refused = yield* Effect.flip(decodeHoldClaimLine(versioned));
+        strictEqual(refused._tag, "SchemaError");
+        const untagged = yield* decodeHoldClaimLine(line);
         strictEqual(untagged._tag, "Claim");
       })
     );
@@ -512,40 +392,6 @@ layer(Layer.mergeAll(NodeFileSystem.layer, Digest.layerWebCrypto), { timeout: "3
       })
     );
 
-    it.effect("joins a native kb successor under its ClaimId label and its own core proposition", () =>
-      Effect.gen(function* () {
-        const lines = yield* fixtureLines("kb-claims-v1.jsonl");
-        const before = yield* readKb(lines);
-        const imported = before.claims[0];
-        if (imported === undefined) return yield* Effect.die("empty kb fixture");
-        const renewal = yield* kbRenewal(imported, 3);
-        const appended = yield* planKbAppend(before.decoded, renewal.events);
-        const after = yield* readKb(A.appendAll(lines, appended));
-        const native = after.claims[1];
-        if (native === undefined) return yield* Effect.die("missing kb renewal");
-        strictEqual(kbClaimLabel(native), renewal.claim);
-        deepStrictEqual(kbProposition(native), kbProposition(imported));
-        assertSome(native.predecessor, imported.reference);
-        assertSome(O.map(after.claims[0]?.knowledge.end ?? O.none(), DateTime.toEpochMillis), 3);
-      })
-    );
-
-    it.effect("refuses a kb successor that starts before its imported predecessor was recorded", () =>
-      Effect.gen(function* () {
-        const lines = yield* fixtureLines("kb-claims-v1.jsonl");
-        const before = yield* readKb(lines);
-        const imported = before.claims[0];
-        if (imported === undefined) return yield* Effect.die("empty kb fixture");
-        const early = yield* kbRenewal(imported, 0);
-        const expected = { _tag: "ClaimHistoryRefused", reason: "inverted-knowledge", claim: "imported:kb:claim/1" };
-        const appendRefused = yield* Effect.flip(planKbAppend(before.decoded, early.events));
-        expect(appendRefused).toMatchObject(expected);
-        const stored = yield* Effect.forEach(early.events, (event) => encodeKbEvent(event), { concurrency: 1 });
-        const readRefused = yield* Effect.flip(readKb(A.appendAll(lines, stored)));
-        expect(readRefused).toMatchObject(expected);
-      })
-    );
-
     it.effect("refuses a hold renewal that starts before its imported predecessor was recorded", () =>
       Effect.gen(function* () {
         const { lines, renew } = yield* holdHistory();
@@ -595,22 +441,30 @@ layer(Layer.mergeAll(NodeFileSystem.layer, Digest.layerWebCrypto), { timeout: "3
       })
     );
 
-    it.effect("replaces imported kb signals with a later signals record", () =>
+    it.effect("replaces imported hold signals with a later signals record", () =>
       Effect.gen(function* () {
-        const lines = yield* fixtureLines("kb-claims-v1.jsonl");
-        const before = yield* readKb(lines);
+        const [first, ...rest] = yield* fixtureLines("hold-claims-v1.jsonl");
+        if (first === undefined) return yield* Effect.die("empty hold fixture");
+        const trusted = replaceOnce(
+          first,
+          '"sourceTrust":{"_tag":"Absent","reason":"not-assessed"}',
+          '"sourceTrust":{"_tag":"Present","value":"high"}'
+        );
+        const lines = [trusted, ...rest];
+        const before = yield* readHolds(lines);
         const claim = before.claims[0];
-        if (claim === undefined) return yield* Effect.die("empty kb fixture");
+        if (claim === undefined) return yield* Effect.die("short hold fixture");
         const signals = O.getOrUndefined(claim.signals);
         if (signals === undefined) return yield* Effect.die("imported signals missing");
+        expect(signals.sourceTrust).toMatchObject({ _tag: "Present", value: "high" });
         const replaced = { ...signals, sourceTrust: { _tag: "Present" as const, value: "low" as const } };
-        const event = KbClaimEvent.cases.Signals.make({
+        const event = HoldClaimEvent.cases.Signals.make({
           claim: claim.reference,
-          signals: KbEvidenceSignals.make(replaced),
+          signals: HoldEvidenceSignals.make(replaced),
           at: DateTime.makeUnsafe(9),
         });
-        const appended = yield* planKbAppend(before.decoded, [event]);
-        const after = yield* readKb([...lines, ...appended]);
+        const appended = yield* planHoldAppend(before.decoded, [event]);
+        const after = yield* readHolds([...lines, ...appended]);
         assertSome(
           O.map(after.claims[0]?.signals ?? O.none(), (s) => s.sourceTrust),
           { _tag: "Present", value: "low" }

@@ -1,6 +1,6 @@
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
-import { isInternallyConsistent, isUtf16Boundary, TextAnchor } from "@beep/text/TextAnchor";
+import { isUtf16Boundary, TextAnchor } from "@beep/text/TextAnchor";
 import { describe, expect } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -48,9 +48,6 @@ describe("@beep/text TextAnchor", () => {
 
   it("rejects empty quotes and inconsistent widths at construction and decode", () => {
     expect(isTextAnchor({ startChar: 0, endChar: 0, quote: "" })).toBe(false);
-    expect(isInternallyConsistent({ startChar: 0, endChar: 4, quote: "fact" })).toBe(true);
-    expect(isInternallyConsistent({ startChar: 0, endChar: 1, quote: "fabricated" })).toBe(false);
-    expect(isInternallyConsistent({ startChar: 4, endChar: 0, quote: "fact" })).toBe(false);
     assertFailure(
       decodeTextAnchorResult({ startChar: 0, endChar: 1, quote: "fabricated" }).pipe(
         Result.mapError((error) => ({ _tag: error._tag, message: error.message }))
@@ -83,7 +80,7 @@ describe("@beep/text TextAnchor", () => {
         endChar: anchor.endChar,
         quote: anchor.quote,
       });
-      expect(TextAnchor.isInternallyConsistent(anchor)).toBe(true);
+      expect(anchor.endChar - anchor.startChar).toBe(Str.length(anchor.quote));
       expect(TextAnchorEquivalence(decoded, anchor)).toBe(true);
 
       return true;

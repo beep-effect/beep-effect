@@ -36,7 +36,7 @@
 > transaction ledger with claim lifecycle. Deployment status: retiring to
 > donor after the `@beep/epistemic-tables` bitemporal port lands
 > (write-freeze until then). See 05's Graphiti note and
-> `docs/agent-memory-infra/graphiti-clone.md`.
+> [graphiti-clone](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/graphiti-clone.md).
 
 ---
 
@@ -102,7 +102,7 @@
 > for shipping decisions — it is **SSPLv1, non-OSI** (live LICENSE.txt fetch,
 > confirmed by two lanes). USE survives only for local projection/read-model
 > roles with the license accepted consciously; anything shipped must pick a
-> gate-passing backend. See `docs/agent-memory-infra/00-recommendation.md`.
+> gate-passing backend. See [00-recommendation](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/00-recommendation.md).
 
 ---
 

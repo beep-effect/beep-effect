@@ -17,7 +17,7 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `test/registry.test.ts` | registry ↔ `rules/` ↔ metadata drift guard |
 | `src/rules/*.ts` | custom oxlint rules for path-aware or precisely fixable policies |
 | `test/oxlint-sources.ts` | inline invalid/valid cases and expected fixed output |
-| `test/oxlint-harness.ts` | runs the custom plugin through the oxlint subprocess |
+| `test/oxlint-harness.ts` | runs the custom plugin over many fixtures in one oxlint process |
 
 ## GritQL rules
 
@@ -32,8 +32,8 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `no-hand-built-identity-annotation` | error | all | No annotation object whose `identifier` is built from a `$I` composer; use `$I.annote(...)`. |
 | `prefer-exact-optional-key` | error | all | Schema fields use exact optional keys (EF-40). |
 | `no-hand-rolled-canonical-json` | error | `**/src/**` except `@beep/jsonc` | No JSON object text built as braces around a join of members; canonical bytes come from `JsoncFingerprint.canonicalizeResult`. |
-| `no-hand-rolled-git-gh-spawn` | error | repo-cli and ai-metrics `src/**` | No hand-rolled `git`/`gh` spawn (program literal plus argv, `{ command, args }` runner spec, Bun argv, `ghOutput`); use `@beep/git`, `@beep/github`, `@beep/commands`, or `biome-ignore ...: KEEP (D-nn): <reason>`. |
-| `no-unrecorded-spawner-double` | error | repo-cli and ai-metrics `test/**` | No hand-rolled `ChildProcessSpawner.make(...)` double; use `ScriptedSpawner`, or `biome-ignore ...: Own double: <reason>` (D-14). Never-spawn `Effect.die` guards are exempt. |
+| `no-hand-rolled-git-gh-spawn` | error | repo-cli `src/**` | No hand-rolled `git`/`gh` spawn (program literal plus argv, `{ command, args }` runner spec, Bun argv, `ghOutput`); use `@beep/git`, `@beep/github`, `@beep/commands`, or `biome-ignore ...: KEEP (D-nn): <reason>`. |
+| `no-unrecorded-spawner-double` | error | repo-cli `test/**` | No hand-rolled `ChildProcessSpawner.make(...)` double; use `ScriptedSpawner`, or `biome-ignore ...: Own double: <reason>` (D-14). Never-spawn `Effect.die` guards are exempt. |
 | `prefer-schema-make-option` | error | `packages/**`, `apps/**` | An `Option` of a schema value comes from `X.makeOption(...)`, not `O.some(X.make(...))` (EF-35b). Receivers rooted at a non-Schema `effect/<Module>` namespace import are allowed; any other non-schema receiver, or a fail-closed site whose `None` reads as a pass (a guard, refusal or gate), takes `biome-ignore lint/plugin/prefer-schema-make-option: <reason>`. |
 | `no-annotation-after-decoding-default` | error | all | Annotate a schema field before `withDecodingDefault*`; an annotation after the default never reaches `toJsonSchemaDocument`. |
 | `no-replaced-archive-xml-imports` | error | production `src/**`, except the two repo-cli files that keep `fast-xml-validator` | No `fflate`, `saxes` or `fast-xml-validator` import; use `effect/encoding/Zip` and `effect/encoding/Xml`, and keep the libraries in tests. |

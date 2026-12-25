@@ -7,8 +7,6 @@
  */
 import * as Command from "effect/cli/Command";
 import { accountsCommand } from "./Accounts/index.ts";
-import { agentEffectivenessCommand } from "./AgentEffectiveness/index.ts";
-import { aiMetricsCommand } from "./AIMetrics/index.ts";
 import { architectureCommand } from "./Architecture/index.ts";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
@@ -30,12 +28,9 @@ import { gateCommand } from "./Gate/index.ts";
 import { gitCommand } from "./Git/index.ts";
 import { githubCommand } from "./Github/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
-import { harnessLedgerCommand } from "./HarnessLedger/index.ts";
-import { historyCommand } from "./History/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
 import { imageCommand } from "./Image/index.ts";
-import { kbCommand } from "./Kb/index.ts";
 import { knowledgeCommand } from "./Knowledge/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
@@ -88,8 +83,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
   Command.withDescription("CLI tool for managing beep-effect monorepo packages"),
   Command.withSubcommands([
     topoSortCommand,
-    agentEffectivenessCommand,
-    aiMetricsCommand,
     architectureCommand,
     cacheCommand,
     ciCommand,
@@ -106,11 +99,8 @@ export const rootCommand = Command.make("beep-cli").pipe(
     gitCommand,
     githubCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
-    harnessLedgerCommand,
-    historyCommand,
     holdsCommand,
     identityCommand,
-    kbCommand,
     refsCommand,
     imageCommand,
     knowledgeCommand,

@@ -363,8 +363,8 @@ export class CapabilityGraphAnswers extends S.Opaque<CapabilityGraphAnswers, { r
  * import { CapabilityProviderRow } from "@beep/repo-cli/commands/Goals/Graph.schemas"
  *
  * const provider = CapabilityProviderRow.make({
- *   capability: "tooling/harness-ledger",
- *   provider: "harness-evidence-ledger",
+ *   capability: "tooling/compute-profile",
+ *   provider: "compute-profile-gate-routing",
  *   providerStatus: "completed-retained",
  *   satisfies: true,
  * })

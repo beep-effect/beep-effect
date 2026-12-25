@@ -10,7 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Otlp from "effect/observability/Otlp";
 import * as OtlpSerialization from "effect/observability/OtlpSerialization";
-import { layerMinimumLogLevel } from "../Logging.ts";
+import * as References from "effect/References";
 import { ServerObservabilityConfig, toOtlpResource } from "./Config.ts";
 import { LayerFilteredDevToolsOptions, layerFilteredDevTools } from "./DevTools.ts";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -102,6 +102,10 @@ export const layerLocalLgtmServer: {
         ).pipe(Layer.provideMerge(otlpLayer))
       : otlpLayer;
 
-    return Layer.mergeAll(Metric.enableRuntimeMetricsLayer, layerMinimumLogLevel(config.minLogLevel), tracingLayer);
+    return Layer.mergeAll(
+      Metric.enableRuntimeMetricsLayer,
+      Layer.succeed(References.MinimumLogLevel, config.minLogLevel),
+      tracingLayer
+    );
   }
 );
