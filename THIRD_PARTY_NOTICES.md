@@ -56,8 +56,8 @@ document use rules apply (https://www.w3.org/Consortium/Legal/2015/doc-license).
 ## Vendored UI agent skills — MIT and Apache-2.0 material
 
 These agent skills are copies of their upstream trees with local changes.
-`skills-lock.json` pins each one's commit, file digests and license digest, and
-`.agents/skill-patches/<skill>/` records every change to an upstream file.
+`skills-lock.json` records each one's upstream commit, file digests and license
+digest, and Git history records every change since the copy.
 
 MIT License:
 
