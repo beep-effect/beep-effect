@@ -77,17 +77,11 @@ export const lptAssign: {
       Order.mapInput(Order.String, (item: LptItem<A>) => item.key)
     )
   );
-  const bins: Array<{ load: number; items: Array<A> }> = A.makeBy(Math.max(1, binCount), () => ({
-    load: 0,
-    items: [],
-  }));
+  const bins = A.makeBy(Math.max(1, binCount), (): { load: number; items: Array<A> } => ({ load: 0, items: [] }));
   for (const item of ordered) {
-    const lightest = A.reduce(bins, 0, (best, bin, index) => (bin.load < (bins[best]?.load ?? 0) ? index : best));
-    const bin = bins[lightest];
-    if (bin !== undefined) {
-      bin.load += item.weight;
-      bin.items.push(item.value);
-    }
+    const lightest = A.reduce(bins, A.headNonEmpty(bins), (best, bin) => (bin.load < best.load ? bin : best));
+    lightest.load += item.weight;
+    lightest.items.push(item.value);
   }
   return A.map(bins, (bin) => ({ load: bin.load, items: bin.items }));
 });
