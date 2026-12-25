@@ -7,6 +7,6 @@ governs:
 enforcedBy: []
 ---
 
-Bins are packed by each package's mean measured time over green runs, so that every job's median stays near 3.5 minutes. Setup takes about two of those minutes, which leaves about 90 seconds for tests: sixteen unit bins and seventeen repo-cli shards. The heaviest packages in a bin start first, because a heavy package that starts last runs alone while the other workers idle.
+Bins are packed by each package's mean measured time over green runs, so that every job's median stays under 3.5 minutes. Setup takes about half of that, so a bin with little work saves almost nothing: after the package deletions of December 2026, eight unit bins and fourteen repo-cli shards do what thirteen and seventeen did. The heaviest packages in a bin start first, because a heavy package that starts last runs alone while the other workers idle.
 
 Merge bins again when packages are deleted. Rejected: fewer, longer bins, whose slow runs pass five minutes; more bins, where setup takes most of every job.

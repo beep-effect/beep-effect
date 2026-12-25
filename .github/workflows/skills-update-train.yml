@@ -35,7 +35,7 @@ jobs:
     name: Skills Replay
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     permissions:
       contents: read
       pull-requests: write
@@ -132,7 +132,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'renovate[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 7
     # Read only: the relock and materialize steps run over Renovate-bumped trees, so the job's
     # own token must not be able to write. The push uses the App token minted right before it.
     permissions:
@@ -277,7 +277,7 @@ jobs:
     name: Skills Train Batch Issue
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
       issues: write

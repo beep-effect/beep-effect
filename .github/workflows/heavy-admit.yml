@@ -70,7 +70,7 @@ jobs:
     # `ready-for-heavy` re-reports or skips. Forks admit only on an admission label event.
     if: (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'ready-for-heavy')) || github.event.label.name == 'ready-for-heavy' || github.event.label.name == 'ready-for-heavy-fork'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     permissions:
       contents: read
       # The re-report step lists this head's earlier Heavy Admit runs and their jobs,

@@ -1166,17 +1166,18 @@ const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (
   const packages = yield* filterDocgenMetadataCheckPackagesForTesting(work.packages, parallel);
   yield* Console.log(`docgen:local: checking JSDoc metadata for ${A.length(packages)} package(s)`);
   yield* checkPackageDocumentation(packages, parallel);
+  const budget = docgenStepBudgetOf(shard, fullDocgenStepBudget);
   yield* runTurboDocgen(
     turboRunsForPackages({ label: "full turbo docgen", args: work.turboArgs }, packages, parallel),
     repoRoot,
-    fullDocgenStepBudget
+    budget
   );
   yield* runStepWithStallWatchdog(
     "full docs aggregate",
     "bun",
     DOCGEN_FULL_AGGREGATE_ARGS,
     repoRoot,
-    fullDocgenStepBudget
+    O.isSome(shard) ? shardedDocgenAggregateBudget : fullDocgenStepBudget
   );
 });
 
@@ -1202,6 +1203,21 @@ const fullDocgenStepBudget: DocgenStepBudget = {
   first: Duration.minutes(45),
   retry: Duration.minutes(30),
 };
+
+// decision: docgen-steps-retry-under-a-stall-watchdog
+const shardedDocgenStepBudget: DocgenStepBudget = {
+  first: Duration.seconds(200),
+  retry: Duration.seconds(60),
+};
+
+// decision: docgen-steps-retry-under-a-stall-watchdog
+const shardedDocgenAggregateBudget: DocgenStepBudget = {
+  first: Duration.seconds(15),
+  retry: Duration.seconds(15),
+};
+
+const docgenStepBudgetOf = (shard: O.Option<DocgenShard>, unsharded: DocgenStepBudget): DocgenStepBudget =>
+  O.isSome(shard) ? shardedDocgenStepBudget : unsharded;
 
 // decision: docgen-steps-retry-under-a-stall-watchdog
 const docgenStepForceKillAfter = Duration.seconds(20);
@@ -1260,8 +1276,7 @@ const runTurboDocgen = Effect.fn("DocgenLocal.runTurboDocgen")(function* (
  *
  * Exposed so the stall path can be exercised directly. It only triggers against
  * a child that outlives its budget, which no production call reproduces on
- * demand, and the budgets the real callers use are deliberately measured in
- * tens of minutes.
+ * demand, and the budgets the real callers use are measured in minutes.
  *
  * **Example** (Bound a child that exits normally)
  *
@@ -1369,7 +1384,7 @@ const runScopedDocgen = Effect.fn("DocgenLocal.runScopedDocgen")(function* (
     yield* runTurboDocgen(
       turboRunsForPackages({ label: "turbo docgen", args: turboArgs }, packages, plan.parallel),
       repoRoot,
-      scopedDocgenStepBudget
+      docgenStepBudgetOf(shard, scopedDocgenStepBudget)
     );
   }
 

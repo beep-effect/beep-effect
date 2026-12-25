@@ -40,23 +40,30 @@ runs:
           rm -f "$binary"
           # github.com/.../releases/download can 504 for minutes while the REST
           # asset route stays up (2026-11-08). The sha256 pin below judges the
-          # bytes, so the route they arrived on does not matter.
-          if ! curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
-            --output "$binary" \
+          # bytes, so the route they arrived on does not matter. The download
+          # takes about a second. A silent attempt ends after 15 seconds, and no
+          # attempt that ends after 45 is followed by another. All three requests
+          # together end within four minutes, because the shortest job that needs
+          # the binary has five. Every answer goes to a file: curl empties it before
+          # a retry, and cannot take back what a broken attempt already sent to a
+          # pipe.
+          fetch() {
+            curl --fail --silent --show-error --location --retry 2 --retry-all-errors --retry-max-time 45 \
+              --connect-timeout 10 --speed-limit 1024 --speed-time 15 --max-time 30 "$@"
+          }
+          if ! fetch --output "$binary" \
             "https://github.com/${BEEP_CI_REPOSITORY}/releases/download/${BEEP_CI_RELEASE_TAG}/beep-linux-x64"; then
             echo "::warning::fetch-beep-ci: the release download failed; retrying through the REST asset route."
             release_api="${BEEP_CI_API_URL}/repos/${BEEP_CI_REPOSITORY}/releases"
-            asset_id="$(
-              curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 60 \
-                --header "Authorization: Bearer ${BEEP_CI_TOKEN}" \
-                --header "Accept: application/vnd.github+json" \
-                "${release_api}/tags/${BEEP_CI_RELEASE_TAG}" |
-                jq --exit-status --raw-output '.assets[] | select(.name == "beep-linux-x64") | .id'
-            )"
-            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
+            release="${RUNNER_TEMP}/beep-ci/release.json"
+            fetch --output "$release" \
+              --header "Authorization: Bearer ${BEEP_CI_TOKEN}" \
+              --header "Accept: application/vnd.github+json" \
+              "${release_api}/tags/${BEEP_CI_RELEASE_TAG}"
+            asset_id="$(jq --exit-status --raw-output '.assets[] | select(.name == "beep-linux-x64") | .id' "$release")"
+            fetch --output "$binary" \
               --header "Authorization: Bearer ${BEEP_CI_TOKEN}" \
               --header "Accept: application/octet-stream" \
-              --output "$binary" \
               "${release_api}/assets/${asset_id}"
           fi
           if ! verify; then
