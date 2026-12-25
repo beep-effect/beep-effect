@@ -251,7 +251,7 @@ export const view = (table: RegistryTable): RegistryView => {
  *
  * **When to use**
  *
- * Use for a vocabulary whose terms are not all in the generated registry,
+ * Use when a vocabulary holds terms that are not all in the generated registry,
  * such as a fixture vocabulary in a test.
  *
  * **Example** (Expand over a fixture vocabulary)

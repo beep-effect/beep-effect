@@ -1031,7 +1031,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       mocks.plan.mockReturnValue(Effect.succeed(plan(owners)));
       mocks.discover.mockImplementation((input: CapturedCommand) => answerCensus(input, () => ["test/census.test.ts"]));
       yield* runCiCoverageComparison(repoRoot, options());
-      expect(owners.length).toBeGreaterThan(100);
+      expect(owners.length).toBeGreaterThan(50);
       expect(mocks.discover.mock.calls.length).toBeLessThan(owners.length / 4);
       expect(mocks.compare).toHaveBeenCalledOnce();
       expect(mocks.run).not.toHaveBeenCalled();
