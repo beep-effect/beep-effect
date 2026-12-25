@@ -152,12 +152,12 @@ export const parseHostedTestUnitLog: {
  *
  * **Example** (Recognize a shard job)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Recognize a shard job"
  * import { testUnitJobPartition } from "@beep/repo-cli/commands/Ci"
  * import * as O from "effect/Option"
  *
- * console.log(O.isSome(testUnitJobPartition("Test Unit (unit-a)"))) // true
- * console.log(O.isNone(testUnitJobPartition("Lint (lint-a)"))) // true
+ * O.isSome(testUnitJobPartition("Test Unit (unit-a)")) // => true
+ * O.isNone(testUnitJobPartition("Lint (lint-a)")) // => true
  * ```
  *
  * @param name - The hosted job name.

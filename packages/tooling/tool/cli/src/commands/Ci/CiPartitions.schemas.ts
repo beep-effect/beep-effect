@@ -171,7 +171,7 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *
  * **Example** (Describe the repo-cli family)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe the repo-cli family"
  * import { CiShardedPartitionSource } from "@beep/repo-cli/commands/Ci"
  *
  * const source = CiShardedPartitionSource.make({
@@ -181,7 +181,7 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *   planPath: "packages/tooling/tool/cli/vitest.shards.json",
  *   fileBudgetSeconds: 130,
  * })
- * console.log(source.planPath)
+ * source.planPath // => "packages/tooling/tool/cli/vitest.shards.json"
  * ```
  *
  * @category models

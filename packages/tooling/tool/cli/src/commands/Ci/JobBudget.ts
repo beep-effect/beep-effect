@@ -92,7 +92,7 @@ const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclus
  *
  * **Example** (Leave out a run that was cancelled early)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Leave out a run that was cancelled early"
  * import { CiJobBudgetRun, ciJobBudgetRuns } from "@beep/repo-cli/commands/Ci"
  *
  * const run = CiJobBudgetRun.make({
@@ -104,7 +104,7 @@ const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclus
  *   id: 42,
  *   updated_at: "2026-12-24T10:38:00Z",
  * })
- * console.log(ciJobBudgetRuns([run], "main").length) // 0
+ * ciJobBudgetRuns([run], "main").length // => 0
  * ```
  *
  * @param runs - Completed runs, newest first.

@@ -91,7 +91,7 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *
  * **Example** (Describe a run)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a run"
  * import { CiJobBudgetRun } from "@beep/repo-cli/commands/Ci"
  *
  * const run = CiJobBudgetRun.make({
@@ -103,7 +103,7 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  *   id: 42,
  *   updated_at: "2026-12-24T10:41:00Z",
  * })
- * console.log(run.id) // 42
+ * run.id // => 42
  * ```
  *
  * @category models
