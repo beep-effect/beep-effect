@@ -21,8 +21,10 @@ contract:
 - `goals/agent-pool-doctrine/ops/manifest.json`
 
 Read those first, then `AGENTS.md`, `CLAUDE.md`, and
-`explorations/cursor-agent-pool/{BRIEF,DECISIONS,RESEARCH}.md`. Higher-priority
-repo standards outrank packet prose when they conflict.
+`goals/agent-pool-doctrine/research/cursor-agent-pool/{BRIEF,DECISIONS}.md`. The lane
+facts are in the archived
+[`RESEARCH.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/RESEARCH.md).
+Higher-priority repo standards outrank packet prose when they conflict.
 
 Scope:
 

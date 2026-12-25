@@ -8,7 +8,7 @@
  * (`BEEP_CI_RELEASE_TAG`) and the sha256 of its `beep-linux-x64` asset
  * (`BEEP_CI_SHA256`). `beep-ci-binary.yml` runs this command with `--write`
  * after it publishes a new release, then opens the reviewed pin-bump pull
- * request (goals/heavy-pool-diet PERIH-11 slice 2). The command lives in the
+ * request. The command lives in the
  * source CLI, not in the compiled binary: the release job has the toolchain
  * installed, and keeping it out of `bin-ci.ts` keeps it out of the binary's
  * closure.

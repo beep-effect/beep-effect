@@ -945,7 +945,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const root = yield* coverageArtifactPlanRepository();
         yield* runGit(root, ["tag", "coverage-scope-base"]);
-        // The packet slug never exists in the real tree, so the goal-data census resolves nothing for it.
         const packet = path.join(root, "goals", "coverage-scope-fixture");
         yield* fs.makeDirectory(path.join(packet, "ops"), { recursive: true });
         yield* fs.writeFileString(path.join(packet, "ops", "manifest.json"), "{}\n");
@@ -1083,7 +1082,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const ignoreRules = yield* fs.readFileString(
           NodeURL.fileURLToPath(new URL("../../../../../.semgrepignore", import.meta.url))
         );
-        expect(ignoreRules).toContain("goals/**/history/outputs/");
+        expect(ignoreRules).toContain(".semgrep/");
       })
     );
 
@@ -1890,17 +1889,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "repo-sanity:syncpack",
         "repo-sanity:sherif",
         "repo-sanity:config-typecheck",
-        "repo-sanity:goals-ops-typecheck",
         "repo-sanity:bun-audit",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-sanity")).toBe(true);
       expect(lanes[1]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
       expect(lanes[5]?.step.args).toEqual(["run", "check:configs"]);
-      expect(lanes[6]?.step).toMatchObject({
-        command: "bunx",
-        args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
-      });
-      expect(lanes[7]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
+      expect(lanes[6]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
     });
 
     it("maps pre-push external gates after repo diagnostics", () => {
@@ -8360,7 +8354,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
     });
 
-    it("selects repo-cli for tracked goal artifacts consumed by its tests", () => {
+    it("selects repo-cli for a standards file its tests read beside a goal packet script", () => {
       const owners = [
         CoverageScopeOwner.make({
           packageName: "@beep/repo-cli",

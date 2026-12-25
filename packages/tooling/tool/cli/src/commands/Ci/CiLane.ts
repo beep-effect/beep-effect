@@ -357,9 +357,6 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
 /**
  * Hosted lane inventory for check and heavy workflows.
  *
- * Order mirrors the packet parity table
- * (`goals/one-round-loop/research/ci-lane-parity.md`).
- *
  * **Details**
  *
  * Every partitioned lane takes both `--plan-partitions` and `--planned-partitions`, so it can plan
@@ -844,8 +841,7 @@ const rootTaskStep = (repoRoot: string, label: string, task: string, base?: stri
     }),
   });
 
-const CI_LANE_PARTITION_REPAIR =
-  "Regenerate the deterministic LPT placement from goals/ci-lane-economics/research/tail-attribution.md and update the partition table.";
+const CI_LANE_PARTITION_REPAIR = "Regenerate the deterministic LPT placement and update the partition table.";
 
 const ciLanePartitionError = (
   reason: CiLanePartitionError["reason"],

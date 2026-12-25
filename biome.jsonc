@@ -265,10 +265,10 @@
               "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
               "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
               "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-              "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-              "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-              "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-              "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+              "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+              "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+              "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+              "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
               "eventemitter3": "Use `effect/PubSub`.",
               "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
               "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -353,7 +353,7 @@
   },
   "overrides": [
     {
-      // owned-format-encoding (goals/effect-encoding-adoption): the root table bans
+      // owned-format-encoding: the root table bans
       // effect/encoding/{Csv,Jsonc,Toml,Yaml} because each format has one parser, its
       // @beep engine. The four engine packages, tests (which keep the Effect modules
       // as oracles), dtslint and goal scripts may still import them. This override comes
@@ -483,10 +483,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -588,10 +588,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -693,10 +693,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -798,10 +798,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -905,10 +905,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -1008,10 +1008,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fast-xml-parser": "Use `effect/encoding/Xml`.",
@@ -1115,10 +1115,10 @@
                   "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
                   "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
                   "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
-                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml` (goals/effect-encoding-adoption).",
-                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml` (goals/effect-encoding-adoption).",
+                  "effect/encoding/Csv": "Import `@beep/csv`; CSV has one parser in this repo, built on `effect/encoding/Csv`.",
+                  "effect/encoding/Jsonc": "Import `@beep/jsonc`; JSONC has one parser in this repo, built on `effect/encoding/Jsonc`.",
+                  "effect/encoding/Toml": "Import `@beep/toml`; TOML has one parser in this repo, built on `effect/encoding/Toml`.",
+                  "effect/encoding/Yaml": "Import `@beep/yaml`; YAML has one parser in this repo, built on `effect/encoding/Yaml`.",
                   "eventemitter3": "Use `effect/PubSub`.",
                   "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
                   "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
@@ -1202,8 +1202,7 @@
       }
     },
     {
-      // prefer-schema-make-option (EF-35b): workspace source only; the frozen
-      // `goals/**/ops` snapshots keep the bytes they recorded.
+      // prefer-schema-make-option (EF-35b): workspace source only.
       "includes": ["packages/**", "apps/**"],
       "plugins": [
         "./packages/tooling/policy-pack/lint-rules/rules/prefer-schema-make-option.grit"
@@ -1238,7 +1237,7 @@
       ]
     },
     {
-      // no-replaced-archive-xml-imports (goals/effect-encoding-adoption lane B): production source only;
+      // no-replaced-archive-xml-imports: production source only;
       // tests keep fflate, saxes and fast-xml-validator as fixture builders and oracles. Two repo-cli
       // files below keep fast-xml-validator by decision, and DocText.service keeps fflate and saxes by decision.
       "includes": [
@@ -1266,17 +1265,16 @@
       ]
     },
     {
-      // no-hand-rolled-canonical-json (goals/canonical-digest-owner): source roots
-      // only, since tests build JSON, YAML and glob text on purpose. @beep/jsonc owns
-      // the canonical encoder and is exempt. Census rows that keep an encoder carry
-      // an in-source biome-ignore naming the row.
+      // no-hand-rolled-canonical-json: source roots only, since tests build JSON,
+      // YAML and glob text on purpose. @beep/jsonc owns the canonical encoder and is
+      // exempt. An encoder that stays carries an in-source biome-ignore saying why.
       "includes": ["**/src/**", "!packages/foundation/modeling/jsonc/**"],
       "plugins": [
         "./packages/tooling/policy-pack/lint-rules/rules/no-hand-rolled-canonical-json.grit"
       ]
     },
     {
-      // no-hand-rolled-git-gh-spawn (goals/repo-cli-gh-git-consolidation, D-23):
+      // no-hand-rolled-git-gh-spawn:
       // repo-cli and ai-metrics source run git and gh through @beep/git,
       // @beep/github and @beep/commands. A spawn that stays hand-rolled carries an
       // in-source `biome-ignore ...: KEEP (D-nn): <reason>`.

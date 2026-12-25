@@ -650,9 +650,7 @@ span without depending on another slice. Consuming slices wrap it (e.g.
 epistemics `EvidencePosition` = a `TextAnchor` + an extractor-confidence
 signal). Beside it,
 `@beep/text` holds the [`Selector`](#selector) union and
-[`OccurrenceId`](#occurrence), the one text-occurrence identity, which P2 of
-`goals/text-knowledge-stack-rebuild` added when it retired the former
-provenance package.
+[`OccurrenceId`](#occurrence), the one text-occurrence identity.
 
 ## Published Stream
 
@@ -741,10 +739,11 @@ The alchemy `Platform` contract: `model(hosted)` returns a `ModelHost` whose
 factories give each aggregate, view, policy, projection and stream its store.
 The driver owns single-writer-per-id, command dedupe, atomic persistence of
 events, state, receipt and deliveries, ordered at-least-once delivery, and
-replay. Effect Cluster on Postgres is the first host for model-first slices, with the
-library fixes carried as root patches until an Alchemy release includes them.
+replay. Effect Cluster on Postgres is the first host for model-first slices. It
+needs library fixes that no Alchemy release includes yet; the root install
+carries none of them, so a host that adopts it adds them first.
 `@beep/alchemy-postgres` is the legacy slices' Postgres Platform and remains
-until then; `Domain.InMemory` hosts tests and Stories.
+until a release includes them; `Domain.InMemory` hosts tests and Stories.
 
 ## Policy Pack
 
@@ -1075,7 +1074,7 @@ they are product/application concepts. Runtime workflow handlers belong in
 
 ## Verdict family (epistemic vocabulary law)
 
-Ratified 2026-08-17 at the `epistemic-belief-view-revision` graduation. The
+Ratified 2026-08-17. The
 canonical stems for evaluation outcomes, and the ownership law binding them:
 
 | Concern | Canonical stem | Owner |

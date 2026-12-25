@@ -795,9 +795,8 @@ contract harness. `WorkItem` is the full aggregate proof at
 `values/WorkPriority`.
 
 The old `fixture-lab/Specimen` proof and repo-architecture-automation fixture
-are retired as active topology. Retained lessons live in
-`goals/canonical-slice-factory/history/repo-architecture-automation-reference.md`;
-the deleted package and fixture files are available only through git history.
+are retired as active topology. The deleted package and fixture files are
+available only through git history.
 
 The strict action-error doctrine from 2026-05-01 remains active: driver/internal
 failures die in adapters, port failures die in use-case orchestration, and
@@ -1022,12 +1021,12 @@ change.
 Decision:
 
 1. Family-scoped remediation waves (foundation → drivers → tooling →
-   apps/slices) run under `goals/repo-crispening-orchestration` are sanctioned
+   apps/slices) run under the repo crispening program are sanctioned
    as a bounded exception to the cleanup-on-touch migration-bucket rule
    (`standards/architecture/README.md:48-52`): each wave is touch-scoped to one
    family, gated by `bun run beep yeet verify`, and ships as small per-package
    PRs. This is not a general license for family-wide sweeps outside that
-   packet.
+   program.
 2. A per-owner blocking policy at `standards/schema-crispening.policy.jsonc`
    governs the four novel schema-first lint cards (`SFV4-fn-schema`,
    `SFV4-normalization`, `SFV4-null-return`, `SFV4-getsomes-struct`). Findings
@@ -1142,7 +1141,7 @@ instance is the agent-execution-authority work: `ontology/server` consumes
 entrypoint binds them. `ontology` cannot learn that `epistemic` exists, and
 `epistemic` cannot learn that `ontology` does.
 Since 2026-11-07 the implementer is `execution-authority/server`: the
-execution values left the epistemic slice in `goals/execution-authority-slice`,
+execution values left the epistemic slice for their own slice,
 and the binding site is unchanged.
 
 This was already legal under the existing dependency rules — slice `server`
@@ -1177,19 +1176,17 @@ the integers live in config, not prose):
    (`standards/fallow.health.regression-baseline.jsonc`) that the health lane
    compares against with `--fail-on-regression`; the lane promotes from advisory
    to blocking after three consecutive clean runs, following the
-   `quality-gate-ratchets` promotion pattern. Baselines only shrink; each
+   promotion pattern of the other ratcheted gates. Baselines only shrink; each
    burn-down wave re-measures the baseline.
 
 Escape hatches are governed: every inline `fallow-ignore-*` suppression carries
 a `-- <reason>` (`require-suppression-reason: error`), and an honestly-complex
 function gets a `thresholdOverrides` entry with `reason` and a review date
-rather than a binary suppression. `goals/complexity-ceiling-burn-down` owns the
-tail remediation (the 60 functions above cognitive 15, hotspot-ranked,
-triage-first).
+rather than a binary suppression. The tail (the 60 functions above cognitive
+15) is remediated separately, hotspot-ranked and triage-first.
 
-This entry closes the health-lane deferral recorded in
-`goals/fallow-advisory-ratchets` ("recorded deferral until … calibration still
-requires a health inventory").
+This entry closes the earlier deferral of the health lane, which waited for a
+health inventory to calibrate against.
 
 Rationale:
 
@@ -1235,7 +1232,7 @@ actual type-level regression, not maintained insurance.
 
 Rationale:
 
-Measured cost versus proof value (`goals/quality-speedup`): ~110s of serial
+Measured cost versus proof value: ~110s of serial
 lane time per full local verify (dtslint-tsgo 49.9s + type-test sweep 59.9s),
 the fleet's #2 cumulative Turbo task sink (`@beep/repo-cli#type-test`, p50
 35s, 3.7% cache-hit), 22 package scripts, three generator code paths, and
@@ -1269,7 +1266,7 @@ packet plus `research/ledger/`); no explorations
 ceremony — `RUN.json.frictions[]` carries the friction receipts; machine
 proposes / human admits (nothing auto-appends to `explorations/INBOX.md` or
 `goals/`); PR-only delivery from a dedicated clone. Conventions authority:
-`research/README.md`. Work packet: `goals/nightly-research-routine`.
+`research/README.md`.
 
 Rationale:
 
@@ -1311,8 +1308,8 @@ and a type-level regression is a user-facing break. This supersedes the
 From Architecture" entry: the canonical non-slice families are now
 `foundation`, `drivers`, `tooling`, and `ecosystem`. First member:
 `@beep/effect-drizzle`, graduating from `scratchpad/bsl` — the exploration
-was proven and merged in PR #651; the package move itself lands in the P1
-phase of `goals/effect-drizzle-graduation`. It owns schema-derived
+was proven and merged in PR #651; the package move itself lands in a later
+pull request. It owns schema-derived
 projection/DDL/repositories, while `@beep/drizzle` (drivers) keeps
 execution — the shared-tables projection contract now points at
 `@beep/effect-drizzle`.
@@ -1329,8 +1326,7 @@ per-package promise. Family creation, polarity, style-law scoping,
 artifact/peer/release/gate posture, and sequencing were locked by operator
 grill 2026-08-10; the charter's promotion/demotion mechanics and release-lane
 operational detail in doc 14 (including the operator-only `private` flip)
-were authored in the P0 docs PR and ratified through its review. Execution is
-tracked in `goals/effect-drizzle-graduation`.
+were authored in the P0 docs PR and ratified through its review.
 
 ## 2026-08-13: Consolidate Persisted Entities On ProductEntity And Effect Drizzle
 
@@ -1448,8 +1444,7 @@ Intentional divergences enter `standards/schema-first.inventory.jsonc` through
 `bun run beep lint schema-first --write` with a justification.
 
 Amended 2026-09-29: the `SFV4-tagged-error-equivalence` rule is retired by
-the `effect-schema-parity` P4 gate cut (the F26 correction in that
-exploration's "First gate cut" ruling, 2026-09-14). The derived-equivalence
+the schema parity gate cut (ruled 2026-09-14). The derived-equivalence
 decision above stands; only the lint is gone. The always-equal field recipe
 moves to the upstream form,
 `S.Defect(options).pipe(S.overrideToEquivalence(() => () => true))` or the
@@ -1691,11 +1686,9 @@ Rationale:
 
 The former tracked Atlas mixed navigation with authored summaries and created merge contention.
 Making the whole file derivable removes that serialization point, while generated README regions
-close the second drift surface ratified by packet-system-redesign D6. The explicit adoption
-boundary completes D6 without fabricating event history or violating the fleet opt-in freeze;
-candidate `packet-convention-migration` still owns the honest stream-adoption campaign.
-The retired Outcomes links remain canonical in the root product narrative and
-`goals/agentic-professional-runtime/docs/product-vision-law-practice.md`; capability discovery
+close the second drift surface. The explicit adoption boundary does so without fabricating event
+history or violating the fleet opt-in freeze.
+The retired Outcomes links remain canonical in the root product narrative; capability discovery
 remains a live-source rule in `AGENTS.md`, and per-packet summaries remain in tracked READMEs.
 
 ## 2026-08-27: Required Contexts Report Success When a Goals-Only Change Skips Heavy Work
@@ -1758,7 +1751,7 @@ The live 2026-08-13 through 2026-08-27 window is 104 successes and 55 failures a
 non-cancelled terminal runs, or 65.4%; another 25 runs were cancelled. The active ruleset requires
 17 contexts, does not require strict up-to-date checks, and no current workflow handles
 `merge_group`. GitHub documents that a queue without that trigger waits for required contexts
-that never report. The packet's explicit reliability gate is therefore unmet, and enabling the
+that never report. The recorded reliability gate is therefore unmet, and enabling the
 queue now would add synthetic-SHA CI cost before the underlying suite is reliable enough.
 
 ## 2026-09-02: In-Repo Deprecations Are Removed on Discovery
@@ -2063,7 +2056,7 @@ already covers its intent.
 
 The operational rules are in `11-evolution-and-deprecation.md`, section
 "Upstream-first retirement in `foundation/modeling`".
-`goals/effect-schema-parity` applies them to `@beep/schema`, and each of its
+The schema parity work applies them to `@beep/schema`, and each of its
 PRs cites this entry by heading.
 
 Rationale:
@@ -2085,9 +2078,7 @@ against 2,048 for its covered facets (construction 1,521, `.Options` 395,
 `.thunk` 65, `.pickOptions`/`.omitOptions` 52, `.HashSet` 15). LiteralKit is
 therefore ADAPT: it keeps `Enum`, `is`, `$match`, `toTaggedUnion` and
 `LiteralToKey`, and loses `Options`, `pickOptions`, `omitOptions`, `HashSet`,
-`thunk`, `enumMapping` and the `M` type parameter
-(`explorations/effect-schema-parity/DECISIONS.md`,
-"LiteralKit reopened at decompose: ADAPT, not RETIRE", 2026-09-15). Byte
+`thunk`, `enumMapping` and the `M` type parameter (ruled 2026-09-15). Byte
 identity keeps data migrations out of retirement PRs.
 
 Rejected: a rule in the `@beep/schema` README only (the other
@@ -2275,7 +2266,7 @@ are in [goals/public-origin-beep-effect-com/SPEC.md](https://github.com/beep-eff
 Rationale:
 
 `llms.txt`, robots, the sitemap and `.well-known` are origin-scoped, and the
-knowledge-endgame training-data flywheel wants one crawler authority. Every
+training-data flywheel wants one crawler authority. Every
 listed surface is public and unauthenticated, so per-subdomain cookie and CSP
 isolation buys nothing. schema.org and w3.org mint IRIs as apex paths. The
 earlier identity host was a placeholder on a domain the repo never owned.
@@ -2391,7 +2382,7 @@ retirement in `foundation/modeling`", rules 1, 2, 4 and 6.
 
 Rationale:
 
-`goals/effect-schema-parity` retired LiteralKit's `pickOptions` /
+The schema parity work retired LiteralKit's `pickOptions` /
 `omitOptions` because upstream `Literals.pick` exists. It returns a bare
 `Literals`, and on 2026-10-22 a census found 24 sites wrapping the result back
 in `LiteralKit(...)` to recover `Enum`, `is` and `$match`. The facet looked
@@ -2403,17 +2394,15 @@ reads 2,054 against 527. `omit` became "an explicit pick of the complement".
 That replacement changes meaning, because a computed complement tracks the
 parent kit and an enumerated list goes stale, and its 13 sites sat below every
 threshold that would have surfaced it. One site spelled out a 238-literal
-complement of `OfficeCode`. `goals/literal-kit-subset-algebra` restores
-kit-returning `pick` and `omit` under these rules
-(`explorations/effect-schema-parity/DECISIONS.md`, 2026-10-22).
+complement of `OfficeCode`. Kit-returning `pick` and `omit` are therefore
+restored under these rules (ruled 2026-10-22).
 
 Rejected:
 
 - Keep counting construction as covered. It inflates the covered sum by the
   concept's reach, so a widely constructed concept looks covered regardless of
-  what its consumers read. This supersedes the rejection in the
-  `goals/effect-schema-parity` SPEC row of 2026-09-29, which kept construction
-  on the covered side.
+  what its consumers read. This supersedes the 2026-09-29 rejection, which kept
+  construction on the covered side.
 - Fold the semantic-change test into rule 4. A site-count threshold is exactly
   what let `omit` through.
 - Leave the doctrine alone and reopen facets case by case. The same error
@@ -2443,15 +2432,14 @@ entry keep their names as recorded exceptions: `@beep/ai-sync`,
 `@beep/memfs`, `@beep/palantiri`, `@beep/qa-capture`, `@beep/test-runner`, and
 `@beep/test-utils`. New tooling names follow the rule.
 
-Until `goals/beep-cli-composition` completes, `@beep/repo-cli`
+Until that composition root exists, `@beep/repo-cli`
 (`packages/tooling/tool/cli`) remains the composition root and holds every
 command group. That is transitional compatibility, not drift.
 
-This entry supersedes three package-local locks against new packages: the
-"no new packages" lock in `goals/repo-cli-modularization`, D8 in
-`goals/packet-control-plane-core` ("no new workspace package" for the packet
-core), and the rule in `explorations/turborepo-quality-cache` that a tooling
-library is extracted only after two independent production consumers.
+This entry supersedes three earlier locks against new packages: "no new
+packages" from the modularization of the repo CLI, "no new workspace package"
+for the packet core, and the rule that a tooling library is extracted only
+after two independent production consumers.
 
 Rationale:
 
@@ -2515,7 +2503,7 @@ concern with its own kind. The tooling kind catalog becomes `library`, `tool`,
   subject to. No Python, no shell, no Pulumi, no separate toolchain pin.
 
 The root workspace member `infra/` (the Pulumi workspace) is transitional until
-`goals/infra-alchemy-rebuild` deletes it; new Pulumi programs are forbidden.
+the Alchemy stacks replace it; new Pulumi programs are forbidden.
 
 Rationale:
 
@@ -2527,8 +2515,7 @@ A kind puts stacks under the same `create-package`, lint, check and docgen gates
 as everything else and gives the dependency table one row. Alchemy's own
 guidance (per-package stacks for different deploy cadences) already placed the
 first stack beside its app; the two placements are complementary, not
-competing. Operator decisions D5, D13 and D14 of the 2026-11-06 grill session in
-`explorations/pulumi-to-alchemy/DECISIONS.md`.
+competing. The operator decided this in the 2026-11-06 grill session.
 
 Rejected:
 
@@ -2597,12 +2584,11 @@ consumer. `Principal`, `SourceKind`, `PublicEntityId`, `EntityId` and
 
 Rationale:
 
-Operator ruling 2026-11-03 (D0) and the grilled decisions D1–D17 in
-`explorations/alchemy-domain-adoption/DECISIONS.md`, graduated into
-`goals/alchemy-vault-sync-slice`. The kit bakes SQL column metadata,
+Operator ruling 2026-11-03 and the grilled decisions that followed it. The kit
+bakes SQL column metadata,
 inheritance and audit stamping into every model and is a weaker DDD substrate
 than alchemy's block set. The P0 spikes
-(`goals/alchemy-vault-sync-slice/research/01-p0-spikes.md`) showed field
+(`packages/drivers/alchemy-postgres/test/spikes`) showed field
 annotations and `LiteralKit` survive alchemy constructors, that the kernel hands
 a driver the encoded request context with every command, and that the kernel
 envelope has no version or provenance slot, which fixes where each lives.
@@ -2657,8 +2643,7 @@ fails on a good tree. GitHub builds every queue entry separately, and one full
 run now peaks near the hosted concurrent-job ceiling, so the queue builds one
 entry at a time; 15 minutes is 96 entries a day against a measured peak of
 about 95 code merges. At 53 merges a day a strict up-to-date policy would
-stale every open pull request on every merge. Evidence and the operator's
-rulings: `explorations/github-merge-queue/RESEARCH.md` and `DECISIONS.md`.
+stale every open pull request on every merge.
 
 Rejected:
 
@@ -2705,14 +2690,17 @@ Effect Cluster on Postgres is the first host. The monorepo carries the library
 fixes it needs as root patches until an Alchemy release includes them, and
 `@beep/alchemy-postgres` remains until then.
 
+Amended 2026-12-24: the root install carries no Effect Cluster patch, because no
+package depends on the library now. A host that adopts it adds the fixes first
+and passes the conformance suite.
+
 Seven-package slices stay legal as the legacy shape until their own migration.
 No new slice migration to `@alchemy.run/domain` starts on the seven-package
 shape. New checkers start from a day-one baseline of today's violations and
 only ratchet down; there is no mass rewrite.
 
-The nine rows `explorations/v3-consistency-audit/DECISIONS.md` deferred to
-`goals/slice-topology-audit` (superseded by `goals/model-first-standard`) are
-settled against the four-package shape:
+The nine rows that the consistency audit of the architecture standard deferred
+are settled against the four-package shape:
 
 | Row | Settled |
 | --- | --- |
@@ -2727,16 +2715,14 @@ settled against the four-package shape:
 | lab `WorkItem.view-model.ts` | Not admitted: a screen's state is a `.machine.ts` with a `.controller.ts`. The lab keeps its file until its own migration. |
 
 The member-vocabulary and contract sub-choices ratified on 2026-08-30 in that
-packet (`Repo`, bare values, the `Client` member, the `Contract` kit,
+audit (`Repo`, bare values, the `Client` member, the `Contract` kit,
 `contracts/` and `handlers/` sub-folders) describe the seven-package grammar
 and bind legacy slices only.
 
 Rationale:
 
-The grilled decisions D1 to D66 in
-`explorations/model-first-slices/DECISIONS.md`, the shaped brief confirmed by
-the operator (`explorations/model-first-slices/BRIEF.md`, D59), and the
-prototype in [the prototype tree](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices), which proved the shape in memory
+The grilled decisions D1 to D66 ([full text](https://github.com/beep-effect/beep-effect/blob/b72b7e5fbe34974e13eca0bcbf0c55b51a0d1033/explorations/model-first-slices/DECISIONS.md)), the shaped brief confirmed by the operator
+(D59), and the prototype in [the prototype tree](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices), which proved the shape in memory
 (196 tests, 109 of 109 declared command outcomes executed, a proof inventory of
 41 entries, zero Effect diagnostics) and passed the conformance suite on a
 two-runner Effect Cluster with Postgres on one build, restore and a real upgrade
@@ -2749,8 +2735,8 @@ contract's closure is smaller than the write model's (D3). The binding entries
 are D2, D3, D5, D8, D9 as amended, D10 to D13, D17, D22, D24, D27, D33 to D35,
 D39 to D43, D45, D47, D49 to D51, D53 to D55 and D61. The operator set the
 appetite as the standard plus one real slice (D60) and named `authority` the
-first slice (D63). Graduated into `goals/model-first-standard`,
-`goals/effect-cluster-host` and `goals/authority-context` (D66).
+first slice (D63). The work splits into the standard, the Effect Cluster host
+and the `authority` context (D66).
 
 Rejected:
 
@@ -2812,8 +2798,6 @@ wrong direction, and "provenance" named text anchoring, PROV-O and event
 provenance at once. The L0 split follows the dependency facts: every L0 owner
 other than `@beep/identity` depends on it, so `@beep/identity` cannot import the
 RFC 8785 implementation, which already has a single owner in `@beep/jsonc`.
-Evidence: `goals/text-knowledge-stack-rebuild/research/2026-11-08-rebuild-report.md`
-sections 4 and 7, and the packet's 2026-11-19 decision on L0 homes.
 
 Rejected:
 
@@ -2827,8 +2811,8 @@ Rejected:
 Reversal:
 
 Move the RFC 8785 core below `@beep/identity` into a new effect-only primitive
-package, or keep a package under its old name, by a new dated entry and a
-decision file in the packet before the phase that executes the move.
+package, or keep a package under its old name, by a new dated entry before the
+phase that executes the move.
 
 ## 2026-11-19: The Canonical Anchor Is `TextAnchor` With `Selector` And `OccurrenceId`; Re-Anchoring Is A Recorded Map
 
@@ -2878,9 +2862,7 @@ Repeated claim language, examiner boilerplate and headers share quote and
 context, so a quote cannot identify an occurrence. The citation engine already
 identified mentions this way; the occurrence preimage generalizes it and the
 mention keeps its detection fields on top. The tree carried at least six
-anchor encodings, array-order ids and first-match lookups. Evidence: the packet's
-2026-11-19 decisions on RQ4 and on items 4, 6 and 9, and
-`goals/text-knowledge-stack-rebuild/research/consumer-census.md`.
+anchor encodings, array-order ids and first-match lookups.
 
 Rejected:
 
@@ -2893,7 +2875,7 @@ Reversal:
 
 Keep `citation-mention/v1` frozen and treat `OccurrenceId` as a sibling
 identity, by a new dated entry before the P2 PR of
-`goals/text-knowledge-stack-rebuild` opens; after P2, revert by a further
+the rebuild opens; after P2, revert by a further
 receipt version step with its own read-time transform.
 
 ## 2026-11-19: Legal Vocabulary Seeds Live In The Law-Practice Asset Pack
@@ -2918,8 +2900,7 @@ Foundation is domain-agnostic. The seeds carry docketing, party kinds, legal
 roles and filing roots, and no package outside `@beep/ontology` imports them,
 so the move has no consumer migration beyond the loader. The loader already
 handles vendor data through a pinned manifest, so the pack needs no new
-protocol. Evidence: the packet's 2026-11-19 routing decision and census group
-d.
+protocol.
 
 Rejected:
 
@@ -2968,8 +2949,6 @@ mostly from the wink driver and `nlp-processing`, and no reader of the
 handoff's annotated document outside one langextract test, so there is nothing
 to keep compatible inside a package that retires. `@beep/annotation` passes the specific-home-first test:
 no product semantics, no external engine, not tooling, not a UI primitive.
-Evidence: the packet's 2026-11-19 decisions on RQ1, routing and census
-dispositions.
 
 Rejected:
 
@@ -3017,7 +2996,7 @@ The census found no `nif:` or `gufo:` term in code, and `prov:`, `oa:` and
 `xsd:` only as hand-written constants outside the CURIE registry. A vocabulary
 the repo speaks but does not register cannot be expanded, contracted, licensed
 or pinned. Adapters keep the internal model free to change while the wire
-stays standard. Evidence: the packet's 2026-11-19 decisions on RQ3 and item 7.
+stays standard.
 
 Rejected:
 
@@ -3043,7 +3022,7 @@ two witnesses), the eight layers, the dependency DAG, the identity regimes,
 occurrence identity, content versus attribution, stance and admission,
 signals, assessments, external vocabularies, matter walls and the agent
 surface. It states target doctrine and marks each rule with the phase of
-`goals/text-knowledge-stack-rebuild` that makes it true.
+the text-knowledge stack rebuild that makes it true.
 
 The chapter separates a law (a property of this repository's functions a test
 can falsify, tested by a property test over production schemas), a profile (a
@@ -3059,8 +3038,7 @@ The repository had no theory of text, knowledge or meaning in its standards;
 the only categorical document was a package file that had drifted from the
 code and named an owner that no longer exists. "Full categorical fidelity"
 gave no way to tell a load-bearing law from decoration. A catalogue keyed by
-id, with the bug each row catches, does. Evidence: report section 6 and the
-ledger `goals/text-knowledge-stack-rebuild/research/law-test-plan.md`.
+id, with the bug each row catches, does. The test titles carry those ids.
 
 Rejected:
 
@@ -3108,8 +3086,7 @@ Eight overlapping vocabularies described one claim's position along several
 independent axes. A product of owner-declared coordinates keeps each axis with
 its owner, which is what the verdict law asks, and a total carrier makes
 "unknown" visible instead of absent. The shape is the one the signal builder
-already uses. Evidence: the packet's 2026-11-19 decision on RQ2 and design
-facts section 2.
+already uses.
 
 Rejected:
 
@@ -3120,7 +3097,7 @@ Rejected:
 Reversal:
 
 Keep the single `ClaimLifecycle` and add nothing in foundation, by a new dated
-entry before the P4 PR of `goals/text-knowledge-stack-rebuild` opens; delete
+entry before the P4 PR of the rebuild opens; delete
 ledger row `L4-6` in the same change.
 
 ## 2026-11-19: Knowledge-Stack Glossary Additions
@@ -3164,11 +3141,10 @@ Remove the entries by a new dated entry; no code depends on glossary text.
 Decision:
 
 The local-first, on-device framing in `docs/PROSE_TO_PROOF_VISION.md` is not
-architecture. It is withdrawn by operator ruling
-(`goals/text-knowledge-stack-rebuild/SPEC.md`, Non-Goals); hosted providers
+architecture. It is withdrawn by operator ruling; hosted providers
 are welcome, and no standard, packet or design states
 local-only or on-device inference as a constraint. The vision document is
-corrected in P7 of `goals/text-knowledge-stack-rebuild`. Its BeepGraph status
+corrected in P7 of the rebuild. Its BeepGraph status
 line is settled in P7 from the code that exists then; no status is chosen
 here.
 
@@ -3195,16 +3171,15 @@ chapter section stays the doctrine unless that entry also removes it.
 
 ## 2026-11-19: Scoped Amendment To Chapter 11 Persisted-Bytes Rule For The Text-Knowledge Stack Rebuild
 
-- **Status:** Expired (expired when `goals/text-knowledge-stack-rebuild` reached
-  `completed-retained`)
+- **Status:** Expired (expired when the rebuild was complete)
 - **Amends:** rule 5 ("Persisted and served bytes do not change") of
   "Upstream-first retirement in `foundation/modeling`" in
   `11-evolution-and-deprecation.md`, for encodings with no stored rows only
 
 Decision:
 
-For pull requests of the goal packet `goals/text-knowledge-stack-rebuild`, and
-only for the packages it names, a PR may change the encoding of an
+For pull requests of the text-knowledge stack rebuild, and
+only for the packages this entry names, a PR may change the encoding of an
 identifier, a wire shape or a fixture that has no stored rows, when the same
 PR does all of:
 
@@ -3246,8 +3221,8 @@ protection of chapter 11 stays operative: a field of a promoted
 `shared/use-cases` contract still migrates under the `V2` rule, never in a
 retirement PR.
 
-The amendment expires when the packet reaches `completed-retained`. It merges
-with the packet's P0 PR, or in its own PR if review of the chapter delays it,
+The amendment expires when the rebuild is complete. It merges
+with the rebuild's P0 PR, or in its own PR if review of the chapter delays it,
 and no PR of phases P2 to P7 opens until it is on `origin/main`.
 
 Rationale:
@@ -3259,11 +3234,9 @@ the occurrence preimage re-mints citation mention ids, the `Dataset` digest
 changes on the canonical form, and the semantica gold fixture is regenerated.
 None of those has stored rows, so a version bump in the same PR keeps each
 change reviewable as one unit. Stored rows are a different case: the
-stored-format law in `standards/ARCHITECTURE.md` outranks this packet, so the
-amendment yields to it there. Scoping the entry to one packet, its named
-packages and an expiry keeps rule 5 the default. Evidence: the packet's
-2026-11-19 decisions on the scoped amendment and on the amendment yielding to
-the stored-format law, and design facts section 10.
+stored-format law in `standards/ARCHITECTURE.md` outranks the rebuild, so the
+amendment yields to it there. Scoping the entry to one program, its named
+packages and an expiry keeps rule 5 the default.
 
 Rejected:
 
@@ -3293,7 +3266,7 @@ before the PR that needs it opens.
 
 Decision:
 
-P2 of `goals/text-knowledge-stack-rebuild` lands layer L1 of chapter 16.
+P2 of the text-knowledge stack rebuild lands layer L1 of chapter 16.
 `@beep/text` (`packages/foundation/modeling/text`) is created through
 `bun run beep create-package`; `SourceTextIdentity`, `TextAnchor` and
 `VerifiedTextAnchor` move into it with their names and encodings, and
@@ -3341,9 +3314,7 @@ The 2026-11-19 entry gave re-anchoring "its own receipt", but the design
 module's cases held two ids, so a caller could not read the new range. The
 four-column count came from the P0 census and was re-measured by the P2 map.
 The law tests `L1-1` to `L1-6` in `packages/foundation/modeling/text/test`
-falsify the layer's structural claims. Evidence: the packet's
-`decisions/2026-11-22-p2-*` files and
-`goals/text-knowledge-stack-rebuild/research/2026-11-20-p2-design.md`.
+falsify the layer's structural claims.
 
 Rejected:
 
@@ -3386,7 +3357,7 @@ retired facets from history only with migrated consumers and replacement laws.
 
 Decision:
 
-Phases P4 to P7 of `goals/text-knowledge-stack-rebuild` land layers L4
+Phases P4 to P7 of the text-knowledge stack rebuild land layers L4
 (`@beep/epistemics`), L3 and L6 (`@beep/ontology`, `@beep/rdf`), L5
 (`@beep/nlp-processing`) and the L7 agent-surface contract, as chapter 16
 states them. Two private `foundation/modeling` packages retire through
@@ -3401,10 +3372,10 @@ The split was delivered as follows:
 
 | Facet | Ruled | Delivered | Evidence |
 | --- | --- | --- | --- |
-| handoff contract, `Kind` | `@beep/annotation` | `@beep/annotation` (P3) | the packet's P3 decisions |
-| graph schema | `@beep/annotation` kinds | the graph node schemas moved with `Core` to `@beep/nlp-processing`; spans became an optional `Position` | the packet's decisions `2026-11-22-p3-graph-span-becomes-an-optional-position` and `2026-11-24-p6-core-and-graph-schema-move-to-nlp-processing-in-p6` |
+| handoff contract, `Kind` | `@beep/annotation` | `@beep/annotation` (P3) | the package source |
+| graph schema | `@beep/annotation` kinds | the graph node schemas moved with `Core` to `@beep/nlp-processing`; spans became an optional `Position` | the package source |
 | `Core` | `@beep/nlp-processing` | `@beep/nlp-processing` (P6) | commit 4bd2dbd4c3e |
-| `Operations`, `Algebra` | moved to `@beep/nlp-processing` | replaced, nothing moved: `Operation` and `ActivityLogReducer` after the `effect/Combiner` and `effect/Reducer` census; both modules and their tests deleted | the packet's decision `2026-11-24-p6-nlp-operations-and-algebra-are-replaced-not-moved` |
+| `Operations`, `Algebra` | moved to `@beep/nlp-processing` | replaced, nothing moved: `Operation` and `ActivityLogReducer` after the `effect/Combiner` and `effect/Reducer` census; both modules and their tests deleted | the package source |
 | `GraphOps`, the four text helpers | retire | deleted (P6, P7) | commit 62385cf48d1 and 66a3513e3d6 |
 
 The package's `THEORY.md` is absorbed by section 14 of
@@ -3422,9 +3393,7 @@ The 2026-11-19 split ruling asked for a new dated entry before a deviating
 phase. None was written when P3 and P6 placed the graph schema and replaced the
 operations, so this entry records the delivered split once, with the facets
 that deviated. Chapter 11 says this log records every retirement; P4 to P6 added
-no entry, and one entry for the stack's merge is its history. Evidence: the
-packet's `decisions/2026-11-24-p7-*` files and
-`goals/text-knowledge-stack-rebuild/research/2026-11-24-p7-design.md`.
+no entry, and one entry for the stack's merge is its history.
 
 Rejected:
 

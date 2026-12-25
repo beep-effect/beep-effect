@@ -1,8 +1,3 @@
-// `yeet publish --stack-on` and `yeet open --stack-on` (goals/yeet-async-merge-and-stacks,
-// slice C): resolving the layer before anything is committed, and linking it once
-// its pull request exists. GitHub answers with the bodies the slice C P0 probes
-// observed on 2026-11-13 (research/stack-p0-probes-2026-11.md), served to the
-// real `@beep/github` client through a recorded `fetch`; git is scripted.
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
 import {

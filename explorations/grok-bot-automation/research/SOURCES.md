@@ -49,7 +49,7 @@ G1, G2b, and G3 lane reports.
 | Evidence and recovery receipts | `packages/foundation/modeling/skill-contract` | Reuse |
 | Repo operational CLI | `packages/tooling/tool/cli` | Extend in a later goal |
 | Yeet publisher and closeout | `packages/tooling/tool/cli` | Reuse locally |
-| Nightly research goal | `goals/nightly-research-routine` | Amend to observed topology |
+| Nightly research contract | [`nightly-research-routine-SPEC.md`](./nightly-research-routine-SPEC.md) | Amend to observed topology |
 | Vendor/evidence precedent | `explorations/beep-mode` | Bind selected decisions |
 | Authored bot pack root | planned top-level `bots/` | NET-NEW; do not create here |
 
@@ -58,7 +58,7 @@ G1, G2b, and G3 lane reports.
 - [`RESEARCH.md`](../RESEARCH.md) distills the lane record.
 - [`DECISIONS.md`](../DECISIONS.md) records the locked grill outcomes.
 - [`explorations/beep-mode/`](../../beep-mode/) provides the sibling precedent.
-- [`goals/nightly-research-routine/`](../../../goals/nightly-research-routine/)
-  receives the doctrine amendment.
+- [`nightly-research-routine-SPEC.md`](./nightly-research-routine-SPEC.md)
+  carries the doctrine amendment.
 - [`standards/architecture/DECISIONS.md`](../../../standards/architecture/DECISIONS.md)
   records ownership of the future top-level root.

@@ -1,7 +1,7 @@
 /**
  * The hosted corpus of the verification route: capture GitHub Actions runs
  * into a digest-named, gzipped NDJSON file and load it back only when its
- * bytes match the receipt (`goals/verification-route`, slice 1).
+ * bytes match the receipt.
  *
  * **Details**
  *

@@ -10,7 +10,7 @@ reuse proves a slice or shared-kernel package is needed.
 | `src/content` | `oipSiteContent`, schemas, review gates | static launch content and public-claim review status |
 | `src/components` | `OipHomePage` | app-local public site composition |
 
-Follow `goals/oip-web-launch` for launch scope and review gates.
+Public claims, client marks, selected matters, contact details and disclaimers are review-gated before publishing.
 
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know

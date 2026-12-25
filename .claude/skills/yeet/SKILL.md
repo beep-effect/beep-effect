@@ -68,10 +68,9 @@ git fetch origin && git merge origin/main
    If `main` is red, wait for the declared `unblocks-main` PR and merge
    `main` once.
 
-   The [two-week pilot](../../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
-   ended routine native stacking. Do not open a new layer or target a
-   non-`main` branch. For an existing layer, follow
-   [stack recovery](references/stacks.md) and keep the parent's branch
+   Do not open a new native-stack layer or target a non-`main` branch: a
+   two-week pilot found too few uses to earn the cost. For an existing layer,
+   follow [stack recovery](references/stacks.md) and keep the parent's branch
    as its base until GitHub retargets it. Never force-push or rebase a
    published branch.
 3. If the worktree contains unrelated changes, stage only the intended files.
@@ -138,7 +137,7 @@ bun run beep yeet open --no-monitor
 ```
 
 - Commit reviewed staged changes, run cheap-gates and the head-install
-  preflight, and push (push-first-publish D1–D8). On a branch whose PR is
+  preflight, and push. On a branch whose PR is
   already open this is the fix-push route, unchanged: it pushes, keeps the
   PR's state and reuses its readiness monitor. With no PR open it opens one
   ready, so it refuses before the push (the commit stays local) when the new
@@ -402,7 +401,7 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
    cheap-gates red blocks the push: read the gate line, run `yeet repair`,
    publish again. Pass `--draft` to either command only for work that needs a
    hosted run before it is final.
-5. Push budget (D6): one push per fully addressed wave of inbox rows or review
+5. Push budget: one push per fully addressed wave of inbox rows or review
    threads, never per file or per comment. Every push costs a hosted run.
 6. Block on the job publish submitted: `bun run beep yeet job wait <jobId>`. The job survives session restarts and
    the ten-minute tool-call cap, but not a reboot: re-submit it after one.
@@ -476,8 +475,7 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
 `yeet closeout` is read-first. It classifies review threads and bot findings and
 writes Yeet artifacts locally. It posts a Greptile rerun comment only when
 `--retrigger-greptile` is explicit, and it does not auto-resolve or auto-reply to
-review threads. The default bot lineup is **greptile-only** (2026-07-05,
-agent-pipeline-velocity): the closeout artifact includes durable states for
+review threads. The default bot lineup is **greptile-only**: the closeout artifact includes durable states for
 review threads, Greptile, and hosted-check handoff. CodeRabbit/ChatGPT gates
 appear only with explicit opt-in via `--bots greptile,coderabbit,chatgpt`
 (CodeRabbit auto-reviews are live on this repo — it posted two summary reviews
@@ -488,7 +486,7 @@ comments exist). Deep review is on-demand:
 
 ## Push-First Publish
 
-`yeet publish` is push-first by default (push-first-publish, 2026-10-05):
+`yeet publish` is push-first by default:
 
 - Gate before the push: cheap-gates + head-install preflight,
   plus the head's passing `final-check` receipt

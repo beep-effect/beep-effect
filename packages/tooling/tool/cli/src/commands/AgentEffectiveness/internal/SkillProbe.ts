@@ -81,8 +81,7 @@ type ProbeEnv = FileSystem.FileSystem | Path.Path;
 
 /**
  * Scorer profile every run record carries: the shared law scorer plus the
- * drift repairs named in `goals/skill-effect-probe/research/2026-11-13-analysis-rule-amendment.md`
- * and the Biome repair of `2026-11-13-analysis-rule-amendment-2.md`.
+ * drift repairs and the Biome repair of 2026-11-13.
  *
  * **Example** (Read the profile)
  *

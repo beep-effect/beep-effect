@@ -136,6 +136,5 @@ role name.
 
 ## Out of scope here
 
-The org runner group and the GitHub App webhook URL stay outside IaC (packet decision
-`2026-11-09-runner-group-app-webhook-outside-iac`). Nothing in this package reads 1Password or
+The org runner group and the GitHub App webhook URL stay outside IaC. Nothing in this package reads 1Password or
 mints an App; the caller supplies the secret values.

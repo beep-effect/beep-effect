@@ -112,9 +112,9 @@ the ones that contact has not settled.
   No live trace from this repo has validated that the names render legibly in
   the tracing tooling.
 - **Onboarding walkthrough.** `13-onboarding-the-minimum-viable-slice.md`
-  draws the model-first slice from the prototype. No repo slice has been
-  generated from it yet; `goals/model-first-standard` retargets the scaffolder
-  and `goals/authority-context` builds the first one.
+  draws the model-first slice from the prototype. The scaffolder generates that
+  shape, and no repo slice has been generated from it yet; `authority` is the
+  first one planned.
 
 When any of the above is revised, append a corresponding `DECISIONS.md` entry
 and remove or update the bullet here.

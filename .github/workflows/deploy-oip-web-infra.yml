@@ -5,9 +5,9 @@ name: Deploy oip-web infrastructure
 # environment variables and domains, the Cloudflare DNS records that point the
 # domains at Vercel, and the S3 assets buckets. It owns configuration only;
 # Vercel deployments stay with vercel-deploy.yml, which this workflow never
-# touches. State lives in the repo's shared AWS S3 state store
-# (goals/infra-alchemy-rebuild); its stage lease plus this concurrency group
-# serialize every deploy and never cancel one mid-apply.
+# touches. State lives in the repo's shared AWS S3 state store; its stage lease
+# plus this concurrency group serialize every deploy and never cancel one
+# mid-apply.
 #
 # Each stage runs plan, the pre-deploy check, deploy, then a polling smoke
 # check. The pre-deploy check (apps/oip-web/stack/plan-guard.ts) fails on any
@@ -22,8 +22,8 @@ name: Deploy oip-web infrastructure
 #
 # The job runs only while the repository variable OIP_WEB_INFRA_DEPLOY is
 # `enabled`: merging this file deploys nothing. Setting the variable is a
-# deploy act done by the packet gate session, never by a workflow or a lane,
-# after telling the orchestrator the time (unset it to disarm).
+# deploy act: tell the orchestrator the time first, and never set it from a
+# workflow or a lane (unset it to disarm).
 # Runbook: docs/runbooks/alchemy-infra.md.
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
       ALCHEMY_TELEMETRY_DISABLED: "1"
     # Provider secrets are step-level, on the four plan and deploy steps only: setup,
     # the plan guard and the smoke checks never see them. One HubSpot token serves both
-    # stages (it equals the value each Pulumi stack held).
+    # stages.
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

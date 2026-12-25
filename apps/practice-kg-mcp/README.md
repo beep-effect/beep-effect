@@ -4,8 +4,7 @@ Local-first practice knowledge-graph MCP app: builds the portable data bundle
 (PGlite kg store + DuckDB catalog/FTS) from a corpus root, and (from PR-3 on)
 serves it to Claude Desktop as a read-only stdio MCP server.
 
-Part of `goals/practice-kg-mcp`; placement per the D-9 architecture ruling —
-this app owns the runnable process and runtime layers only, while tool
+This app owns the runnable process and runtime layers only, while tool
 declarations live in `law-practice/use-cases` and projections in
 `law-practice/server`.
 

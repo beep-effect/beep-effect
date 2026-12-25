@@ -13,6 +13,9 @@ Packets may be born from a graduated exploration in
 brainstorming, research, alignment, and decomposition. Such packets keep a
 back-link to their source exploration in `ops/manifest.json`.
 
+A packet lives only as long as its goal. When a goal's closeout is verified,
+its folder is deleted, and git history keeps it. See [Deletion](#deletion).
+
 ## Packet Standard
 
 New execution-capable packets must start from [`_template`](./_template).
@@ -49,8 +52,8 @@ PR's open packet siblings and their predicted conflicts.
 | `ops/manifest.json` | Machine-readable routing: lifecycle, anchor document, launchers, phases, checks, assets. |
 | `research/` | Source-backed exploration, tradeoffs, inventories, and freshness-dated notes. |
 | `research/SOURCES.md` | Provenance ledger: mined sources, upstream licenses, external citations, in-repo bricks, and source-exploration cross-links (inherited at graduate; listed in `currentSourceOfTruth[]` by hand, while `researchReports[]` is generated from `research/` by `bun run beep goals manifest --write`). |
-| `history/` | Archived outputs, closeouts, reflection logs, verification notes, and evidence. |
-| `history/reflections/` | Per-session agent reflections written at P3 Close (and on demand via `/reflect`). One immutable file per run, named `<YYYY-MM-DD>-<agent>.md`, with schema-validated YAML frontmatter (`ReflectionFrontmatter`); enforced by `bun run beep lint reflection-artifacts` for packets with `reflectionRequired: true`. Start from `_template/history/reflections/_TEMPLATE.md`. |
+| `history/` | Run outputs, closeouts, reflection logs, verification notes, and evidence. |
+| `history/reflections/` | Per-session agent reflections written at the Close phase (and on demand via `/reflect`). One immutable file per run, named `<YYYY-MM-DD>-<agent>.md`, with schema-validated YAML frontmatter (`ReflectionFrontmatter`); enforced by `bun run beep lint reflection-artifacts` for packets with `reflectionRequired: true`. Start from `_template/history/reflections/_TEMPLATE.md`. |
 | `ops/handoffs/` | Optional phase-specific handoffs or secondary execution packets. |
 | `ops/prompts/` | Optional reusable prompts or prompt assets. |
 
@@ -71,32 +74,18 @@ rendered oldest-first from the directory. The block is a pure projection:
 `decision-log-drift` (block differs from the files) and `decision-file-invalid`
 (name grammar, frontmatter, or date mismatch); `bun run beep goals decisions
 write [--slug <slug>]` regenerates. Packets with no `decisions/` directory and
-no marker are untouched: hand-written Decision Log tables written before this
-convention stay frozen above the block (forward-only migration, see
-`goals/goal-packet-conflict-free-appends/`). A sibling lane merging its own
+no marker are untouched, and a hand-written Decision Log table above the block
+stays as it is. A sibling lane merging its own
 decision files never conflicts with yours; after merging `main`, run `write`
 once so the block covers both.
 
-### Ops Script Registry
+### No Code In Packets
 
-`ops/manifest.json` may declare an optional `opsScripts` list, one
-`{ "path": "ops/<file>.ts", "purpose": "<one line>" }` entry per script. Once a
-packet declares it, `bun run beep goals doctor` blocks on `ops-script-missing`
-(a listed path that does not exist), `ops-script-unregistered` (an `ops/**/*.ts`
-file with no entry), `ops-script-unregistrable` (an unlisted `*.ts` whose path
-the entry pattern rejects, such as `ops/my probe.ts`; rename it) and
-`ops-script-duplicate` (a path listed twice). Files under a dot-leading segment
-(`ops/.scratch/`) are hidden scratch space and are not checked. Register a new
-ops script in the same PR that adds it. Packets without the key are not
-checked.
-
-Every `goals/*/ops/**/*.ts` file, registered or not, is type-checked by
-`goals/tsconfig.ops.json` on the `repo-sanity:goals-ops-typecheck` lane
-(`bunx tsrs -p goals/tsconfig.ops.json --noEmit`). The project runs the
-compiler only, not the Effect style profile: ops scripts are frozen evidence,
-not product code. Ambient module types a script needs go in
-`goals/ops-ambient.d.ts`, never under `ops/`, which holds only registered
-scripts.
+A packet holds documents and data. No type check or test covers `goals/`, so a
+script kept there breaks unseen. `bun run beep goals doctor` blocks on
+`code-in-packet` for every TypeScript or JavaScript file under a packet's `ops/` or
+`research/`. Put a bench, an oracle or a differential in the workspace package it
+measures, or in the repo CLI, and link it from the packet.
 
 ### Launcher Rule
 
@@ -138,14 +127,9 @@ New manifests must index launchers near the agent asset metadata:
 }
 ```
 
-The fleet convention migration completed through PR #855 and its D27 recovery
-closeout. All 160 tracked goal packets plus `_template` now use
-`initiative-manifest/v2`; the retained apply report is
-[`packet-convention-migration/history/fleet-migration-report.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/packet-convention-migration/history/fleet-migration-report.md).
-Use `bun run beep explore --check` as the drift check; its fleet lint
-reports duplicate ids, dependency cycles and dangling references. (`goals
-migrate-conventions` was retired in beep-cli-composition W0.) Do not restore legacy wire
-shapes or infer a convention from historical packet examples.
+Every manifest uses `initiative-manifest/v2`. `bun run beep explore --check` is
+the drift check: it reports duplicate ids, dependency cycles and dangling
+references.
 
 ## Lifecycle
 
@@ -161,47 +145,34 @@ validated by the `GoalManifest` schema and enforced by
 | --- | --- |
 | `active` | Execution is open and the packet must include `GOAL.md`. |
 | `paused` | Execution is intentionally stopped, including authored-but-not-started packets; resume conditions must be explicit. |
-| `completed-retained` | Implementation or proof is complete, but the packet remains as evidence or precedent. |
-| `superseded` | Replaced by a successor; record `supersededBy` (slug) and `supersededNote` in the manifest. |
-| `reference` | Retained as design/research precedent; not directly executable unless it has `GOAL.md`. |
+| `completed-retained` | The work is complete. The folder is deleted once the closeout is verified. |
+| `superseded` | Replaced by a successor; record `supersededBy` (slug) and `supersededNote` in the manifest, then delete the folder. |
+| `reference` | Design or research input that an open goal still reads; not directly executable unless it has `GOAL.md`. The folder is deleted when no open goal reads it. |
 
-Legacy tokens (`complete`, `pending`, `DONE`, bespoke progress strings, ...)
-are no longer valid declarations; the 2026-07 migration preserved each
-packet's original token in `statusNote`.
+## Deletion
 
-## Archive
+When a goal's closeout is verified, its folder is deleted, and git history keeps
+it. A finished packet left on `main` slows every checkout and search, and agents
+read its old plans as current rules.
 
-Archiving is an operation, not a status. `bun run beep goals archive` moves a
-terminal packet (`completed-retained`, `superseded`) to the public
-`beep-effect/beep-effect-goals-archive` repo at the same path, then leaves a
-tombstone on `main`. It is the default closeout step once the closeout verifies:
+Do it in one pull request, after
+`bun run beep goals completion refresh --slug <slug>` prints verified:
 
-1. `bun run beep goals archive --kind goals --slug <slug> --plan` prints the plan
-   (files kept and moved, HEAD tree hash, inbound links) and its `planId`.
-2. `bun run beep goals archive --kind goals --slug <slug> --write --expect <planId>`
-   recomputes the plan, refuses a stale id, commits the mirrored tree to the
-   local archive checkout (`--archive-dir`), verifies its tree hash, and only
-   then rewrites `main`. The command never pushes.
-3. Push the archive checkout (`git -C .repos/goals-archive push`) and confirm
-   `git ls-remote` shows the archive commit before opening the packet-state PR,
-   so no deletion reaches `main` ahead of its archived copy.
+1. Move each durable decision to the `decisions/` folder of the package that owns
+   the code.
+2. Move any packet file that code, a test, a baseline or CI reads to the package
+   that reads it.
+3. Delete `goals/<slug>/`. Delete the exploration it came from too, once every
+   goal that exploration produced is closed.
+4. Remove the links to the deleted folders, the goal's row in
+   [`docs/ROADMAP.md`](../docs/ROADMAP.md), and its slug in other manifests.
 
-The tombstone keeps `ops/manifest.json`, a generated stub `README.md`
-(lifecycle, mission, closeout, `provides`, headline finding, archive URL),
-`history/reflections/` and `research/OPPORTUNITIES.md`; everything else moves.
-The manifest gains an `archive` block: `repo`, `path`, `commit`, `contentHash`
-(the verified git tree hash), `archivedAt`, `sourceCommit`. Links into moved
-files are rewritten to the archive repo's `blob/main` URLs. The archive checkout
-is provisioned by `beep refs` once the archive repo exists.
+Leave nothing in its place. To read a deleted packet, find the deleting commit
+with `git log -1 --format=%H -- goals/<slug>/SPEC.md`, then run
+`git show <commit>^:goals/<slug>/SPEC.md`.
 
-A terminal packet that must keep its full evidence on `main` declares
-`retentionReason` instead. `bun run beep goals doctor` reports a terminal packet
-with neither as the advisory `archive-decision-missing`.
-
-`bun run beep goals harvest [--kind goals|explorations|all] [--check]` writes the
-provenance ledger of reflection findings and todos, friction receipts, unchecked
-plan items, status notes, stop conditions, decision titles and open questions,
-each row citing file, line and commit; `--check` fails when it drifts.
+A closed packet stays only while a tool or an open goal reads it. Its row in
+`docs/ROADMAP.md` names that reader.
 
 ## Completion gate
 
@@ -228,10 +199,8 @@ recorded as an `operatorRuling: { finalPullRequest: 1234 }` block in a
 `decisions/` file.
 
 The gate is declared in every goal manifest as `completionGate` and binds
-regardless of phase names. Legacy packets without a proposal retain their
-declared lifecycle and continue to receive the doctor's structured completion
-advisories. Goals shipped before 2026-06-30 with
-`completionGate.grandfathered: true` are not reopened or rewritten.
+regardless of phase names. Once it verifies, the folder is deleted
+([Deletion](#deletion)).
 
 ## Source Hierarchy
 
@@ -281,7 +250,7 @@ bun run beep goals decisions add <slug> --title "..." --reversal "..." --body ".
 bun run beep goals decisions check --slug <slug>
 ```
 
-6. If the packet is non-executable, remove `GOAL.md` only after marking the
+7. If the packet is non-executable, remove `GOAL.md` only after marking the
    packet `reference` or `paused` with an explicit non-executable rationale in
    `README.md` and `ops/manifest.json`.
 

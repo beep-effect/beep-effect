@@ -5,8 +5,7 @@
  * **Details**
  *
  * Split from `Cache.schemas.ts` so the quality task runner and CI lanes carry
- * the cache error channel without importing the cache tool's schemas
- * (beep-cli-composition W1b).
+ * the cache error channel without importing the cache tool's schemas.
  *
  * @packageDocumentation
  * @since 0.0.0

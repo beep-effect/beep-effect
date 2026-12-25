@@ -161,7 +161,7 @@ export class AiDiscovery extends S.Opaque<AiDiscovery, { readonly brand: unique 
  * whose provenance behavior the spec settles. Examiner-observed and
  * AI-discovered occurrences now share the same fail-closed gating posture.
  * Adding a member is still a domain decision, not a schema convenience, which
- * is why the `CitationMention` handoff waits on its own goal.
+ * is why the `CitationMention` handoff is not a member yet.
  *
  * **Example** (Branch on discovery provenance)
  *
@@ -196,8 +196,8 @@ export type PatentCitationDiscovery = typeof PatentCitationDiscovery.Type;
  * **Details**
  *
  * The vocabulary is intentionally small because no live producer exists yet:
- * quarantine is proven against hand-constructed fixtures until the prosecution
- * read goal lands raw-preserving unknown-code failures. Members are added with
+ * quarantine is proven against hand-constructed fixtures until a prosecution
+ * reader raises raw-preserving unknown-code failures. Members are added with
  * their producer, never ahead of one.
  *
  * **Example** (Narrow a quarantine reason)

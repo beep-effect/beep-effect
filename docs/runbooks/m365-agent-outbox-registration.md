@@ -5,10 +5,10 @@ workstation draft mail with attachments and write calendar
 events in the attorney's mailbox. This runbook registers the application that
 lets it do so and, optionally, turns on the claude.ai connector's write tools.
 
-Run it in the same sitting as the docket intake registration
-(`docs/runbooks/docket-intake-entra-registration.md`, which arrives with
-`goals/practice-docket-intake`): the same person, the same Entra admin center
-session and the same Exchange Online PowerShell session do both. The two registrations stay separate on purpose.
+Run it in the same sitting as the
+[docket intake registration](docket-intake-entra-registration.md): the same
+person, the same Entra admin center session and the same Exchange Online
+PowerShell session do both. The two registrations stay separate on purpose.
 The docket service reads inbound mail unattended and must never be able to
 send; the outbox registration retains a scoped send grant, but automated
 sending is disabled while the draft-version race is unresolved.
@@ -306,11 +306,10 @@ person set, and never changes a subject or body. A draft the attorney files
 into another folder is still found by its message id and keeps being
 checked; one the attorney deletes is retired, even while it sits in Deleted
 Items. A draft recorded before message ids were stored learns its id on the
-next check. The tenant proof of 2026-11-13, recorded in
-`goals/outbox-draft-basis`, showed that a category on a draft stays on the
-sender's side: it reached neither a recipient inside the firm nor one at an
-outside mail provider, and the Sent Items copy keeps it. The tool has no
-switch that holds the write back.
+next check. A test in the tenant on 2026-11-13 showed that a category on a
+draft stays on the sender's side: it reached neither a recipient inside the
+firm nor one at an outside mail provider, and the Sent Items copy keeps it.
+The tool has no switch that holds the write back.
 
 Nothing runs it on a schedule. A session that prepares or reviews outbox
 drafts calls `m365_outbox_check_drafts` first; that call is what keeps the

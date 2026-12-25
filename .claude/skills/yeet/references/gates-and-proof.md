@@ -4,8 +4,7 @@ Read when a cheap gate is red, when you want to reproduce a hosted red locally w
 
 ## Gates: cheap-gates before the push, hosted CI after
 
-Since 2026-10-05 (push-first-publish D1–D2) `yeet publish` gates the push on
-the cheap-gates tier and the head-install preflight only; hosted CI is the
+`yeet publish` gates the push on the cheap-gates tier and the head-install preflight only; hosted CI is the
 authoritative proof, and `bun run beep yeet verify` (full tier) is an
 on-demand tool for iterating on a red hosted lane locally, never an automatic
 publish step. The full tier's first step still runs the cheap-gates tier. The
@@ -50,7 +49,7 @@ or the merged tree. `verify --merged` covers the tree, but it is supported
 and dormant: the merged-preview admission kind (`admissionTokenWeight` 5) has
 had no run since 2026-10-05, and the flag is kept as the only merged-tree
 proof, not retired. Use it when a base change needs the merged tree proven
-locally; removing it needs a new operator ruling (local-proof-under-ten D17).
+locally; removing it needs a new operator ruling.
 
 The full verify tier and every publish push path also run
 `publish:00-head-install-preflight`: a frozen-lockfile install in a detached,
@@ -105,8 +104,7 @@ fits a 4-core worker. By default every gate runs and every red is collected;
 | `coverage` | Coverage Regression, Test Unit | `TURBO_SCM_BASE=<merge-base> beep-cli coverage --affected` | #2215, #2221 | hosted-only |
 
 Coverage selects owners through the planner hosted CI shares: a goal or
-exploration path selects only the readers its `ciGoalDataConsumers` row names,
-and a packet document (prose, `ops/manifest.json`, `.gitkeep`) selects none.
+exploration path selects none, because no test reads a packet.
 When nothing is selected, the receipt's coverage step passes with reason
 `no affected packages` and nothing runs; `--dry-run` prints the same plan.
 

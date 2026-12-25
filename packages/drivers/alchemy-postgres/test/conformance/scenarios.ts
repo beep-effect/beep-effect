@@ -1,7 +1,7 @@
 /**
- * Platform conformance suite (goals/alchemy-vault-sync-slice, PR 2a): the same
- * aggregate and policy scenarios run against `Domain.InMemory` (the reference)
- * and the Postgres driver, so the driver is held to the upstream semantics.
+ * Platform conformance suite: the same aggregate and policy scenarios run
+ * against `Domain.InMemory` (the reference) and the Postgres driver, so the
+ * driver is held to the upstream semantics.
  *
  * Scenarios run with the live clock: the platforms fire scheduled commands and
  * drain deliveries on their own clocks, in background fibers the tests do not own.

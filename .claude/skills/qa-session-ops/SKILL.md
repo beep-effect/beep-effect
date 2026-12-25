@@ -34,7 +34,7 @@ Lane A (playwright) for every loop round — deterministic, headless, CI-able.
 black video when its restore token goes stale. Its replacement for native
 drag, cursor, and OS-selection classes is Lane C (Xvfb + `xdotool` XTEST +
 `ffmpeg x11grab` + CDP), proven as a prototype but not yet shipped as a CLI
-lane; see `browser-qa-loop` and the `recorded-qa-acceptance` packet.
+lane; see `browser-qa-loop`.
 
 ## OBS provisioning (Lane B — deprecated, existing sessions only)
 

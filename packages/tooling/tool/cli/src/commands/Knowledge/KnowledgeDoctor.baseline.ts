@@ -67,7 +67,7 @@ const nfc = Str.normalize("NFC");
 const textEncoder = new TextEncoder();
 
 /**
- * Repository path of the sealed baseline, next to the goals-doctor baseline.
+ * Repository path of the sealed baseline.
  *
  * **Example** (Read the baseline path)
  *

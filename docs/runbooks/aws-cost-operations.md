@@ -6,8 +6,9 @@ The operator targets **$200/month while preserving production services and
 working PR checks**. This supersedes the earlier September 15 $100 target,
 September 9 $500 guardrail and 14-worker concurrency policy below. On
 2026-11-29 the operator approved a cap of five heavy runners for the primary
-Alchemy fleet. The sections below record the prior Pulumi fleet controls.
-[Capacity ruling](../../goals/main-verdict-every-commit/decisions/2026-11-29-raise-heavy-fleet-cap.md).
+Alchemy fleet. Five heavy runners at up to 16 vCPU and 48 shard-overflow
+runners at 8 vCPU commit at most 464 of the 512 Spot vCPU. The sections below
+record the prior Pulumi fleet controls.
 
 ## September 15, 2026 cost containment
 
@@ -255,14 +256,12 @@ not an idle-resource cleanup.
 
 ## Implementation boundaries
 
-Successor: the Alchemy stack `CostControls` in
-`packages/tooling/infra/cost-controls` (`@beep/infra-cost-controls`) takes
-over these controls under the cutover in
-[Alchemy infrastructure](./alchemy-infra.md#cost-controls): same account
-guard, $200 budget, $10 anomaly threshold, six tags and both enrollments, a
-new budget and subscription name, the services monitor adopted. The cutover
-ran on 2026-11-14 and the Pulumi component is retired; the paragraphs that
-follow are its history.
+The Alchemy stack `CostControls` in `packages/tooling/infra/cost-controls`
+(`@beep/infra-cost-controls`) owns these controls; see
+[Alchemy infrastructure](./alchemy-infra.md#cost-controls). It has the account
+guard, a $200 budget, a $10 anomaly threshold, six tags, both enrollments and
+the services monitor. The paragraphs that follow are the history of the Pulumi
+component it replaced.
 
 Use `AccountCostControls` in the existing infra package, composed beside the
 fleet and cache with a dedicated `us-east-1` provider restricted to the intended
@@ -762,10 +761,10 @@ package without cache reuse; preserve the original failures and coverage floors.
 The experiment's final validation and temporary-resource cleanup receipts are
 recorded with [PR #1071](https://github.com/beep-effect/beep-effect/pull/1071).
 
-The [code-focused memory burndown opportunity](../../goals/ci-fleet-residue/research/OPPORTUNITIES.md#2026-09-09--burn-down-ci-check-memory-in-code-before-reducing-runner-ram)
-starts with profiling Lint Policy and Docgen implementations. It requires unchanged
-checks, diagnostics and completion-time acceptance, with repeated before/after
-measurements. Reducing concurrency or adding swap alone does not complete it.
+Burn down check memory in code before reducing runner RAM. Start by profiling the
+Lint Policy and Docgen implementations. Keep the checks, diagnostics and completion
+time unchanged, and measure before and after more than once. Reducing concurrency or
+adding swap alone does not complete it.
 
 ### Billing and recommendation readiness
 

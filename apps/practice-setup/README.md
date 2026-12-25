@@ -24,8 +24,7 @@ decoded, the step asks the lawyer to press Enter instead. Reruns rely on these p
 not on the last report.
 
 Each run writes `%LOCALAPPDATA%\beep\practice-setup\last-run.json` (a `SetupReport`).
-The pinned installer comes from the `Anthropic.Claude` winget manifest; the sources are
-in `goals/practice-gateway/research/onboarding-distribution.md`.
+The pinned installer comes from the `Anthropic.Claude` winget manifest.
 
 ## Build
 

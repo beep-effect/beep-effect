@@ -260,7 +260,7 @@ it.layer(TestLayer, { timeout: "10 seconds" })((it) => {
       const effectOnly = yield* runCommand(process.execPath, args, projectDir);
       expect(
         effectOnly.exitCode,
-        `the ignoreEffect*InTscExitCode flags are false (goals/tsrs-gates), so an Effect-only finding fails: ${effectOnly.stdout}`
+        `the ignoreEffect*InTscExitCode flags are false, so an Effect-only finding fails: ${effectOnly.stdout}`
       ).not.toBe(0);
       expect(effectOnly.stdout).toContain("effect(effectFnOpportunity)");
       const diagnostics = yield* runTsgoOnProject(projectDir);

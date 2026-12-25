@@ -32,9 +32,7 @@ or `Ctrl+C` on Linux/Windows to copy source context for refinement work. Use
 `NEXT_PUBLIC_REACT_GRAB=0 bun run --cwd apps/oip-web dev` when you need the dev
 overlay disabled for quiet browser QA.
 
-## Launch Goal
-
-The launch packet lives at `../../goals/oip-web-launch`.
+## Launch Scope
 
 V1 is a single-page, build-ready public site. Public claims, client marks,
 selected matters, contact details, and disclaimers remain review-gated before
@@ -42,12 +40,12 @@ publishing.
 
 ## Infrastructure
 
-`alchemy.run.ts` is the `OipWeb` Alchemy stack (goals/infra-alchemy-rebuild, P4). It
+`alchemy.run.ts` is the `OipWeb` Alchemy stack. It
 replaced the Pulumi project `opip-web` (both stacks removed 2026-11-14) and owns the configuration around the site: the
 Vercel project's settings, its environment variables and domains, the Cloudflare DNS
 records that point the domains at Vercel, and an S3 assets bucket. Builds and
-deployments stay with `.github/workflows/vercel-deploy.yml`. Operating notes, the deploy
-path and the cutover procedure: [Alchemy infrastructure](../../docs/runbooks/alchemy-infra.md#oipweb-oiplaw).
+deployments stay with `.github/workflows/vercel-deploy.yml`. Operating notes and the deploy
+path: [Alchemy infrastructure](../../docs/runbooks/alchemy-infra.md#oipweb-oiplaw).
 
 ### Design
 
@@ -66,17 +64,17 @@ Order: schema, then typed configuration, then resources.
 
 ### Greenfield or adopt, per object
 
-| Object | Ruling (packet gate, 2026-11-14) | Why |
+| Object | Ruling (2026-11-14) | Why |
 | --- | --- | --- |
 | Vercel project | adopt in place, approved | see below |
 | Environment variables | adopt with the project, protected | they belong to the project id; values are rewritten unchanged |
-| Domains | adopt (D20) | a domain is on one project at a time; with the project adopted no move is needed |
-| DNS records | adopt (D20) | records are name-unique and carry no owner marker; the live comment is declared, so adoption only reads them |
+| Domains | adopt | a domain is on one project at a time; with the project adopted no move is needed |
+| DNS records | adopt | records are name-unique and carry no owner marker; the live comment is declared, so adoption only reads them |
 | Assets bucket | new bucket, `oip-law-web-assets-<stage>` | both Pulumi buckets hold no object and have no reader |
 
 **The Vercel project.** Two honest options.
 
-- *New project beside the live one, domains moved at cutover* (D12's default).
+- *New project beside the live one, domains moved at cutover* (the default for every stack).
   Downtime risk: a domain move flips traffic to the new project's current production
   deployment, so a READY production build must exist there first, and a failed move
   leaves a hostname on neither project until it is retried. Preview URLs: new
@@ -90,18 +88,18 @@ Order: schema, then typed configuration, then resources.
   the project's name and team, so adoption sends no setting at all. Preview URLs,
   deployment history and the git link stay as they are. Deploy
   path: project ids are unchanged, so `vercel-deploy.yml` is not edited. Rollback: forget
-  the state rows; nothing to move back. Cost: it is a per-object exception to D12, and
+  the state rows; nothing to move back. Cost: it is an exception to the greenfield default, and
   `RemovalPolicy.protect()` must hold, because destroying the adopted stage would delete
   the live project.
 
-Ruling: adopt in place (packet gate, 2026-11-14), a per-object exception to D12 in the
-spirit of D20. It is the only option that leaves `vercel-deploy.yml` and its pull-request
-checks untouched and carries no traffic flip. Every adopted object keeps
+Ruling: adopt in place (2026-11-14), as for every object that can exist only once. It is
+the only option that leaves `vercel-deploy.yml` and its pull-request checks untouched and
+carries no traffic flip. Every adopted object keeps
 `RemovalPolicy.protect()`, and the tests prove destroying either stage deletes none of them.
 
 **The assets bucket.** Adoption needs no copy and no reader switch; a new bucket needs
 neither either, because both buckets are empty (0 objects, 0 versions, 0 delete markers on
-2026-11-14) and nothing in the repo reads or writes them. So the default from D12 applies
+2026-11-14) and nothing in the repo reads or writes them. So the greenfield default applies
 at no cost: new pinned names, S3 bills storage only, and the Pulumi buckets were deleted
 empty after their resources were unprotected (2026-11-14). Adoption stays a one-line change
 (`assetsBucketName: "assets.oip.law"`; the S3 provider adopts silently by name).

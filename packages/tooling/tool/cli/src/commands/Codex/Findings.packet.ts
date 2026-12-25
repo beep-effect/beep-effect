@@ -716,8 +716,6 @@ const sourcesDocument = (plan: CodexPacketPlan): PacketDocument => {
       "",
       "- `AGENTS.md` / `CLAUDE.md` - repository law and tool routing.",
       "- `goals/README.md` - packet standard and completion gate.",
-      "- `goals/codex-security-findings-2026-08-04/**` - prior packet structure,",
-      "  sanitation, triage, and post-merge closure precedent.",
       "- `standards/ARCHITECTURE.md` and `standards/architecture/**` - ownership and",
       "  shared-kernel doctrine.",
       "- Live source and package barrels named by each finding - current-HEAD truth.",

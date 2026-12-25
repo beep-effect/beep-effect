@@ -524,7 +524,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         expect(countBy(decided, (key) => key)).toEqual({
           "cost-p50": 15,
           "first-red-share": 5,
-          "declaration-index": 5,
+          "declaration-index": 4,
           "lane-class": 1,
         });
         expect(
@@ -536,7 +536,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             Order.String
           )
         ).toEqual(["quality:coverage", "quality:sast", "quality:security"]);
-        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(24);
+        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(23);
         expect(
           A.every(handoff.lanes, (lane) =>
             O.exists(
@@ -546,7 +546,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           )
         ).toBe(true);
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
-        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(27);
+        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(26);
         expect(A.sort(costIds, Order.String)).toEqual(
           A.sort(
             A.map(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId),
@@ -555,7 +555,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         );
         expect(countBy(handoff.lanes, (lane) => lane.costBasis)).toEqual({
           "a1-lane-row": 14,
-          "a1-proxy-row": 13,
+          "a1-proxy-row": 12,
         });
         expect(
           A.sort(
@@ -565,12 +565,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             ),
             Order.String
           )
-        ).toEqual([
-          "fallow:health",
-          "quality:doctest",
-          "repo-sanity:config-typecheck",
-          "repo-sanity:goals-ops-typecheck",
-        ]);
+        ).toEqual(["fallow:health", "quality:doctest", "repo-sanity:config-typecheck"]);
       })
     );
 

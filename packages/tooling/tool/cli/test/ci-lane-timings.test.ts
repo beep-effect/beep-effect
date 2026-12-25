@@ -1832,8 +1832,6 @@ describe("ci lane timing admission window", () => {
     );
   });
 
-  // goals/ci-lane-economics decision of 2026-11-13: the tripwire moves from 5m00s to 10m00s for windows that start
-  // on or after 2026-11-13T00:00:00Z.
   describe("queue tripwire by window", () => {
     // Both Lint shards are created at 00:00 and picked up `pickupMinutes` later, so the pickup p95 is that wait.
     const pickupReport = (since: O.Option<DateTime.Utc>, pickupMinutes: number) => {

@@ -1,6 +1,5 @@
 /**
- * The per-check cost ledger (`beep ci ledger`, MEAS-05 of
- * goals/certainty-scorecard).
+ * The per-check cost ledger (`beep ci ledger`).
  *
  * **Details**
  *
@@ -818,7 +817,7 @@ const readCaptureFile = Effect.fn("Ci.ledgerReadCapture")(function* (file: strin
  * With `--run` (repeatable) it captures the runs live under the checkout's
  * GitHub identity; with `--capture` it replays a captured file and reads
  * nothing. `--write-capture` saves the live capture. The reads are background
- * reads under `goals/github-budget-ledger`'s reserve signal: a run costs one
+ * reads under the GitHub budget ledger's reserve signal: a run costs one
  * run read, its attempts' job pages and up to two log reads.
  *
  * **Example** (Reference the command)

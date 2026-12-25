@@ -7,9 +7,8 @@ person grants. Every object the stack names (source text, anchor, annotation,
 term, claim, activity) has one denotation, one owner, and lawful arrows to its
 neighbours.
 
-This chapter states the doctrine the code holds. Phases P1 to P7 of the goal
-packet `goals/text-knowledge-stack-rebuild`, which records each phase, its exit
-criteria and its law tests, have landed: P1 made the L0 rules true, with the
+This chapter states the doctrine the code holds. The rebuild that brought the
+code to it had phases P1 to P7, and all have landed: P1 made the L0 rules true, with the
 one exception section 4 names, P2 the L1 rules, P3 the L2 rules, P4 the L4
 rules, P5 the L3 and L6 rules, P6 the L5 and L7 rules, and P7 retired the
 former nlp and schema-org packages. A phase named beside a rule records when it
@@ -44,9 +43,8 @@ use. Three statements carry that purpose:
 The layer numbers name roles, not a linear order; the real constraint is the
 dependency DAG in section 3. Six layers are `foundation/modeling` packages,
 L5 is a contract that no package holds, and L7 is a contract across all of
-them. Laws are cited by their ledger id in
-`goals/text-knowledge-stack-rebuild/research/law-test-plan.md`; each id's test
-lands in the phase of its layer.
+them. Laws are cited by a ledger id such as `L4-6`. The tests are the ledger:
+the title of the test that can falsify a law starts with its id.
 
 | Layer | Role | Owner | Lands |
 | --- | --- | --- | --- |
@@ -493,8 +491,7 @@ Identity has two regimes joined by minting.
   derive an IRI from their path for code identities, which are not published
   terms. Removing the composer IRI surface changes `Id.ts`, which every CI
   runner handler bundle loads, so it waits for a
-  decision that accepts one handler redeploy (decision
-  `2026-11-20-p1-composer-stays-registry-free` in the goal packet). Until then
+  decision that accepts one handler redeploy. Until then
   `L0-3` proves that no bound code's module-derived IRI is published in place
   of its term.
 - **Instances** have content-addressed identity. A layer-minted identifier is
@@ -596,8 +593,8 @@ What a record says and who produced it are kept apart.
 `Stance` is the admission workflow position of a claim record: `verbatim`
 (what the source says), `proposed` (what a machine or a person put forward)
 and `admitted`. It is not the epistemic `SemanticStance` stem of the verdict
-law, and it does not decide whether two claims may be compared; that question
-belongs to `explorations/citation-grounding-hallucination-guard`. Implemented in P4.
+law, and it does not decide whether two claims may be compared; that is a
+separate, open question. Implemented in P4.
 
 An admission is approval for a stated use, not truth. Its actor is the
 slice-supplied principal id. It is bound to that actor, the action, the
@@ -622,8 +619,8 @@ bounded derivation query with a stored provenance term.
 
 Any ranking an interface needs is a **triage policy**: named, versioned,
 tested on unknowns and ties, and unable to cross an admission gate or write
-authority. `goals/belief-view-engine` remains the selection policy over
-contention sets and consumes L4 under this rule.
+authority. A selection policy over contention sets, such as a belief view,
+consumes L4 under this rule.
 
 ## 9. Assessments as owner-declared coordinates
 
@@ -640,7 +637,7 @@ The status census covers eight sites. `ReviewState`,
 coordinates; `ReviewTag` is a projection of `ReviewState`; `StructuralVerdict`
 duplicated `ClaimGateResult` and was deleted in P4 under the verdict law;
 `ReviewerDisposition` is the value schema of the reviewer signal, not a status.
-The packet's status census (`research/status-census.md`) is final as of P4. `ClaimLifecycle` stays in
+`ClaimLifecycle` stays in
 `shared/domain`, its transitions stay in the epistemic slice, and
 `ClaimDispositionStatus` keeps its bytes.
 
@@ -732,9 +729,9 @@ Rules:
 - **Every structural claim links the test that falsifies it.** A README or
   chapter that states a structural property cites the ledger id, and the test's
   title starts with that id.
-- **A law with no named bug is deleted.** Each ledger row names the defect its
-  test would catch. A row that cannot name one is deleted with its reason in
-  the ledger, not kept as decoration.
+- **A law with no named bug is deleted.** Each law names the defect its test
+  would catch. A law that cannot name one is deleted with its test, not kept as
+  decoration.
 - **A property test is falsification, not proof.** Generators come from the
   production schemas (`Arbitrary.schema`), dependent values are built through
   the production minting functions, and the run floor and seed come from
@@ -788,13 +785,9 @@ Withdrawn claims:
 
 ## See also
 
-- `goals/text-knowledge-stack-rebuild/SPEC.md`: the program, its phases and
-  acceptance rows
-- `goals/text-knowledge-stack-rebuild/research/law-test-plan.md`: the ledger
-  of law, profile and acceptance rows
 - `07-non-slice-families.md`: the specific-home-first routing the layer homes
   follow
 - `08-testing.md`: property tests over production schemas
-- `11-evolution-and-deprecation.md`: retirement procedure and the scoped
-  persisted-bytes amendment
+- `11-evolution-and-deprecation.md`: retirement procedure and the
+  persisted-bytes rule
 - `12-observability.md`: span names for packages that gain spans

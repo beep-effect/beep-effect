@@ -30,7 +30,7 @@ const providers = Layer.unwrap(
 ).pipe(Layer.provideMerge(GitHub.providers()));
 
 /**
- * The shared Alchemy state store (goals/infra-alchemy-rebuild, D6 and D17):
+ * The shared Alchemy state store:
  * one account-regional S3 bucket, `alchemy-state-<accountId>-<region>-an`,
  * SSE-KMS with the AWS-managed S3 key, bucket keys on, customer-provided keys
  * blocked. Account, region and credentials come from the process

@@ -222,7 +222,7 @@ export const productionConfig: StackConfig = StackConfig.make({
   unmanaged: [
     unmanaged(
       "ruleset",
-      "goals/merge-queue-lab parks it at build concurrency 0 and merge-group-parity re-arms it by a live edit; owning it would revert that."
+      "The merge queue test ruleset is parked at build concurrency 0 and re-armed by a live edit; owning it would revert that."
     )("queue-lab"),
     ...A.map(
       [

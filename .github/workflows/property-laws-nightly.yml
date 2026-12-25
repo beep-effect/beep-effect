@@ -107,9 +107,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always()
         continue-on-error: true
@@ -178,8 +177,7 @@ jobs:
               "Seed-dependent property-law failures belong to the PR that",
               "introduced the schema, not to unrelated later PRs — triage the",
               "failing suite, reproduce with the logged seed, and fix or",
-              "seed-exclude with a ledger note",
-              "(goals/one-round-loop/SPEC.md stop conditions).",
+              "seed-exclude with a ledger note.",
             ].join("\n");
             const existing = await github.rest.issues.listForRepo({
               owner: context.repo.owner,

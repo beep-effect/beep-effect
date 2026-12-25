@@ -74,7 +74,7 @@ export const LABS_PATH_IGNORE_GLOB = "apps/labs/**";
  * **Details**
  *
  * Root lint, check, test, and coverage commands include labs (operator amendment
- * 2026-10-20, lab-apps-lifecycle D15). Hosted product partitions retain this
+ * 2026-10-20). Hosted product partitions retain this
  * filter because the separate labs lane owns their lab-specific execution.
  *
  * **Example** (Inspect the labs path convention)
@@ -92,7 +92,7 @@ export const LABS_TURBO_EXCLUDE_FILTER = "--filter=!./apps/labs/**";
 
 /**
  * Turbo filter that positively selects lab workspaces for the non-required
- * labs lane (ratified lab-apps-lifecycle row 10).
+ * labs lane.
  *
  * **Example** (Inspect the labs path convention)
  *

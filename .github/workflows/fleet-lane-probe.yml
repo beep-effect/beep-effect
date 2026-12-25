@@ -60,9 +60,8 @@ jobs:
           bun run beep ci lane "$PROBE_LANE" --summarize
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always()
         continue-on-error: true

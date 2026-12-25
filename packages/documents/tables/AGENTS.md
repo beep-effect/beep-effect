@@ -1,8 +1,7 @@
 # @beep/documents-tables Agent Guide
 
 Documents persistence boundary: metadata-only table projections from
-`@beep/documents-domain` sync entity schemas backing the one-way DMS mirror
-(P3 Box-sync phase of `goals/legal-document-intake`).
+`@beep/documents-domain` sync entity schemas backing the one-way DMS mirror.
 
 | Surface | Key exports | Notes |
 | --- | --- | --- |

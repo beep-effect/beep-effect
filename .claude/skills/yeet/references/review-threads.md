@@ -167,7 +167,7 @@ is the accepted miss. Inline review comments reach the inbox as
    Declare `disposition` on every draft, how you disposed of the finding:
    `fixed`, `rejected`, `intentional` (correct, kept on purpose) or
    `immaterial` (true, did not matter). It is what `yeet economics` measures
-   reviewer precision from (ruling 81); a draft without one records `unknown`,
+   reviewer precision from; a draft without one records `unknown`,
    and nothing reads the body to guess.
 3. Run `bun run beep yeet reply`. Drafts are validated against the live threads
    first, and each one is routed by the thread's state: an `unresolved` thread is

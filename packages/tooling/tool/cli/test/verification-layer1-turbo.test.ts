@@ -176,7 +176,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
       const hashes = HashMap.fromIterable(A.map(baseline, (task) => [task.taskId, task.hash] as const));
       const changed = (tasks: typeof baseline) =>
         A.filter(tasks, (task) => !O.contains(HashMap.get(hashes, task.taskId), task.hash));
-      const packet = "goals/verification-route/SPEC.md";
+      const packet = "goals/_template/SPEC.md";
       const originalPacket = yield* fs.readFileString(path.join(root, packet));
       yield* writeFile(root, packet, `${originalPacket}\nLayer 1 packet mutation.\n`);
       const packetTasks = yield* dry();
@@ -185,9 +185,6 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
       yield* writeFile(root, packet, originalPacket);
       const manifestText = yield* fs.readFileString(path.join(root, "package.json"));
       const manifest = yield* decodeCatalogManifest(manifestText);
-      // A catalog entry outside the root's own dependencies: a bump of a root dependency (Biome is a
-      // root devDependency) changes turbo's root external-dependency hash and invalidates every task,
-      // whatever the inputs say (research/slice-2-layer1-dryrun.md).
       const dependency = "@duckdb/node-api";
       const version = O.getOrThrow(R.get(manifest.catalog, dependency));
       const bumpedVersion = `${version}-layer1-proof`;

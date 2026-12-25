@@ -58,10 +58,6 @@ describe("gate route table (D6)", () => {
   });
 });
 
-// goals/compute-profile-gate-routing: what --force-local does on a worker, from the dankserver
-// measurements of 2026-11-13 (research/2026-11-13-worker-host-acceptance.md and its -repeat.md) and
-// the 2026-11-13 decision "A forced gate on a worker completes serially inside its measured budget
-// or refuses with the reason".
 describe("worker --force-local routes", () => {
   const reason = (gate: GateRouteId) => O.getOrElse(workerForcedRefusal(gate), () => "");
 
@@ -93,12 +89,12 @@ describe("worker --force-local routes", () => {
     expect(cheapGates).toContain("no measured worker budget");
     expect(reason("lint-policy")).toContain("2.59 GB");
     expect(reason("check")).toContain("2.59 GB for one process");
-    expect(reason("check")).toContain("(2026-11-13-worker-host-acceptance.md)");
+    expect(reason("check")).toContain("(dankserver run of 2026-11-13)");
     expect(reason("repo-sanity")).toBe("no measured worker budget on dankserver");
     expect(reason("docgen")).toBe("no measured worker budget on dankserver");
     expect(reason("doctest")).toBe("no measured worker budget on dankserver");
     expect(fallow).toContain("2.15 GB aggregate");
-    expect(fallow).toContain("523 s (2026-11-13-worker-host-acceptance-repeat.md)");
+    expect(fallow).toContain("523 s (dankserver repeat run of 2026-11-13)");
     expect(fallow).toContain("3.06 GB");
   });
 

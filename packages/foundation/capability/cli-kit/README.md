@@ -145,8 +145,6 @@ The capability gate for `foundation/capability` requires at least two importing 
 - `@beep/repo-cli`: `Yeet/internal/MonitorComments.ts` strips the attacker-controlled fields of every `[yeet]` comment line with `Fmt.stripControls`, and `Accounts/Accounts.view.ts` fits the accounts board by display width with `Fmt.truncate` and `Fmt.width`.
 - `@beep/repo-ai-metrics`: `src/agent-effectiveness.ts` strips untrusted worker-eval policy codes with `Fmt.stripControls` before they reach a doctor message.
 
-The scratchpad `cli` `./ui` half (Ink screens and live views) imports it too, until it leaves the lab at the packet's close (SPEC W4-m).
-
 ## Development
 
 ```bash
@@ -160,7 +158,7 @@ bun run test
 bun run docgen
 ```
 
-Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` and `CliTest.test.ts` spawn Node on the fixtures in `test/fixtures`. `goals/effected-promotion/ops/cli-kit-sanitize-differential.ts` compares `Fmt.stripControls` with the two private sanitizers it replaced, and `goals/effected-promotion/ops/cli-kit-bench.ts` counts the grapheme work of the renderers. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` and `CliTest.test.ts` spawn Node on the fixtures in `test/fixtures`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
 
 ## Port notes
 
@@ -227,7 +225,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 ### Promotion shifts (wave 4-C)
 
-- `./ui`, `./ui/testing` and `./ui/testing/serializer` are not part of this package: the Ink half is deferred as `@beep/ink` (W4-m), deleted from the lab when the packet closed; it imported this package's leaves (last held at `bb2134fcb952e07580c4cebf2586c901f090ef5b:scratchpad/effected/cli`).
+- `./ui`, `./ui/testing` and `./ui/testing/serializer` are not part of this package: the Ink half is deferred as `@beep/ink`, and it imports this package's leaves (last held at `bb2134fcb952e07580c4cebf2586c901f090ef5b:scratchpad/effected/cli`).
 - `CliMessage.status` dispatches on a `Status` vocabulary in first position; it was `dual(4, …)` with an optional fourth parameter, so a three-argument data-first call ran as data-last (#1928 remedy, W4-j).
 - Optional schema fields are exact optional keys (`S.optionalKey`, EF-40 from #2145), so a present key holding `undefined` is rejected where upstream's `S.optional` accepted it; the explicit-undefined tests pin that rejection (W4-j, EF-40 branch).
 - A `file:` stack frame becomes a path by `fileURLToPath`'s rules without importing `node:url` (#2152): an encoded `/` or `\`, or a host other than `localhost`, leaves the frame as written.
@@ -237,7 +235,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 ## Provenance
 
-Ported from upstream `@effected/cli` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion` (wave 4, 4-C). The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/cli/*` to `@beep/cli-kit/*`.
+Ported from upstream `@effected/cli` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices. Schema identities moved from `@beep/scratchpad/effected/cli/*` to `@beep/cli-kit/*`.
 
 ### Attribution
 

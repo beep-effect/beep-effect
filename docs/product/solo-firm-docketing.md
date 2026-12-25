@@ -6,7 +6,7 @@
 
 - **Status:** Ratified product doctrine (2026-07-14)
 - **First implementation packets:** [US patent approval spine](../../goals/law-docketing-patent-spine/README.md) · [independent reliability proof](../../goals/law-docketing-reliability/README.md)
-- **Source exploration:** [Solo-Firm IP Docketing](../../explorations/solo-firm-docketing/README.md)
+- **Source exploration:** [Solo-Firm IP Docketing](../../goals/law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md)
 
 ---
 
@@ -92,5 +92,5 @@ the question. It requires a `grill-with-docs` review and a product-vision
 amendment. It is never the cumulative side effect of feature work.
 
 The full rationale, rejected options, and source ledger remain in the
-[exploration packet](../../explorations/solo-firm-docketing/README.md); this page
+[exploration packet](../../goals/law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md); this page
 states only the doctrine ratified there.

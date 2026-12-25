@@ -45,8 +45,7 @@ just the member's own suite. `packages/ecosystem/effect-drizzle` is an existing
 member, and the repo lint command is `bun run beep lint ecosystem-polarity`.
 Each member still requires its package-local boundary test and configured CI
 proof; the existence of the lint command alone does not establish that those
-obligations ran. See `goals/effect-drizzle-graduation` for member-specific
-delivery evidence.
+obligations ran.
 
 ## Style-Law Scoping
 
@@ -146,17 +145,16 @@ family additions:
 - instantiation budgets only after repeated sampling on a pinned machine —
   a noisy budget is worse than none.
 
-For the first member these additions land through
-`goals/effect-drizzle-graduation`: the boundary test, repo lint gate, and
-member tstyche lane at package creation (P1); CI wiring for the family lanes
-and the bundle probe in the quality-integration phase (P2).
+A new member gets the boundary test, the repo lint gate and its tstyche lane
+when the package is created. CI wiring for the family lanes and the bundle
+probe follow in a quality-integration phase.
 
 ## Promotion And Demotion
 
 A package enters the family through the front door: a proven exploration
 in `explorations/`, an operator grill locking the decisions, and
 a goals packet executing them — never by moving code first and asking
-questions later. `goals/effect-drizzle-graduation` is the template instance.
+questions later. `@beep/effect-drizzle` entered the family this way.
 
 Demotion is symmetric. If a member stops being ecosystem-worthy before it is
 published, it moves back into a normal family and loses this doc's

@@ -141,7 +141,7 @@ by design. The one to build new code on is `Run.collect`.
 
 `@beep/git` is ported from upstream `@effected/git` 0.20.0
 (MIT, C. Spencer Beggs) at commit `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through
-the effected port and promoted into this workspace package by `goals/effected-promotion`. The
+the effected port and promoted into this workspace package. The
 package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
 [KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle verbatim; its relative links
 point into the upstream checkout.

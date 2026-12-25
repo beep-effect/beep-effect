@@ -812,7 +812,7 @@ allowed cause and were reverted; each test now pins upstream's behaviour):
 None. Upstream has zero runtime dependencies (`effect` is its only peer). At
 runtime the port imports only `effect` and the workspace packages
 `@beep/identity`, `@beep/schema` and `@beep/utils`. Tests use
-`@beep/memfs`, the promoted port of `@effected/memfs` (effected-promotion D-07), and
+`@beep/memfs`, the promoted port of `@effected/memfs`, and
 `@beep/fc-runs` for property run counts, and the integration group uses
 `@effect/platform-node` as a dev dependency.
 
@@ -820,7 +820,6 @@ runtime the port imports only `effect` and the workspace packages
 
 Ported from upstream `@effected/jsonl` (MIT, C. Spencer Beggs) through the
 effected port, then promoted from `scratchpad/effected/jsonl` (last held at
-`3c931bbaefd4e860cbb7cbb5dae01064e0b3c8bb`) into this package by
-`goals/effected-promotion`. [LICENSE](./LICENSE) carries both the beep-effect
+`3c931bbaefd4e860cbb7cbb5dae01064e0b3c8bb`) into this package. [LICENSE](./LICENSE) carries both the beep-effect
 and the upstream copyright notices. [KNOWLEDGE.md](./KNOWLEDGE.md) carries the
 upstream knowledge bundle verbatim; port decisions live in Port notes above.

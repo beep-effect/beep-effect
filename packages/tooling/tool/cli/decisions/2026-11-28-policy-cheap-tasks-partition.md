@@ -1,10 +1,12 @@
 ---
 title: Lint policy partitions its checks into ordered cost classes
 date: 2026-11-28
-reversal: Follow goals/time-to-certainty/research/c3-lane-task-table.md, decisions D2 and D10.
+reversal: Merge the cost classes back into one invocation.
 governs:
   - src/commands/Quality/Tasks.ts#policyCheapTasks
 enforcedBy: []
 ---
 
-Anchor for `goals/time-to-certainty/research/c3-lane-task-table.md` D10 (ordered invocations over one shared plan, cheap gates first) and D2 (non-file-state lanes are non-reusable, so they and the uncertified binary walkers run unfiltered even locally).
+Lint policy runs ordered invocations over one shared plan. Cheap, precise gates run first, so a local run fails fast. Tasks with file inputs come next, then the state checks, then the typed profile at a bounded width.
+
+A check that reads something other than files, such as git history, refs, the clock or the network, has no reusable result. Those checks, and the binary walkers whose inputs are not proven, always run unfiltered, locally too.

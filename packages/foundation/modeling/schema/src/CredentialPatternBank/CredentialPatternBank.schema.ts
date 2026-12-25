@@ -1,7 +1,7 @@
 /**
  * Versioned credential/private-tag grammar shared by redaction consumers.
- * Private-tag behavior is implemented from the agentmemory contract description
- * recorded in the ingestion-secret-scrub provenance ledger; no donor code is copied.
+ * Private-tag behavior is implemented from the agentmemory contract
+ * description; no donor code is copied.
  *
  * @packageDocumentation
  * @since 0.0.0

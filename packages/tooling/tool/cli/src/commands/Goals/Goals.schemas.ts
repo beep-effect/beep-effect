@@ -25,7 +25,6 @@ import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { ArchiveRecord, RetentionReason } from "./Archive.schemas.ts";
 import type * as AST from "effect/SchemaAST";
 
 const $I = $RepoCliId.create("commands/Goals/Goals.schemas");
@@ -147,23 +146,6 @@ export const GoalPhaseStatus = LiteralKit(["pending", "in-progress", "complete",
  * @since 0.0.0
  */
 export type GoalPhaseStatus = typeof GoalPhaseStatus.Type;
-
-/**
- * Derived guard for {@link GoalPhaseStatus}.
- *
- * **Example** (Reject an unknown phase status)
- *
- * ```ts
- * import { isGoalPhaseStatus } from "@beep/repo-cli/commands/Goals/Goals.schemas"
- *
- * console.log(isGoalPhaseStatus("pending")) // true
- * console.log(isGoalPhaseStatus("seeded")) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isGoalPhaseStatus = S.is(GoalPhaseStatus);
 
 /**
  * **Details**
@@ -2059,84 +2041,11 @@ export const renderGoalCloseoutRecord = (record: GoalCloseoutRecord): string =>
 /**
  * **Details**
  *
- * The path starts with `ops/` and every segment starts with a letter, digit,
- * underscore or hyphen, so `..`, hidden files and absolute spellings never
- * decode: a registered script always lies inside the packet's `ops/` tree.
- *
- * **Example** (Validate an ops script path)
- *
- * ```ts
- * import { GoalOpsScriptPath } from "@beep/repo-cli/commands/Goals/Goals.schemas"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(GoalOpsScriptPath)("ops/bench.ts")) // true
- * console.log(S.is(GoalOpsScriptPath)("ops/../SPEC.md")) // false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const GoalOpsScriptPath = S.String.check(
-  S.isPattern(
-    /^ops(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$/,
-    $I.annote("GoalOpsScriptPathPatternCheck", {
-      title: "Goal Ops Script Path Pattern",
-      description: "A packet-relative path under ops/ whose segments never start with a dot.",
-      message: "Expected a packet-relative path under ops/ with no dot-leading segment",
-    })
-  )
-).pipe(
-  $I.annoteSchema("GoalOpsScriptPath", {
-    description: "Packet-relative path of one registered goal ops script, always inside ops/.",
-  })
-);
-
-/**
- * **Details**
- *
- * `opsScripts` on {@link GoalManifest} lists every script a packet keeps under
- * `ops/` (differentials, oracles, corpora, benches). When a manifest declares
- * the list, `beep goals doctor` checks it both ways: every listed path exists
- * and every `*.ts` file under `ops/` is listed. Files under a dot-leading
- * segment (`ops/.scratch/`) are hidden scratch space and are not checked; a
- * `*.ts` whose path {@link GoalOpsScriptPath} rejects is reported as
- * `ops-script-unregistrable`, fixed by renaming it.
- *
- * **Example** (Register an ops script)
- *
- * ```ts
- * import { GoalOpsScript } from "@beep/repo-cli/commands/Goals/Goals.schemas"
- *
- * const script = GoalOpsScript.make({
- *   path: "ops/markdown-bench.ts",
- *   purpose: "Counts parser operations for the markdown promotion bench.",
- * })
- * console.log(script.path) // "ops/markdown-bench.ts"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class GoalOpsScript extends S.Opaque<GoalOpsScript, { readonly brand: unique symbol }>()(
-  S.Struct({
-    path: GoalOpsScriptPath,
-    purpose: S.NonEmptyString,
-  }).pipe(
-    $I.annoteSchema("GoalOpsScript", {
-      description: "One registered goal ops script with its packet-relative path and one-line purpose.",
-    })
-  )
-) {}
-
-/**
- * **Details**
- *
  * `researchReports` on {@link GoalManifest} is a generated projection of the
  * packet's `research/` directory: every regular file at any depth whose path
  * has no dot-leading segment (`research/.scratch/x.md` and `.gitkeep` are
- * hidden), sorted and deduplicated. The pattern mirrors
- * {@link GoalOpsScriptPath}; entries that name anything outside `research/`
- * belong in `researchReferences`, which stays hand-maintained.
+ * hidden), sorted and deduplicated. Entries that name anything outside
+ * `research/` belong in `researchReferences`, which stays hand-maintained.
  *
  * **Example** (Check a projected path)
  *
@@ -2240,11 +2149,8 @@ export class GoalManifest extends S.Opaque<GoalManifest, { readonly brand: uniqu
     claimedAt: S.optionalKey(S.String),
     discoveredFrom: S.optionalKey(S.String),
     phases: S.Union([S.Array(GoalPhase), S.Record(S.String, GoalPhase)]).pipe(S.optionalKey),
-    opsScripts: S.Array(GoalOpsScript).pipe(S.optionalKey),
     researchReports: S.Array(S.String).pipe(S.optionalKey),
     researchReferences: S.Array(S.String).pipe(S.optionalKey),
-    archive: S.optionalKey(ArchiveRecord),
-    retentionReason: S.optionalKey(RetentionReason),
     provides: CapabilitySlugList,
     requires: CapabilitySlugList,
   })

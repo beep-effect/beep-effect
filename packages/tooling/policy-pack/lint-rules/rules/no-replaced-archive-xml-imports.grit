@@ -1,6 +1,6 @@
 language js
 
-// goals/effect-encoding-adoption lane B: production source reads and writes
+// Production source reads and writes
 // Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`. `fflate`,
 // `saxes` and `fast-xml-validator` stay test fixture builders and oracles, so
 // the root biome.jsonc scopes this rule to production source roots and leaves
@@ -9,5 +9,5 @@ language js
 // deny table instead.
 JsModuleSource() as $source where {
   $source <: r"^[\"'](?:fflate|saxes|fast-xml-validator)(?:/[^\"']*)?[\"']$",
-  register_diagnostic(span=$source, message="Rule: fflate, saxes or fast-xml-validator in production source. Why: effect/encoding/Zip and effect/encoding/Xml replace them (goals/effect-encoding-adoption). Fix: decode with Zip.decode or Xml.decodeString and encode with Zip.encode or Xml.encodeString; keep the library in tests only.", severity="error")
+  register_diagnostic(span=$source, message="Rule: fflate, saxes or fast-xml-validator in production source. Why: effect/encoding/Zip and effect/encoding/Xml replace them. Fix: decode with Zip.decode or Xml.decodeString and encode with Zip.encode or Xml.encodeString; keep the library in tests only.", severity="error")
 }

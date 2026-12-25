@@ -262,7 +262,7 @@ render_context() {
   '
 }
 
-# Additive first-injection stamps (pr-event-awareness W1): firstSeenAt maps a
+# Additive first-injection stamps: firstSeenAt maps a
 # row id to the first time this session was handed the row. An existing stamp
 # is never overwritten and nothing is pruned; schemaVersion and seenIds keep
 # their shape. The caller writes the state.
@@ -347,8 +347,8 @@ case "$harness:$event" in
       tool_command="$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null || true)"
       p0_new_work=false
 
-      # A2-A3 in goals/ship-velocity/SPEC.md ratified re-arming only for
-      # unrelated new work. Agent/Task/spawn_agent can launch checkout-mutating
+      # Re-arm only for unrelated new work, so a shown row is not repeated on
+      # every call. Agent/Task/spawn_agent can launch checkout-mutating
       # children; Skill, plan/discovery, cancellation, MCP, and unknown tools
       # cannot.
       case "$pretool_tool_name" in

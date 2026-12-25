@@ -1,2 +1,0 @@
-$HOME/.cache/beep-p0-spike1a5.HoastB/spike1/state/credentials/telegram-default-allowFrom.json
-$HOME/.cache/beep-p0-spike1a5.HoastB/spike1/state/log/openclaw.log

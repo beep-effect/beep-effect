@@ -52,7 +52,7 @@ From the package directory: `bun run check`, `bun run lint`, `bun run test`, `bu
 
 ## Provenance
 
-Ported from upstream [`@effected/github-commands`](https://www.npmjs.com/package/@effected/github-commands) (MIT, C. Spencer Beggs) through the beep-effect effected port, then promoted from the scratchpad kit into this workspace package by `goals/effected-promotion`. The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
+Ported from upstream [`@effected/github-commands`](https://www.npmjs.com/package/@effected/github-commands) (MIT, C. Spencer Beggs) through the beep-effect effected port, then promoted from the scratchpad kit into this workspace package. The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
 
 ## License
 

@@ -7,12 +7,10 @@
  * active, invalid reflection frontmatter in any packet, invalid decision files
  * and a stale generated Decision log / Checkpoints block, a `researchReports`
  * array that drifts from the packet's `research/` listing, and online a
- * `closeout-unverified` committed closeout) are checked against the committed
- * baseline `goals/goals-doctor.baseline.jsonc` following the fallow ratchet
- * pattern: inherited findings are advisory, new findings block, and the
- * baseline may only shrink. Advisory findings (staleness, missing launchers,
- * schema-version upgrades, unknown or unsatisfied completion gates, missing
- * supersession pointers, broken exploration back-links) never block.
+ * `closeout-unverified` committed closeout) fail the command. Advisory findings
+ * (staleness, missing launchers, schema-version upgrades, unknown or
+ * unsatisfied completion gates, missing supersession pointers, broken
+ * exploration back-links) never block.
  * Git-backed advisories run as single-pass log walks and degrade to a
  * skipped-with-note on shallow or unavailable history.
  *
@@ -45,17 +43,14 @@ import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { dual, flow } from "effect/Function";
+import { flow } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { diffMembership } from "../../internal/ratchet/RatchetDiff.ts";
 import { runRepoCommandCaptureRaw } from "../../internal/repo-run/index.ts";
-import { ExplorationManifest, ExplorationStatus } from "../Explore/Atlas.ts";
 import { reflectionFileNameIsArtifact, reflectionFrontmatterIsValid } from "../Lint/ReflectionArtifact.ts";
 import { GoalCloseoutCheckOutcome, readGoalCloseoutCheck } from "./CloseoutCheck.ts";
 import {
@@ -72,7 +67,6 @@ import { goalDecisionLogReport } from "./Decisions.projection.ts";
 import { GOAL_DECISIONS_DIR } from "./Decisions.schemas.ts";
 import {
   decodeGoalManifest,
-  GoalOpsScriptPath,
   GoalPhaseStatus,
   GoalStatus,
   goalPullRequestRefs,
@@ -102,22 +96,6 @@ import type { CapabilityProjection } from "./Graph.schemas.ts";
 import type { GoalPacketRecord } from "./Inventory.ts";
 
 const $I = $RepoCliId.create("commands/Goals/Doctor");
-
-/**
- * Repo-relative path of the committed doctor baseline.
- *
- * **Example** (Log baseline path constant)
- *
- * ```ts
- * import { GOALS_DOCTOR_BASELINE_PATH } from "@beep/repo-cli/commands/Goals/Doctor"
- *
- * console.log(GOALS_DOCTOR_BASELINE_PATH) // "goals/goals-doctor.baseline.jsonc"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const GOALS_DOCTOR_BASELINE_PATH = "goals/goals-doctor.baseline.jsonc";
 
 /**
  * Hard maximum `GOAL.md` launcher size in characters.
@@ -180,14 +158,10 @@ export const GoalDoctorFindingKind = LiteralKit([
   "capability-packet-id-mismatch",
   "capability-reference-provides",
   "capability-stranded",
-  "ops-script-missing",
-  "ops-script-unregistered",
-  "ops-script-unregistrable",
-  "ops-script-duplicate",
+  "code-in-packet",
   "decision-file-invalid",
   "decision-log-drift",
   "research-reports-drift",
-  "archive-decision-missing",
 ]).pipe(
   $I.annoteSchema("GoalDoctorFindingKind", {
     description:
@@ -212,14 +186,14 @@ export type GoalDoctorFindingKind = typeof GoalDoctorFindingKind.Type;
 
 const GoalDoctorSeverity = LiteralKit(["blocking", "advisory"]).pipe(
   $I.annoteSchema("GoalDoctorSeverity", {
-    description: "Severity of a goals-doctor finding: blocking checks ratchet against the baseline.",
+    description: "Severity of a goals-doctor finding: a blocking one fails the command, an advisory one does not.",
   })
 );
 
 /**
  * **Details**
  *
- * `key` is the stable identity used for baseline membership; it never embeds
+ * `key` is the stable identity of the finding; it never embeds
  * volatile detail so a finding keeps its identity across runs. `target` is
  * the repository path a link finding points at, so a link into a subject the
  * checkout pruned can be skipped.
@@ -253,26 +227,10 @@ export class GoalDoctorFinding extends S.Opaque<GoalDoctorFinding, { readonly br
   }).pipe(
     $I.annoteSchema("GoalDoctorFinding", {
       description:
-        "One goals-doctor finding with a stable baseline-membership key, and the repository path a link finding points at.",
+        "One goals-doctor finding with a stable identity key, and the repository path a link finding points at.",
     })
   )
 ) {}
-
-class GoalsDoctorBaseline extends S.Opaque<GoalsDoctorBaseline, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schemaVersion: S.tag("goals-doctor-baseline/v1"),
-    note: S.optionalKey(S.String),
-    findings: S.Array(S.String),
-  }).pipe(
-    $I.annoteSchema("GoalsDoctorBaseline", {
-      description: "Committed goals-doctor baseline: the inherited blocking-finding keys (may only shrink).",
-    })
-  )
-) {}
-
-const decodeBaseline = S.decodeUnknownEffect(GoalsDoctorBaseline);
-const encodeBaseline = S.encodeUnknownEffect(GoalsDoctorBaseline);
-const stringifyBaseline = SchemaGetter.stringifyJson({ space: 2 });
 
 const finding = (
   slug: string,
@@ -288,82 +246,6 @@ const finding = (
     key: keySuffix === "" ? `${slug} ${kind}` : `${slug} ${kind} ${keySuffix}`,
     message,
   });
-
-/**
- * Result of ratcheting current blocking findings against the baseline.
- *
- * **Example** (Make empty classification result)
- *
- * ```ts
- * import { GoalDoctorClassification } from "@beep/repo-cli/commands/Goals/Doctor"
- *
- * const result = GoalDoctorClassification.make({ introduced: [], inherited: [], resolved: [] })
- * console.log(result.introduced.length) // 0
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class GoalDoctorClassification extends S.Opaque<GoalDoctorClassification, { readonly brand: unique symbol }>()(
-  S.Struct({
-    introduced: S.Array(GoalDoctorFinding),
-    inherited: S.Array(GoalDoctorFinding),
-    resolved: S.Array(S.String),
-  }).pipe(
-    $I.annoteSchema("GoalDoctorClassification", {
-      description: "Baseline-ratchet classification: introduced blocks, inherited stays advisory, resolved shrinks.",
-    })
-  )
-) {}
-
-/**
- * Classify current blocking findings against the committed baseline keys.
- *
- * **Details**
- *
- * Pure fallow-ratchet core: `introduced` (not in the baseline) is the failure
- * signal, `inherited` stays advisory, `resolved` is the shrink-the-baseline
- * nudge.
- *
- * **Example** (Classify against empty baseline)
- *
- * ```ts
- * import { classifyGoalDoctorFindings, GoalDoctorFinding } from "@beep/repo-cli/commands/Goals/Doctor"
- *
- * const current = GoalDoctorFinding.make({
- *   slug: "demo",
- *   kind: "goal-md-oversize",
- *   severity: "blocking",
- *   key: "demo goal-md-oversize",
- *   message: "GOAL.md exceeds 4000 chars.",
- * })
- * const result = classifyGoalDoctorFindings([current], [])
- * console.log(result.introduced.length) // 1
- * ```
- *
- * @param current - Current blocking findings.
- * @param baselineKeys - Committed baseline finding keys.
- * @returns Introduced/inherited findings plus resolved baseline keys.
- * @category utilities
- * @since 0.0.0
- */
-export const classifyGoalDoctorFindings: {
-  (baselineKeys: ReadonlyArray<string>): (current: ReadonlyArray<GoalDoctorFinding>) => GoalDoctorClassification;
-  (current: ReadonlyArray<GoalDoctorFinding>, baselineKeys: ReadonlyArray<string>): GoalDoctorClassification;
-} = dual(2, (current: ReadonlyArray<GoalDoctorFinding>, baselineKeys: ReadonlyArray<string>) => {
-  const diff = diffMembership({
-    current: A.map(current, (item) => item.key),
-    baseline: baselineKeys,
-    equivalence: (left, right) => left === right,
-    order: Order.String,
-  });
-  const introducedKeys = HashSet.fromIterable(diff.introduced);
-  return GoalDoctorClassification.make({
-    introduced: A.filter(current, (item) => HashSet.has(introducedKeys, item.key)),
-    inherited: A.filter(current, (item) => !HashSet.has(introducedKeys, item.key)),
-    resolved: diff.resolved,
-  });
-});
 
 const stringAt = (value: Readonly<Record<string, unknown>>, key: string): O.Option<string> =>
   pipe(R.get(value, key), O.filter(P.isString));
@@ -418,11 +300,11 @@ export type GoalExplorationPathState = typeof GoalExplorationPathState.Type;
  * findings from the same {@link goalPacketFindings} core. `reflectionFiles` lists the file names
  * directly under `<packetPath>/history/reflections` (empty when the directory is absent).
  * `opsFiles` lists every file under `<packetPath>/ops`, at any depth, as a packet-relative
- * `ops/...` path (empty when the directory is absent); it is read only for a manifest that
- * declares `opsScripts`. The inherited {@link GoalDecisionReader} reads feed the decision-log
- * projection (`decisions/*.md` against `SPEC.md` and `PLAN.md`). `researchFiles` lists every file under `<packetPath>/research` the same
- * way, as `research/...` paths; it is read for every packet, because `researchReports` is a
- * generated projection of that directory.
+ * `ops/...` path (empty when the directory is absent). The inherited {@link GoalDecisionReader}
+ * reads feed the decision-log projection (`decisions/*.md` against `SPEC.md` and `PLAN.md`).
+ * `researchFiles` lists every file under `<packetPath>/research` the same way, as `research/...`
+ * paths. Both lists are read for every packet: neither directory may hold code, and
+ * `researchReports` is a generated projection of `research/`.
  *
  * @category services
  * @since 0.0.0
@@ -462,9 +344,10 @@ const filesystemReflectionFiles = Effect.fn("Goals.filesystemReflectionFiles")(f
     : A.empty<string>();
 });
 
-const isRegisterableOpsScript = S.is(GoalOpsScriptPath);
+const PACKET_CODE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
-const isUnderDotSegment = (file: string): boolean => A.some(Str.split(file, "/"), Str.startsWith("."));
+const isCodeFile = (file: string): boolean =>
+  A.some(PACKET_CODE_EXTENSIONS, (extension) => Str.endsWith(extension)(file));
 
 const filesystemPacketFiles = Effect.fn("Goals.filesystemPacketFiles")(function* (
   packetPath: string,
@@ -713,68 +596,21 @@ const reflectionArtifactFindings = Effect.fn("Goals.reflectionArtifactFindings")
   return findings;
 });
 
-const opsScriptFindings = Effect.fn("Goals.opsScriptFindings")(function* <E, R>(
+const packetCodeFindings = Effect.fn("Goals.packetCodeFindings")(function* <E, R>(
   record: GoalPacketRecord,
-  manifest: GoalManifest,
   reader: GoalPacketReader<E, R>
 ) {
-  if (manifest.opsScripts === undefined) {
-    return A.empty<GoalDoctorFinding>();
-  }
-  const files = yield* reader.opsFiles(record.packetPath);
-  const present = HashSet.fromIterable(files);
-  const listedPaths = A.map(manifest.opsScripts, (script) => script.path);
-  const listed = HashSet.fromIterable(listedPaths);
-  const missing = A.map(
-    A.filter(manifest.opsScripts, (script) => !HashSet.has(present, script.path)),
-    (script) =>
-      finding(
-        record.slug,
-        "ops-script-missing",
-        "blocking",
-        `opsScripts lists ${script.path}, which does not exist.`,
-        script.path
-      )
-  );
-  const candidates = A.filter(
-    files,
-    (file) => Str.endsWith(".ts")(file) && !isUnderDotSegment(file) && !HashSet.has(listed, file)
-  );
-  const unregistrable = A.map(
-    A.filter(candidates, (file) => !isRegisterableOpsScript(file)),
-    (file) =>
-      finding(
-        record.slug,
-        "ops-script-unregistrable",
-        "blocking",
-        `${file} cannot be listed in opsScripts: rename it to letters, digits, "_", "-" and "." (no leading dot).`,
-        file
-      )
-  );
-  const unregistered = A.map(A.filter(candidates, isRegisterableOpsScript), (file) =>
+  const opsFiles = yield* reader.opsFiles(record.packetPath);
+  const researchFiles = yield* reader.researchFiles(record.packetPath);
+  return A.map(A.filter(A.appendAll(opsFiles, researchFiles), isCodeFile), (file) =>
     finding(
       record.slug,
-      "ops-script-unregistered",
+      "code-in-packet",
       "blocking",
-      `${file} is not listed in ops/manifest.json opsScripts.`,
+      `${file} is code, and no type check or test covers goals/: move it into a workspace package or the repo CLI.`,
       file
     )
   );
-  const duplicate = A.map(
-    A.filter(
-      A.dedupe(listedPaths),
-      (scriptPath) => A.length(A.filter(listedPaths, (other) => other === scriptPath)) > 1
-    ),
-    (scriptPath) =>
-      finding(
-        record.slug,
-        "ops-script-duplicate",
-        "blocking",
-        `opsScripts lists ${scriptPath} more than once; keep one entry per script.`,
-        scriptPath
-      )
-  );
-  return A.flatten([missing, unregistered, unregistrable, duplicate]);
 });
 
 const statusConsistencyFindings = (
@@ -838,104 +674,6 @@ const statusConsistencyFindings = (
   return findings;
 };
 
-const decodeExplorationManifestOption = S.decodeUnknownOption(ExplorationManifest);
-
-/**
- * The `archive-decision-missing` advisory for one exploration: a `graduated`
- * or `killed` exploration whose manifest has neither an `archive` block nor a
- * `retentionReason`.
- *
- * **Details**
- *
- * The finding's slug is `explorations/<slug>` so it never collides with a goal
- * slug in the doctor baseline. A manifest that does not decode yields nothing
- * here; `beep explore --check` owns that finding.
- *
- * **Example** (Flag a graduated exploration)
- *
- * ```ts
- * import { explorationArchiveFindings } from "@beep/repo-cli/commands/Goals/Doctor"
- *
- * const manifest =
- *   '{"schemaVersion":"exploration-manifest/v1","exploration":{"slug":"demo","title":"Demo","status":"graduated","stage":"graduate","updated":"2026-11-06"}}'
- * console.log(explorationArchiveFindings("demo", manifest).map((finding) => finding.kind)) // ["archive-decision-missing"]
- * ```
- *
- * @param slug - Exploration directory name.
- * @param manifestText - Raw `ops/manifest.json` text.
- * @returns The advisory, or nothing.
- * @category validation
- * @since 0.0.0
- */
-export const explorationArchiveFindings: {
-  (slug: string, manifestText: string): ReadonlyArray<GoalDoctorFinding>;
-  (manifestText: string): (slug: string) => ReadonlyArray<GoalDoctorFinding>;
-} = dual(
-  2,
-  (slug: string, manifestText: string): ReadonlyArray<GoalDoctorFinding> =>
-    pipe(
-      parseGoalManifestText(manifestText),
-      O.flatMap(decodeExplorationManifestOption),
-      O.map((manifest) => manifest.exploration),
-      O.filter(
-        (entry) =>
-          (ExplorationStatus.is.graduated(entry.status) || ExplorationStatus.is.killed(entry.status)) &&
-          entry.archive === undefined &&
-          entry.retentionReason === undefined
-      ),
-      O.map((entry) =>
-        finding(
-          `explorations/${slug}`,
-          "archive-decision-missing",
-          "advisory",
-          `${entry.status} exploration has neither an archive block nor a retentionReason; run bun run beep goals archive --kind explorations or declare retentionReason.`
-        )
-      ),
-      A.fromOption
-    )
-);
-
-const collectExplorationArchiveFindings = Effect.fn("Goals.collectExplorationArchiveFindings")(function* (
-  repoRoot = "."
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = path.join(repoRoot, "explorations");
-  const entries = yield* fs.readDirectory(root).pipe(Effect.orElseSucceed(A.empty<string>));
-  const slugs = A.sort(
-    A.filter(entries, (entry) => !Str.startsWith("_")(entry) && !Str.startsWith(".")(entry)),
-    Order.String
-  );
-  const findings = yield* Effect.forEach(
-    slugs,
-    (slug) =>
-      fs.readFileString(path.join(root, slug, "ops", "manifest.json")).pipe(
-        Effect.map((text) => explorationArchiveFindings(slug, text)),
-        Effect.orElseSucceed(A.empty<GoalDoctorFinding>)
-      ),
-    { concurrency: 1 }
-  );
-  return A.flatten(findings);
-});
-
-const isUndecidedTerminalGoal = (manifest: GoalManifest): boolean =>
-  (GoalStatus.is["completed-retained"](manifest.initiative.status) ||
-    GoalStatus.is.superseded(manifest.initiative.status)) &&
-  manifest.archive === undefined &&
-  manifest.retentionReason === undefined;
-
-const goalArchiveFindings = (slug: string, manifest: GoalManifest): ReadonlyArray<GoalDoctorFinding> =>
-  isUndecidedTerminalGoal(manifest)
-    ? [
-        finding(
-          slug,
-          "archive-decision-missing",
-          "advisory",
-          `${manifest.initiative.status} packet has neither an archive block nor a retentionReason; run bun run beep goals archive or declare retentionReason.`
-        ),
-      ]
-    : A.empty<GoalDoctorFinding>();
-
 const manifestAdvisoryFindings = (
   record: GoalPacketRecord,
   manifest: GoalManifest,
@@ -961,8 +699,6 @@ const manifestAdvisoryFindings = (
       )
     );
   }
-
-  findings = A.appendAll(findings, goalArchiveFindings(record.slug, manifest));
 
   if (GoalStatus.is.superseded(status) && !hasSupersessionPointer(raw)) {
     push(
@@ -1061,10 +797,8 @@ const explorationBacklinkFindings = Effect.fn("Goals.explorationBacklinkFindings
  *   completed ones.
  * - `researchReports` is checked in every packet; the only remedy for drift is rerunning
  *   `bun run beep goals manifest --write`.
- * - `opsScripts` registration is opt-in: a manifest without the key has its ops/ files unchecked.
- *   With the key, a path under a dot-leading segment (`ops/.scratch/probe.ts`) is hidden scratch
- *   space; every other unlisted `*.ts` is reported, as unregistered when `GoalOpsScriptPath`
- *   admits it (list it) and as unregistrable otherwise (rename it).
+ * - A TypeScript or JavaScript file under `ops/` or `research/` blocks in every packet, also one
+ *   without a readable manifest: no type check or test covers `goals/`.
  * - An active packet whose phases are all complete blocks: one-PR closeout means the final flips
  *   the status and binds `closeout` itself.
  * - A legacy `proposedCloseout` key blocks. The decoder strips it, so only the raw JSON shows it;
@@ -1100,7 +834,8 @@ export const goalPacketFindings = Effect.fn("Goals.packetFindings")(function* <E
 ) {
   let findings = yield* reflectionArtifactFindings(record, reader);
   const decisionFindings = yield* decisionLogFindings(record, reader);
-  findings = A.appendAll(findings, decisionFindings);
+  const codeFindings = yield* packetCodeFindings(record, reader);
+  findings = A.flatten([findings, decisionFindings, codeFindings]);
 
   if (record.goalMdChars !== undefined && record.goalMdChars > GOAL_MD_MAX_CHARS) {
     findings = A.append(
@@ -1155,8 +890,6 @@ export const goalPacketFindings = Effect.fn("Goals.packetFindings")(function* <E
   findings = A.appendAll(findings, decodedManifestFindings(record, decoded.value, raw));
   const explorationBacklinkFindings1 = yield* explorationBacklinkFindings(record, raw, reader);
   findings = A.appendAll(findings, explorationBacklinkFindings1);
-  const opsScriptFindings2 = yield* opsScriptFindings(record, decoded.value, reader);
-  findings = A.appendAll(findings, opsScriptFindings2);
   const researchReportFindings1 = yield* researchReportFindings(record, decoded.value, reader);
   findings = A.appendAll(findings, researchReportFindings1);
   return { findings, manifest: O.some(decoded.value) };
@@ -1366,15 +1099,15 @@ const gitAdvisories = Effect.fn("Goals.gitAdvisories")(function* (packets: Reado
  *
  * **Details**
  *
- * - `capability-duplicate-declaration` (blocking, ratcheted): a packet lists the
+ * - `capability-duplicate-declaration` (blocking): a packet lists the
  *   same slug twice in `provides` or in `requires`.
- * - `capability-reference-provides` (blocking, ratcheted): a `reference` packet
+ * - `capability-reference-provides` (blocking): a `reference` packet
  *   declares `provides`. Reference packets document; they never build.
  * - `capability-stranded` (advisory): every provider of a capability is
  *   superseded, so the superseding packet never re-declared it. One finding per
  *   superseded provider.
  *
- * Keys embed the edge and capability, so each declaration ratchets on its own.
+ * Keys embed the edge and capability, so each declaration is its own finding.
  *
  * **Example** (An empty projection has no capability findings)
  *
@@ -1678,47 +1411,6 @@ const structuredCompletionAdvisory = Effect.fn("Goals.structuredCompletionAdviso
   return yield* completionEvidenceAdvisory(packet, manifest, final.value, online);
 });
 
-const writeDoctorBaseline = Effect.fn("Goals.writeDoctorBaseline")(function* (
-  blocking: ReadonlyArray<GoalDoctorFinding>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const baseline = GoalsDoctorBaseline.make({
-    schemaVersion: "goals-doctor-baseline/v1",
-    note: "Inherited goals-doctor findings (advisory). New findings block. This baseline may only shrink; regenerate with bun run beep goals doctor --write-baseline after burning findings down.",
-    findings: A.sort(
-      A.map(blocking, (item) => item.key),
-      Order.String
-    ),
-  });
-  const encoded = yield* encodeBaseline(baseline);
-  const rendered = yield* SchemaGetter.run(stringifyBaseline, O.some(encoded), {});
-  yield* fs.writeFileString(GOALS_DOCTOR_BASELINE_PATH, `${O.getOrElse(rendered, thunkEmptyStr)}\n`);
-  yield* Console.log(`[goals:doctor] wrote ${GOALS_DOCTOR_BASELINE_PATH} with ${A.length(blocking)} finding key(s).`);
-});
-
-const loadDoctorBaselineKeys = Effect.fn("Goals.loadDoctorBaselineKeys")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const baselineText = yield* fs
-    .readFileString(GOALS_DOCTOR_BASELINE_PATH)
-    .pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>));
-  if (O.isNone(baselineText)) {
-    return A.empty<string>();
-  }
-  const parsedBaseline = parseGoalManifestText(baselineText.value);
-  if (O.isNone(parsedBaseline)) {
-    yield* Console.error(`[goals:doctor] ${GOALS_DOCTOR_BASELINE_PATH} does not parse as JSONC.`);
-    return yield* failWithReportedExit("goals doctor: baseline unreadable.", 2);
-  }
-  return yield* decodeBaseline(parsedBaseline.value).pipe(
-    Effect.map((baseline) => baseline.findings),
-    Effect.catchTag("SchemaError", (error) =>
-      Console.error(`[goals:doctor] baseline does not decode: ${error.message}`).pipe(
-        Effect.andThen(failWithReportedExit("goals doctor: baseline invalid.", 2))
-      )
-    )
-  );
-});
-
 const printSkippedFindings = Effect.fn("Goals.printSkippedFindings")(function* (
   skipped: ReadonlyArray<GoalDoctorFinding>
 ) {
@@ -1747,21 +1439,12 @@ const printErrorSection = Effect.fn("Goals.printErrorSection")(function* (
 const printNonFatalFindings = Effect.fn("Goals.printNonFatalFindings")(function* (input: {
   readonly notes: ReadonlyArray<string>;
   readonly advisories: ReadonlyArray<GoalDoctorFinding>;
-  readonly classified: GoalDoctorClassification;
 }) {
   yield* Effect.forEach(input.notes, (note) => Console.log(`[goals:doctor] note: ${note}`), {
     concurrency: 1,
     discard: true,
   });
   yield* printErrorSection("[goals:doctor] advisories (non-fatal):", A.map(input.advisories, findingLine));
-  yield* printErrorSection(
-    "[goals:doctor] inherited baseline findings (non-fatal, burn down over time):",
-    A.map(input.classified.inherited, findingLine)
-  );
-  yield* printErrorSection(
-    `[goals:doctor] ${A.length(input.classified.resolved)} baseline finding(s) resolved — shrink the baseline with --write-baseline:`,
-    A.map(input.classified.resolved, (key) => `- ${key}`)
-  );
 });
 
 const withoutPrunedFindings = Effect.fn("Goals.withoutPrunedFindings")(function* (
@@ -1785,16 +1468,14 @@ const withoutPrunedFindings = Effect.fn("Goals.withoutPrunedFindings")(function*
 });
 
 /**
- * Run the goals doctor: collect findings, ratchet blocking ones against the
- * committed baseline, and fail on new blocking findings.
+ * Run the goals doctor: collect findings, print them, and fail on blocking ones.
  *
  * **Details**
  *
  * The findings of a packet the checkout pruned or owns, and a link finding
  * whose target it pruned (see `@beep/repo-cli-kit/CheckoutSubject`), are
  * skipped and counted. A packet whose directory remains is present, so it is
- * checked in full unless the checkout's declaration owns it. An exploration finding's slug is
- * already its packet root, `explorations/<slug>`.
+ * checked in full unless the checkout's declaration owns it.
  *
  * **Gotchas**
  *
@@ -1806,7 +1487,7 @@ const withoutPrunedFindings = Effect.fn("Goals.withoutPrunedFindings")(function*
  *   slot of the plain `stale-active` advisory for the same packet.
  * - Citations are whole tokens, a slug or a `#N` reference, so `#123` never matches `#1234`. The
  *   completion gate keeps the looser substring reading, so a packet shipped under a branch name
- *   such as `feature/beep-<slug>` still counts, because its baseline was recorded that way.
+ *   such as `feature/beep-<slug>` still counts.
  * - A `statusNote` or a non-empty `blockedBy` is the packet's own account of why it stays open,
  *   and silences both staleness-shaped advisories.
  * - Online, a committed closeout is classified from hosted facts, the only completion path that
@@ -1819,16 +1500,13 @@ const withoutPrunedFindings = Effect.fn("Goals.withoutPrunedFindings")(function*
  * ```ts
  * import { runGoalsDoctor } from "@beep/repo-cli/commands/Goals/Doctor"
  * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(runGoalsDoctor({ writeBaseline: false })))
+ * console.log(Effect.isEffect(runGoalsDoctor({ online: false })))
  * ```
  *
  * @category use-cases
  * @since 0.0.0
  */
-export const runGoalsDoctor = Effect.fn("Goals.runGoalsDoctor")(function* (options: {
-  readonly writeBaseline: boolean;
-  readonly online?: boolean;
-}) {
+export const runGoalsDoctor = Effect.fn("Goals.runGoalsDoctor")(function* (options: { readonly online: boolean }) {
   const records = yield* listGoalPackets();
   const reader = yield* makeGoalPacketWorkingTreeReader();
 
@@ -1844,72 +1522,51 @@ export const runGoalsDoctor = Effect.fn("Goals.runGoalsDoctor")(function* (optio
   }
 
   const advisoriesFromGit = yield* gitAdvisories(packets);
-  const online = options.online === true;
-  const structuredRun = Effect.forEach(packets, (packet) => structuredCompletionAdvisory(packet, online), {
+  const structuredRun = Effect.forEach(packets, (packet) => structuredCompletionAdvisory(packet, options.online), {
     concurrency: 1,
   });
-  const forEach3 = yield* online ? withGoalCompletionIo(structuredRun) : structuredRun;
+  const forEach3 = yield* options.online ? withGoalCompletionIo(structuredRun) : structuredRun;
   const structured = A.getSomes(forEach3);
   const completionFindings = A.flatMap(structured, (row) => row.findings);
   const structuredSlugs = HashSet.fromIterable(A.map(structured, (row) => row.slug));
   const capabilityFindings = capabilityPacketFindings(
     A.map(packets, (packet) => ({ slug: packet.record.slug, manifest: packet.manifest }))
   );
-  const explorationFindings = yield* collectExplorationArchiveFindings();
-  const found = [
-    ...A.map(
-      [
-        ...A.flatMap(packets, (packet) => packet.findings),
-        ...capabilityFindings,
-        ...A.filter(
-          advisoriesFromGit.findings,
-          (item) => item.kind !== "completion-gate-unsatisfied" || !HashSet.has(structuredSlugs, item.slug)
-        ),
-        ...completionFindings,
-      ],
-      (item) => [item, `${GOALS_DIR}/${item.slug}`] as const
-    ),
-    ...A.map(explorationFindings, (item) => [item, item.slug] as const),
-  ];
+  const found = A.map(
+    [
+      ...A.flatMap(packets, (packet) => packet.findings),
+      ...capabilityFindings,
+      ...A.filter(
+        advisoriesFromGit.findings,
+        (item) => item.kind !== "completion-gate-unsatisfied" || !HashSet.has(structuredSlugs, item.slug)
+      ),
+      ...completionFindings,
+    ],
+    (item) => [item, `${GOALS_DIR}/${item.slug}`] as const
+  );
   const { allFindings, skipped } = yield* withoutPrunedFindings(found);
   const blocking = A.filter(allFindings, (item) => item.severity === "blocking");
   const advisories = A.filter(allFindings, (item) => item.severity === "advisory");
 
-  if (options.writeBaseline) {
-    return yield* writeDoctorBaseline(blocking);
-  }
-
-  const baselineKeys = yield* loadDoctorBaselineKeys();
-  const classified = classifyGoalDoctorFindings(blocking, baselineKeys);
-
   yield* Console.log(
-    `[goals:doctor] packets=${A.length(records)} blocking_new=${A.length(classified.introduced)} blocking_inherited=${A.length(classified.inherited)} baseline_resolved=${A.length(classified.resolved)} advisories=${A.length(advisories)}`
+    `[goals:doctor] packets=${A.length(records)} blocking=${A.length(blocking)} advisories=${A.length(advisories)}`
   );
   yield* printSkippedFindings(skipped);
   yield* printNonFatalFindings({
     notes: [...advisoriesFromGit.notes, ...A.flatMap(structured, (row) => row.notes)],
     advisories,
-    classified,
   });
 
-  if (A.isReadonlyArrayNonEmpty(classified.introduced)) {
-    yield* Console.error("[goals:doctor] NEW blocking findings (not in baseline):");
-    for (const item of classified.introduced) {
-      yield* Console.error(findingLine(item));
-    }
-    return yield* failWithReportedExit("goals doctor: new blocking findings detected.");
+  if (A.isReadonlyArrayNonEmpty(blocking)) {
+    yield* printErrorSection("[goals:doctor] blocking findings:", A.map(blocking, findingLine));
+    return yield* failWithReportedExit("goals doctor: blocking findings detected.");
   }
 
-  yield* Console.log("[goals:doctor] OK: no new blocking findings.");
+  yield* Console.log("[goals:doctor] OK: no blocking findings.");
 });
 
-const writeBaselineFlag = Flag.Boolean("write-baseline").pipe(
-  Flag.withDefault(false),
-  Flag.withDescription("Capture the current blocking findings as the committed baseline (may only shrink)")
-);
-
 /**
- * `bun run beep goals doctor` — packet-drift findings with a baseline ratchet.
+ * `bun run beep goals doctor` — packet-drift findings that fail the command when blocking.
  *
  * **Example** (Log doctor command name)
  *
@@ -1925,13 +1582,12 @@ const writeBaselineFlag = Flag.Boolean("write-baseline").pipe(
 export const goalsDoctorCommand = Command.make(
   "doctor",
   {
-    writeBaseline: writeBaselineFlag,
     online: Flag.Boolean("online").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Observe typed final PRs on GitHub without writing receipts")
     ),
   },
-  Effect.fn("Goals.doctorCommand")(function* ({ writeBaseline, online }) {
-    yield* runGoalsDoctor({ writeBaseline, online });
+  Effect.fn("Goals.doctorCommand")(function* ({ online }) {
+    yield* runGoalsDoctor({ online });
   })
-).pipe(Command.withDescription("Diff goal-packet manifest claims against git/filesystem evidence (baseline ratchet)"));
+).pipe(Command.withDescription("Diff goal-packet manifest claims against git/filesystem evidence"));

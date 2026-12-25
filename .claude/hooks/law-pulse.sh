@@ -2,7 +2,7 @@
 # Re-surfaces core repo laws every Nth edit to counter within-session
 # instruction decay (measured ~5.6% lower adherence odds per generated
 # function, median first omission at the 4th — arxiv.org/pdf/2605.10039;
-# adopted 2026-07-05, goals/agent-pipeline-velocity C4). Machine enforcement
+# adopted 2026-07-05). Machine enforcement
 # is the reliable channel; this pulse is the cheap middle ground for laws
 # without lint rules yet. Always exits 0; emits ~30 tokens every 5th edit.
 set -euo pipefail

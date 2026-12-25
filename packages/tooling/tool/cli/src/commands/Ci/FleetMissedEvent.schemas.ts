@@ -5,8 +5,6 @@
  *
  * **Details**
  *
- * Specification:
- * `goals/infra-alchemy-rebuild/decisions/2026-11-23-standing-missed-event-check.md`.
  * Times are epoch milliseconds. Hook delivery ids exceed 2^53, so they are
  * {@link FleetDeliveryId} strings end to end and never JSON numbers.
  *

@@ -1,8 +1,8 @@
 # Two-layer native stacks
 
 Use this reference to finish an existing stack or investigate a `stack-*`
-hold. The [pilot decision](../../../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
-ended routine stacking. For new dependent work, fold it into the open
+hold. Do not open new stacks: a two-week pilot found too few uses to earn
+their cost. For new dependent work, fold it into the open
 parent or publish after the parent lands, as described in step 2c of
 [the Yeet skill](../SKILL.md).
 
@@ -10,7 +10,7 @@ A native GitHub stack chains pull requests base to head on one trunk. Yeet
 supports two layers: a **parent** PR on `main` and one **layer** PR on the
 parent's branch. GitHub runs the full required matrix on each layer, enforces
 `main`'s rules on every layer when the stack merges, and merges both layers in
-one push from the top (`goals/yeet-async-merge-and-stacks`).
+one push from the top.
 
 ## Rules
 

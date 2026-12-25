@@ -1,7 +1,3 @@
-// The async merge client and the settle loop every Yeet merge goes through
-// (goals/yeet-async-merge-and-stacks, slice A). The answers are the bodies
-// GitHub sent on 2026-11-10 (research/merge-async-p0-probes-2026-11.md),
-// served to the real `@beep/github` client through a recorded `fetch`.
 import {
   GithubAsyncMergeOutcome,
   GithubAsyncMergeRequest,

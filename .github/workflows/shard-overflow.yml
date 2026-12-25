@@ -1,7 +1,7 @@
 name: Shard Overflow
 
 # Test Unit partitions that Test Plan routed to the self-hosted overflow pool
-# (goals/ci-lane-economics, research/shard-overflow-routing-2026-11-13.md).
+# (docs/runbooks/ci-runner-reliability.md, "Shard overflow pool").
 # check.yml calls this workflow once per routed partition; the job is the
 # hosted `Test Unit (<partition>)` shard with `runs-on` swapped for the
 # overflow label (`beep-fleet-overflow`), and ci-runner-security.test.ts fails
@@ -187,8 +187,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      # Per-package and per-file timings, written after each partition (goals/certainty-scorecard
-      # MEAS-06). A measurement: the upload never decides the job.
+      # Per-package and per-file timings, written after each partition. A measurement:
+      # the upload never decides the job.
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -204,9 +204,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true

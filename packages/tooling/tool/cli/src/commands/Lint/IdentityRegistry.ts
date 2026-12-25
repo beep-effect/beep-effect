@@ -24,8 +24,8 @@
  * A registration whose workspace the checkout pruned (a product leaf or a
  * package the checkout's prune declaration names, its directory gone) or owns
  * is not an orphan: the orphan and stale-labs rows for it are skipped and
- * counted on the summary line instead (goals/prunable-product-leaves, seam
- * 1b). Every other registration is checked exactly as before.
+ * counted on the summary line instead. Every other registration is checked
+ * exactly as before.
  *
  * The declared-term registry is gated twice (law L0-3): the generated
  * artifacts must match their source shards, and the snapshot regenerated from

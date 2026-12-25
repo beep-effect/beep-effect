@@ -27,27 +27,6 @@ import {
   undocumentedOverloadFiles,
 } from "./jsdoc-inventory-fixtures.ts";
 
-/**
- * Regression fixtures for verified JSDoc inventory detector bugs
- * (goals/standards-remediation P1-B/FINAL-A, rulings
- * R2/R5/R3-J2/R3-J3/R20/R21/R9):
- *
- * 1. Re-export declarations must be exempt from requiredExportTags and
- *    missingSummary (they are graph edges, not symbol-quality subjects).
- * 2. `bun run topo-sort` dependency-section header lines must not become
- *    phantom workspace packages.
- * 3. Multi-line import continuation lines (`type X as Y,`) must not
- *    false-positive the no-type-assertions-in-examples scan.
- * 4. `export default <CallExpression>` (the ESLint-rule module shape) must
- *    attribute its doc block from the export-assignment node, not the inner
- *    expression node (R20).
- * 5. String literal contents inside an example must not false-positive the
- *    declare/any/as-assertion unsafe-example scans (R20, R21).
- * 6. A namespaced barrel's re-export target (`export * as Ns from "./mod"`)
- *    must scan the target module's own declarations exactly like a flat
- *    barrel target does; only the barrel line itself stays exempt (R9).
- */
-
 type ExportFinding = {
   readonly symbolName?: string;
   readonly exportKind: string;

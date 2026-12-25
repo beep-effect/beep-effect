@@ -5,8 +5,7 @@
  * **Details**
  *
  * Split from `MonitorComments.ts` so the watch stream reads the comment
- * vocabulary without importing the comment monitor's `gh` reads
- * (beep-cli-composition W1b).
+ * vocabulary without importing the comment monitor's `gh` reads.
  *
  * @packageDocumentation
  * @since 0.0.0

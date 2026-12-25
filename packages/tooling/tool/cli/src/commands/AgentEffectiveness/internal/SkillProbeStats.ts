@@ -1,7 +1,7 @@
 /**
  * Paired-difference arithmetic for the skill effect probe.
  *
- * Implements `goals/skill-effect-probe/research/2026-11-12-analysis-rule.md`:
+ * Implements the probe's analysis rule of 2026-11-12:
  * task-level pairing, a family-clustered interval on the overall mean, and
  * the verdict against the decision rule.
  *

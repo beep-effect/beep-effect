@@ -5,10 +5,10 @@
  * **Details**
  *
  * Denial reasons are a closed literal domain, never free text — free text is a
- * payload-smuggling channel into a no-payload ledger (exploration decision 4).
+ * payload-smuggling channel into a no-payload ledger.
  * Guidance is a constant per reason from a total lookup, never interpolated
  * with request data. Reasons are recorded and logged but never returned to the
- * agent (exploration decision 13): a differential denial reason is an oracle
+ * agent: a differential denial reason is an oracle
  * an attacker can use to reconstruct the grant set by enumeration.
  *
  * @packageDocumentation

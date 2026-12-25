@@ -7,4 +7,4 @@ governs:
 enforcedBy: []
 ---
 
-Anchor for `goals/infra-alchemy-rebuild/decisions/2026-11-09-github-oidc-state-role-bootstrap.md`, which records the bootstrap OIDC provider and the state-only role this ARN names.
+The GitHub OIDC provider and the state role are made once by hand, before any stack exists, so a stack cannot own them and the config names the role by its ARN. The role reads and writes only the state bucket and trusts only the deploy environments.

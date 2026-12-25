@@ -5,7 +5,7 @@
  * **Details**
  *
  * Split from `Planner.ts` so proof jobs, verdicts and issue schemas read the
- * vocabulary without importing the planner (beep-cli-composition W1b).
+ * vocabulary without importing the planner.
  *
  * @packageDocumentation
  * @since 0.0.0

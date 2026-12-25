@@ -71,7 +71,6 @@ const TestLayer = Layer.mergeAll(
 const loggedText = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, P.isString), "\n"));
 const runArchitectureCommand = Command.runWith(architectureCommand, { version: "0.0.0" });
 
-// The design's file list (goals/model-first-standard/research/01-scaffolder-design.md, item 6).
 const expectedSourceFiles = [
   "packages/notes/contract/src/Note/Note.id.ts",
   "packages/notes/contract/src/Note/CreateNote.command.ts",

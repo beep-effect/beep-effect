@@ -1,9 +1,10 @@
 # Design Figure Review Loop — Sources & Provenance
 
-- **Source exploration:** `explorations/patent-drawing-pipeline` — primary ledger:
-  [explorations/patent-drawing-pipeline/research/SOURCES.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/patent-drawing-pipeline/research/SOURCES.md) (re-graduated 2026-10-13).
-- **Predecessor ledger:** `goals/design-figure-generation/research/SOURCES.md` (kernel, rules,
-  upstream licenses); rows there are not repeated here.
+- **Source exploration:** patent drawing pipeline — primary ledger:
+  [archived source ledger](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/patent-drawing-pipeline/research/SOURCES.md) (re-graduated 2026-10-13).
+- **Predecessor ledger:** design figure generation (kernel, rules, upstream licenses):
+  [archived source ledger](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/design-figure-generation/research/SOURCES.md).
+  Section 2 repeats the license rows that the predecessor's constraints rely on.
 - **Provenance:** the attorney's 2026-10-10 review, the operator's 2026-10-13 request, and the
   attorney's 2026-10-14 answers to the round-1 questions (SPEC Source Hierarchy #1).
 
@@ -43,12 +44,16 @@ rules (PR-E); 1.84(g) sets `cfr-strict`; 1.84(p) sets the label cap-height check
 | Repo | License | Port discipline | What we take |
 |------|---------|-----------------|--------------|
 | Liberation Fonts 2.1.5 (Sans, Serif) | OFL-1.1 | vendored generated glyph subset with the license text; Reserved Font Name respected | label outlines metric-compatible with Arial / Times New Roman |
+| sgenoud/replicad | MIT | port-with-attribution | HLR projection call shape |
+| donalffons/opencascade.js | LGPL-2.1 | link only, never vendor | OCCT WASM kernel |
+| gumyr/build123d | Apache-2.0 (verify before a port) | port-with-attribution | drawing export workflow (fallback) |
+| ArtifexSoftware/mupdf.js | AGPL-3.0 | clean-room / external binary only | none |
 | Arial, Times New Roman (operator-supplied) | proprietary | never committed; read at render time, sha256 in the manifest | optional literal typefaces |
 
 ## 3. External research sources
 
 The Guide editions above are public-domain US government works; the catalog sits behind a bot
-wall (receipt in the predecessor's `research/OPPORTUNITIES.md`, 2026-10-13).
+wall (receipt of 2026-10-13 in [`OPPORTUNITIES.md`](OPPORTUNITIES.md)).
 
 ## 4. In-repo capability references
 
@@ -63,7 +68,8 @@ wall (receipt in the predecessor's `research/OPPORTUNITIES.md`, 2026-10-13).
 
 ## 5. Cross-links & provenance
 
-- Predecessor: `goals/design-figure-generation` (`relatedPackets` both ways; pointer row in its
-  SPEC Decision Log).
-- Sibling: `goals/agentic-cad-patent-tooling` (D9 exception widened 2026-10-13).
-- Exploration: `explorations/patent-drawing-pipeline` (`links.goals`, DECISIONS 2026-10-13).
+- Predecessor: design figure generation. Its constraints and sign-off rules are in this packet's
+  `decisions/`.
+- Sibling: agentic CAD patent tooling. Its rulings D6 to D9 and the two D9 exceptions are in this
+  packet's `decisions/`.
+- Exploration: patent drawing pipeline (re-graduated 2026-10-13).

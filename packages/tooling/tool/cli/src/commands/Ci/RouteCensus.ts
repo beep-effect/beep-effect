@@ -641,8 +641,8 @@ export type RouteAffectedPackages = (base: string, head: string) => Effect.Effec
  *
  * Owners and dependents come from the checkout's workspace graph, not the
  * graph at `head`, so a historical head whose packages were since renamed or
- * re-wired reports today's names. The list only labels the plan in slice 1; no
- * lane is selected from it (`goals/verification-route` Decision Log).
+ * re-wired reports today's names. The list only labels the plan; no lane is
+ * selected from it.
  *
  * **Example** (Read the production affected-packages function)
  *

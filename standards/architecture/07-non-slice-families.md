@@ -324,9 +324,8 @@ The `beep` command line is composed by the `@beep/beep` app from command
 tools named `@beep/beep-<group>` under `packages/tooling/tool/beep-<group>`
 (DECISIONS 2026-10-28). The app owns the bins, the lazy dispatch manifest, and
 the per-group runtime Layers; command tools own the commands and never import
-each other. Until `goals/beep-cli-composition` completes,
-`packages/tooling/tool/cli` (`@beep/repo-cli`) is still the composition root
-and holds every command group.
+each other. Until that app exists, `packages/tooling/tool/cli`
+(`@beep/repo-cli`) is the composition root and holds every command group.
 
 Inside a command tool, command topology is thresholded: tiny leaf commands may
 stay single-file, but command groups and commands with schemas, services,

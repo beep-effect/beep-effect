@@ -181,7 +181,7 @@ Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) 
 
 ## Provenance
 
-Ported from upstream `@effected/semver` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion`. Schema identities moved from `@beep/scratchpad/effected/semver/*` to `@beep/semver/*`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
+Ported from upstream `@effected/semver` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. Schema identities moved from `@beep/scratchpad/effected/semver/*` to `@beep/semver/*`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
 
 ## Port notes
 

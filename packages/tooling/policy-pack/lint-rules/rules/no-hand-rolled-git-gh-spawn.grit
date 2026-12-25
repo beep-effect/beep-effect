@@ -1,6 +1,6 @@
 language js
 
-// goals/repo-cli-gh-git-consolidation (D-23): repo-cli and ai-metrics run git
+// repo-cli and ai-metrics run git
 // and gh through `@beep/git`, `@beep/github` and `@beep/commands`. A spawn that
 // stays hand-rolled carries a recorded KEEP reason as an in-source
 // `biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>`.
@@ -52,7 +52,7 @@ or {
       `withExitCode`,
       `commandText`
     },
-    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift (goals/repo-cli-gh-git-consolidation, D-22, D-23). Fix: call the kit member that covers the argv; when none covers it exactly, keep the spawn with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
+    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift. Fix: call the kit member that covers the argv; when none covers it exactly, keep the spawn with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
   },
   JsObjectExpression(members=$members) as $spawn where {
     $members <: some or {
@@ -60,7 +60,7 @@ or {
       JsShorthandPropertyObjectMember(name=`args`)
     },
     $members <: some JsPropertyObjectMember(name=`command`, value=program_literal()),
-    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: a runner spec names git or gh as its command. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift (goals/repo-cli-gh-git-consolidation, D-22, D-23). Fix: call the kit member that covers the argv; when none covers it exactly, keep the spec with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
+    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: a runner spec names git or gh as its command. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift. Fix: call the kit member that covers the argv; when none covers it exactly, keep the spec with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
   },
   or {
     `Bun.spawn($argv, $...)`,
@@ -72,9 +72,9 @@ or {
         $options <: some JsPropertyObjectMember(name=`cmd`, value=argv_literal())
       }
     },
-    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: Bun spawns git or gh. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift (goals/repo-cli-gh-git-consolidation, D-22, D-23). Fix: call the kit member that covers the argv; a read that must run before any Effect runtime exists keeps the spawn with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
+    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: Bun spawns git or gh. Why: repo-cli and ai-metrics run git and gh through @beep/git (Git), @beep/github (GithubRest, PullRequest) and @beep/commands (Run), so a new raw spawn is unrecorded drift. Fix: call the kit member that covers the argv; a read that must run before any Effect runtime exists keeps the spawn with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
   },
   `ghOutput($...)` as $spawn where {
-    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: a gh CLI read through ghOutput. Why: ghOutput is the shared route for recorded KEEP gh reads only; typed GitHub reads go through @beep/github (GithubRest, PullRequest), so a new ghOutput call is unrecorded drift (goals/repo-cli-gh-git-consolidation, D-13, D-22, D-23). Fix: call the @beep/github member that covers the read; when none covers it exactly, keep the call with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
+    register_diagnostic(span=$spawn, message="Rule: hand-rolled git or gh spawn: a gh CLI read through ghOutput. Why: ghOutput is the shared route for recorded KEEP gh reads only; typed GitHub reads go through @beep/github (GithubRest, PullRequest), so a new ghOutput call is unrecorded drift. Fix: call the @beep/github member that covers the read; when none covers it exactly, keep the call with a `// biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-nn): <reason>` line directly above it.", severity="error")
   }
 }

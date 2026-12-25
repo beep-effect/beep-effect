@@ -17,7 +17,7 @@
     ],
     "sources": ["research/SOURCES.md"],
     "links": {
-      "goals": ["goals/nightly-research-routine"],
+      "goals": [],
       "docs": [
         "standards/architecture/DECISIONS.md",
         "standards/architecture/07-non-slice-families.md"

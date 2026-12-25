@@ -292,10 +292,8 @@ management needs a current approved management credential or current CLI login.
 The one-shot storage control `trial-grants.py` checked the exact active
 policies against Alchemy's state, uploaded a small owned object, required the
 reader's exact bytes, rejected reader upload/deletion, then deleted both owned
-probe keys and required 404 on both cleanup HEADs. Its sanitized result is
-retained as `research/saved-storage-grants-checkpoint-2026-11-03.json` under the
-trust packet. The script was removed with the repository's Python (goal
-`python-free-repo`); recover it with
+probe keys and required 404 on both cleanup HEADs. The repository does not carry
+the script, because it tracks no Python; recover it with
 `git show 05ed8bc6b6cc50f2a284ed02caaab16f216bb9c3:infra/r2-cache/trial-grants.py`
 and run it outside the repository if a new trial needs the same proof.
 Storage-grant proof does not establish signed adapter startup, native
@@ -340,10 +338,8 @@ The optional Python process lab (`policy-lab.py` with
 disposable loopback Moto S3, checked denials have zero storage calls, verified
 metadata roundtrips, and tested valid and corrupt signed restores with both native
 Turbo pins against an independently reviewed digest, using synthetic credentials
-only. Its results are retained in the trust packet's
-`research/adapter-policy-lab.json`, `research/adapter-runtime-lab.json` and
-`research/adapter-runtime-checkpoint.json`. The lab was removed with the
-repository's Python (goal `python-free-repo`); recover it with
+only. The repository does not carry the lab, because it tracks no Python; recover
+it with
 `git show 05ed8bc6b6cc50f2a284ed02caaab16f216bb9c3:infra/r2-cache/policy-lab.py`.
 
 The earlier policy candidate's statically linked x86_64 musl release build passed
@@ -362,9 +358,8 @@ executable, explicit environment, worker counts and cgroup limits at readiness
 and after load on Linux with an active systemd user manager. The synthetic services have a
 two-CPU quota, 256 MiB memory cap and sixteen-task cap. Cleanup stops only fresh
 owned units and also proves an activating unit is stopped. All 33 original
-wire/startup/native controls pass with this envelope and zero adapter output;
-the source-bound results are `research/adapter-runtime-checkpoint.json` and
-`research/adapter-runtime-lab.json` under the trust packet. The actual deployed
+wire/startup/native controls pass with this envelope and zero adapter output. The
+actual deployed
 credential-launcher chain still requires its own resource and grant proof.
 
 Run `policy.sh cargo-security` inside admission or hosted CI for the pinned
@@ -373,8 +368,7 @@ image, without a home or credential store. The adjacent `osv-scanner.toml`
 contains one expiring source-specific advisory assessment. The driver loads it
 only for the exact reviewed block-buffer0.10.4 archive and sole resolution;
 absent, different or mixed versions get an unfiltered scan. Other advisory IDs
-remain active. The source review and panic regression are retained in
-`research/adapter-dependency-review.json` under the trust packet. No shared
+remain active. No shared
 repository security exceptions change.
 
 

@@ -468,7 +468,7 @@ export class EffectDiagnosticsDirectiveExemption extends S.Opaque<
 ) {}
 
 /**
- * The complete allowlist of Effect diagnostics directives (goals/tsgo-045-effect-idiom-sweep, D1).
+ * The complete allowlist of Effect diagnostics directives.
  *
  * **Details**
  *
@@ -3369,7 +3369,7 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
  *
  * **Details**
  *
- * Lab apps under `apps/labs` are ceremony-exempt (goals/lab-apps-lifecycle D2)
+ * Lab apps under `apps/labs` are ceremony-exempt
  * and never enter the scan; every other scanned root keeps its coverage.
  *
  * **Example** (Run a quality command)

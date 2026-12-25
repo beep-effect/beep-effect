@@ -4,7 +4,7 @@
 > unless identified source text verifies the exact raw span it would emit.
 
 - **Status:** Ratified product doctrine (2026-07-14)
-- **Source exploration:** [Citation Grounding & Hallucination Guard](../../explorations/citation-grounding-hallucination-guard/README.md)
+- **Source exploration:** Citation Grounding & Hallucination Guard
 - **Shared firewall family:** [Solo-Firm Docketing](./solo-firm-docketing.md) · [IP Attorney Time Tracking](./ip-attorney-time-tracking.md)
 
 ---
@@ -81,4 +81,4 @@ December 2026.
 
 MPEP patterns, hosted enrichment, matter-wall enforcement, and rich-text
 annotation remain gated follow-ons. The full rationale, rejected options, and
-source ledger remain in the [exploration packet](../../explorations/citation-grounding-hallucination-guard/README.md).
+source ledger remain in the exploration packet.

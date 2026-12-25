@@ -376,17 +376,16 @@ The suites run sequentially (`vitest.config.ts`): several share per-file fixture
 
 `@beep/github` is ported from upstream `@effected/github` 0.15.1
 (MIT, C. Spencer Beggs) at commit `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through
-the effected port and promoted into this workspace package by `goals/effected-promotion` (wave 2b).
+the effected port and promoted into this workspace package.
 The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
 [KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle verbatim; its relative links
-point into the upstream checkout. The port reviews and the lab's canon exceptions are archived under
-`goals/effected-promotion/history/`.
+point into the upstream checkout.
 
 Promotion changes, beyond the lab port recorded below:
 
 - The compatibility re-export of six `@beep/github-references` names (`CLOSING_KEYWORDS`, `ClosingKeyword`, `IssueReference`, `harvestIssueReferences`, `BareLineReference`, `parseBareLineReference`) is dropped, along with its test; import them from `@beep/github-references`. The test-only `readHeaderString` alias is dropped too; its property test imports `headerString` from `@beep/github/internal/headers`.
 - The sealed-box nonce is `blake2b(input, { dkLen: 24 })` from `@noble/hashes` (already in the workspace catalog) instead of `blakejs`, which removes the dependency and its Bun/Node CommonJS interop workaround. The blakejs interop tests are replaced by BLAKE2b-192 known-answer tests. `tweetnacl` stays.
-- `CodeScanningSetup`'s `state`, `query_suite`, `threat_model`, `runner_type` and `runner_label` are exact optional keys (`S.optionalKey`, EF-40): omit a key instead of passing `undefined` (`CodeScanning.test.ts` pins the rejection; `goals/exact-optional-keys`).
+- `CodeScanningSetup`'s `state`, `query_suite`, `threat_model`, `runner_type` and `runner_label` are exact optional keys (`S.optionalKey`, EF-40): omit a key instead of passing `undefined` (`CodeScanning.test.ts` pins the rejection).
 
 ## Port notes
 

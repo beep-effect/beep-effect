@@ -1,6 +1,6 @@
 # Docket intake: Entra app registration
 
-The docket intake service (`goals/practice-docket-intake`) reads one mailbox
+The docket intake service (`apps/docket-intake`) reads one mailbox
 and writes to its calendar without anyone signed in. This runbook registers
 the application that lets it do so. It is run once, by someone who is both an
 Entra application administrator and an Exchange Online administrator of the

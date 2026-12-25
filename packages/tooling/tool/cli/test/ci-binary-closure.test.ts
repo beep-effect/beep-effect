@@ -16,7 +16,6 @@ import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import type { CiBinaryClosure } from "@beep/repo-cli/commands/Ci/CiBinaryClosure";
 
-// PERIH-11 slice 1 (goals/heavy-pool-diet): the CI binary release gate compares closure digests.
 // These fixtures overlay single files on the live checkout and prove which edits move the digest.
 
 type ClosureSource = Required<Parameters<typeof ciBinaryClosureOf>[0]>;
@@ -182,7 +181,7 @@ describe("ci binary closure", () => {
       Effect.fnUntraced(function* () {
         const { base } = yield* LiveCheckout;
         for (const file of [
-          "goals/heavy-pool-diet/PLAN.md",
+          "goals/_template/PLAN.md",
           "packages/drivers/github/src/CheckRun.ts",
           "packages/tooling/tool/cli/src/commands/Yeet/Yeet.command.ts",
           PATTERNS_JSON,

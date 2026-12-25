@@ -162,7 +162,7 @@ An `OidcTokenError` passes through `capture` untouched: whether an unattested pu
 
 ### Reporting on GitHub surfaces
 
-The reporting suite (`GitHubMarkdown`, `ManagedDocument`, `CheckState` and `CheckDocument`) ships as `@beep/github-reporting` since wave 3-1 of `goals/effected-promotion`. Its usage, features and port notes are in `packages/foundation/modeling/github-reporting/README.md`. Import the root (`CheckState`, `ManagedDocument`, `CheckDocument`) from `@beep/github-reporting` and the writer from `@beep/github-reporting/GitHubMarkdown`.
+The reporting suite (`GitHubMarkdown`, `ManagedDocument`, `CheckState` and `CheckDocument`) ships as `@beep/github-reporting`. Its usage, features and port notes are in `packages/foundation/modeling/github-reporting/README.md`. Import the root (`CheckState`, `ManagedDocument`, `CheckDocument`) from `@beep/github-reporting` and the writer from `@beep/github-reporting/GitHubMarkdown`.
 
 ### Typed failures
 
@@ -262,12 +262,11 @@ The real-process suites (`ActionCache`, `Artifact`, `ToolInstaller`, `PackageMan
 ## Provenance
 
 Promoted from the effected lab (`scratchpad/effected/github-actions` and `scratchpad/test/github-actions`, last held at
-`0129fc7312803f833b3319d30fcc9646302c66f6`) in wave 5 of `goals/effected-promotion`. The lab suite was 957/957 under
+`0129fc7312803f833b3319d30fcc9646302c66f6`). The lab suite was 957/957 under
 Node and Bun before the move (#2223); the package suite is
 971/971 under Node and Bun after it (the `unstubbed` test moved with its module to `@beep/utils/TestDouble` and the
 `IeeeNumber` tests to `@beep/schema`, and the property, schema and coverage tests below were added). The
-port reviews and the canon exceptions are archived under `goals/effected-promotion/history/`. The
-`github-actions` row of the lab `PORT_LEDGER.json` (deleted when the packet closed; read it with
+`github-actions` row of the lab `PORT_LEDGER.json` (read it with
 `git show bb2134fcb952e07580c4cebf2586c901f090ef5b:scratchpad/effected/PORT_LEDGER.json`) keeps the lab-era evidence
 under the pre-promotion `scratchpad/test/github-actions/` paths; the lab-era deviations below cite them as recorded
 there. They resolve at `0129fc7312803f833b3319d30fcc9646302c66f6`, except the four reporting suites (`CheckDocument`,

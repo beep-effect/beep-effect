@@ -1,7 +1,7 @@
 /**
  * Schema contracts for the skill lane probe: lane fraction as the primary, a
  * within-task permutation test, a fixed-task interval and the four-outcome
- * verdict of `goals/skill-lane-probe/SPEC.md`.
+ * verdict.
  *
  * @packageDocumentation
  * @since 0.0.0

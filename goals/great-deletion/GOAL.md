@@ -34,8 +34,8 @@ Workflow:
 6. Update phase status in `PLAN.md` and `ops/manifest.json` as work moves.
 
 Come back to Benjamin only for: spend, deleting something that holds data, a
-production release, restarting docket intake after he has read its dry run, or
-a keep-list item that cannot survive as planned.
+production release, turning docket intake back on, or a keep-list item that
+cannot survive as planned.
 
 Acceptance: every box in `SPEC.md` is ticked, with measured before and after
 figures, a reflection exists, and

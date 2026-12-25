@@ -1,10 +1,12 @@
 ---
 title: a sharded coverage partition runs its single producer on two Vitest workers
 date: 2026-11-26
-reversal: Follow the reversal in the goals/ci-lane-economics decision named below.
+reversal: Set CI_COVERAGE_SHARD_WORKERS_ARG back to one worker and plan the shards again for that width.
 governs:
   - src/commands/Ci/CiCoverage.ts#CI_COVERAGE_SHARD_WORKERS_ARG
 enforcedBy: []
 ---
 
-Anchor for goals/ci-lane-economics/decisions/2026-11-10-run-sharded-test-unit-jobs-on-two-vitest-workers-and-split-the-344-s-replay-file.md.
+A sharded coverage job runs one producer, which used one of the runner's four vCPUs. Two Vitest workers cut the shard time to about 0.66 to 0.73 of the one-worker time.
+
+Rejected: more shards, which only queue behind the organization's limit on concurrent hosted jobs. Integration shards keep one worker: a second gave no gain there and pushed native replays past their deadlines.

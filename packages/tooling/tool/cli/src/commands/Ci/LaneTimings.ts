@@ -1842,10 +1842,9 @@ export class CiLaneTimingPickupStat extends S.Opaque<CiLaneTimingPickupStat, { r
  * other branch. The sweep records, per UTC day, the largest number of runs in
  * flight at once and the largest number of distinct branches in flight at
  * once; a day with nothing in flight has no row.
- * Repair decision 3 (`goals/ci-lane-economics/research/repair-decision-3.md`)
- * caps admitted load at six CI-active branches and asks every window-4 census
- * to carry this column so a pass or breach can be attributed to the cap, a
- * governor leak, or capacity.
+ * Admitted load is capped at six CI-active branches, and every census carries
+ * this column so a pass or breach can be attributed to the cap, a governor
+ * leak, or capacity.
  *
  * **Example** (Describe one quiet day)
  *
@@ -3846,9 +3845,8 @@ const renderQueueTripwire = (pickup: CiLaneTimingPickupStat): string =>
  *
  * **Details**
  *
- * The duration and attribution tables preserve the headings and column shapes
- * used by `research/current-ruleset-week-p95.md`; the duration table adds
- * `Wait p50` and `Wait p95` before `P3 state`, and the state names each
+ * The duration and attribution tables keep fixed headings and column shapes.
+ * The duration table puts `Wait p50` and `Wait p95` before `P3 state`, and the state names each
  * breached measure (`Breach (wait)`, `Breach (duration, wait)`). Later attempts
  * remain a separate current-report-shaped table, and the shard-pickup tripwire
  * is a line outside every wall-duration percentile that prints the limit in

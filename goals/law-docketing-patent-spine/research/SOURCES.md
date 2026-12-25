@@ -64,7 +64,7 @@ after handroll v1, and LawToolBox belongs to the court track.
 | Candidate governance | `CandidateTask`, `ApprovalGate`, `ContextPacket`, `EmailArtifact`; `packages/workspace/domain/src/entities/` | reuse |
 | Law-practice context | `Matter`, `PatentAsset`, thin `OfficeAction`; `packages/law-practice/domain/src/entities/` | reuse/extend; FilingEvent and Deadline NET-NEW |
 | Law workflows | `packages/law-practice/use-cases/` and `packages/law-practice/server/` | extend |
-| Outlook driver | `@beep/m365`; `packages/drivers/m365/`; `goals/m365-driver/` | extend with one-way calendar writes |
+| Outlook driver | `@beep/m365`; `packages/drivers/m365/` | extend with one-way calendar writes |
 | Durable embedded SQL | `@beep/pglite`; `packages/drivers/pglite/src/PgliteClient.service.ts` | reuse; docketing tables NET-NEW |
 | Rule policies | No repo-local docket deadline engine found in the exploration | NET-NEW narrow US deterministic module |
 
@@ -73,6 +73,8 @@ after handroll v1, and LawToolBox belongs to the court track.
 - Primary provenance surface:
   [explorations/solo-firm-docketing/research/SOURCES.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/research/SOURCES.md).
 - Synthesis: [explorations/solo-firm-docketing/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/RESEARCH.md).
-- Ratified contract: `explorations/solo-firm-docketing/{DECISIONS,BRIEF,MAP}.md`.
+- Ratified contract: [`DECISIONS.md`](./solo-firm-docketing/DECISIONS.md),
+  [`BRIEF.md`](./solo-firm-docketing/BRIEF.md) and
+  [`MAP.md`](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/solo-firm-docketing/MAP.md).
 - Paired goal: `goals/law-docketing-reliability/`.
-- Related driver goal: `goals/m365-driver/`.
+- Related driver: `packages/drivers/m365/`.

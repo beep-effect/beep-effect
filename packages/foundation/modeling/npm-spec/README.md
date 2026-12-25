@@ -88,11 +88,11 @@ Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) 
 
 ## Provenance
 
-Ported from upstream `@effected/npm` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package by `goals/effected-promotion`. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
+Ported from upstream `@effected/npm` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
 
 The promotion split upstream's package in two. These modules came here, with schema identities moved from `@beep/scratchpad/effected/npm/*` to `@beep/npm-spec/*`: `CatalogAssemblyError`, `CatalogResolver`, `DependencySection`, `DependencySpecifier`, `IntegrityHash`, `Manifest`, `PackageManagerCache`, `PackageManagerPin`, `RegistryCredential`, `RegistryKind`, `ReleaseAgeGate`, `WorkspaceResolver`, and the `index.ts` entrypoint with its `Default` layer. `DEFAULT_REGISTRY` moved out of upstream's `NpmRegistry.ts` into `RegistryKind.ts`, because a consumer that only names the public registry should not need the registry client.
 
-The driver half, `NpmExecutor`, `NpmRegistry`, `PackagePublish`, `PackageTarball` and `PublishError`, waits for its first consumer, the mcpb-kit tarball (SPEC D-05, W4-m). It was deleted from the lab when `goals/effected-promotion` closed; restore it with `git checkout bb2134fcb952e07580c4cebf2586c901f090ef5b -- scratchpad/effected/npm scratchpad/test/npm`. Those modules reach `HttpClient`, `ChildProcessSpawner` and `@beep/commands`, and they import the vocabulary from this package. The lab's reachability suite asserted that no module here imports a driver module, `@beep/commands`, or the core HTTP and process modules.
+The driver half, `NpmExecutor`, `NpmRegistry`, `PackagePublish`, `PackageTarball` and `PublishError`, waits for its first consumer, the mcpb-kit tarball. Restore it with `git checkout bb2134fcb952e07580c4cebf2586c901f090ef5b -- scratchpad/effected/npm scratchpad/test/npm`. Those modules reach `HttpClient`, `ChildProcessSpawner` and `@beep/commands`, and they import the vocabulary from this package. The lab's reachability suite asserted that no module here imports a driver module, `@beep/commands`, or the core HTTP and process modules.
 
 ### Attribution
 

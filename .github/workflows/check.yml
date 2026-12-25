@@ -4,8 +4,7 @@ on:
   pull_request:
     branches: [main]
     # Default types only. The `ready-for-heavy` label is handled by
-    # heavy-admit.yml, so applying it never cancels or re-runs tier 1 here
-    # (time-to-certainty B8, ruling 51).
+    # heavy-admit.yml, so applying it never cancels or re-runs tier 1 here.
   push:
     branches: [main]
 
@@ -85,8 +84,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: bun run beep ci pr-size "$PR_NUMBER"
 
-  # Tier-2 admission (time-to-certainty B8, rulings 50–57). One hosted job
-  # decides, before the reusable workflow is called, whether the heavy matrix
+  # Tier-2 admission. One hosted job decides, before the reusable workflow is called, whether the heavy matrix
   # runs (`run`) or is held (`hold`: the caller job is skipped, the required
   # contexts stay "Expected", and the PR is merge-blocked until the
   # `ready-for-heavy` label lands). The decision is `bun run beep ci admission`,
@@ -115,7 +113,7 @@ jobs:
       docs_only: ${{ steps.decide.outputs.docs_only }}
       route_skips: ${{ steps.decide.outputs.route_skips }}
       route_receipt: ${{ steps.decide.outputs.route_receipt }}
-      # HOST-06 (goals/heavy-pool-diet): heavy lanes that skip for a reason other than the route.
+      # Heavy lanes that skip for a reason other than the route.
       lane_skips: ${{ steps.decide.outputs.lane_skips }}
     steps:
       - name: Checkout repository
@@ -211,12 +209,12 @@ jobs:
     secrets: inherit
     with:
       admitted: ${{ needs.admission.outputs.verdict == 'run' }}
-      # Verification route (goals/verification-route slice 3): on a pull request, heavy lanes the
+      # Verification route: on a pull request, heavy lanes the
       # enforced route excludes skip at job level; Heavy Admission prints the receipt.
       route_skips: ${{ needs.admission.outputs.route_skips }}
       route_receipt: ${{ needs.admission.outputs.route_receipt }}
-      # HOST-06 (goals/heavy-pool-diet slice 6): every lane on a goals-only pull request, and
-      # Docgen on a pull request with no Docgen-relevant path, skip at job level before a runner boots.
+      # Every lane on a goals-only pull request, and Docgen on a pull request with no
+      # Docgen-relevant path, skip at job level before a runner boots.
       lane_skips: ${{ needs.admission.outputs.lane_skips }}
   # Repo Sanity starts for every diff and is the required gate for documentation
   # too. A docs_only diff (prose, packet files) skips the lane body
@@ -225,7 +223,7 @@ jobs:
   # Docs Policy runs the knowledge and packet policy on the same diffs.
   verify:
     name: Repo Sanity
-    # Admitted after the test shards (decision of 2026-11-10 in goals/ci-lane-economics). GitHub
+    # Admitted after the test shards. GitHub
     # creates a job when its `needs` finish and hands out hosted runners roughly in creation order,
     # and a full run asks for more jobs than the 60-job cap. Waiting on `test-plan` (what the test
     # shards wait on) and `admission` puts this lane and the other non-test lanes behind the shards
@@ -367,19 +365,17 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         run: |
           set -euo pipefail
-          # Lane bodies live in the beep CLI (one-round-loop P0 inversion;
-          # same-SHA parity proof recorded in
-          # goals/one-round-loop/history/p0-parity-evidence.md). This case
-          # block carries only GitHub-context orchestration: the
-          # event-dependent shape flags each lane receives.
+          # Lane bodies live in the beep CLI. This case block carries only
+          # GitHub-context orchestration: the event-dependent shape flags
+          # each lane receives.
           #
           # Orphaned lane grandchildren (stuck bun wrappers, daemon sockets)
           # inherit this step's stdio pipes, and the runner does not end a
           # step until those pipes close — so a lane can print success, exit,
-          # and still wedge the job for its full timeout (ship-velocity SPEC
-          # A7; proven on Docgen run 31797064763). Run each lane in its own
-          # session and reap the entire process group once the lane process
-          # finishes, success and failure alike.
+          # and still wedge the job for its full timeout (seen on
+          # Docgen run 31797064763). Run each lane in its own session and reap
+          # the entire process group once the lane process finishes, success and
+          # failure alike.
           run_lane() {
             setsid bun run beep "$@" < /dev/null &
             local pgid=$!
@@ -408,9 +404,8 @@ jobs:
           esac
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always() && (steps.lane-gate.outputs.should_run == 'true' || steps.lane-gate.outputs.docs_path == 'true')
         continue-on-error: true
@@ -450,8 +445,7 @@ jobs:
             echo "::warning::Runner image provenance is stale or invalid. See docs/runbooks/aws-cost-operations.md before the next attended image refresh."
           fi
 
-  # Knowledge, packet and Markdown policy for documentation-only pull requests
-  # (route-soundness-repair ROUT-02, exploration ruling D8). A docs_only diff
+  # Knowledge, packet and Markdown policy for documentation-only pull requests. A docs_only diff
   # never starts Heavy / Lint Policy, which runs the same tasks for code pull
   # requests and main pushes. The task set and its justified exclusions live in
   # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
@@ -489,14 +483,13 @@ jobs:
       - name: Run docs policy lane
         env:
           # The knowledge doctor's seal guard admits a baseline change only on the
-          # mint App's pull request (C8 condition i), as in Heavy / Lint Policy.
+          # mint App's pull request, as in Heavy / Lint Policy.
           KNOWLEDGE_MINT_APP_SLUG: ${{ vars.KNOWLEDGE_MINT_APP_SLUG }}
         run: bun run beep ci lane docs-policy --base "origin/${GITHUB_BASE_REF:-main}"
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always()
         continue-on-error: true
@@ -542,8 +535,7 @@ jobs:
       BEEP_CI_LANE_NAME: Codegen Drift
     steps: *verification-steps
 
-  # lab-apps-lifecycle P2 (ratified row 10): visible, permanently NON-required
-  # labs proof lane. Never add "Labs" to the required ruleset (10240248). It is
+  # Visible, permanently NON-required labs proof lane. Never add "Labs" to the required ruleset (10240248). It is
   # a job of its own, not a verify matrix leg, because Coverage Regression
   # consumes its artifact and `needs` can name a job but never one matrix leg.
   labs:
@@ -663,9 +655,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -787,9 +778,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -833,8 +823,7 @@ jobs:
   # Required-context aggregates (Lint, Test Unit, Heavy / Test Integration,
   # Property Laws). Each is skipped at job level, before it requests a runner,
   # only in a state whose verdict is already a pass, and GitHub reports a
-  # job-level skip as a passing required check (#3215; goals/ci-lane-economics,
-  # 2026-11-13):
+  # job-level skip as a passing required check (#3215):
   # - documentation diff: Change Profile succeeded and reported `docs_only`, the
   #   shard matrix was skipped (its own guard reads the same output) and, for
   #   the planned lanes, Test Plan succeeded and planned nothing;
@@ -869,8 +858,8 @@ jobs:
             *) echo "Unexpected classification or shard result"; exit 1 ;;
           esac
 
-  # Plans the Test Unit and Test Integration partitions this run allocates
-  # (goals/ci-lane-economics, 2026-11-09). A push allocates every partition.
+  # Plans the Test Unit and Test Integration partitions this run allocates.
+  # A push allocates every partition.
   # A pull request allocates only the partitions with selected tasks: an
   # unaffected partition used to hold a hosted runner through setup to run
   # nothing, and one run's 47 shard jobs queued behind the organization's
@@ -880,8 +869,7 @@ jobs:
   # evidence from every partition with affected owners, so a partition that
   # was not allocated is a stated skip and never a silent pass.
   #
-  # Shard overflow (goals/ci-lane-economics, 2026-11-13): once the plan is
-  # published, `beep ci shard-overflow` may send planned Test Unit partitions to
+  # Shard overflow: once the plan is published, `beep ci shard-overflow` may send planned Test Unit partitions to
   # the self-hosted overflow pool. It routes only while the repository variable
   # BEEP_SHARD_OVERFLOW is `on`, the event is a push or a same-repository pull
   # request, the hosted queue predicts more than a ten-minute wait, and only
@@ -899,9 +887,9 @@ jobs:
       # Every partition of each lane, in table order (CiLanePartitions.ts).
       ALL_TEST_UNIT_PARTITIONS: '["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6", "repo-cli-7", "repo-cli-8", "repo-cli-9", "law-practice", "unit-a", "unit-b", "unit-c", "unit-d", "unit-e", "unit-f", "unit-g"]'
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
-      # The push throughput layout (CiPushLegs.ts, goals/main-verdict-every-commit
-      # slice 3): every partition above, grouped into the legs a push runs.
-      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-6"], ["repo-cli-2", "repo-cli-7"], ["repo-cli-3", "repo-cli-8"], ["repo-cli-4", "repo-cli-9"], ["repo-cli-5"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
+      # The push throughput layout (CiPushLegs.ts): every partition above,
+      # grouped into the legs a push runs.
+      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-3"], ["repo-cli-2", "repo-cli-6"], ["repo-cli-4", "repo-cli-9"], ["repo-cli-5", "repo-cli-8"], ["repo-cli-7"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
       PUSH_TEST_INTEGRATION_LEGS: '[["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
@@ -1106,9 +1094,8 @@ jobs:
           publish_legs test_integration_legs "$PLANNED_TEST_INTEGRATION" "$integration"
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always() && github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
         continue-on-error: true
@@ -1277,8 +1264,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      # Per-package and per-file timings, written after each partition (goals/certainty-scorecard
-      # MEAS-06). A measurement: the upload never decides the job.
+      # Per-package and per-file timings, written after each partition. A measurement:
+      # the upload never decides the job.
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -1294,9 +1281,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -1509,9 +1495,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -1778,9 +1763,8 @@ jobs:
           bun run beep ci lane coverage --compare-only --coverage-input .beep/ci-coverage-inputs "${shape_args[@]}"
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -1920,8 +1904,8 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         run: bun run beep ci lane desktop-ipc
 
-      # Quality-lane audit D15: the crate was never compiled on PR or push
-      # (only release-desktop.yml built it at tag time).
+      # release-desktop.yml builds the crate at tag time only, so this step
+      # compiles it on pull requests and pushes.
       - name: Check Rust crate
         if: steps.lane-gate.outputs.should_run == 'true' && steps.lane-gate.outputs.rust_should_run == 'true'
         working-directory: apps/professional-desktop/src-tauri
@@ -1933,9 +1917,8 @@ jobs:
         run: cargo clippy --locked -- -D warnings
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -1960,13 +1943,10 @@ jobs:
         run: echo "Skipping desktop IPC stdio proof for this change set."
 
   property-laws-shard:
-    # one-round-loop P1 (D3): schema property laws for affected packages at a
-    # 400-run floor. Lands NON-required; the required flip (ruleset 10240248
-    # addition) is a P4 close criterion after a stable green history. The
+    # Schema property laws for affected packages at a 400-run floor. The
     # nightly sweep (property-laws-nightly.yml) covers ALL suites at 1000+.
     #
-    # Complementary Turbo filters (goals/ci-lane-economics, 2026-11-09): the
-    # slices cover each package exactly once without a table. As one job the
+    # Complementary Turbo filters: the slices cover each package exactly once without a table. As one job the
     # lane ran 17 to 23 minutes cold: repo-cli's 12 to 15 minute task started
     # about six minutes in, behind the other 85 packages.
     #
@@ -2062,9 +2042,8 @@ jobs:
         run: bun run beep ci append-turbo-summary
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -2277,9 +2256,8 @@ jobs:
           if-no-files-found: error
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -2370,9 +2348,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
@@ -2752,13 +2729,12 @@ jobs:
           # .semgrep/first-party.yml, with --error so findings fail the lane.
           # Config is byte-identical to the local replay (`beep ci lane sast`)
           # — no SEMGREP_APP_TOKEN, which would only exist in CI and break that
-          # parity. See goals/one-round-loop/history/p0-parity-evidence.md §2.
+          # parity.
           bun run beep ci lane sast
 
       # The gate-report projection (grouped log, annotations, step summary) and the
-      # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
-      # decision report-carrier), uploaded red or green. A measurement: it never decides
-      # the job, so it continues on error.
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
       - name: Report gate records
         if: always()
         continue-on-error: true

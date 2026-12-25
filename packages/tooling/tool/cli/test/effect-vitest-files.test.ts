@@ -22,11 +22,6 @@ import * as S from "effect/Schema";
 import * as TestConsole from "effect/testing/TestConsole";
 import { NodeCommandTestLayer } from "./support/CommandTest.ts";
 
-// goals/compute-profile-gate-routing P3 (2026-11-13 dankserver acceptance finding 6): a worker
-// host cannot run Lint Policy, but its effect-vitest pass over one file is one syntax parse
-// (0.5 s, 166 MB there). `lint effect-vitest --files` exposes that pass with the full scan's
-// detector and ratchet and no repository walk.
-
 const TestLayer = Layer.mergeAll(
   NodeCommandTestLayer,
   TestConsole.layer,

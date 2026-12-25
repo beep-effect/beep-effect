@@ -23,9 +23,6 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import { rowFixtureOwners, rowFixtureReaders } from "./support/CoverageOwnerRows.ts";
 
-// TURB-01 slice 1 (goals/hosted-setup-tax): generated standards files select
-// their scanned readers instead of the full Test Unit matrix.
-
 const repoCli = CoverageScopeOwner.make({
   packageName: "@beep/repo-cli",
   packagePath: "packages/tooling/tool/cli",

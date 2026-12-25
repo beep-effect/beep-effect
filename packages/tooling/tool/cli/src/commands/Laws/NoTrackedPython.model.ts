@@ -3,9 +3,9 @@
  *
  * **Details**
  *
- * Python is banned from tracked source (`goals/python-free-repo`). The law has
- * no allowlist: a future need for Python is a new decision, not an exception
- * row. The banned file kinds are one exact literal domain of extensions.
+ * Python is banned from tracked source. The law has no allowlist: a future need
+ * for Python is a new decision, not an exception row. The banned file kinds are
+ * one exact literal domain of extensions.
  *
  * @packageDocumentation
  * @since 0.0.0

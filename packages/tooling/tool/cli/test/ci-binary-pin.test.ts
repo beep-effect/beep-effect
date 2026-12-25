@@ -11,9 +11,6 @@ import * as Layer from "effect/Layer";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
-// beep-ci-binary.yml runs `beep ci binary-pin --tag <new> --sha256 <hex> --write` after it publishes
-// a release, then opens the pin-bump pull request (goals/heavy-pool-diet PERIH-11 slice 2).
-
 const platform = FsUtilsLive.pipe(Layer.provideMerge(NodeServices.layer));
 const runPin = Command.runWith(ciBinaryPinCommand, { version: "0.0.0" });
 

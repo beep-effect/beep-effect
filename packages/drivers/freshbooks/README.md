@@ -31,7 +31,7 @@ const program = Effect.gen(function* () {
 })
 ```
 
-The token helper serializes FreshBooks' single-use refresh-token rotation behind one refresh owner. Read verbs cover identity, clients, invoices, and payments across the distinct `account_id` / `business_id` namespaces. Invoice-PDF retrieval is gated on the P0 endpoint-validation spike (see `goals/freshbooks-driver`) and is intentionally absent until its live half is validated.
+The token helper serializes FreshBooks' single-use refresh-token rotation behind one refresh owner. Read verbs cover identity, clients, invoices, and payments across the distinct `account_id` / `business_id` namespaces. Invoice-PDF retrieval is gated on the P0 endpoint-validation spike and is intentionally absent until its live half is validated.
 
 ## Development
 

@@ -1,6 +1,6 @@
 /**
- * P0 spike (goals/alchemy-vault-sync-slice): annotation propagation and the
- * event schema-version slot in `@alchemy.run/domain` 2.0.0-beta.86.
+ * Spike: annotation propagation and the event schema-version slot in
+ * `@alchemy.run/domain` 2.0.0-beta.86.
  *
  * Findings this test pins:
  * - field schemas keep their Effect annotations and `LiteralKit` identity;

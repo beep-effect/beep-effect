@@ -5,8 +5,6 @@
  *
  * **Details**
  *
- * Specification:
- * `goals/infra-alchemy-rebuild/decisions/2026-11-23-standing-missed-event-check.md`.
  * Precedence is `Stuck`, `Wedged`, `MissedDelivery`, `NoLaunch`,
  * `WaitingAtCap`, `Waiting`. A job with no 2xx `queued` delivery is
  * therefore `MissedDelivery` before any `NoLaunch` condition is read; a

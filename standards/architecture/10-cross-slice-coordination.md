@@ -5,7 +5,7 @@ belongs in that context. Between contexts there are exactly two edges: a
 synchronous call through a port the consumer declares over the provider's
 gateway contract, and an asynchronous integration fact the provider publishes
 and the consumer reads into an inbox. Nothing else crosses. Decision numbers
-cite `explorations/model-first-slices/DECISIONS.md`; the rules are in
+name rulings of the 2026-11-18 record in `DECISIONS.md`; the rules are in
 `standards/ARCHITECTURE.md`, "Model-First Slice Topology". Legacy seven-package
 slices keep the shared-contract promotion described in the second half of this
 chapter until their own migration.

@@ -18,10 +18,9 @@ notes on the ref `refs/notes/history` and show up in `git log`.
 The map was drafted in July 2026 by a model fleet over the full history,
 checked against the repo's `commitlint.config.ts`, and adversarially reviewed
 by three models (53 fixes applied). One row was added on 2026-11-06 for
-`6f33208961`, the only `saving` commit the July map missed. Background and the
-decision not to rewrite history:
-[`explorations/git-history-rewrite`](../../explorations/git-history-rewrite/)
-and [`goals/history-message-overlay`](../../goals/history-message-overlay/).
+`6f33208961`, the only `saving` commit the July map missed. History itself is
+not rewritten, because that would change every later SHA, drop the signatures
+and break every clone and link that names a commit.
 
 ## Changing a row
 

@@ -245,8 +245,7 @@ On Grok Build 1.0.49, the read-only sandbox can fail when inspecting inaccessibl
 container-runtime socket parents. An outer read-only bubblewrap namespace can
 hide the complete Podman, containerd, and Docker runtime directories while leaving
 Grok's own read-only sandbox enabled. This does not require changing host directory
-permissions or weakening the socket-denial rules. The exploration packet records
-the operational qualification and its limitations.
+permissions or weakening the socket-denial rules.
 
 ACP transport announcements may contain configured MCP environment values. Export
 only the relevant prompt, workflow, and tool events; exclude configuration and
@@ -533,11 +532,8 @@ quota or rate-limit exit pauses the batch; `--limit` caps pending jobs.
 
 ## Exploration boundary
 
-Finish intake reconciliation and the Phase 1 gate before substantive synthesis.
+Finish intake reconciliation before substantive synthesis.
 Keep original reports, full papers, transcripts, and cloned repositories in the
 external library. Public exploration and goal packets hold derived findings,
 stable source identifiers, citations, and sanitized receipts. Existing nightly
 research packets and their ledger remain unchanged.
-
-The first collection's acceptance and graduation contract is recorded in
-[`research-corpus-synthesis`](../../explorations/research-corpus-synthesis/README.md).

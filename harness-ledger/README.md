@@ -6,7 +6,6 @@ evaluated, or retired harness change.
 A harness is prompts + control flow + tools + skills/memory + context
 management + subagents. The model is held fixed.
 
-Owning packet: [`goals/harness-evidence-ledger`](../goals/harness-evidence-ledger/SPEC.md).
 Row schema: `HarnessLedgerRow` in `@beep/repo-ai-metrics`.
 
 ## Layout

@@ -29,11 +29,9 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { ts } from "ts-morph";
-import { repoRunSafeArtifactName } from "../../internal/repo-run/RepoRunArtifacts.ts";
 import { decodeGoalManifest } from "../Goals/Goals.schemas.ts";
 import { parseGoalManifestText } from "../Goals/Inventory.ts";
 import {
-  decodeEffectVitestFindingJson,
   decodeEffectVitestInventoryDocument,
   EffectVitestInventoryPath,
   isEffectVitestTestFilePath,
@@ -2428,7 +2426,6 @@ type GeneratedEvidenceSource = {
   readonly ranges: MutableHashMap.MutableHashMap<string, ReadonlyArray<ts.Node>>;
 };
 
-const generatedRowsPrefix = "goals/effect-vitest-canon/ops/inventory/detector/";
 const evidenceWhitespace = /\s+/gu;
 
 const uniqueJsonProperties = (node: JsoncNode): boolean => {
@@ -2513,14 +2510,11 @@ const sourceEvidenceAnchor = (
   );
   return (
     matches.length > 0 &&
-    A.every(matches, (offsets) => {
-      const start = offsets[decodedOffset];
-      if (start === undefined) return false;
-      return A.some(
-        source.literals,
-        (literal) => start > literal.getStart(source.source) && start < literal.getEnd() - 1
-      );
-    })
+    A.every(matches, (offsets) =>
+      O.exists(A.get(offsets, decodedOffset), (start) =>
+        A.some(source.literals, (literal) => start > literal.getStart(source.source) && start < literal.getEnd() - 1)
+      )
+    )
   );
 };
 
@@ -2533,35 +2527,15 @@ const serializedStringOffsets = (text: string, node: JsoncNode): ReadonlyArray<n
   return offsets;
 };
 
-const generatedEvidenceRow = (node: JsoncNode, finding: EffectVitestFinding, base: number) =>
+const generatedEvidenceRow = (node: JsoncNode, finding: EffectVitestFinding) =>
   node.find(["evidence"]).pipe(
     O.filter((evidence) => evidence.type === "string"),
     O.filter(() => extractKnowledgeHostAnchors(finding.evidence).length > 0),
-    O.map((evidence) => ({ finding, evidence, base }))
+    O.map((evidence) => ({ finding, evidence }))
   );
-
-const generatedJsonlEvidenceRows = (documentPath: string, text: string) => {
-  let base = 0;
-  return A.getSomes(
-    A.map(Str.split("\n")(text), (line) => {
-      const row = O.all({ tree: parsedEvidenceDocument(line), finding: decodeEffectVitestFindingJson(line) }).pipe(
-        O.filter(
-          ({ finding }) => documentPath === `${generatedRowsPrefix}${repoRunSafeArtifactName(finding.package)}.jsonl`
-        ),
-        O.flatMap(({ tree, finding }) => generatedEvidenceRow(tree, finding, base))
-      );
-      base += line.length + 1;
-      return row;
-    })
-  );
-};
 
 const generatedEvidenceRows = Effect.fnUntraced(function* (documentPath: string, text: string) {
-  if (documentPath !== EffectVitestInventoryPath) {
-    return Str.startsWith(generatedRowsPrefix)(documentPath) && Str.endsWith(".jsonl")(documentPath)
-      ? generatedJsonlEvidenceRows(documentPath, text)
-      : [];
-  }
+  if (documentPath !== EffectVitestInventoryPath) return [];
   const tree = parsedEvidenceDocument(text);
   if (O.isNone(tree)) return [];
   const document = yield* Effect.option(decodeEffectVitestInventoryDocument(tree.value.toValue()));
@@ -2572,7 +2546,7 @@ const generatedEvidenceRows = Effect.fnUntraced(function* (documentPath: string,
   );
   return A.getSomes(
     A.map(document.value.findings, (finding, index) =>
-      A.get(nodes, index).pipe(O.flatMap((node) => generatedEvidenceRow(node, finding, 0)))
+      A.get(nodes, index).pipe(O.flatMap((node) => generatedEvidenceRow(node, finding)))
     )
   );
 });
@@ -2599,13 +2573,11 @@ const generatedEvidenceSource = Effect.fnUntraced(function* (
 const generatedEvidenceAnchorPositions = (
   finding: EffectVitestFinding,
   evidence: JsoncNode,
-  base: number,
   text: string,
   source: GeneratedEvidenceSource
 ) => {
-  const localText = Str.slice(base)(text);
-  const offsets = serializedStringOffsets(localText, evidence);
-  const raw = Str.slice(evidence.offset, evidence.offset + evidence.length)(localText);
+  const offsets = serializedStringOffsets(text, evidence);
+  const raw = Str.slice(evidence.offset, evidence.offset + evidence.length)(text);
   return A.getSomes(
     A.map(
       A.filter(
@@ -2616,7 +2588,7 @@ const generatedEvidenceAnchorPositions = (
         const rawOffset = evidence.offset + anchor.column - 1;
         return A.findFirstIndex(offsets, (offset) => offset === rawOffset).pipe(
           O.filter((decodedOffset) => sourceEvidenceAnchor(finding, decodedOffset, source)),
-          O.map(() => base + rawOffset)
+          O.map(() => rawOffset)
         );
       }
     )
@@ -2631,10 +2603,10 @@ const generatedEvidencePositions = Effect.fnUntraced(function* (
   sources: MutableHashMap.MutableHashMap<string, O.Option<GeneratedEvidenceSource>>
 ) {
   let positions = HashSet.empty<number>();
-  for (const { finding, evidence, base } of yield* generatedEvidenceRows(documentPath, text)) {
+  for (const { finding, evidence } of yield* generatedEvidenceRows(documentPath, text)) {
     const source = yield* generatedEvidenceSource(finding.file, oracle, pathIndex, sources);
     const verified = source.pipe(
-      O.map((value) => generatedEvidenceAnchorPositions(finding, evidence, base, text, value)),
+      O.map((value) => generatedEvidenceAnchorPositions(finding, evidence, text, value)),
       O.getOrElse(A.empty<number>)
     );
     positions = A.reduce(verified, positions, (set, position) => HashSet.add(set, position));

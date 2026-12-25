@@ -1,6 +1,6 @@
 /**
- * P0 spike (goals/alchemy-vault-sync-slice): what the kernel hands a Platform
- * driver, observed by wrapping `Domain.InMemory`.
+ * Spike: what the kernel hands a Platform driver, observed by wrapping
+ * `Domain.InMemory`.
  *
  * Findings this test pins:
  * - every `AggregateStore.send` receives `SendMeta.context`, the encoded request

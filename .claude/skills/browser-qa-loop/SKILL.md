@@ -16,9 +16,8 @@ metadata:
 
 # Browser QA Loop
 
-The loop that closed dock-substrate-landing (6 rounds, 4 P0s + 8 P1s that
-suites and hosted checks missed) and ontology-workbench-migration M4. Run it
-before declaring any gesture-bearing UI milestone done.
+In one six-round run this loop found 4 P0s and 8 P1s that suites and hosted
+checks missed. Run it before declaring any gesture-bearing UI milestone done.
 
 History — 0.2.0: recording-based evidence (video + witness events + extraction),
 structured `qa-inventory/v1` judgment, Lane B real-Chrome recipe, portless
@@ -128,8 +127,7 @@ x11grab` + CDP for assertions. XTEST enters through the X server's input
 pipeline, so Chrome cannot distinguish it from hardware — it anchors real
 native text selections, which CDP provably cannot — and it needs no human and
 no portal. Until the lane ships as `--lane x11`, treat native-input classes as
-UNPROVEN rather than reaching for OBS: see the campaign packet's lane-decision
-row for the evidence and the follow-up.
+UNPROVEN rather than reaching for OBS.
 
 The OBS recipe below is retained only for an existing session that already has
 a working scene:

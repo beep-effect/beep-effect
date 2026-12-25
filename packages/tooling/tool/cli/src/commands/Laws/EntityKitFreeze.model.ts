@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * Decision D3 of `explorations/alchemy-domain-adoption/DECISIONS.md` freezes
- * the hand-rolled entity kit in `packages/shared/domain/src/entity/`: new work
+ * The law freezes the
+ * hand-rolled entity kit in `packages/shared/domain/src/entity/`: new work
  * may not import it, and it is deleted with its last consumer. The frozen
  * module specifiers, the barrel bindings and the committed baseline shape live
  * here as data so the scanner in `EntityKitFreeze.ts` stays a pure function of
