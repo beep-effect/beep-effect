@@ -1211,13 +1211,13 @@ const generatedFinding = (source: string, evidence: string): EffectVitestFinding
     mechanization: "detector",
     status: "open",
   });
-const generatedDocuments = Effect.fnUntraced(function* (finding: EffectVitestFinding) {
+const generatedDocuments = Effect.fnUntraced(function* (...findings: ReadonlyArray<EffectVitestFinding>) {
   const inventory = yield* encodeEffectVitestInventoryDocument(
     EffectVitestInventoryDocument.make({
       schemaVersion: "effect-vitest-inventory/v1",
       effectVitestVersion: "4.0.0",
       scope: [],
-      findings: [finding],
+      findings,
     })
   );
   return {
@@ -1227,12 +1227,16 @@ const generatedDocuments = Effect.fnUntraced(function* (finding: EffectVitestFin
 
 describe("knowledge refs source-bound generated evidence", () => {
   it.effect(
-    "retains all four temp and five home observations as verified data, including two truncated anchors",
+    "retains the eight temp and ten home observations of paired findings and reads their source once",
     Effect.fnUntraced(function* () {
       let temp = 0;
       let home = 0;
       for (const { source, evidence } of sourceBoundExamples) {
-        const docs = yield* generatedDocuments(generatedFinding(source, evidence));
+        const finding = generatedFinding(source, evidence);
+        const docs = yield* generatedDocuments(
+          finding,
+          EffectVitestFinding.make({ ...finding, id: "EV001:fixture#2" })
+        );
         const reads = A.empty<string>();
         const oracle = makeFixtureOracle({ ...docs, [generatedSourcePath]: source });
         const report = yield* census({
@@ -1258,8 +1262,8 @@ describe("knowledge refs source-bound generated evidence", () => {
         expect(knowledgeRefsLiveDebt(report).length).toBe(0);
         expect(A.every(unverified, (row) => row.classification !== "audit-pattern-literal")).toBe(true);
       }
-      expect(temp).toBe(4);
-      expect(home).toBe(5);
+      expect(temp).toBe(8);
+      expect(home).toBe(10);
     })
   );
 
@@ -1378,7 +1382,7 @@ it.effect(
 );
 
 it.effect(
-  "maps serialized Unicode escapes before evidence anchors without authorizing reasons or rereading source",
+  "maps serialized Unicode escapes before evidence anchors without authorizing reasons",
   Effect.fnUntraced(function* () {
     const source = 'consume("x /tmp/data suffix")';
     const finding = EffectVitestFinding.make({
@@ -1387,15 +1391,7 @@ it.effect(
     });
     const docs = yield* generatedDocuments(finding);
     const escaped = R.map(docs, Str.replace("x /tmp/data", "\\u0078 /tmp/data"));
-    const reads = A.empty<string>();
-    const oracle = makeFixtureOracle({ ...escaped, [generatedSourcePath]: source });
-    const report = yield* census({
-      ...oracle,
-      readBytes: (file) => {
-        reads.push(file);
-        return oracle.readBytes(file);
-      },
-    });
+    const report = yield* scanFixture({ ...escaped, [generatedSourcePath]: source });
     const hosts = hostObservations(report);
     expect(hosts.length).toBe(2);
     expect(
@@ -1407,7 +1403,6 @@ it.effect(
     expect(A.map(knowledgeRefsLiveDebt(report), (row) => (row.ref.kind === "host-path" ? row.ref.raw : ""))).toEqual([
       "/home/operator/guidance",
     ]);
-    expect(A.filter(reads, (file) => file === generatedSourcePath).length).toBe(1);
     const unescaped = yield* scanFixture({ ...docs, [generatedSourcePath]: source });
     expect(A.map(hostObservations(unescaped), (row) => [row.documentId, row.classification])).toEqual(
       A.map(hosts, (row) => [row.documentId, row.classification])
