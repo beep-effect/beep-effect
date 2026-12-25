@@ -399,7 +399,7 @@ const printBlocks = Match.type<Printable>().pipe(
  *   srcDir: "src",
  *   srcLink: "https://github.com/beep-effect/beep-effect/blob/main/packages/tooling/tool/docgen/src",
  *   theme: DEFAULT_THEME,
- *   tscExecutable: "tsc"
+ *   tscExecutable: "tsrs"
  * })
  * const doc = Doc.new("The answer exported by the example module.", DocNewOptions.make({
  *   since: ["0.0.0"],
@@ -501,7 +501,7 @@ const sortByName: <
  *   srcDir: "src",
  *   srcLink: "https://github.com/beep-effect/beep-effect/blob/main/packages/tooling/tool/docgen/src",
  *   theme: DEFAULT_THEME,
- *   tscExecutable: "tsc"
+ *   tscExecutable: "tsrs"
  * })
  * const doc = Doc.new("Example module.", DocNewOptions.make({
  *   since: ["0.0.0"],
