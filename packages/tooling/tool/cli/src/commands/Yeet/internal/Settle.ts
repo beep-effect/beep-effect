@@ -447,12 +447,9 @@ export const strictGitKitError: {
  *
  * The same merge-base diff {@link readYeetChangedPaths} performs, with the
  * opposite failure direction: a spawn failure, a non-zero exit and an output
- * past the kit's bound each fail rather than degrade to no paths. A caller that
- * must not silently shrink its changed set — the proof shadow pass's
- * changed-package tripwire, which decides nothing when the set is unknown and
- * everything scoped when it is (time-to-certainty ruling 69) — reads this; the
- * docs-only settle rule keeps the tolerant reader, whose failure direction is
- * `hold`.
+ * past the kit's bound each fail rather than degrade to no paths. The docs-only
+ * settle rule reads the tolerant reader over this one, whose failure direction
+ * is `hold`.
  *
  * **Gotchas**
  *
@@ -521,13 +518,13 @@ export const readYeetChangedPathsStrict = Effect.fn("Yeet.readYeetChangedPathsSt
  * {@link readYeetChangedPathsStrict} for why the read is NUL-separated and
  * rename-free.
  *
- * `-z` corrects the docs-only rule as well as the tripwire, and the correction
- * is intended. Without it git applies `core.quotePath`, so
- * `packages/x/README-café.md` arrived as a quoted, backslash-escaped literal
- * that failed the heavy-admission `\.md$` test and held a head that is in fact
- * docs-only. It now arrives unquoted and matches, so such a head skips the
- * heavy matrix. A rename likewise now contributes both of its paths rather than
- * only the destination, which can only widen what the rule sees.
+ * `-z` corrects the docs-only rule, and the correction is intended. Without it
+ * git applies `core.quotePath`, so `packages/x/README-café.md` arrived as a
+ * quoted, backslash-escaped literal that failed the heavy-admission `\.md$`
+ * test and held a head that is in fact docs-only. It now arrives unquoted and
+ * matches, so such a head skips the heavy matrix. A rename likewise now
+ * contributes both of its paths rather than only the destination, which can
+ * only widen what the rule sees.
  *
  * **Example** (Build the reader effect)
  *

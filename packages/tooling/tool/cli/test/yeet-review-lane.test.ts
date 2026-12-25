@@ -3,8 +3,6 @@ import {
   buildYeetEconomicsReviewLane,
   classifyYeetReviewer,
   EconomicsReviewLanePrecisionRow,
-  EconomicsScopeRequest,
-  FleetHostsRead,
   planReplyActions,
   ReplyDraft,
   ReplyDraftOutcome,
@@ -28,18 +26,12 @@ import {
   replyDispositionRows,
   resolveReviewLaneLedgerLocation,
   reviewLaneRowKey,
-  runYeetEconomics,
   YEET_ECONOMICS_PRECISION_METHOD,
   YEET_REVIEW_LANE_LEDGER_FILE_NAME,
-  YeetEconomicsOptions,
-  YeetEconomicsReportJson,
-  YeetEconomicsSource,
-  YeetFleetHostSource,
   YeetReviewDisposition,
   YeetReviewerIdentity,
   YeetReviewerKind,
   YeetReviewLaneLedger,
-  YeetReviewLaneSource,
 } from "@beep/repo-cli/test/Yeet";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodePath from "@effect/platform-node/NodePath";
@@ -54,7 +46,6 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { NoPressure } from "./support/EconomicsPressure.ts";
 import type { YeetThreadDisposition } from "@beep/repo-cli/test/Yeet";
 
 const BRANCH = "feat/review-lane";
@@ -450,6 +441,16 @@ describe("review lane reviewer precision", () => {
       "  ledger: 9 row(s) from 1 ledger(s), 0 unreadable, 0 malformed; 0 duplicate review row(s) deduplicated; 0 PR(s) without a flip; 0 unattributed disposition(s)"
     );
   });
+
+  it("renders a measured precision, and n/a rounds for a branch with no pull request", () => {
+    const rows = [...twoRounds, disposition("PRRT_1", "fixed"), disposition("PRRT_2", "immaterial")];
+    const recorded = renderYeetEconomicsReviewLane(buildYeetEconomicsReviewLane([ledger(rows)], O.some(BRANCH)));
+    expect(A.getUnsafe(recorded, 1)).toContain(
+      "beep-reviewer 50% (fixed 1, rejected 0, immaterial 1; intentional 0, unknown 0)"
+    );
+    const absent = renderYeetEconomicsReviewLane(buildYeetEconomicsReviewLane([ledger(rows)], O.some(OTHER_BRANCH)));
+    expect(A.getUnsafe(absent, 0)).toContain("0 closed PR(s), 0 open; rounds p50 n/a, p95 n/a");
+  });
 });
 
 describe("review lane reviewer classification", () => {
@@ -723,100 +724,3 @@ it.layer(Layer.mergeAll(Platform, TestConsole.layer), { timeout: "30 seconds" })
     })
   );
 });
-
-// No test here reads fleet hosts; their source is `test/yeet-economics-fleet-hosts.test.ts`'s.
-const NoFleetHosts = Layer.succeed(
-  YeetFleetHostSource,
-  YeetFleetHostSource.of({
-    read: Effect.fn("YeetFleetHostSource.read")(() =>
-      Effect.succeed(FleetHostsRead.make({ journals: [], receipts: [] }))
-    ),
-  })
-);
-const Sources = Layer.provideMerge(
-  Layer.mergeAll(YeetEconomicsSource.layer, YeetReviewLaneSource.layer, NoFleetHosts, NoPressure),
-  Platform
-);
-
-it.layer(Layer.mergeAll(Sources, TestConsole.layer), { timeout: "30 seconds" })(
-  "yeet economics review lane",
-  (layerIt) => {
-    layerIt.effect("reads each sibling checkout's ledger once in a fleet scope, sorted by path", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const projects = yield* fs.makeTempDirectoryScoped({ prefix: "review-lane-fleet-" });
-        const clone = path.join(projects, "beep-effect7");
-        const sibling = path.join(projects, "beep-effect8");
-        yield* fs.makeDirectory(clone, { recursive: true });
-        yield* fs.makeDirectory(sibling, { recursive: true });
-        yield* recordYeetReviewLaneRows(clone, [flip(5)]);
-        yield* recordYeetReviewLaneRows(sibling, [flip(5), review(2, 6, O.some(SHA_A))]);
-        const source = yield* YeetReviewLaneSource;
-        const fleet = yield* source.read(
-          EconomicsScopeRequest.make({ repoRoot: sibling, branch: O.none(), fleet: true })
-        );
-        expect(A.map(fleet, (ledger) => [path.relative(projects, ledger.ledgerPath), A.length(ledger.rows)])).toEqual([
-          [`beep-effect7/.beep/yeet/${YEET_REVIEW_LANE_LEDGER_FILE_NAME}`, 1],
-          [`beep-effect8/.beep/yeet/${YEET_REVIEW_LANE_LEDGER_FILE_NAME}`, 2],
-        ]);
-        const alone = yield* source.read(
-          EconomicsScopeRequest.make({ repoRoot: sibling, branch: O.none(), fleet: false })
-        );
-        expect(A.length(alone)).toBe(1);
-      })
-    );
-
-    layerIt.effect("prints rounds to ready and reviewer precision from the checkout's ledger", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "review-lane-economics-" });
-        yield* recordYeetReviewLaneRows(root, [
-          ...twoRounds,
-          disposition("PRRT_1", "fixed"),
-          disposition("PRRT_2", "immaterial"),
-        ]);
-        yield* runYeetEconomics(
-          YeetEconomicsOptions.make({ json: true, branch: O.none(), fleet: false }),
-          Effect.succeed(root)
-        );
-        yield* runYeetEconomics(
-          YeetEconomicsOptions.make({ json: false, branch: O.some(BRANCH), fleet: false }),
-          Effect.succeed(root)
-        );
-        yield* runYeetEconomics(
-          YeetEconomicsOptions.make({ json: false, branch: O.some(OTHER_BRANCH), fleet: false }),
-          Effect.succeed(root)
-        );
-        const lines = yield* TestConsole.logLines;
-        const report = yield* YeetEconomicsReportJson.decode(`${A.getUnsafe(lines, 0)}`);
-        expect(report.schemaVersion).toBe("yeet-economics/v4");
-        assertSome(report.reviewLane.roundsToReady.p50Rounds, 2);
-        assertSome(report.reviewLane.roundsToReady.p95Rounds, 2);
-        assertSome(
-          A.findFirst(report.reviewLane.precision, (row) => row.reviewer === "beep-reviewer"),
-          EconomicsReviewLanePrecisionRow.make({
-            reviewer: "beep-reviewer",
-            fixed: 1,
-            rejected: 0,
-            intentional: 0,
-            immaterial: 1,
-            unknown: 0,
-            precisionPct: O.some(50),
-          })
-        );
-        // The section is beside the lane populations, with its own denominators.
-        expect(report.wrapperLanes.executions).toBe(0);
-        expect(report.innerLanes.executions).toBe(0);
-        const text = `${A.getUnsafe(lines, 1)}`;
-        expect(text).toContain("rounds p50 2, p95 2");
-        expect(text).toContain("beep-reviewer 50% (fixed 1, rejected 0, immaterial 1; intentional 0, unknown 0)");
-        expect(`${A.getUnsafe(lines, 2)}`).toContain("0 closed PR(s), 0 open; rounds p50 n/a, p95 n/a");
-        const request = EconomicsScopeRequest.make({ repoRoot: root, branch: O.none(), fleet: false });
-        const ledgers = yield* (yield* YeetReviewLaneSource).read(request);
-        expect(A.length(ledgers)).toBe(1);
-        expect(A.getUnsafe(ledgers, 0).rows.length).toBe(11);
-      })
-    );
-  }
-);

@@ -1,6 +1,6 @@
 # Run artifacts
 
-Read when you need the verdict, a failure packet or the proof ledger. Part of the yeet skill.
+Read when you need the verdict or a failure packet. Part of the yeet skill.
 
 
 - Every non-plan Yeet run writes `.beep/yeet/runs/<branch>/verdict.json`
@@ -11,13 +11,3 @@ Read when you need the verdict, a failure packet or the proof ledger. Part of th
   replacing the latest verdict.
 - Failure packets land under `.beep/yeet/packets/` with the quality-issue
   index at `.beep/yeet/quality-issue-index.json`.
-- The proof shadow ledger is `<clone>/.beep/yeet/proof-ledger.ndjson` in the
-  owning clone, not in the lane: every worktree cut from one clone appends to
-  one shared sample, and `yeet sweep --retire` never deletes it.
-  `bun run beep yeet proof-report` (`--json` for
-  `proof-shadow-report/v1`) reads it from any lane or the clone and names the
-  path it read. A red lane records its input digest as an observation, so
-  a lane that fails on inputs the ledger would have reused shows up as a
-  disagreement; the report is shadow-only and never skips a lane.
-  `--since <iso-timestamp>` counts only rows recorded at or after that instant
-  toward the enforcement bar and prints the bound.

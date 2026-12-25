@@ -22,9 +22,9 @@ import {
   AttemptJournalStore,
   AttemptJournalStoreError,
   attemptJournalStoreRunsDirectory,
-  buildYeetEconomicsReport,
-  EconomicsScope,
   EconomicsScopeRequest,
+  economicsAttemptClass,
+  economicsCountMix,
   PrRepository,
   renderAttemptJournalExport,
   renderRetirement,
@@ -61,11 +61,6 @@ import { NodeCommandTestLayer } from "./support/CommandTest.ts";
 import { git } from "./support/YeetHeadMove.ts";
 import type { ResidueReapClass, ResidueReapReport } from "@beep/repo-cli/test/Worktree";
 import type { EconomicsJournal } from "@beep/repo-cli/test/Yeet";
-
-// PERIL-11 slice 1: a removal, or a residue-reap directory removal, files the
-// Yeet attempt journals it would delete in the workstation store first, and
-// `yeet economics --fleet` counts each (runId, attemptId) once across live lanes
-// and the store.
 
 const ORIGIN_URL = "https://github.com/beep-effect/attempt-journal-fixture.git";
 const REPOSITORY = PrRepository.make({ host: "github.com", owner: "beep-effect", name: "attempt-journal-fixture" });
@@ -220,27 +215,18 @@ const fleetCensus = Effect.fnUntraced(function* (clone: string) {
 
 const attemptKeys = (journals: ReadonlyArray<EconomicsJournal>): ReadonlyArray<string> =>
   A.sort(
-    A.flatMap(journals, (journal) => A.map(journal.attempts, (entry) => `${entry.runId}/${entry.attemptId}`)),
+    A.flatMap(journals, (journal) => A.map(journal.attempts, (entry) => `${journal.runId}/${entry.attemptId}`)),
     Order.String
   );
 
 const keysOf = (runId: string, ...ids: ReadonlyArray<UUID>): ReadonlyArray<string> =>
   A.map(ids, (id) => `${runId}/${id}`);
 
-const REPORT_SCOPE = EconomicsScope.make({ kind: "fleet", checkouts: [], branch: O.none() });
-
-// The report's attempt classes (MEAS-03): retained rows fold through the same
-// attempt path as live rows, so an interrupted attempt is terminated, never red.
 const classMixOf = (journals: ReadonlyArray<EconomicsJournal>): ReadonlyArray<readonly [string, number]> =>
   A.map(
-    buildYeetEconomicsReport(journals, REPORT_SCOPE, DateTime.makeUnsafe(0), []).attempts.all.classMix,
+    economicsCountMix(A.flatMap(journals, (journal) => A.map(journal.attempts, economicsAttemptClass))),
     (row) => [row.key, row.count] as const
   );
-
-const duplicatesOf = (journals: ReadonlyArray<EconomicsJournal>) => ({
-  starts: A.reduce(journals, 0, (total, journal) => total + journal.diagnostics.duplicateStartedRowsDeduplicated),
-  terminals: A.reduce(journals, 0, (total, journal) => total + journal.diagnostics.duplicateFinishedRowsDeduplicated),
-});
 
 const storedJournal = Effect.fnUntraced(function* (runId: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -395,7 +381,6 @@ describe("attempt journal store", () => {
           yield* appendJournal(lane, RUN_ID, [...attempt(a1), ...attempt(a2), ...attempt(a3)]);
           const restored = yield* fleetCensus(fixture.clone);
           deepStrictEqual(attemptKeys(restored), keysOf(RUN_ID, a1, a2, a3));
-          deepStrictEqual(duplicatesOf(restored), { starts: 2, terminals: 2 });
           deepStrictEqual(classMixOf(restored), [["terminated", 3]]);
 
           // Duplicate import: retiring the restored lane appends only the new attempt's rows.
@@ -420,7 +405,6 @@ describe("attempt journal store", () => {
           assertTrue(reap.applied);
           const reaped = yield* fleetCensus(fixture.clone);
           deepStrictEqual(attemptKeys(reaped), keysOf(RUN_ID, a1, a2, a3));
-          deepStrictEqual(duplicatesOf(reaped), { starts: 0, terminals: 0 });
           // Every attempt is now read from the store only, still terminated and counted once.
           deepStrictEqual(A.dedupe(A.map(reaped, (journal) => journal.checkout)), ["(retained)"]);
           deepStrictEqual(classMixOf(reaped), [["terminated", 3]]);
@@ -492,7 +476,6 @@ describe("attempt journal store", () => {
           );
           const census = yield* fleetCensus(fixture.clone);
           deepStrictEqual(attemptKeys(census), keysOf(RUN_ID, a6));
-          deepStrictEqual(duplicatesOf(census), { starts: 0, terminals: 0 });
         }).pipe(withHome(fixture.home));
       })
     );

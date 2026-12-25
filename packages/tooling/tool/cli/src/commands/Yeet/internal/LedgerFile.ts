@@ -1,10 +1,10 @@
 /**
- * Append-only NDJSON ledger files in the owning clone, shared by the proof
- * ledger and the review lane ledger: one tolerant read, one healing append.
+ * Append-only NDJSON ledger files in the owning clone, such as the review lane
+ * ledger: one tolerant read, one healing append.
  *
  * **Details**
  *
- * Both ledgers are appended without a lock (rulings 63 and 71). The file is
+ * A ledger is appended without a lock (rulings 63 and 71). The file is
  * opened `O_APPEND`, so each `write(2)` lands atomically at end-of-file, and the
  * only tear possible is one append split across syscalls with another landing
  * between the pieces. The reader therefore treats an unterminated last line as
@@ -55,7 +55,7 @@ const unreadableLedger = (label: string, ledgerPath: string): YeetCommandError =
  *
  * @param ledgerRoot - Directory the ledger must stay inside.
  * @param ledgerPath - The ledger file.
- * @param label - How the ledger is named in errors, lower case (`proof ledger`).
+ * @param label - How the ledger is named in errors, lower case (`review lane ledger`).
  * @param decodeRow - Decode one terminated line; `None` counts the line as malformed.
  * @returns The decoded rows and the count of malformed terminated rows.
  * @category utilities
@@ -114,7 +114,7 @@ export const readLedgerRows = Effect.fn("Yeet.LedgerFile.readRows")(function* <R
  *
  * @param ledgerRoot - Directory the ledger must stay inside.
  * @param ledgerPath - The ledger file.
- * @param label - How the ledger is named in errors, lower case (`proof ledger`).
+ * @param label - How the ledger is named in errors, lower case (`review lane ledger`).
  * @param rows - The rows to append, in order.
  * @param encodeRow - Encode one row as one line without its terminator.
  * @returns Nothing once the rows are appended.

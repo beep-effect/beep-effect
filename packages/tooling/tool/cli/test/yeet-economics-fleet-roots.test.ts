@@ -1,15 +1,8 @@
-// PERIL-11 slice 2 admission gate: `yeet economics --fleet` counts a lane under
-// a T3 Code worktree root through its `roots.json` row, once, and reads a
-// checkout reachable through two roots (a symlinked alias of the T3 root, or a
-// nested lane listed under the clone and under its own root) only once. The
-// fixture lives on an in-memory volume; nothing touches a real home, state
-// directory or worktree.
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { UUID } from "@beep/repo-cli/test/SharedInternals";
 import { FleetRootEntry, FleetRootsDocument } from "@beep/repo-cli/test/Worktree";
 import {
   buildYeetEconomicsReport,
-  EconomicsScope,
   EconomicsScopeRequest,
   YeetAttemptJournalEvent,
   YeetAttemptStarted,
@@ -21,7 +14,6 @@ import { deepStrictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -164,19 +156,13 @@ it.layer(LiveSource, { timeout: "30 seconds" })("yeet economics fleet roots", (l
         A.map(fromLane, (journal) => journal.runId),
         ["run-t3", "run-clone", "run-nested"]
       );
-      const report = buildYeetEconomicsReport(
-        configured,
-        EconomicsScope.make({
-          kind: "fleet",
-          checkouts: A.map(configured, (journal) => journal.checkout),
-          branch: O.none(),
-        }),
-        DateTime.makeUnsafe("2026-11-14T00:00:00.000Z"),
-        []
-      );
       deepStrictEqual(
-        [report.terminations.starts, report.dataQuality.diagnostics.finishedAttempts, report.attempts.all.classMix],
-        [3, 3, [{ key: "terminated", count: 3 }]]
+        A.map(buildYeetEconomicsReport(configured).modeDurations, (row) => [
+          row.mode,
+          row.attempts,
+          row.terminatedAttempts,
+        ]),
+        [["verify", 3, 3]]
       );
 
       // Without a roots list the derived projects root is read, and the T3 lane is not.

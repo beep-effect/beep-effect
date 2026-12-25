@@ -336,7 +336,8 @@ export const readCloneFleetOrigin = Effect.fn("FleetRoots.readCloneOrigin")(func
  *
  * **Details**
  *
- * Filesystem-only, for callers such as Yeet economics that never spawn git.
+ * Filesystem-only, for callers such as the attempt journal reader that never
+ * spawn git.
  * An unreadable config or a non-github origin is `O.none()`, which leaves only
  * `BEEP_FLEET_ROOTS` able to configure the roots.
  *

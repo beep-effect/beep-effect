@@ -6,13 +6,13 @@
  * A checkout's attempt journals live in its git-ignored
  * `.beep/yeet/runs/<runId>/attempts.ndjson`. Removing the checkout deletes
  * them, and an archive retirement does not keep `.beep/yeet` as material, so
- * `yeet economics --fleet` lost every retired lane. Before the worktree
+ * `beep ci certainty` lost every retired lane. Before the worktree
  * removal service deletes a checkout, and before residue-reap deletes a
  * directory that holds checkouts, {@link AttemptJournalStore} files each
  * readable journal under
  * `<yeet state>/attempts/<host__owner__name>/runs/<runId>/attempts.ndjson`:
- * the checkout's own run layout, so economics reads the store with the reader
- * it uses for a live checkout. The yeet state root is `BEEP_YEET_STATE_ROOT`,
+ * the checkout's own run layout, so the fleet journal reader takes the store
+ * the way it takes a live checkout. The yeet state root is `BEEP_YEET_STATE_ROOT`,
  * else `$XDG_STATE_HOME/beep/yeet`, else `$HOME/.local/state/beep/yeet` (the
  * PR session registry's root), outside every root residue-reap cleans.
  *

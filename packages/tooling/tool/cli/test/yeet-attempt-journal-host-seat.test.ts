@@ -1,23 +1,11 @@
-// PERIL-11 slice 3: optional `host` and `seat` keys on attempt-started rows.
-// `fixtures/yeet-attempt-journal/mixed-revision.ndjson` is a mixed-revision
-// journal: its first two lines were encoded by origin/main's encoder at
-// 9d2ce0c0ea0 (before the keys existed), its last two by this revision's
-// encoder with both keys set. The new decoder reads both revisions, an older
-// reader (origin/main's started-row field set, frozen below, and the journal's
-// own retention reader) reads the new rows, and economics folds them into the
-// host and seat mixes.
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { attemptInputFactFields, repoRunArtifactId } from "@beep/repo-cli/test/RepoRun";
 import { HostLabel, hostLabelOf, UUID } from "@beep/repo-cli/test/SharedInternals";
 import {
   appendYeetAttemptJournalEventForCheckout,
-  buildYeetEconomicsReport,
   currentYeetAttemptOrigin,
   decodeYeetAttemptJournalEvent,
-  EconomicsScope,
   EconomicsScopeRequest,
-  economicsCountMix,
-  renderYeetEconomicsReport,
   TurboForceReceipt,
   YeetAttemptJournalEvent,
   YeetAttemptStarted,
@@ -29,12 +17,12 @@ import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
@@ -131,10 +119,9 @@ describe("attempt-started host and seat keys", () => {
 const Platform = Layer.mergeAll(MemoryFileSystem.layer, Path.layer, Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 const LiveSource = Layer.provideMerge(YeetEconomicsSource.layer, Platform);
 const RUN_BRANCH = "feature/mixed";
-const NOW = DateTime.makeUnsafe("2026-11-14T01:00:00.000Z");
 
 it.layer(LiveSource, { timeout: "30 seconds" })("a mixed-revision journal in a checkout", (it) => {
-  it.effect("the journal's retention keeps the new keys and economics folds both revisions", () =>
+  it.effect("the journal's retention keeps the new keys and the attempt reader folds both revisions", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -164,25 +151,32 @@ it.layer(LiveSource, { timeout: "30 seconds" })("a mixed-revision journal in a c
       expect(Str.startsWith(fixtureJournal)(retained)).toBe(true);
       expect(Str.includes('"seat":"claude-code"')(retained)).toBe(true);
 
+      const rows = yield* Effect.forEach(
+        A.filter(Str.split(retained, "\n"), Str.isNonEmpty),
+        (line) => decodeYeetAttemptJournalEvent(line),
+        { concurrency: 1 }
+      );
+      const starts = A.filter(rows, YeetAttemptJournalEvent.guards["attempt-started"]);
+      deepStrictEqual(
+        A.map(starts, (row) => [row.host, row.seat]),
+        [
+          [O.none(), O.none()],
+          [HostLabel.makeOption("beep-worker"), O.some("codex")],
+          [HostLabel.makeOption("dankserver"), O.some("claude-code")],
+        ]
+      );
+
       const source = yield* YeetEconomicsSource;
       const journals = yield* source.read(
         EconomicsScopeRequest.make({ repoRoot: checkout, branch: O.some(RUN_BRANCH), fleet: false })
       );
-      const report = buildYeetEconomicsReport(
-        journals,
-        EconomicsScope.make({ kind: "branch", checkouts: ["beep-effect-mixed"], branch: O.some(RUN_BRANCH) }),
-        NOW,
-        []
+      deepStrictEqual(
+        A.sort(
+          A.flatMap(journals, (journal) => A.map(journal.attempts, (attempt) => attempt.attemptId)),
+          Order.String
+        ),
+        A.map(starts, (row) => row.attemptId)
       );
-      // The appended start carries no owner, so the append's reconciliation terminates it
-      // (`legacy-unowned-start`) and all three attempts are folded.
-      deepStrictEqual(report.attempts.all.hostMix, economicsCountMix(["unrecorded", "beep-worker", "dankserver"]));
-      deepStrictEqual(report.attempts.all.seatMix, economicsCountMix(["unrecorded", "codex", "claude-code"]));
-      expect(
-        Str.includes("  hosts: beep-worker 1, dankserver 1, unrecorded 1; seats: claude-code 1, codex 1, unrecorded 1")(
-          renderYeetEconomicsReport(report)
-        )
-      ).toBe(true);
     })
   );
 });

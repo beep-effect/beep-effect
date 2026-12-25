@@ -29,7 +29,7 @@
  * Every run on a clean tree is also journaled as one attempt in the branch's
  * Yeet attempt journal (`.beep/yeet/runs/<runId>/attempts.ndjson`, mode
  * `final-check`), with the receipt it wrote. The head receipt is overwritten
- * by each full run on that head; the journal keeps every run for economics.
+ * by each full run on that head; the journal keeps every run.
  * `yeet ready` reads only the head receipt.
  *
  * @packageDocumentation
