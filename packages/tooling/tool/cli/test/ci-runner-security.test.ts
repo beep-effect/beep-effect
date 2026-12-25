@@ -2455,6 +2455,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "deploy-infra-github.yml:Deploy infra-github (prod)",
         // Prod deploy of the CiRunners Alchemy stack; environment-gated and disarmed by a variable.
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
+        "ci-job-budget.yml:CI Job Budget",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
         "fleet-missed-event-check.yml:Fleet Missed-Event First Read",

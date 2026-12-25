@@ -2,7 +2,7 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    145655, 145654, 145654, 145654, 145654, 145654, 145656, 145654, 145654,
+    145655, 146354, 145654, 145654, 145654, 145654, 145656, 145654, 145654,
     145656, 145655, 145655, 145655, 145655, 145654, 145654, 145654
   ],
   "shards": [
@@ -41,6 +41,7 @@
       "test/CliClaimMigration.test.ts",
       "test/architecture-operation-plan.test.ts",
       "test/check-census-gate.test.ts",
+      "test/ci-job-budget.test.ts",
       "test/ci-lane.test.ts",
       "test/ci-runner-outputs.test.ts",
       "test/codex-security-bundle.test.ts",
@@ -710,6 +711,7 @@
     "test/ci-governance.test.ts": 1367,
     "test/ci-heavy-admission.test.ts": 601,
     "test/ci-job-adapter.test.ts": 6,
+    "test/ci-job-budget.test.ts": 700,
     "test/ci-lane-jobs.test.ts": 1828,
     "test/ci-lane-recording.test.ts": 1010,
     "test/ci-lane-timings.test.ts": 1935,
