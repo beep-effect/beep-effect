@@ -30,6 +30,7 @@ import { knowledgeCommand } from "./Knowledge/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
+import { orchestratorCommand } from "./Orchestrator/index.ts";
 import { palantiriCommand } from "./Palantiri/index.ts";
 import { prCommand, pushCommand } from "./Pr/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
@@ -97,6 +98,7 @@ export const rootCommand = Command.make("beep-cli").pipe(
     gateCommand,
     lawsCommand,
     modelsCommand,
+    orchestratorCommand,
     palantiriCommand,
     qualityCommand,
     reviewerCommand,

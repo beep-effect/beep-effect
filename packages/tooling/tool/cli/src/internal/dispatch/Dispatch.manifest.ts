@@ -176,6 +176,10 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Models/index.ts").then((module) => module.modelsCommand)),
   groupRoute(
+    { name: "orchestrator", description: "Show, take and pass on the orchestrator role of this workstation." },
+    []
+  )(() => import("../../commands/Orchestrator/index.ts").then((module) => module.orchestratorCommand)),
+  groupRoute(
     {
       name: "palantiri",
       description: "Agent-facing observability parcels: quota headroom, lane reds, host pressure and more",
