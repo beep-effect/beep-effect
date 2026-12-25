@@ -2,6 +2,7 @@ import { $SharedDomainId } from "@beep/identity/packages";
 import * as DomainBarrel from "@beep/shared-domain";
 import * as EntityId from "@beep/shared-domain/entity/EntityId";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
@@ -89,6 +90,18 @@ describe("EntityId", () => {
       const annotatedEquivalence: unknown = Reflect.get(Annotated, "equivalence");
       expect(annotatedEquivalence).toBe(DocumentId.equivalence);
     })
+  );
+
+  it.effect.prop(
+    "round-trips schema-derived document ids",
+    [DocumentId],
+    Effect.fnUntraced(function* ([id]) {
+      const encoded = yield* S.encodeEffect(DocumentId)(id);
+      expect(encoded).toBe(id);
+      const decoded = yield* S.decodeEffect(DocumentId)(encoded);
+      return DocumentId.equivalence(decoded, id);
+    }),
+    { arbitrary: fcRuns(50) }
   );
 
   it("preserves explicit metadata overrides", () => {

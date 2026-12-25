@@ -1,6 +1,14 @@
 import { TermIri } from "@beep/identity/Term";
-import { GufoTyping, GufoTypings, supertypes, TypedHierarchy } from "@beep/ontology/Gufo";
+import {
+  GufoClassType,
+  GufoTyping,
+  GufoTypings,
+  MediationCardinality,
+  supertypes,
+  TypedHierarchy,
+} from "@beep/ontology/Gufo";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -9,7 +17,6 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import type { GufoClassType } from "@beep/ontology/Gufo";
 
 const term = (local: string) => TermIri.make(`https://example.test/onto/${local}`);
 
@@ -53,5 +60,19 @@ describe("gUFO typing", () => {
         O.some(2)
       );
     })
+  );
+
+  it.effect.prop(
+    "round-trips a relator typing of every class type and cardinality",
+    [GufoClassType, MediationCardinality],
+    Effect.fnUntraced(function* ([classType, cardinality]) {
+      const mediates = HashMap.make([term("a"), cardinality]);
+      const relator = GufoTyping.make({ classType, instanceCategory: "Relator", mediates });
+      const encoded = yield* S.encodeEffect(GufoTyping)(relator);
+      expect(encoded).toEqual({ classType, instanceCategory: "Relator", mediates: [[term("a"), cardinality]] });
+      const decoded = yield* S.decodeEffect(GufoTyping)(encoded);
+      return S.toEquivalence(GufoTyping)(decoded, relator);
+    }),
+    { arbitrary: fcRuns(50) }
   );
 });
