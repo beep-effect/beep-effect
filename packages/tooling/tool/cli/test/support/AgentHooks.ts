@@ -48,18 +48,23 @@ const PermissionEventRow = S.Struct({
   toolUseId: S.String,
 });
 
+const decodePermissionEventRowJson = S.decodeUnknownEffect(S.fromJsonString(PermissionEventRow), exactKeys);
+const encodePermissionEventRowJson = S.encodeUnknownEffect(S.fromJsonString(PermissionEventRow));
+
 /** Decodes one `permission-notice.sh` row and refuses any further key. */
-export const decodePermissionEventRow = S.decodeUnknownEffect(S.fromJsonString(PermissionEventRow), exactKeys);
+export const decodePermissionEventRow = (row: unknown) => decodePermissionEventRowJson(row);
 
 /** Encodes one `permission-notice.sh` row. */
-export const encodePermissionEventRow = S.encodeUnknownEffect(S.fromJsonString(PermissionEventRow));
+export const encodePermissionEventRow = (row: unknown) => encodePermissionEventRowJson(row);
 
 const HookRegistrations = S.Struct({
   hooks: S.Record(S.String, S.Array(S.Struct({ hooks: S.Array(S.Struct({ command: S.String })) }))),
 });
 
+const decodeHookRegistrationsJson = S.decodeEffect(S.fromJsonString(HookRegistrations));
+
 /** Decodes the hook commands of an agent settings file, by event. */
-export const decodeHookRegistrations = S.decodeEffect(S.fromJsonString(HookRegistrations));
+export const decodeHookRegistrations = (settings: string) => decodeHookRegistrationsJson(settings);
 
 const CircuitBreakerProbe = LiteralKit(["op", "gh", "network"]);
 const PositiveInt = S.Int.check(S.isGreaterThan(0));
@@ -80,8 +85,10 @@ const CircuitBreakerEvent = S.Struct({
   ]).pipe(S.toTaggedUnion("status")),
 });
 
+const decodeCircuitBreakerEventJson = S.decodeUnknownEffect(S.fromJsonString(CircuitBreakerEvent), exactKeys);
+
 /** Decodes one `circuit-breaker.sh` event row and refuses any further key. */
-export const decodeCircuitBreakerEvent = S.decodeUnknownEffect(S.fromJsonString(CircuitBreakerEvent), exactKeys);
+export const decodeCircuitBreakerEvent = (row: unknown) => decodeCircuitBreakerEventJson(row);
 
 const CircuitBreakerOpenState = S.Struct({
   schemaVersion: S.tag("circuit-breaker-open/v1"),
@@ -92,15 +99,14 @@ const CircuitBreakerOpenState = S.Struct({
   exitCode: PositiveInt,
 });
 
+const decodeCircuitBreakerOpenStateJson = S.decodeUnknownEffect(S.fromJsonString(CircuitBreakerOpenState), exactKeys);
+
 /** Decodes the open state file of `circuit-breaker.sh` and refuses any further key. */
-export const decodeCircuitBreakerOpenState = S.decodeUnknownEffect(
-  S.fromJsonString(CircuitBreakerOpenState),
-  exactKeys
-);
+export const decodeCircuitBreakerOpenState = (state: unknown) => decodeCircuitBreakerOpenStateJson(state);
 
 /** The salted digest `permission-notice.sh` writes in place of a raw session id. */
 export const permissionSessionDigest = (rawSessionId: string) =>
-  S.decodeUnknownEffect(Sha256HexFromBytes)(new TextEncoder().encode(`beep-permission-notice\0${rawSessionId}`));
+  S.decodeEffect(Sha256HexFromBytes)(new TextEncoder().encode(`beep-permission-notice\0${rawSessionId}`));
 
 /** Runs one hook and collects its output; an empty `stdin` leaves standard input closed. */
 export const runAgentHook = Effect.fnUntraced(function* (

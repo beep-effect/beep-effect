@@ -138,7 +138,9 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
     Effect.gen(function* () {
       const fixture = yield* makeNoticeFixture();
       const digest = yield* permissionSessionDigest(RAW_SESSION_ID);
-      const payloads = yield* Effect.forEach(PermissionHookEvent.literals, (hookEvent) => hookPayload(hookEvent));
+      const payloads = yield* Effect.forEach(PermissionHookEvent.literals, (hookEvent) => hookPayload(hookEvent), {
+        concurrency: 1,
+      });
 
       const runs = yield* Effect.forEach(payloads, (payload) => runNotice(fixture, payload), { concurrency: 1 });
       expect(runs).toEqual(A.map(payloads, () => SILENT_SUCCESS));
