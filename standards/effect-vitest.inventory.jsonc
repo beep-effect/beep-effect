@@ -3781,13 +3781,13 @@
       "reason": "The emit test resolves the real checkout with findRepoRoot() and reads its projects. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the emitter runs over a seeded workspace volume."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/skills-command.test.ts:18:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/skills-command.test.ts:19:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/skills-command.test.ts",
-      "line": 18,
-      "endLine": 18,
+      "line": 19,
+      "endLine": 19,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

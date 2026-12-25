@@ -13,37 +13,45 @@
  */
 export { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "./CodexSkillsConfig.ts";
 /**
- * Report models for the Agent Skills frontmatter check.
+ * The issue model of the Agent Skills frontmatter check.
  *
  * @category schemas
  * @since 0.0.0
  */
-export * from "./SkillFrontmatter.schemas.ts";
+export { SkillFrontmatterIssue } from "./SkillFrontmatter.schemas.ts";
 /**
  * The check behind `skills check`.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./Skills.check.ts";
+export { checkSkills } from "./Skills.check.ts";
 /**
  * Command definitions for repo-local skills management.
  *
  * @category commands
  * @since 0.0.0
  */
-export * from "./Skills.command.ts";
+export { skillsCommand } from "./Skills.command.ts";
 /**
  * Typed errors for repo-local skills management.
  *
  * @category errors
  * @since 0.0.0
  */
-export * from "./Skills.errors.ts";
+export { SkillFrontmatterError, SkillsCommandError, SkillsDriftError } from "./Skills.errors.ts";
 /**
  * Schemas of `skills-lock.json`.
  *
  * @category schemas
  * @since 0.0.0
  */
-export * from "./SkillsLock.schemas.ts";
+export {
+  decodeSkillsLockDocumentJson,
+  LocalSkillLockEntry,
+  LockedSkill,
+  SkillGitRevision,
+  SkillLicense,
+  SkillsLockDocument,
+  VendoredSkillLockEntry,
+} from "./SkillsLock.schemas.ts";

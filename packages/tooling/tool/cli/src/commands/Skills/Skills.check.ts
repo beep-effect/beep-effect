@@ -12,20 +12,24 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as S from "effect/Schema";
 import { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "./CodexSkillsConfig.ts";
-import { readSkillsLockDocument, SKILLS_LOCK_PATH } from "./internal/LockFile.ts";
 import { checkInstalledSkills } from "./internal/SkillFrontmatterCheck.ts";
-import { readSkillTree } from "./internal/SkillTree.ts";
+import { readSkillsLockDocument, readSkillTree, SKILLS_LOCK_PATH } from "./internal/SkillTree.ts";
 import { SkillFrontmatterError, SkillsCommandError, SkillsDriftError } from "./Skills.errors.ts";
-import { LocalSkillLockEntry, SkillsLockDocument } from "./SkillsLock.schemas.ts";
+import { LocalSkillLockEntry, LockedSkill, SkillsLockDocument } from "./SkillsLock.schemas.ts";
 import type * as Digest from "effect/crypto/Digest";
-import type { SkillFrontmatterReport } from "./SkillFrontmatter.schemas.ts";
-import type { SkillLockedTree, SkillsLockEntry } from "./SkillsLock.schemas.ts";
+import type { SkillLockedTree } from "./SkillsLock.schemas.ts";
 
 const CLAUDE_SKILLS_DIR = ".claude/skills";
 const AGENTS_SKILLS_DIR = ".agents/skills";
 const AGENTS_SKILLS_LINK = "../.claude/skills";
 const CODEX_CONFIG_PATH = ".codex/config.toml";
+
+const isLockedSkill = S.is(LockedSkill);
+const isVendoredSkill = S.is(LockedSkill.omit(["adhd"]));
+
+type SkillsLockEntry = SkillsLockDocument["skills"][string];
 
 type CheckedEntry = {
   readonly skill: string;
@@ -48,20 +52,37 @@ const requireInsideRepo = Effect.fn("Skills.requireInsideRepo")(function* (
     : yield* SkillsCommandError.make({ message: `${file} resolves outside the repository.`, file });
 });
 
-const listInstalledSkills = Effect.fn("Skills.listInstalledSkills")(function* (
+const listSkills = Effect.fn("Skills.listSkills")(function* (
   repoRoot: string
-): Effect.fn.Return<ReadonlyArray<string>, SkillsCommandError, FileSystem.FileSystem | Path.Path> {
+): Effect.fn.Return<
+  { readonly folders: ReadonlyArray<string>; readonly installed: ReadonlyArray<string> },
+  SkillsCommandError,
+  FileSystem.FileSystem | Path.Path
+> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const skillsDir = path.join(repoRoot, CLAUDE_SKILLS_DIR);
+  const inspectFailure = (entry: string) =>
+    SkillsCommandError.mapError(`Failed to inspect ${CLAUDE_SKILLS_DIR}/${entry}.`, skillsDir, entry);
+  const isFolder = Effect.fnUntraced(function* (entry: string) {
+    const target = path.join(skillsDir, entry);
+    const present = yield* fs.exists(target).pipe(inspectFailure(entry));
+    if (!present) {
+      return false;
+    }
+    const info = yield* fs.stat(target).pipe(inspectFailure(entry));
+    return info.type === "Directory";
+  });
   const entries = yield* fs
     .readDirectory(skillsDir)
     .pipe(SkillsCommandError.mapError(`Failed to read ${CLAUDE_SKILLS_DIR}.`, skillsDir));
-  return yield* Effect.filter(A.sort(entries, Str.Order), (entry) =>
-    fs
-      .exists(path.join(skillsDir, entry, "SKILL.md"))
-      .pipe(SkillsCommandError.mapError(`Failed to inspect ${CLAUDE_SKILLS_DIR}/${entry}.`, skillsDir, entry))
+  const folders = yield* Effect.filter(A.sort(entries, Str.Order), isFolder, { concurrency: 1 });
+  const installed = yield* Effect.filter(
+    folders,
+    (entry) => fs.exists(path.join(skillsDir, entry, "SKILL.md")).pipe(inspectFailure(entry)),
+    { concurrency: 1 }
   );
+  return { folders, installed };
 });
 
 const treeDrift = (skill: string, locked: SkillLockedTree, actual: SkillLockedTree): ReadonlyArray<string> => {
@@ -77,6 +98,15 @@ const treeDrift = (skill: string, locked: SkillLockedTree, actual: SkillLockedTr
   });
 };
 
+const lockFault = (skill: string, entry: SkillsLockEntry): ReadonlyArray<string> => {
+  if (isVendoredSkill(skill) && entry._tag !== "vendored") {
+    return [`${SKILLS_LOCK_PATH} does not list ${skill} as vendored`];
+  }
+  return isLockedSkill(skill) && entry.tree === undefined
+    ? [`${SKILLS_LOCK_PATH} does not lock the files of ${skill}`]
+    : [];
+};
+
 const checkEntry = Effect.fn("Skills.checkEntry")(function* (
   repoRoot: string,
   skill: string,
@@ -88,28 +118,53 @@ const checkEntry = Effect.fn("Skills.checkEntry")(function* (
     return { skill, entry: LocalSkillLockEntry.make({}), drift };
   }
   const entry = locked.value;
+  const fault = lockFault(skill, entry);
   if (entry.tree === undefined) {
-    return { skill, entry, drift: [] };
+    return { skill, entry, drift: fault };
   }
   const tree = yield* readSkillTree(path.join(repoRoot, CLAUDE_SKILLS_DIR, skill), skill);
-  return { skill, entry: { ...entry, tree }, drift: treeDrift(skill, entry.tree, tree) };
+  return { skill, entry: { ...entry, tree }, drift: [...fault, ...treeDrift(skill, entry.tree, tree)] };
 });
 
-const checkLock = Effect.fn("Skills.checkLock")(function* (repoRoot: string, installed: ReadonlyArray<string>) {
+const checkLock = Effect.fn("Skills.checkLock")(function* (
+  repoRoot: string,
+  folders: ReadonlyArray<string>,
+  installed: ReadonlyArray<string>
+) {
   const { document, text } = yield* readSkillsLockDocument(repoRoot);
-  const checked = yield* Effect.forEach(installed, (skill) =>
-    checkEntry(repoRoot, skill, R.get(document.skills, skill))
+  const checked = yield* Effect.forEach(
+    installed,
+    (skill) => checkEntry(repoRoot, skill, R.get(document.skills, skill)),
+    { concurrency: 1 }
   );
+  const isListed = (skill: string) => R.has(document.skills, skill);
   const orphans = A.filter(R.keys(document.skills), (skill) => !A.contains(installed, skill));
+  const mayBeRenamed = !A.every(folders, isListed);
+  const unrecorded = A.filter(installed, (skill) =>
+    O.match(R.get(document.skills, skill), {
+      onNone: () => isLockedSkill(skill),
+      onSome: (entry) => A.isReadonlyArrayNonEmpty(lockFault(skill, entry)),
+    })
+  );
+  const dropped = A.filter(
+    orphans,
+    (skill) =>
+      O.exists(R.get(document.skills, skill), (entry) => entry.tree !== undefined) &&
+      (mayBeRenamed || A.contains(folders, skill))
+  );
   const drift = [
     ...A.flatMap(checked, (result) => result.drift),
     ...A.map(orphans, (skill) => `missing ${CLAUDE_SKILLS_DIR}/${skill}/SKILL.md, which ${SKILLS_LOCK_PATH} lists`),
   ];
   const skills = R.fromIterableWith(checked, ({ entry, skill }) => [skill, entry]);
   const rendered = formatJsonValue(SkillsLockDocument.make({ version: 3, skills }));
-  return A.isReadonlyArrayEmpty(drift) && rendered !== text
-    ? { rendered, drift: [`${SKILLS_LOCK_PATH} is not the text its skill files give`] }
-    : { rendered, drift };
+  const stale = A.isReadonlyArrayEmpty(drift) && rendered !== text;
+  return {
+    added: A.filter(installed, (skill) => !isListed(skill)),
+    drift: stale ? [`${SKILLS_LOCK_PATH} is not the text its skill files give`] : drift,
+    lost: A.appendAll(unrecorded, dropped),
+    rendered,
+  };
 });
 
 const mirrorIsCurrent = Effect.fn("Skills.mirrorIsCurrent")(function* (repoRoot: string) {
@@ -136,18 +191,25 @@ const writeMirror = Effect.fn("Skills.writeMirror")(function* (repoRoot: string)
     );
 });
 
-const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(function* (report: SkillFrontmatterReport) {
-  yield* Effect.forEach(report.advisories, ({ limit, lines, skill }) =>
-    Console.log(
-      `skills:check: advisory ${skill}/SKILL.md has ${lines} lines; the Agent Skills format recommends at most ${limit}. Move detail into references/.`
-    )
+const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(function* (
+  report: Effect.Success<ReturnType<typeof checkInstalledSkills>>
+) {
+  yield* Effect.forEach(
+    report.advisories,
+    ({ limit, lines, skill }) =>
+      Console.log(
+        `skills:check: advisory ${skill}/SKILL.md has ${lines} lines; the Agent Skills format recommends at most ${limit}. Move detail into references/.`
+      ),
+    { concurrency: 1, discard: true }
   );
   if (A.isReadonlyArrayEmpty(report.issues)) {
     return;
   }
   yield* Console.log(`skills:check: frontmatter issues (${report.issues.length})`);
-  yield* Effect.forEach(report.issues, ({ message, skill }) =>
-    Console.log(`- ${CLAUDE_SKILLS_DIR}/${skill}/SKILL.md: ${message}`)
+  yield* Effect.forEach(
+    report.issues,
+    ({ message, skill }) => Console.log(`- ${CLAUDE_SKILLS_DIR}/${skill}/SKILL.md: ${message}`),
+    { concurrency: 1, discard: true }
   );
   yield* Console.log(
     "Agent Skills frontmatter allows name, description, license, compatibility, metadata, and allowed-tools, plus Claude Code's native keys; put repo extras such as version and status under metadata."
@@ -162,9 +224,12 @@ const printFrontmatterReport = Effect.fn("Skills.printFrontmatterReport")(functi
  * The lock must list exactly the installed skills, and every file of a locked
  * folder must match it. Front matter must follow the Agent Skills format,
  * `.agents/skills` must be `.claude/skills`, and `.codex/config.toml` must
- * enable every skill. `write` renews hashes, rows and the mirror link. It keeps
- * each recorded origin and license, adds an unlisted folder as `local`, and
- * writes nothing while a front matter issue is open.
+ * enable every skill. Every {@link LockedSkill} must keep its locked files, and
+ * its origin when it is vendored. `write` renews hashes, rows and the mirror
+ * link. It keeps each recorded origin and license, and adds an unlisted folder
+ * as `local`, which it prints. It writes nothing while a front matter issue is
+ * open or while the lock would lose the record of a locked skill: an entry
+ * with files goes only when its folder is gone and no unlisted folder is there.
  *
  * **Example** (Build the check)
  *
@@ -193,11 +258,11 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
   const path = yield* Path.Path;
   const configPath = yield* requireInsideRepo(repoRoot, CODEX_CONFIG_PATH);
   const lockPath = yield* requireInsideRepo(repoRoot, SKILLS_LOCK_PATH);
-  const installed = yield* listInstalledSkills(repoRoot);
+  const { folders, installed } = yield* listSkills(repoRoot);
   const report = yield* checkInstalledSkills(path.join(repoRoot, CLAUDE_SKILLS_DIR), installed);
   yield* printFrontmatterReport(report);
 
-  const lock = yield* checkLock(repoRoot, installed);
+  const lock = yield* checkLock(repoRoot, folders, installed);
   const config = yield* fs
     .readFileString(configPath)
     .pipe(SkillsCommandError.mapError(`Failed to read ${CODEX_CONFIG_PATH}.`, configPath));
@@ -212,16 +277,22 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
     ...(mirrored ? [] : [`${AGENTS_SKILLS_DIR} is not a link to ${CLAUDE_SKILLS_DIR}`]),
   ];
 
-  const renew = write && A.isReadonlyArrayEmpty(report.issues);
+  const renew = write && A.isReadonlyArrayEmpty(report.issues) && A.isReadonlyArrayEmpty(lock.lost);
   if (A.isReadonlyArrayNonEmpty(drift)) {
     yield* Console.log(`skills:check: ${renew ? "renewed" : "drift"} (${drift.length})`);
-    yield* Effect.forEach(drift, (line) => Console.log(`- ${line}`));
+    yield* Effect.forEach(drift, (line) => Console.log(`- ${line}`), { concurrency: 1, discard: true });
   }
   if (A.isReadonlyArrayNonEmpty(report.issues)) {
     return yield* SkillFrontmatterError.new(report.issues);
   }
   if (A.isReadonlyArrayEmpty(drift)) {
     return yield* Console.log(`skills:check: ${installed.length} skills are current`);
+  }
+  if (A.isReadonlyArrayNonEmpty(lock.lost)) {
+    return yield* SkillsDriftError.new(
+      drift.length,
+      `${SKILLS_LOCK_PATH} would lose its record of ${A.join(lock.lost, ", ")}, so \`--write\` refuses. Restore the entry from Git, or move it by hand to the new name of a renamed folder.`
+    );
   }
   if (!renew) {
     return yield* SkillsDriftError.new(
@@ -238,4 +309,9 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
   if (!mirrored) {
     yield* writeMirror(repoRoot);
   }
+  yield* Effect.forEach(
+    lock.added,
+    (skill) => Console.log(`- recorded as local, no origin: ${CLAUDE_SKILLS_DIR}/${skill}`),
+    { concurrency: 1, discard: true }
+  );
 });

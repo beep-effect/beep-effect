@@ -57,7 +57,10 @@ document use rules apply (https://www.w3.org/Consortium/Legal/2015/doc-license).
 
 These agent skills are copies of their upstream trees with local changes.
 `skills-lock.json` records each one's upstream commit, file digests and license
-digest, and Git history records every change since the copy.
+digest. `better-ui`, `improve` and `ui-sdk` were committed with their local
+changes already applied, so the history of their folders does not show those
+changes. Compare such a folder with its tree at the pinned upstream commit, or
+read the former `.agents/skill-patches/` folder in Git history.
 
 MIT License:
 

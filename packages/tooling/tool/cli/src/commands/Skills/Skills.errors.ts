@@ -124,10 +124,6 @@ export class SkillsDriftError extends S.TaggedError<SkillsDriftError, { readonly
         message,
       })
   );
-
-  static readonly mapError = Err.mapToError<SkillsDriftError, [driftCount: number, message: string]>(
-    (driftCount, message) => SkillsDriftError.new(driftCount, message)
-  );
 }
 
 /**

@@ -1006,7 +1006,8 @@ layer(
               })
             : recovered(journal.id, "preimage"),
         ]);
-        expect(yield* fs.readFileString(target.file)).toBe(native);
+        const text = yield* fs.readFileString(target.file);
+        expect(text).toBe(native);
       })
     );
   }
@@ -1051,7 +1052,8 @@ layer(
           const refusal = yield* Effect.flip(writer.recover(target.backups));
           expect(refusal._tag).toBe("ModelsLocatorError");
           expect(refusal.reason).not.toBe("lock-unavailable");
-          expect(A.filter(yield* listing(target.backups), Str.endsWith(".stale"))).toHaveLength(1);
+          const left = yield* listing(target.backups);
+          expect(A.filter(left, Str.endsWith(".stale"))).toHaveLength(1);
           expect(trackedOf((yield* onlyJournal(target.backups)).journal.publication).state._tag).toBe("staged");
           return;
         }
@@ -1067,9 +1069,8 @@ layer(
             result: ModelsRecoveryResult.cases.skipped.make({ reason: "lock-held" }),
           }),
         ]);
-        expect(yield* fs.readFileString(lock)).toBe(
-          race === "stamp-replaced" ? "replacement stamp" : "unreadable stamp"
-        );
+        const stamp = yield* fs.readFileString(lock);
+        expect(stamp).toBe(race === "stamp-replaced" ? "replacement stamp" : "unreadable stamp");
       })
     );
   }

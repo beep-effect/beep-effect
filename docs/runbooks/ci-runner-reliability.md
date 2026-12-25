@@ -121,7 +121,15 @@ also requires that the lock lists exactly the installed skills, that `.agents/sk
 configuration enables each skill. A repo-authored skill has no hashes in the
 lock, so two pull requests that edit the same skill do not conflict there. The
 step reads tracked files only and takes about a second. To accept a changed
-vendored skill, run `beep skills check --write` and commit the lock. On a pull request the job's
+vendored skill, run `beep skills check --write` and commit the lock.
+
+To add a vendored skill, copy the upstream folder to `.claude/skills/<name>`, add the name to `LockedSkill` in the
+`skills` command and write its `vendored` entry in `skills-lock.json` by hand: repository, tree path, commit,
+license, and a `tree` with any 64-digit hash and no files. To refresh one, replace the folder and edit the commit
+and the license digest. Then run `beep skills check --write`, which fills in the file hashes. It records a folder
+without an entry as local, with no origin, and refuses to drop the entry of a renamed one.
+
+On a pull request the job's
 lane gate reads the `skills` row of the change-profile pattern data and passes
 `--skip-skills-lock` when the diff touches none of its paths (skills, mirror,
 lock, Codex configuration, the `skills` command, the

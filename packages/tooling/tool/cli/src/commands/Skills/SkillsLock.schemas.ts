@@ -12,20 +12,36 @@ import * as S from "effect/Schema";
 const $I = $RepoCliId.create("commands/Skills/SkillsLock.schemas");
 
 /**
- * **Example** (Check a mode)
+ * **Example** (Tell a locked skill from an open one)
  *
  * ```ts
- * import { SkillFileMode } from "@beep/repo-cli/commands/Skills"
+ * import { LockedSkill } from "@beep/repo-cli/commands/Skills"
+ * import * as S from "effect/Schema"
  *
- * console.log(SkillFileMode.is["100755"]("100755")) // true
+ * const isLocked = S.is(LockedSkill)
+ *
+ * console.log(isLocked("teach")) // true
+ * console.log(isLocked("yeet")) // false
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
-  $I.annoteSchema("SkillFileMode", {
-    description: "Git file mode of a skill file: regular, executable or symbolic link.",
+export const LockedSkill = LiteralKit([
+  "adhd",
+  "better-ui",
+  "extract-taste",
+  "grill-me",
+  "improve",
+  "interface-design",
+  "portless",
+  "shadcn",
+  "teach",
+  "turborepo",
+  "ui-sdk",
+]).pipe(
+  $I.annoteSchema("LockedSkill", {
+    description: "Skill whose files must stay locked: every vendored one, and adhd, which has no recorded upstream.",
   })
 );
 
@@ -33,7 +49,13 @@ export const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type SkillFileMode = typeof SkillFileMode.Type;
+export type LockedSkill = typeof LockedSkill.Type;
+
+const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
+  $I.annoteSchema("SkillFileMode", {
+    description: "Git file mode of a skill file: regular, executable or symbolic link.",
+  })
+);
 
 /**
  * **Example** (Reject an abbreviated revision)
@@ -76,7 +98,7 @@ export type SkillGitRevision = typeof SkillGitRevision.Type;
  * **Example** (Record one file)
  *
  * ```ts
- * import { SkillLockedFile } from "@beep/repo-cli/commands/Skills"
+ * import { SkillLockedFile } from "@beep/repo-cli/commands/Skills/SkillsLock.schemas"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(SkillLockedFile)({ path: "SKILL.md", mode: "100644", sha256: "short" })) // false
@@ -101,7 +123,7 @@ export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand:
  * **Example** (Reject a tree without files)
  *
  * ```ts
- * import { SkillLockedTree } from "@beep/repo-cli/commands/Skills"
+ * import { SkillLockedTree } from "@beep/repo-cli/commands/Skills/SkillsLock.schemas"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(SkillLockedTree)({ treeHash: "short" })) // false
@@ -197,31 +219,12 @@ export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonl
   )
 ) {}
 
-/**
- * **Example** (Accept a local entry)
- *
- * ```ts
- * import { SkillsLockEntry } from "@beep/repo-cli/commands/Skills"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(SkillsLockEntry)({ _tag: "local" })) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
+const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("SkillsLockEntry", {
     description: "One installed skill, vendored or local.",
   })
 );
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type SkillsLockEntry = typeof SkillsLockEntry.Type;
 
 /**
  * **Example** (An empty lock)

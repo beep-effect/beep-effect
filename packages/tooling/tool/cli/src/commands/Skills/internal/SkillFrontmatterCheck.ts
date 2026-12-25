@@ -17,14 +17,16 @@ import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
-import {
-  SKILL_BODY_LINE_LIMIT,
-  SkillBodyAdvisory,
-  SkillFrontmatterIssue,
-  SkillFrontmatterReport,
-} from "../SkillFrontmatter.schemas.ts";
+import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts";
 import { SkillsCommandError } from "../Skills.errors.ts";
 import type { FrontmatterSourceBlock } from "@beep/markdown/FrontmatterSource";
+
+const RECOMMENDED_LINE_LIMIT = 500;
+
+type SkillFrontmatterReport = {
+  readonly issues: ReadonlyArray<SkillFrontmatterIssue>;
+  readonly advisories: ReadonlyArray<{ readonly skill: string; readonly lines: number; readonly limit: number }>;
+};
 
 const countLines = (text: string): number =>
   Str.isEmpty(text) ? 0 : A.length(Str.split(text, "\n")) - (Str.endsWith("\n")(text) ? 1 : 0);
@@ -57,8 +59,8 @@ const blockIssue = (skill: string, block: FrontmatterSourceBlock): Effect.Effect
  * grammar, over-long fields, non-string metadata), or a `name` that differs
  * from its directory. Vendored and repo-authored skills are held to the same
  * format. An unreadable YAML block is named by the engine's own diagnostic,
- * because the decode error names only the format. Files longer than
- * {@link SKILL_BODY_LINE_LIMIT} lines contribute an advisory.
+ * because the decode error names only the format. A file longer than the 500
+ * lines the specification recommends contributes an advisory, not an issue.
  *
  * **Example** (Check two installed skills)
  *
@@ -83,7 +85,7 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const issues: Array<SkillFrontmatterIssue> = [];
-  const advisories: Array<SkillBodyAdvisory> = [];
+  const advisories: Array<SkillFrontmatterReport["advisories"][number]> = [];
 
   for (const skill of names) {
     const skillFile = path.join(skillsDir, skill, "SKILL.md");
@@ -91,8 +93,8 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
       .readFileString(skillFile)
       .pipe(SkillsCommandError.mapError(`Failed to read ${skillFile}.`, skillFile, skill));
     const lines = countLines(raw);
-    if (lines > SKILL_BODY_LINE_LIMIT) {
-      advisories.push(SkillBodyAdvisory.make({ skill, lines, limit: SKILL_BODY_LINE_LIMIT }));
+    if (lines > RECOMMENDED_LINE_LIMIT) {
+      advisories.push({ skill, lines, limit: RECOMMENDED_LINE_LIMIT });
     }
     const issue = yield* O.match(O.fromUndefinedOr(FrontmatterSource.split(raw).frontmatter), {
       onNone: () => Effect.succeedSome("SKILL.md has no YAML frontmatter block."),
@@ -103,5 +105,5 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
     }
   }
 
-  return SkillFrontmatterReport.make({ issues, advisories });
+  return { issues, advisories };
 });

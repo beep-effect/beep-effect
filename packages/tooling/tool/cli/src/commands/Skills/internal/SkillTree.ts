@@ -1,5 +1,5 @@
 /**
- * Reading and hashing an installed skill folder the way Git records it.
+ * Reading `skills-lock.json`, and hashing an installed skill folder the way Git records it.
  *
  * @internal
  * @packageDocumentation
@@ -16,12 +16,12 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { SkillsCommandError } from "../Skills.errors.ts";
-import { SkillLockedFile, SkillLockedTree } from "../SkillsLock.schemas.ts";
+import { decodeSkillsLockDocumentJson, SkillLockedFile, SkillLockedTree } from "../SkillsLock.schemas.ts";
 import type { Sha256Hex } from "@beep/schema";
 import type * as Digest from "effect/crypto/Digest";
-import type { SkillFileMode } from "../SkillsLock.schemas.ts";
+import type { SkillsLockDocument } from "../SkillsLock.schemas.ts";
 
-type SkillFile = { readonly path: string; readonly mode: SkillFileMode; readonly bytes: Uint8Array };
+type SkillFile = { readonly path: string; readonly mode: SkillLockedFile["mode"]; readonly bytes: Uint8Array };
 
 const textEncoder = new TextEncoder();
 const decodeSha256HexFromBytes = S.decodeUnknownEffect(Sha256HexFromBytes);
@@ -60,10 +60,14 @@ const readSkillFiles = Effect.fn("SkillTree.readSkillFiles")(function* (
     const entries = yield* fs
       .readDirectory(directory)
       .pipe(SkillsCommandError.mapError(`Failed to read ${directory}.`, directory, skill));
-    return A.flatten(yield* Effect.forEach(entries, (entry) => readEntry(path.join(directory, entry))));
+    const files = yield* Effect.forEach(entries, (entry) => readEntry(path.join(directory, entry)), {
+      concurrency: 1,
+    });
+    return A.flatten(files);
   });
 
-  return A.sortWith(yield* walk(skillDir), (file) => file.path, Str.Order);
+  const files = yield* walk(skillDir);
+  return A.sortWith(files, (file) => file.path, Str.Order);
 });
 
 /**
@@ -87,13 +91,52 @@ export const readSkillTree = Effect.fn("SkillTree.readSkillTree")(function* (
   skill: string
 ): Effect.fn.Return<SkillLockedTree, SkillsCommandError, FileSystem.FileSystem | Path.Path | Digest.Digest> {
   const contents = yield* readSkillFiles(skillDir, skill);
-  const files = yield* Effect.forEach(contents, ({ bytes, mode, path }) =>
-    Effect.map(hashBytes(bytes, `${skill}/${path}`), (sha256) => SkillLockedFile.make({ path, mode, sha256 }))
+  const files = yield* Effect.forEach(
+    contents,
+    ({ bytes, mode, path }) =>
+      Effect.map(hashBytes(bytes, `${skill}/${path}`), (sha256) => SkillLockedFile.make({ path, mode, sha256 })),
+    { concurrency: 1 }
   );
   const framed = A.flatMap(contents, ({ bytes, mode, path }) => [
     textEncoder.encode(`${path}\0${mode}\0${bytes.byteLength}\0`),
     bytes,
     textEncoder.encode("\0"),
   ]);
-  return SkillLockedTree.make({ treeHash: yield* hashBytes(concatBytes(framed), skill), files });
+  const treeHash = yield* hashBytes(concatBytes(framed), skill);
+  return SkillLockedTree.make({ treeHash, files });
+});
+
+/**
+ * Repo-relative path of the skills lock.
+ *
+ * @internal
+ * @category constants
+ * @since 0.0.0
+ */
+export const SKILLS_LOCK_PATH = "skills-lock.json";
+
+/**
+ * Reads the lock as its exact text and its decoded document.
+ *
+ * @internal
+ * @category queries
+ * @since 0.0.0
+ */
+export const readSkillsLockDocument = Effect.fn("SkillsLock.readSkillsLockDocument")(function* (
+  repoRoot: string
+): Effect.fn.Return<
+  { readonly document: SkillsLockDocument; readonly text: string },
+  SkillsCommandError,
+  FileSystem.FileSystem | Path.Path
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const lockPath = path.join(repoRoot, SKILLS_LOCK_PATH);
+  const text = yield* fs
+    .readFileString(lockPath)
+    .pipe(SkillsCommandError.mapError(`Failed to read ${SKILLS_LOCK_PATH}.`, lockPath));
+  const document = yield* decodeSkillsLockDocumentJson(text).pipe(
+    SkillsCommandError.mapError(`${SKILLS_LOCK_PATH} is not a valid version 3 skills lock.`, lockPath)
+  );
+  return { document, text };
 });
