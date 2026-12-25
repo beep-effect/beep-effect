@@ -671,6 +671,14 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
         expect(refusalText(refusal)).toContain("a push to `main`");
       })
     );
+
+    it.effect("refuses it from a folder under `~` when the home folder is not known", () =>
+      Effect.gen(function* () {
+        const stdin = yield* payload("cd ~/private && git push origin main", "/work/private");
+        const refusal = yield* pushGuardOutput(stdin, O.none());
+        expect(refusalText(refusal)).toContain("a push to `main`");
+      })
+    );
   });
 
   describe("what it says", () => {
