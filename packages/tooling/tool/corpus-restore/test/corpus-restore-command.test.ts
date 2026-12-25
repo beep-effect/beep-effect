@@ -5,10 +5,10 @@ import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 
 const platform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
@@ -109,12 +109,12 @@ it.layer(platform)("corpus restore command options", (it) => {
   it.effect("the main effect fails when the command refuses to run", () =>
     Effect.gen(function* () {
       const { corpusRoot } = yield* makeEmptyCorpus();
-      const exit = yield* corpusRestoreMain({
+      const error = yield* corpusRestoreMain({
         argv: ["restore-verify", "--corpus-root", corpusRoot, "--run-label", "synthetic-restoration"],
         platform,
-      }).pipe(Effect.exit);
+      }).pipe(Effect.flip);
 
-      expect(Exit.isFailure(exit)).toBe(true);
+      expect(Runtime.getErrorExitCode(error)).toBe(1);
     })
   );
 });
