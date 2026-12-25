@@ -1,11 +1,8 @@
-import { ArtifactId, ArtifactReference, ContentDigest, OperationId } from "@beep/file-processing/Artifact";
-import { ArchiveExportResult } from "@beep/file-processing/Extraction";
-import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import {
   ArchiveLedgerRecord,
   CollectorManifestRecord,
   CorpusCommandError,
-  CorpusCommandServiceLive,
+  CorpusRestoreServiceLive,
   decodeTransformationLedgerRecordJson,
   encodeArchiveLedgerRecordJson,
   encodeRestorationAcceptanceRecordJson,
@@ -23,8 +20,11 @@ import {
   restoreMail,
   restoreRecycle,
   TransformationLedgerRecord,
-} from "@beep/repo-cli/commands/Corpus";
-import { restorationTransformationTesting as RT } from "@beep/repo-cli/test/Corpus";
+} from "@beep/corpus-restore";
+import { restorationTransformationTesting as RT } from "@beep/corpus-restore/test/CorpusRestore";
+import { ArtifactId, ArtifactReference, ContentDigest, OperationId } from "@beep/file-processing/Artifact";
+import { ArchiveExportResult } from "@beep/file-processing/Extraction";
+import { FileProcessingOperationError } from "@beep/file-processing/Operation";
 import { PosixPath, Sha256Hex } from "@beep/schema";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, layer } from "@effect/vitest";
@@ -174,7 +174,7 @@ const familySummary = (
   });
 
 const testLayer = Layer.mergeAll(
-  CorpusCommandServiceLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  CorpusRestoreServiceLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)
 );
 

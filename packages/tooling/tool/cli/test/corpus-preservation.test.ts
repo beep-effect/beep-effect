@@ -1,4 +1,5 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
+import { CorpusProvenanceRecord } from "@beep/corpus-restore";
 import {
   ArchiveWriter,
   ArchiveWriterLive,
@@ -9,7 +10,6 @@ import {
   CorpusCatalogOptions,
   CorpusCommandServiceLive,
   CorpusLedgerRecordJson,
-  CorpusProvenanceRecord,
   catalogCorpus,
   corpusCommand,
   InheritedLossRow,

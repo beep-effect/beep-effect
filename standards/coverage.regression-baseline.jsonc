@@ -4394,6 +4394,105 @@
         }
       }
     },
+    "@beep/corpus-restore": {
+      "path": "packages/tooling/tool/corpus-restore",
+      "lines": 99.6,
+      "statements": 99.62,
+      "branches": 99.05,
+      "functions": 99.06,
+      "uncovered": {
+        "lines": 11,
+        "statements": 11,
+        "branches": 12,
+        "functions": 6
+      },
+      "files": {
+        "packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts": {
+          "lines": 88.6,
+          "statements": 88.88,
+          "branches": 65.62,
+          "functions": 80.95,
+          "uncovered": {
+            "lines": 9,
+            "statements": 9,
+            "branches": 11,
+            "functions": 4
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/internal/RecycleBin.schemas.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/internal/Restoration.ts": {
+          "lines": 99.89,
+          "statements": 99.79,
+          "branches": 100,
+          "functions": 98.9,
+          "uncovered": {
+            "lines": 1,
+            "statements": 1,
+            "branches": 0,
+            "functions": 1
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts": {
+          "lines": 99.87,
+          "statements": 99.88,
+          "branches": 99.87,
+          "functions": 99.76,
+          "uncovered": {
+            "lines": 1,
+            "statements": 1,
+            "branches": 1,
+            "functions": 1
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/internal/Salvage.schemas.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        }
+      }
+    },
     "@beep/cosmos": {
       "path": "packages/drivers/cosmos",
       "lines": 48.51,
@@ -24123,18 +24222,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Corpus/Corpus.recyclebin.ts": {
-          "lines": 88.6,
-          "statements": 88.88,
-          "branches": 65.62,
-          "functions": 80.95,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 11,
-            "functions": 4
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Corpus/Corpus.schemas.ts": {
           "lines": 100,
           "statements": 100,
@@ -24409,66 +24496,6 @@
             "statements": 29,
             "branches": 36,
             "functions": 7
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Corpus/internal/RecycleBin.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.ts": {
-          "lines": 99.89,
-          "statements": 99.79,
-          "branches": 100,
-          "functions": 98.9,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Corpus/internal/RestorationTransformations.ts": {
-          "lines": 99.87,
-          "statements": 99.88,
-          "branches": 99.87,
-          "functions": 99.76,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Corpus/internal/Salvage.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/tooling/tool/cli/src/commands/Corpus/internal/Salvage.ts": {
@@ -31660,18 +31687,6 @@
           }
         },
         "packages/tooling/tool/cli/src/test/Codex.test-kit.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/test/Corpus.test-kit.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

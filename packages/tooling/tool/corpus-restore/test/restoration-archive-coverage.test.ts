@@ -1,12 +1,12 @@
 import {
   ArchiveLedgerRecord,
   CollectorManifestRecord,
-  CorpusCommandService,
-  CorpusCommandServiceLive,
+  CorpusRestoreService,
+  CorpusRestoreServiceLive,
   preserveRestorationArchive,
   RestorationPreserveOptions,
-} from "@beep/repo-cli/commands/Corpus";
-import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@beep/repo-cli/test/Corpus";
+} from "@beep/corpus-restore";
+import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@beep/corpus-restore/test/CorpusRestore";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -27,7 +27,7 @@ import * as Str from "effect/String";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
-const corpusLayer = CorpusCommandServiceLive.pipe(
+const corpusLayer = CorpusRestoreServiceLive.pipe(
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))
 );
 const collectorManifestJson = S.fromJsonString(CollectorManifestRecord);
@@ -473,7 +473,7 @@ describe("restoration archive boundary helpers", () => {
               ? fs.writeFileString(lateFile, "data").pipe(Effect.andThen(fs.readFileString(filePath, encoding)))
               : fs.readFileString(filePath, encoding),
         };
-        const layer = CorpusCommandServiceLive.pipe(
+        const layer = CorpusRestoreServiceLive.pipe(
           Layer.provide(
             Layer.merge(
               Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -485,8 +485,8 @@ describe("restoration archive boundary helpers", () => {
         // earlier, on the present-row denominator, so a bare failure check proves nothing.
         const error = yield* preserveRestorationArchive(options).pipe(
           Effect.provideServiceEffect(
-            CorpusCommandService,
-            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+            CorpusRestoreService,
+            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
           ),
           Effect.flip
         );
@@ -552,7 +552,7 @@ describe("restoration archive boundary helpers", () => {
                 })
               ),
           };
-          const layer = CorpusCommandServiceLive.pipe(
+          const layer = CorpusRestoreServiceLive.pipe(
             Layer.provide(
               Layer.merge(
                 Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -568,8 +568,8 @@ describe("restoration archive boundary helpers", () => {
           });
           (yield* preserveRestorationArchive(options).pipe(
             Effect.provideServiceEffect(
-              CorpusCommandService,
-              layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+              CorpusRestoreService,
+              layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
             ),
             Effect.exit
           )).pipe(Exit.isFailure, assertTrue);
@@ -630,7 +630,7 @@ describe("restoration archive boundary helpers", () => {
               })
             ),
         };
-        const layer = CorpusCommandServiceLive.pipe(
+        const layer = CorpusRestoreServiceLive.pipe(
           Layer.provide(
             Layer.merge(
               Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -648,8 +648,8 @@ describe("restoration archive boundary helpers", () => {
         });
         const outcome = yield* preserveRestorationArchive(options).pipe(
           Effect.provideServiceEffect(
-            CorpusCommandService,
-            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+            CorpusRestoreService,
+            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
           ),
           Effect.exit
         );
