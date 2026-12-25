@@ -269,6 +269,8 @@ export class CoverageSourceIdentity extends S.Opaque<CoverageSourceIdentity, { r
   )
 ) {}
 
+const UnreportedSource = S.Struct({ path: RelativePath, sha256: Digest });
+
 /**
  * Runtime observed by the reporter inside the original Vitest execution.
  *
@@ -298,6 +300,12 @@ export class CoverageRuntimeReceipt extends S.Opaque<CoverageRuntimeReceipt, { r
 /**
  * Integrity envelope for one package's raw report and test/source census.
  *
+ * **Details**
+ *
+ * `sources` are the sources the report accounts for. A V8 shard names the rest
+ * of its census in `unreportedSources`, and the collector requires another
+ * shard of the same invocation to report each of them.
+ *
  * **Example** (Inspect the sealed package contract)
  * ```ts
  * import { CoveragePackageArtifact } from "@beep/repo-cli/test/Quality"
@@ -316,6 +324,10 @@ export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, {
     runtimeReceiptSha256: Digest,
     actualTestFiles: S.Array(RelativePath),
     sources: S.Array(CoverageSourceIdentity),
+    unreportedSources: S.Array(UnreportedSource).pipe(
+      S.withConstructorDefault(Effect.succeed<ReadonlyArray<typeof UnreportedSource.Type>>([])),
+      S.withDecodingDefaultTypeKey(Effect.succeed<ReadonlyArray<typeof UnreportedSource.Type>>([]))
+    ),
   }).pipe(
     $I.annoteSchema("CoveragePackageArtifact", {
       description: "Sealed raw report, actual test files, and complete selected source inventory for a package shard.",
