@@ -79,17 +79,18 @@ const fixture = Effect.fn("CoverageReporterTest.fixture")(function* (
   const run = Effect.fn("CoverageReporterTest.run")(function* (
     runtime: "bun" | "node",
     invocationId = "invocation-1",
-    destination = "coverage/runtime.json"
+    destination = "coverage/runtime.json",
+    options: ReadonlyArray<string> = []
   ) {
     return yield* StepExec.runCaptured({
       command: runtime === "node" ? yield* hostNodeExecutable : "bun",
-      args: [path.join(repoRoot, "node_modules/vitest/vitest.mjs"), "run", "--config", "vitest.config.ts"],
+      args: [path.join(repoRoot, "node_modules/vitest/vitest.mjs"), "run", "--config", "vitest.config.ts", ...options],
       cwd: root,
       env: { BEEP_COVERAGE_INVOCATION_ID: invocationId, BEEP_COVERAGE_RUNTIME_RECEIPT: destination },
       extendEnv: true,
     });
   });
-  return { fs, path, root, run };
+  return { fs, path, repoRoot, root, run };
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 seconds" })(
@@ -234,6 +235,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
         expect(receipt.success).toBe(true);
         const exists3 = yield* f.fs.exists(f.path.join(f.root, "coverage/coverage-final.json"));
         expect(exists3).toBe(true);
+      })
+    );
+
+    it.effect("attests V8 for a shard that runs under the shard coverage provider", () =>
+      Effect.gen(function* () {
+        const f = yield* fixture(true, "v8");
+        const module = f.path.join(f.repoRoot, "packages/tooling/tool/cli/src/commands/Ci/CiCoverage.shardProvider.ts");
+        const result = yield* f.run("node", "invocation-1", "coverage/runtime.json", [
+          "--coverage.provider=custom",
+          `--coverage.customProviderModule=${module}`,
+          "--shard=1/1",
+        ]);
+        expect(result.exitCode, result.output).toBe(0);
+        const receipt = yield* f.fs
+          .readFileString(f.path.join(f.root, "coverage/runtime.json"))
+          .pipe(Effect.flatMap(decode));
+        expect(receipt.provider).toBe("v8");
+        expect(receipt.success).toBe(true);
+        const reported = yield* f.fs.exists(f.path.join(f.root, "coverage/coverage-final.json"));
+        expect(reported).toBe(true);
       })
     );
 

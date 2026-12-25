@@ -17,7 +17,7 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `test/registry.test.ts` | registry ↔ `rules/` ↔ metadata drift guard |
 | `src/rules/*.ts` | custom oxlint rules for path-aware or precisely fixable policies |
 | `test/oxlint-sources.ts` | inline invalid/valid cases and expected fixed output |
-| `test/oxlint-harness.ts` | runs the custom plugin through the oxlint subprocess |
+| `test/oxlint-harness.ts` | runs the custom plugin over many fixtures in one oxlint process |
 
 ## GritQL rules
 

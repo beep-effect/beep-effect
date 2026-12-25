@@ -7,22 +7,22 @@ or regenerate the baseline.
 
 ## Producers
 
-The seventeen Test Unit partitions are `unit-a` through `unit-g`, `law-practice`
-and `repo-cli-1` through `repo-cli-9`. A sharded partition runs two Vitest workers. The
+The Test Unit partitions are `unit-a` through `unit-m`, `law-practice`
+and `repo-cli-1` through `repo-cli-17`. A sharded partition runs three Vitest workers. The
 sharded partitions follow the committed `vitest.shards.json` plan of their
 package, packed by `bun run beep ci partitions rebalance --write --run <id>`
 from green runs (repeat `--run` to pack each file at its worst measurement
 across them; hosted durations swing between runs) and judged by
-`rebalance --check` against the budgets in `CiPartitions.schemas.ts`. Each unit partition runs its packages two at a
+`rebalance --check` against the budgets in `CiPartitions.schemas.ts`. Each unit partition runs its packages three at a
 time with buffered output. They run each package's canonical coverage
 commands, preserving environment assignments, configuration and test selection.
-Node invocations use V8; Bun invocations use Istanbul. The CLI's nine partitions
+Node invocations use V8; Bun invocations use Istanbul. The CLI's partitions
 use its existing Node/V8 coverage command. Providers are recorded per invocation,
 and a package's canonical coverage shards must use the same provider before their
 raw counters can be merged. The coverage scope planner supplies required owners in
 addition to ordinary unit-test selection, so affected dependents remain represented.
 
-A push allocates all seventeen. A pull request allocates only the partitions with
+A push allocates all of them. A pull request allocates only the partitions with
 selected work: the Check workflow's `Test Plan` job runs
 
 ```sh
@@ -126,8 +126,12 @@ zero counters; they are not assigned invented 100% coverage.
 V8 can also report zero units for an immutable alias of an imported member.
 Such an entry must already be present in the raw report, match the restricted
 import-alias syntax, and independently produce zero units through the actual
-configured V8 provider. Missing V8 entries and executable initializers still
-fail validation.
+configured V8 provider. An executable initializer still fails validation.
+
+A V8 entry may be missing from one shard's report only when that shard's sealed
+manifest lists the source as left out. The collector fails when no shard of the
+package reported the source. A package that runs in one piece must report every
+configured source itself.
 
 The existing package/per-file floors, minimums and ratchet remain authoritative.
 Report consumption does not authorize writing or weakening the baseline.

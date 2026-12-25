@@ -580,7 +580,7 @@ export const ciCoveragePlan = Effect.fn("CiCoverage.plan")(function* (repoRoot: 
  *
  * **Details**
  *
- * A bin's curated `startFirst` packages lead its two-at-a-time steps (`ciLaneStartOrder`), and
+ * A bin's curated `startFirst` packages lead its three-at-a-time steps (`ciLaneStartOrder`), and
  * a partition the table does not name keeps its order.
  *
  * **Example** (Inspect the unit producer)
@@ -695,6 +695,15 @@ const startFirstOrdered = (partitionId: string, packages: ReadonlyArray<Coverage
 const coverageReporterArgument = (repoRoot: string) =>
   `--reporter=${repoRoot}/packages/tooling/tool/cli/src/commands/Ci/CiCoverage.reporter.ts`;
 
+// decision: coverage-shard-splits-unloaded-sources
+const coverageProviderArguments = (repoRoot: string, entry: CoverageProducerPackage): ReadonlyArray<string> =>
+  entry.provider === "v8" && entry.shard !== undefined
+    ? [
+        "--coverage.provider=custom",
+        `--coverage.customProviderModule=${repoRoot}/packages/tooling/tool/cli/src/commands/Ci/CiCoverage.shardProvider.ts`,
+      ]
+    : [`--coverage.provider=${entry.provider}`];
+
 const vitestSegmentCount = (script: string): number =>
   A.length(A.filter(Str.split(/\s+&&\s+/)(Str.trim(script)), isCanonicalVitestCommand));
 
@@ -746,14 +755,30 @@ const runOrdinaryCoverageStep = Effect.fn("CiCoverage.runOrdinaryStep")(function
 });
 
 // decision: coverage-runner-layout
-const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 2;
+const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 3;
 const CI_COVERAGE_ONE_WORKER_ARG = "--maxWorkers=1";
-// decision: coverage-shard-two-workers
-const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=2";
-const producerWorkersArg =
-  (entry: CoverageProducerPackage) =>
-  (arg: string): string =>
-    entry.shard !== undefined && arg === CI_COVERAGE_ONE_WORKER_ARG ? CI_COVERAGE_SHARD_WORKERS_ARG : arg;
+// decision: coverage-shard-three-workers
+const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=3";
+// decision: coverage-long-packages-more-workers
+const CI_COVERAGE_LONG_PACKAGE_WORKERS = HashMap.make(
+  ["@beep/repo-ai-metrics", 4],
+  ["@beep/repo-workspaces", 4],
+  ["@beep/markdown", 3],
+  ["@beep/agent-memory-store", 3],
+  ["@beep/test-utils", 2],
+  ["@beep/duckdb", 2],
+  ["@beep/yaml", 2]
+);
+const producerWorkersArg = (entry: CoverageProducerPackage) => {
+  const workers =
+    entry.shard !== undefined
+      ? CI_COVERAGE_SHARD_WORKERS_ARG
+      : O.match(HashMap.get(CI_COVERAGE_LONG_PACKAGE_WORKERS, entry.packageName), {
+          onNone: () => CI_COVERAGE_ONE_WORKER_ARG,
+          onSome: (count) => `--maxWorkers=${count}`,
+        });
+  return (arg: string): string => (arg === CI_COVERAGE_ONE_WORKER_ARG ? workers : arg);
+};
 // decision: coverage-runner-layout
 const CI_COVERAGE_DISCOVERY_CONCURRENCY = 4;
 
@@ -787,7 +812,7 @@ const runCompoundCoverageSteps = Effect.fn("CiCoverage.runCompoundSteps")(functi
           ),
           producerWorkersArg(entry)
         ),
-        `--coverage.provider=${entry.provider}`,
+        ...coverageProviderArguments(repoRoot, entry),
         `--coverage.reportsDirectory=${path.dirname(entry.testReportPath)}`,
         `--outputFile=${entry.testReportPath}`,
         coverageReporterArgument(repoRoot),
