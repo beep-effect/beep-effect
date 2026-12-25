@@ -2286,6 +2286,13 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
     const entry = { path: "packages/consumer/README.md", text: "Reads it.", reason: "Reviewed." };
 
+    it.effect("keeps a repository-relative path as written", () =>
+      Effect.gen(function* () {
+        const decoded = yield* decodeAcknowledgements(document(entry));
+        expect(A.map(decoded.entries, (item) => item.path)).toStrictEqual(["packages/consumer/README.md"]);
+      })
+    );
+
     it.effect("defaults occurrences to one", () =>
       Effect.gen(function* () {
         const decoded = yield* decodeAcknowledgements(document(entry));
@@ -2297,6 +2304,10 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ["an empty reason", { ...entry, reason: "" }],
       ["an absolute path", { ...entry, path: "/etc/passwd" }],
       ["a parent-directory path", { ...entry, path: "packages/../../outside.md" }],
+      ["an empty path", { ...entry, path: "" }],
+      ["a path with a backslash", { ...entry, path: "packages\\consumer" }],
+      ["a path with a control character", { ...entry, path: "packages/\u0007consumer" }],
+      ["a parent-directory path behind a line separator", { ...entry, path: "a\u2028/../../outside.md" }],
       ["a zero occurrence count", { ...entry, occurrences: 0 }],
       ["a script entry outside package.json", { ...entry, script: "build" }],
     ];

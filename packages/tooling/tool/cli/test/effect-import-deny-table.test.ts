@@ -41,16 +41,16 @@ const tableOf = (linter: LinterRules | undefined): O.Option<RestrictedImports> =
 
 const decodeConfig = S.decodeUnknownEffect(BiomeConfig);
 
-const NESTED_CONFIGS = [
-  "packages/foundation/modeling/yaml/biome.jsonc",
-  "packages/foundation/modeling/toml/biome.jsonc",
-];
+const NESTED_CONFIGS = ["packages/foundation/modeling/toml/biome.jsonc"];
 
-const OWNED_FORMAT_MODULES = [
-  "effect/encoding/Csv",
+const OWNED_FORMAT_MODULES = ["effect/encoding/Csv"] as const;
+
+const OPEN_PARSER_MODULES = [
   "effect/encoding/Jsonc",
   "effect/encoding/Toml",
   "effect/encoding/Yaml",
+  "jsonc-parser",
+  "yaml",
 ] as const;
 
 const EXPECTED_ALLOWLISTS: ReadonlyArray<{
@@ -71,17 +71,14 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
     ],
     allowed: OWNED_FORMAT_MODULES,
   },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/yaml/test/**"], allowed: ["yaml"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/jsonc/test/**"], allowed: ["jsonc-parser"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
   {
     config: "biome.jsonc",
     includes: ["packages/foundation/capability/config-file/test/conformance/**"],
-    allowed: ["yaml", "smol-toml", "jsonc-parser"],
+    allowed: ["smol-toml"],
   },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
-  { config: "packages/foundation/modeling/yaml/biome.jsonc", includes: ["test/**"], allowed: ["yaml"] },
   { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
 ];
 
@@ -181,6 +178,20 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
             expect(namedModules(table.options.paths[module] ?? ""), module).toEqual([home, module]);
           }
         })
+    );
+
+    it.effect("leaves the parsers that replace the in-house formats free to import", () =>
+      Effect.gen(function* () {
+        const root = yield* readConfig("biome.jsonc");
+        const table = yield* Effect.fromOption(tableOf(root.linter));
+        for (const module of OPEN_PARSER_MODULES) {
+          expect(R.has(table.options.paths, module), module).toBe(false);
+          expect(
+            A.some(table.options.patterns, (pattern) => A.contains(pattern.group, `${module}/**`)),
+            module
+          ).toBe(false);
+        }
+      })
     );
   });
 });

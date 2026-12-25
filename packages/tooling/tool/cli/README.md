@@ -298,16 +298,6 @@ bun run beep ci append-gate-reports --artifact <task-outcome-artifact>
 annotations and appends their summary (the same lines `beep gate show` prints)
 to the step summary.
 
-### `codex`
-
-Ingest Codex Cloud security findings and run the Codex security scan
-(`docs/runbooks/codex-security.md`).
-
-```bash
-bun run beep codex findings ingest --from <export.csv>
-bun run beep codex security preflight --output-dir <directory> --max-cost <usd>
-```
-
 ## License
 
 MIT

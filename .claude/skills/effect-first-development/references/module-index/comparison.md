@@ -14,8 +14,8 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Order` | Defines comparison functions for ordered values. |  |
 | `effect/Ordering` | The standard result of comparing two values. |  |
 | `effect/PrimaryKey` | The `PrimaryKey` module defines a small protocol for values that can expose a stable, string-based identifier. |  |
-| `effect/SemVer` | Immutable [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) values with strict parsing, canonical formatting, spec precedence ordering, and version bumps. | `@beep/semver` |
-| `effect/SemVerRange` | npm-style version ranges over `SemVer` values. | `@beep/semver` |
+| `effect/SemVer` | Immutable [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) values with strict parsing, canonical formatting, spec precedence ordering, and version bumps. |  |
+| `effect/SemVerRange` | npm-style version ranges over `SemVer` values. |  |
 | `effect/TextDiff` | The `TextDiff` module computes edit scripts for arrays and text, applies and inverts them, groups line differences into hunks, and formats them as unified diffs. |  |
 | `effect/cluster/Snowflake` | Creates compact, sortable identifiers for cluster messages and runtime events. |  |
 | `effect/crypto/Digest` | Message digests: MD5, SHA-1, SHA-256, SHA-384, and SHA-512. |  |
