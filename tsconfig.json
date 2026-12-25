@@ -598,9 +598,6 @@
       "@beep/html/Html.srcset": [
         "./packages/foundation/modeling/html/src/Html.srcset.ts"
       ],
-      "@beep/file-processing/SourceText": [
-        "./packages/foundation/capability/file-processing/src/SourceText/index.ts"
-      ],
       "@beep/repo-cli/commands/Knowledge": [
         "./packages/tooling/tool/cli/src/commands/Knowledge/index.ts"
       ],
@@ -1203,6 +1200,9 @@
       "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"],
       "@beep/repo-cli/commands/IdiomHints": [
         "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
+      ],
+      "@beep/xdg/internal/*": [
+        "./packages/foundation/capability/xdg/src/internal/*"
       ]
     }
   }
