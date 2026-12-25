@@ -23,6 +23,9 @@ export const agentHookRepoRoot = NodeURL.fileURLToPath(new URL("../../../../../.
 /** The agent kinds that send permission notices. */
 export const PermissionAgentKind = LiteralKit(["claude-code", "codex-cli"]);
 
+/** Type for {@link PermissionAgentKind}. */
+export type PermissionAgentKind = typeof PermissionAgentKind.Type;
+
 /** The hook events `permission-notice.sh` records. */
 export const PermissionHookEvent = LiteralKit([
   "PreToolUse",
@@ -50,6 +53,13 @@ export const decodePermissionEventRow = S.decodeUnknownEffect(S.fromJsonString(P
 
 /** Encodes one `permission-notice.sh` row. */
 export const encodePermissionEventRow = S.encodeUnknownEffect(S.fromJsonString(PermissionEventRow));
+
+const HookRegistrations = S.Struct({
+  hooks: S.Record(S.String, S.Array(S.Struct({ hooks: S.Array(S.Struct({ command: S.String })) }))),
+});
+
+/** Decodes the hook commands of an agent settings file, by event. */
+export const decodeHookRegistrations = S.decodeEffect(S.fromJsonString(HookRegistrations));
 
 const CircuitBreakerProbe = LiteralKit(["op", "gh", "network"]);
 const PositiveInt = S.Int.check(S.isGreaterThan(0));

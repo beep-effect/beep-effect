@@ -7,12 +7,14 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 import {
   agentHookRepoRoot,
+  decodeHookRegistrations,
   decodePermissionEventRow,
   ndjsonRows,
   PermissionHookEvent,
@@ -224,6 +226,26 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       expect(run).toEqual(SILENT_SUCCESS);
       expect(A.map(rows, ({ agentKind }) => agentKind)).toEqual(["codex-cli"]);
       expect(A.map(calls, (call) => A.take(Str.split("|")(call), 1))).toEqual([["codex-cli"]]);
+    })
+  );
+
+  it.effect("runs for Codex on every event that opens or ends a wait there", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const settingsText = yield* fs.readFileString(`${agentHookRepoRoot}.codex/hooks.json`);
+      const { hooks } = yield* decodeHookRegistrations(settingsText);
+
+      const registered = R.filter(hooks, (groups) =>
+        A.some(groups, (group) => A.some(group.hooks, ({ command }) => Str.includes("permission-notice.sh")(command)))
+      );
+      expect(A.sort(R.keys(registered), Str.Order)).toEqual([
+        "PermissionRequest",
+        "PostToolUse",
+        "PostToolUseFailure",
+        "PreToolUse",
+        "SessionEnd",
+        "UserPromptSubmit",
+      ]);
     })
   );
 
