@@ -65,21 +65,6 @@ export {
   codegenCommand,
 } from "./commands/Codegen/index.ts";
 /**
- * Codex helper command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Codex helper command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  codexCommand,
-} from "./commands/Codex/index.ts";
-/**
  * Package scaffolding command for creating new workspace packages.
  *
  * @category cli-commands

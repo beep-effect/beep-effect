@@ -13,9 +13,19 @@ import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
-import { RepoRelativePath } from "../Codex/Security.schemas.ts";
 
 const $I = $RepoCliId.create("commands/DeletePackage/schemas");
+
+const RepoRelativePath = S.String.check(
+  S.isPattern(
+    /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u,
+    $I.annote("RepoRelativePathCheck", {
+      title: "Repository-Relative Path",
+      description: "A non-empty relative path with no `..` segment, backslash, control character, or line separator.",
+      message: "Expected a repository-relative path without traversal",
+    })
+  )
+).pipe($I.annoteSchema("RepoRelativePath", { description: "Bounded relative path beneath a repository root." }));
 
 const AcknowledgedText = S.NonEmptyString.check(S.isTrimmed()).pipe(
   $I.annoteSchema("AcknowledgedText", {

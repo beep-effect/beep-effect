@@ -83,9 +83,6 @@
   "@beep/repo-cli/commands/Codegen": [
     "./packages/tooling/tool/cli/src/commands/Codegen/index.ts"
   ],
-  "@beep/repo-cli/commands/Codex": [
-    "./packages/tooling/tool/cli/src/commands/Codex/index.ts"
-  ],
   "@beep/repo-cli/commands/CreatePackage": [
     "./packages/tooling/tool/cli/src/commands/CreatePackage/index.ts"
   ],
