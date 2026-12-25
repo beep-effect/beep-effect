@@ -652,7 +652,6 @@
         "packages/foundation/modeling/yaml/src/internal/stringifier.ts",
         "packages/foundation/modeling/yaml/src/internal/token.ts",
         "packages/tooling/library/repo-cli-kit/src/cli/ExitCodeError.ts",
-        "packages/tooling/library/repo-cli-kit/src/cli/Json.ts",
         "packages/tooling/library/repo-cli-kit/src/cli/Printer.ts",
         "packages/tooling/tool/cli/src/commands/Decisions/Decisions.command.ts",
         "packages/tooling/tool/cli/src/commands/Decisions/Decisions.errors.ts",
@@ -670,7 +669,6 @@
       "parent": "shared",
       "tasks": [],
       "inputs": [
-        "packages/tooling/library/repo-cli-kit/src/cli/Json.ts",
         "packages/tooling/library/repo-cli-kit/src/cli/Printer.ts",
         "packages/tooling/tool/cli/src/commands/Goals/Goals.command.ts"
       ]

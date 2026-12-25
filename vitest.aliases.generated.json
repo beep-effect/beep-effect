@@ -86,9 +86,6 @@
   "@beep/repo-cli/commands/Codegen": [
     "./packages/tooling/tool/cli/src/commands/Codegen/index.ts"
   ],
-  "@beep/repo-cli/commands/Codex": [
-    "./packages/tooling/tool/cli/src/commands/Codex/index.ts"
-  ],
   "@beep/repo-cli/commands/CreatePackage": [
     "./packages/tooling/tool/cli/src/commands/CreatePackage/index.ts"
   ],
@@ -1009,14 +1006,14 @@
   "@beep/repo-cli/commands/IdiomHints": [
     "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
   ],
+  "@beep/xdg/internal/*": [
+    "./packages/foundation/capability/xdg/src/internal/*"
+  ],
   "@beep/corpus-restore": [
     "./packages/tooling/tool/corpus-restore/src/index.ts"
   ],
   "@beep/corpus-restore/*": ["./packages/tooling/tool/corpus-restore/src/*"],
   "@beep/corpus-restore/test/CorpusRestore": [
     "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
-  ],
-  "@beep/xdg/internal/*": [
-    "./packages/foundation/capability/xdg/src/internal/*"
   ]
 }
