@@ -148,7 +148,7 @@ describe("documentationShapeViolations", () => {
 describe("JSDoc cleanup-on-touch path predicate", () => {
   it("includes hand-authored package source and excludes generated source", () => {
     const hand = "packages/shared/schema/src/Kits.ts";
-    const generated = "packages/drivers/box/src/_generated/Box.models.gen.ts";
+    const generated = "packages/tooling/library/ai-sync/src/_generated/schemas.gen.ts";
     expect(isPackageSourceFile(hand)).toBe(true);
     expect(isPackageSourceFile(generated)).toBe(false);
     expect(isPackageSourceFileIncludingGenerated(hand)).toBe(true);

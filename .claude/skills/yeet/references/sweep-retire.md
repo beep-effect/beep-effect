@@ -144,7 +144,7 @@ First read [lane retirement](../../../../standards/git-worktrees.md) and the
 [closeout runbook](../../../../docs/runbooks/systemd-timers.md#retiring-the-lane-that-ran-the-closeout)
 for archive fences, process holders, stale-clone fallback and `--lane` handling.
 The command must preserve other live checkouts; never bypass a holder refusal.
-If the merged change touched a systemd unit renderer, refresh the affected
-research/refs timers from the swept clone using the runbook's `--refresh`
-forms. Installed units are snapshots; do not leave them stale or hand this
-authorized closeout work back to the operator.
+If the merged change touched a systemd unit renderer, refresh the refs timer
+from the swept clone using the runbook's `--refresh` form. Installed units are
+snapshots; do not leave them stale or hand this authorized closeout work back
+to the operator.

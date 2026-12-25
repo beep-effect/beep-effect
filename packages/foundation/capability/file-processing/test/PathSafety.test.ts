@@ -1,7 +1,7 @@
 import {
   resolvePathWithinCanonicalRoot,
+  resolvePathWithinRoot,
   writeFileWithinCanonicalRootAtomically,
-  writeFileWithinRootAtomically,
 } from "@beep/file-processing/PathSafety";
 import { it } from "@beep/test-runner";
 import { currentHostPlatform } from "@beep/utils";
@@ -25,9 +25,9 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
-      const target = yield* writeFileWithinRootAtomically({
-        root,
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const target = yield* writeFileWithinCanonicalRootAtomically({
+        canonicalRoot: root,
         candidate: "nested/report.bin",
         bytes: payload,
       });
@@ -47,7 +47,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "rejects the root itself before the first mutating filesystem operation",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
       const makeDirectoryCalls = yield* Ref.make(0);
       const instrumentedFileSystem: FileSystem.FileSystem = {
         ...fs,
@@ -56,7 +56,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
       };
 
       yield* Effect.flip(
-        writeFileWithinRootAtomically({ root, candidate: ".", bytes: payload }).pipe(
+        writeFileWithinCanonicalRootAtomically({ canonicalRoot: root, candidate: ".", bytes: payload }).pipe(
           Effect.provideService(FileSystem.FileSystem, instrumentedFileSystem)
         )
       );
@@ -73,7 +73,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
       const outsideRoot = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-outside-" });
       const outsideVictim = path.join(outsideRoot, "victim.bin");
       const compromisedTemporaryDirectory = path.join(root, ".result.bin.tmp-compromised");
@@ -87,7 +87,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
         makeTempDirectory: () => Effect.succeed(compromisedTemporaryDirectory),
       };
       yield* Effect.flip(
-        writeFileWithinRootAtomically({ root, candidate: "result.bin", bytes: payload }).pipe(
+        writeFileWithinCanonicalRootAtomically({ canonicalRoot: root, candidate: "result.bin", bytes: payload }).pipe(
           Effect.provideService(FileSystem.FileSystem, compromisedFileSystem)
         )
       );
@@ -105,10 +105,12 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "removes the temporary directory when promotion fails",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
       yield* fs.makeDirectory(`${root}/blocked`);
 
-      yield* Effect.flip(writeFileWithinRootAtomically({ root, candidate: "blocked", bytes: payload }));
+      yield* Effect.flip(
+        writeFileWithinCanonicalRootAtomically({ canonicalRoot: root, candidate: "blocked", bytes: payload })
+      );
 
       const readDirectory6 = yield* fs.readDirectory(root);
       expect(readDirectory6).toEqual(["blocked"]);
@@ -120,7 +122,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
       const cleanupAttempts = yield* Ref.make(0);
       const cleanupFailure = PlatformError.systemError({
         _tag: "PermissionDenied",
@@ -134,8 +136,8 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
           Ref.update(cleanupAttempts, (count) => count + 1).pipe(Effect.andThen(Effect.fail(cleanupFailure))),
       };
 
-      const target = yield* writeFileWithinRootAtomically({
-        root,
+      const target = yield* writeFileWithinCanonicalRootAtomically({
+        canonicalRoot: root,
         candidate: "result.bin",
         bytes: payload,
       }).pipe(Effect.provideService(FileSystem.FileSystem, failingCleanupFileSystem));
@@ -152,7 +154,7 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
     "surfaces cleanup failure when promotion has not committed",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" });
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
       const cleanupAttempts = yield* Ref.make(0);
       const cleanupFailure = PlatformError.systemError({
         _tag: "PermissionDenied",
@@ -167,8 +169,8 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
       };
 
       yield* fs.makeDirectory(`${root}/blocked`);
-      const error = yield* writeFileWithinRootAtomically({
-        root,
+      const error = yield* writeFileWithinCanonicalRootAtomically({
+        canonicalRoot: root,
         candidate: "blocked",
         bytes: payload,
       }).pipe(Effect.provideService(FileSystem.FileSystem, failingCleanupFileSystem), Effect.flip);
@@ -207,6 +209,30 @@ it.layer(PathSafetyTestLayer)("@beep/file-processing PathSafety — native files
       expect(readFileString10).toBe("unchanged");
       const readLink11 = yield* fs.readLink(configuredRoot);
       expect(readLink11).toBe(outsideRoot);
+    })
+  );
+
+  it.effect(
+    "resolves candidates against the canonical path of a symlinked root",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const sandbox = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "beep-path-safety-" }));
+      const realRoot = path.join(sandbox, "workspace");
+      const linkedRoot = path.join(sandbox, "linked");
+      yield* fs.makeDirectory(realRoot);
+      yield* fs.symlink(realRoot, linkedRoot);
+
+      const resolved = yield* resolvePathWithinRoot({ root: linkedRoot, candidate: "nested/report.bin" });
+      const escape = yield* resolvePathWithinRoot({ root: linkedRoot, candidate: "../victim.bin" }).pipe(Effect.flip);
+      const missingRoot = yield* resolvePathWithinRoot({
+        root: path.join(sandbox, "missing"),
+        candidate: "report.bin",
+      }).pipe(Effect.flip);
+
+      expect(resolved).toBe(path.join(realRoot, "nested", "report.bin"));
+      expect(escape.reason).toBe("escapes-root");
+      expect(missingRoot.reason).toBe("root-not-resolvable");
     })
   );
 

@@ -204,26 +204,6 @@ export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun
   runsInCi(RuntimeEnv.fromRecord(env));
 
 /**
- * Read an optional redacted string config value through the `ConfigProvider`
- * service, keeping the value wrapped in `Redacted`.
- *
- * **Example** (Effect for redacted SECRET)
- *
- * ```ts
- * import { readOptionalRedactedConfigString } from "@beep/repo-cli-kit/cli/EnvConfig"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(readOptionalRedactedConfigString("SECRET")))
- * ```
- *
- * @param key - Config key to read.
- * @returns An Effect yielding the redacted value when present.
- * @category configuration
- * @since 0.0.0
- */
-export const readOptionalRedactedConfigString = (key: string) =>
-  ConfigProvider.ConfigProvider.use(pipe(key, Config.Redacted, Config.option).parse);
-
-/**
  * Read a non-empty string environment value, falling back to a default.
  *
  * **Example** (Default for unset variable)

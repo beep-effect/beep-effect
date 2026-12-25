@@ -286,8 +286,7 @@ export const moveCode: {
  * This is not a package version. The snapshot writer bumps the minor when a
  * term is added and the major when a term is deprecated, and existing rows
  * keep their `since`. The pattern is local because `@beep/identity` cannot
- * import `@beep/schema`; the schema package's tests cross-check it against
- * `SemanticVersion`.
+ * import `@beep/schema`.
  *
  * **Example** (Check a release version)
  *

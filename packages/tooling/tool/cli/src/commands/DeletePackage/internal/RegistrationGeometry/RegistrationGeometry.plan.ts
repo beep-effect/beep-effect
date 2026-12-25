@@ -33,7 +33,6 @@ const wholeTree = (tree: string): ReadonlyArray<string> => [`${tree}/**`, `${tre
 const HISTORICAL_RECORD_GLOBS = A.map(
   [
     ...wholeTree("goals"),
-    ...wholeTree("research"),
     "explorations/INBOX.md",
     ...recordFilesUnder("explorations/!(_template)"),
     ...recordFilesUnder("docs/reports"),
@@ -58,8 +57,8 @@ const slugOf = (packageName: string): string => Str.replace("@beep/", Str.empty)
  *   were written, so a deleted package named there is evidence, never residue, and is never
  *   rewritten. The doctor's authored-references skip reads the same globs, so a path has one
  *   reading.
- * - `goals/` and `research/` count as whole trees, because the dependents scan reads their
- *   code. Under `explorations/` and `docs/reports` only prose and data files are records.
+ * - `goals/` counts as a whole tree, because the dependents scan reads its code. Under
+ *   `explorations/` and `docs/reports` only prose and data files are records.
  * - Everything else stays live: the architecture chapters and glossary, the other `standards/`
  *   files, the guides directly under `explorations/` and its packet template,
  *   other file types, dot entries, agent instructions, and the JSON and

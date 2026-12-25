@@ -1,9 +1,8 @@
 # @beep/identity
 
 Stable identifiers and Effect schema annotations for Beep packages, plus
-registered vocabulary expansion and identity lookup. Composers preserve literal
-types so a package, module, and symbol have a consistent identity across code
-and schema metadata.
+registered vocabulary expansion. Composers preserve literal types so a package,
+module, and symbol have a consistent identity across code and schema metadata.
 
 This is a private workspace package. Consumers in this repository declare
 `"@beep/identity": "workspace:^"` in their dependencies.
@@ -98,17 +97,18 @@ const exactIri: "http://www.w3.org/2004/02/skos/core#prefLabel" = iri("skos:pref
 console.log(exactIri); // http://www.w3.org/2004/02/skos/core#prefLabel
 ```
 
-For a string read at runtime, use `expand` or `contract`. Both are exact
-lookups that return `None` for an unregistered or deprecated term; recognizing
-a prefix alone is insufficient, and neither fetches an IRI over the network.
-`CurieFromIri` is the same mapping as a schema codec.
+For a string read at runtime, use the `CurieFromIri` schema codec: it decodes a
+CURIE to its IRI and encodes an IRI to its CURIE. Both directions are exact
+lookups that fail for an unregistered or deprecated term; recognizing a prefix
+alone is insufficient, and neither fetches an IRI over the network.
 
 ```ts
-import { expand } from "@beep/identity/Registry";
+import { CurieFromIri } from "@beep/identity/Registry";
 import * as O from "effect/Option";
+import * as S from "effect/Schema";
 
 const describeTerm = (input: string): string =>
-  O.match(expand(input), {
+  O.match(S.decodeUnknownOption(CurieFromIri)(input), {
     onNone: () => "Unregistered vocabulary term",
     onSome: (term) => term,
   });
@@ -256,11 +256,10 @@ acceptance test.
 | --- | --- |
 | `@beep/identity/packages` | Registered package composers; the normal starting point for consumers. |
 | `@beep/identity/Id` | Composer contracts, identity construction, and schema annotation helpers. |
-| `@beep/identity/Registry` | The generated term registry and the one CURIE codec: expansion, contraction, bindings, deprecations and instance minting. |
+| `@beep/identity/Registry` | The generated term registry and the one CURIE codec: `CurieFromIri`, bindings, deprecations and instance minting. |
 | `@beep/identity/Term` | Declared terms, namespaces, bindings, deprecations, registry shards, the term snapshot and `snapshotViolations`. |
 | `@beep/identity/Authority` | `IdentityAuthority`, the root of the internal namespaces. |
-| `@beep/identity/Vocab` | Literal CURIE, predicate and IRI types over a vocabulary shape. |
-| `@beep/identity/IdentityRegistry` | Exact identity, IRI, and CURIE lookup through a local registry service. |
+| `@beep/identity/Vocab` | Literal CURIE and IRI types over a vocabulary shape. |
 | `@beep/identity/Iri` | RFC 3987 IRI, IRI-reference, relative-reference, and absolute-IRI schemas. |
 | `@beep/identity/PnLocal` | Turtle local-name parsing and safe name emission. |
 | `@beep/identity/Fibered` | Schema-validated discrete families and their section metadata. |

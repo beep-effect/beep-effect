@@ -8,7 +8,6 @@ Corpus admission SHA-256: `62d618ef138fd6dc20aba32d85adf3ea8171942b5d0b769b4352d
 
 ## Turbo inputs
 
-The ontology loader and CLI now read package fixtures covered by default inputs. The runner
-retirement check has no remaining consumer.
+The runner retirement check has no remaining consumer.
 The root policy and Fallow tasks no longer load the archived codemod plugin. These changes
 leave cache flags, qualification scope, profile and epoch unchanged.

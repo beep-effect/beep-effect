@@ -565,13 +565,13 @@ describe("thin lint workers", { concurrent: false }, () => {
           ...policyCliFixtureFiles([
             { group: "foo", imports: ["@beep/helper"] },
             { group: "bar", imports: ["@beep/other"] },
-            { group: "baz", imports: ["@beep/box"] },
+            { group: "baz", imports: ["@beep/hubspot"] },
           ]),
           ...fixturePackageFiles("helper"),
           ...fixturePackageFiles("other"),
-          // @beep/box is a product leaf (@beep/repo-cli-kit/ProductLeaves) at its declared directory.
-          "packages/drivers/box/package.json": '{ "name": "@beep/box", "exports": { ".": "./src/index.ts" } }\n',
-          "packages/drivers/box/src/index.ts": "export const value = 1;\n",
+          "packages/drivers/hubspot/package.json":
+            '{ "name": "@beep/hubspot", "exports": { ".": "./src/index.ts" } }\n',
+          "packages/drivers/hubspot/src/index.ts": "export const value = 1;\n",
           "package.json":
             '{\n  "name": "fixture",\n  "workspaces": ["packages/*", "packages/drivers/*"],\n  "scripts": {\n    "foo:check": "beep-cli foo --check",\n    "bar:check": "beep-cli bar --check",\n    "baz:check": "beep-cli baz --check",\n    "lint:policy-fingerprint": "beep-cli lint policy-fingerprint --check"\n  }\n}\n',
           "turbo.json":
@@ -590,11 +590,11 @@ describe("thin lint workers", { concurrent: false }, () => {
           yield* expectPasses(true);
 
           // A product leaf whose directory is gone is pruned: its inputs are not drift.
-          yield* fs.remove(`${root}/packages/drivers/box`, { recursive: true });
+          yield* fs.remove(`${root}/packages/drivers/hubspot`, { recursive: true });
           yield* expectPasses(true);
           // Under a keep entry the same missing leaf is drift again.
           yield* declare(
-            '{ "version": 1, "keep": [{ "path": "packages/drivers/box", "why": "kept", "packageName": "@beep/box" }] }'
+            '{ "version": 1, "keep": [{ "path": "packages/drivers/hubspot", "why": "kept", "packageName": "@beep/hubspot" }] }'
           );
           yield* expectPasses(false);
 

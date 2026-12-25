@@ -1,4 +1,4 @@
-import { isXmlElement, xmlLiteralValue, xmlParserValue } from "@beep/repo-cli/test/SharedInternals";
+import { isXmlElement, xmlParserValue } from "@beep/repo-cli/test/SharedInternals";
 import { describe, expect, it } from "@effect/vitest";
 import * as Str from "effect/String";
 import type * as Xml from "effect/encoding/Xml";
@@ -31,8 +31,8 @@ describe("XmlValue", () => {
     });
   });
 
-  it("projects verbatim text and unprefixed attributes, data-last as well", () => {
+  it("reads the same shape data-last", () => {
     const caption = element("p", { t: " 10 " }, [" hi ", element("br", {}, [])]);
-    expect(xmlLiteralValue((raw: string) => raw)(caption)).toEqual({ "#text": " hi ", t: " 10 ", br: "" });
+    expect(xmlParserValue((raw: string) => raw)(caption)).toEqual({ "#text": "hi", "@_t": "10", br: "" });
   });
 });

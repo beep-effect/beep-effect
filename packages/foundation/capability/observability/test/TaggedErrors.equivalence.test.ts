@@ -7,8 +7,6 @@ import {
   GatewayTimeoutError,
   InternalServerErrorError,
   NotFoundError,
-  RedactedCause,
-  RedactedCauseError,
   ServerHttpError,
   ServiceUnavailableError,
   TooManyRequestsError,
@@ -31,30 +29,6 @@ const expectDeclaredEquivalence = <A>(schema: S.Schema<A>, a: A, b: A, different
 };
 
 describe("observability declared-field equivalence", () => {
-  it("compares RedactedCauseError by its structured redacted cause", () => {
-    const redacted = RedactedCause.make({
-      tag: "failure",
-      fingerprint: "same",
-      message: "sanitized",
-      detail: O.none(),
-      truncated: false,
-    });
-    const differentRedacted = RedactedCause.make({
-      tag: "failure",
-      fingerprint: "different",
-      message: "sanitized",
-      detail: O.none(),
-      truncated: false,
-    });
-    const a = RedactedCauseError.make({ redacted });
-    const b = RedactedCauseError.make({ redacted });
-    const different = RedactedCauseError.make({ redacted: differentRedacted });
-    const same = S.toEquivalence(RedactedCauseError);
-
-    assertTrue(same(a, b));
-    assertFalse(same(a, different));
-  });
-
   it("compares StrictSpoolError by stable fields and ignores cause", () => {
     const a = StrictSpoolError.make({ cause: "same cause", message: "same", operation: "append" });
     const b = StrictSpoolError.make({ cause: "same cause", message: "same", operation: "append" });

@@ -61,47 +61,13 @@ export const RgbInputChannel = S.Finite.pipe(
  */
 export type RgbInputChannel = typeof RgbInputChannel.Type;
 
-/**
- * Branded normalized RGB channel in the range 0 through 1.
- *
- * **Example** (Decode normalized channel value)
- *
- * ```ts
- * import { RgbChannel } from "@beep/schema/Color"
- * import * as S from "effect/Schema"
- *
- * const channel = S.decodeUnknownSync(RgbChannel)(0.5)
- * console.log(channel)
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const RgbChannel = RgbInputChannel.pipe(
+const RgbChannel = RgbInputChannel.pipe(
   S.check(RgbChannelRangeCheck),
   S.brand("RgbChannel"),
   $I.annoteSchema("RgbChannel", {
     description: "A normalized RGB channel value in the range 0 through 1.",
   })
 );
-
-/**
- * Type for {@link RgbChannel}.
- *
- * **Example** (Type normalized channel value)
- *
- * ```ts
- * import { RgbChannel } from "@beep/schema/Color"
- * import * as S from "effect/Schema"
- *
- * const value: RgbChannel = S.decodeUnknownSync(RgbChannel)(0.5)
- * console.log(value)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type RgbChannel = typeof RgbChannel.Type;
 
 /**
  * RGB object with finite channel inputs.

@@ -5,8 +5,6 @@
  *
  * Composable, type-safe identity strings and symbols back schema annotations,
  * error tagging, and service identification throughout the Effect codebase.
- * The composer defaults to the generated registry vocabulary through a type-only
- * import, so it never loads registry data at runtime.
  *
  * Identities follow a `@beep/{package}/{path}` convention and are validated at
  * construction time.
@@ -47,8 +45,6 @@ import type { TString } from "@beep/types";
 import type { PayloadEncoding } from "effect/http-api/HttpApiSchema";
 import type { Get, Paths } from "type-fest";
 import type { IdentityAuthority } from "./Authority.ts";
-import type { RegistryVocab } from "./internal/generated/Registry.data.ts";
-import type { Predicate, VocabShape } from "./Vocab.ts";
 
 const BeepNamespace = S.Literal("@beep");
 type BeepNamespace = typeof BeepNamespace.Type;
@@ -58,7 +54,6 @@ type BeepBase = typeof BeepBase.Type;
 
 type DefaultIdentityAuthority = typeof IdentityAuthority;
 type DefaultIdentityPrefix = "beep";
-type DefaultVocab = typeof RegistryVocab;
 
 const isBeepNamespace = S.is(BeepNamespace);
 const isBeepBase = S.is(BeepBase);
@@ -641,97 +636,6 @@ export interface ErrorAnnotationRecord<Self> extends S.Annotations.Documentation
 export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>;
 
 /**
- * SKOS classification marker written by the composer's `class` entrypoint.
- *
- * **Details**
- *
- * Drives `@type` emission during ontology projection: `"concept"` adds
- * `skos:Concept` and `"conceptScheme"` adds `skos:ConceptScheme` beside
- * `rdfs:Class`.
- *
- * **Example** (Mark a schema as a SKOS concept)
- *
- * ```ts
- * import type { SkosClassification } from "@beep/identity/Id"
- *
- * const marker: SkosClassification = "concept"
- * console.log(marker)
- * ```
- *
- * @since 0.0.0
- * @category models
- */
-export type SkosClassification = "concept" | "conceptScheme";
-
-/**
- * Options accepted by the composer's `key` entrypoint.
- *
- * **Details**
- *
- * `term` carries a borrowed vocabulary predicate as a closed CURIE literal,
- * optionally reverse-marked with a leading `^` (SPARQL inverse-path syntax).
- * Remaining fields mirror `annotateKey` extras.
- *
- * **Example** (Borrow a vocabulary predicate)
- *
- * ```ts
- * import type { OntologyKeyOptions } from "@beep/identity/Id"
- *
- * const options: OntologyKeyOptions = { term: "skos:prefLabel" }
- * console.log(options.term)
- * ```
- *
- * @since 0.0.0
- * @category models
- */
-export type OntologyKeyOptions<Vocab extends VocabShape = DefaultVocab> = Omit<
-  KeyAnnotationExtras<unknown>,
-  "identifier" | "schemaId" | "iri" | "curie"
-> & {
-  readonly term?: Predicate<Vocab> | undefined;
-  readonly identifier?: never;
-  readonly schemaId?: never;
-  readonly iri?: never;
-  readonly curie?: never;
-};
-
-/**
- * Extras accepted by the composer's `class` entrypoint.
- *
- * **Details**
- *
- * Extends the `annote` extras with an optional SKOS classification marker;
- * the marker is written to the `skosClassification` annotation channel.
- *
- * **Example** (Describe and classify a schema class)
- *
- * ```ts
- * import type { OntologyClassExtras } from "@beep/identity/Id"
- *
- * const extras: OntologyClassExtras = { description: "A patent claim.", skos: "concept" }
- * console.log(extras.skos)
- * ```
- *
- * @since 0.0.0
- * @category models
- */
-export type OntologyClassExtras<
-  SchemaType = unknown,
-  TypeParameters extends ReadonlyArray<S.Top> = readonly [],
-> = IdentityAnyAnnotationExtras<SchemaType, TypeParameters> & {
-  readonly skos?: SkosClassification | undefined;
-};
-
-declare module "effect/Schema" {
-  namespace Annotations {
-    interface Annotations {
-      readonly ontologyTerm?: string | undefined;
-      readonly skosClassification?: SkosClassification | undefined;
-    }
-  }
-}
-
-/**
  * Annotation fields accepted by `annoteHttp`, extending schema extras with HTTP API metadata.
  *
  * **Details**
@@ -925,13 +829,11 @@ export type TaggedModuleRecord<
   Segments extends ReadonlyArray<TString.NonEmpty>,
   Authority extends string | undefined = DefaultIdentityAuthority,
   Prefix extends string | undefined = DefaultIdentityPrefix,
-  Vocab extends VocabShape = DefaultVocab,
 > = {
   readonly [K in Segments[number] as TaggedAccessor<K>]: IdentityComposer<
     `${Value}/${ModuleSegmentValue<K>}`,
     Authority,
-    Prefix,
-    Vocab
+    Prefix
   >;
 };
 
@@ -987,7 +889,6 @@ export interface IdentityComposer<
   Value extends string,
   Authority extends string | undefined = DefaultIdentityAuthority,
   Prefix extends string | undefined = DefaultIdentityPrefix,
-  Vocab extends VocabShape = DefaultVocab,
 > {
   /**
    * Produce an identity annotation record for an Effect schema.
@@ -1192,43 +1093,6 @@ export interface IdentityComposer<
   ): (self: Schema) => AnnotatedSchema<Schema>;
 
   /**
-   * Produce an ontology class annotation record for an Effect schema class.
-   *
-   * **Details**
-   *
-   * Identical to `annote` plus an optional SKOS classification marker written
-   * to the `skosClassification` annotation channel. This is the nominal class
-   * entrypoint for the ontology fold; membership in a fold comes from the
-   * fold's `schemas` list, not from this marker.
-   *
-   * **Example** (Annotate an ontology concept)
-   *
-   * ```ts import.meta.vitest name="Annotate an ontology concept"
-   * import { make } from "@beep/identity/Id"
-   *
-   * const { $MyPkgId } = make("my-pkg", { authority: "https://beep-effect.com/ns/", prefix: "beep" })
-   * const $I = $MyPkgId.create("patent")
-   * const ann = $I.class("Claim", { description: "A patent claim.", skos: "concept" })
-   *
-   * ann.identifier // => "@beep/my-pkg/patent/Claim"
-   * ann.skosClassification // => "concept"
-   * ```
-   *
-   * @since 0.0.0
-   * @category combinators
-   */
-  class<const Next extends TString.NonEmpty = TString.NonEmpty, const Extras extends OntologyClassExtras = {}>(
-    identifier: SegmentValue<Next>,
-    extras?: undefined | Extras
-  ): IdentityAnnotationResult<
-    `${Value}/${SegmentValue<Next>}`,
-    SegmentValue<Next>,
-    Omit<Extras, "skos">,
-    Authority,
-    Prefix
-  > & { readonly skosClassification?: SkosClassification };
-
-  /**
    * Batch-create child {@link IdentityComposer} instances for multiple module segments.
    *
    * **Details**
@@ -1253,7 +1117,7 @@ export interface IdentityComposer<
    */
   compose<
     const Segments extends readonly [ModuleSegmentValue<TString.NonEmpty>, ...ModuleSegmentValue<TString.NonEmpty>[]],
-  >(...segments: Segments): TaggedModuleRecord<Value, Segments, Authority, Prefix, Vocab>;
+  >(...segments: Segments): TaggedModuleRecord<Value, Segments, Authority, Prefix>;
 
   /**
    * Create a child {@link IdentityComposer} for further path extension.
@@ -1279,7 +1143,7 @@ export interface IdentityComposer<
    */
   create<const Next extends TString.NonEmpty>(
     segment: SegmentValue<Next>
-  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix, Vocab>;
+  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix>;
 
   /**
    * CURIE projection for this composer's current path, or `undefined` when unbound.
@@ -1332,42 +1196,6 @@ export interface IdentityComposer<
   readonly iri: BoundComposerIri<Authority, Value>;
 
   /**
-   * Produce a key annotator that writes a borrowed predicate to the
-   * `ontologyTerm` channel.
-   *
-   * **Details**
-   *
-   * The predicate is a closed CURIE literal from the composer's vocabulary
-   * (`"skos:prefLabel"`), optionally reverse-marked (`"^rdfs:subClassOf"`,
-   * projected as JSON-LD `@reverse`). Owned predicates omit `term` — the
-   * fold defaults the local name from the struct key. Borrowed vocabulary
-   * never rides the owned `identifier` channel.
-   *
-   * **Example** (Borrow, reverse, and own predicates)
-   *
-   * ```ts import.meta.vitest name="Borrow, reverse, and own predicates"
-   * import { make } from "@beep/identity/Id"
-   * import * as S from "effect/Schema"
-   *
-   * const { $MyPkgId } = make("my-pkg", { authority: "https://beep-effect.com/ns/", prefix: "beep" })
-   * const $I = $MyPkgId.create("patent")
-   *
-   * const Claim = S.Struct({
-   *   prefLabel: S.String.pipe($I.key("skos:prefLabel")),
-   *   children: S.Array(S.String).pipe($I.key("^rdfs:subClassOf")),
-   *   text: S.String.pipe($I.key({ description: "Claim text." })),
-   * })
-   *
-   * S.resolveAnnotationsKey(Claim.fields.prefLabel)?.ontologyTerm // => "skos:prefLabel"
-   * ```
-   *
-   * @since 0.0.0
-   * @category combinators
-   */
-  key(term: Predicate<Vocab>): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"];
-  key(options: OntologyKeyOptions<Vocab>): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"];
-
-  /**
    * Create a child identity string by appending one segment.
    *
    * **Example** (Append one segment)
@@ -1407,7 +1235,7 @@ export interface IdentityComposer<
   rebase<const Iri extends string, const NextPrefix extends string>(options: {
     readonly iri: Iri;
     readonly prefix: NextPrefix;
-  }): IdentityComposer<Value, Iri, NextPrefix, Vocab>;
+  }): IdentityComposer<Value, Iri, NextPrefix>;
 
   /**
    * Kebab-case slug projection for this composer's current path.
@@ -1450,26 +1278,6 @@ export interface IdentityComposer<
    * @category getters
    */
   readonly value: IdentityString<Value>;
-
-  /**
-   * The vocabulary registry supplied at binding time, or `undefined` when the
-   * composer is unbound or bound without a vocabulary extension (consumers
-   * default to the generated identity registry).
-   *
-   * **Example** (Read the bound vocabulary)
-   *
-   * ```ts import.meta.vitest name="Read the bound vocabulary"
-   * import { RegistryVocab } from "@beep/identity/Registry"
-   * import { make } from "@beep/identity/Id"
-   *
-   * const { $BeepId } = make("beep", { authority: "https://beep-effect.com/ns/", prefix: "beep", vocab: RegistryVocab })
-   * $BeepId.vocabRegistry === RegistryVocab // => true
-   * ```
-   *
-   * @since 0.0.0
-   * @category getters
-   */
-  readonly vocabRegistry: Vocab | undefined;
 
   /**
    * Template tag call signature for creating child identity strings.
@@ -1664,21 +1472,19 @@ const createBaseIdentity = <const Base extends TString.NonEmpty>(base: Normalize
     onSome: () => beepNamespace as BaseIdentity<Base>,
   });
 
-type IdentityBinding<Authority extends string, Prefix extends string, Vocab extends VocabShape> = {
+type IdentityBinding<Authority extends string, Prefix extends string> = {
   readonly authority: Authority;
   readonly prefix: Prefix;
-  readonly vocab?: Vocab | undefined;
 };
 
 const createComposer = <
   const Value extends string,
   const Authority extends string | undefined,
   const Prefix extends string | undefined,
-  const Vocab extends VocabShape,
 >(
   value: Value,
-  binding: IdentityBinding<string, string, Vocab> | undefined
-): IdentityComposer<Value, Authority, Prefix, Vocab> => {
+  binding: IdentityBinding<string, string> | undefined
+): IdentityComposer<Value, Authority, Prefix> => {
   const identityValue = toIdentityString(value);
   const iri = pipe(
     O.fromUndefinedOr(binding),
@@ -1707,7 +1513,7 @@ const createComposer = <
 
   const composeNext = <const Next extends TString.NonEmpty>(
     segment: SegmentValue<Next>
-  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix, Vocab> => {
+  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix> => {
     const next = validateSegment(segment);
     const composed = appendIdentityValue(value, next);
     return createComposer(composed, binding);
@@ -1859,31 +1665,6 @@ const createComposer = <
     return (self: Schema): AnnotatedSchema<Schema> => SchemaStatics.preserve(self, self.annotate(annotation));
   };
 
-  type LooseOntologyKeyOptions = KeyAnnotationExtras<unknown> & {
-    readonly term?: string | undefined;
-    readonly identifier?: unknown;
-    readonly schemaId?: unknown;
-    readonly iri?: unknown;
-    readonly curie?: unknown;
-  };
-
-  const ontologyKey = (input: string | LooseOntologyKeyOptions) => {
-    const options: LooseOntologyKeyOptions = P.isString(input) ? { term: input } : input;
-    const { curie: _curie, identifier: _identifier, iri: _iri, schemaId: _schemaId, term, ...extras } = options;
-    const annotation = term === undefined ? extras : { ...extras, ontologyTerm: term };
-
-    return <Schema extends S.Top>(self: Schema): Schema["Rebuild"] => self.annotateKey(annotation);
-  };
-
-  const ontologyClass = <const Next extends TString.NonEmpty = TString.NonEmpty>(
-    identifier: SegmentValue<Next>,
-    extras?: undefined | OntologyClassExtras
-  ) => {
-    const { skos, ...rest } = extras ?? {};
-
-    return mergeIdentityAnnotation(identifier, skos === undefined ? rest : { ...rest, skosClassification: skos });
-  };
-
   return Object.defineProperties(createTemplateIdentity, {
     value: {
       value: identityValue,
@@ -1915,12 +1696,6 @@ const createComposer = <
       writable: true,
       configurable: true,
     },
-    vocabRegistry: {
-      value: binding?.vocab,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    },
     compose: {
       value: <
         const Segments extends readonly [
@@ -1931,7 +1706,7 @@ const createComposer = <
         ...segments: Segments
       ) => {
         const entries = pipe(segments, A.map(toTaggedComposerEntry));
-        return R.fromEntries(entries) as unknown as TaggedModuleRecord<Value, Segments, Authority, Prefix, Vocab>;
+        return R.fromEntries(entries) as unknown as TaggedModuleRecord<Value, Segments, Authority, Prefix>;
       },
       enumerable: true,
       writable: true,
@@ -1966,10 +1741,9 @@ const createComposer = <
         readonly iri: Iri;
         readonly prefix: NextPrefix;
       }) =>
-        createComposer<Value, Iri, NextPrefix, Vocab>(value, {
+        createComposer<Value, Iri, NextPrefix>(value, {
           authority: options.iri,
           prefix: options.prefix,
-          vocab: binding?.vocab,
         }),
       enumerable: true,
       writable: true,
@@ -2011,32 +1785,18 @@ const createComposer = <
       writable: true,
       configurable: true,
     },
-    key: {
-      value: ontologyKey,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    },
-    class: {
-      value: ontologyClass,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    },
-  }) as unknown as IdentityComposer<Value, Authority, Prefix, Vocab>;
+  }) as unknown as IdentityComposer<Value, Authority, Prefix>;
 };
 
 type MakeReturn<
   Base extends TString.NonEmpty,
   Authority extends string | undefined = DefaultIdentityAuthority,
   Prefix extends string | undefined = DefaultIdentityPrefix,
-  Vocab extends VocabShape = DefaultVocab,
 > = {
   readonly [K in `$${PascalCaseValue<ModuleSegmentValue<NormalizedBase<Base>>>}Id`]: IdentityComposer<
     BaseIdentity<Base>,
     Authority,
-    Prefix,
-    Vocab
+    Prefix
   >;
 };
 
@@ -2077,33 +1837,23 @@ type MakeReturn<
  * @category constructors
  */
 export const make: {
-  <const Authority extends string, const Prefix extends string, const Vocab extends VocabShape = DefaultVocab>(
-    options: IdentityBinding<Authority, Prefix, Vocab>
-  ): <const Base extends TString.NonEmpty>(base: Base) => MakeReturn<Base, Authority, Prefix, Vocab>;
+  <const Authority extends string, const Prefix extends string>(
+    options: IdentityBinding<Authority, Prefix>
+  ): <const Base extends TString.NonEmpty>(base: Base) => MakeReturn<Base, Authority, Prefix>;
   <const Base extends TString.NonEmpty>(base: Base): MakeReturn<Base, undefined, undefined>;
-  <
-    const Base extends TString.NonEmpty,
-    const Authority extends string,
-    const Prefix extends string,
-    const Vocab extends VocabShape = DefaultVocab,
-  >(
+  <const Base extends TString.NonEmpty, const Authority extends string, const Prefix extends string>(
     base: Base,
-    options: IdentityBinding<Authority, Prefix, Vocab>
-  ): MakeReturn<Base, Authority, Prefix, Vocab>;
+    options: IdentityBinding<Authority, Prefix>
+  ): MakeReturn<Base, Authority, Prefix>;
 } = Fn.dual(
   (args: IArguments) => P.isString(args[0]),
-  <
-    const Base extends TString.NonEmpty,
-    const Authority extends string,
-    const Prefix extends string,
-    const Vocab extends VocabShape = DefaultVocab,
-  >(
+  <const Base extends TString.NonEmpty, const Authority extends string, const Prefix extends string>(
     base: Base,
-    options?: IdentityBinding<Authority, Prefix, Vocab>
-  ): MakeReturn<Base, Authority | undefined, Prefix | undefined, Vocab> => {
+    options?: IdentityBinding<Authority, Prefix>
+  ): MakeReturn<Base, Authority | undefined, Prefix | undefined> => {
     const normalized = normalizeBase(base);
     const baseIdentity = createBaseIdentity(normalized);
-    const composer = createComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined, Vocab>(
+    const composer = createComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined>(
       baseIdentity,
       options
     );
@@ -2111,9 +1861,9 @@ export const make: {
 
     return Fn.cast<
       {
-        [x: string]: IdentityComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined, Vocab>;
+        [x: string]: IdentityComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined>;
       },
-      MakeReturn<Base, Authority | undefined, Prefix | undefined, Vocab>
+      MakeReturn<Base, Authority | undefined, Prefix | undefined>
     >({
       [key]: composer,
     });

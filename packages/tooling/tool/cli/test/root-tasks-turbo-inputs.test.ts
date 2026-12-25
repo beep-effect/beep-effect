@@ -240,7 +240,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "goals:index-check": "goals/fixture/GOAL.md",
   "lint:reflection-artifacts": "goals/fixture/history/reflections/c3-probe.md",
   "lint:roadmap-refs": "docs/ROADMAP.md",
-  "lint:judge-rubric": ".claude/skills/browser-qa-loop/resources/judge-prompt.md",
+  "lint:judge-rubric": "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md",
   "lint:typos": "docs/c3-probe.md",
   "fallow:audit:check": ".fallow/plugins/c3-probe.ts",
   "fallow:dead-code:check": ".fallow/plugins/c3-probe.ts",

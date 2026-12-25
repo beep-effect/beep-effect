@@ -117,7 +117,7 @@ const DECLARATION_INDEX_FILE = "index.d.ts";
  * import { MissingReferenceOutput } from "@beep/repo-cli/commands/Quality/CheckProbe"
  *
  * const missing = MissingReferenceOutput.make({
- *   package: "@beep/n3",
+ *   package: "@beep/hubspot",
  *   reference: "../../foundation/modeling/schema/tsconfig.json",
  *   declarationFile: "packages/foundation/modeling/schema/dist/index.d.ts",
  * })

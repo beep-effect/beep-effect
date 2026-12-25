@@ -106,10 +106,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Compute/index.ts").then((module) => module.computeCommand)),
   groupRoute(
-    { name: "corpus", description: "Corpus salvage and curation commands" },
-    []
-  )(() => import("../../commands/Corpus/index.ts").then((module) => module.corpusCommand)),
-  groupRoute(
     { name: "decisions", description: "Package code decisions under <package>/decisions/ (check, for)" },
     []
   )(() => import("../../commands/Decisions/index.ts").then((module) => module.decisionsCommand)),
@@ -134,10 +130,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "fallow", description: "Fallow quality-tooling helpers" }, ["fs-utils"])(() =>
     import("../../commands/Fallow/index.ts").then((module) => module.fallowCommand)
   ),
-  groupRoute(
-    { name: "files", description: "Dataset file curation commands" },
-    []
-  )(() => import("../../commands/Files/index.ts").then((module) => module.filesCommand)),
   groupRoute(
     { name: "git", description: "Repository Git integration commands" },
     []
@@ -169,10 +161,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Refs/index.ts").then((module) => module.refsCommand)),
   groupRoute(
-    { name: "image", description: "Image and video curation commands" },
-    []
-  )(() => import("../../commands/Image/index.ts").then((module) => module.imageCommand)),
-  groupRoute(
     { name: "knowledge", description: "Knowledge-surface verification commands" },
     []
   )(() => import("../../commands/Knowledge/index.ts").then((module) => module.knowledgeCommand)),
@@ -184,8 +172,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "gate", description: "Gate reports: run a gate, print its console from the record, and read its history" },
     []
   )(() => import("../../commands/Gate/index.ts").then((module) => module.gateCommand)),
-  // `lawsCommand` and `researchCommand` are exported with their requirements cast away, so
-  // their keys are set by hand: Laws reads TSMorphService, Research only the platform base.
   groupRoute({ name: "laws", description: "Effect governance validation and migration commands" }, ["ts-morph"])(() =>
     import("../../commands/Laws/index.ts").then((module) => module.lawsCommand)
   ),
@@ -203,10 +189,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "quality", description: "Repository operational quality commands" }, ["fs-utils", "memory-stats"])(
     () => import("../../commands/Quality/index.ts").then((module) => module.qualityCommand)
   ),
-  groupRoute(
-    { name: "research", description: "Research knowledge-vault and source-library curation commands" },
-    []
-  )(() => import("../../commands/Research/index.ts").then((module) => module.researchCommand)),
   groupRoute(
     { name: "reviewer" },
     []
@@ -248,10 +230,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "purge", description: "Remove root and workspace build artifacts" },
     []
   )(() => import("../../commands/Purge/index.ts").then((module) => module.purgeCommand)),
-  groupRoute(
-    { name: "qa", description: "Recorded UI verification: capture, extract, and judge motion evidence" },
-    []
-  )(() => import("../../commands/Qa/index.ts").then((module) => module.qaCommand)),
   groupRoute(
     {
       name: "schema-idioms",

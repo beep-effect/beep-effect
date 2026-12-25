@@ -179,8 +179,8 @@ export type CheckoutSubject = typeof CheckoutSubject.Type;
  * ```ts
  * import { PrunableWorkspace } from "@beep/repo-cli-kit/CheckoutSubject"
  *
- * const box = PrunableWorkspace.make({ packageName: "@beep/box", directory: "packages/drivers/box" })
- * console.log(box.directory) // "packages/drivers/box"
+ * const hubspot = PrunableWorkspace.make({ packageName: "@beep/hubspot", directory: "packages/drivers/hubspot" })
+ * console.log(hubspot.directory) // "packages/drivers/hubspot"
  * ```
  *
  * @category models

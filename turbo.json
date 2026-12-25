@@ -5128,7 +5128,7 @@
     "test:integration": {
       "cache": false,
       "dependsOn": ["^build"],
-      "env": ["BEEP_TEST_*", "BEEP_TIKA_*", "CLOUD_BOX_TOKEN"],
+      "env": ["BEEP_TEST_*"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -5142,7 +5142,7 @@
     "test:integration:parallel": {
       "cache": false,
       "dependsOn": ["^build"],
-      "env": ["BEEP_TEST_*", "BEEP_TIKA_*", "CLOUD_BOX_TOKEN"],
+      "env": ["BEEP_TEST_*"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -5352,7 +5352,6 @@
         "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "explorations/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "tools/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "research/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         ".claude/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         ".github/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
@@ -5496,7 +5495,9 @@
       "cache": true,
       "outputs": [],
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:lint-judge-rubric"],
-      "inputs": [".claude/skills/browser-qa-loop/resources/judge-prompt.md"]
+      "inputs": [
+        "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md"
+      ]
     },
     "//#lint:typos": {
       "cache": false,
@@ -5512,7 +5513,6 @@
         "!**/.turbo/**",
         "!explorations/*/CAPTURE.md",
         "!patches/*.patch",
-        "!research/**",
         "!bun.lock",
         "!*.snap",
         "!.repos/**",

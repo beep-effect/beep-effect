@@ -22,11 +22,7 @@ import type { TestSpecification } from "vitest/node";
 // `beep ci partitions rebalance --write --run <id>` refreshes it from a green main run.
 const MeasuredSequencer = makeMeasuredSequencer(shardPlan);
 
-const slowestSweepSuites = [
-  "test/verification-layer1-turbo.test.ts",
-  "test/corpus-command.test.ts",
-  "test/research-library-views.test.ts",
-];
+const slowestSweepSuites = ["test/verification-layer1-turbo.test.ts"];
 const isSlowestSweepSuite = (file: TestSpecification): boolean =>
   A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId));
 
@@ -89,7 +85,6 @@ const isolatedSuites = [
   "test/explore-check.test.ts",
   "test/explore-graduate-plan.test.ts",
   "test/explore-graduate-write.test.ts",
-  "test/files-command.test.ts",
   "test/gate-query.test.ts",
   "test/gate-task-path.test.ts",
   "test/git-push-guard-hook-entry.test.ts",
@@ -133,12 +128,10 @@ const isolatedSuites = [
   "test/package-verify.test.ts",
   "test/process-identity.test.ts",
   "test/proof-job.test.ts",
-  "test/qa-doctor.test.ts",
   "test/quality-checkout-move.test.ts",
   "test/quality-command-dispatch.test.ts",
   "test/quality-tasks.test.ts",
   "test/reflection-lint.test.ts",
-  "test/research-library-acquisition.test.ts",
   "test/schema-first-files.test.ts",
   "test/schema-first-parity.test.ts",
   "test/schema-idioms-command.test.ts",

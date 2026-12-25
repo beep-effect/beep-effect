@@ -23,27 +23,6 @@
       "note": "lexical FP burn-down: name the alias form without the bare home anchor"
     },
     {
-      "path": "docs/BEEPGRAPH_ARCHITECTURE.md",
-      "find": "`~/YeeBois/dev/effect-ontology/packages/@core-v2/docs/ontology_research/trustgraph_comparison_research.md`",
-      "replace": "`packages/@core-v2/docs/ontology_research/trustgraph_comparison_research.md` in the effect-ontology project (machine-local checkout)",
-      "count": 1,
-      "note": "B4: effect-ontology is referred to by name with its in-project path preserved."
-    },
-    {
-      "path": "docs/BEEPGRAPH_ARCHITECTURE.md",
-      "find": "`EO` = `~/YeeBois/dev/effect-ontology/packages/@core-v2/src/`",
-      "replace": "`EO` = `packages/@core-v2/src/` in the effect-ontology project (machine-local checkout)",
-      "count": 1,
-      "note": "B4: names the effect-ontology project instead of its machine path, keeping the sub-path the legend relies on."
-    },
-    {
-      "path": "docs/BEEPGRAPH_ARCHITECTURE.md",
-      "find": "`TG-Py` = `~/YeeBois/dev/trustgraph/` · `TG-TS` = `~/YeeBois/dev/trustgraph/ts/`",
-      "replace": "`TG-Py` = the trustgraph repo root (upstream: https://github.com/trustgraph-ai/trustgraph) · `TG-TS` = its `ts/` subtree",
-      "count": 1,
-      "note": "B3: trustgraph is a mirror of a public repo, so both legend entries resolve to the canonical GitHub source in one substitution."
-    },
-    {
       "path": "standards/memory-architecture/02-thread-triage.md",
       "find": "**Location:** `~/YeeBois/dev/trustgraph/ts`",
       "replace": "**Location:** the machine-local TrustGraph TypeScript port (`ts/`; upstream Python project: https://github.com/trustgraph-ai/trustgraph)",

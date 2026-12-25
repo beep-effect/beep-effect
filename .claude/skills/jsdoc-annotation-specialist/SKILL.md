@@ -120,7 +120,5 @@ whether the file was touched.
 - `.patterns/jsdoc-documentation.md` — binding JSDoc/TSDoc law
 - `tsdoc.json` — registered custom tags
 - `packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts` — categories
-- `packages/foundation/modeling/schema/src/SemanticVersion.ts` — template-literal
-  schema and annotation
 - `packages/tooling/tool/cli/src/commands/Quality/Tasks.ts` — tagged error and
   annotation examples

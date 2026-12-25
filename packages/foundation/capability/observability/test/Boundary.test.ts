@@ -1,4 +1,4 @@
-import { redactString } from "@beep/observability";
+import { sanitizeSensitiveText } from "@beep/observability";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
@@ -33,7 +33,7 @@ const collectCompilerOutput = Stream.runFold(
   (output: string, chunk: string) => Str.slice(0, compilerOutputLimit)(output + chunk)
 );
 const safeCompilerDiagnostic = (output: string): string =>
-  redactString(Str.replaceAll(repoRoot, "<repo>")(output), compilerOutputLimit);
+  pipe(output, Str.replaceAll(repoRoot, "<repo>"), sanitizeSensitiveText, Str.truncate(compilerOutputLimit));
 const runTypecheck = Effect.fn("BoundaryTest.runTypecheck")(function* (tscPath: string, tsconfigPath: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const child = yield* spawner.spawn(

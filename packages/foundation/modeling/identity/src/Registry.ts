@@ -60,8 +60,8 @@ class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { rea
  * **When to use**
  *
  * Use when a projection needs a namespace's whole term list as literal types,
- * such as the generated `@beep/rdf` term modules; use {@link expand} and
- * {@link contract} to resolve one term.
+ * such as the generated `@beep/rdf` term modules; use {@link iri} or
+ * {@link CurieFromIri} to resolve one term.
  *
  * **Example** (Read a namespace term list)
  *
@@ -113,33 +113,6 @@ export type RegistryNamespace<P extends RegistryPrefix> = {
 };
 
 /**
- * A predicate CURIE expanded to its term IRI, with `inverse` set for a `^`-marked (SPARQL inverse-path) predicate.
- *
- * **Example** (Check an expanded predicate)
- *
- * ```ts import.meta.vitest name="Check an expanded predicate"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- * import { ExpandedPredicate, expandPredicate } from "@beep/identity/Registry"
- *
- * O.exists(expandPredicate("^skos:broader"), S.is(ExpandedPredicate)) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ExpandedPredicate extends S.Opaque<ExpandedPredicate, { readonly brand: unique symbol }>()(
-  S.Struct({
-    inverse: S.Boolean,
-    iri: TermIri,
-  }).pipe(
-    $I.annoteSchema("ExpandedPredicate", {
-      description: "A predicate CURIE expanded to its term IRI and its direction.",
-    })
-  )
-) {}
-
-/**
  * The exact lookups of one registry, generated or built from a table.
  *
  * @category models
@@ -150,12 +123,8 @@ export interface RegistryView {
   readonly bindingOf: (code: string) => O.Option<Term>;
   /** The CURIE of a live term IRI; `None` for any other IRI. */
   readonly contract: (iri: string) => O.Option<string>;
-  /** The namespace the prefix of a CURIE-shaped value names, whether or not its local is a term. */
-  readonly curieNamespace: (value: string) => O.Option<Namespace>;
   /** The live term IRI a CURIE names; `None` for an unregistered prefix or local. */
   readonly expand: (curie: string) => O.Option<TermIri>;
-  /** The term IRI and direction of a forward or `^`-inverse predicate CURIE. */
-  readonly expandPredicate: (predicate: string) => O.Option<ExpandedPredicate>;
   /** The namespace a prefix names. */
   readonly namespaceOf: (prefix: string) => O.Option<Namespace>;
   /** The live term (or, for a retired namespace IRI, the namespace IRI) a deprecated IRI is replaced by, following the chain. */
@@ -211,22 +180,9 @@ const makeView = (data: RegistryData): RegistryView => {
       )
     );
 
-  const expandCurie = (curie: string): O.Option<TermIri> => O.map(HashMap.get(termByCurie, curie), (term) => term.iri);
-
   return {
     namespaceOf: (prefix) => HashMap.get(namespaceByPrefix, prefix),
-    curieNamespace: (value) =>
-      pipe(
-        Str.indexOf(":")(value),
-        O.flatMap((separator) => HashMap.get(namespaceByPrefix, Str.slice(0, separator)(value)))
-      ),
-    expand: expandCurie,
-    expandPredicate: (predicate) => {
-      const inverse = Str.startsWith("^")(predicate);
-      return O.map(expandCurie(inverse ? Str.slice(1)(predicate) : predicate), (iri) =>
-        ExpandedPredicate.make({ inverse, iri })
-      );
-    },
+    expand: (curie) => O.map(HashMap.get(termByCurie, curie), (term) => term.iri),
     contract: (iri) => O.map(HashMap.get(termByIri, iri), curieOf),
     bindingOf: (code) =>
       pipe(
@@ -295,9 +251,8 @@ export const view = (table: RegistryTable): RegistryView => {
  *
  * **When to use**
  *
- * Use with a composer bound to a vocabulary extension, whose terms are not
- * all in the generated registry, such as a fixture vocabulary in an ontology
- * fold test.
+ * Use for a vocabulary whose terms are not all in the generated registry,
+ * such as a fixture vocabulary in a test.
  *
  * **Example** (Expand over a fixture vocabulary)
  *
@@ -321,119 +276,6 @@ const generated: RegistryView = /*#__PURE__*/ makeView({
   bindings: RegistryBindings,
   deprecations: RegistryDeprecations,
 });
-
-/**
- * The view over the generated registry, the one the module-level lookups read.
- *
- * **When to use**
- *
- * Use when a caller takes a {@link RegistryView} and should read the
- * generated registry, such as `foldWith` in `@beep/ontology`.
- *
- * **Example** (Read a binding through the generated view)
- *
- * ```ts import.meta.vitest name="Read a binding through the generated view"
- * import * as O from "effect/Option"
- * import { generatedView } from "@beep/identity/Registry"
- *
- * O.getOrThrow(generatedView.expand("skos:prefLabel")) // => "http://www.w3.org/2004/02/skos/core#prefLabel"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const generatedView: RegistryView = generated;
-
-const isRegistryCurie = (curie: string): curie is RegistryCurie => O.isSome(generated.expand(curie));
-
-/**
- * Expand a CURIE of the generated registry to its term IRI.
- *
- * **Details**
- *
- * The registry is a closed world: an unregistered prefix, an undeclared
- * local and a deprecated term all give `None`.
- *
- * **Example** (Expand a CURIE)
- *
- * ```ts import.meta.vitest name="Expand a CURIE"
- * import * as O from "effect/Option"
- * import { expand } from "@beep/identity/Registry"
- *
- * O.getOrThrow(expand("skos:prefLabel")) // => "http://www.w3.org/2004/02/skos/core#prefLabel"
- * O.isNone(expand("skos:notATerm")) // => true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const expand = (curie: string): O.Option<TermIri> => generated.expand(curie);
-
-/**
- * Contract a term IRI of the generated registry to its CURIE.
- *
- * **Details**
- *
- * Contraction is an exact lookup of live term IRIs, not a longest-prefix
- * match, so a namespace IRI or an IRI under a namespace that is not a
- * declared term gives `None`.
- *
- * **Example** (Contract an IRI)
- *
- * ```ts import.meta.vitest name="Contract an IRI"
- * import * as O from "effect/Option"
- * import { contract } from "@beep/identity/Registry"
- *
- * O.getOrThrow(contract("http://purl.org/dc/terms/creator")) // => "dcterms:creator"
- * O.isNone(contract("http://purl.org/dc/terms/")) // => true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const contract = (iri: string): O.Option<RegistryCurie> => O.filter(generated.contract(iri), isRegistryCurie);
-
-/**
- * Expand a forward or `^`-inverse predicate CURIE of the generated registry to its term IRI and direction.
- *
- * **Example** (Expand an inverse predicate)
- *
- * ```ts import.meta.vitest name="Expand an inverse predicate"
- * import * as O from "effect/Option"
- * import { expandPredicate } from "@beep/identity/Registry"
- *
- * O.getOrThrow(expandPredicate("^rdfs:subClassOf")).inverse // => true
- * O.getOrThrow(expandPredicate("rdfs:subClassOf")).iri // => "http://www.w3.org/2000/01/rdf-schema#subClassOf"
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const expandPredicate = (predicate: string): O.Option<ExpandedPredicate> => generated.expandPredicate(predicate);
-
-/**
- * The namespace the prefix of a CURIE-shaped value names in the generated registry.
- *
- * **Details**
- *
- * Only the prefix is looked up, so `rdfs:notATerm` still names the `rdfs`
- * namespace. Use it to tell a CURIE under a registered prefix from an
- * absolute IRI such as `urn:x`.
- *
- * **Example** (Look up the namespace of a CURIE)
- *
- * ```ts import.meta.vitest name="Look up the namespace of a CURIE"
- * import * as O from "effect/Option"
- * import { curieNamespace } from "@beep/identity/Registry"
- *
- * O.map(curieNamespace("rdfs:notATerm"), (namespace) => namespace.prefix) // => O.some("rdfs")
- * O.isNone(curieNamespace("urn:example:x")) // => true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const curieNamespace = (value: string): O.Option<Namespace> => generated.curieNamespace(value);
 
 /**
  * The namespace a prefix names in the generated registry.

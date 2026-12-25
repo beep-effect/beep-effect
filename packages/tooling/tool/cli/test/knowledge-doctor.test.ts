@@ -1138,7 +1138,7 @@ describe("knowledge doctor in a trimmed checkout", () => {
             [DECLARATION]:
               '{ "version": 1, "prune": [{ "path": "docs/legal", "why": "not shipped" }, { "path": "explorations/demo-*", "why": "not shipped" }], "keep": [{ "path": "docs/legal/README.md", "why": "kept docs link to it" }, { "path": "explorations/demo-kept", "why": "this checkout keeps the packet" }] }',
             "docs/guide.md": doc(
-              "`packages/drivers/box/README.md`",
+              "`packages/drivers/hubspot/README.md`",
               "`docs/legal/guide.md`",
               "`docs/missing.md`",
               "`docs/legal/README.md`",

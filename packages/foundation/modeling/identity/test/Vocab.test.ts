@@ -6,10 +6,9 @@ import * as A from "effect/Array";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
-import type { Curie, Expand, Predicate } from "@beep/identity/Vocab";
+import type { Curie, Expand } from "@beep/identity/Vocab";
 
 type RegistryCurie = Curie<typeof RegistryVocab>;
-type RegistryPredicate = Predicate<typeof RegistryVocab>;
 
 describe("Vocab literal types over the generated registry", () => {
   it("derives CURIE literals from the registry data", () => {
@@ -26,11 +25,6 @@ describe("Vocab literal types over the generated registry", () => {
     >().toEqualTypeOf<"http://www.w3.org/2004/02/skos/core#prefLabel">();
     expectTypeOf<Expand<"fabio:Report", typeof RegistryVocab>>().toEqualTypeOf<"http://purl.org/spar/fabio/Report">();
     expectTypeOf<Expand<"skos:prefLabl", typeof RegistryVocab>>().toEqualTypeOf<never>();
-  });
-
-  it("accepts inverse predicates only for known CURIEs", () => {
-    expectTypeOf<"^rdfs:subClassOf" extends RegistryPredicate ? true : false>().toEqualTypeOf<true>();
-    expectTypeOf<"^rdfs:subClasOf" extends RegistryPredicate ? true : false>().toEqualTypeOf<false>();
   });
 
   it("derives the union of a vocabulary extension", () => {

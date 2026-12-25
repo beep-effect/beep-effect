@@ -1,13 +1,6 @@
 import { fcRuns } from "@beep/fc-runs";
 import { IRI } from "@beep/identity/Iri";
-import {
-  $I as $BeepId,
-  $EpistemicId,
-  $QaId,
-  $SemanticFoundationId,
-  $SemanticWebId,
-  $SkillContractId,
-} from "@beep/identity/packages";
+import { $I as $BeepId, $EpistemicId } from "@beep/identity/packages";
 import { iri, mint, mintEncoded, namespace } from "@beep/identity/Registry";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
@@ -25,8 +18,7 @@ const Segment = S.String.check(
   S.makeFilter((segment: string) => !Str.startsWith("/")(segment) && !Str.endsWith("/")(segment))
 );
 
-const $QaEvidence = $QaId.create("evidence");
-const $QaJudgeSchemas = $BeepId.create("schemas");
+const $SemanticFoundation = $BeepId.create("ontology").create("semantic-foundation");
 const graphIdentity = $BeepId.create("practice-kg");
 
 describe("kept internal values preserve stored composer bytes and stable instance namespaces", () => {
@@ -41,59 +33,15 @@ describe("kept internal values preserve stored composer bytes and stable instanc
   });
 
   it("declares the XMP namespace recorded media carry", () => {
-    expect(
-      namespace("beepQA").iri,
-      "packages/drivers/exiftool/src/ExiftoolConfig.ts: BEEP_QA_XMP_NAMESPACE_URI and its prefix"
-    ).toBe(`${$QaId.create("1.0").iri}/`);
+    expect(namespace("beepQA").iri).toBe(`${$BeepId.create("qa").create("1.0").iri}/`);
     expectTypeOf(namespace("beepQA").iri).toEqualTypeOf<"https://beep-effect.com/ns/qa/1.0/">();
-    expect(iri("beepQA:sessionId")).toBe("https://beep-effect.com/ns/qa/1.0/sessionId");
   });
 
-  it("declares the versioned QA predicate types, receipts and verifier", () => {
-    for (const name of [
-      "cited-event-id-exists",
-      "declared-round-coherent",
-      "evidence-cross-check",
-      "judge-output-inventory",
-    ] as const) {
-      expect(
-        iri(`qa:evidence/${name}/v2`),
-        "packages/tooling/tool/cli/src/commands/Qa/JudgeContract.ts and CitedArtifactExistsGate.ts"
-      ).toBe($QaEvidence.create(`${name}/v2`).iri);
-    }
-    expect(iri("qa:evidence/cited-artifact-exists/v2")).toBe($QaId.create("evidence/cited-artifact-exists/v2").iri);
-    for (const name of ["accepted", "delivered", "persisted", "recovery-attempt", "semantically-applied"] as const) {
-      expect(iri(`qa:receipts/${name}/v2`)).toBe($QaId.create(`receipts/${name}/v2`).iri);
-    }
-    expect(iri("qa:verifiers/judge-settlement/v1")).toBe($QaId.create("verifiers/judge-settlement/v1").iri);
-    expect(iri("contracts:qa-inventory/v1")).toBe($BeepId.create("contracts").create("qa-inventory/v1").iri);
-    expect(iri("schemas:qa-judge-input/v1")).toBe($QaJudgeSchemas.create("qa-judge-input/v1").iri);
-    expect(iri("schemas:qa-judge-settlement/v1")).toBe($QaJudgeSchemas.create("qa-judge-settlement/v1").iri);
-  });
-
-  it("declares the skill-contract evidence predicate types", () => {
-    expect(
-      iri("skill-contract:evidence/failure/v2"),
-      "packages/foundation/modeling/skill-contract/src/{Recovery,EvidenceReceipt,GateCertificate}.ts"
-    ).toBe($SkillContractId.create("evidence/failure/v2").iri);
-    expect(iri("skill-contract:evidence/gate-summary/v2")).toBe(
-      $SkillContractId.create("evidence/gate-summary/v2").iri
-    );
-    expect(iri("skill-contract:evidence/gate-certificate/v1")).toBe(
-      $SkillContractId.create("evidence/gate-certificate/v1").iri
-    );
-  });
-
-  it("declares the document annotation and identity RDF terms", () => {
+  it("declares the document annotation terms", () => {
     expect(iri("document:pattern"), "packages/foundation/modeling/rdf/src/Adapters/DocumentAnnotation.ts").toBe(
       $BeepId.create("document/pattern").iri
     );
     expect(iri("document:citation")).toBe($BeepId.create("document/citation").iri);
-    expect(
-      iri("identity-rdf:identifier"),
-      "packages/foundation/capability/semantic-web/src/identity/IdentityRdfBinding.ts"
-    ).toBe($SemanticWebId.create("identity/identifier").iri);
-    expect(iri("identity-rdf:curie")).toBe($SemanticWebId.create("identity/curie").iri);
   });
 
   it("declares the practice KG graph bases, one per node kind", () => {
@@ -105,13 +53,10 @@ describe("kept internal values preserve stored composer bytes and stable instanc
     }
   });
 
-  it("declares the instance namespaces of the ontology seeds and registered vocabularies", () => {
-    expect(
-      namespace("semantic-foundation").iri,
-      "packages/foundation/modeling/ontology/src/{Vocabulary,SemanticFoundation}.seed.ts and friends"
-    ).toBe(`${$SemanticFoundationId.iri}/`);
+  it("declares the published ontology and vocabulary namespaces", () => {
+    expect(namespace("semantic-foundation").iri).toBe(`${$SemanticFoundation.iri}/`);
     expect(mint("semantic-foundation", "taxonomy", "legal-intake")).toBe(
-      $SemanticFoundationId.create("taxonomy/legal-intake").iri
+      $SemanticFoundation.create("taxonomy/legal-intake").iri
     );
     expect(namespace("semantica").iri).toBe(`${$BeepId.create("semantica").iri}/`);
     expect(namespace("lejeune").iri).toBe(`${$BeepId.create("lejeune").create("ontology").iri}/`);
@@ -148,7 +93,7 @@ describe("kept internal values preserve stored composer bytes and stable instanc
       const sameBytes = (minted: () => string, composed: string) =>
         isIri(composed) ? expect(minted()).toBe(composed) : expect(minted).toThrow();
       sameBytes(() => mint("practice-kg:client", key), graphIdentity.create("client").create(key).iri);
-      sameBytes(() => mint("semantic-foundation", kind, key), $SemanticFoundationId.create(kind).create(key).iri);
+      sameBytes(() => mint("semantic-foundation", kind, key), $SemanticFoundation.create(kind).create(key).iri);
     },
     runs
   );

@@ -3,41 +3,28 @@ import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { renderCliFailure, shouldRenderFailureCause } from "@beep/repo-cli-kit/cli/FailureRendering";
 import { csvValues, normalizedTokens, variadicStrings } from "@beep/repo-cli-kit/cli/Flags";
 import {
-  allocateUniqueName,
   bytesEqual,
   hashFileChunkBytes,
   hashFileSha256,
-  preflightOverwritableFile,
-  renameOrFail,
-  validateDirectory,
-  validatePathSegment,
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
-import { progressFraction, progressPercent, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
 import { RunMode, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
 import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Timing";
-import {
-  asRecord,
-  isUnknownRecord,
-  unknownRecordKeys,
-  unknownRecordProperty,
-} from "@beep/repo-cli-kit/cli/UnknownProbe";
+import { isUnknownRecord, unknownRecordKeys, unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, vi } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as MutableList from "effect/MutableList";
-import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Ref from "effect/Ref";
@@ -50,11 +37,6 @@ const PlatformLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer, NodeCry
 const decodeRunModeEffect = S.decodeEffect(RunMode);
 
 const toError = (cause: unknown) => new Error(String(cause));
-
-class InvalidPathSegment extends S.TaggedError<InvalidPathSegment, { readonly brand: unique symbol }>()(
-  "InvalidPathSegment",
-  { message: S.String }
-) {}
 
 class FsGuardTestError extends S.TaggedError<FsGuardTestError, { readonly brand: unique symbol }>()(
   "FsGuardTestError",
@@ -86,12 +68,12 @@ const patternedBytes = (size: number, seed: number): Uint8Array => {
 describe("cli/FailureRendering", () => {
   it("stays quiet by default so causes do not leak transcript paths", () => {
     expect(shouldRenderFailureCause([])).toBe(false);
-    expect(shouldRenderFailureCause(["research", "nightly", "run"])).toBe(false);
+    expect(shouldRenderFailureCause(["drawings", "judge"])).toBe(false);
   });
 
   it("opts in on --verbose anywhere in argv", () => {
     expect(shouldRenderFailureCause(["--verbose"])).toBe(true);
-    expect(shouldRenderFailureCause(["research", "--verbose", "run"])).toBe(true);
+    expect(shouldRenderFailureCause(["drawings", "--verbose", "judge"])).toBe(true);
   });
 
   it("opts in on a verbose --log-level in either spelling", () => {
@@ -184,9 +166,6 @@ describe("cli/RunMode", () => {
 
 describe("cli/UnknownProbe", () => {
   it("narrows non-array objects, rejecting arrays and primitives", () => {
-    asRecord({ a: 1 }).pipe(O.isSome, assertTrue);
-    asRecord([1, 2]).pipe(assertNone);
-    asRecord("nope").pipe(assertNone);
     expect(isUnknownRecord({ a: 1 })).toBe(true);
     expect(isUnknownRecord([1, 2])).toBe(false);
     expect(isUnknownRecord(null)).toBe(false);
@@ -250,31 +229,6 @@ describe("cli/FsGuards", () => {
         expect(exists1).toBe(false);
       })
     );
-
-    it.effect("reports missing directory and rename paths through their typed error adapters", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped();
-        const missing = path.join(root, "missing");
-        const directoryErrors = {
-          onStatError: (_cause: unknown, entry: string) => FsGuardTestError.make({ message: `stat: ${entry}` }),
-          onNotDirectory: (entry: string) => FsGuardTestError.make({ message: `not directory: ${entry}` }),
-          onRealPathError: (_cause: unknown, entry: string) =>
-            FsGuardTestError.make({ message: `real path: ${entry}` }),
-        };
-        const directory = yield* validateDirectory(root, directoryErrors);
-        expect(directory.canonicalDir).toBe(root);
-
-        const directoryError = yield* validateDirectory(missing, directoryErrors).pipe(Effect.flip);
-        expect(directoryError.message).toBe(`stat: ${missing}`);
-
-        const renameError = yield* renameOrFail(missing, path.join(root, "renamed"), {
-          onError: (_cause, source) => FsGuardTestError.make({ message: `rename: ${source}` }),
-        }).pipe(Effect.flip);
-        expect(renameError.message).toBe(`rename: ${missing}`);
-      })
-    );
   });
 
   it("bytesEqual works data-first and data-last", () => {
@@ -284,64 +238,9 @@ describe("cli/FsGuards", () => {
     expect(bytesEqual(new Uint8Array([2]))(new Uint8Array([1]))).toBe(false);
   });
 
-  it("allocateUniqueName works data-first and data-last", () => {
-    const first = allocateUniqueName("photo", ".webp", HashSet.empty<string>());
-    expect(first.targetName).toBe("photo.webp");
-    expect(HashSet.has(first.usedTargetNames, "photo.webp")).toBe(true);
-
-    const collided = allocateUniqueName("photo", ".webp", HashSet.make("photo.webp", "photo_01.webp"));
-    expect(collided.targetName).toBe("photo_02.webp");
-
-    const dataLast = allocateUniqueName(".webp", HashSet.make("photo.webp"))("photo");
-    expect(dataLast.targetName).toBe("photo_01.webp");
-
-    const caseCollided = allocateUniqueName("PHOTO", ".WEBP", HashSet.make("photo.webp", "Photo_01.webp"));
-    expect(caseCollided.targetName).toBe("PHOTO_02.WEBP");
-  });
-
-  it.effect("validatePathSegment works data-first and data-last", () =>
-    Effect.gen(function* () {
-      const options = {
-        onInvalid: (label: string, value: string) => InvalidPathSegment.make({ message: `${label}: ${value}` }),
-      };
-      const validatePathSegment2 = yield* validatePathSegment("source", "ok", options);
-      expect(validatePathSegment2).toBeUndefined();
-      const value3 = yield* validatePathSegment("ok", options)("source");
-      expect(value3).toBeUndefined();
-      const pipe4 = yield* validatePathSegment("source", "..", options).pipe(Effect.flip);
-      expect(pipe4).toEqual(InvalidPathSegment.make({ message: "source: .." }));
-      const pipe5 = yield* validatePathSegment("..", options)("source").pipe(Effect.flip);
-      expect(pipe5).toEqual(InvalidPathSegment.make({ message: "source: .." }));
-    })
-  );
-
-  it("exposes both arities of the filesystem-dependent guards without running them", () => {
-    const dirErrors = {
-      onStatError: toError,
-      onNotDirectory: (dir: string) => new Error(dir),
-      onRealPathError: toError,
-    };
-    expect(Effect.isEffect(validateDirectory("/x", dirErrors))).toBe(true);
-    expect(typeof validateDirectory(dirErrors)).toBe("function");
-    expect(Effect.isEffect(validateDirectory(dirErrors)("/x"))).toBe(true);
-
+  it("exposes both arities of hashFileSha256 without running them", () => {
     expect(Effect.isEffect(hashFileSha256("/x", toError))).toBe(true);
     expect(Effect.isEffect(hashFileSha256(toError)("/x"))).toBe(true);
-
-    const preflightOptions = {
-      overwrite: false,
-      description: "manifest",
-      onInspectError: toError,
-      onRefuseOverwrite: (path: string) => new Error(path),
-      onStatError: toError,
-      onRefuseNonFile: (path: string) => new Error(path),
-    };
-    expect(Effect.isEffect(preflightOverwritableFile("/x", preflightOptions))).toBe(true);
-    expect(Effect.isEffect(preflightOverwritableFile(preflightOptions)("/x"))).toBe(true);
-
-    const renameOptions = { onError: toError };
-    expect(Effect.isEffect(renameOrFail("/a", "/b", renameOptions))).toBe(true);
-    expect(Effect.isEffect(renameOrFail("/b", renameOptions)("/a"))).toBe(true);
   });
 
   it.layer(PlatformLayer, { timeout: "120 seconds" })("hashFileSha256", (it) => {
@@ -492,26 +391,5 @@ describe("cli/Timing text helpers", () => {
     expect(errorMessage({ message: 7 }, "fallback")).toBe("fallback");
     expect(errorMessage("fallback")(new Error("boom"))).toBe("boom");
     expect(errorMessage("fallback")(42)).toBe("fallback");
-  });
-});
-
-describe("cli/Progress math", () => {
-  it("computes count-based fill fraction data-first and data-last, treating a zero total as complete", () => {
-    expect(progressFraction(1, 4)).toBe(0.25);
-    expect(progressFraction(0, 0)).toBe(1);
-    expect(progressFraction(9, 4)).toBe(1);
-    expect(progressFraction(4)(1)).toBe(0.25);
-  });
-
-  it("formats a one-decimal percent data-first and data-last, treating a zero total as complete", () => {
-    expect(progressPercent(1, 4)).toBe("25.0");
-    expect(progressPercent(3, 0)).toBe("100.0");
-    expect(progressPercent(4)(1)).toBe("25.0");
-  });
-
-  it("renders a fill/empty segment core clamped to the width", () => {
-    expect(renderProgressBar({ fraction: 0.5, width: 4 })).toBe("##--");
-    expect(renderProgressBar({ fraction: 1, width: 3 })).toBe("###");
-    expect(renderProgressBar({ fraction: 0, width: 3, filledChar: "=", emptyChar: " " })).toBe("   ");
   });
 });

@@ -344,7 +344,7 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  *
  * **Gotchas**
  *
- * A vocabulary composer such as `$QaId = $I.create("qa")`, under a name that is not the slug's
+ * A vocabulary composer such as `$ExampleId = $I.create("example")`, under a name that is not the slug's
  * accessor, is never a registry export, so removing or checking a package whose slug equals that
  * literal leaves it alone.
  *

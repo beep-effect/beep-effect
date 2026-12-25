@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * Provides diagnostics, HTTP errors, metric helpers, phase profiling,
- * and transport-safe schemas for Effect causes and exits.
+ * Provides diagnostics, HTTP errors, metric helpers and transport-safe schemas
+ * for Effect causes and exits.
  *
  * **Example** (Classify cause)
  *
@@ -28,7 +28,7 @@
  */
 export * from "./CauseDiagnostics.ts";
 /**
- * Safe, bounded redaction of errors and causes for logs, telemetry, and clients.
+ * Redaction of secrets and home paths in text for logs, reports and clients.
  *
  * @since 0.0.0
  * @category diagnostics
@@ -62,10 +62,3 @@ export * from "./Metric.ts";
  * @category observability
  */
 export * from "./Observed.ts";
-/**
- * Phase profiling with spans, logs, and optional metrics.
- *
- * @since 0.0.0
- * @category observability
- */
-export * from "./PhaseProfiler.ts";

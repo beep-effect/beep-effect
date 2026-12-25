@@ -92,11 +92,6 @@ export * from "./FilePath/index.ts";
  * @since 0.0.0
  * @category validation
  */
-export * as FileTypeChecker from "./FileTypeChecker/index.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
 export * from "./Float.ts";
 /**
  * @since 0.0.0
@@ -192,11 +187,6 @@ export * from "./SafeRemoteHost.ts";
  * @category utilities
  */
 export * as SchemaUtils from "./SchemaUtils/index.ts";
-/**
- * @since 0.0.0
- * @category validation
- */
-export * from "./SemanticVersion.ts";
 /**
  * @since 0.0.0
  * @category validation

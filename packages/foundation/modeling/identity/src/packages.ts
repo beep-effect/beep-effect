@@ -59,10 +59,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "identity",
   "md",
   "observability",
-  "ontology",
   "rdf",
   "schema",
-  "semantic-web",
   "types",
   "ui",
   "utils",
@@ -84,16 +82,12 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
 
   "oip-web",
   "duckdb",
-  "ffmpeg",
   "anthropic",
-  "onepassword-cli",
   "sanity",
   "hubspot",
   "ai-sync",
   "file-processing",
-  "tika",
   "libpff",
-  "box",
   "uspto",
   "html",
   "pglite",
@@ -102,19 +96,11 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "mcp-kit",
   "fc-runs",
   "lint-rules",
-  "n3",
-  "oxigraph",
-  "shacl",
   "tsgo-shim",
   "practice-kg-mcp",
-  "obs",
-  "exiftool",
-  "qa-capture",
   "skill-contract",
   "codegen-kit",
   "test-runner",
-  "tesseract",
-  "poppler",
   "docket-intake",
   "occt",
   "pdf-tools",
@@ -155,7 +141,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "github-actions",
   "beep-effect-web",
   "repo-cli-kit",
-  "firecrawl",
   "sqlite",
   "infra-turbo-cache",
   "alchemy-github-runners",
@@ -267,38 +252,6 @@ export const $SchemaId: Identity.IdentityComposer<"@beep/schema"> = /*#__PURE__*
 export const $RdfId: Identity.IdentityComposer<"@beep/rdf"> = /*#__PURE__*/ $I.create("rdf");
 
 /**
- * Identity composer for the `@beep/ontology` package.
- *
- * **Example** (Make ontology package ID)
- *
- * ```ts import.meta.vitest name="Make ontology package ID"
- * import { $OntologyId } from "@beep/identity/packages"
- *
- * const id = $OntologyId.make("Ontology")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $OntologyId: Identity.IdentityComposer<"@beep/ontology"> = /*#__PURE__*/ $I.create("ontology");
-
-/**
- * Identity composer for the semantic-foundation vocabulary under `@beep/ontology`.
- *
- * **Example** (Log semantic foundation IRI)
- *
- * ```ts import.meta.vitest name="Log semantic foundation IRI"
- * import { $SemanticFoundationId } from "@beep/identity/packages"
- *
- * $SemanticFoundationId.iri // => "https://beep-effect.com/ns/ontology/semantic-foundation"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $SemanticFoundationId = /*#__PURE__*/ $OntologyId.create("semantic-foundation");
-
-/**
  * Identity composer for the epistemic vocabulary (claims, evidence quotes, claim subjects).
  *
  * **Details**
@@ -323,32 +276,6 @@ export const $SemanticFoundationId = /*#__PURE__*/ $OntologyId.create("semantic-
  * @since 0.0.0
  */
 export const $EpistemicId = /*#__PURE__*/ $I.create("epistemic");
-
-/**
- * Identity composer for the QA evidence vocabulary (judge evidence and receipt
- * predicate types, the QA XMP namespace).
- *
- * **Details**
- *
- * The vocabulary is shared by `@beep/repo-cli` QA commands and `@beep/exiftool`,
- * so it hangs off the root composer instead of one package composer. The XMP
- * namespace is the versioned composer IRI plus a trailing `/`.
- *
- * **Example** (Log QA vocabulary IRI)
- *
- * ```ts import.meta.vitest name="Log QA vocabulary IRI"
- * import { $QaId } from "@beep/identity/packages"
- *
- * const xmpNamespace = `${$QaId.create("1.0").iri}/`
- *
- * $QaId.iri // => "https://beep-effect.com/ns/qa"
- * xmpNamespace // => "https://beep-effect.com/ns/qa/1.0/"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $QaId = /*#__PURE__*/ $I.create("qa");
 
 /**
  * Identity composer for the `@beep/types` package.
@@ -486,21 +413,6 @@ export const $SharedDomainId: Identity.IdentityComposer<"@beep/shared-domain"> =
   "shared-domain"
 );
 
-/**
- * Identity composer for the `@beep/semantic-web` package.
- *
- * **Example** (Make semantic web package ID)
- *
- * ```ts import.meta.vitest name="Make semantic web package ID"
- * import { $SemanticWebId } from "@beep/identity/packages"
- *
- * const id = $SemanticWebId.make("Triple")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $SemanticWebId: Identity.IdentityComposer<"@beep/semantic-web"> = /*#__PURE__*/ $I.create("semantic-web");
 /**
  * Identity composer for the `@beep/observability` package.
  *
@@ -695,22 +607,6 @@ export const $OipWebId: Identity.IdentityComposer<"@beep/oip-web"> = /*#__PURE__
 export const $DuckdbId: Identity.IdentityComposer<"@beep/duckdb"> = /*#__PURE__*/ $I.create("duckdb");
 
 /**
- * $ffmpeg id export.
- *
- * **Example** (Log ffmpeg package ID)
- *
- * ```ts
- * import { $FfmpegId } from "@beep/identity/packages"
- *
- * console.log($FfmpegId)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $FfmpegId: Identity.IdentityComposer<"@beep/ffmpeg"> = /*#__PURE__*/ $I.create("ffmpeg");
-
-/**
  * Identity composer for `@beep/anthropic`.
  *
  * **Example** (Make anthropic package ID)
@@ -726,25 +622,6 @@ export const $FfmpegId: Identity.IdentityComposer<"@beep/ffmpeg"> = /*#__PURE__*
  * @since 0.0.0
  */
 export const $AnthropicId: Identity.IdentityComposer<"@beep/anthropic"> = /*#__PURE__*/ $I.create("anthropic");
-
-/**
- * Identity composer for `@beep/onepassword-cli`.
- *
- * **Example** (Make 1Password CLI package ID)
- *
- * ```ts
- * import { $OnepasswordCliId } from "@beep/identity/packages"
- *
- * const id = $OnepasswordCliId.make("OnepasswordCli")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $OnepasswordCliId: Identity.IdentityComposer<"@beep/onepassword-cli"> = /*#__PURE__*/ $I.create(
-  "onepassword-cli"
-);
 
 /**
  * Identity composer for `@beep/sanity`.
@@ -798,23 +675,6 @@ export const $HubspotId: Identity.IdentityComposer<"@beep/hubspot"> = /*#__PURE_
 export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__*/ $I.create("ai-sync");
 
 /**
- * Identity composer for `@beep/box`.
- *
- * **Example** (Make Box package ID)
- *
- * ```ts import.meta.vitest name="Make Box package ID"
- * import { $BoxId } from "@beep/identity/packages"
- *
- * const id = $BoxId.make("Box")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $BoxId: Identity.IdentityComposer<"@beep/box"> = /*#__PURE__*/ $I.create("box");
-
-/**
  * Identity composer for `@beep/file-processing`.
  *
  * **Example** (Make file processing package ID)
@@ -832,23 +692,6 @@ export const $BoxId: Identity.IdentityComposer<"@beep/box"> = /*#__PURE__*/ $I.c
 export const $FileProcessingId: Identity.IdentityComposer<"@beep/file-processing"> = /*#__PURE__*/ $I.create(
   "file-processing"
 );
-
-/**
- * Identity composer for `@beep/tika`.
- *
- * **Example** (Make Tika package ID)
- *
- * ```ts import.meta.vitest name="Make Tika package ID"
- * import { $TikaId } from "@beep/identity/packages"
- *
- * const id = $TikaId.make("Tika")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TikaId: Identity.IdentityComposer<"@beep/tika"> = /*#__PURE__*/ $I.create("tika");
 
 /**
  * Identity composer for `@beep/libpff`.
@@ -1004,57 +847,6 @@ export const $FcRunsId: Identity.IdentityComposer<"@beep/fc-runs"> = /*#__PURE__
 export const $LintRulesId: Identity.IdentityComposer<"@beep/lint-rules"> = /*#__PURE__*/ $I.create("lint-rules");
 
 /**
- * Identity composer for `@beep/n3`.
- *
- * **Example** (Make N3 package ID)
- *
- * ```ts import.meta.vitest name="Make N3 package ID"
- * import { $N3Id } from "@beep/identity/packages"
- *
- * const id = $N3Id.make("N3")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $N3Id: Identity.IdentityComposer<"@beep/n3"> = /*#__PURE__*/ $I.create("n3");
-
-/**
- * Identity composer for `@beep/oxigraph`.
- *
- * **Example** (Make Oxigraph package ID)
- *
- * ```ts import.meta.vitest name="Make Oxigraph package ID"
- * import { $OxigraphId } from "@beep/identity/packages"
- *
- * const id = $OxigraphId.make("Oxigraph")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $OxigraphId: Identity.IdentityComposer<"@beep/oxigraph"> = /*#__PURE__*/ $I.create("oxigraph");
-
-/**
- * Identity composer for `@beep/shacl`.
- *
- * **Example** (Make SHACL package ID)
- *
- * ```ts import.meta.vitest name="Make SHACL package ID"
- * import { $ShaclId } from "@beep/identity/packages"
- *
- * const id = $ShaclId.make("Shacl")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ShaclId: Identity.IdentityComposer<"@beep/shacl"> = /*#__PURE__*/ $I.create("shacl");
-
-/**
  * Identity composer for `@beep/tsgo-shim`.
  *
  * **Example** (Make TSGO shim package ID)
@@ -1089,57 +881,6 @@ export const $TsgoShimId: Identity.IdentityComposer<"@beep/tsgo-shim"> = /*#__PU
 export const $PracticeKgMcpId: Identity.IdentityComposer<"@beep/practice-kg-mcp"> = /*#__PURE__*/ $I.create(
   "practice-kg-mcp"
 );
-
-/**
- * Identity composer for `@beep/obs`.
- *
- * **Example** (Make OBS package ID)
- *
- * ```ts import.meta.vitest name="Make OBS package ID"
- * import { $ObsId } from "@beep/identity/packages"
- *
- * const id = $ObsId.make("Obs")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ObsId: Identity.IdentityComposer<"@beep/obs"> = /*#__PURE__*/ $I.create("obs");
-
-/**
- * Identity composer for `@beep/exiftool`.
- *
- * **Example** (Make ExifTool package ID)
- *
- * ```ts import.meta.vitest name="Make ExifTool package ID"
- * import { $ExiftoolId } from "@beep/identity/packages"
- *
- * const id = $ExiftoolId.make("Exiftool")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ExiftoolId: Identity.IdentityComposer<"@beep/exiftool"> = /*#__PURE__*/ $I.create("exiftool");
-
-/**
- * Identity composer for `@beep/qa-capture`.
- *
- * **Example** (Make QA capture package ID)
- *
- * ```ts import.meta.vitest name="Make QA capture package ID"
- * import { $QaCaptureId } from "@beep/identity/packages"
- *
- * const id = $QaCaptureId.make("QaCapture")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $QaCaptureId: Identity.IdentityComposer<"@beep/qa-capture"> = /*#__PURE__*/ $I.create("qa-capture");
 
 /**
  * Identity composer for `@beep/skill-contract`.
@@ -1193,40 +934,6 @@ export const $CodegenKitId: Identity.IdentityComposer<"@beep/codegen-kit"> = /*#
  * @since 0.0.0
  */
 export const $TestRunnerId: Identity.IdentityComposer<"@beep/test-runner"> = /*#__PURE__*/ $I.create("test-runner");
-
-/**
- * Identity composer for `@beep/tesseract`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TesseractId } from "@beep/identity/packages"
- *
- * const id = $TesseractId.make("Tesseract")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TesseractId: Identity.IdentityComposer<"@beep/tesseract"> = /*#__PURE__*/ $I.create("tesseract");
-
-/**
- * Identity composer for `@beep/poppler`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PopplerId } from "@beep/identity/packages"
- *
- * const id = $PopplerId.make("Poppler")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PopplerId: Identity.IdentityComposer<"@beep/poppler"> = /*#__PURE__*/ $I.create("poppler");
 
 /**
  * Identity composer for `@beep/docket-intake`.
@@ -1927,23 +1634,6 @@ export const $BeepEffectWebId: Identity.IdentityComposer<"@beep/beep-effect-web"
  * @since 0.0.0
  */
 export const $RepoCliKitId: Identity.IdentityComposer<"@beep/repo-cli-kit"> = /*#__PURE__*/ $I.create("repo-cli-kit");
-
-/**
- * Identity composer for `@beep/firecrawl`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $FirecrawlId } from "@beep/identity/packages"
- *
- * const id = $FirecrawlId.make("Firecrawl")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $FirecrawlId: Identity.IdentityComposer<"@beep/firecrawl"> = /*#__PURE__*/ $I.create("firecrawl");
 
 /**
  * Identity composer for `@beep/sqlite`.

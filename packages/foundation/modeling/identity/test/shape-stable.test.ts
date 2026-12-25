@@ -43,7 +43,6 @@ const currentRootTypeOnlyNamedImports = [
 
 const currentRootRuntimeNamedImports = [
   "$AnthropicId",
-  "$BoxId",
   "$ColorsId",
   "$FileProcessingId",
   "$HtmlId",
@@ -54,8 +53,6 @@ const currentRootRuntimeNamedImports = [
   "$M365Id",
   "$MdId",
   "$OipWebId",
-  "$OnepasswordCliId",
-  "$OntologyId",
   "$PgliteId",
   "$RepoCliId",
   "$RepoConfigsId",
@@ -63,9 +60,7 @@ const currentRootRuntimeNamedImports = [
   "$RepoUtilsId",
   "$SanityId",
   "$SchemaId",
-  "$SemanticWebId",
   "$SharedDomainId",
-  "$TikaId",
   "$UiId",
   "$UsptoId",
   "make",
@@ -74,7 +69,6 @@ const currentRootRuntimeNamedImports = [
 const currentPackagesRuntimeNamedImports = [
   "$AiSyncId",
   "$ChalkId",
-  "$FfmpegId",
   "$I",
   "$LawPracticeDomainId",
   "$LawPracticeUseCasesId",
@@ -82,13 +76,11 @@ const currentPackagesRuntimeNamedImports = [
   "$McpKitId",
   "$ObservabilityId",
   "$OipWebId",
-  "$OntologyId",
   "$RdfId",
   "$RepoCliId",
   "$RepoDocgenId",
   "$RepoUtilsId",
   "$SchemaId",
-  "$SemanticWebId",
   "$SharedDomainId",
   "$TestUtilsId",
   "$TextId",
@@ -102,7 +94,6 @@ const expectedPackageComposerIdentities = {
   $SchemaId: "@beep/schema",
   $TextId: "@beep/text",
   $RdfId: "@beep/rdf",
-  $OntologyId: "@beep/ontology",
   $TypesId: "@beep/types",
   $UtilsId: "@beep/utils",
   $UiId: "@beep/ui",
@@ -111,7 +102,6 @@ const expectedPackageComposerIdentities = {
   $RepoUtilsId: "@beep/repo-utils",
   $TestUtilsId: "@beep/test-utils",
   $SharedDomainId: "@beep/shared-domain",
-  $SemanticWebId: "@beep/semantic-web",
   $ObservabilityId: "@beep/observability",
   $ColorsId: "@beep/colors",
   $ChalkId: "@beep/chalk",
@@ -122,15 +112,11 @@ const expectedPackageComposerIdentities = {
   $MdId: "@beep/md",
   $OipWebId: "@beep/oip-web",
   $DuckdbId: "@beep/duckdb",
-  $FfmpegId: "@beep/ffmpeg",
   $AnthropicId: "@beep/anthropic",
-  $OnepasswordCliId: "@beep/onepassword-cli",
   $SanityId: "@beep/sanity",
   $HubspotId: "@beep/hubspot",
   $AiSyncId: "@beep/ai-sync",
-  $BoxId: "@beep/box",
   $FileProcessingId: "@beep/file-processing",
-  $TikaId: "@beep/tika",
   $LibpffId: "@beep/libpff",
   $UsptoId: "@beep/uspto",
   $HtmlId: "@beep/html",
@@ -146,10 +132,8 @@ const composerFunctionProperties = [
   "annoteHttp",
   "annoteKey",
   "annoteSchema",
-  "class",
   "compose",
   "create",
-  "key",
   "make",
   "string",
   "symbol",
@@ -326,7 +310,7 @@ describe("@beep/identity shape-stable harness", () => {
     const representatives = [
       IdentityPackages.$I,
       IdentityPackages.$SchemaId,
-      IdentityPackages.$OntologyId.create("Classification.models").create("ClassificationPin"),
+      IdentityPackages.$RdfId.create("Classification.models").create("ClassificationPin"),
       IdentityPackages.$M365McpId.create("Server"),
     ];
 
@@ -339,7 +323,7 @@ describe("@beep/identity shape-stable harness", () => {
   });
 
   it("keeps annote and annoteSchema existing record keys and values stable while allowing additions", () => {
-    const $I = IdentityPackages.$OntologyId.create("Classification.models");
+    const $I = IdentityPackages.$RdfId.create("Classification.models");
     const annotation = $I.annote("ClassificationPin", {
       description: "Regression model for classification pin annotations.",
     });
@@ -352,14 +336,14 @@ describe("@beep/identity shape-stable harness", () => {
 
     expectExistingAnnotationShape(
       annotation,
-      "@beep/ontology/Classification.models/ClassificationPin",
+      "@beep/rdf/Classification.models/ClassificationPin",
       "ClassificationPin",
       ["description"]
     );
     expect(annotation.description).toBe("Regression model for classification pin annotations.");
     expectExistingAnnotationShape(
       schemaAnnotations,
-      "@beep/ontology/Classification.models/ClassificationPinLabel",
+      "@beep/rdf/Classification.models/ClassificationPinLabel",
       "ClassificationPinLabel",
       ["description"]
     );
@@ -388,7 +372,7 @@ describe("@beep/identity shape-stable harness", () => {
   });
 
   it("keeps generated create-package accessor exports available", () => {
-    for (const accessorName of ["$OntologyId", "$RepoCliId", "$M365McpId"]) {
+    for (const accessorName of ["$RdfId", "$RepoCliId", "$M365McpId"]) {
       expect(getProperty(Identity, accessorName), `generated import { ${accessorName} }`).not.toBeUndefined();
       expect(getProperty(IdentityPackages, accessorName), `generated composers.${accessorName}`).not.toBeUndefined();
     }

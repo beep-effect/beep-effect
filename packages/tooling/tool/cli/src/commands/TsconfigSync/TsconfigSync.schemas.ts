@@ -613,7 +613,7 @@ export type TsconfigSyncSection = typeof TsconfigSyncSection.Type;
  *
  * const change = RootReferencesChange.make({
  *   filePath: "tsconfig.packages.json",
- *   summary: "add reference ./packages/drivers/box"
+ *   summary: "add reference ./packages/drivers/hubspot"
  * })
  *
  * console.log(change.section) // => "root-references"
@@ -643,7 +643,7 @@ export class RootReferencesChange extends S.Opaque<RootReferencesChange, { reado
  *
  * const change = RootAliasesChange.make({
  *   filePath: "tsconfig.base.json",
- *   summary: "add alias @beep/box/*"
+ *   summary: "add alias @beep/hubspot/*"
  * })
  *
  * console.log(TsconfigSyncChange.isAnyOf(["root-aliases", "root-vitest-aliases"])(change)) // => true
@@ -700,7 +700,7 @@ export class RootSyncpackChange extends S.Opaque<RootSyncpackChange, { readonly 
  * import { PackageReferencesChange, TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const change = PackageReferencesChange.make({
- *   filePath: "packages/drivers/box/tsconfig.json",
+ *   filePath: "packages/drivers/hubspot/tsconfig.json",
  *   summary: "add reference ../../foundation/modeling/schema"
  * })
  *
@@ -730,11 +730,11 @@ export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, {
  * import { CHECK_TSCONFIG_FILENAME, PackageCheckReferencesChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const change = PackageCheckReferencesChange.make({
- *   filePath: `packages/drivers/box/${CHECK_TSCONFIG_FILENAME}`,
+ *   filePath: `packages/drivers/hubspot/${CHECK_TSCONFIG_FILENAME}`,
  *   summary: "add reference ../../tooling/test-kit/test-utils"
  * })
  *
- * console.log(change.filePath) // => "packages/drivers/box/tsconfig.check.json"
+ * console.log(change.filePath) // => "packages/drivers/hubspot/tsconfig.check.json"
  * ```
  *
  * @category models
@@ -762,7 +762,7 @@ export class PackageCheckReferencesChange extends S.Opaque<
  * import { DOCGEN_CONFIG_FILENAME, PackageDocgenChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const change = PackageDocgenChange.make({
- *   filePath: `packages/drivers/box/${DOCGEN_CONFIG_FILENAME}`,
+ *   filePath: `packages/drivers/hubspot/${DOCGEN_CONFIG_FILENAME}`,
  *   summary: "update examplesCompilerOptions.paths for @beep/schema"
  * })
  *
@@ -833,7 +833,7 @@ export class RootVitestAliasesChange extends S.Opaque<RootVitestAliasesChange, {
  *
  * const change = RootFallowBoundariesChange.make({
  *   filePath: ".fallowrc.json",
- *   summary: "add boundary zone packages/drivers/box"
+ *   summary: "add boundary zone packages/drivers/hubspot"
  * })
  *
  * console.log(change.section) // => "root-fallow-boundaries"
@@ -944,12 +944,12 @@ export type TsconfigSyncChange = typeof TsconfigSyncChange.Type;
  *
  * const references = RootReferencesPlannedFileChange.make({
  *   filePath: "tsconfig.packages.json",
- *   summary: "add reference ./packages/drivers/box",
- *   content: "{ \"references\": [{ \"path\": \"./packages/drivers/box\" }] }\n"
+ *   summary: "add reference ./packages/drivers/hubspot",
+ *   content: "{ \"references\": [{ \"path\": \"./packages/drivers/hubspot\" }] }\n"
  * })
  * const aliases = RootAliasesPlannedFileChange.make({
  *   filePath: "tsconfig.base.json",
- *   summary: "add alias @beep/box/*",
+ *   summary: "add alias @beep/hubspot/*",
  *   content: "{ \"compilerOptions\": { \"paths\": {} } }\n"
  * })
  *
@@ -983,12 +983,12 @@ export class RootReferencesPlannedFileChange extends S.Opaque<
  *
  * const planned = RootAliasesPlannedFileChange.make({
  *   filePath: "tsconfig.base.json",
- *   summary: "add alias @beep/box/*",
- *   content: "{ \"compilerOptions\": { \"paths\": { \"@beep/box/*\": [\"./packages/drivers/box/src/*.ts\"] } } }\n"
+ *   summary: "add alias @beep/hubspot/*",
+ *   content: "{ \"compilerOptions\": { \"paths\": { \"@beep/hubspot/*\": [\"./packages/drivers/hubspot/src/*.ts\"] } } }\n"
  * })
  *
  * console.log(PlannedFileChange.guards["root-aliases"](planned)) // => true
- * console.log(planned.content.includes("@beep/box/*")) // => true
+ * console.log(planned.content.includes("@beep/hubspot/*")) // => true
  * ```
  *
  * @category models
@@ -1018,7 +1018,7 @@ export class RootAliasesPlannedFileChange extends S.Opaque<
  *
  * const planned = RootSyncpackPlannedFileChange.make({
  *   filePath: "syncpack.config.ts",
- *   summary: "add @beep/box to the workspace version group",
+ *   summary: "add @beep/hubspot to the workspace version group",
  *   content: "export default { versionGroups: [] }\n"
  * })
  *
@@ -1051,12 +1051,12 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
  * import { byPlannedChangeSectionAscending, PackageDocgenPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const references = PackageReferencesPlannedFileChange.make({
- *   filePath: "packages/drivers/box/tsconfig.json",
+ *   filePath: "packages/drivers/hubspot/tsconfig.json",
  *   summary: "add reference ../../foundation/modeling/schema",
  *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
  * })
  * const docgen = PackageDocgenPlannedFileChange.make({
- *   filePath: "packages/drivers/box/docgen.json",
+ *   filePath: "packages/drivers/hubspot/docgen.json",
  *   summary: "update examplesCompilerOptions.paths",
  *   content: "{ \"examplesCompilerOptions\": {} }\n"
  * })
@@ -1090,7 +1090,7 @@ export class PackageReferencesPlannedFileChange extends S.Opaque<
  * import { PackageCheckReferencesPlannedFileChange, PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const planned = PackageCheckReferencesPlannedFileChange.make({
- *   filePath: "packages/drivers/box/tsconfig.check.json",
+ *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
  *   summary: "add reference ../../tooling/test-kit/test-utils",
  *   content: "{ \"extends\": \"./tsconfig.json\", \"references\": [] }\n"
  * })
@@ -1124,12 +1124,12 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
  * import { PackageDocgenPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const planned = PackageDocgenPlannedFileChange.make({
- *   filePath: "packages/drivers/box/docgen.json",
+ *   filePath: "packages/drivers/hubspot/docgen.json",
  *   summary: "update examplesCompilerOptions.paths for @beep/schema",
  *   content: "{ \"examplesCompilerOptions\": { \"paths\": {} } }\n"
  * })
  *
- * console.log(`${planned.section} -> ${planned.filePath}`) // => "package-docgen -> packages/drivers/box/docgen.json"
+ * console.log(`${planned.section} -> ${planned.filePath}`) // => "package-docgen -> packages/drivers/hubspot/docgen.json"
  * ```
  *
  * @category models
@@ -1193,7 +1193,7 @@ export class RootVitestAliasesPlannedFileChange extends S.Opaque<
  *
  * const planned = RootFallowBoundariesPlannedFileChange.make({
  *   filePath: ".fallowrc.json",
- *   summary: "add boundary zone packages/drivers/box",
+ *   summary: "add boundary zone packages/drivers/hubspot",
  *   content: "{ \"boundaries\": { \"zones\": [] } }\n"
  * })
  *
@@ -1312,7 +1312,7 @@ export type PlannedFileChange = typeof PlannedFileChange.Type;
  *
  * const result = TsconfigSyncResultSync.make({
  *   changedFiles: 1,
- *   changes: [RootAliasesChange.make({ filePath: "tsconfig.base.json", summary: "add alias @beep/box/*" })]
+ *   changes: [RootAliasesChange.make({ filePath: "tsconfig.base.json", summary: "add alias @beep/hubspot/*" })]
  * })
  *
  * console.log(`${result.mode}: ${result.changedFiles} file(s)`) // => "sync: 1 file(s)"
@@ -1341,7 +1341,7 @@ export class TsconfigSyncResultSync extends S.Opaque<TsconfigSyncResultSync, { r
  *
  * const result = TsconfigSyncResultCheck.make({
  *   changedFiles: 1,
- *   changes: [PackageReferencesChange.make({ filePath: "packages/drivers/box/tsconfig.json", summary: "add reference ../../foundation/modeling/schema" })]
+ *   changes: [PackageReferencesChange.make({ filePath: "packages/drivers/hubspot/tsconfig.json", summary: "add reference ../../foundation/modeling/schema" })]
  * })
  * const exitCode = TsconfigSyncResult.guards.check(result) && result.changedFiles > 0 ? 1 : 0
  *

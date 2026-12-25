@@ -1,4 +1,4 @@
-import { Literal, MakeQuadOptionsInput, makeBlankNode, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
+import { BlankNode, Literal, MakeQuadOptionsInput, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { Str } from "@beep/utils";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
@@ -43,7 +43,7 @@ const unescape: (text: string) => string = Str.replaceAllWith(
 const iriOf = (token: string): NamedNode => makeNamedNode(unescape(Str.slice(1, -1)(token)));
 
 const subjectOf = (token: string): Subject =>
-  Str.startsWith("_:")(token) ? makeBlankNode(Str.slice(2)(token)) : iriOf(token);
+  Str.startsWith("_:")(token) ? BlankNode.make({ value: Str.slice(2)(token) }) : iriOf(token);
 
 const objectOf = (token: string): ObjectTerm => {
   if (!Str.startsWith('"')(token)) {

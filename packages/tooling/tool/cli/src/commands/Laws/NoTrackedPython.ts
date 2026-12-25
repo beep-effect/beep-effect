@@ -42,7 +42,7 @@ const PYTHON_PATHSPECS = A.map(TrackedPythonExtension.literals, (extension) => `
  * import { isTrackedPythonPath } from "@beep/repo-cli/commands/Laws/NoTrackedPython"
  *
  * console.log(isTrackedPythonPath("scripts/probe.py")) // true
- * console.log(isTrackedPythonPath("research/notes.ipynb")) // true
+ * console.log(isTrackedPythonPath("docs/notes.ipynb")) // true
  * console.log(isTrackedPythonPath("docs/python.md")) // false
  * ```
  *

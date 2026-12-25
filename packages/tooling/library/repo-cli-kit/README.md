@@ -15,14 +15,14 @@ import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 
 | Directory | Holds |
 | --- | --- |
-| `cli/` | flags, JSON and JSONC output, stdout and stdin, filesystem guards, timing, progress, failure rendering, run modes and Turbo cache environment |
+| `cli/` | flags, JSON and JSONC output, stdout and stdin, filesystem guards, timing, failure rendering, run modes and Turbo cache environment |
 | `schema/` | JSON and text codecs, UUID and positive-integer schemas, the opaque defect wrapper |
 | `process/` | captured child-process steps with output bounds and deadlines |
 | `artifacts/` | artifact reads and writes |
 | `systemd/` | installed systemd unit parsing, unit paths and the Bun path a unit runs |
 | `package-scripts/` | the generated package-script policy |
 | `tsmorph/` | ts-morph project factories, JSDoc readers and the owner resolver |
-| `stats/`, `duckdb/` | nearest-rank percentiles and a scoped DuckDB connection |
+| `stats/` | nearest-rank percentiles |
 | root modules | CODEOWNERS matching, lenient manifest reads, path containment, workspace globs and whole-token matching |
 
 ## Development

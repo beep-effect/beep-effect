@@ -21,12 +21,10 @@ describe("generated registry data", () => {
     expectTypeOf<Expand<"cito:cites", typeof RegistryVocab>>().toEqualTypeOf<"http://purl.org/spar/cito/cites">();
   });
 
-  it("binds the 16 research-library classes and the 7 test-runner identities and deprecates 118 retired IRIs", () => {
-    expect(R.keys(RegistryBindings)).toHaveLength(23);
-    const boundPrefix = (curie: string) =>
-      Str.startsWith("research-library:")(curie) || Str.startsWith("vitest:")(curie);
-    expect(A.every(R.values(RegistryBindings), (binding) => boundPrefix(binding.curie))).toBe(true);
-    expect(R.keys(RegistryDeprecations)).toHaveLength(118);
+  it("binds the 7 test-runner identities and deprecates 145 retired IRIs", () => {
+    expect(R.keys(RegistryBindings)).toHaveLength(7);
+    expect(A.every(R.values(RegistryBindings), (binding) => Str.startsWith("vitest:")(binding.curie))).toBe(true);
+    expect(R.keys(RegistryDeprecations)).toHaveLength(145);
   });
 
   it("publishes the term snapshot at release 4.0.0 with every term and namespace IRI", () => {

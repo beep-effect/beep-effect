@@ -294,8 +294,8 @@ export class CheckCensusReport extends S.Opaque<CheckCensusReport, { readonly br
  * ```ts
  * import { CheckCensusPackage } from "@beep/repo-cli/commands/Quality/CheckCensus"
  *
- * const pkg = CheckCensusPackage.make({ name: "@beep/n3", dir: "/repo/packages/drivers/n3" })
- * console.log(pkg.name) // "@beep/n3"
+ * const pkg = CheckCensusPackage.make({ name: "@beep/hubspot", dir: "/repo/packages/drivers/hubspot" })
+ * console.log(pkg.name) // "@beep/hubspot"
  * ```
  *
  * @category models
@@ -323,7 +323,7 @@ export class CheckCensusPackage extends S.Opaque<CheckCensusPackage, { readonly 
  * const options = CheckCensusOptions.make({
  *   repoRoot: "/repo",
  *   tsgoPath: "/repo/node_modules/.bin/tsgo",
- *   packages: [{ name: "@beep/n3", dir: "/repo/packages/drivers/n3" }],
+ *   packages: [{ name: "@beep/hubspot", dir: "/repo/packages/drivers/hubspot" }],
  *   concurrency: 2,
  * })
  * console.log(options.packages.length) // 1
@@ -458,7 +458,7 @@ const renderMissingOutput = (missing: MissingReferenceOutput): string =>
  *   CheckCensusOptions.make({
  *     repoRoot: "/repo",
  *     tsgoPath: "/repo/node_modules/.bin/tsgo",
- *     packages: [{ name: "@beep/n3", dir: "/repo/packages/drivers/n3" }],
+ *     packages: [{ name: "@beep/hubspot", dir: "/repo/packages/drivers/hubspot" }],
  *   })
  * )
  * console.log(Effect.isEffect(program)) // true
@@ -617,7 +617,7 @@ const censusPackage = Effect.fn("CheckCensus.censusPackage")(function* (
  *   CheckCensusOptions.make({
  *     repoRoot: "/repo",
  *     tsgoPath: "/repo/node_modules/.bin/tsgo",
- *     packages: [CheckCensusPackage.make({ name: "@beep/n3", dir: "/repo/packages/drivers/n3" })],
+ *     packages: [CheckCensusPackage.make({ name: "@beep/hubspot", dir: "/repo/packages/drivers/hubspot" })],
  *     concurrency: 1,
  *   })
  * )
@@ -730,7 +730,7 @@ const hasCheckOverlay = Effect.fn("CheckCensus.hasCheckOverlay")(function* (
  * import * as O from "effect/Option"
  * import { selectCheckCensusPackages } from "@beep/repo-cli/commands/Quality/CheckCensus"
  *
- * const program = selectCheckCensusPackages("/repo", O.some("@beep/n3"))
+ * const program = selectCheckCensusPackages("/repo", O.some("@beep/hubspot"))
  * console.log(typeof program) // "object"
  * ```
  *

@@ -4,9 +4,8 @@ Domain-safe RDF and linked-data modeling primitives.
 
 `@beep/rdf` owns pure value models for URI identifiers, RDF/JS-aligned
 terms and datasets, bounded JSON-LD value shapes and core vocabulary constants.
-It is a `foundation/modeling` package so domain schemas can import it without
-taking a dependency on `@beep/semantic-web`. The RFC 3987 IRI schemas live in
-`@beep/identity/Iri`.
+It is a `foundation/modeling` package so domain schemas can import it. The RFC
+3987 IRI schemas live in `@beep/identity/Iri`.
 
 ## Canonical Imports
 

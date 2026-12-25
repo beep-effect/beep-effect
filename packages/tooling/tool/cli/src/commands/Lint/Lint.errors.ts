@@ -365,7 +365,7 @@ export class EffectVitestPrimitiveGraphError extends S.TaggedError<
  * import { LintProgramAssignmentError } from "@beep/repo-cli/commands/Lint/Lint.errors"
  *
  * const error = LintProgramAssignmentError.make({
- *   files: ["packages/drivers/box/scripts/nested/seed.ts"],
+ *   files: ["packages/drivers/hubspot/scripts/nested/seed.ts"],
  *   message: "TypeScript file has no tsconfig owner.",
  * })
  * console.log(error.files)

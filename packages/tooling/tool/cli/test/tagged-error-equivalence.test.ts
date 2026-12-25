@@ -6,12 +6,6 @@ import {
   CodexPacketWriteError,
 } from "@beep/repo-cli/commands/Codex/Findings.errors";
 import {
-  CorpusArchiveMoveDestinationConflictError,
-  CorpusArchiveMoveDigestMismatchError,
-  CorpusArchiveMoveUncoveredFileError,
-} from "@beep/repo-cli/commands/Corpus/Corpus.errors";
-import { FilesCommandError } from "@beep/repo-cli/commands/Files/Files.errors";
-import {
   GoalManifestInvalidError,
   GoalPacketNotFoundError,
   GoalPlanInputError,
@@ -20,7 +14,6 @@ import {
   GoalStatusInputError,
   GoalsGitError,
 } from "@beep/repo-cli/commands/Goals/Goals.errors";
-import { ImageCommandError } from "@beep/repo-cli/commands/Image/Image.errors";
 import {
   KnowledgeCloneAttributesError,
   KnowledgeHostPathDebtError,
@@ -40,7 +33,6 @@ import {
   SchemaFirstInventoryReadError,
   TestTypecheckBaselineError,
 } from "@beep/repo-cli/commands/Lint/Lint.errors";
-import { QaCommandError } from "@beep/repo-cli/commands/Qa/Qa.errors";
 import {
   QualityScriptCommandError,
   QualityTaskConfigurationError,
@@ -48,7 +40,6 @@ import {
   QualityTaskGroupFailed,
   UnexpectedQualityTaskFailure,
 } from "@beep/repo-cli/commands/Quality/Quality.errors";
-import { ResearchCommandError } from "@beep/repo-cli/commands/Research/Research.errors";
 import { RunnersCommandError } from "@beep/repo-cli/commands/Runners/Runners.errors";
 import { AwsResourcePending } from "@beep/repo-cli/commands/Runners/Runners.service";
 import { SkillsCommandError, SkillsDriftError } from "@beep/repo-cli/commands/Skills/Skills.errors";
@@ -74,7 +65,6 @@ import { RegistrationGeometryError } from "@beep/repo-cli/test/DeletePackage";
 import { PacketCasConflictError, PacketStreamError } from "@beep/repo-cli/test/Goals";
 import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process";
 import { QualityArtifactGeneratorError, TurboConfigProofError } from "@beep/repo-cli/test/Quality";
-import { Sha256Hex } from "@beep/schema";
 import { describe, expect, it } from "@effect/vitest";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -191,85 +181,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CodexPacketWriteError, first, second, different);
-  });
-  it("compares CorpusArchiveMoveUncoveredFileError by declared fields", () => {
-    const first = CorpusArchiveMoveUncoveredFileError.make({
-      message: "same",
-      originPath: "same",
-      sourcePath: "same",
-    });
-    const second = CorpusArchiveMoveUncoveredFileError.make({
-      message: "same",
-      originPath: "same",
-      sourcePath: "same",
-    });
-    const different = CorpusArchiveMoveUncoveredFileError.make({
-      message: "different",
-      originPath: "same",
-      sourcePath: "same",
-    });
-
-    expectDeclaredEquivalence(CorpusArchiveMoveUncoveredFileError, first, second, different);
-  });
-  it("compares CorpusArchiveMoveDigestMismatchError by declared fields", () => {
-    const first = CorpusArchiveMoveDigestMismatchError.make({
-      actualSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      expectedSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      message: "same",
-      originPath: "same",
-      rawPath: "same",
-    });
-    const second = CorpusArchiveMoveDigestMismatchError.make({
-      actualSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      expectedSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      message: "same",
-      originPath: "same",
-      rawPath: "same",
-    });
-    const different = CorpusArchiveMoveDigestMismatchError.make({
-      actualSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      expectedSha256: Sha256Hex.make("0000000000000000000000000000000000000000000000000000000000000000"),
-      message: "different",
-      originPath: "same",
-      rawPath: "same",
-    });
-
-    expectDeclaredEquivalence(CorpusArchiveMoveDigestMismatchError, first, second, different);
-  });
-  it("compares CorpusArchiveMoveDestinationConflictError by declared fields", () => {
-    const first = CorpusArchiveMoveDestinationConflictError.make({
-      archivePath: "same",
-      message: "same",
-      sourcePath: "same",
-    });
-    const second = CorpusArchiveMoveDestinationConflictError.make({
-      archivePath: "same",
-      message: "same",
-      sourcePath: "same",
-    });
-    const different = CorpusArchiveMoveDestinationConflictError.make({
-      archivePath: "same",
-      message: "different",
-      sourcePath: "same",
-    });
-
-    expectDeclaredEquivalence(CorpusArchiveMoveDestinationConflictError, first, second, different);
-  });
-  it("compares FilesCommandError by declared fields", () => {
-    const first = FilesCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = FilesCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = FilesCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(FilesCommandError, first, second, different);
   });
   it("compares GoalPacketNotFoundError by declared fields", () => {
     const first = GoalPacketNotFoundError.make({
@@ -411,22 +322,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(PacketCasConflictError, first, second, different);
-  });
-  it("compares ImageCommandError by declared fields", () => {
-    const first = ImageCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = ImageCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = ImageCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(ImageCommandError, first, second, different);
   });
   it("compares KnowledgeOperationalError by declared fields", () => {
     const first = KnowledgeOperationalError.make({
@@ -615,22 +510,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
 
     expectDeclaredEquivalence(SchemaFirstInventoryReadError, first, second, different);
   });
-  it("compares QaCommandError by declared fields", () => {
-    const first = QaCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = QaCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = QaCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(QaCommandError, first, second, different);
-  });
   it("compares QualityScriptCommandError by declared fields", () => {
     const first = QualityScriptCommandError.make({
       message: "same",
@@ -742,22 +621,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(TurboConfigProofError, first, second, different);
-  });
-  it("compares ResearchCommandError by declared fields", () => {
-    const first = ResearchCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = ResearchCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = ResearchCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(ResearchCommandError, first, second, different);
   });
   it("compares RunnersCommandError by declared fields", () => {
     const first = RunnersCommandError.make({

@@ -106,7 +106,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })((it) => {
     it.effect(
       "fails a strict scan on tracked Python and ignores untracked files, removed files and gitlinks",
       Effect.fnUntraced(function* () {
-        const root = yield* makeFixtureCheckout(["tools/probe.py", "types/stub.pyi", "research/nb.ipynb", "w.pyw"]);
+        const root = yield* makeFixtureCheckout(["tools/probe.py", "types/stub.pyi", "docs/nb.ipynb", "w.pyw"]);
 
         const summary = yield* runNoTrackedPython(NoTrackedPythonOptions.make({ cwd: root, strictCheck: true }));
         const report = yield* runNoTrackedPython(NoTrackedPythonOptions.make({ cwd: root }));
@@ -114,7 +114,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })((it) => {
         expect(summary.trackedPythonFiles).toBe(4);
         expect(summary.strictFailure).toBe(true);
         expect(A.map(summary.findings, (finding) => finding.file)).toEqual([
-          "research/nb.ipynb",
+          "docs/nb.ipynb",
           "tools/probe.py",
           "types/stub.pyi",
           "w.pyw",

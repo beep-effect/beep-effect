@@ -300,6 +300,21 @@ const writeWithinCanonicalRootAtomically: (
  * The caller must supply an absolute path previously returned by
  * `FileSystem.realPath`.
  *
+ * The destination is containment-checked before and after parent-directory
+ * creation. The bytes are then written with exclusive creation and mode
+ * `0o600` inside an unpredictable temporary directory beside the destination,
+ * before an atomic rename promotes them into place. Temporary artifacts are
+ * removed on success, failure, or interruption. Cleanup remains fail-closed
+ * before promotion. After the rename commits the target, cleanup is
+ * best-effort so a leftover empty temporary directory cannot make callers
+ * treat the committed write as failed and retry it.
+ *
+ * This prevents writes through a pre-positioned predictable temporary-file
+ * symlink. Callers that allow another principal to rename entries in the
+ * destination directory still need an operating-system boundary with
+ * directory-handle-relative operations for complete concurrent-adversary
+ * protection.
+ *
  * **Example** (Atomic write under pinned root)
  *
  * ```ts
@@ -337,58 +352,4 @@ export const writeFileWithinCanonicalRootAtomically: (options: {
   const path = yield* Path.Path;
 
   return yield* writeWithinCanonicalRootAtomically(fs, path, options.canonicalRoot, options.candidate, options.bytes);
-});
-
-/**
- * Write bytes atomically to a root-contained destination.
- *
- * **Details**
- *
- * The destination is containment-checked before and after parent-directory
- * creation. The bytes are then written with exclusive creation and mode
- * `0o600` inside an unpredictable temporary directory beside the destination,
- * before an atomic rename promotes them into place. Temporary artifacts are
- * removed on success, failure, or interruption. Cleanup remains fail-closed
- * before promotion. After the rename commits the target, cleanup is
- * best-effort so a leftover empty temporary directory cannot make callers
- * treat the committed write as failed and retry it.
- *
- * This prevents writes through a pre-positioned predictable temporary-file
- * symlink. Callers that allow another principal to rename entries in the
- * destination directory still need an operating-system boundary with
- * directory-handle-relative operations for complete concurrent-adversary
- * protection.
- *
- * **Example** (Atomic write under root)
- *
- * ```ts
- * import * as BunFileSystem from "@effect/platform-bun/BunFileSystem"
- * import * as BunPath from "@effect/platform-bun/BunPath"
- * import { writeFileWithinRootAtomically } from "@beep/file-processing/PathSafety"
- * import * as Effect from "effect/Effect";
- * import * as Layer from "effect/Layer";
- * const program = writeFileWithinRootAtomically({
- *   root: ".",
- *   candidate: "artifacts/report.txt",
- *   bytes: new TextEncoder().encode("ready")
- * }).pipe(Effect.provide(Layer.mergeAll(BunFileSystem.layer, BunPath.layer)))
- *
- * Effect.runPromise(program).then(console.log)
- * ```
- *
- * @effects Canonicalizes paths, creates destination directories and a private temporary directory, writes a new file exclusively, atomically renames it, and attempts to remove temporary artifacts; cleanup failure after a committed rename is logged without changing the successful result.
- * @category resource-management
- * @since 0.0.0
- */
-export const writeFileWithinRootAtomically: (options: {
-  readonly root: string;
-  readonly candidate: string;
-  readonly bytes: Uint8Array;
-}) => Effect.Effect<string, PathSafetyError | PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fn(
-  "PathSafety.writeFileWithinRootAtomically"
-)(function* (options) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const canonicalRoot = yield* canonicalizeRoot(fs, options.root, options.candidate);
-  return yield* writeWithinCanonicalRootAtomically(fs, path, canonicalRoot, options.candidate, options.bytes);
 });

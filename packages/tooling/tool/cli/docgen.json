@@ -8,8 +8,6 @@
     "src/commands/CreatePackage/Handler.ts",
     "src/commands/CreatePackage/TemplateService.ts",
     "src/commands/CreatePackage/TsMorphIntegrationService.ts",
-    "src/commands/Image/Image.progress.ts",
-    "src/commands/Image/Image.render.ts",
     "src/commands/Quality/Tasks.ts",
     "src/test/**/*.ts",
     "src/**/*.test.ts",

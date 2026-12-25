@@ -36,7 +36,7 @@ turbo work, so they are cheap to run mid-loop.
   runs the own-red check on it), a green one is `required-shadowed`. An
   optional check is judged on its newest run in any suite, so its red there
   still holds strict mode and is recorded by a relaxed merge.
-  Docs-only PRs (`docs/**`, `explorations/**`, `research/**`,
+  Docs-only PRs (`docs/**`, `explorations/**`,
   any `*.md`, packet prose) need no label: every heavy lane passes without work on
   a hosted runner and satisfies the ruleset. Removing the label changes nothing already reported;
   cancel a heavy run from the Actions UI if it must stop.

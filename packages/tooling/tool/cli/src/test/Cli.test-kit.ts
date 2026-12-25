@@ -14,7 +14,6 @@ export * from "@beep/repo-cli-kit/cli/Flags";
 export * from "@beep/repo-cli-kit/cli/FsGuards";
 export * from "@beep/repo-cli-kit/cli/Json";
 export * from "@beep/repo-cli-kit/cli/Printer";
-export * from "@beep/repo-cli-kit/cli/Progress";
 export * from "@beep/repo-cli-kit/cli/RunMode";
 export * from "@beep/repo-cli-kit/cli/Stdin";
 export * from "@beep/repo-cli-kit/cli/Stdout";
