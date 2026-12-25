@@ -212,7 +212,7 @@ architecture -- and was **deliberately pruned** (spec corpus `309649ebcc` 2026-0
 repo-memory hosts, the clawhole app and the ai package, `78f5d3fb0e` 2026-04-07; last UI
 residue `6c8bab5b25` 2026-04-27), with this standard crystallized *after* the prune.
 Yet this README's Core Thesis + Imperative #1, `01-memory-layer-taxonomy.md`,
-`02-thread-triage.md`, and `docs/BEEPGRAPH_ARCHITECTURE.md` still framed code
+`02-thread-triage.md`, and the BeepGraph architecture document still framed code
 intelligence as "the competitive edge / the diamond / Priority 1" in the present
 tense. That drift would mislead future sessions into treating archived
 code-intelligence work as a current priority.
@@ -235,7 +235,7 @@ standard trustworthy on a cold read.
 
 - README gains a status-amendment banner; Core Thesis + Imperatives #1/#3 reframed;
   `01-memory-layer-taxonomy.md` (L3, repo-memory, BeepGraph) and `02-thread-triage.md`
-  (thread 1) annotated as superseded; `docs/BEEPGRAPH_ARCHITECTURE.md` L3 row relabeled
+  (thread 1) annotated as superseded; the BeepGraph architecture document's L3 row relabeled
   "dev tooling, not a product moat."
 - The `effect-capability-kg` exploration (the code-intelligence tooling track) is **parked**
   (since removed from the tree).

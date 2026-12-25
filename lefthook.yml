@@ -40,7 +40,7 @@ pre-commit:
     # blocks the commit: `|| true` keeps a scanner failure advisory too.
     comment-law:
       glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
-      exclude: ".beep/**|goals/**|explorations/**|research/**|docs/**|standards/**|outputs/**"
+      exclude: ".beep/**|goals/**|explorations/**|docs/**|standards/**|outputs/**"
       run: bun run beep laws comments --staged || true
     instructions-drift:
       glob: "{CLAUDE.md,AGENTS.md}"

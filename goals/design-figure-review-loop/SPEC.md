@@ -26,7 +26,7 @@ print the approval line while required findings are open on that hash.
    `BEEP_OPPOLD_CORPUS_ROOT`) and the operator's 2026-10-13 request that opened this packet (two
    tracks in parallel: the round-2 deliverable and the intake/review tooling).
 2. `AGENTS.md`, `CLAUDE.md`, and required skills (schema-first-development,
-   effect-first-development, yeet, browser-qa-loop for the judge).
+   effect-first-development, yeet).
 3. `standards/ARCHITECTURE.md`; 37 CFR 1.84 and 1.152; MPEP 1503.02;
    this packet's `decisions/`: D6 to D9, the two D9 exceptions, and the predecessor's constraints,
    which stay in force unless this packet's Decision Log reverses one.
@@ -47,8 +47,8 @@ Higher sources outrank lower sources when they conflict.
   conversion, the strict-inflate stream check.
 - `packages/drivers/m365` — app-only env loader and Outlook item reference decoding.
 - `packages/tooling/tool/cli/src/commands/Drawings/` — `beep drawings intake`, review ingest,
-  the statement guard, the critic loop (`beep drawings critics`: measured pack, seat fallback); `packages/tooling/tool/cli/src/commands/Qa/` and
-  `.claude/skills/browser-qa-loop/resources/drawing-judge-prompt.md` — the claim-scope rule.
+  the statement guard, the critic loop (`beep drawings critics`: measured pack, seat fallback), and the claim-scope
+  rule in `packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md`.
 - Generic synthetic fixtures under the owning packages' `test/` directories.
 - Docs: this packet, with its own widened D9 exception (`decisions/` and the Exception Ledger).
 

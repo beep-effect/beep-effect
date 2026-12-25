@@ -122,7 +122,7 @@ export const flakeQuarantineOutputBound = OutputBound.make({
  * ```ts
  * import { FlakeQuarantineTask } from "@beep/repo-cli/test/Quality"
  *
- * const task = FlakeQuarantineTask.make({ taskId: "@beep/box#build", packageName: "@beep/box", task: "build" })
+ * const task = FlakeQuarantineTask.make({ taskId: "@beep/hubspot#build", packageName: "@beep/hubspot", task: "build" })
  * console.log(task.packageName)
  * ```
  *
@@ -155,10 +155,10 @@ export class FlakeQuarantineTask extends S.Opaque<FlakeQuarantineTask, { readonl
  * const incident = FlakeQuarantineIncident.make({
  *   policy: "ts2589-no-location",
  *   laneLabel: "quality:build",
- *   taskId: "@beep/box#build",
- *   packageName: "@beep/box",
+ *   taskId: "@beep/hubspot#build",
+ *   packageName: "@beep/hubspot",
  *   task: "build",
- *   standaloneCommand: "bun run build -- --filter=@beep/box",
+ *   standaloneCommand: "bun run build -- --filter=@beep/hubspot",
  *   detectedAt: "2026-08-01T00:00:00.000Z",
  *   standaloneDurationMs: 42000,
  *   laneRerunDurationMs: 31000,
@@ -353,8 +353,8 @@ export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineT
  * import { detectNoLocationTs2589Flake } from "@beep/repo-cli/test/Quality"
  *
  * const output = [
- *   "@beep/box:build: error TS2589: Type instantiation is excessively deep and possibly infinite.",
- *   "Failed:    @beep/box#build",
+ *   "@beep/hubspot:build: error TS2589: Type instantiation is excessively deep and possibly infinite.",
+ *   "Failed:    @beep/hubspot#build",
  * ].join("\n")
  * console.log(O.isSome(detectNoLocationTs2589Flake(output)))
  * ```
@@ -452,7 +452,7 @@ const serialTurboRerunArgs = (step: QualityTaskStep, trailingOptions: ReadonlyAr
  * import { FlakeQuarantineTask, QualityTaskStep, standaloneQuarantineRerunStep } from "@beep/repo-cli/test/Quality"
  *
  * const lane = QualityTaskStep.make({ label: "quality:build", command: "bun", args: ["run", "build"], cwd: "/repo" })
- * const task = FlakeQuarantineTask.make({ taskId: "@beep/box#build", packageName: "@beep/box", task: "build" })
+ * const task = FlakeQuarantineTask.make({ taskId: "@beep/hubspot#build", packageName: "@beep/hubspot", task: "build" })
  * console.log(standaloneQuarantineRerunStep(lane, task).args)
  * ```
  *

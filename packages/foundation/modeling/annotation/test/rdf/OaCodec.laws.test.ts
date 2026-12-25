@@ -79,7 +79,7 @@ const importActivityOf = (importedAt = 1_700_000_000_000) =>
   ImportActivity.make({ importedAt: DateTime.makeUnsafe(importedAt) });
 
 const relabelTerm = <T extends Rdf.Subject | Rdf.ObjectTerm | Rdf.GraphTerm>(term: T): T =>
-  term.termType === "BlankNode" ? (Rdf.makeBlankNode(`${term.value}-relabelled`) as T) : term;
+  term.termType === "BlankNode" ? (Rdf.BlankNode.make({ value: `${term.value}-relabelled` }) as T) : term;
 
 const relabelBlanks = (quad: Rdf.Quad): Rdf.Quad =>
   Rdf.Quad.make({
@@ -759,7 +759,11 @@ it.layer(Digest.layerWebCrypto, { timeout: "60 seconds" })("@beep/annotation OA 
         A.map(
           A.filter(labels, (to) => to !== from),
           (to) =>
-            Rdf.makeQuad(Rdf.makeBlankNode(from), Rdf.makeNamedNode("https://example.org/p"), Rdf.makeBlankNode(to))
+            Rdf.makeQuad(
+              Rdf.BlankNode.make({ value: from }),
+              Rdf.makeNamedNode("https://example.org/p"),
+              Rdf.BlankNode.make({ value: to })
+            )
         )
       );
       const input = Rdf.makeDataset([...A.getUnsafe(fixtures, 0).quads, ...clique]);

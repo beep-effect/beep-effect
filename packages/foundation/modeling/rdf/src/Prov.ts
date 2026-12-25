@@ -1,5 +1,5 @@
 /**
- * Minimal stable PROV core and early extension tier for `@beep/semantic-web`.
+ * Minimal stable PROV core and early extension tier.
  *
  * @packageDocumentation
  * @since 0.0.0

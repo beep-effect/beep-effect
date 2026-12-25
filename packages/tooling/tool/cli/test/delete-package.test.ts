@@ -442,7 +442,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             ["goals/demo/decisions/2026-01-01-move.md", "Retire `@beep/deploy`.\n"],
             ["goals/demo/history/notes.md", "Moved out of `deploy/src/Stack.ts`.\n"],
             ["goals/demo/research/graph.tsv", "@beep/deploy\tbuild\n"],
-            ["research/2026-01-01/claims.md", "Uses `@beep/deploy`.\n"],
             ["standards/architecture/DECISIONS.md", "2026-01-01: add `@beep/deploy`.\n"],
             ["standards/changesets.retired-packages.json", '{ "packages": [{ "name": "@beep/deploy" }] }\n'],
           ];

@@ -27,6 +27,7 @@
  */
 
 import { $ObservabilityId } from "@beep/identity/packages";
+import { LiteralKit } from "@beep/schema";
 import { P } from "@beep/utils";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
@@ -36,9 +37,16 @@ import { constant, dual, pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as Metric from "effect/Metric";
 import * as S from "effect/Schema";
-import { PhaseOutcome } from "./PhaseProfiler.ts";
 
 const $I = $ObservabilityId.create("Metric");
+
+const WorkflowOutcome = LiteralKit(["completed", "failed", "interrupted"]).pipe(
+  $I.annoteSchema("WorkflowOutcome", {
+    description: "Terminal outcomes for observed workflows.",
+  })
+);
+
+type WorkflowOutcome = typeof WorkflowOutcome.Type;
 
 /**
  * **Example** (Make options with attributes)
@@ -113,8 +121,8 @@ type ObserveWorkflowOptions = ObserveWorkflowCounterOptions | ObserveWorkflowOut
  *
  * **Details**
  *
- * The value is `started` when the workflow begins and its terminal
- * `PhaseOutcome` when it ends, so one counter replaces a started, completed,
+ * The value is `started` when the workflow begins and `completed`, `failed` or
+ * `interrupted` when it ends, so one counter replaces a started, completed,
  * failed and interrupted counter family. The key is declared in the kernel
  * instruments file.
  *
@@ -138,7 +146,7 @@ type ObserveWorkflowOptions = ObserveWorkflowCounterOptions | ObserveWorkflowOut
  */
 export const WORKFLOW_OUTCOME_ATTRIBUTE = "beep.outcome" as const;
 
-const incrementOutcome = (options: ObserveWorkflowOptions, outcome: "started" | PhaseOutcome): Effect.Effect<void> =>
+const incrementOutcome = (options: ObserveWorkflowOptions, outcome: "started" | WorkflowOutcome): Effect.Effect<void> =>
   incrementCounter(options.outcomes, { ...options.attributes, [WORKFLOW_OUTCOME_ATTRIBUTE]: outcome });
 
 interface ObserveHttpRequestOptions {
@@ -168,15 +176,15 @@ const incrementCounter = Effect.fn("incrementCounter")(function* (
   return yield* P.isUndefined(counter) ? Effect.void : Metric.update(withMetricAttributes(counter, attributes), 1);
 });
 
-const phaseOutcomeFromExit = <A, E>(exit: Exit.Exit<A, E>): PhaseOutcome =>
+const workflowOutcomeFromExit = <A, E>(exit: Exit.Exit<A, E>): WorkflowOutcome =>
   Match.value(exit).pipe(
-    Match.when(Exit.isSuccess, () => PhaseOutcome.Enum.completed),
-    Match.when(Exit.hasInterrupts, () => PhaseOutcome.Enum.interrupted),
-    Match.orElse(constant(PhaseOutcome.Enum.failed))
+    Match.when(Exit.isSuccess, () => WorkflowOutcome.Enum.completed),
+    Match.when(Exit.hasInterrupts, () => WorkflowOutcome.Enum.interrupted),
+    Match.orElse(constant(WorkflowOutcome.Enum.failed))
   );
 
-const incrementOutcomeCounter = (outcome: PhaseOutcome, options: ObserveWorkflowOptions): Effect.Effect<void> =>
-  PhaseOutcome.match({
+const incrementOutcomeCounter = (outcome: WorkflowOutcome, options: ObserveWorkflowOptions): Effect.Effect<void> =>
+  WorkflowOutcome.match({
     completed: () => incrementCounter(options.completed, options.attributes),
     failed: () => incrementCounter(options.failed, options.attributes),
     interrupted: () => incrementCounter(options.interrupted, options.attributes),
@@ -410,7 +418,7 @@ const observeWorkflowImpl = Effect.fn("observeWorkflowImpl")(function* <A, E, R>
                 Effect.flatMap(
                   Effect.fnUntraced(function* (endedAt) {
                     const durationMs = Math.max(0, endedAt - startedAt);
-                    const outcome = phaseOutcomeFromExit(exit);
+                    const outcome = workflowOutcomeFromExit(exit);
                     const outcomeEffect = incrementOutcomeCounter(outcome, options);
                     const durationEffect = P.isUndefined(options.duration)
                       ? Effect.void

@@ -24,6 +24,9 @@ const decodeUnknownColorHexToRgb = S.decodeUnknownEffect(Color.HexToRgb);
 const decodeUnknownColorRgbToHex = S.decodeUnknownEffect(Color.RgbToHex);
 const encodeColorColorAmount = S.encodeEffect(Color.ColorAmount);
 const encodeColorDarken = S.encodeEffect(Color.Darken);
+const encodeColorGenerateAlphaScale = S.encodeEffect(Color.GenerateAlphaScale);
+const encodeColorGenerateNeutralScale = S.encodeEffect(Color.GenerateNeutralScale);
+const encodeColorGenerateScale = S.encodeEffect(Color.GenerateScale);
 const encodeColorLighten = S.encodeEffect(Color.Lighten);
 const encodeColorMixColors = S.encodeEffect(Color.MixColors);
 const encodeColorOklchToHex = S.encodeEffect(Color.OklchToHex);
@@ -122,6 +125,22 @@ describe("Color", () => {
       expect(forbiddenMessage8).toContain("Encoding Darken results back");
       const forbiddenMessage9 = yield* forbiddenMessage(encodeColorWithAlpha(translucent));
       expect(forbiddenMessage9).toContain("Encoding WithAlpha results back");
+    })
+  );
+
+  it.effect(
+    "refuses to encode generated scales back to their requests",
+    Effect.fnUntraced(function* () {
+      const scale = yield* decodeColorGenerateScale({ seed: "#3b82f6", isDark: false });
+      const neutral = yield* decodeColorGenerateNeutralScale({ seed: "#3b82f6", isDark: false });
+      const alpha = yield* decodeColorGenerateAlphaScale({ scale, isDark: false });
+
+      const scaleError = yield* Effect.flip(encodeColorGenerateScale(scale));
+      expect(scaleError.message).toContain("Encoding GenerateScale results back");
+      const neutralError = yield* Effect.flip(encodeColorGenerateNeutralScale(neutral));
+      expect(neutralError.message).toContain("Encoding GenerateNeutralScale results back");
+      const alphaError = yield* Effect.flip(encodeColorGenerateAlphaScale(alpha));
+      expect(alphaError.message).toContain("Encoding GenerateAlphaScale results back");
     })
   );
 

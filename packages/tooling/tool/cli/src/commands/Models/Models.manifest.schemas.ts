@@ -977,7 +977,15 @@ export class SupersededModel extends S.Opaque<SupersededModel, { readonly brand:
 ) {}
 
 const RetiredRoutingRole = LiteralKit(["graft.deep", "jsdoc.migrate-titles"]);
-const RetiredTargetId = LiteralKit(["repo.examples.docgen-worker"]);
+const RetiredTargetId = LiteralKit([
+  "repo.code.qa-judge-pack",
+  "repo.examples.docgen-worker",
+  "repo.examples.qa-inventory",
+  "repo.examples.qa-judge-check",
+  "repo.examples.qa-render",
+  "repo.skills.browser-qa-loop",
+  "repo.skills.browser-qa-loop.judge-prompt",
+]);
 const RetiredBinding = S.Struct({ role: RetiredRoutingRole, surface: S.String, modelId: S.String });
 const RetiredBindingLocator = S.Struct({ binding: S.Struct({ role: RetiredRoutingRole }) });
 const RoleFilterLocator = S.Struct({ filter: S.Struct({ roles: S.Array(S.String) }) });

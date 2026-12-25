@@ -1,9 +1,0 @@
-[
-  {
-    "args": ["--self-test"],
-    "status": 0,
-    "stdoutSha256": "d0665c4bede1abeb0535e51ff876cb5e7265f865b8e4240f7401bc13492740be",
-    "stderrSha256": "6b6f782efcf5a00fef6d49aab1cf523978052b0943efe0b9159926bb110d9c79",
-    "stdoutLines": 1
-  }
-]

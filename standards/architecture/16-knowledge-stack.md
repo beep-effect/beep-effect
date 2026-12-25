@@ -41,9 +41,9 @@ use. Three statements carry that purpose:
 ## 2. The eight layers
 
 The layer numbers name roles, not a linear order; the real constraint is the
-dependency DAG in section 3. Six layers are `foundation/modeling` packages,
-L5 is a contract that no package holds, and L7 is a contract across all of
-them. Laws are cited by a ledger id such as `L4-6`. The tests are the ledger:
+dependency DAG in section 3. Five layers are `foundation/modeling` packages,
+L3 has no package today, L5 is a contract that no package holds, and L7 is a
+contract across all of them. Laws are cited by a ledger id such as `L4-6`. The tests are the ledger:
 the title of the test that can falsify a law starts with its id.
 
 | Layer | Role | Owner | Lands |
@@ -51,7 +51,7 @@ the title of the test that can falsify a law starts with its id.
 | L0 | Identity | `@beep/identity`, `@beep/schema` (digest), `@beep/jsonc` (canonical JSON) | P1 |
 | L1 | Text identity and anchoring | `@beep/text` | P2 |
 | L2 | Annotation | `@beep/annotation` (`foundation/modeling`) | P3 |
-| L3 | Taxonomy and alignments | `@beep/ontology` | P5 |
+| L3 | Taxonomy and alignments | no package today | P5 |
 | L4 | Claims | `@beep/epistemics` | P4 |
 | L5 | Operations | a contract, no package holds it | P6 |
 | L6 | Interchange | `@beep/rdf`, plus an adapter subpath in each owner | P5 |
@@ -80,8 +80,7 @@ for the bottom package that `@beep/schema` itself depends on; `@beep/schema`'s
 tests cross-check both, because an identity test dependency on `@beep/schema`
 would close a workspace cycle. Records that need `@beep/schema` primitives sit
 above it: an external namespace's pin is a row of
-`NamespacePins.data.ts` in `@beep/rdf` (L6)
-and the gUFO class typing is a record in `@beep/ontology` (L3). `@beep/schema`
+`NamespacePins.data.ts` in `@beep/rdf` (L6). `@beep/schema`
 owns the digest primitive (`Sha256PrefixedDigest`, `sha256:` plus 64 hex) and
 `ContentHash` over it. `@beep/jsonc` owns canonical JSON (RFC 8785,
 `JsoncFingerprint`) and the one minting function that hashes a versioned,
@@ -236,7 +235,7 @@ capture, an `anchors` table from `OccurrenceId` to `Anchored`, an
 `annotations` map from `AnnotationId` to content, and an `attribution` map from
 `AnnotationId` to a set of `Generation` records. An annotation's content is its
 deduplicated sorted targets, its kind and its body. Kinds come in groups:
-structure (`Section`, `Paragraph`, `Title`, `Figure`; aligned to DoCO by the SSSOM set in `@beep/ontology`),
+structure (`Section`, `Paragraph`, `Title`, `Figure`),
 segmentation (`Sentence`, `Word`, bound to NIF terms for export), and
 extraction (`Mention`, `Chunk`, `RelationCandidate`, `CorefCandidate`). Each
 kind declares the kinds its body may reference and a function from a body to
@@ -275,10 +274,10 @@ form, and preserves `resolve`).
 
 ### L3 · Taxonomy and alignments
 
-**Owner.** `@beep/ontology`. OWL authoring with a reasoner has no owner today.
+**Owner.** No package today. OWL authoring with a reasoner has no owner either.
 
-**Denotes.** Alignments between vocabularies: SSSOM mapping sets, gUFO typing,
-and the assembly fold that emits RDFS and OWL declarations.
+**Denotes.** Alignments between vocabularies: SSSOM mapping sets and gUFO
+typing.
 
 **Objects.** `MappingSet` (SSSOM: subject, predicate, object, justification,
 and confidence as a typed field);
@@ -287,14 +286,7 @@ the type of type (`Kind`, `SubKind`, `Role`, `Phase`, `Category`, `Mixin`,
 `RoleMixin`, `PhaseMixin`), the category of its instances (`Object`,
 `Relator`, `Quality`, `Event`; gUFO 1.0.0 declares no `Mode`), and, for a
 `Relator`, the role terms it mediates, each with the minimum number of
-individuals it connects. `MappingSet` (`Mapping.ts`) and the gUFO typing (`Gufo.ts`)
-landed in P5.
-
-**Arrows.** The fold to an RDF `Dataset` as the only serialization path;
-`checkMappingCoherence` over a mapping set's SKOS closure against a gUFO
-typing.
-
-**Laws.** `L3-2` (profile: mapping sets are coherent and consistent).
+individuals it connects.
 
 ### L4 · Claims
 
@@ -329,8 +321,8 @@ format-named read-time readers that return a `LegacyClaimImported` record
 vocabulary: `ReviewState`, `ReviewerDisposition`, `DependenceAssessment` and
 `EvidenceSignals`, the five typed signals, each present or `Absent{reason}`.
 The present-or-absent carrier and its reasons (`makeSignal`, `AbsenceReason`,
-`Measurement`) ship from `@beep/schema/Signal` since P4, so `@beep/ontology`
-can type a mapping confidence without depending on the claims layer.
+`Measurement`) ship from `@beep/schema/Signal` since P4, so a
+mapping confidence can be typed without depending on the claims layer.
 `makeAssessments` builds the owner-declared coordinate carrier (section 9).
 
 **Arrows.** `promote` from candidate annotations, verified anchors, a
@@ -397,7 +389,7 @@ operation; the throwing `sync` counterexample is the acceptance case), `L5-3`
 vocabularies. Each codec lives with the owner of its source shape: `TextAnchor`
 to `oa:` in `@beep/rdf`, which imports `@beep/text`; the annotation codec in
 `@beep/annotation`'s adapter subpath; the nanopub codec in `@beep/epistemics`'s
-adapter subpath; the fold in `@beep/ontology`.
+adapter subpath.
 
 **Denotes.** The RDF data model at the interchange boundary and the codecs
 into it.
@@ -436,13 +428,12 @@ Legal edges:
 - `@beep/epistemics` (base entry) to `@beep/annotation`, `@beep/text` and the
   L0 packages.
 - `@beep/rdf` to `@beep/text` and the L0 packages.
-- `@beep/ontology` to `@beep/rdf` and the L0 packages.
 - The adapter subpaths of `@beep/annotation` and `@beep/epistemics` to
   `@beep/rdf`. A slice that needs no RDF never imports them.
 - `@beep/md` and `@beep/html` to `@beep/text`, for source maps (`@beep/md` has
   the edge since P2).
 - A capability that takes L5 to `@beep/annotation`, `@beep/epistemics`,
-  `@beep/ontology`, `@beep/text` and the L0 packages.
+  `@beep/text` and the L0 packages.
 
 Forbidden edges: `@beep/identity` to anything but `effect`, including
 `@beep/schema` (which depends on it), so no identity-owned object is typed
@@ -468,7 +459,7 @@ Identity has two regimes joined by minting.
   package or file, so a rename edits only `TermBinding.code`.
 - **Kept or re-minted.** P1 sorted every IRI that existed before it into one
   of two cases. A kept value keeps its bytes: it is declared as a term with
-  exactly today's IRI (the internal namespaces such as `qa:`, `skill-contract:`
+  exactly today's IRI (the internal namespaces such as `document:`, `semantica:`
   and `practice-kg:`). Each kept read site reads its IRI from
   `@beep/identity/Registry` (`iri`, `namespace` or `mint`), so its bytes are
   the declared term's by construction, and `identity/test/KeptValues.test.ts`
@@ -623,8 +614,7 @@ consumer. P1 registered six namespaces (`prov:`, `oa:`, `nif:`, `xsd:`,
 `@beep/identity` list the terms, and
 `src/Vocab/generated/NamespacePins.data.ts` in `@beep/rdf` holds the pins. No
 command acquires the artifacts. SHACL `sh:` and VoID `void:` are registered
-unpinned, holding the terms the repo uses, and every SHACL constant imports
-`@beep/rdf/Vocab/Shacl`. LKIF and ELI are
+unpinned. LKIF and ELI are
 candidate entries with no commitment, like OntoLex `lexicog`, and enter when a
 decision names their first consumer. The license and digest test over every
 external namespace is `NamespacePin.test.ts` in `@beep/rdf`.

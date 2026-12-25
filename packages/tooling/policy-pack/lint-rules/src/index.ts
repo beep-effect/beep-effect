@@ -319,7 +319,7 @@ export const RULES: { readonly [K in RuleName]: RuleMetadata } = RuleRegistrySch
     summary:
       "Disallow `fflate`, `saxes` and `fast-xml-validator` imports in production source; read and write Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`, and keep those libraries as test fixture builders and oracles.",
     scope: O.some(
-      "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests and the two repo-cli files that keep fast-xml-validator"
+      "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests and the one repo-cli file that keeps fast-xml-validator"
     ),
   }),
 });

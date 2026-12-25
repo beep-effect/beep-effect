@@ -132,14 +132,6 @@
     },
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/ServicePrograms.ts",
-      "kind": "new-map-set",
-      "reason": "Corpus CLI catalog, organize, and enrich flows use native Map and Set indexes for JSONL restoration joins, duplicate suppression, version grouping, and identifier candidate aggregation at tooling boundaries.",
-      "owner": "@beep/repo-cli",
-      "issue": "REPO-CLI-CORPUS-NATIVE-COLLECTION-INDEXES"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.subjects.ts",
       "kind": "new-map-set",
       "reason": "Docgen quality aggregation uses native Set indexes to deduplicate generated documentation findings before rendering CLI output.",

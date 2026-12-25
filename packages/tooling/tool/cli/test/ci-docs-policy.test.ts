@@ -128,7 +128,6 @@ const SYNTHETIC_DIRECTORIES = [
   "goals/demo/ops/",
   "goals/demo/history/reflections/",
   "explorations/demo/",
-  "research/demo/",
   ".claude/skills/demo/",
   ".github/",
   ".patterns/",
@@ -273,22 +272,22 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
         for (const candidate of [
           "goals/demo/research/refresh.ts",
           "explorations/demo/assets/build.mjs",
-          "research/demo/probe.cjs",
+          "explorations/demo/probe.cjs",
           "goals/demo/package.json",
           "docs/examples/bun.lock",
-          "research/demo/requirements.txt",
+          "explorations/demo/requirements.txt",
           "goals/demo/ops/codemod/tsconfig.json",
           "explorations/demo/assets/.gitignore",
           "goals/demo/docgen.json",
           // Every dependency-graph manifest GitHub recognizes, not only the JavaScript ones.
           "docs/example/composer.lock",
           "goals/demo/pom.xml",
-          "research/demo/Package.resolved",
+          "explorations/demo/Package.resolved",
           "explorations/demo/app.csproj",
           "docs/example/pubspec.lock",
           "goals/demo/main.tf",
           "docs/example/build.gradle.kts",
-          "research/demo/demo.gemspec",
+          "explorations/demo/demo.gemspec",
         ]) {
           assert.isFalse(isHeavyDocsOnlyPath(candidate), candidate);
         }

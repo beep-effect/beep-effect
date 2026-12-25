@@ -65,8 +65,8 @@ const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: nu
  * ```ts
  * import { shouldRenderFailureCause } from "@beep/repo-cli-kit/cli/FailureRendering"
  *
- * console.log(shouldRenderFailureCause(["research", "--log-level=debug"])) // true
- * console.log(shouldRenderFailureCause(["research"])) // false
+ * console.log(shouldRenderFailureCause(["drawings", "--log-level=debug"])) // true
+ * console.log(shouldRenderFailureCause(["drawings"])) // false
  * ```
  *
  * @param argv - The command-line arguments to inspect.

@@ -1807,13 +1807,12 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       A.some(lines, (line) => Str.startsWith(`@beep/${slug} [orphan-registration]`)(line));
 
     it.effect(
-      "skips and counts a registration whose declared workspace is gone, and a product leaf's",
+      "skips and counts a registration whose declared workspace is gone, and one of a product leaf the fixture never had",
       () =>
         Effect.andThen(
           temporaryWorkingDirectory,
           Effect.gen(function* () {
-            // `box` is a product leaf (@beep/repo-cli-kit/ProductLeaves) this fixture never had.
-            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "retired-widget", "box"] });
+            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "retired-widget", "hubspot"] });
             yield* declare({
               version: 1,
               prune: [{ path: "packages/retired-widget", why: "not shipped", packageName: "@beep/retired-widget" }],
@@ -1823,7 +1822,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
             expect(outcome.passed).toBe(true);
             expect(outcome.logLines).toContain(
-              "[lint:identity-registry] skipped 2 registration row(s) whose workspace is pruned from this checkout: workspace @beep/box, workspace @beep/retired-widget"
+              "[lint:identity-registry] skipped 2 registration row(s) whose workspace is pruned from this checkout: workspace @beep/hubspot, workspace @beep/retired-widget"
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -1837,14 +1836,14 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           temporaryWorkingDirectory,
           Effect.gen(function* () {
             yield* writeWorkspaceFixture({
-              registrySlugs: ["identity", "widget", "retired-widget", "typo-widget", "box"],
+              registrySlugs: ["identity", "widget", "retired-widget", "typo-widget", "hubspot"],
             });
             yield* declare({
               version: 1,
               prune: [{ path: "packages/retired-widget", why: "not shipped", packageName: "@beep/retired-widget" }],
               keep: [
                 { path: "packages/retired-widget", why: "the keep wins" },
-                { path: "packages/drivers/box", why: "this checkout keeps box", packageName: "@beep/box" },
+                { path: "packages/drivers/hubspot", why: "this checkout keeps hubspot", packageName: "@beep/hubspot" },
               ],
             });
 
@@ -1854,7 +1853,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect(orphanReported(outcome.errorLines, "retired-widget")).toBe(true);
             expect(orphanReported(outcome.errorLines, "typo-widget")).toBe(true);
             // A missing product leaf under a keep entry fails like any missing workspace.
-            expect(orphanReported(outcome.errorLines, "box")).toBe(true);
+            expect(orphanReported(outcome.errorLines, "hubspot")).toBe(true);
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       LINT_TIMEOUT

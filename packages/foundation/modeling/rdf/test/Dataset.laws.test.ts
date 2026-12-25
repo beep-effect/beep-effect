@@ -5,7 +5,7 @@ import {
   canonicalize,
   isIsomorphic,
 } from "@beep/rdf/Canonical";
-import { Dataset, makeBlankNode, makeDataset, makeNamedNode, makeQuad, Quad, serializeQuad } from "@beep/rdf/Rdf";
+import { BlankNode, Dataset, makeDataset, makeNamedNode, makeQuad, Quad, serializeQuad } from "@beep/rdf/Rdf";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { expect } from "@effect/vitest";
@@ -28,7 +28,9 @@ const runs = { arbitrary: fcRuns(100) };
 const p = makeNamedNode("https://example.test/p");
 
 const edges = (pairs: ReadonlyArray<readonly [string, string]>): Dataset =>
-  makeDataset(A.map(pairs, ([from, to]) => makeQuad(makeBlankNode(from), p, makeBlankNode(to))));
+  makeDataset(
+    A.map(pairs, ([from, to]) => makeQuad(BlankNode.make({ value: from }), p, BlankNode.make({ value: to })))
+  );
 
 const cycle = (labels: ReadonlyArray<string>): ReadonlyArray<readonly [string, string]> =>
   A.map(
@@ -88,7 +90,7 @@ const rewirings = (target: Dataset): ReadonlyArray<Dataset> => {
             Quad.make({
               subject: edge.subject,
               predicate: edge.predicate,
-              object: makeBlankNode(label),
+              object: BlankNode.make({ value: label }),
               graph: edge.graph,
             })
           )
@@ -118,18 +120,23 @@ it.layer(Digest.layerWebCrypto, { timeout: "120 seconds" })(L61, (it) => {
       const paired = (marker: string) =>
         makeDataset([
           Quad.make({
-            subject: makeBlankNode("x3"),
+            subject: BlankNode.make({ value: "x3" }),
             predicate,
-            object: makeBlankNode("x0"),
-            graph: makeBlankNode("x2"),
+            object: BlankNode.make({ value: "x0" }),
+            graph: BlankNode.make({ value: "x2" }),
           }),
           Quad.make({
-            subject: makeBlankNode("x2"),
+            subject: BlankNode.make({ value: "x2" }),
             predicate,
-            object: makeBlankNode("x1"),
-            graph: makeBlankNode("x3"),
+            object: BlankNode.make({ value: "x1" }),
+            graph: BlankNode.make({ value: "x3" }),
           }),
-          Quad.make({ subject: makeBlankNode(marker), predicate, object: predicate, graph: makeBlankNode(marker) }),
+          Quad.make({
+            subject: BlankNode.make({ value: marker }),
+            predicate,
+            object: predicate,
+            graph: BlankNode.make({ value: marker }),
+          }),
         ]);
       const left = paired("x0");
       const right = reversed(paired("x1"));

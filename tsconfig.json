@@ -64,12 +64,6 @@
         "./packages/tooling/test-kit/test-utils/src/index.ts"
       ],
       "@beep/test-utils/*": ["./packages/tooling/test-kit/test-utils/src/*"],
-      "@beep/semantic-web": [
-        "./packages/foundation/capability/semantic-web/src/index.ts"
-      ],
-      "@beep/semantic-web/*": [
-        "./packages/foundation/capability/semantic-web/src/*"
-      ],
       "@beep/observability": [
         "./packages/foundation/capability/observability/src/index.ts"
       ],
@@ -113,8 +107,6 @@
       "@beep/ui/themes": [
         "./packages/foundation/ui-system/ui/src/themes/index.ts"
       ],
-      "@beep/ffmpeg": ["./packages/drivers/ffmpeg/src/index.ts"],
-      "@beep/ffmpeg/*": ["./packages/drivers/ffmpeg/src/*"],
       "@beep/shared-domain/entity/EntityId": [
         "./packages/shared/domain/src/entity/EntityId.ts"
       ],
@@ -135,10 +127,6 @@
       ],
       "@beep/duckdb": ["./packages/drivers/duckdb/src/index.ts"],
       "@beep/anthropic": ["./packages/drivers/anthropic/src/index.ts"],
-      "@beep/onepassword-cli": [
-        "./packages/drivers/onepassword-cli/src/index.ts"
-      ],
-      "@beep/onepassword-cli/*": ["./packages/drivers/onepassword-cli/src/*"],
       "@beep/ui/themes/theme-init-script": [
         "./packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx"
       ],
@@ -163,12 +151,6 @@
       ],
       "@beep/repo-cli/commands/Docs": [
         "./packages/tooling/tool/cli/src/commands/Docs/index.ts"
-      ],
-      "@beep/repo-cli/commands/Files": [
-        "./packages/tooling/tool/cli/src/commands/Files/index.ts"
-      ],
-      "@beep/repo-cli/commands/Image": [
-        "./packages/tooling/tool/cli/src/commands/Image/index.ts"
       ],
       "@beep/repo-cli/commands/Laws": [
         "./packages/tooling/tool/cli/src/commands/Laws/index.ts"
@@ -359,9 +341,6 @@
       "@beep/schema/SchemaUtils": [
         "./packages/foundation/modeling/schema/src/SchemaUtils/index.ts"
       ],
-      "@beep/schema/SemanticVersion": [
-        "./packages/foundation/modeling/schema/src/SemanticVersion.ts"
-      ],
       "@beep/schema/SeverityLevel": [
         "./packages/foundation/modeling/schema/src/SeverityLevel.ts"
       ],
@@ -377,8 +356,6 @@
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
-      "@beep/box": ["./packages/drivers/box/src/index.ts"],
-      "@beep/box/*": ["./packages/drivers/box/src/*"],
       "@beep/file-processing": [
         "./packages/foundation/capability/file-processing/src/index.ts"
       ],
@@ -391,20 +368,12 @@
       "@beep/file-processing/Operation": [
         "./packages/foundation/capability/file-processing/src/Operation/index.ts"
       ],
-      "@beep/file-processing/Service": [
-        "./packages/foundation/capability/file-processing/src/Service/index.ts"
-      ],
       "@beep/file-processing/Strategy": [
         "./packages/foundation/capability/file-processing/src/Strategy/index.ts"
-      ],
-      "@beep/file-processing/test": [
-        "./packages/foundation/capability/file-processing/src/test.ts"
       ],
       "@beep/file-processing/*": [
         "./packages/foundation/capability/file-processing/src/*"
       ],
-      "@beep/tika": ["./packages/drivers/tika/src/index.ts"],
-      "@beep/tika/*": ["./packages/drivers/tika/src/*"],
       "@beep/libpff": ["./packages/drivers/libpff/src/index.ts"],
       "@beep/libpff/*": ["./packages/drivers/libpff/src/*"],
       "@beep/repo-cli/commands/Yeet": [
@@ -414,9 +383,6 @@
       "@beep/rdf/*": ["./packages/foundation/modeling/rdf/src/*"],
       "@beep/repo-cli/commands/Fallow": [
         "./packages/tooling/tool/cli/src/commands/Fallow/index.ts"
-      ],
-      "@beep/repo-cli/commands/Corpus": [
-        "./packages/tooling/tool/cli/src/commands/Corpus/index.ts"
       ],
       "@beep/uspto": ["./packages/drivers/uspto/src/index.ts"],
       "@beep/uspto/*": ["./packages/drivers/uspto/src/*"],
@@ -493,10 +459,6 @@
       "@beep/md/Md.escape": [
         "./packages/foundation/modeling/md/src/Md.escape.ts"
       ],
-      "@beep/ontology": [
-        "./packages/foundation/modeling/ontology/src/index.ts"
-      ],
-      "@beep/ontology/*": ["./packages/foundation/modeling/ontology/src/*"],
       "@beep/schema/Did": ["./packages/foundation/modeling/schema/src/Did.ts"],
       "@beep/schema/AtURI": [
         "./packages/foundation/modeling/schema/src/AtURI.ts"
@@ -508,9 +470,6 @@
         "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
       "@beep/mcp-kit/*": ["./packages/foundation/capability/mcp-kit/src/*"],
-      "@beep/repo-cli/commands/Research": [
-        "./packages/tooling/tool/cli/src/commands/Research/index.ts"
-      ],
       "@beep/repo-cli/commands/Worktree": [
         "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
       ],
@@ -522,15 +481,12 @@
       ],
       "@beep/fc-runs": ["./packages/tooling/test-kit/fc-runs/src/index.ts"],
       "@beep/fc-runs/*": ["./packages/tooling/test-kit/fc-runs/src/*"],
-      "@beep/n3": ["./packages/drivers/n3/src/index.ts"],
       "@beep/schema/Double": [
         "./packages/foundation/modeling/schema/src/Double.ts"
       ],
       "@beep/schema/Float": [
         "./packages/foundation/modeling/schema/src/Float.ts"
       ],
-      "@beep/oxigraph": ["./packages/drivers/oxigraph/src/index.ts"],
-      "@beep/shacl": ["./packages/drivers/shacl/src/index.ts"],
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
       ],
@@ -581,17 +537,6 @@
       ],
       "@beep/md/Md.html": ["./packages/foundation/modeling/md/src/Md.html.ts"],
       "@beep/md/Md.safe": ["./packages/foundation/modeling/md/src/Md.safe.ts"],
-      "@beep/obs": ["./packages/drivers/obs/src/index.ts"],
-      "@beep/obs/*": ["./packages/drivers/obs/src/*"],
-      "@beep/exiftool": ["./packages/drivers/exiftool/src/index.ts"],
-      "@beep/exiftool/*": ["./packages/drivers/exiftool/src/*"],
-      "@beep/qa-capture": [
-        "./packages/tooling/library/qa-capture/src/index.ts"
-      ],
-      "@beep/qa-capture/*": ["./packages/tooling/library/qa-capture/src/*"],
-      "@beep/repo-cli/commands/Qa": [
-        "./packages/tooling/tool/cli/src/commands/Qa/index.ts"
-      ],
       "@beep/html/Html.source-size": [
         "./packages/foundation/modeling/html/src/Html.source-size.ts"
       ],
@@ -625,9 +570,6 @@
       "@beep/codegen-kit/*": ["./packages/tooling/library/codegen-kit/src/*"],
       "@beep/repo-cli/commands/Cache": [
         "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
-      ],
-      "@beep/schema/FileTypeChecker": [
-        "./packages/foundation/modeling/schema/src/FileTypeChecker/index.ts"
       ],
       "@beep/html/Html.form-control": [
         "./packages/foundation/modeling/html/src/Html.form-control.ts"
@@ -669,9 +611,6 @@
       "@beep/observability/Observed": [
         "./packages/foundation/capability/observability/src/Observed.ts"
       ],
-      "@beep/observability/PhaseProfiler": [
-        "./packages/foundation/capability/observability/src/PhaseProfiler.ts"
-      ],
       "@beep/schema/FileDiff": [
         "./packages/foundation/modeling/schema/src/FileDiff.schema.ts"
       ],
@@ -709,19 +648,12 @@
       "@beep/schema/PatternOntology": [
         "./packages/foundation/modeling/schema/src/PatternOntology/index.ts"
       ],
-      "@beep/file-processing/PageOcr": [
-        "./packages/foundation/capability/file-processing/src/PageOcr/index.ts"
-      ],
       "@beep/law-practice-domain/values/DocketDeadline": [
         "./packages/law-practice/domain/src/values/DocketDeadline/index.ts"
       ],
       "@beep/law-practice-use-cases/DocketIntake": [
         "./packages/law-practice/use-cases/src/DocketIntake/index.ts"
       ],
-      "@beep/poppler": ["./packages/drivers/poppler/src/index.ts"],
-      "@beep/poppler/*": ["./packages/drivers/poppler/src/*"],
-      "@beep/tesseract": ["./packages/drivers/tesseract/src/index.ts"],
-      "@beep/tesseract/*": ["./packages/drivers/tesseract/src/*"],
       "@beep/law-practice-server/DocketIntake": [
         "./packages/law-practice/server/src/DocketIntake/index.ts"
       ],
@@ -1044,8 +976,6 @@
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
       "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
-      "@beep/firecrawl": ["./packages/drivers/firecrawl/src/index.ts"],
-      "@beep/firecrawl/*": ["./packages/drivers/firecrawl/src/*"],
       "@beep/repo-cli/commands/Git": [
         "./packages/tooling/tool/cli/src/commands/Git/index.ts"
       ],

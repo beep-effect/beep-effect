@@ -82,23 +82,6 @@ export const XSD_ANY_URI = xsdTerm("anyURI");
 export const XSD_BOOLEAN = xsdTerm("boolean");
 
 /**
- * `xsd:integer`
- *
- * **Example** (Inspect integer NamedNode)
- *
- * ```ts import.meta.vitest name="Inspect integer NamedNode"
- * import { XSD_INTEGER } from "@beep/rdf/Vocab/Xsd"
- *
- * XSD_INTEGER.value // => "http://www.w3.org/2001/XMLSchema#integer"
- * XSD_INTEGER.termType // => "NamedNode"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const XSD_INTEGER = xsdTerm("integer");
-
-/**
  * `xsd:double`
  *
  * **Example** (Inspect double NamedNode)

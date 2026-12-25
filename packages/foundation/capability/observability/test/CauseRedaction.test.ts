@@ -1,43 +1,6 @@
-import {
-  LogRedactedCauseOptions,
-  logRedactedCause,
-  RedactCauseOptions,
-  redactCause,
-  redactCauseEffect,
-  redactString,
-  sanitizeSensitiveText,
-  summarizeCause,
-} from "@beep/observability";
+import { REDACTION_PLACEHOLDER, sanitizeSensitiveText } from "@beep/observability";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
-import { describe, expect, it as loggerSubjectIt } from "@effect/vitest";
-import { assertNone, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as O from "effect/Option";
-import * as References from "effect/References";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-
-const decodeUnknownRedactCauseOptionsOption = S.decodeUnknownOption(RedactCauseOptions);
-const encodeRedactCauseOptionsOption = S.encodeOption(RedactCauseOptions);
-
-class CapturedAnnotations extends Context.Service<CapturedAnnotations, Array<Record<string, unknown>>>()(
-  "@beep/observability/test/CauseRedaction.test/CapturedAnnotations"
-) {}
-
-const capturedAnnotationsLayer = (): Layer.Layer<CapturedAnnotations> => {
-  const annotations: Array<Record<string, unknown>> = [];
-  const logger = Logger.make<unknown, void>((options) => {
-    annotations.push({ ...options.fiber.getRef(References.CurrentLogAnnotations) });
-  });
-  return Layer.merge(Layer.succeed(CapturedAnnotations, annotations), Logger.layer([logger]));
-};
+import { describe, expect } from "@effect/vitest";
 
 describe("CauseRedaction", () => {
   it("redacts secret-shaped tokens and home paths", () => {
@@ -47,157 +10,19 @@ describe("CauseRedaction", () => {
     expect(sanitizeSensitiveText("authorization: token-value-here")).toBe("authorization: [REDACTED]");
   });
 
-  it("caps length with redactString", () => {
-    const out = redactString("token=sk-EXAMPLEKEY00 and a long tail of more text here", 16);
-    expect(out.length).toBeLessThanOrEqual(16 + 3);
-    assertTrue(Str.endsWith("...")(out));
+  it("redacts several secrets and a home path inside one message", () => {
+    const safe = sanitizeSensitiveText("auth failed for /home/ada with token sk-EXAMPLEKEY00");
+
+    expect(safe).toContain(REDACTION_PLACEHOLDER);
+    expect(safe).not.toContain("sk-EXAMPLEKEY00");
+    expect(safe).not.toContain("/home/ada");
   });
 
-  it("redacts an unknown error into a transport-safe summary on the diagnostic channel", () => {
-    const cause = Cause.fail(new Error("auth failed for /home/ada with token sk-EXAMPLEKEY00"));
-    const safe = redactCause(cause);
-    expect(safe.tag).toBe("failure");
-    expect(safe.message).toContain("[REDACTED]");
-    expect(safe.message).not.toContain("sk-EXAMPLEKEY00");
-    expect(safe.message).not.toContain("/home/ada");
-    safe.detail.pipe(O.isSome, assertTrue);
-    expect(safe.fingerprint.length).toBeGreaterThan(0);
+  it("collapses different secrets in the same position to the same text", () => {
+    const first = sanitizeSensitiveText("Authorization: Bearer aaaaaaaaaaaaaaaa");
+    const second = sanitizeSensitiveText("Authorization: Bearer bbbbbbbbbbbbbbbb");
+
+    expect(first).not.toContain("aaaaaaaaaaaaaaaa");
+    expect(first).toBe(second);
   });
-
-  it("sanitizes the message-derived fingerprint so secrets never leak through correlation ids", () => {
-    const safe = redactCause(Cause.fail(new Error("auth failed with token sk-EXAMPLEKEY00")));
-    expect(safe.message).not.toContain("sk-EXAMPLEKEY00");
-    expect(safe.fingerprint).not.toContain("sk-EXAMPLEKEY00");
-    expect(safe.fingerprint).toContain("[REDACTED]");
-  });
-
-  it("collapses structurally identical secrets to the same redacted fingerprint", () => {
-    const first = redactCause(Cause.fail(new Error("Authorization: Bearer aaaaaaaaaaaaaaaa")));
-    const second = redactCause(Cause.fail(new Error("Authorization: Bearer bbbbbbbbbbbbbbbb")));
-    expect(first.fingerprint).not.toContain("aaaaaaaaaaaaaaaa");
-    expect(second.fingerprint).not.toContain("bbbbbbbbbbbbbbbb");
-    expect(first.fingerprint).toBe(second.fingerprint);
-  });
-
-  it("drops all internal detail on the client channel", () => {
-    const safe = redactCause(
-      Cause.die("internal invariant /home/ada broke"),
-      RedactCauseOptions.make({ channel: "client" })
-    );
-    expect(safe.tag).toBe("defect");
-    assertNone(safe.detail);
-    expect(safe.message).not.toContain("/home/ada");
-  });
-
-  it("normalizes a bare unknown value into a failure cause", () => {
-    const safe = redactCause("password=hunter2secret");
-    expect(safe.tag).toBe("failure");
-    expect(safe.message).toContain("[REDACTED]");
-  });
-
-  it("supports data-last redaction with schema-backed options", () => {
-    const redactForClient = redactCause(RedactCauseOptions.make({ channel: "client" }));
-    const safe = redactForClient(Cause.fail(new Error("token=sk-EXAMPLEKEY00")));
-
-    assertNone(safe.detail);
-    expect(safe.message).not.toContain("sk-EXAMPLEKEY00");
-  });
-
-  it.effect(
-    "exposes a traced Effect-friendly variant",
-    Effect.fnUntraced(function* () {
-      const safe = yield* redactCauseEffect(Cause.fail(new Error("boom")));
-      expect(safe.tag).toBe("failure");
-      expect(safe.message).toBe("boom");
-    })
-  );
-
-  loggerSubjectIt.layer(capturedAnnotationsLayer(), { timeout: "10 seconds" })(
-    "logs only bounded redacted Cause diagnostics",
-    (it) =>
-      it.effect(
-        "captures both log records",
-        Effect.fnUntraced(function* () {
-          const annotations = yield* CapturedAnnotations;
-          yield* logRedactedCause(
-            Cause.fail(new Error("token=sk-EXAMPLEKEY00 at /home/ada/project")),
-            LogRedactedCauseOptions.make({ message: "boundary failed" })
-          );
-          yield* logRedactedCause(
-            Cause.fail(new Error("info boundary")),
-            LogRedactedCauseOptions.make({ level: "Info", message: "info boundary failed" })
-          );
-
-          expect(annotations).toHaveLength(2);
-          expect(annotations[0]?.cause_message).not.toContain("sk-EXAMPLEKEY00");
-          expect(annotations[0]?.cause_detail).not.toContain("/home/ada");
-          expect(annotations[0]?.cause_fingerprint).not.toContain("sk-EXAMPLEKEY00");
-          expect(annotations[0]?.cause_classification).toBe("failure");
-        })
-      )
-  );
-
-  loggerSubjectIt.layer(capturedAnnotationsLayer(), { timeout: "10 seconds" })(
-    "logs through the curried data-last form with the same redaction",
-    (it) =>
-      it.effect(
-        "captures the curried log record",
-        Effect.fnUntraced(function* () {
-          const annotations = yield* CapturedAnnotations;
-          yield* logRedactedCause(LogRedactedCauseOptions.make({ message: "boundary failed" }))(
-            Cause.fail(new Error("token=sk-EXAMPLEKEY00 at /home/ada/project"))
-          );
-
-          expect(annotations).toHaveLength(1);
-          expect(annotations[0]?.cause_message).not.toContain("sk-EXAMPLEKEY00");
-          expect(annotations[0]?.cause_classification).toBe("failure");
-        })
-      )
-  );
-
-  it("respects a custom message limit via options", () => {
-    const safe = redactCause(
-      Cause.fail(new Error(Str.repeat(500)("x"))),
-      RedactCauseOptions.make({ messageLimit: S.Natural.make(32) })
-    );
-    expect(safe.message.length).toBeLessThanOrEqual(32 + 3);
-    assertTrue(safe.truncated);
-  });
-
-  it.prop(
-    "round-trips schema-derived redaction options",
-    [Arbitrary.schema(RedactCauseOptions)],
-    ([options]) => {
-      const decoded = O.flatMap(encodeRedactCauseOptionsOption(options), decodeUnknownRedactCauseOptionsOption);
-      expect(O.exists(decoded, (value) => Equal.equals(value, options))).toBe(true);
-
-      return true;
-    },
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.prop(
-    "honors generated redaction bounds and channel rules",
-    [Arbitrary.schema(RedactCauseOptions), Arbitrary.schema(S.String)],
-    ([options, rawMessage]) => {
-      const cause = Cause.fail(new Error(rawMessage));
-      const summary = summarizeCause(cause);
-      const safe = redactCause(cause, options);
-      const messageTruncated = sanitizeSensitiveText(summary.primaryMessage).length > options.messageLimit;
-      const detailTruncated =
-        options.channel === "diagnostic" && sanitizeSensitiveText(summary.pretty).length > options.detailLimit;
-
-      expect(safe.message.length).toBeLessThanOrEqual(options.messageLimit + 3);
-      expect(safe.truncated).toBe(messageTruncated || detailTruncated);
-
-      if (options.channel === "client") {
-        assertNone(safe.detail);
-      } else {
-        expect(O.exists(safe.detail, (detail) => detail.length <= options.detailLimit + 3)).toBe(true);
-      }
-
-      return true;
-    },
-    { arbitrary: fcRuns(50) }
-  );
 });

@@ -519,7 +519,7 @@ export const pruneCiPartitionPlans = Effect.fn("CiPartitions.prune")(function* (
  *
  * The plan builder and the bin proposal already keep the largest measurement per file and per
  * package, so the fold is a concatenation; the provenance (`runId`, `headSha`) is the newest run's.
- * Hosted test durations swing between runs (the research-library suites by 1.6x to 2.2x), so a plan
+ * Hosted test durations swing between runs, some suites by 1.6x to 2.2x, so a plan
  * packed from one run under-weights whichever file happened to run fast that day.
  *
  * **Example** (Fold two runs)

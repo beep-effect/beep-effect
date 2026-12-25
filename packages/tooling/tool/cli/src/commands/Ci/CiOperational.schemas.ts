@@ -209,8 +209,8 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * **Details**
  *
  * Each row is an anchored, `grep -E` compatible expression joined into
- * {@link ciOperationalPatterns}' `codeRoots`. The docs roots (`docs/`, `goals/<slug>/`,
- * `explorations/`, `research/`) hold scripts and tool configuration as well as prose, and hosted
+ * {@link ciOperationalPatterns}' `codeRoots`. The docs roots (`docs/`, `goals/<slug>/` and
+ * `explorations/`) hold scripts and tool configuration as well as prose, and hosted
  * lanes read those files anywhere in the tree: SAST scans changed JavaScript and TypeScript,
  * dependency review and OSV read manifests and lockfiles, and the tsconfig sync, schema-first,
  * oxlint, tsgo, Biome, Turbo, docgen and shadcn tasks glob their configuration repo-wide
@@ -313,7 +313,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
   // Goal packets include temporary helpers; root governance inventories retain verification.
-  docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
+  docs: "^docs/|^goals/[^/]+/|^explorations/|\\.md$",
   codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns, ...ciTestedDocumentPatterns], "|"),
   skills: relevance(
     "^\\.claude/skills/",
@@ -356,7 +356,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  *
  * **Details**
  *
- * `docs/**`, `goals/<packet>/**`, `explorations/**` and `research/**` are documentation
+ * `docs/**`, `goals/<packet>/**` and `explorations/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
  * Root goal governance inventories, code-shaped files ({@link ciCodeShapedPathPatterns})
  * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown

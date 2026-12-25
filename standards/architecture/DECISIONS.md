@@ -1256,24 +1256,24 @@ focused type tests.
 
 Decision:
 
-beep-effect adds a top-level `research/` directory owned by the nightly
+beep-effect adds a top-level research/ directory owned by the nightly
 autonomous research routine: dated immutable packets
-(`research/<YYYY-MM-DD>/` with `REPORT.md`, `SOURCES.md`,
+(one folder per date, with `REPORT.md`, `SOURCES.md`,
 `SUGGESTED_ACTIONS.md`, `PROMPT.md`, `claims.jsonl`, `RUN.json`) plus
-single-writer cross-run state under `research/ledger/`. The routine extends
+single-writer cross-run state in its ledger folder. The routine extends
 the existing `beep research` CLI family under a `nightly` sub-namespace
 (schemas co-located with the family in v1; claim tuples promote to
 @beep/epistemic-domain in v2 behind a backfill go/no-go experiment).
 Governing rules: per-packet truth with derived-only rebuildable indexes;
 sanitize-at-write for scraped content with gitleaks fail-closed and a
-`research/**` typos exemption; process-separation blinding (search/synthesis
+typos exemption for the directory; process-separation blinding (search/synthesis
 stages receive no repo checkout; the writer composes from structured records
 without a checkout; only the publisher touches the clone, scoped to the new
-packet plus `research/ledger/`); no explorations
+packet plus the ledger folder); no explorations
 ceremony — `RUN.json.frictions[]` carries the friction receipts; machine
 proposes / human admits (nothing auto-appends to `explorations/INBOX.md` or
 `goals/`); PR-only delivery from a dedicated clone. Conventions authority:
-`research/README.md`.
+the directory's README.
 
 Rationale:
 
@@ -1829,7 +1829,7 @@ hold secrets and state-changing tools.
 
 Rationale:
 
-The 2026-08-08 `research/` decision established that a new top-level root is
+The 2026-08-08 research/ decision established that a new top-level root is
 warranted when authored or generated repository truth has a distinct trust
 domain and lifecycle. Bot packs have the same need for a stable repo-owned
 source while deployment state and credentials remain environment-owned. The
@@ -2267,7 +2267,7 @@ drift. App base-path configs and `@beep/repo-configs` consume
 `@beep/public-site`; each surface's deployment goal wires its own consumer,
 and none is wired yet. Product code outside those two packages never writes
 the origin as a string literal (tests are exempt), and no file outside
-`**/history/**` and the top-level `research/` tree names a retired authority.
+`**/history/**` and the top-level research/ tree names a retired authority.
 The operator brief, the decisions D1 to D6 and the rulings that refine them
 are in [goals/public-origin-beep-effect-com/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/public-origin-beep-effect-com/SPEC.md).
 
@@ -3159,7 +3159,7 @@ Remove the entries by a new dated entry; no code depends on glossary text.
 
 Decision:
 
-The local-first, on-device framing in `docs/PROSE_TO_PROOF_VISION.md` is not
+The local-first, on-device framing in the Prose-to-Proof vision document is not
 architecture. It is withdrawn by operator ruling; hosted providers
 are welcome, and no standard, packet or design states
 local-only or on-device inference as a constraint. The vision document is

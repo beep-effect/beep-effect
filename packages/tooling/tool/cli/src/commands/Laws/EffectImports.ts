@@ -345,7 +345,6 @@ export const EffectImportsCodeGlobs = [
   "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "explorations/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "tools/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "research/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   ".claude/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   ".github/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",

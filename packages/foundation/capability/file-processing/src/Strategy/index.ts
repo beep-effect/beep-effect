@@ -6,7 +6,7 @@
  */
 
 /**
- * Strategy schemas and schema-owned classification behavior.
+ * File format and engine preference schemas.
  *
  * @category models
  * @since 0.0.0

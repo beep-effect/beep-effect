@@ -1,5 +1,5 @@
 import { IdentityAuthority, make } from "@beep/identity";
-import { $EpistemicId, $I, $OntologyId, $QaId, $SemanticFoundationId } from "@beep/identity/packages";
+import { $EpistemicId, $I } from "@beep/identity/packages";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
 import * as S from "effect/Schema";
@@ -9,10 +9,6 @@ const getProperty = (value: unknown, key: PropertyKey): unknown =>
   value !== null && typeof value === "object" ? Reflect.get(value, key) : undefined;
 
 describe("@beep/identity IRI binding", () => {
-  it("binds the semantic foundation to the repository authority", () => {
-    expect($SemanticFoundationId.iri).toBe("https://beep-effect.com/ns/ontology/semantic-foundation");
-  });
-
   it("roots the exported $I composer at the beep-effect.com identity authority", () => {
     const x = $I.create("x");
 
@@ -30,21 +26,15 @@ describe("@beep/identity IRI binding", () => {
     expect(x.curie).toBe("beep:x");
   });
 
-  it("roots the shared epistemic and QA vocabularies under the identity authority", () => {
+  it("roots the shared epistemic vocabulary under the identity authority", () => {
     const claim = $EpistemicId.create("Claim");
-    const qaVersion = $QaId.create("1.0");
 
     expectTypeOf($EpistemicId.iri).toEqualTypeOf<"https://beep-effect.com/ns/epistemic">();
     expectTypeOf(claim.iri).toEqualTypeOf<"https://beep-effect.com/ns/epistemic/Claim">();
-    expectTypeOf($QaId.iri).toEqualTypeOf<"https://beep-effect.com/ns/qa">();
-    expectTypeOf(qaVersion.iri).toEqualTypeOf<"https://beep-effect.com/ns/qa/1.0">();
 
     expect($EpistemicId.iri).toBe("https://beep-effect.com/ns/epistemic");
     expect(claim.iri).toBe("https://beep-effect.com/ns/epistemic/Claim");
     expect(claim.curie).toBe("beep:epistemic/Claim");
-    expect($QaId.iri).toBe("https://beep-effect.com/ns/qa");
-    expect(qaVersion.iri).toBe("https://beep-effect.com/ns/qa/1.0");
-    expect(`${qaVersion.iri}/`).toBe("https://beep-effect.com/ns/qa/1.0/");
   });
 
   it("derives exact IRI and CURIE literals through create and compose chains", () => {
@@ -96,7 +86,7 @@ describe("@beep/identity IRI binding", () => {
   });
 
   it("adds owned iri and curie fields to bound annotation records", () => {
-    const $Model = $OntologyId.create("Classification.models");
+    const $Model = $I.create("ontology").create("Classification.models");
     const annotation = $Model.annote("ClassificationPin", {
       description: "Classification pin metadata.",
     });

@@ -189,7 +189,7 @@ const rules = RoutePlanRules.make({
     ],
     noop: [
       { _tag: "Exact", paths: ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md"] },
-      { _tag: "Prefix", prefixes: ["docs/", "explorations/", "goals/", "research/"] },
+      { _tag: "Prefix", prefixes: ["docs/", "explorations/", "goals/"] },
       { _tag: "PrefixAndSuffix", prefix: "standards/", suffix: ".md" },
     ],
   },

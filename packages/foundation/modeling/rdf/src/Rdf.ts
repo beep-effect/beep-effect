@@ -1179,30 +1179,6 @@ export const makeNamedNode = (value: string): NamedNode =>
   );
 
 /**
- * Build a blank node from a non-empty label.
- *
- * **Example** (Create blank node)
- *
- * ```ts import.meta.vitest name="Create blank node"
- * import { makeBlankNode } from "@beep/rdf/Rdf"
- *
- * const node = makeBlankNode("b0")
- * node.termType // => "BlankNode"
- * node.value // => "b0"
- * ```
- *
- * @param value - Blank node label.
- * @returns Decoded blank node.
- * @category utilities
- * @since 0.0.0
- */
-export const makeBlankNode = (value: string): BlankNode =>
-  BlankNode.make({
-    termType: "BlankNode",
-    value: Result.getOrThrow(S.decodeResult(BlankNodeLabel)(value)),
-  });
-
-/**
  * Build a simple RDF literal, whose datatype is `xsd:string`.
  *
  * **Details**

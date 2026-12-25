@@ -19,6 +19,7 @@ import {
 import { Yaml, YamlStringifyOptions } from "@beep/yaml/Yaml";
 import { NodeServices } from "@effect/platform-node";
 import { expect, layer } from "@effect/vitest";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as EffectYaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
@@ -158,12 +159,12 @@ layer(Layer.mergeAll(storeLayer, NodeServices.layer), { timeout: "30 seconds" })
       })
     );
 
-    it.effect("drops a retired target id whose role stays active", () =>
+    it.effect("drops every retired target id whose role stays active", () =>
       Effect.gen(function* () {
         const store = yield* ModelsManifestStore;
         const seed = yield* encodeManifest(seedModelsManifest);
-        const retiredTarget = {
-          id: "repo.examples.docgen-worker",
+        const retiredTarget = (id: string) => ({
+          id,
           root: "repo",
           path: "packages/tooling/tool/cli/src/commands/Docgen/internal/QualityWorkerEval.ts",
           optional: false,
@@ -175,8 +176,20 @@ layer(Layer.mergeAll(storeLayer, NodeServices.layer), { timeout: "30 seconds" })
               symbol: "retiredExampleModel",
             },
           ],
-        };
-        const legacy = { ...seed, targets: [...seed.targets, retiredTarget] };
+        });
+        const retiredTargets = A.map(
+          [
+            "repo.code.qa-judge-pack",
+            "repo.examples.docgen-worker",
+            "repo.examples.qa-inventory",
+            "repo.examples.qa-judge-check",
+            "repo.examples.qa-render",
+            "repo.skills.browser-qa-loop",
+            "repo.skills.browser-qa-loop.judge-prompt",
+          ],
+          retiredTarget
+        );
+        const legacy = { ...seed, targets: [...seed.targets, ...retiredTargets] };
         const stringify14 = yield* Yaml.stringify(legacy, legacyLayout);
         const writeTemp6 = yield* writeTemp("models.yaml", stringify14);
         const loaded = yield* store.load(writeTemp6);

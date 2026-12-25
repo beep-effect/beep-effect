@@ -5,7 +5,7 @@ import {
   OperationId,
   SourceArtifact,
 } from "@beep/file-processing/Artifact";
-import { ExportArchiveOperation, ExtractFileOperation } from "@beep/file-processing/Operation";
+import { ExportArchiveOperation } from "@beep/file-processing/Operation";
 import {
   encodePffexportMessageRecordJson,
   makePffexportFileProcessingEngine,
@@ -19,6 +19,7 @@ import { fcRuns } from "@beep/test-utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, vi } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -734,9 +735,9 @@ exec "$mapped_command" "\${mapped[@]}"`
     );
   });
 
-  it.layer(TestServices)("rejects non-file sources without bytes and direct extraction", (it) => {
+  it.layer(TestServices)("rejects non-file sources without bytes", (it) => {
     it.effect(
-      "rejects non-file sources without bytes and direct extraction",
+      "rejects non-file sources without bytes",
       Effect.fnUntraced(function* () {
         const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
         const engine = yield* makePffexportFileProcessingEngine(
@@ -750,20 +751,8 @@ exec "$mapped_command" "\${mapped[@]}"`
         const exportError = yield* engine
           .exportArchive(ExportArchiveOperation.make({ ...operation, source: syntheticSource }))
           .pipe(Effect.flip);
-        const extractError = yield* engine
-          .extract(
-            ExtractFileOperation.make({
-              format: "pst",
-              operationId: operation.operationId,
-              operationKind: "extract",
-              preference: { engine: "libpff" },
-              source: operation.source,
-            })
-          )
-          .pipe(Effect.flip);
 
         expect(exportError.reason).toBe("archive-export-failed");
-        expect(extractError.reason).toBe("unsupported-file-format");
       })
     );
   });
@@ -926,7 +915,7 @@ exec "$mapped_command" "\${mapped[@]}"`
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
           );
 
-          expect(engine.descriptor.version).toBe("20260608");
+          assertSome(engine.version, "20260608");
 
           const result = yield* engine.exportArchive(operation);
 
@@ -1130,7 +1119,7 @@ exec "$mapped_command" "\${mapped[@]}"`
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
         );
 
-        expect(engine.descriptor.version).toBe("20260608");
+        assertSome(engine.version, "20260608");
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 
@@ -1548,7 +1537,7 @@ exec "$@"
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
         );
 
-        expect(engine.descriptor.version).toBeUndefined();
+        assertNone(engine.version);
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 
@@ -1565,7 +1554,7 @@ exec "$@"
         const { exportRoot, operation } = yield* fixture(stubPffexport);
         const engine = yield* makeMissingBinaryEngine(exportRoot);
 
-        expect(engine.descriptor.version).toBeUndefined();
+        assertNone(engine.version);
 
         const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
 

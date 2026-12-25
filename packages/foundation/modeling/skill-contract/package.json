@@ -1,7 +1,7 @@
 {
   "name": "@beep/skill-contract",
   "version": "0.0.0",
-  "description": "Typed agent-work contract kernel: SkillContract root, fail-closed gates, evidence ladder, in-toto-aligned receipts",
+  "description": "Timestamp text schema for records that keep a datetime string as written",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -65,9 +65,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/markdown": "workspace:^",
-    "@beep/md": "workspace:^",
-    "@beep/schema": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

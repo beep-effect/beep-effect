@@ -734,7 +734,7 @@ jobs:
       ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
       # The push throughput layout (CiPushLegs.ts): every partition above,
       # grouped into the legs a push runs.
-      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-5", "repo-cli-9", "repo-cli-13", "repo-cli-17"], ["repo-cli-2", "repo-cli-6", "repo-cli-10", "repo-cli-14"], ["repo-cli-3", "repo-cli-7", "repo-cli-11", "repo-cli-15"], ["repo-cli-4", "repo-cli-8", "repo-cli-12", "repo-cli-16"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"], ["unit-h"], ["unit-i"], ["unit-j"], ["unit-k"], ["unit-l"], ["unit-m"]]'
+      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-4", "repo-cli-7", "repo-cli-10", "repo-cli-13", "repo-cli-16"], ["repo-cli-2", "repo-cli-5", "repo-cli-8", "repo-cli-11", "repo-cli-14", "repo-cli-17"], ["repo-cli-3", "repo-cli-6", "repo-cli-9", "repo-cli-12", "repo-cli-15"], ["law-practice"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"], ["unit-h"], ["unit-i"], ["unit-j"], ["unit-k"], ["unit-l"], ["unit-m"]]'
       PUSH_TEST_INTEGRATION_LEGS: '[["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}

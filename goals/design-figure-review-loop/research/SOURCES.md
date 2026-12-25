@@ -64,7 +64,7 @@ wall (receipt of 2026-10-13 in [`OPPORTUNITIES.md`](OPPORTUNITIES.md)).
 | `@beep/pdf-tools` | `packages/drivers/pdf-tools` | extend (word boxes, ink coverage, annotations) |
 | `@beep/m365` | `packages/drivers/m365` | reuse `listMessageAttachments` / `downloadMessageAttachment` (#1456); extend (app-only env loader, Outlook item refs) |
 | `beep drawings` | `packages/tooling/tool/cli/src/commands/Drawings` | extend (`beep drawings intake`, review ingest, statement guard) |
-| Drawing judge | `.claude/skills/browser-qa-loop/resources/drawing-judge-prompt.md` | extend (claim-scope rule) |
+| Drawing judge | `packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md` | extend (claim-scope rule) |
 
 ## 5. Cross-links & provenance
 

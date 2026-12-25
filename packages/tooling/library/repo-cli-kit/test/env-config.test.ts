@@ -14,7 +14,6 @@ import * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as Redacted from "effect/Redacted";
 
 Bun.env.BEEP_SI_BOOL_YES = "YES";
 Bun.env.BEEP_SI_BOOL_BAD = "maybe";
@@ -30,7 +29,6 @@ import {
   envValue,
   intEnvValue,
   isUnresolvedSecretReference,
-  readOptionalRedactedConfigString,
   readTurboCacheEnvironment,
   renderTurboEnvironmentHealthWarnings,
   resolveTurboCacheStep,
@@ -377,24 +375,6 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
         readTurboCacheEnvironment({ TURBO_CACHE: ` ${REMOTE_READ} `, UNRELATED: "op://fixture-vault/other/value" })
       ).toStrictEqual(TurboCacheEnvironment.make({ cache: REMOTE_READ }));
     });
-  });
-
-  describe("readOptionalRedactedConfigString", { concurrent: false }, () => {
-    it.effect("wraps a configured value in Redacted and reports a missing key as none", () =>
-      Effect.gen(function* () {
-        const present = yield* Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromUnknown({ TOKEN: "secret" })
-        )(readOptionalRedactedConfigString("TOKEN"));
-        assertSome(O.map(present, Redacted.value), "secret");
-
-        const missing = yield* Effect.provideService(
-          ConfigProvider.ConfigProvider,
-          ConfigProvider.fromUnknown({})
-        )(readOptionalRedactedConfigString("TOKEN"));
-        missing.pipe(assertNone);
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
   });
 
   describe("canUseTurboCacheSecretSession", { concurrent: false }, () => {

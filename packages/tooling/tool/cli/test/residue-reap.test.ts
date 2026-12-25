@@ -2435,7 +2435,7 @@ it.layer(ResidueReapTestLayer, { timeout: "30 seconds" })("checkout retention ar
               const first = yield* cite("Sibling outputs such as .beep/ci-other and .beep/qa stay apart.\n");
               const listed = yield* runFixtureCommand(fixture.repoRoot, "sh", [
                 "-c",
-                "git ls-files -s -z -- goals explorations research standards docs .patterns AGENTS.md | wc -c",
+                "git ls-files -s -z -- goals explorations standards docs .patterns AGENTS.md | wc -c",
               ]);
               expect(O.getOrElse(N.parse(Str.trim(listed)), () => 0)).toBeGreaterThan(512 * 1024);
               expect(first.action).toBe("archive-move");

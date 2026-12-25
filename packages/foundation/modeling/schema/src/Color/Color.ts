@@ -47,7 +47,7 @@ export { OklchChroma, OklchColor, OklchCoordinate, OklchHue, OklchInput, OklchLi
  * @category validation
  * @since 0.0.0
  */
-export { Rgb, RgbChannel, RgbInput, RgbInputChannel } from "./Color.rgb.ts";
+export { Rgb, RgbInput, RgbInputChannel } from "./Color.rgb.ts";
 /**
  * Color scale schemas.
  *

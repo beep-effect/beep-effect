@@ -5,7 +5,7 @@
  *
  * The runtime vocabulary is the generated identity registry,
  * `RegistryVocab` in `@beep/identity/Registry`. This module only derives
- * literal CURIE, predicate and IRI types from any value of that shape.
+ * literal CURIE and IRI types from any value of that shape.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -63,24 +63,6 @@ type TermOf<V extends VocabShape, Prefix extends keyof V & string> = V[Prefix]["
 export type Curie<V extends VocabShape> = {
   readonly [Prefix in keyof V & string]: `${Prefix}:${TermOf<V, Prefix>}`;
 }[keyof V & string];
-
-/**
- * Forward or inverse predicate CURIE derived from a vocabulary registry.
- *
- * **Example** (Inverse predicate CURIE type)
- *
- * ```ts
- * import type { RegistryVocab } from "@beep/identity/Registry"
- * import type { Predicate } from "@beep/identity/Vocab"
- *
- * const predicate: Predicate<typeof RegistryVocab> = "^rdfs:subClassOf"
- * console.log(predicate)
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type Predicate<V extends VocabShape> = Curie<V> | `^${Curie<V>}`;
 
 /**
  * Type-level expansion from a known CURIE to its exact IRI literal.

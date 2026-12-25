@@ -7,7 +7,7 @@ inputs:
     required: false
     default: "true"
   native-pdf-tools:
-    description: Install and verify pdftotext for research acquisition tests.
+    description: Install and verify the poppler tools that the drawings and pdf-tools tests run.
     required: false
     default: "false"
   node-version:

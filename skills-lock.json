@@ -134,13 +134,6 @@
         "installedTreeHash": "bdcc68f83461965420387ec2c886b6c1022996ce3be448882d9ade1b4416f99d"
       }
     },
-    "browser-qa-loop": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/browser-qa-loop",
-        ".agents/skills/browser-qa-loop"
-      ]
-    },
     "closeout": {
       "_tag": "local",
       "installedTargets": [
@@ -556,74 +549,11 @@
         ".agents/skills/jsdoc-annotation-specialist"
       ]
     },
-    "motion-evidence-review": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/motion-evidence-review",
-        ".agents/skills/motion-evidence-review"
-      ]
-    },
     "onepassword-secret-refs": {
       "_tag": "local",
       "installedTargets": [
         ".claude/skills/onepassword-secret-refs",
         ".agents/skills/onepassword-secret-refs"
-      ]
-    },
-    "ontology-architect": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-architect",
-        ".agents/skills/ontology-architect"
-      ]
-    },
-    "ontology-conceptualizer": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-conceptualizer",
-        ".agents/skills/ontology-conceptualizer"
-      ]
-    },
-    "ontology-curator": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-curator",
-        ".agents/skills/ontology-curator"
-      ]
-    },
-    "ontology-foundational-auditor": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-foundational-auditor",
-        ".agents/skills/ontology-foundational-auditor"
-      ]
-    },
-    "ontology-mapper": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-mapper",
-        ".agents/skills/ontology-mapper"
-      ]
-    },
-    "ontology-requirements": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-requirements",
-        ".agents/skills/ontology-requirements"
-      ]
-    },
-    "ontology-scout": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-scout",
-        ".agents/skills/ontology-scout"
-      ]
-    },
-    "ontology-validator": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/ontology-validator",
-        ".agents/skills/ontology-validator"
       ]
     },
     "operator-handoff": {
@@ -701,13 +631,6 @@
         ],
         "installedTreeHash": "577de2f8f00bcaf3f88ab1033e62dc104691c88b40b37cbb758e5489f15126da"
       }
-    },
-    "qa-session-ops": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/qa-session-ops",
-        ".agents/skills/qa-session-ops"
-      ]
     },
     "quality-review-fix-loop": {
       "_tag": "local",
@@ -899,13 +822,6 @@
         ],
         "installedTreeHash": "c6d530b267827e14c51c1cc4fbacd35b3276677a6c2e8f4d409d4faba06cbe87"
       }
-    },
-    "sparql-expert": {
-      "_tag": "local",
-      "installedTargets": [
-        ".claude/skills/sparql-expert",
-        ".agents/skills/sparql-expert"
-      ]
     },
     "teach": {
       "_tag": "vendored",

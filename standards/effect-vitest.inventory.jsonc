@@ -55,72 +55,6 @@
       "reason": "Owner: @beep/practice-kg-mcp. The test drops matters.client_name through a DuckDB connection built over the temp bundle it copied in the body, and must close that connection before runPracticeKgMcpSelfCheck reopens the same practice.duckdb (DuckDB locks the file). it.layer builds before the body and would hold the connection across the self-check. Exit: retire when the self-check accepts an injected DuckDb service, or when EV002 recognises a body-derived provision followed by a subject that reopens the same path (#1855 wave 4 register)."
     },
     {
-      "id": "EV002:packages/drivers/box/test/Box.service.test.ts:1102:provideScopedLayer@8#1",
-      "lens": "resource",
-      "ruleId": "EV002",
-      "package": "@beep/box",
-      "file": "packages/drivers/box/test/Box.service.test.ts",
-      "line": 1102,
-      "endLine": 1102,
-      "symbol": "provideScopedLayer",
-      "occurrence": "v2:fb81f76a8769fd82fe5c3f004a4de990bec60987d4c40eef45e377ffe6324629",
-      "class": "unresolved-layer-provide",
-      "evidence": "provideScopedLayer(B.Box.makeLayerFromClient(makeFakeClient({ events: { getEventStream: () => source } })))",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Each case creates its own never-EOF readable and interruption and read-entry barriers bound to the client; cleanup and listener assertions run after an early take or fiber interruption. Owner: @beep/box. Exit: retire when EV002 recognises a provision whose layer reads values the test body creates, which no it.layer can build before the body runs (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV002:packages/drivers/box/test/Box.service.test.ts:1122:provideScopedLayer@8#1",
-      "lens": "resource",
-      "ruleId": "EV002",
-      "package": "@beep/box",
-      "file": "packages/drivers/box/test/Box.service.test.ts",
-      "line": 1122,
-      "endLine": 1122,
-      "symbol": "provideScopedLayer",
-      "occurrence": "v2:b8c97c515724c19b3bc5893852a77e0ec34327eb5b605d45818d18a7dfa2da0e",
-      "class": "unresolved-layer-provide",
-      "evidence": "provideScopedLayer(B.Box.makeLayerFromClient(makeFakeClient({ events: { getEventStream: () => source } })))",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Each case creates its own never-EOF readable and interruption and read-entry barriers bound to the client; cleanup and listener assertions run after an early take or fiber interruption. Owner: @beep/box. Exit: retire when EV002 recognises a provision whose layer reads values the test body creates, which no it.layer can build before the body runs (#1855 wave 8 register)."
-    },
-    {
-      "id": "EV002:packages/drivers/box/test/Box.service.test.ts:561:provideScopedLayer@10#1",
-      "lens": "resource",
-      "ruleId": "EV002",
-      "package": "@beep/box",
-      "file": "packages/drivers/box/test/Box.service.test.ts",
-      "line": 561,
-      "endLine": 563,
-      "symbol": "provideScopedLayer",
-      "occurrence": "v2:d5b2d79e70707a1fc8f4cef17b17c6415115778e4e9d4686d1fd8f37808796f4",
-      "class": "unresolved-layer-provide",
-      "evidence": "provideScopedLayer( B.BoxConfigLayer.pipe(EffectLayer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({})))) )",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The expected configuration acquisition failure is the subject; suite-hook acquisition would fail before the typed error could be inspected. Owner: @beep/box. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
-    },
-    {
       "id": "EV002:packages/drivers/duckdb/test/DuckDb.service.test.ts:602:provide@20#1",
       "lens": "resource",
       "ruleId": "EV002",
@@ -317,50 +251,6 @@
       "mechanization": "detector",
       "status": "exception",
       "reason": "Changes into a temp checkout for one partition-lane call: the lane locates the repository through findRepoRoot(), which starts from process.cwd(), and the test proves the unreadable-inventory mapping there. A cwd override is process state, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: the CI lane takes its repository root from an injected working-directory service or an explicit option. #1855 wave 5 register."
-    },
-    {
-      "id": "EV003:packages/tooling/tool/cli/test/files-command.test.ts:681:withReplacedPath@25#1",
-      "lens": "detector",
-      "ruleId": "EV003",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/files-command.test.ts",
-      "line": 681,
-      "endLine": 697,
-      "symbol": "withReplacedPath",
-      "occurrence": "v2:c1c794157c8d9b7a948acbbecb4e33a142a9a1c507d0bb208f399ecc9dc448c0",
-      "class": "resource-wrapper",
-      "evidence": "<A, E, R>(pathValue: string, use: Effect.Effect<A, E, R>) => Effect.acquireUseRelease( Effect.sync(() => { const previousPath = Bun.env.PATH; Bun.env.PATH = pathValue; return previousPath; }), () => u",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.95,
-      "mechanization": "detector",
-      "status": "exception",
-      "reason": "Replaces PATH with a missing bin directory for one `files sort-and-rename --with-date-created` call so `exiftool` is unavailable. The real ChildProcessSpawner resolves `exiftool` through the inherited process PATH, not Config, and it.layer would leak the PATH change across the block. Owner: @beep/repo-cli. Exit: Files resolves exiftool through Config (a BEEP_EXIFTOOL_PATH like its BEEP_FFMPEG_PATH/BEEP_FFPROBE_PATH reads), so the test provides a ConfigProvider. #1855 wave 5 register."
-    },
-    {
-      "id": "EV003:packages/tooling/tool/cli/test/image-command.test.ts:44:withPathPrefix@23#1",
-      "lens": "detector",
-      "ruleId": "EV003",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/image-command.test.ts",
-      "line": 44,
-      "endLine": 56,
-      "symbol": "withPathPrefix",
-      "occurrence": "v2:e84e401be343a186a5e1a972675752adbf0a6acc70354d989554504bf1d2f780",
-      "class": "resource-wrapper",
-      "evidence": "<A, E, R>(pathPrefix: string, use: Effect.Effect<A, E, R>) => Effect.acquireUseRelease( Effect.sync(() => { const previousPath = Bun.env.PATH; Bun.env.PATH = `${pathPrefix}:${previousPath ?? \"\"}`; ret",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "major",
-      "confidence": 0.95,
-      "mechanization": "detector",
-      "status": "exception",
-      "reason": "Prepends a bin directory of ffmpeg and ffprobe shims to PATH for one image command call; the command builds FFmpeg.makeLayer() with the default bare `ffmpeg`/`ffprobe` names. The real ChildProcessSpawner resolves those executables through the inherited process PATH, and it.layer would leak the PATH change across the block. Owner: @beep/repo-cli. Exit: the image command reads its ffmpeg and ffprobe paths through Config (BEEP_FFMPEG_PATH/BEEP_FFPROBE_PATH, as Files' MediaExec already does), so the test provides a ConfigProvider. #1855 wave 5 register."
     },
     {
       "id": "EV003:packages/tooling/tool/cli/test/quality-scheduler-synthetic-scenario.test.ts:131:withPrependedPath@26#1",
@@ -627,28 +517,6 @@
       "reason": "Sets PATH to a bin directory holding a gh shim for the runGhPullRequestView/findOpenPullRequest/validateOpenPullRequest calls, which spawn `gh`. The real ChildProcessSpawner resolves those executables through the inherited process PATH, and it.layer would leak the PATH change across the block. Owner: @beep/repo-cli. Exit: the yeet gh operations resolve gh through Config or an injected executable path, or the test supplies a fake ChildProcessSpawner as yeet-sweep-retire's ghLayer does. #1855 wave 5 register."
     },
     {
-      "id": "EV004:packages/drivers/ffmpeg/test/integration/FFmpeg.capture.integration.test.ts:41:scoped@2#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/ffmpeg",
-      "file": "packages/drivers/ffmpeg/test/integration/FFmpeg.capture.integration.test.ts",
-      "line": 41,
-      "endLine": 53,
-      "symbol": "scoped",
-      "occurrence": "v2:cefed5bbb3a4562ed66c134c465fc877b8d2f471c56e606116bea46a2d075b93",
-      "class": "shared-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped( Effect.gen(function* () { const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; const handle = yield* spawner.spawn( ChildProcess.make(command, args, { stdin: \"ignore\", stderr",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Each real tool invocation drains stdout, stderr and exit inside its own scope and closes the handle before the next command. Owner: @beep/ffmpeg. Exit: retire when EV004 recognises a helper scope whose close the caller observes before returning (#1855 wave 8 register)."
-    },
-    {
       "id": "EV004:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:54:scoped@4#1",
       "lens": "resource",
       "ruleId": "EV004",
@@ -669,28 +537,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Owner: @beep/observability. runThenFlushExporters scopes the layer so closing it flushes the OTLP exporters before the caller asserts on the captured requests. Without the shorter scope the exports arrive only at test teardown, after the assertions. Exit: retire when EV004 recognises a helper scope whose close the caller's later assertions observe (#1855 wave 4 register)."
-    },
-    {
-      "id": "EV004:packages/tooling/library/qa-capture/test/integration/ClockCorrelator.integration.test.ts:29:scoped@2#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/qa-capture",
-      "file": "packages/tooling/library/qa-capture/test/integration/ClockCorrelator.integration.test.ts",
-      "line": 29,
-      "endLine": 40,
-      "symbol": "scoped",
-      "occurrence": "v2:bfc7dad8160f16645d96bf073e0623f418330969ff7ef4cd28a05ab2a03ac5f5",
-      "class": "shared-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped( Effect.gen(function* () { const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; const handle = yield* spawner.spawn( ChildProcess.make(command, args, { stdin: \"ignore\", stderr",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The inner scopes close the collector before the on-disk drain and successor-ownership assertions, or bound the native child handle through stderr drain and exit. Owner: @beep/qa-capture. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
       "id": "EV004:packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts:117:scoped@16#1",
@@ -800,28 +646,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Each append child gets its own scope so its handle is released when that child exits while the other still runs; the two children run concurrently and the line-integrity assertion reads the file after both scopes closed. The scope is deliberately the child's, shorter than the test. Owner: @beep/repo-cli. Exit: retire when EV004 recognises a per-child spawn scope inside a concurrent helper."
-    },
-    {
-      "id": "EV004:packages/tooling/tool/cli/test/image-command.test.ts:138:scoped@2#1",
-      "lens": "resource",
-      "ruleId": "EV004",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/image-command.test.ts",
-      "line": 138,
-      "endLine": 153,
-      "symbol": "scoped",
-      "occurrence": "v2:b1ae76ae8aa390b84fae8475f82761c7e687bb453955f38e573beaf589cd6f15",
-      "class": "shared-helper-scope-lifetime-review",
-      "evidence": "Effect.scoped( Effect.gen(function* () { const handle = yield* ChildProcess.make(\"bun\", [\"run\", CLI_ENTRYPOINT, \"--\", ...args], { cwd, env: { PATH: `${pathPrefix}:${Bun.env.PATH ?? \"\"}`, }, stdin: \"ig",
-      "replacement": {
-        "primitive": "readme.resource-safety",
-        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "runCliCommand closes the child-process scope after collecting output and awaiting exitCode, before returning to the test; the real BunRuntime entrypoint oracle and its exit-status mutant depend on that lifetime. Owner: @beep/repo-cli. Exit: retire when EV004 recognises a helper scope whose close the caller observes before returning (#1855 wave 8 register)."
     },
     {
       "id": "EV004:packages/tooling/tool/cli/test/knowledge-semantic-delta.test.ts:1121:scoped@4#1",
@@ -1064,28 +888,6 @@
       "reason": "A descriptor's close is the subject: retirement must refuse while the descriptor is open and succeed once the scope has closed it. Trial without the scope (#1855 wave 8): \"refuses archive retirement while a process holds the checkout\" fails (Refusing to retire instead of retired). Owner: @beep/repo-cli. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV005:packages/drivers/tika/test/integration/Tika.server.live.test.ts:180:result@31#1",
-      "lens": "resource",
-      "ruleId": "EV005",
-      "package": "@beep/tika",
-      "file": "packages/drivers/tika/test/integration/Tika.server.live.test.ts",
-      "line": 180,
-      "endLine": 180,
-      "symbol": "result",
-      "occurrence": "v2:b2af91d1b6854539643e02e755ff3e0fc864418d50f33e75a5e4eb36d5b6f71e",
-      "class": "result-outcome-assertion",
-      "evidence": "Effect.result(engine.extract(operation))",
-      "replacement": {
-        "primitive": "readme.exit",
-        "sketch": "utils.assertExitFailure: Use for result-outcome-assertion findings (EV005, candidate class result-outcome-assertion) after replacing Effect.result with Effect.exit, or for hand-rolled-data-assertion findings (EV006, candidate class hand-rolled-data-assertion), when an Exit must fail with an expected Cause. Review assertion polarity and preserve every existing payload/error/Cause expectation. A Boolean branch assertion alone does not supply an expected payload, error or Cause; do not invent one or rewrite a compound predicate as a single structural assertion. utils.assertExitSuccess: Use for result-outcome-assertion findings (EV005, candidate class result-outcome-assertion) after replacing Effect.result with Effect.exit, or for hand-rolled-data-assertion findings (EV006, candidate class hand-rolled-data-assertion), when an Exit must succeed with an expected value. Review assertion polarity and preserve every existing payload/error/Cause expectation. A Boolean branch assertion alone does not supply an expected payload, error or Cause; do not invent one or rewrite a compound predicate as a single structural assertion. readme.exit: Use for result-outcome-assertion findings (EV005, candidate class result-outcome-assertion) with unresolved, mixed or assertion-only outcomes. Review Effect.result to Effect.exit migration while preserving matcher polarity and existing operands: Result failure holds an error, whereas Exit failure holds a Cause. Select a specific Exit helper only when its expected value or Cause is established; never invent one from a Boolean predicate or partial error field."
-      },
-      "severity": "minor",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The unparseable-payload contract allows success or a typed FileProcessingOperationError, so the test keeps Effect.result and its conditional typed-failure assertion; a real-HTTP control returning 422 for the same bytes proves the failure branch. Owner: @beep/tika. Exit: retire when the live Tika contract pins one outcome for the junk payload, so the test can assert it with Effect.flip or a success assertion (#1855 wave 8 register)."
-    },
-    {
       "id": "EV006:packages/tooling/tool/cli/test/decisions-check.test.ts:306:expect@8#1",
       "lens": "resource",
       "ruleId": "EV006",
@@ -1303,101 +1105,13 @@
       "reason": "Native DuckDB SQL, database files and Parquet paths are the subjects; scoped native directories and separate instance and connection finalizers keep host-visible compatibility. Owner: @beep/duckdb. Exit: retire when the service cases run on an in-memory DuckDB database with Parquet paths in a dedicated native block."
     },
     {
-      "id": "EV010:packages/drivers/ffmpeg/test/FFmpeg.capture.failures.test.ts:14:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/ffmpeg",
-      "file": "packages/drivers/ffmpeg/test/FFmpeg.capture.failures.test.ts",
-      "line": 14,
-      "endLine": 14,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native filesystem staging and outputs are the scripted suite's subject, and the integration needs real ffmpeg and ffprobe for timestamp, artifact and container metadata. Owner: @beep/ffmpeg. Exit: retire when the scripted cases run over MemoryFileSystem and the ffmpeg integration moves to an opt-in live suite."
-    },
-    {
-      "id": "EV010:packages/drivers/ffmpeg/test/FFmpeg.capture.test.ts:46:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/ffmpeg",
-      "file": "packages/drivers/ffmpeg/test/FFmpeg.capture.test.ts",
-      "line": 46,
-      "endLine": 46,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native filesystem staging and outputs are the scripted suite's subject, and the integration needs real ffmpeg and ffprobe for timestamp, artifact and container metadata. Owner: @beep/ffmpeg. Exit: retire when the scripted cases run over MemoryFileSystem and the ffmpeg integration moves to an opt-in live suite."
-    },
-    {
-      "id": "EV010:packages/drivers/ffmpeg/test/FFmpeg.service.test.ts:29:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/ffmpeg",
-      "file": "packages/drivers/ffmpeg/test/FFmpeg.service.test.ts",
-      "line": 29,
-      "endLine": 29,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native filesystem staging and outputs are the scripted suite's subject, and the integration needs real ffmpeg and ffprobe for timestamp, artifact and container metadata. Owner: @beep/ffmpeg. Exit: retire when the scripted cases run over MemoryFileSystem and the ffmpeg integration moves to an opt-in live suite."
-    },
-    {
-      "id": "EV010:packages/drivers/libpff/test/Libpff.service.test.ts:21:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/libpff",
-      "file": "packages/drivers/libpff/test/Libpff.service.test.ts",
-      "line": 21,
-      "endLine": 21,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native subprocess spawning, PATH, shebang and symlink behavior and crypto-backed artifact identities are the subjects; Bubblewrap runs when present and an absent PST is skipped explicitly. Owner: @beep/libpff. Exit: retire when the libpff service cases run behind a scripted spawner with the live export kept in the opt-in integration suite."
-    },
-    {
-      "id": "EV010:packages/drivers/libpff/test/integration/Libpff.pffexport.live.test.ts:14:@effect/platform-node@0#1",
+      "id": "EV010:packages/drivers/libpff/test/integration/Libpff.pffexport.live.test.ts:19:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/libpff",
       "file": "packages/drivers/libpff/test/integration/Libpff.pffexport.live.test.ts",
-      "line": 14,
-      "endLine": 14,
+      "line": 19,
+      "endLine": 19,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",
@@ -1521,28 +1235,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "PGlite's persistent dataDir is the integration subject; its internal filesystem cannot use the Effect memory filesystem, and the scoped temporary directories must outlive both database clients. Owner: @beep/pglite. Exit: retire when the persistence cases are covered by an in-memory PGlite reopen check."
-    },
-    {
-      "id": "EV010:packages/drivers/tika/test/integration/Tika.server.live.test.ts:7:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/tika",
-      "file": "packages/drivers/tika/test/integration/Tika.server.live.test.ts",
-      "line": 7,
-      "endLine": 7,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real temporary executable files, child processes and snapshot-versus-locator proof in tika-app, and native fixture files with real HTTP in the opt-in server suite, are the subjects. Owner: @beep/tika. Exit: retire when the tika-app cases run behind a scripted spawner and the server suite stays opt-in."
     },
     {
       "id": "EV010:packages/foundation/capability/observability/test/Boundary.test.ts:4:@effect/platform-node@0#1",
@@ -1853,13 +1545,13 @@
       "reason": "NodeServices serves only the assertions over real checked-in generated artifacts, safety policy and turbo config; the three synthetic filesystem cases already use MemoryFileSystem. Owner: @beep/ai-sync. Exit: retire when the committed-artifact assertions run as a lint over the checkout."
     },
     {
-      "id": "EV010:packages/tooling/library/repo-cli-kit/test/cli-kits.test.ts:27:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/library/repo-cli-kit/test/cli-kits.test.ts:16:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli-kit",
       "file": "packages/tooling/library/repo-cli-kit/test/cli-kits.test.ts",
-      "line": 27,
-      "endLine": 27,
+      "line": 16,
+      "endLine": 16,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",
@@ -2862,50 +2554,6 @@
       "reason": "The committed fixtures/commitlint tree and the checkout's commitlint config (findRepoRoot) are the subject. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the config loader takes an injected root seeded in memory."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/corpus-command.test.ts:28:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/corpus-command.test.ts",
-      "line": 28,
-      "endLine": 28,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native inode, hash, archive, process and DuckDB fixture boundaries are the subjects (research/cli-nine-applied-scope-proof.md). Owner: @beep/repo-cli. Exit: retire when the corpus command cases run over in-memory engines and a scripted spawner, with the inode cases in a dedicated native block."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/corpus-preservation.test.ts:43:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/corpus-preservation.test.ts",
-      "line": 43,
-      "endLine": 43,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "CapacityPreflightServiceLive probes free space with a child process over the real archive root, and the manifest rows carry native mtimes. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when every block provides a scripted capacity spawner and reads seeded timestamps."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/coverage-baseline-subtraction.test.ts:8:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -3695,13 +3343,13 @@
       "reason": "Physical source and config reads and TSMorph project loading, preload and cache behavior are the integration subjects (research/cli-continuation-nine-proof.md). Owner: @beep/repo-cli. Exit: retire when the laws package loads its compiler projects through the Effect FileSystem."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/lint-judge-rubric.test.ts:18:@effect/platform-node/NodeFileSystem@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/lint-judge-rubric.test.ts:12:@effect/platform-node/NodeFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/lint-judge-rubric.test.ts",
-      "line": 18,
-      "endLine": 18,
+      "line": 12,
+      "endLine": 12,
       "symbol": "@effect/platform-node/NodeFileSystem",
       "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
       "class": "platform-filesystem-candidate",
@@ -3783,28 +3431,6 @@
       "reason": "Real Bun CLI child processes read representative on-disk compiler projects, which memory cannot supply to a child (goals/effect-vitest-canon/research/cli-lint-workers-package-proof.json). Owner: @beep/repo-cli. Exit: retire when the lint workers run in process."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/match-person-model-store.test.ts:5:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/match-person-model-store.test.ts",
-      "line": 5,
-      "endLine": 5,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Physical stream and sink staging flags (wx, a) and atomic rename-install are the subjects. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/models-locators.test.ts:16:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -3869,50 +3495,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Real temporary filesystem behavior is the subject: ledger path overlap, persisted output, or SQLite reopen. Test scope cleans temporary directories. Owner: @beep/repo-cli. Exit: remove if these integration tests no longer exercise disk behavior."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/photo-face-parity.test.ts:19:@effect/platform-node/NodeServices@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/photo-face-parity.test.ts",
-      "line": 19,
-      "endLine": 19,
-      "symbol": "@effect/platform-node/NodeServices",
-      "occurrence": "v2:fb7d6bba929488197f859519d08aea3efcf9ac097f647f2bbff02362d70850d7",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import * as NodeServices from \"@effect/platform-node/NodeServices\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The pinned external model files, committed image fixtures and generated ONNX files are the parity subject. onnxruntime-node opens model paths through native code, and sharp decodes actual fixture bytes; a memory filesystem cannot supply those native consumers. NodeServices is owned by it.layer and all sessions and temporary files are test-scoped. Owner: @beep/repo-cli. Exit: retire when the model parity test accepts in-memory native model and image inputs without filesystem paths."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/photo-face-worker.test.ts:31:@effect/platform-node/NodeServices@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/photo-face-worker.test.ts",
-      "line": 31,
-      "endLine": 31,
-      "symbol": "@effect/platform-node/NodeServices",
-      "occurrence": "v2:fb7d6bba929488197f859519d08aea3efcf9ac097f647f2bbff02362d70850d7",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import * as NodeServices from \"@effect/platform-node/NodeServices\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Native paths are the regression subject: the production scanner uses Bun.Glob, sharp opens generated PNG paths, and atomic model publication must be tested on the real filesystem. The harness owns all temporary paths and session lifetimes; a MemoryFileSystem cannot supply the native scanner or decoder. Owner: @beep/repo-cli. Exit: retire when the production scanner and image decoder accept an injected in-memory source."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/process-attachment.test.ts:21:@effect/platform-node@0#1",
@@ -3980,28 +3562,6 @@
       "status": "open"
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/qa-judge-contract-parity.test.ts:59:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/qa-judge-contract-parity.test.ts",
-      "line": 59,
-      "endLine": 59,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The physical symlink, alias, stat and canonical-path artifact group and the committed SKILL read need the native filesystem; the virtual groups already use MemoryFileSystem (research/cli-nine-applied-scope-proof.md). Owner: @beep/repo-cli. Exit: retire when MemoryFileSystem models symlinks and canonical paths and the committed SKILL is imported as text."
-    },
-    {
       "id": "EV010:packages/tooling/tool/cli/test/quality-scheduler-drift.test.ts:18:@effect/platform-node/NodeFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -4066,50 +3626,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "prune-tsgo-backups deletes backup files from scoped temporary install roots and must observe the real stat sizes and removals; the git merge-driver cases touch no files. Owner: @beep/repo-cli. Exit: retire when EV010 accepts a scoped temporary root as proven filesystem provenance."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/research-library-acquisition.test.ts:42:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/research-library-acquisition.test.ts",
-      "line": 42,
-      "endLine": 42,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Real filesystem hashing, symlink containment, immutable and atomic artifact publication and scoped cleanup are the subjects, and the suite runs native git or PDF and transcript subprocesses. Owner: @beep/repo-cli. Exit: retire when the acquisition cases run over a memory volume that models links and a scripted spawner."
-    },
-    {
-      "id": "EV010:packages/tooling/tool/cli/test/research-library-paper-bounds.test.ts:3:@effect/platform-node@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/research-library-paper-bounds.test.ts",
-      "line": 3,
-      "endLine": 3,
-      "symbol": "@effect/platform-node",
-      "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
-      "class": "platform-resource-provenance-review",
-      "evidence": "import { NodeCrypto, NodeServices } from \"@effect/platform-node\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "Retained immutable bytes and real hash publication under a scoped temporary directory are the adapter regression's subject; HTTP and the PDF subprocess are intercepted. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
     },
     {
       "id": "EV010:packages/tooling/tool/cli/test/runners-bake.test.ts:31:@effect/platform-node/NodeFileSystem@0#1",
@@ -5144,13 +4660,13 @@
       "reason": "The engines are scripted, but the launcher resolves a real Java symlink, compares its own source on disk with the frozen digest and creates its started, result and log files on the real filesystem, where the exclusive create decides who holds the attempt. Owner: @beep/corpus-restore. Exit: retire when an in-memory filesystem layer covers symlink resolution and exclusive create and the launcher source is seeded into it."
     },
     {
-      "id": "EV010:packages/tooling/tool/corpus-restore/test/corpus-restore.test.ts:39:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/corpus-restore/test/corpus-restore.test.ts:37:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/corpus-restore",
       "file": "packages/tooling/tool/corpus-restore/test/corpus-restore.test.ts",
-      "line": 39,
-      "endLine": 39,
+      "line": 37,
+      "endLine": 37,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

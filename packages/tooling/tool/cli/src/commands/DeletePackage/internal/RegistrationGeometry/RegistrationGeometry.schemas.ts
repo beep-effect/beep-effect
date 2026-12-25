@@ -373,7 +373,7 @@ export class RuntimeArtifactSurface extends S.Opaque<RuntimeArtifactSurface, { r
 ) {}
 
 /**
- * Surface for dated records (goal and exploration packets, research, reports,
+ * Surface for dated records (goal and exploration packets, reports,
  * decision logs) that mention the package; matches are classified as historical
  * evidence and never pruned.
  *

@@ -62,7 +62,6 @@ const FALLOW_CACHE_PREFIX = "fallow-audit-base-cache-";
 const SCOPED_TEMP_PREFIXES = [
   "beep-knowledge-refs-",
   "beep-knowledge-semantic-delta-",
-  "beep-research-history-",
   "beep-fallow-audit-diff-",
   "beep-docgen-worker-eval-",
 ];

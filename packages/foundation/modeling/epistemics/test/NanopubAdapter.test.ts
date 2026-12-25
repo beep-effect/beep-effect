@@ -456,7 +456,7 @@ it.layer(Digest.layerWebCrypto, { timeout: "60 seconds" })("nanopublication adap
       const cases = [
         [datasetOf([]), "publication-count"],
         [withQuads(dataset, other.dataset.quads), "publication-count"],
-        [replaceSubject(dataset, P.type, Rdf.makeBlankNode("publication")), "blank-publication"],
+        [replaceSubject(dataset, P.type, Rdf.BlankNode.make({ value: "publication" })), "blank-publication"],
         [replaceGraph(dataset, P.type, defaultGraph), "default-graph"],
         [withQuads(dataset, [Rdf.Quad.make({ ...typeQuad, graph: node(iris.assertion) })]), "graph-mixing"],
         [
@@ -477,9 +477,9 @@ it.layer(Digest.layerWebCrypto, { timeout: "60 seconds" })("nanopublication adap
           ]),
           "head-cardinality",
         ],
-        [replaceObject(dataset, P.hasAssertion, Rdf.makeBlankNode("assertion")), "blank-graph-name"],
+        [replaceObject(dataset, P.hasAssertion, Rdf.BlankNode.make({ value: "assertion" })), "blank-graph-name"],
         [replaceObject(dataset, P.hasAssertion, Rdf.Literal.typed("assertion", xsdString)), "missing-head-edge"],
-        [replaceGraph(dataset, P.wasGeneratedBy, Rdf.makeBlankNode("graph")), "blank-graph-name"],
+        [replaceGraph(dataset, P.wasGeneratedBy, Rdf.BlankNode.make({ value: "graph" })), "blank-graph-name"],
         [replaceGraph(dataset, P.coreJson, node(iris.provenance)), "graph-mixing"],
         [
           withQuads(dataset, [
@@ -512,7 +512,7 @@ it.layer(Digest.layerWebCrypto, { timeout: "60 seconds" })("nanopublication adap
           withQuads(dataset, [Rdf.Quad.make({ ...coreQuad, subject: node("https://example.org/claim/2") })]),
           "invalid-core",
         ],
-        [replaceSubject(dataset, P.coreJson, Rdf.makeBlankNode("claim")), "invalid-core"],
+        [replaceSubject(dataset, P.coreJson, Rdf.BlankNode.make({ value: "claim" })), "invalid-core"],
         [replaceObject(dataset, P.coreJson, node("https://example.org/core")), "invalid-core"],
         [replaceObject(dataset, P.coreJson, Rdf.Literal.typed("{", json)), "invalid-core"],
         [replaceObject(dataset, P.coreJson, Rdf.Literal.typed(`${coreText} `, json)), "invalid-core"],

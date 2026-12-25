@@ -474,7 +474,6 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
     branch does not start from a stale clone and the lane does not linger.
     If the merged change touched a systemd unit renderer, re-render the
     installed units from the swept clone with
-    `bun run beep research install-timers --refresh` and/or
     `bun run beep refs install-timer --refresh` (see
     `docs/runbooks/systemd-timers.md`). Do not hand any of this to the operator.
 

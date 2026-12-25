@@ -9,7 +9,6 @@ export * from "@beep/repo-cli-kit/Codeowners";
 export * from "@beep/repo-cli-kit/cli/EnvConfig";
 export * from "@beep/repo-cli-kit/cli/Jsonc";
 export * from "@beep/repo-cli-kit/cli/TurboCache";
-export * from "@beep/repo-cli-kit/duckdb/WithDuckDb";
 export * from "@beep/repo-cli-kit/ManifestRead";
 export * from "@beep/repo-cli-kit/PathContainment";
 export * from "@beep/repo-cli-kit/RepoWorkspaces";

@@ -177,10 +177,10 @@ const relabel = <T extends Subject | ObjectTerm | GraphTerm>(term: T, label: (va
  * **Example** (Rename a blank subject)
  *
  * ```ts
- * import { makeBlankNode, makeLiteral, makeNamedNode, makeQuad, serializeQuad } from "@beep/rdf/Rdf"
+ * import { BlankNode, makeLiteral, makeNamedNode, makeQuad, serializeQuad } from "@beep/rdf/Rdf"
  * import { relabelQuad } from "@beep/rdf/internal/rdfc10/Rdfc10"
  *
- * const quad = makeQuad(makeBlankNode("x"), makeNamedNode("https://example.test/p"), makeLiteral("v"))
+ * const quad = makeQuad(BlankNode.make({ value: "x" }), makeNamedNode("https://example.test/p"), makeLiteral("v"))
  * console.log(serializeQuad(relabelQuad(quad, () => "c14n0"))) // _:c14n0 <https://example.test/p> "v" .
  * ```
  *
@@ -283,10 +283,10 @@ const walkRelated = (
  * import * as Digest from "effect/crypto/Digest"
  * import * as Effect from "effect/Effect"
  * import * as HashMap from "effect/HashMap"
- * import { makeBlankNode, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
+ * import { BlankNode, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
  * import { issueCanonicalLabels } from "@beep/rdf/internal/rdfc10/Rdfc10"
  *
- * const quads = [makeQuad(makeBlankNode("x"), makeNamedNode("https://example.test/p"), makeLiteral("v"))]
+ * const quads = [makeQuad(BlankNode.make({ value: "x" }), makeNamedNode("https://example.test/p"), makeLiteral("v"))]
  * const program = issueCanonicalLabels(quads, 1024, (reached) => reached)
  *
  * Effect.runPromise(program.pipe(Effect.provide(Digest.layerWebCrypto))).then((labels) =>

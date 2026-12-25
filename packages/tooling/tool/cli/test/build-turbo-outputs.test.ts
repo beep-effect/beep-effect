@@ -229,7 +229,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("declarati
           ...(babelBuild ? [`${name}: beep:build runs Babel`] : []),
         ];
       });
-      expect(HashMap.size(workspaces)).toBeGreaterThan(100);
+      expect(HashMap.size(workspaces)).toBeGreaterThan(50);
       expect(offending).toEqual([]);
     })
   );
@@ -523,7 +523,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       // format is part of every cached check.
       expect(root).toContain("@beep/repo-gate-record#transit");
       expect(A.filter(members, (member) => member.hasCheck && buildsDeclarationOnly(member)).length).toBeGreaterThan(
-        100
+        50
       );
       expect(A.filter(members, (member) => member.hasCheck && !buildsDeclarationOnly(member)).length).toBeGreaterThan(
         0

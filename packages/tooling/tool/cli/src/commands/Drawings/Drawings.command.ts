@@ -10,7 +10,6 @@
 
 import { M365 } from "@beep/m365";
 import { PdfTools } from "@beep/pdf-tools";
-import { isRequiredSeverity } from "@beep/qa-capture/QaInventory.schemas";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import {
   ConfirmationSource,
@@ -45,6 +44,7 @@ import {
 } from "./Drawings.critics.ts";
 import { DrawingsCommandError } from "./Drawings.errors.ts";
 import { drawingIntakeLaneLayer, runDrawingIntake } from "./Drawings.intake.ts";
+import { isRequiredSeverity } from "./Drawings.inventory.schemas.ts";
 import { buildDrawingJudgePack, ingestDrawingJudgeInventory } from "./Drawings.judge.ts";
 import { FigureSetLive, MailReaderM365Live, MailReaderUnavailable, sheetSetApprovalLive } from "./Drawings.layer.ts";
 import {

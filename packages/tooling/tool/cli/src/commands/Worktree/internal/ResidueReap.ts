@@ -1919,15 +1919,7 @@ const resolveCheckoutRuling = Effect.fnUntraced(function* (entry: ResidueReapCan
 });
 
 // Tracked evidence roots whose documents can cite a checkout residue path.
-const CitationRoots: ReadonlyArray<string> = [
-  "goals",
-  "explorations",
-  "research",
-  "standards",
-  "docs",
-  ".patterns",
-  "AGENTS.md",
-];
+const CitationRoots: ReadonlyArray<string> = ["goals", "explorations", "standards", "docs", ".patterns", "AGENTS.md"];
 // A `.beep/...` reference token runs up to whitespace or a quote, bracket or angle
 // character, and sheds trailing punctuation; both are spelled for git's PCRE engine.
 const CITATION_TOKEN_END = "(?=[\\s\"'`<>\\[\\]()]|$)";

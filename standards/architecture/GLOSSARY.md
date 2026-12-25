@@ -234,8 +234,7 @@ Membership.command-client.ts
 ## Concept Scheme
 
 A SKOS concept scheme: a named set of concepts with broader and narrower links
-and labels. The assembly fold of `@beep/ontology` warns about a SKOS concept
-that belongs to no scheme.
+and labels.
 
 ## Config Contract
 
@@ -432,7 +431,7 @@ context's model or host.
 The root of the declared internal namespaces: `https://beep-effect.com/ns/`,
 written once as `IdentityAuthority` in `@beep/identity/Authority`. Every
 internal namespace of the term registry (`research-library:`, `vitest:`,
-`qa:`) sits under it, and a published internal IRI is a declared term of one
+`practice-kg:`) sits under it, and a published internal IRI is a declared term of one
 of them, bound to code through a [Term Binding](#term-binding). It names
 things; it does not decide where anything is hosted. A published IRI comes
 from the registry, and code never writes the authority as a string. It is not the
@@ -583,9 +582,7 @@ never an identity.
 
 An ontology states classes, properties and axioms a reasoner can check (OWL). A taxonomy
 organizes concepts by broader and narrower links for navigation and
-classification (SKOS); concept schemes, editions and mapping sets are
-`@beep/ontology` in foundation, whose fold also emits RDFS and OWL
-declarations. A SKOS hierarchy is not a subclass axiom.
+classification (SKOS). A SKOS hierarchy is not a subclass axiom.
 
 ## Proof Inventory
 
@@ -938,7 +935,7 @@ A registered vocabulary term in `@beep/identity`: IRI, namespace and local
 name, with deprecations as separate `Deprecation` records (term, since,
 replacement). Optional gUFO class typing (type of type, category of
 instances, and for a relator the role terms it mediates) is a record keyed by
-term IRI in `@beep/ontology`. A published term IRI is declared in the
+term IRI. A published term IRI is declared in the
 `@beep/identity` registry and bound to code through
 `TermBinding`, never derived from a code path; a published IRI leaves the set
 only with a deprecation record, and an addition needs none. `since` names a vocabulary release of the

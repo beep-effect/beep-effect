@@ -1,6 +1,6 @@
 import { fcRuns } from "@beep/fc-runs";
 import { BaseIdentityInput, make } from "@beep/identity";
-import { $I, $LawPracticeDomainId, $OntologyId, $SchemaId } from "@beep/identity/packages";
+import { $I, $LawPracticeDomainId, $RdfId, $SchemaId } from "@beep/identity/packages";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -203,7 +203,7 @@ describe("@beep/identity", () => {
   });
 
   it("composes full annotation identifiers for nested schema composers", () => {
-    const $I = $OntologyId.create("Classification.models");
+    const $I = $RdfId.create("Classification.models");
 
     class RegressionClassificationPin extends S.Opaque<
       RegressionClassificationPin,
@@ -244,14 +244,12 @@ describe("@beep/identity", () => {
       )
     );
 
-    expect(classAnnotations?.identifier).toBe("@beep/ontology/Classification.models/ClassificationPin");
-    expect(classAnnotations?.schemaId).toBe(Symbol.for("@beep/ontology/Classification.models/ClassificationPin"));
+    expect(classAnnotations?.identifier).toBe("@beep/rdf/Classification.models/ClassificationPin");
+    expect(classAnnotations?.schemaId).toBe(Symbol.for("@beep/rdf/Classification.models/ClassificationPin"));
     expect(classAnnotations?.title).toBe("ClassificationPin");
-    expect(schemaAnnotations?.identifier).toBe("@beep/ontology/Classification.models/ClassificationPinLabel");
-    expect(getProperty(keyAnnotations, "identifier")).toBe(
-      "@beep/ontology/Classification.models/ClassificationPin.iri"
-    );
-    expect(httpAnnotations?.identifier).toBe("@beep/ontology/Classification.models/ClassificationPinResponse");
+    expect(schemaAnnotations?.identifier).toBe("@beep/rdf/Classification.models/ClassificationPinLabel");
+    expect(getProperty(keyAnnotations, "identifier")).toBe("@beep/rdf/Classification.models/ClassificationPin.iri");
+    expect(httpAnnotations?.identifier).toBe("@beep/rdf/Classification.models/ClassificationPinResponse");
   });
 
   it("preserves tagged-union statics when applying annoteSchema", () => {

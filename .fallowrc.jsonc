@@ -61,9 +61,6 @@
     // skills-lock.json; beep skills update rewrites them byte-for-byte from upstream.
     ".claude/skills/extract-taste/**",
     ".claude/skills/shadcn/**",
-    // Browser QA operators copy this documented harness template beside the app
-    // under test; it is a distributed resource, not workspace-owned source.
-    ".claude/skills/browser-qa-loop/resources/qa-capture-template.mjs",
     "goals/**",
     "explorations/**",
     "**/test/fixtures/**",

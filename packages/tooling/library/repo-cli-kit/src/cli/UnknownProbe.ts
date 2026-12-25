@@ -4,8 +4,8 @@
  * **Details**
  *
  * Reproduces the verbatim `unknownRecordProperty` / `unknownRecordKeys`
- * helpers in the quality command adapters, the `asRecord` narrowing in the
- * research internals, and the `isReadonlyUnknownRecord` guard in tsconfig-sync.
+ * helpers in the quality command adapters and the `isReadonlyUnknownRecord`
+ * guard in tsconfig-sync.
  * Array inputs are rejected before the record decode so downstream lookups
  * never observe numeric-index keys.
  *
@@ -19,26 +19,6 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 
 const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
-
-/**
- * Narrow an unknown value to a non-array, string-keyed record.
- *
- * **Example** (Object Some array None)
- *
- * ```ts
- * import * as O from "effect/Option"
- * import { asRecord } from "@beep/repo-cli-kit/cli/UnknownProbe"
- *
- * console.log(O.isSome(asRecord({ a: 1 })))
- * console.log(O.isSome(asRecord([1, 2])))
- * ```
- *
- * @param value - The unknown value to narrow.
- * @returns `Some` record when `value` is a non-null, non-array object.
- * @category guards
- * @since 0.0.0
- */
-export const asRecord: (value: unknown) => O.Option<Record<string, unknown>> = O.liftPredicate(P.isObject);
 
 /**
  * Type guard narrowing an unknown value to a readonly, non-array record.

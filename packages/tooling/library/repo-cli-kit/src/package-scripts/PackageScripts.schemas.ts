@@ -1003,7 +1003,6 @@ export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.T
 export const CodegenGeneratorPackage = LiteralKit([
   "packages/tooling/policy-pack/repo-configs",
   "packages/foundation/modeling/identity",
-  "packages/drivers/box",
 ]).pipe(
   $I.annoteSchema("CodegenGeneratorPackage", {
     description: "Explicit generator registry independent of current manifest script presence.",

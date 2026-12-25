@@ -13,10 +13,10 @@ import {
   TextDocument,
 } from "@beep/annotation/Kinds";
 import { fcRuns } from "@beep/fc-runs";
-import { expand } from "@beep/identity/Registry";
+import { CurieFromIri } from "@beep/identity/Registry";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertSome, assertSuccess, assertTrue } from "@effect/vitest/utils";
+import { assertNone, assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
@@ -41,6 +41,8 @@ const closedAtTypeLevel: ReadonlyArray<ClosedKindRegistry<KindRegistry>> = [
 ];
 
 const extractionCodec = makeDocumentCodec({ schema: ExtractionDocument, kinds: ExtractionKinds });
+
+const decodeCurie = S.decodeResult(CurieFromIri);
 
 const AnyCase = makeAnnotationDocument(DocumentKinds).Annotation;
 
@@ -78,7 +80,7 @@ describe("@beep/annotation kinds", () => {
 
   it("reads every kind IRI from the annotation namespace of the registry", () => {
     for (const [name, kind] of R.toEntries(DocumentKinds)) {
-      assertSome(expand(`annotation:${name}`), kind.iri);
+      assertSuccess(decodeCurie(`annotation:${name}`), kind.iri);
     }
   });
 

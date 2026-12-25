@@ -1,82 +1,44 @@
 /**
- * Strategy schemas for file-processing engine selection and V1 support.
+ * File format families and engine preferences for file-processing operations.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
 import { $FileProcessingId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { A } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as Match from "effect/Match";
+import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 
 const $I = $FileProcessingId.create("Strategy");
 
 /**
- * Operation kinds supported by the capability contract.
+ * Engine families an operation may ask for.
  *
- * **Example** (Check process option included)
+ * **Example** (Check libpff option included)
  *
- * ```ts import.meta.vitest name="Check process option included"
- * import { FileProcessingOperationKind } from "@beep/file-processing/Strategy"
- *
- * FileProcessingOperationKind.literals.includes("process") // => true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const FileProcessingOperationKind = LiteralKit(["detect", "extract", "export-archive", "process"]).pipe(
-  $I.annoteSchema("FileProcessingOperationKind", {
-    description: "Operation kinds modeled by the file-processing capability.",
-  })
-);
-
-/**
- * **Example** (Type process kind guard)
- *
- * ```ts import.meta.vitest name="Type process kind guard"
- * import { FileProcessingOperationKind } from "@beep/file-processing/Strategy"
- *
- * const kind: FileProcessingOperationKind = "process"
- * FileProcessingOperationKind.is.process(kind) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileProcessingOperationKind = typeof FileProcessingOperationKind.Type;
-
-/**
- * Concrete engine families known to P1.
- *
- * **Example** (Check tika option included)
- *
- * ```ts import.meta.vitest name="Check tika option included"
+ * ```ts import.meta.vitest name="Check libpff option included"
  * import { FileProcessingEngineFamily } from "@beep/file-processing/Strategy"
  *
- * FileProcessingEngineFamily.literals.includes("tika") // => true
+ * FileProcessingEngineFamily.literals.includes("libpff") // => true
  * ```
  *
  * @category schemas
  * @since 0.0.0
  */
-export const FileProcessingEngineFamily = LiteralKit(["auto", "tika", "libpff", "test"]).pipe(
+export const FileProcessingEngineFamily = LiteralKit(["auto", "libpff"]).pipe(
   $I.annoteSchema("FileProcessingEngineFamily", {
-    description: "Engine families selectable by file-processing strategies.",
+    description: "Engine families selectable by a file-processing operation.",
   })
 );
 
 /**
- * **Example** (Type tika engine guard)
+ * **Example** (Type libpff engine guard)
  *
- * ```ts import.meta.vitest name="Type tika engine guard"
+ * ```ts import.meta.vitest name="Type libpff engine guard"
  * import { FileProcessingEngineFamily } from "@beep/file-processing/Strategy"
  *
- * const engine: FileProcessingEngineFamily = "tika"
- * FileProcessingEngineFamily.is.tika(engine) // => true
+ * const engine: FileProcessingEngineFamily = "libpff"
+ * FileProcessingEngineFamily.is.libpff(engine) // => true
  * ```
  *
  * @category models
@@ -115,35 +77,8 @@ export const FileFormatFamily = LiteralKit([
   "unknown",
 ]).pipe(
   $I.annoteSchema("FileFormatFamily", {
-    description: "Deterministic file format families recognized by V1 file processing.",
-  }),
-  SchemaUtils.withStatics(() => ({
-    fromExtension: Match.type<string | undefined>().pipe(
-      Match.when("doc", () => "doc" as const),
-      Match.when("docx", () => "docx" as const),
-      Match.when("docm", () => "docm" as const),
-      Match.when("rtf", () => "rtf" as const),
-      Match.whenOr("htm", "html", () => "html" as const),
-      Match.when("xhtml", () => "xhtml" as const),
-      Match.when("pdf", () => "pdf-text-layer" as const),
-      Match.when("pst", () => "pst" as const),
-      Match.when("eml", () => "eml" as const),
-      Match.when("msg", () => "msg" as const),
-      Match.whenOr("txt", "text", () => "plain-text" as const),
-      Match.whenOr("md", "markdown", () => "markdown" as const),
-      Match.whenOr("bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "webp", () => "image-metadata" as const),
-      Match.when("xls", () => "xls" as const),
-      Match.when("xlsx", () => "xlsx" as const),
-      Match.orElse(() => "unknown" as const)
-    ),
-    fromMediaType: Match.type<string | undefined>().pipe(
-      Match.when("message/rfc822", () => "eml" as const),
-      Match.when("application/vnd.ms-outlook", () => "msg" as const),
-      Match.orElse(() => "unknown" as const)
-    ),
-    processCapability: (format: FileFormatFamily): FileProcessingCapability =>
-      format === "image-metadata" ? "extract-metadata" : "extract-text",
-  }))
+    description: "File format families named by file-processing operations.",
+  })
 );
 
 /**
@@ -160,123 +95,6 @@ export const FileFormatFamily = LiteralKit([
  * @since 0.0.0
  */
 export type FileFormatFamily = typeof FileFormatFamily.Type;
-
-/**
- * **Example** (Check export-children option)
- *
- * ```ts import.meta.vitest name="Check export-children option"
- * import { FileProcessingCapability } from "@beep/file-processing/Strategy"
- *
- * FileProcessingCapability.literals.includes("export-children") // => true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const FileProcessingCapability = LiteralKit([
-  "detect",
-  "extract-text",
-  "extract-metadata",
-  "export-children",
-]).pipe(
-  $I.annoteSchema("FileProcessingCapability", {
-    description: "Capability advertised by a file-processing engine.",
-  })
-);
-
-/**
- * **Example** (Type capability guard)
- *
- * ```ts import.meta.vitest name="Type capability guard"
- * import { FileProcessingCapability } from "@beep/file-processing/Strategy"
- *
- * const capability: FileProcessingCapability = "export-children"
- * FileProcessingCapability.is["export-children"](capability) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileProcessingCapability = typeof FileProcessingCapability.Type;
-
-/**
- * Support disposition selected for a source artifact.
- *
- * **Example** (Check deferred disposition option)
- *
- * ```ts import.meta.vitest name="Check deferred disposition option"
- * import { FileProcessingSupportDisposition } from "@beep/file-processing/Strategy"
- *
- * FileProcessingSupportDisposition.literals.includes("deferred") // => true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const FileProcessingSupportDisposition = LiteralKit(["supported", "deferred", "unsupported"]).pipe(
-  $I.annoteSchema("FileProcessingSupportDisposition", {
-    description: "Whether an engine can process the source format in the current run.",
-  })
-);
-
-/**
- * **Example** (Type deferred disposition guard)
- *
- * ```ts import.meta.vitest name="Type deferred disposition guard"
- * import { FileProcessingSupportDisposition } from "@beep/file-processing/Strategy"
- *
- * const disposition: FileProcessingSupportDisposition = "deferred"
- * FileProcessingSupportDisposition.is.deferred(disposition) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileProcessingSupportDisposition = typeof FileProcessingSupportDisposition.Type;
-
-/**
- * Reason a source was skipped or deferred.
- *
- * **Example** (Check skip reason option)
- *
- * ```ts import.meta.vitest name="Check skip reason option"
- * import { FileProcessingSkipReason } from "@beep/file-processing/Strategy"
- *
- * FileProcessingSkipReason.literals.includes("operation-not-required") // => true
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const FileProcessingSkipReason = LiteralKit([
-  "engine-unavailable",
-  "encrypted-source",
-  "fixture-unavailable",
-  "format-out-of-scope",
-  "ocr-disabled",
-  "output-budget-exceeded",
-  "unsupported-format",
-  "operation-not-required",
-]).pipe(
-  $I.annoteSchema("FileProcessingSkipReason", {
-    description: "Machine-readable reason for a deterministic skipped source.",
-  })
-);
-
-/**
- * **Example** (Type skip reason guard)
- *
- * ```ts import.meta.vitest name="Type skip reason guard"
- * import { FileProcessingSkipReason } from "@beep/file-processing/Strategy"
- *
- * const reason: FileProcessingSkipReason = "operation-not-required"
- * FileProcessingSkipReason.is["operation-not-required"](reason) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileProcessingSkipReason = typeof FileProcessingSkipReason.Type;
 
 /**
  * Preferred engine selection for an operation.
@@ -302,291 +120,3 @@ export class StrategyPreference extends S.Opaque<StrategyPreference, { readonly 
     })
   )
 ) {}
-
-/**
- * **Example** (Make supported selected strategy)
- *
- * ```ts import.meta.vitest name="Make supported selected strategy"
- * import { SupportedSelectedStrategy } from "@beep/file-processing/Strategy"
- *
- * const strategy = SupportedSelectedStrategy.make({
- *   disposition: "supported",
- *   engine: "tika",
- *   format: "docx",
- *   operationKind: "extract"
- * })
- *
- * strategy.disposition // => "supported"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SupportedSelectedStrategy extends S.Opaque<SupportedSelectedStrategy, { readonly brand: unique symbol }>()(
-  S.Struct({
-    disposition: S.tag("supported"),
-    engine: FileProcessingEngineFamily,
-    format: FileFormatFamily,
-    operationKind: FileProcessingOperationKind,
-  }).pipe(
-    $I.annoteSchema("SupportedSelectedStrategy", {
-      description: "Resolved strategy for a supported source artifact operation.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Make deferred selected strategy)
- *
- * ```ts import.meta.vitest name="Make deferred selected strategy"
- * import { DeferredSelectedStrategy } from "@beep/file-processing/Strategy"
- *
- * const strategy = DeferredSelectedStrategy.make({
- *   disposition: "deferred",
- *   engine: "libpff",
- *   format: "pst",
- *   operationKind: "export-archive",
- *   skipReason: "engine-unavailable"
- * })
- *
- * strategy.skipReason // => "engine-unavailable"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DeferredSelectedStrategy extends S.Opaque<DeferredSelectedStrategy, { readonly brand: unique symbol }>()(
-  S.Struct({
-    disposition: S.tag("deferred"),
-    engine: FileProcessingEngineFamily,
-    format: FileFormatFamily,
-    operationKind: FileProcessingOperationKind,
-    skipReason: FileProcessingSkipReason,
-  }).pipe(
-    $I.annoteSchema("DeferredSelectedStrategy", {
-      description: "Resolved strategy for an intentionally deferred source artifact operation.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Make unsupported selected strategy)
- *
- * ```ts import.meta.vitest name="Make unsupported selected strategy"
- * import { UnsupportedSelectedStrategy } from "@beep/file-processing/Strategy"
- *
- * const strategy = UnsupportedSelectedStrategy.make({
- *   disposition: "unsupported",
- *   engine: "tika",
- *   format: "xls",
- *   operationKind: "extract",
- *   skipReason: "format-out-of-scope"
- * })
- *
- * strategy.format // => "xls"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class UnsupportedSelectedStrategy extends S.Opaque<
-  UnsupportedSelectedStrategy,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    disposition: S.tag("unsupported"),
-    engine: FileProcessingEngineFamily,
-    format: FileFormatFamily,
-    operationKind: FileProcessingOperationKind,
-    skipReason: FileProcessingSkipReason,
-  }).pipe(
-    $I.annoteSchema("UnsupportedSelectedStrategy", {
-      description: "Resolved strategy for an unsupported source artifact operation.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Decode deferred selected strategy)
- *
- * ```ts
- * import { SelectedStrategy } from "@beep/file-processing/Strategy"
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- *
- * const program = S.decodeUnknownEffect(SelectedStrategy)({
- *   disposition: "deferred",
- *   engine: "libpff",
- *   format: "pst",
- *   operationKind: "export-archive",
- *   skipReason: "engine-unavailable"
- * })
- *
- * Effect.runPromise(program).then((strategy) => console.log(strategy.disposition)) // "deferred"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const SelectedStrategy = S.Union([
-  SupportedSelectedStrategy,
-  DeferredSelectedStrategy,
-  UnsupportedSelectedStrategy,
-]).pipe(
-  S.toTaggedUnion("disposition"),
-  $I.annoteSchema("SelectedStrategy", {
-    description: "Resolved engine and support strategy for a source artifact operation.",
-  })
-);
-
-/**
- * **Example** (Typed decode selected strategy)
- *
- * ```ts import.meta.vitest name="Typed decode selected strategy"
- * import { SelectedStrategy } from "@beep/file-processing/Strategy"
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- *
- * const program = Effect.gen(function* () {
- *   const strategy: SelectedStrategy = yield* S.decodeUnknownEffect(SelectedStrategy)({
- *     disposition: "deferred",
- *     engine: "libpff",
- *     format: "pst",
- *     operationKind: "export-archive",
- *     skipReason: "engine-unavailable"
- *   })
- *   return strategy.disposition
- * })
- *
- * await Effect.runPromise(program) // => "deferred"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SelectedStrategy = typeof SelectedStrategy.Type;
-
-/**
- * **Example** (Make engine descriptor)
- *
- * ```ts import.meta.vitest name="Make engine descriptor"
- * import { FileProcessingEngineDescriptor } from "@beep/file-processing/Strategy"
- *
- * const descriptor = FileProcessingEngineDescriptor.make({
- *   capabilities: ["detect", "extract-text"],
- *   engine: "tika",
- *   name: "apache-tika",
- *   supportedFormats: ["docx", "pdf-text-layer"],
- *   version: "2.9.0"
- * })
- *
- * descriptor.supportedFormats.includes("docx") // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class FileProcessingEngineDescriptor extends S.Class<
-  FileProcessingEngineDescriptor,
-  { readonly brand: unique symbol }
->($I`FileProcessingEngineDescriptor`)(
-  {
-    capabilities: S.Array(FileProcessingCapability),
-    engine: FileProcessingEngineFamily,
-    name: S.String,
-    supportedFormats: S.Array(FileFormatFamily),
-    version: S.optionalKey(S.String),
-  },
-  $I.annote("FileProcessingEngineDescriptor", {
-    description: "Runtime-neutral descriptor for a file-processing engine implementation.",
-  })
-) {
-  matchesPreference(preferredEngine: FileProcessingEngineDescriptor["engine"]): boolean {
-    return preferredEngine === "auto" || this.engine === preferredEngine;
-  }
-
-  supportsCapability(capability: FileProcessingCapability): boolean {
-    return A.contains(this.capabilities, capability);
-  }
-
-  supportsFormat(format: FileFormatFamily): boolean {
-    return A.contains(this.supportedFormats, format);
-  }
-}
-
-/**
- * Classify a bare file extension into its deterministic format family.
- *
- * **Details**
- *
- * This is the canonical extension-to-format mapping shared by detection
- * engines and processing pipelines; unknown extensions classify as
- * `"unknown"`.
- *
- * **Example** (Classify known unknown extensions)
- *
- * ```ts import.meta.vitest name="Classify known unknown extensions"
- * import { classifyFormatFromExtension } from "@beep/file-processing/Strategy"
- *
- * classifyFormatFromExtension("docx") // => "docx"
- * classifyFormatFromExtension("zip") // => "unknown"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const classifyFormatFromExtension: (extension: string | undefined) => FileFormatFamily =
-  FileFormatFamily.fromExtension;
-
-/**
- * Classify a detected media type into its deterministic format family.
- *
- * **Details**
- *
- * Covers the formats whose files commonly arrive without a telling extension:
- * saved mail as RFC 822 messages and Outlook MSG items. Every other media
- * type classifies as `"unknown"`, so callers try the extension first.
- *
- * **Example** (Classify saved mail media types)
- *
- * ```ts import.meta.vitest name="Classify saved mail media types"
- * import { classifyFormatFromMediaType } from "@beep/file-processing/Strategy"
- *
- * classifyFormatFromMediaType("message/rfc822") // => "eml"
- * classifyFormatFromMediaType("application/vnd.ms-outlook") // => "msg"
- * classifyFormatFromMediaType("application/zip") // => "unknown"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const classifyFormatFromMediaType: (mediaType: string | undefined) => FileFormatFamily =
-  FileFormatFamily.fromMediaType;
-
-/**
- * Classify a source by extension first, then by its detected media type.
- *
- * **Example** (Fall back to the media type)
- *
- * ```ts import.meta.vitest name="Fall back to the media type"
- * import { classifySourceFormat } from "@beep/file-processing/Strategy"
- *
- * classifySourceFormat("eml", undefined) // => "eml"
- * classifySourceFormat("bin", "application/vnd.ms-outlook") // => "msg"
- * classifySourceFormat(undefined, undefined) // => "unknown"
- * classifySourceFormat("message/rfc822")("bin") // => "eml"
- * ```
- *
- * @param extension - The bare file extension, if the source has one.
- * @param mediaType - The detected media type, if one is known.
- * @returns The format family, or `"unknown"` when neither hint is recognized.
- * @category utilities
- * @since 0.0.0
- */
-export const classifySourceFormat: {
-  (extension: string | undefined, mediaType: string | undefined): FileFormatFamily;
-  (mediaType: string | undefined): (extension: string | undefined) => FileFormatFamily;
-} = dual(2, (extension: string | undefined, mediaType: string | undefined): FileFormatFamily => {
-  const byExtension = classifyFormatFromExtension(extension);
-  return byExtension === "unknown" ? classifyFormatFromMediaType(mediaType) : byExtension;
-});

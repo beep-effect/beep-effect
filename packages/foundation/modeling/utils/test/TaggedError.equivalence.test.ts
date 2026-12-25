@@ -9,7 +9,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
-import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -30,9 +29,6 @@ const captureEffectDefect = (effect: Effect.Effect<unknown>) =>
     Effect.exit,
     Effect.map((exit) => (Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit.value))
   );
-
-const unwrapPlatformError = (failure: unknown): unknown =>
-  PlatformError.isPlatformError(failure) ? failure.cause : failure;
 
 const expectPrivateEquivalence = (first: unknown, second: unknown, different: unknown): void => {
   const schema = P.isObject(first) ? Reflect.get(first, "constructor") : first;
@@ -71,14 +67,8 @@ describe("@beep/utils tagged-error declared equivalence", () => {
       });
 
       try {
-        const fileSystemFirst = yield* FileSystem.existsSync("missing").pipe(
-          captureEffectDefect,
-          Effect.map(unwrapPlatformError)
-        );
-        const fileSystemSecond = yield* FileSystem.existsSync("missing").pipe(
-          captureEffectDefect,
-          Effect.map(unwrapPlatformError)
-        );
+        const fileSystemFirst = yield* captureEffectDefect(FileSystem.existsSync("missing"));
+        const fileSystemSecond = yield* captureEffectDefect(FileSystem.existsSync("missing"));
         const pathFirst = capture(() => Path.join("one", "two"));
         const pathSecond = capture(() => Path.join("one", "two"));
         const urlFirst = capture(() => NodeUrl.fileURLToPath("file:///tmp/one"));

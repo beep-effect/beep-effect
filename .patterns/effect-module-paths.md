@@ -58,7 +58,6 @@ copies).
 | # | Decision | Reason | Reverse by |
 | --- | --- | --- | --- |
 | D1 | Rewrite every retired path in the repository, including completed goal packets, explorations, scratchpad, and research packets. | Old paths in historical prose misdirect agents that read them as current. | `git revert` of the migration commit. |
-| D2 | Research packets are rewritten despite the immutability law in `research/README.md`; that README records the exception. | Operator ruling D1 overrides packet immutability for retired module paths. | Remove the exception line. |
 | D3 | Quoted upstream text is rewritten too. Effect URLs that pointed at a retired path are re-pinned to the new path at commit `74d19304da`. | Re-pinning keeps the links resolvable after the path rewrite. | Restore URLs from git history. |
 | D4 | `patches/` is exempt. | Removed and context lines must match the vendor's bytes. | None needed; a patch goes away when its vendor publishes against the new paths. |
 | D5 | This file is the single canonical record of the mapping. | One file gives searchers one landing page. | Move the table. |
