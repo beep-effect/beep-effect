@@ -1,11 +1,19 @@
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { CoverageConfig } from "@beep/repo-cli/test/Quality";
+import {
+  CoverageCensus,
+  CoverageCensusInvocation,
+  CoverageCensusRequest,
+  CoverageConfig,
+} from "@beep/repo-cli/test/Quality";
+import { currentHostPlatform } from "@beep/utils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, beforeEach, expect, it } from "@effect/vitest";
 import { IstanbulCoverageProvider } from "@vitest/coverage-istanbul/dist/provider.js";
 import { V8CoverageProvider } from "@vitest/coverage-v8/dist/provider.js";
 import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
+import * as A from "effect/Array";
+import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -15,7 +23,7 @@ import * as S from "effect/Schema";
 import { vi } from "vitest";
 import { hostNodeExecutable } from "./helpers/native-node.ts";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), close: vi.fn(), main: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), close: vi.fn(), list: vi.fn(), main: vi.fn() }));
 vi.mock("vitest/node", () =>
   vi.importActual<typeof import("vitest/node")>("vitest/node").then((actual) => ({
     ...actual,
@@ -26,6 +34,7 @@ vi.mock("@effect/platform-node/NodeRuntime", () => ({ runMain: mocks.main }));
 const encodeString = S.encodeEffect(S.fromJsonString(S.String));
 const decodeFiles = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.String)));
 const actualVersions = process.versions;
+const launchedArgv = process.argv;
 const expected = (
   runtime = actualVersions.bun === undefined ? "node" : "bun",
   version = actualVersions.bun ?? actualVersions.node
@@ -43,9 +52,11 @@ const inspect = (argv: ReadonlyArray<string> = ["vitest", "run"]) =>
 beforeEach(() => {
   mocks.create.mockReset();
   mocks.close.mockReset();
+  mocks.list.mockReset();
   mocks.main.mockReset();
   mocks.close.mockResolvedValue(undefined);
-  mocks.create.mockResolvedValue({ close: mocks.close });
+  mocks.list.mockResolvedValue([{ moduleId: "/fixture/test/a.test.ts" }]);
+  mocks.create.mockResolvedValue({ close: mocks.close, getRelevantTestSpecifications: mocks.list });
   vi.spyOn(IstanbulCoverageProvider.prototype, "initialize").mockImplementation(() => undefined);
   vi.spyOn(IstanbulCoverageProvider.prototype, "getUntestedFiles").mockResolvedValue([
     "/fixture/src/b.ts",
@@ -56,8 +67,10 @@ beforeEach(() => {
   vi.spyOn(V8CoverageProvider.prototype, "getUntestedFiles").mockResolvedValue(["/fixture/src/v8.ts"]);
 });
 afterEach(() => {
+  process.argv = launchedArgv;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 it.effect("preserves canonical --root, --config and provider flags while discovering all sources without tests", () =>
@@ -238,6 +251,84 @@ it.effect("admits only provider-backed files with zero statement, function, and 
   })
 );
 
+it.effect(
+  "resolves each census request in its own directory, with its own argv and the environment of the launch",
+  () =>
+    Effect.gen(function* () {
+      vi.stubEnv("BEEP_CENSUS_KEPT", "launch");
+      vi.stubEnv("BEEP_CENSUS_STRAY", undefined);
+      const enter = vi.spyOn(process, "chdir").mockImplementation(() => undefined);
+      const environment = process.env;
+      const seen: Array<unknown> = [];
+      mocks.create.mockImplementation(() => {
+        seen.push({
+          argv: A.drop(process.argv, 1),
+          kept: environment.BEEP_CENSUS_KEPT,
+          stray: environment.BEEP_CENSUS_STRAY,
+        });
+        environment.BEEP_CENSUS_KEPT = "changed";
+        environment.BEEP_CENSUS_STRAY = "left behind";
+        return Promise.resolve({ close: mocks.close, getRelevantTestSpecifications: mocks.list });
+      });
+      const selective = ["vitest", "run", "test/a.test.ts", "--exclude=test/slow/**", "--coverage"];
+      const receipt = yield* CoverageConfig.inspectCoverageCensus([
+        CoverageCensusRequest.make({ cwd: "/fixture/one", argv: selective, provider: "istanbul" }),
+        CoverageCensusRequest.make({ cwd: "/fixture/two", argv: ["vitest", "run"] }),
+      ]);
+      expect(A.map(enter.mock.calls, ([directory]) => directory)).toEqual(["/fixture/one", "/fixture/two"]);
+      expect(seen).toEqual([
+        { argv: selective, kept: "launch", stray: undefined },
+        { argv: ["vitest", "run"], kept: "launch", stray: undefined },
+      ]);
+      expect(mocks.create).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          cliExclude: ["test/slow/**"],
+          coverage: expect.objectContaining({ enabled: true, provider: "istanbul", clean: false }),
+          run: true,
+          watch: false,
+        })
+      );
+      expect(mocks.create.mock.calls[1]?.[0]?.coverage?.enabled).toBeUndefined();
+      expect(A.map(mocks.list.mock.calls, ([filters]) => filters)).toEqual([["test/a.test.ts"], []]);
+      expect(receipt).toEqual({
+        testRuntime: actualVersions.bun === undefined ? "node" : "bun",
+        runtimeVersion: actualVersions.bun ?? actualVersions.node,
+        entries: [
+          {
+            _tag: "listed",
+            testFiles: ["/fixture/test/a.test.ts"],
+            sources: ["/fixture/src/a.ts", "/fixture/src/b.ts"],
+          },
+          { _tag: "listed", testFiles: ["/fixture/test/a.test.ts"], sources: [] },
+        ],
+      });
+      expect(mocks.close).toHaveBeenCalledTimes(2);
+    })
+);
+it.effect("names a census request it cannot resolve as refused and still answers the next one", () =>
+  Effect.gen(function* () {
+    vi.spyOn(process, "chdir").mockImplementation(() => undefined);
+    mocks.create.mockRejectedValueOnce(new Error("invalid config"));
+    mocks.list.mockRejectedValueOnce(new Error("invalid pattern"));
+    const request = CoverageCensusRequest.make({ cwd: "/fixture", argv: ["vitest", "run"] });
+    const receipt = yield* CoverageConfig.inspectCoverageCensus([request, request, request]);
+    expect(receipt.entries).toEqual([
+      { _tag: "refused", message: expect.stringContaining("Cannot resolve invocation") },
+      { _tag: "refused", message: expect.stringContaining("Cannot list invocation test files") },
+      { _tag: "listed", testFiles: ["/fixture/test/a.test.ts"], sources: [] },
+    ]);
+    expect(mocks.close).toHaveBeenCalledTimes(2);
+  })
+);
+
+it("wires the census bootstrap to the Effect main", () => {
+  CoverageConfig.runCoverageCensusProcess(["node", '{"cwd":"/fixture","argv":["vitest","run"]}']);
+  expect(mocks.main).toHaveBeenCalledTimes(1);
+  expect(Effect.isEffect(mocks.main.mock.calls[0]?.[0])).toBe(true);
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
 it("wires the isolated bootstrap to the Effect main without interpreting canonical argv", () => {
   CoverageConfig.runCoverageConfigRuntimeDiscovery(["node", "vitest", "run", "--config=selected.config.ts"]);
   expect(mocks.main).toHaveBeenCalledTimes(1);
@@ -327,6 +418,81 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
 
         const readFileString2 = yield* fs.readFileString(path.join(root, "proof.test.ts"));
         expect(readFileString2).toBe('throw new Error("Census must not import test modules");');
+      })
+    );
+
+    it.effect("answers several packages from one real process per runtime, each as if its command ran alone", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const repoRoot = path.resolve(import.meta.dirname, "../../../../..");
+        yield* fs.makeDirectory(path.join(repoRoot, ".beep"), { recursive: true });
+        const temporaryRoot = yield* fs.makeTempDirectoryScoped({
+          directory: path.join(repoRoot, ".beep"),
+          prefix: "warm-census-",
+        });
+        const root = yield* fs.realPath(temporaryRoot);
+        for (const name of ["one", "two"]) {
+          const directory = path.join(root, name);
+          for (const folder of ["coverage", "ghost", "unit"]) {
+            yield* fs.makeDirectory(path.join(directory, "test", folder), { recursive: true });
+            yield* fs.writeFileString(
+              path.join(directory, "test", folder, "proof.test.ts"),
+              'throw new Error("Census must not import test modules");'
+            );
+          }
+          yield* fs.makeDirectory(path.join(directory, "src"));
+          yield* fs.writeFileString(path.join(directory, "src", `${name}.ts`), "export const value = () => 42;");
+          yield* fs.writeFileString(path.join(directory, "package.json"), '{"type":"module"}');
+          yield* fs.writeFileString(
+            path.join(directory, "vitest.config.ts"),
+            'const here = process.cwd(); const ghost = process.env.BEEP_CENSUS_GHOST ?? here; process.env.BEEP_CENSUS_GHOST = here; const folder = ghost !== here ? "ghost" : process.argv.includes("--coverage") ? "coverage" : "unit"; export default { test: { include: [`test/${folder}/*.test.ts`], coverage: { include: ["src/*.ts"] } } };'
+          );
+        }
+        const node = yield* hostNodeExecutable;
+        const searchPath = yield* Config.String("PATH");
+        const delimiter = currentHostPlatform === "win32" ? ";" : ":";
+        const invocation = (testRuntime: "bun" | "node", name: string, withSources: boolean) =>
+          CoverageCensusInvocation.make({
+            packageName: `@fixture/${name}`,
+            testRuntime,
+            testEnvironment: testRuntime === "node" ? { PATH: `${path.dirname(node)}${delimiter}${searchPath}` } : {},
+            request: CoverageCensusRequest.make({
+              cwd: path.join(root, name),
+              argv: ["vitest", "run", ...(withSources ? ["--coverage"] : [])],
+              ...(withSources ? { provider: testRuntime === "node" ? "v8" : "istanbul" } : {}),
+            }),
+          });
+        const runtimes: ReadonlyArray<"bun" | "node"> = ["node", "bun"];
+        const answers = yield* CoverageCensus.runCoverageCensus(
+          repoRoot,
+          A.flatMap(runtimes, (runtime) => [
+            invocation(runtime, "one", true),
+            invocation(runtime, "one", false),
+            invocation(runtime, "two", true),
+          ])
+        );
+        expect(
+          A.map(answers, (answer) => ({
+            runtime: answer.invocation.testRuntime,
+            sources: answer.sources,
+            testFiles: answer.testFiles,
+          }))
+        ).toEqual(
+          A.flatMap(runtimes, (runtime) => [
+            {
+              runtime,
+              sources: [path.join(root, "one/src/one.ts")],
+              testFiles: [path.join(root, "one/test/coverage/proof.test.ts")],
+            },
+            { runtime, sources: [], testFiles: [path.join(root, "one/test/unit/proof.test.ts")] },
+            {
+              runtime,
+              sources: [path.join(root, "two/src/two.ts")],
+              testFiles: [path.join(root, "two/test/coverage/proof.test.ts")],
+            },
+          ])
+        );
       })
     );
   }
