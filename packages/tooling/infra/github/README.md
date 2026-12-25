@@ -33,6 +33,7 @@ Design order is schema, typed configuration, then resources.
 | Ruleset `queue-lab` (26917133) | unmanaged | `goals/merge-queue-lab` parks it and `merge-group-parity` re-arms it by a live edit |
 | Environments `beep-effect-web-prod`, `turbo-cache-prod`, `turbo-cache-write` | owned, adopted by name | Alchemy deploy environments; branch policy `main` |
 | Environment `fleet-watch` | owned, created by the stack | the fleet missed-event check (`fleet-missed-event-check.yml`); branch policy `main` |
+| Environment `fleet-watch-gap` | owned, created by the stack | the same check's five-minute gap: a 5-minute wait timer holds the gap job before it takes a runner; branch policy `main`, no secret and no variable |
 | Environment `professional-desktop-release` | unmanaged | its policy is a tag pattern; the provider recreates missing policies as branch policies |
 | Vercel-created environments (`Preview*`, `Production*`, `vercel-*`, 22 in all) | unmanaged | owned by the Vercel App; the OIP stack (P4) decides |
 | Env variable `ALCHEMY_STATE_ROLE_ARN` on `beep-effect-web-prod` and `turbo-cache-prod` | owned | value is known and non-secret |
@@ -160,7 +161,7 @@ the ids whose providers converge an existing object by name. `MainRuleset` is no
 because the shipped ruleset create path POSTs a second ruleset: a plan that cannot find the
 live one fails. The repository's create path must find the live repository. A planned
 `replace` fails the plan, and `precreate` and `delete` always fail. The tests prove the
-first prod plan on the seeded fake is `{"create":36,"adopted":1}` with no deletions and no
+first prod plan on the seeded fake is `{"create":39,"adopted":1}` with no deletions and no
 writes, and that the deploy sends no POST and no DELETE. Runbook: "The prod create guard".
 
 ## Commands

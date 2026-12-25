@@ -268,6 +268,7 @@ const declareEnvironment = Effect.fnUntraced(function* (config: StackConfig, spe
     repository: config.repository,
     name: spec.name,
     deploymentBranchPolicy: { customBranchPolicies: A.copy(spec.branches) },
+    ...O.match(spec.waitTimerMinutes, { onNone: () => ({}), onSome: (waitTimer) => ({ waitTimer }) }),
   });
   yield* Effect.forEach(
     spec.variables,
