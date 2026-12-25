@@ -236,6 +236,13 @@ export {
  */
 export { palantiriCommand } from "./commands/Palantiri/index.ts";
 /**
+ * Command that sends the checked-out feature branch to origin.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export { pushCommand } from "./commands/Pr/index.ts";
+/**
  * Purge command for removing root/workspace build artifacts.
  *
  * @category cli-commands

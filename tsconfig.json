@@ -1142,6 +1142,9 @@
       ],
       "@beep/corpus-restore/test/CorpusRestore": [
         "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
+      ],
+      "@beep/repo-cli/commands/Pr": [
+        "./packages/tooling/tool/cli/src/commands/Pr/index.ts"
       ]
     }
   }

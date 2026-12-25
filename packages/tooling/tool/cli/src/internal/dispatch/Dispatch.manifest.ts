@@ -232,6 +232,14 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   )(() => import("../../commands/Purge/index.ts").then((module) => module.purgeCommand)),
   groupRoute(
     {
+      name: "push",
+      description:
+        "Push the current feature branch to origin under the same name, set upstream, and verify its remote commit.",
+    },
+    []
+  )(() => import("../../commands/Pr/index.ts").then((module) => module.pushCommand)),
+  groupRoute(
+    {
       name: "schema-idioms",
       description: "The generated effect/Schema index and advisory schema field hints (index, lookup, hint)",
     },
