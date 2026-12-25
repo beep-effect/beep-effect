@@ -265,7 +265,8 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     {
       name: "effect-idioms",
-      description: "The generated index of installed Effect modules grouped by need (index, lookup)",
+      description:
+        "The generated index of installed Effect modules grouped by need, and a second look at a finished change (index, lookup, review, try, answer, changes)",
     },
     []
   )(() => import("../../commands/EffectIdioms/index.ts").then((module) => module.effectIdiomsCommand)),
