@@ -5,6 +5,18 @@ on the workstation. Nothing in the repository installs it. This runbook is the m
 commands, the settings table and the exit codes are in the
 [app README](../../apps/practice-service/README.md).
 
+The commands use these names. Set them first in every shell you work in, with full paths. Words in
+capitals, here and below, are yours to replace:
+
+```bash
+clone=/PATH/OF/YOUR/CLONE
+deploy=$clone-worktrees/practice-service
+env_file=$HOME/.config/beep-practice-service/service.env
+hub_dir=/HUB/DATA/DIR
+docket_dir=/DOCKET/STATE/DIR
+practice() { (cd "$deploy" && op run --env-file="$env_file" -- bun run apps/practice-service/src/bin.ts "$@"); }
+```
+
 ## 1. What runs
 
 `serve` runs three loops. A loop that fails never ends another one.
@@ -24,31 +36,51 @@ Run the service from a checkout that nobody works in, detached at a known `main`
 a branch switch elsewhere then cannot change what is running. `beep worktree reap` leaves such a
 worktree alone.
 
+On a machine that runs the three older units, follow section 11. It says when to do 2a and 2b.
+
+### 2a. Checkout and environment file
+
 ```bash
-git -C <clone> fetch origin main
-git -C <clone> worktree add --detach <clone>-worktrees/practice-service origin/main
-cd <clone>-worktrees/practice-service && bun install --frozen-lockfile
-mkdir -p -m 0700 ~/.config/beep-practice-service <hub-data-dir>
-install -m 0600 apps/practice-service/deploy/practice-service.env.example ~/.config/beep-practice-service/service.env
-cp apps/practice-service/deploy/practice-service.service ~/.config/systemd/user/
+git -C "$clone" fetch origin main
+git -C "$clone" worktree add --detach "$deploy" origin/main
+(cd "$deploy" && bun install --frozen-lockfile)
+mkdir -p -m 0700 ~/.config/beep-practice-service "$hub_dir"
+test -e "$env_file" || install -m 0600 "$deploy/apps/practice-service/deploy/practice-service.env.example" "$env_file"
 ```
 
-Fill in the environment file (section 3) and the `REPLACE_` values of the unit, then check both and
-start:
+Fill in the environment file with sections 3 and 4, then test it. No output means that every
+reference resolves:
 
 ```bash
-op run --env-file=$HOME/.config/beep-practice-service/service.env -- true >/dev/null
+op run --env-file="$env_file" -- true >/dev/null
+```
+
+### 2b. The unit
+
+The `sed` command copies the unit file with its `REPLACE_` values filled in:
+
+```bash
+mkdir -p ~/.config/systemd/user
+sed -e "s|/REPLACE_WITH_CHECKOUT_PATH|$deploy|" -e "s|/REPLACE_WITH_HOME|$HOME|g" \
+  -e "s|/REPLACE_WITH_ENV_FILE|$env_file|" -e "s|/REPLACE_WITH_BUN_PATH|$HOME/.local/share/mise/shims/bun|" \
+  "$deploy/apps/practice-service/deploy/practice-service.service" > ~/.config/systemd/user/practice-service.service
 systemd-analyze --user verify ~/.config/systemd/user/practice-service.service
 systemctl --user daemon-reload
 systemctl --user enable --now practice-service.service
 journalctl --user -u practice-service.service -f
 ```
 
-The unit restarts the process 30 seconds after every exit except two. Exit code 78 means the `op`
-shim could not resolve the references: run `op-doctor`. Exit code 4 means every loop that is
-switched on has stopped: read the journal, fix the cause, then
-`systemctl --user restart practice-service.service`. While a correctly set up hub runs, code 4 never
-comes, and a stopped docket loop shows only in the places of section 9.
+The service ends when you log out, unless `loginctl show-user "$USER" -p Linger` says `yes`.
+
+systemd starts the process again 30 seconds after every exit, except these:
+
+| Exit code | Meaning | What to do |
+| --- | --- | --- |
+| 2 | All three loops are switched off. | Switch one on. |
+| 4 | Every loop that is switched on has stopped. This code never comes while the hub runs: watch the status file (section 9). | Read the journal and fix the cause. |
+| 78 | The `op` shim has no 1Password credential. | Run `op-doctor`. |
+
+Then run `systemctl --user restart practice-service.service`.
 
 ## 3. Settings
 
@@ -57,23 +89,24 @@ runs the service under `op run --env-file=<file>`. Do not give the file to syste
 `EnvironmentFile=`: systemd passes each reference through as a literal string, and the loops refuse
 it.
 
-- `op run` resolves the whole file before anything starts. One reference that does not resolve stops
-  all three loops with exit code 78, so keep the lines of a loop that is off commented out.
-- A switch is `true` or `false`. With all three off, or with a value that is no boolean, nothing
-  starts and systemd tries again every 30 seconds.
-- Write paths in full. Do not rely on `$HOME` or `~` in this file.
+- One reference that does not resolve keeps all three loops down. `op run` then ends with 1 and
+  systemd tries again every 30 seconds, which uses up the 1Password read quota: stop the service
+  until the file is right. Keep the lines of a loop you do not use yet commented out.
+- After every change, test the file with the last command of 2a, then restart the service.
+- A switch is `true` or `false`. With any other value nothing starts.
+- Write paths in full. Nothing expands `$HOME` or `~` in this file.
 - Each loop reads its own settings. A missing or wrong one stops that loop, is logged once, and
-  leaves the others running.
+  leaves the others running. Docket intake and the notice need `PRACTICE_REVIEW_HUB_DATA_DIR` too:
+  without it the docket loop stops with the label `settings`.
 - A certificate thumbprint must be 64 hex digits without colons. A mailbox must not contain `/`,
   `\`, `..`, `%`, `?`, `#` or control characters. A loop refuses anything else, so look at values made
-  for the older units first. This check prints `ok` and never the value:
+  for the older units before you use them. This check prints `ok` and never the value. The notice has
+  the same setting, `PRACTICE_REVIEW_NOTICE_CERT_THUMBPRINT_SHA256`:
 
 ```bash
-op run --env-file=$HOME/.config/beep-practice-service/service.env -- sh -c \
+op run --env-file="$env_file" -- sh -c \
   'printf %s "$DOCKET_INTAKE_CERT_THUMBPRINT_SHA256" | grep -qE "^[0-9A-Fa-f]{64}$" && echo ok'
 ```
-
-After a change, restart the service.
 
 ## 4. The review hub
 
@@ -87,7 +120,7 @@ token out of command lines, URLs, source control and logs.
 
 **Allowed logins.** `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS` lists tailnet logins, separated by commas.
 The match is exact and case-sensitive. The attorney's login is the `LoginName` under `User:` in the
-output of `tailscale whois <attorney-device-ip>`.
+output of `tailscale whois ATTORNEY_DEVICE_IP`.
 
 A login names a Tailscale user, not a device. Every device signed in as that user can record answers
 as the attorney, so his device should be the only one of its user. If it is not, invite him as his
@@ -95,17 +128,17 @@ own user.
 
 **Tailnet address.** `tailscale serve` ends HTTPS on the workstation's tailnet name and sets
 `Tailscale-User-Login` on each request. Look at what is served first: port 443 often belongs to
-another service.
+another service. The first command is needed once per machine:
 
 ```bash
-sudo tailscale set --operator="$USER" # once
+sudo tailscale set --operator="$USER"
 tailscale serve status
 tailscale serve --bg --https=8787 http://127.0.0.1:8787
 ```
 
-The address is `https://<workstation>.<tailnet>.ts.net:8787/mcp`. Never use `tailscale funnel` for
-the hub: it would publish it on the internet. A tailnet access policy must let the attorney's user
-reach that port.
+The address is `https://WORKSTATION.TAILNET.ts.net:8787/mcp`. With another `PORT`, change it here and
+in section 5. Never use `tailscale funnel` for the hub: it would publish it on the internet. A tailnet
+access policy must let the attorney's user reach that port.
 
 ## 5. Check the hub
 
@@ -113,19 +146,19 @@ Without a token the hub answers 403, also when the login header is forged:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8787/mcp \
-  -H 'Tailscale-User-Login: <attorney-login>'
+  -H 'Tailscale-User-Login: ATTORNEY_LOGIN'
 ```
 
-With the token it answers 200. Save this body as `discover.json`:
-
-```json
-{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"0.0.0"}}}}
-```
+With the token it answers. The command takes the token and the first allowed login from the
+environment file:
 
 ```bash
-op run --env-file=$HOME/.config/beep-practice-service/service.env -- sh -c \
+cat > discover.json <<'EOF'
+{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"0.0.0"}}}}
+EOF
+op run --env-file="$env_file" -- sh -c \
   'printf "Authorization: Bearer %s\n" "$PRACTICE_REVIEW_HUB_API_TOKEN" |
-    curl -s http://127.0.0.1:8787/mcp -H @- -H "Tailscale-User-Login: <attorney-login>" \
+    curl -s http://127.0.0.1:8787/mcp -H @- -H "Tailscale-User-Login: ${PRACTICE_REVIEW_HUB_ALLOWED_LOGINS%%,*}" \
       -H "content-type: application/json" -H "accept: application/json, text/event-stream" \
       -H "MCP-Protocol-Version: 2026-07-28" -H "Mcp-Method: server/discover" --data-binary @discover.json'
 ```
@@ -143,12 +176,8 @@ Fill in the notice lines of the environment file and set `PRACTICE_SERVICE_NOTIC
 08:30 in `PRACTICE_REVIEW_HUB_TIME_ZONE`. A service that starts after 08:30 sends the notice of that
 day if it was not sent yet.
 
-To send it by hand, run this from the deploy checkout. It prints `sent`, `already-sent` or
-`nothing-waiting`, and works while the service runs:
-
-```bash
-op run --env-file=$HOME/.config/beep-practice-service/service.env -- bun run apps/practice-service/src/bin.ts notice
-```
+To send it by hand, run `practice notice`. It prints `sent`, `already-sent` or `nothing-waiting`, and
+works while the service runs.
 
 The notice claims the day in `notice-sent/<YYYY-MM-DD>` before it sends, so a day never gets two
 emails. A send that fails keeps the claim, because Microsoft Graph can fail after the message went
@@ -156,7 +185,12 @@ out. To send again on the same day:
 
 1. Look in Sent Items for today's "Claude: N questions waiting". If it is there, stop. Delete an
    unsent copy in Drafts.
-2. `rm <hub-data-dir>/notice-sent/$(TZ=<time-zone> date +%F)`, then run the command above.
+2. Remove the claim, with the time zone of the environment file, and send again:
+
+   ```bash
+   rm "$hub_dir/notice-sent/$(TZ=America/Chicago date +%F)"
+   practice notice
+   ```
 
 **Answer link, optional.** The email can carry a link that opens Claude Code on the attorney's PC
 with the request "Walk me through my waiting review questions."
@@ -164,7 +198,7 @@ with the request "Walk me through my waiting review questions."
 1. On the PC, make a folder used only for this, with a `CLAUDE.md` that says: read the questions
    with `review_open_items`, go through them one at a time, and record an answer with
    `review_record_answer` only after the attorney picks one.
-2. Set `PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER="C:/Users/<user>/Review"`, with forward slashes.
+2. Set `PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER="C:/Users/USER/Review"`, with forward slashes.
 3. Click the link once, allow it to open Claude Code and trust the folder. The link types the
    request but does not send it. The attorney presses Enter only when it reads exactly as above,
    because a forged email could open the same folder with another request.
@@ -182,11 +216,11 @@ An operator does this by hand with the undo ready. The
    key shared with other tools can be replaced or used up without anybody thinking of the calendar.
 2. Fill in the docket lines of the environment file. `DOCKET_INTAKE_STATE_DIR` names the existing
    state directory, if there is one, so that the saved cursor carries on. With no saved state, set
-   `DOCKET_INTAKE_START_AT`.
-3. In the deploy checkout, shorten the command for this session, then run the read-only steps:
+   `DOCKET_INTAKE_START_AT`. Test the file with the last command of 2a and the check of section 3: a
+   reference that does not resolve would keep the hub from starting too.
+3. Run the read-only steps:
 
    ```bash
-   practice() { op run --env-file=$HOME/.config/beep-practice-service/service.env -- bun run apps/practice-service/src/bin.ts "$@"; }
    practice smoke
    practice dry-run --max-messages 10
    practice dry-run
@@ -210,14 +244,15 @@ An operator does this by hand with the undo ready. The
    keeps an entry the attorney changed the category of.
 
    ```bash
-   practice undo --run <runId> --dry-run
-   practice undo --run <runId> --yes
+   practice undo --run RUN_ID --dry-run
+   practice undo --run RUN_ID --yes
    ```
 
-7. Set `PRACTICE_SERVICE_DOCKET_INTAKE=true` and restart the service.
+7. Set `PRACTICE_SERVICE_DOCKET_INTAKE=true` and restart the service. After the first cycle look at
+   the status file (section 9).
 
 `poll` and `undo --yes` need the lock on the state directory. While the docket loop runs, stop the
-service first and start it again afterwards.
+service first and start it again afterwards. A docket loop that finds the lock held waits for it.
 
 ## 8. Connect Claude Code on the attorney's PC
 
@@ -233,17 +268,18 @@ history or a command line. The scripts are in `apps/practice-service/deploy/wind
 
    ```powershell
    $pipe = "beep-hub-" + [guid]::NewGuid().ToString("N")
-   schtasks /create /f /tn beep-hub-token /sc once /st 23:59 /it /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File <folder>\receive-token.ps1 -PipeName $pipe"
+   schtasks /create /f /tn beep-hub-token /sc once /st 23:59 /it /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\FOLDER\receive-token.ps1 -PipeName $pipe"
    schtasks /run /tn beep-hub-token
    $pipe
    ```
 
-   Go on when the last line of `<folder>\status-recv.txt` is `listening`. A line that begins with
-   `error:` means stop. Then, on the workstation:
+   Go on when the last line of `C:\FOLDER\status-recv.txt` is `listening`. A line that begins with
+   `error:` means stop. Then, on the workstation and within three minutes, with the pipe name that
+   was printed:
 
    ```bash
    op read -n 'op://VAULT/ITEM/FIELD' \
-     | ssh <user>@<device> 'powershell -NoProfile -ExecutionPolicy Bypass -File <folder>\send-token.ps1 -PipeName <pipe>'
+     | ssh USER@DEVICE 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\FOLDER\send-token.ps1 -PipeName PIPE'
    ```
 
    The status file shows the length and the first 12 hex characters of the token's SHA-256. Compare
@@ -252,7 +288,7 @@ history or a command line. The scripts are in `apps/practice-service/deploy/wind
 3. Register the hub. Windows PowerShell 5.1 needs the `\"`:
 
    ```powershell
-   claude mcp add-json -s user practice-review-hub '{\"type\":\"http\",\"url\":\"https://<workstation>.<tailnet>.ts.net:8787/mcp\",\"headersHelper\":\"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:/Users/<user>/AppData/Local/beep/practice-review-hub/headers.ps1\"}'
+   claude mcp add-json -s user practice-review-hub '{\"type\":\"http\",\"url\":\"https://WORKSTATION.TAILNET.ts.net:8787/mcp\",\"headersHelper\":\"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:/Users/USER/AppData/Local/beep/practice-review-hub/headers.ps1\"}'
    ```
 
 4. `claude mcp get practice-review-hub` reports `Connected`. Look in `.claude.json` and in the
@@ -263,101 +299,123 @@ Desktop's chat cannot reach the hub.
 
 ## 9. Watch the service
 
-A stopped loop does not stop the process, so `systemctl status` stays green. Look at these two
-places.
+A stopped loop does not stop the process, so `systemctl status` stays green. Look at two places.
 
-**The status file.** Docket intake writes `status.json` in its state directory when it starts and
-after every cycle:
-
-| Field | Meaning |
-| --- | --- |
-| `state` | `running` or `stopped`. A stopped loop stays stopped until the service restarts. |
-| `lastSuccessAt` | UTC time of the last finished cycle, also from before the last start. Absent when there was none. |
-| `consecutiveFailures` | Failed cycles in a row. A finished cycle or a restart sets it to 0. |
-| `label` | Short cause of the last failure or stop: `settings`, `store: <cause>`, `<stage>: <cause>`, `model: <cause>` or `defect`. |
-| `changedAt` | UTC time of the last change to the file. |
-
-A loop that stopped because of a rejected model key looks like this:
-
-```json
-{"changedAt":"2030-01-02T15:00:04.000Z","consecutiveFailures":0,"label":"model: <cause>","lastSuccessAt":"2030-01-02T14:55:02.000Z","state":"stopped"}
-```
-
-A process that was killed cannot write, so the file then still says `running`. Always check the age
-too. This line prints `true` and exits 0 only when the loop runs and finished a cycle in the last
-six hours:
+**The status file.** Docket intake writes `status.json` in its state directory after every cycle.
+This line prints `true` when all is well. `false` means that the loop has stopped or that the last
+good cycle is older than an hour, and somebody must look:
 
 ```bash
-jq -e '.state == "running" and ((.lastSuccessAt // "1970-01-01T00:00:00Z") | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) > now - 21600' <docket-state-dir>/status.json
+jq -e '.state == "running" and ((.lastSuccessAt // "1970-01-01T00:00:00Z") | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) > now - 3600' "$docket_dir/status.json"
 ```
 
-**The journal.** After six hours without a finished cycle the service logs one error, `docket intake
-has not finished a cycle for six hours`, once per outage. It needs no status file. The other lines
-to look for:
+- `state` is `running` while the loop polls or tries again, and `stopped` when it does nothing until
+  the service restarts. The file still says `running` after the service was stopped: look at its age.
+- `lastSuccessAt` is the time of the last good cycle: one that finished and left no message failing.
+  A cycle over a large backlog can take more than an hour.
+- `consecutiveFailures` counts the cycles in a row that were not good. A restart sets it to 0.
+- `label` is the short cause of the last failure:
+
+| Label | Meaning |
+| --- | --- |
+| `settings` | Stopped. A setting is missing or wrong. The journal names it. |
+| `store: CAUSE` | The state files or the review files could not be used. At the start this stops the loop. |
+| `model: CAUSE` | `stopped`: the provider rejected the key. `running`: the provider is out or the credit is used up, and no message is read until it answers. |
+| `messages: N still failing` | The cycle finished, but N messages failed and are tried again. A calendar that refuses every write shows here. |
+| Another stage, such as `mailbox: CAUSE` | Microsoft Graph failed. |
+| `defect` | An error in the program. The journal has it. |
+
+An outage never stops the loop: it goes on by itself when the provider is back. To start a stopped
+loop again, fix the cause and restart the service.
+
+**The journal.** After six hours without a good cycle the service logs one error, `docket intake has
+not finished a cycle for six hours`. After a long downtime it can come soon after the start. This
+finds it and the other lines that matter, those of the hub and the notice too, which have no status
+file:
 
 ```bash
 journalctl --user -u practice-service.service --since yesterday |
-  grep -E 'six hours|loop stopped|cycle failed|cycle died|server ended|notice failed|without the matter lookup'
+  grep -E 'six hours|loop stopped|could not start|intake waits|cycle failed|cycle died|server ended|notice failed|without the matter lookup'
 ```
 
-The hub and the notice have no status file. For them look at the journal and make the calls of
-section 5.
+Neither place is an alert, and with the machine or the service off nothing is written at all. Only a
+check on another machine can notice that, and this repository has none.
 
-Neither place is an alert. Nobody gets a message, and with the machine or the service off nothing is
-written at all. Only a check that runs on another machine can notice that, and this repository has
-none.
-
-To start a stopped loop again, fix the cause and restart the service. After a rejected key run
-`practice dry-run --max-messages 1` (section 7) first.
+**Entries that say "could not be processed".** A message gets one after three failed attempts about
+the mail itself, or after 72 about a provider (six hours at the default interval). At most ten are
+written a day, and the other messages wait for the next day. A message whose calendar entry cannot be
+written is tried again without a limit.
 
 ## 10. Upgrade
 
+Note the commit that the first command prints. The installed unit and environment file are copies:
+make the changes that the last command shows in them by hand.
+
+```bash
+git -C "$deploy" rev-parse HEAD
+git -C "$deploy" fetch origin main
+git --no-pager -C "$deploy" diff HEAD origin/main -- apps/practice-service/deploy
+```
+
+Then:
+
 ```bash
 systemctl --user stop practice-service.service
-git -C <deploy checkout> fetch origin main
-git -C <deploy checkout> checkout --detach origin/main
-cd <deploy checkout> && bun install --frozen-lockfile
+git -C "$deploy" checkout --detach origin/main
+(cd "$deploy" && bun install --frozen-lockfile)
+systemctl --user daemon-reload
 systemctl --user start practice-service.service
 ```
 
-The installed unit and environment file are copies: read the changes to
-`apps/practice-service/deploy/` first. To roll back, check out the previous commit the same way, but
-never one from before the hub checked the bearer token.
+To roll back, run the second block with the noted commit in place of `origin/main`.
 
 ## 11. Switch over from the older units
 
 Before this service, three units did the work: `docket-intake.service`,
 `practice-review-hub.service` and `practice-review-notice.service` with its timer. The new service
-uses the same state files.
+uses the same state files. The old units keep running until step 4.
 
-1. Make the new checkout (section 2) **beside** the old one. Do not upgrade the old checkout: the
-   programs of the old units are gone on `main`.
-2. Stop the old units, then copy both state directories:
+1. Look up the old values. `hub_dir` is the `--data-dir` of the hub unit. `docket_dir` is the
+   directory that holds the `state.json` of docket intake: look for the file itself, not only at the
+   old setting. Set the names of the first block of this runbook.
 
    ```bash
-   systemctl --user stop practice-review-notice.timer practice-review-hub.service docket-intake.service
-   cp -a <docket-state-dir> <docket-state-dir>.before-practice-service
-   cp -a <hub-data-dir> <hub-data-dir>.before-practice-service
+   systemctl --user cat docket-intake.service practice-review-hub.service practice-review-notice.service
    ```
 
-   The docket state directory is the one that holds `state.json`. Look at the file itself, not only
-   at the old setting.
-3. `systemctl --user disable practice-review-notice.timer practice-review-hub.service docket-intake.service`.
-   Keep the three unit files, the timer and the old environment files as they are. The way back
-   needs them.
-4. Build the new environment file from the old ones:
+2. Do 2a without its test, and start nothing. The new checkout stands **beside** the old one. Do not
+   upgrade the old checkout: the programs of the old units are gone on `main`.
+3. Build the new environment file from the old ones:
 
    | From | Take |
    | --- | --- |
-   | `~/.config/beep-docket-intake/service.env` | every `DOCKET_INTAKE_*` line except `DOCKET_INTAKE_REVIEW_HUB_DIR`, which is gone. Not the model key: section 7 makes a new one |
+   | `~/.config/beep-docket-intake/service.env` | every `DOCKET_INTAKE_*` line except `DOCKET_INTAKE_REVIEW_HUB_DIR` and `DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES`, which are gone. Not the model key: section 7 makes a new one |
    | `~/.config/beep-practice-review-hub/hub.env` | `PRACTICE_REVIEW_HUB_API_TOKEN` |
    | `~/.config/beep-practice-review-hub/notice.env` | every `PRACTICE_REVIEW_NOTICE_*` line |
    | `ExecStart=` of the hub unit | `--data-dir`, `--allowed-logins` and `--port` as `PRACTICE_REVIEW_HUB_DATA_DIR`, `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS` and `PORT` |
-   | `ExecStart=` of the notice unit | `--time-zone` as `PRACTICE_REVIEW_HUB_TIME_ZONE` |
+   | `ExecStart=` of the notice unit | `--time-zone` as `PRACTICE_REVIEW_HUB_TIME_ZONE`, and `--claude-folder`, if it is there, as `PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER` |
 
-   `PRACTICE_REVIEW_HUB_DATA_DIR` must be the directory that `DOCKET_INTAKE_REVIEW_HUB_DIR` named.
-   Set both switches to `false` and comment out the docket lines.
-5. Install and start the unit (section 2). `tailscale serve` stays as it is.
+   Write `docket_dir` in full as `DOCKET_INTAKE_STATE_DIR`. `DOCKET_INTAKE_REVIEW_HUB_DIR` must have
+   named the same directory as `--data-dir`. Leave docket intake and the notice switched off, and
+   the model key commented out. **Go on only when this test ends without an error:**
+
+   ```bash
+   op run --env-file="$env_file" -- true >/dev/null
+   ```
+
+4. Stop and disable the old units. The second command must say `inactive` or `failed` three times.
+   Then copy both state directories:
+
+   ```bash
+   systemctl --user disable --now practice-review-notice.timer practice-review-hub.service docket-intake.service
+   systemctl --user is-active practice-review-notice.service practice-review-hub.service docket-intake.service
+   cp -a "$docket_dir/." "$docket_dir.before-practice-service"
+   cp -a "$hub_dir/." "$hub_dir.before-practice-service"
+   ```
+
+   Keep the old checkout, the three unit files, the timer and the old environment files as they are.
+   The way back needs them.
+5. Do 2b only. The environment file stays the one you built, and `tailscale serve` stays as it is.
 6. Check the hub with the calls of section 5 and with `claude mcp get practice-review-hub` on the
    attorney's PC.
 7. Turn on the notice (section 6). A notice the old timer sent today is not sent again, because the
@@ -366,26 +424,33 @@ uses the same state files.
 
 ## 12. The way back
 
-The old units still work on the same files, as long as all of this is true:
-
-- `practice-service.service` is stopped and disabled. Two processes must never share port 8787 or
-  the docket state directory.
-- The old checkout still stands at its old commit with its dependencies, and the old unit files, the
-  timer and the old environment files are still there.
+The old units still work on the same files, as long as everything that step 4 of section 11 keeps is
+still there. Stop the new service first: two processes must never share port 8787 or the docket state
+directory.
 
 ```bash
 systemctl --user disable --now practice-service.service
 systemctl --user enable --now practice-review-hub.service practice-review-notice.timer
 ```
 
-The file formats did not change, so the old programs carry on from what the new service wrote, and
-they ignore `status.json`. Do not restore the copies of step 2 unless a file is damaged: they lack
-every answer and write that came later, and `undo` needs the newest journal.
+Then check the hub (section 5). The old programs carry on from the files the new service wrote. Do
+not restore the copies of section 11 unless a file is damaged: they lack every answer and write that
+came later, and `undo` needs the newest journal.
 
 Leave `docket-intake.service` off. The old program does not check its model key, and with a dead key
-it fills the calendar with false entries. If it must run, prove the key with its own `dry-run` first
-and watch the first cycle. Remove the old checkout, units and environment files when the way back is
-no longer needed.
+it fills the calendar with false entries. It also writes such an entry after three attempts of any
+kind. If it must run, prove the key first:
+
+```bash
+cd /PATH/OF/THE/OLD/CHECKOUT
+op run --env-file="$HOME/.config/beep-docket-intake/service.env" -- bun run apps/docket-intake/src/bin.ts dry-run --max-messages 10
+```
+
+Only when `processed` is above 0 and `failed` is 0, run
+`systemctl --user enable --now docket-intake.service` and watch the first cycle.
+
+When the way back is no longer needed, do section 14 if the machine ran mail tagging. Then remove the
+old checkout, units and environment files.
 
 ## 13. Remove
 
@@ -399,17 +464,17 @@ tailscale serve --https=8787 off
 
 Leave the other listeners of `tailscale serve` alone. Keep both state directories: undo needs the
 docket journal, and the hub directory holds the attorney's answers. Remove the checkout with
-`git -C <clone> worktree remove <path>`.
+`git -C "$clone" worktree remove "$deploy"`.
 
 ## 14. Retired: mail tagging
 
-The mail tagging job is deleted. A host that still has its unit must drop the unit before it
-upgrades the deploy checkout, because the program it starts is gone afterwards:
+The mail tagging job is deleted. A host that still has its unit must drop the unit before the
+checkout it runs from is upgraded or removed, because the program it starts is gone afterwards:
 
 ```bash
 systemctl --user disable --now practice-mail-tagging.service
 rm ~/.config/systemd/user/practice-mail-tagging.service
-rm -r ~/.config/systemd/user/practice-mail-tagging.service.d # only if it exists
+rm -rf ~/.config/systemd/user/practice-mail-tagging.service.d
 systemctl --user daemon-reload
 ```
 
@@ -426,8 +491,8 @@ Set it after the `--`, because the environment file sets one too. Start with a d
 
 ```bash
 op run --env-file=$HOME/.config/beep-practice-mail-tagging/service.env.refs -- \
-  env PRACTICE_MAIL_TAGGING_STATE_DIRECTORY=<state directory> \
-  bun run apps/practice-mail-tagging/src/bin.ts undo --run <runId> --dry-run
+  env PRACTICE_MAIL_TAGGING_STATE_DIRECTORY=/STATE/DIR \
+  bun run apps/practice-mail-tagging/src/bin.ts undo --run RUN_ID --dry-run
 ```
 
 The command needs the whole environment file, Graph and Box credentials included, and stops on a

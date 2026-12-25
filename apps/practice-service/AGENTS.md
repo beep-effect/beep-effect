@@ -31,7 +31,8 @@ reads the environment, composes layers and runs the commands.
 
 - Root `AGENTS.md` and `standards/ARCHITECTURE.md` govern this app; record only genuinely app-specific deltas here.
 - `serve` and `poll` read no message before the model check passed. A rejected key
-  stops docket intake; it never becomes a calendar entry.
+  stops docket intake; it never becomes a calendar entry. An outage never stops
+  the loop: it tries again at the next interval.
 - A failing loop never ends another loop, and a stopped loop is logged.
 - The names, keys and formats of the files on disk do not change: `state.json`,
   `journal.jsonl`, `state.lock`, `items.jsonl`, `verdicts.jsonl`, `answers.jsonl`

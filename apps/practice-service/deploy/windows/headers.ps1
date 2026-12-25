@@ -1,4 +1,4 @@
-# Sample Claude Code headersHelper for the practice review hub (docs/runbooks/practice-review-hub.md, section 8).
+# Sample Claude Code headersHelper for the practice review hub (docs/runbooks/practice-service.md, section 8).
 # Prints the bearer header from a DPAPI (CurrentUser) file, and only for the hub URL it pins.
 # Replace the REPLACE_ value first.
 param([string]$BlobPath = (Join-Path $env:LOCALAPPDATA 'beep\practice-review-hub\api-token.dpapi'))

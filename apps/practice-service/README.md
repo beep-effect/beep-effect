@@ -58,23 +58,27 @@ environment holds `op://` references.
 | Loop | Switch | What stops it for good | What it retries |
 | --- | --- | --- | --- |
 | Review hub | `PRACTICE_SERVICE_REVIEW_HUB`, default `true` | A missing or wrong setting. | A server that cannot start or dies, every 30 seconds. |
-| Docket intake | `PRACTICE_SERVICE_DOCKET_INTAKE`, default `false` | A missing or wrong setting, a store that cannot be read, a model key the provider rejects, or `DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES` failed cycles in a row. | A failed cycle, at the next interval. |
+| Docket intake | `PRACTICE_SERVICE_DOCKET_INTAKE`, default `false` | A missing or wrong setting, a store that cannot be read at the start, or a model key the provider rejects. | Everything else, at the next interval and without a limit: an outage, used-up credit, a failed cycle, a lock another process holds. |
 | Daily notice | `PRACTICE_SERVICE_NOTICE`, default `false` | A missing or wrong setting. | A failed send, on the next day. |
 
 - Each loop reads its own settings. Its failure is logged once and never ends
   another loop. A stopped loop stays stopped until the process starts again.
 - `status.json` in the docket state directory holds `state` (`running` or
-  `stopped`), `lastSuccessAt`, `consecutiveFailures`, `label` and `changedAt`.
-  After six hours without a finished cycle the service logs one error. A killed
-  process leaves `running` behind, so a reader also checks the age.
+  `stopped`), `lastSuccessAt`, `consecutiveFailures`, `label` and `changedAt`. A
+  good cycle finished and left no message failing, and only a good cycle moves
+  `lastSuccessAt`. After six hours without one the service logs one error. A
+  service that was stopped leaves `running` behind, so a reader also checks the
+  age. Labels and a one-line check: section 9 of the runbook.
 - Docket intake asks the model provider whether the key works before it reads
   the first message, and `poll` does the same before its cycle. A rejected key
-  stops the loop with nothing written to the mailbox, the calendar or the saved
-  state. A provider that does not answer is a failed cycle. After any failed cycle
-  the check runs again before the next one.
-- A cycle in which every message fails is a failed cycle when Microsoft Graph or
-  the model provider is out. It writes nothing for the messages, so an outage
-  leaves no entries on the calendar.
+  stops the loop with nothing written to the mailbox or the calendar. A provider
+  that does not answer is a failed cycle. After a cycle that was not good the
+  check runs again before the next one.
+- A message that fails is tried again in the next cycles. After 3 failed attempts
+  about the mail itself, or 72 about a provider, it gets an entry that says it
+  could not be processed. At most ten such entries are written a day, so an outage
+  cannot flood the calendar. A message whose calendar entry cannot be written is
+  tried again without a limit.
 - The notice goes out at 08:30 in `PRACTICE_REVIEW_HUB_TIME_ZONE`. A service that
   starts after 08:30 sends the notice of that day if it was not sent yet. The day
   is claimed in `notice-sent/<YYYY-MM-DD>` before the send, and a failed send
@@ -104,7 +108,6 @@ environment holds `op://` references.
 | `DOCKET_INTAKE_TIME_ZONE` | docket | IANA time zone of the practice, for example `America/Chicago`. |
 | `DOCKET_INTAKE_START_AT` | no | UTC ISO-8601 time a first run starts reading from. Defaults to the time of the first run. |
 | `DOCKET_INTAKE_STATE_DIR` | no | State directory. Defaults to `$XDG_STATE_HOME/beep/docket-intake`, else `~/.local/state/beep/docket-intake`. |
-| `DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES` | no | Failed cycles in a row that stop the loop. Defaults to `6`. |
 | `DOCKET_INTAKE_REVIEW_NEGATIVES` | no | Whether the secretary also reviews messages the paralegal found nothing in. Defaults to `true`. |
 | `DOCKET_INTAKE_REVIEW_MAX_ROUNDS` | no | Review rounds, `1` to `10`, after which an item that was not accepted is flagged. Defaults to `3`. |
 | `DOCKET_INTAKE_REVIEW_ACCEPT_THRESHOLD` | no | Confidence score, `0` to `1`, an item needs to be accepted. Defaults to `0.85`. |
@@ -124,7 +127,7 @@ A `dry-run` entry carries the subject the service would write on the calendar.
 
 | Command | Line |
 | --- | --- |
-| `poll` | `runId`, `seen`, `processed`, `entered`, `needsReview`, `notDocket`, `failed`. |
+| `poll` | `runId`, `seen`, `processed`, `entered`, `needsReview`, `notDocket`, `failed`. `failed` counts every message that still fails, tried in this cycle or not. |
 | `dry-run` | The same counts, `dryRun: true`, and `entries`: one `{ messageId, kind, category, date, flags, subject }` per entry it would create. |
 | `runs` | `runId`, `startedAt`, `eventsCreated`, `eventsAdopted`, `messagesMarked`, and what undos did: `eventsDeleted`, `eventsKept`, `eventsGone`, `messagesUnmarked`, `messagesGone`. |
 | `undo` | `runId`, `dryRun`, `deleted`, `kept`, `gone`, `unmarked`, `messagesGone`, `ledgerCleared`, `messagesKept`, `alreadyUndone`. |

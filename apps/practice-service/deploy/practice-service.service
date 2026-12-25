@@ -33,11 +33,11 @@ ExecStart=/REPLACE_WITH_HOME/.local/bin/op run --env-file=/REPLACE_WITH_ENV_FILE
 # clean exit, so the service would stay down.
 Restart=always
 RestartSec=30s
-# 78: the op shim could not resolve the references. A restart does not fix it.
-# 4: every loop that is switched on has stopped. A docket loop that stopped on
-# purpose must not be started again by systemd; a person looks first. While the
+# 78: the op shim has no 1Password credential. A restart does not fix it.
+# 2: refused, because all three loops are switched off.
+# 4: every loop that is switched on has stopped. A person looks first. While the
 # hub runs, 4 never comes: watch status.json and the journal (runbook section 9).
-RestartPreventExitStatus=78 4
+RestartPreventExitStatus=2 78 4
 MemoryHigh=1536M
 MemoryMax=2G
 
