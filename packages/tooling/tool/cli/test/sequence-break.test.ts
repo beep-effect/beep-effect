@@ -93,10 +93,17 @@ const SequenceBreakDamping = S.Struct({
 });
 const decodeDamping = S.decodeUnknownEffect(S.fromJsonString(SequenceBreakDamping), exactKeys);
 
-const hookLine = (hookEvent: string, ts: string, toolUseId: string, sessionId = SESSION_ID, agentId = "") =>
+const hookLine = (
+  hookEvent: string,
+  ts: string,
+  toolUseId: string,
+  sessionId = SESSION_ID,
+  agentId = "",
+  agentKind: PermissionAgentKind = "claude-code"
+) =>
   encodePermissionEventRow({
     ts,
-    agentKind: "claude-code",
+    agentKind,
     sessionId,
     agentId,
     hookEvent,
@@ -113,6 +120,8 @@ const SUBAGENT_ID = "ab1eaeb6ff3540ca4";
 const BATCH_TS = "2026-09-03T12:00:02.000Z";
 const agentLine = (agentId: string, hookEvent: string, ts: string, toolUseId: string) =>
   hookLine(hookEvent, ts, toolUseId, SESSION_ID, agentId);
+const codexLine = (hookEvent: string, ts: string, toolUseId: string) =>
+  hookLine(hookEvent, ts, toolUseId, SESSION_ID, "", "codex-cli");
 
 interface NotifierStore {
   readonly circuitEventDir: string;
@@ -165,7 +174,8 @@ const runNotifier = (
   openUri = "",
   originTerminal = "",
   openRelation = "",
-  extraEnv: Readonly<Record<string, string>> = {}
+  extraEnv: Readonly<Record<string, string>> = {},
+  agentKind: PermissionAgentKind = "claude-code"
 ) => {
   const command = Match.value(originTerminal).pipe(
     Match.when("ghostty", () => ({
@@ -181,7 +191,7 @@ const runNotifier = (
     Match.orElse(() => ({
       executable: notifierPath,
       args: [
-        "claude-code",
+        agentKind,
         SESSION_ID,
         REQUEST_TS,
         "tool-permission",
@@ -454,6 +464,34 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("sequence-break notification 
         agentLine(SUBAGENT_ID, "PostToolBatch", BATCH_TS, ""),
       ]);
       expect(subagentAfterItsBatch).toEqual(ended);
+    })
+  );
+
+  it.effect("ends the wait of a call rejected in Codex with the next prompt", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const store = yield* makeNotifierStore();
+      const runCodexNotifier = runNotifier(store, "", "", "initial", "", "", "", "", {}, "codex-cli");
+      const rejected = yield* Effect.all(
+        [codexLine("PreToolUse", PRE_TS, TOOL_USE_ID), codexLine("PermissionRequest", REQUEST_TS, "")],
+        { concurrency: 1 }
+      );
+      yield* fs.writeFileString(store.hookPath, `${A.join(rejected, "\n")}\n`);
+
+      const beforeThePrompt = yield* runCodexNotifier;
+      expectSilentSuccess(beforeThePrompt);
+      const [openNotice] = yield* decodedNotifications(store);
+      expect(openNotice).toMatchObject({ agentKind: "codex-cli", delivery: { status: "sent" } });
+
+      const nextPrompt = yield* codexLine("UserPromptSubmit", BATCH_TS, "");
+      yield* fs.writeFileString(store.hookPath, `${nextPrompt}\n`, { flag: "a" });
+      const afterThePrompt = yield* runCodexNotifier;
+      expectSilentSuccess(afterThePrompt);
+      const notices = yield* decodedNotifications(store);
+      expect(A.map(A.takeRight(notices, 2), ({ delivery }) => delivery)).toEqual([
+        { status: "skipped", reason: "bracket-resolved" },
+        { status: "skipped", reason: "bracket-resolved" },
+      ]);
     })
   );
 
