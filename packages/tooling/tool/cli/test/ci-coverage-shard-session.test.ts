@@ -1,8 +1,7 @@
 import shardCoverageModule from "@beep/repo-cli/commands/Ci/CiCoverage.shardProvider";
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import v8CoverageModule from "@vitest/coverage-v8";
 import * as Effect from "effect/Effect";
-import { vi } from "vitest";
 
 const acquireSessionSpies = Effect.acquireRelease(
   Effect.sync(() => ({
