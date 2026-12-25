@@ -27,9 +27,9 @@ describe("generated registry data", () => {
     expect(R.keys(RegistryDeprecations)).toHaveLength(145);
   });
 
-  it("publishes the term snapshot at release 4.0.0 with every term and namespace IRI", () => {
+  it("publishes the term snapshot at release 5.0.0 with every term and namespace IRI", () => {
     const decoded = Result.getOrThrow(S.decodeUnknownResult(TermSnapshot)(snapshot));
-    expect(decoded.release).toBe("4.0.0");
+    expect(decoded.release).toBe("5.0.0");
     expect(
       A.dedupe(
         A.appendAll(
@@ -37,7 +37,7 @@ describe("generated registry data", () => {
           A.map(decoded.deprecations, (row) => row.since)
         )
       )
-    ).toStrictEqual(["2.0.0", "4.0.0", "3.0.0"]);
+    ).toStrictEqual(["2.0.0", "5.0.0", "4.0.0", "3.0.0"]);
     expect(
       decoded.terms,
       "schema:Athlete left the schema shard before the first snapshot, so it is neither live nor deprecated."
