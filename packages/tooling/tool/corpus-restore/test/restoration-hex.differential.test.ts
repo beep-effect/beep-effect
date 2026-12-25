@@ -1,4 +1,4 @@
-import { restorationArchiveTesting } from "@beep/repo-cli/commands/Corpus/internal/Restoration";
+import { restorationArchiveTesting } from "@beep/corpus-restore/test/CorpusRestore";
 import { assert, describe, it } from "@effect/vitest";
 import * as S from "effect/Schema";
 

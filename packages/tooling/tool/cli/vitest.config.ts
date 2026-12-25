@@ -85,7 +85,6 @@ const isolatedSuites = [
   "test/effect-fn.test.ts",
   "test/effect-idioms-command.test.ts",
   "test/effect-imports.test.ts",
-  "test/exit-drain.test.ts",
   "test/explore-check.test.ts",
   "test/explore-graduate-plan.test.ts",
   "test/explore-graduate-write.test.ts",

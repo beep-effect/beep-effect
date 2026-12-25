@@ -1,12 +1,12 @@
 import {
   ArchiveLedgerRecord,
   CollectorManifestRecord,
-  CorpusCommandService,
-  CorpusCommandServiceLive,
+  CorpusRestoreService,
+  CorpusRestoreServiceLive,
   preserveRestorationArchive,
   RestorationPreserveOptions,
-} from "@beep/repo-cli/commands/Corpus";
-import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@beep/repo-cli/test/Corpus";
+} from "@beep/corpus-restore";
+import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@beep/corpus-restore/test/CorpusRestore";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -27,7 +27,7 @@ import * as Str from "effect/String";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
 
-const corpusLayer = CorpusCommandServiceLive.pipe(
+const corpusLayer = CorpusRestoreServiceLive.pipe(
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))
 );
 const collectorManifestJson = S.fromJsonString(CollectorManifestRecord);
@@ -473,7 +473,7 @@ describe("restoration archive boundary helpers", () => {
               ? fs.writeFileString(lateFile, "data").pipe(Effect.andThen(fs.readFileString(filePath, encoding)))
               : fs.readFileString(filePath, encoding),
         };
-        const layer = CorpusCommandServiceLive.pipe(
+        const layer = CorpusRestoreServiceLive.pipe(
           Layer.provide(
             Layer.merge(
               Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -481,16 +481,14 @@ describe("restoration archive boundary helpers", () => {
             )
           )
         );
-        // Name the late-appearance refusal: without the late write the same row fails
-        // earlier, on the present-row denominator, so a bare failure check proves nothing.
         const error = yield* preserveRestorationArchive(options).pipe(
           Effect.provideServiceEffect(
-            CorpusCommandService,
-            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+            CorpusRestoreService,
+            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
           ),
           Effect.flip
         );
-        expect(error.message).toContain(
+        expect(error.message, "without the late file the row fails earlier, on the present-row denominator").toContain(
           "Inherited collector present destinations are not a subset of preservation files"
         );
       })
@@ -552,7 +550,7 @@ describe("restoration archive boundary helpers", () => {
                 })
               ),
           };
-          const layer = CorpusCommandServiceLive.pipe(
+          const layer = CorpusRestoreServiceLive.pipe(
             Layer.provide(
               Layer.merge(
                 Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -568,8 +566,8 @@ describe("restoration archive boundary helpers", () => {
           });
           (yield* preserveRestorationArchive(options).pipe(
             Effect.provideServiceEffect(
-              CorpusCommandService,
-              layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+              CorpusRestoreService,
+              layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
             ),
             Effect.exit
           )).pipe(Exit.isFailure, assertTrue);
@@ -630,7 +628,7 @@ describe("restoration archive boundary helpers", () => {
               })
             ),
         };
-        const layer = CorpusCommandServiceLive.pipe(
+        const layer = CorpusRestoreServiceLive.pipe(
           Layer.provide(
             Layer.merge(
               Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -648,8 +646,8 @@ describe("restoration archive boundary helpers", () => {
         });
         const outcome = yield* preserveRestorationArchive(options).pipe(
           Effect.provideServiceEffect(
-            CorpusCommandService,
-            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusCommandService)))
+            CorpusRestoreService,
+            layer.pipe(Layer.fresh, Layer.build, Effect.map(Context.get(CorpusRestoreService)))
           ),
           Effect.exit
         );
@@ -1230,9 +1228,6 @@ describe("streaming hasher", () => {
   it.effect("uses Bun's native CryptoHasher when the runtime exposes one", () =>
     Effect.sync(() => {
       const bun = Reflect.get(globalThis, "Bun");
-      // Both lanes have a Bun global: the real runtime, or the Node shim in
-      // vitest.setup.ts (which now provides a CryptoHasher). Swap in a fake and
-      // restore whatever was there, so the native branch is always exercised.
       if (!P.isObject(bun)) return;
       const original = Reflect.get(bun, "CryptoHasher");
       const seen: Array<number> = [];
@@ -1259,8 +1254,6 @@ describe("streaming hasher", () => {
 
   it.effect("falls back to the portable hasher when the runtime has no native CryptoHasher", () =>
     Effect.sync(() => {
-      // Hide the native hasher unconditionally (both lanes now have one) and
-      // restore it afterwards, so the portable branch is always exercised.
       const bun = Reflect.get(globalThis, "Bun");
       const original = P.isObject(bun) ? Reflect.get(bun, "CryptoHasher") : undefined;
       if (P.isObject(bun)) Reflect.set(bun, "CryptoHasher", undefined);

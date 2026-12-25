@@ -5,12 +5,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
+import { $CorpusRestoreId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Corpus/internal/Salvage.schemas");
+const $I = $CorpusRestoreId.create("internal/Salvage.schemas");
 
 /**
  * Copy disposition recorded for a salvaged corpus file.
@@ -18,7 +18,7 @@ const $I = $RepoCliId.create("commands/Corpus/internal/Salvage.schemas");
  * **Example** (Validate copy mode values)
  *
  * ```ts
- * import { CorpusCopyMode } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusCopyMode } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(CorpusCopyMode)("copied")) // true
@@ -42,7 +42,7 @@ export const CorpusCopyMode = LiteralKit(["copied", "provenance-only"]).pipe(
  * **Example** (Assign typed copy mode)
  *
  * ```ts
- * import type { CorpusCopyMode } from "@beep/repo-cli/commands/Corpus"
+ * import type { CorpusCopyMode } from "@beep/corpus-restore"
  *
  * const mode: CorpusCopyMode = "copied"
  * console.log(mode) // example value
@@ -57,7 +57,7 @@ export type CorpusCopyMode = typeof CorpusCopyMode.Type;
  * **Example** (Build catalog digest row)
  *
  * ```ts
- * import { CorpusCatalogDigestRow } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusCatalogDigestRow } from "@beep/corpus-restore"
  * import { Sha256Hex } from "@beep/schema"
  *
  * const row = CorpusCatalogDigestRow.make({
@@ -88,7 +88,7 @@ export class CorpusCatalogDigestRow extends S.Opaque<CorpusCatalogDigestRow, { r
  * **Example** (Decode provenance record)
  *
  * ```ts
- * import { CorpusProvenanceRecord } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusProvenanceRecord } from "@beep/corpus-restore"
  * import * as S from "effect/Schema"
  *
  * const record = S.decodeUnknownSync(CorpusProvenanceRecord)({
@@ -135,7 +135,7 @@ export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { r
  * **Example** (Decode provenance JSONL line)
  *
  * ```ts
- * import { decodeCorpusProvenanceRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { decodeCorpusProvenanceRecordJson } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const line = JSON.stringify({
  *   destPath: "/corpus/raw/source-a/a.txt",
@@ -164,7 +164,7 @@ export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenance
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { CorpusProvenanceRecord, encodeCorpusProvenanceRecordJson } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusProvenanceRecord, encodeCorpusProvenanceRecordJson } from "@beep/corpus-restore"
  * import { Sha256Hex } from "@beep/schema"
  * import * as Effect from "effect/Effect";
  * const record = CorpusProvenanceRecord.make({
@@ -194,7 +194,7 @@ export const encodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenance
  * **Example** (Create salvage source spec)
  *
  * ```ts
- * import { CorpusSalvageSourceSpec } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusSalvageSourceSpec } from "@beep/corpus-restore"
  *
  * const spec = CorpusSalvageSourceSpec.make({ sourceLabel: "source-a", sourcePath: "/tmp/source-a" })
  * console.log(spec.sourceLabel) // "source-a"
@@ -221,7 +221,7 @@ export class CorpusSalvageSourceSpec extends S.Opaque<CorpusSalvageSourceSpec, {
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { CorpusSalvageOriginFile } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusSalvageOriginFile } from "@beep/corpus-restore"
  *
  * const origin = CorpusSalvageOriginFile.make({
  *   mtimeEpoch: 1700000000,
@@ -257,7 +257,7 @@ export class CorpusSalvageOriginFile extends S.Opaque<CorpusSalvageOriginFile, {
  * **Example** (Create salvage options)
  *
  * ```ts
- * import { CorpusSalvageOptions } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusSalvageOptions } from "@beep/corpus-restore"
  *
  * const options = CorpusSalvageOptions.make({ corpusRoot: "/data/corpus" })
  * console.log(options.corpusRoot)
@@ -286,7 +286,7 @@ export class CorpusSalvageOptions extends S.Opaque<CorpusSalvageOptions, { reado
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { CorpusSalvageSummary } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusSalvageSummary } from "@beep/corpus-restore"
  *
  * const summary = CorpusSalvageSummary.make({
  *   bytesChecked: S.Natural.make(11),
@@ -322,7 +322,7 @@ export class CorpusSalvageSummary extends S.Opaque<CorpusSalvageSummary, { reado
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { CorpusSalvageSummary, encodeCorpusSalvageSummaryJson } from "@beep/repo-cli/commands/Corpus"
+ * import { CorpusSalvageSummary, encodeCorpusSalvageSummaryJson } from "@beep/corpus-restore"
  * import * as Effect from "effect/Effect";
  * const summary = CorpusSalvageSummary.make({
  *   bytesChecked: S.Natural.make(0),

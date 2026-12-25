@@ -2568,7 +2568,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(stepByName(steps, "Push main merged into the pin-bump branch").if).toBe(
         "steps.pin.outputs.push == 'true'"
       );
-      expect(stepByName(steps, "Open or update the pin-bump pull request").if).toBe("steps.pin.outputs.bump == 'true'");
+      expect(stepId("Supersede or report on the pin-bump pull request")).toBe("settle");
+      expect(stepByName(steps, "Open or update the pin-bump pull request").if).toBe(
+        "steps.pin.outputs.bump == 'true' && steps.settle.outputs.merged != 'true'"
+      );
       // The newest release is chosen exactly as the closure comparison chooses it, the rewrite is the
       // tested command (not a text edit in shell), and the decision is whether it changed the pin.
       const rewrite = stepRun(steps, "Rewrite the pin to the newest release");
@@ -3247,7 +3250,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             [
               "#!/usr/bin/env bash",
               'case "$*" in',
-              '  *"git/ref/heads/"*) echo "$LIVE_HEAD" ;;',
+              '  *"git/ref/heads/"*) if [ -n "$REF_ERROR" ]; then echo "gh: $REF_ERROR" >&2; exit 1; fi; echo "$LIVE_HEAD" ;;',
+              '  *"/pulls/7 --jq .merged") echo "$MERGED" ;;',
               '  *"--paginate"*) echo "$SEEN" ;;',
               '  *) echo "$*" >> "$CALLS" ;;',
               "esac",
@@ -3268,6 +3272,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         yield* fs.chmod(`${work}/bin/git`, 0o755);
         yield* fs.writeFileString(`${work}/calls`, "");
         yield* fs.writeFileString(`${work}/summary.md`, "");
+        yield* fs.writeFileString(`${work}/output`, "");
         const searchPath = yield* Config.String("PATH");
         const child = yield* spawner.spawn(
           ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
@@ -3276,6 +3281,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               PATH: `${work}/bin:${searchPath}`,
               CALLS: `${work}/calls`,
               GITHUB_STEP_SUMMARY: `${work}/summary.md`,
+              GITHUB_OUTPUT: `${work}/output`,
+              TMPDIR: work,
               GH_REPO: "fixture/repo",
               PIN_BRANCH: "ci/beep-ci-pin-bump",
               PULL: "7",
@@ -3284,6 +3291,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               REASON: "merging origin/main conflicts outside the pin file: docs/notes.md",
               RUN_URL: "https://example.invalid/run",
               LIVE_HEAD: head,
+              REF_ERROR: "",
+              MERGED: "false",
               SEEN: "0",
               SUPERSEDE: "false",
               RELABEL: "false",
@@ -3308,6 +3317,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             (line) => Str.startsWith("api ")(line) || Str.startsWith("git ")(line)
           ),
           text: calls,
+          output: yield* fs.readFileString(`${work}/output`),
         };
       });
       // Supersede: label, then the lease-protected delete at the checked 40-character head, then the comment.
@@ -3343,6 +3353,23 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const moved = yield* runSettle({ SUPERSEDE: "true", LIVE_HEAD: A.join(A.replicate("f", 40), "") });
       expect(moved.status).not.toBe(0);
       expect(moved.calls).toStrictEqual([]);
+      const notFound = "Not Found (HTTP 404)";
+      const mergedMidRun = yield* runSettle({ SUPERSEDE: "true", REF_ERROR: notFound, MERGED: "true" });
+      expect(mergedMidRun, "a pull request merged mid-run ends the step green and skips the bump").toStrictEqual({
+        status: 0,
+        calls: [],
+        text: "",
+        output: "merged=true\n",
+      });
+      for (const [reason, env] of [
+        ["the pull request is not merged", { REF_ERROR: notFound }],
+        ["no pull request is known", { REF_ERROR: notFound, MERGED: "true", PULL: "" }],
+        ["the read failed for another reason", { REF_ERROR: "Server Error (HTTP 502)", MERGED: "true" }],
+      ] as const) {
+        const refused = yield* runSettle({ SUPERSEDE: "true", ...env });
+        expect(refused.status, reason).not.toBe(0);
+        expect([refused.calls, refused.output], reason).toStrictEqual([[], ""]);
+      }
       // Report: one comment for an unseen head, none once that head was reported; green both times.
       const first = yield* runSettle({});
       expect(first.status).toBe(0);
