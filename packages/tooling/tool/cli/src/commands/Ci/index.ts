@@ -135,6 +135,13 @@ export * from "./CiLanePartitions.ts";
  */
 export * from "./CiLaneRecording.ts";
 /**
+ * Longest-processing-time-first packing shared by the measured CI splits.
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export * from "./CiLptAssign.ts";
+/**
  * The main feed lookup: main's newest gate reports at a merge base.
  *
  * @category cli-commands
@@ -183,6 +190,13 @@ export * from "./CiPartitions.service.ts";
  * @since 0.0.0
  */
 export * from "./CiPropertySweep.ts";
+/**
+ * How the nightly property sweep is split over hosted jobs.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./CiPropertySweepPlan.ts";
 /**
  * Throughput layout of the test lanes for main push runs.
  *

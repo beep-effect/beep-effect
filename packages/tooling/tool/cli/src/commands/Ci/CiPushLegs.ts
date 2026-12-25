@@ -16,7 +16,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { CI_LANE_PARTITIONS, CiLanePartitionId, ciPushLegId } from "./CiLanePartitions.ts";
-import { lptAssign } from "./CiPartitions.command.ts";
+import { lptAssign } from "./CiLptAssign.ts";
 import type { CiLanePartition } from "./CiLanePartitions.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiPushLegs");

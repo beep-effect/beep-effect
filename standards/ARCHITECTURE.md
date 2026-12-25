@@ -578,9 +578,9 @@ proven in process, and their cluster cases have not run yet:
   receipt (D55).
 
 Effect Cluster meets them with library fixes that are not yet in an Alchemy
-release. Those fixes are root patches in `patchedDependencies`, and they come
-out when a release includes them (D61). `Domain.InMemory` hosts stories and
-tests.
+release (D61). The root install carries none of them, because no package
+depends on the library now. A host that adopts it adds the fixes first and
+passes the conformance suite. `Domain.InMemory` hosts stories and tests.
 
 ### Between Contexts
 
