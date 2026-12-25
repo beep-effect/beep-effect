@@ -581,7 +581,7 @@ export const ciCoveragePlan = Effect.fn("CiCoverage.plan")(function* (repoRoot: 
  *
  * **Details**
  *
- * A bin's curated `startFirst` packages lead its two-at-a-time steps (`ciLaneStartOrder`), and
+ * A bin's curated `startFirst` packages lead its three-at-a-time steps (`ciLaneStartOrder`), and
  * a partition the table does not name, such as labs, keeps its order.
  *
  * **Example** (Inspect the unit producer)
@@ -759,10 +759,10 @@ const runOrdinaryCoverageStep = Effect.fn("CiCoverage.runOrdinaryStep")(function
 });
 
 // decision: coverage-runner-layout
-const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 2;
+const CI_COVERAGE_COMPOUND_STEP_CONCURRENCY = 3;
 const CI_COVERAGE_ONE_WORKER_ARG = "--maxWorkers=1";
-// decision: coverage-shard-two-workers
-const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=2";
+// decision: coverage-shard-three-workers
+const CI_COVERAGE_SHARD_WORKERS_ARG = "--maxWorkers=3";
 const producerWorkersArg =
   (entry: CoverageProducerPackage) =>
   (arg: string): string =>

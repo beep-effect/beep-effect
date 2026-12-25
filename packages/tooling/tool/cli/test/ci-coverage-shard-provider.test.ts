@@ -144,7 +144,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
                 `--coverage.reportsDirectory=${directory}`,
                 `--shard=${shard}/2`,
               ],
-              { cwd: f.root, extendEnv: true }
+              { cwd: f.root, env: { FORCE_COLOR: "0", NO_COLOR: "1" }, extendEnv: true }
             );
             const output = yield* child.all.pipe(Stream.decodeText(), Stream.mkString);
             const exitCode = yield* child.exitCode;
