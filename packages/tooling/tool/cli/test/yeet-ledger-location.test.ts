@@ -33,7 +33,7 @@ it.layer(MemoryLayer, { timeout: "30 seconds" })("yeet ledger location", (it) =>
       const { clone } = yield* cloneWithLane(false);
       const plain = yield* fs.makeTempDirectoryScoped({ prefix: "yeet-ledger-plain-" });
       const roots = [clone, plain];
-      const locations = yield* Effect.forEach(roots, (root) => resolveProofLedgerLocation(root));
+      const locations = yield* Effect.forEach(roots, (root) => resolveProofLedgerLocation(root), { concurrency: 1 });
       expect(locations).toStrictEqual(
         A.map(roots, (root) => ProofLedgerLocation.make({ originRoot: root, ledgerRoot: root }))
       );
