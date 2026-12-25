@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
+import { layerSessionRouteProbeLive } from "../Accounts/RouteProbe.service.ts";
 import { layerSessionPresenceStoreLive, recordPresence } from "./Presence.service.ts";
 import {
   layerSessionResolver,
@@ -22,7 +23,6 @@ import {
   SessionResolver,
 } from "./Resolve.service.ts";
 import { SessionPresenceJson, SessionResolutionJson } from "./Route.schemas.ts";
-import { layerSessionRouteProbeLive } from "./RouteProbe.service.ts";
 import { reportSessionFailure, sessionUsageError } from "./Session.errors.ts";
 import { layerSessionLedgerLive, sessionCheckoutFacts } from "./SessionLedger.service.ts";
 
