@@ -6,6 +6,7 @@
  */
 
 import { Run } from "@beep/commands/Run";
+import * as Effect from "effect/Effect";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Stream from "effect/Stream";
 
@@ -42,9 +43,10 @@ import * as Stream from "effect/Stream";
  * @category processes
  * @since 0.0.0
  */
-export const gh = (cwd: string, args: ReadonlyArray<string>, stdin: string) =>
-  Run.text(
+export const gh = Effect.fn("Pr.gh")(function* (cwd: string, args: ReadonlyArray<string>, stdin: string) {
+  return yield* Run.text(
     // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22): the pull request commands use gh's own sign-in
     ChildProcess.make("gh", args, { cwd, stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
     { timeout: "2 minutes" }
   );
+});

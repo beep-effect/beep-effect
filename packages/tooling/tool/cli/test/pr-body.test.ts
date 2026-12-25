@@ -37,6 +37,12 @@ const BODIES: ReadonlyArray<{
     written: `New.\n\nMore.\n\n${LIVE_FOOTER}`,
   },
   {
+    when: "drops every footer of a file that has two",
+    live: `Old.\n\n${LIVE_FOOTER}`,
+    text: `New.\n\n${OPEN_FOOTER}\n\nMore.\n\n${LIVE_FOOTER}\n`,
+    written: `New.\n\nMore.\n\n${LIVE_FOOTER}`,
+  },
+  {
     when: "writes the footer alone for an empty file",
     live: `Old.\n\n${LIVE_FOOTER}`,
     text: "",
@@ -56,7 +62,7 @@ const runBody = Command.runWith(bodyCommand, { version: "test" });
 it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr body", (it) => {
   it.effect.each(BODIES)("$when", ({ live, text, written }) =>
     Effect.gen(function* () {
-      const stdout = yield* encodeJson({ body: live, headRefOid: "abc", isDraft: false, state: "OPEN" });
+      const stdout = yield* encodeJson({ body: live, headRefOid: "abc", isDraft: false, labels: [], state: "OPEN" });
       const file = yield* bodyFile(text);
       const spawner = ScriptedSpawner.make(() => ({ stdout }));
       const lines = yield* runBody(["7", "--body-file", file]).pipe(printedLines(spawner));

@@ -52,13 +52,17 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`,
     });
   }
+  const labels = hold ? "ready-for-heavy,owner-merge-hold" : "ready-for-heavy";
   const address = yield* gh(
     cwd,
-    [
-      ...["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-"],
-      ...["--label", "ready-for-heavy", ...(hold ? ["--label", "owner-merge-hold"] : [])],
-    ],
+    ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", "--label", labels],
     withFooterOf(OPEN_FOOTER)(text)
+  ).pipe(
+    Effect.mapError(({ message }) =>
+      PrError.make({
+        message: `${message}\nIf the pull request was opened, its labels may be missing. Run: gh pr edit ${branch} --add-label ${labels}`,
+      })
+    )
   );
   return yield* Console.log(address);
 });

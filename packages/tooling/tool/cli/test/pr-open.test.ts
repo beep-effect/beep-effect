@@ -33,7 +33,7 @@ const ACCEPTING: Answers = {
   [FETCH]: {},
   [MERGE]: { stdout: `${OLD}\0` },
   [CREATE]: { stdout: `${ADDRESS}\n` },
-  [`${CREATE} --label owner-merge-hold`]: { stdout: `${ADDRESS}\n` },
+  [`${CREATE},owner-merge-hold`]: { stdout: `${ADDRESS}\n` },
 };
 
 const programsWith = (answers: Answers) => {
@@ -66,7 +66,7 @@ const OPENED: ReadonlyArray<{
     when: "it is given --hold",
     text: "Adds x.\n",
     flags: ["--title", "feat: add x", "--hold"],
-    write: `${CREATE} --label owner-merge-hold`,
+    write: `${CREATE},owner-merge-hold`,
   },
 ];
 
@@ -132,6 +132,17 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
       const refusal = yield* Effect.flip(open(spawner, "Adds x.\n", ["--title", "feat: add x"]));
       expect(refusal.message).toContain(says);
       expect(writesOf(spawner)).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "says how to set the labels when gh fails after it may have opened the pull request",
+    Effect.fnUntraced(function* () {
+      const failed = { exit: 1, stderr: "pull request update failed: HTTP 502\n" };
+      const spawner = programsWith({ [`${CREATE},owner-merge-hold`]: failed });
+      const failure = yield* Effect.flip(open(spawner, "Adds x.\n", ["--title", "feat: add x", "--hold"]));
+      expect(failure.message).toContain("pull request update failed: HTTP 502");
+      expect(failure.message).toContain("Run: gh pr edit feat/x --add-label ready-for-heavy,owner-merge-hold");
     })
   );
 

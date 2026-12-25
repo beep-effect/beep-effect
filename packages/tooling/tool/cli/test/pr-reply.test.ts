@@ -15,8 +15,16 @@ import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
 
 type Fields = Readonly<Record<string, unknown>>;
 
-const said = (login: string, body: string) => ({
-  comments: { nodes: [{ author: { __typename: "User", login }, body }] },
+const VIEWER = "helper";
+
+const said = (...comments: ReadonlyArray<readonly [login: string, body: string, type?: string]>) => ({
+  comments: {
+    nodes: A.map(comments, ([login, body, type]) => ({
+      author: { __typename: type ?? "User", login },
+      body,
+      viewerDidAuthor: login === VIEWER,
+    })),
+  },
 });
 
 const resolvedBy = (login: string) => ({ isResolved: true, resolvedBy: { login } });
@@ -77,28 +85,49 @@ const RESULTS: ReadonlyArray<{
   },
   {
     when: "only resolves an open thread that has the reply already",
-    thread: said("author", "It is fixed.\r\nThank you."),
+    thread: said([VIEWER, "It is fixed.\r\nThank you."]),
     draft: { body: "It is fixed.\nThank you.\n" },
     line: "resolved PRRT_1 src/a.ts:3: The reply was on the thread already.",
     requests: [["resolve", { threadId: "PRRT_1" }]],
   },
   {
     when: "sends nothing to an open thread that has the reply and stays open",
-    thread: said("author", "Fixed."),
+    thread: said([VIEWER, "Fixed."]),
     draft: { body: "Fixed.", resolve: false },
     line: "replied PRRT_1 src/a.ts:3: The reply was on the thread already.",
     requests: [],
   },
   {
+    when: "posts to an open thread again when a reviewer wrote after the same reply",
+    thread: said([VIEWER, "Fixed."], ["reviewer", "No, still broken."]),
+    draft: { body: "Fixed.", resolve: false },
+    line: "replied PRRT_1 src/a.ts:3: The reply is posted.",
+    requests: [["reply", { body: "Fixed.", threadId: "PRRT_1" }]],
+  },
+  {
+    when: "does not count a bot that wrote after the reply",
+    thread: said([VIEWER, "Fixed."], ["linter", "Thank you.", "Bot"]),
+    draft: { body: "Fixed.", resolve: false },
+    line: "replied PRRT_1 src/a.ts:3: The reply was on the thread already.",
+    requests: [],
+  },
+  {
+    when: "sends nothing to a resolved thread that waits but ends with the reply",
+    thread: { ...resolvedBy("author"), ...said([VIEWER, "Fixed."]) },
+    draft: { body: "Fixed." },
+    line: "replied PRRT_1 src/a.ts:3: The reply was on the thread already.",
+    requests: [],
+  },
+  {
     when: "posts to a resolved thread after a reviewer wrote on it, the same words included",
-    thread: { ...resolvedBy("author"), ...said("reviewer", "Fixed.") },
+    thread: { ...resolvedBy("author"), ...said([VIEWER, "Fixed."], ["reviewer", "Fixed."]) },
     draft: { body: "Fixed." },
     line: "replied PRRT_1 src/a.ts:3: The reply is posted.",
     requests: [["reply", { body: "Fixed.", threadId: "PRRT_1" }]],
   },
   {
     when: "sends nothing to a thread that does not wait",
-    thread: { ...resolvedBy("author"), ...said("author", "Done.") },
+    thread: { ...resolvedBy("author"), ...said(["author", "Done."]) },
     draft: { body: "Fixed." },
     line: "stale PRRT_1 src/a.ts:3: The thread does not wait for an answer.",
     requests: [],

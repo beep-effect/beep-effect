@@ -40,7 +40,8 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it
   it.effect(
     "stays within its size limit",
     Effect.fnUntraced(function* () {
-      const lines = A.flatMap(yield* sourcesIn("commands/Pr"), ([, text]) => Str.split(text, "\n"));
+      const sources = yield* sourcesIn("commands/Pr");
+      const lines = A.flatMap(sources, ([, text]) => Str.split(text, "\n"));
       expect(lines.length).toBeLessThanOrEqual(MOST_SOURCE_LINES);
     })
   );

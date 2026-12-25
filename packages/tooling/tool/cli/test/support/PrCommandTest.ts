@@ -80,7 +80,7 @@ export const threadNode = (changed: Readonly<Record<string, unknown>>) => ({
   path: "src/a.ts",
   line: 3,
   resolvedBy: null,
-  comments: { nodes: [{ author: { __typename: "User", login: "reviewer" }, body: "Why?" }] },
+  comments: { nodes: [{ author: { __typename: "User", login: "reviewer" }, body: "Why?", viewerDidAuthor: false }] },
   ...changed,
 });
 

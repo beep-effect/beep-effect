@@ -12,7 +12,7 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
-import * as P from "effect/Predicate";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { gh } from "./Gh.ts";
@@ -66,8 +66,14 @@ const comparable = flow(Str.replace(/\r\n/gu, "\n"), Str.trim);
 const answerThread = Effect.fnUntraced(function* (cwd: string, thread: ReviewThread, draft: ReplyDraft) {
   const { body, resolve, threadId } = draft;
   if (!thread.waiting) return ["stale", "The thread does not wait for an answer."] as const;
-  const posted =
-    !thread.isResolved && A.some(thread.comments, (comment) => comparable(comment.body) === comparable(body));
+  const newest = A.findLast(
+    thread.comments,
+    ({ author }) => !O.exists(author, ({ __typename }) => __typename === "Bot")
+  );
+  const posted = O.exists(
+    newest,
+    (comment) => comment.viewerDidAuthor && comparable(comment.body) === comparable(body)
+  );
   if (!posted) yield* mutate(cwd, Mutation.make({ query: REPLY_MUTATION, variables: { body, threadId } }));
   const reason = posted ? "The reply was on the thread already." : "The reply is posted.";
   if (thread.isResolved || !resolve) return ["replied", reason] as const;
@@ -83,7 +89,7 @@ const answerThreads = Effect.fn("Pr.answerThreads")(function* (cwd: string, { dr
       A.findFirst(threads, ({ id }) => id === threadId),
       () => PrError.make({ message: `failed ${threadId}: #${prNumber} has no such review thread.` })
     );
-    const place = `${threadId} ${P.isNull(thread.line) ? thread.path : `${thread.path}:${thread.line}`}`;
+    const place = `${threadId} ${thread.place}`;
     if (A.some(A.take(drafts, index), (earlier) => earlier.threadId === threadId)) {
       return yield* PrError.make({ message: `failed ${place}: An earlier draft names this thread.` });
     }

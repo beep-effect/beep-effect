@@ -12,7 +12,7 @@ import { provideSpawner } from "./support/ScriptedProcess.ts";
 const saidLast = (author: { readonly __typename: string; readonly login: string } | null) => ({
   isResolved: true,
   resolvedBy: { login: "author" },
-  comments: { nodes: [{ author, body: "Done." }] },
+  comments: { nodes: [{ author, body: "Done.", viewerDidAuthor: false }] },
 });
 
 const WAITING: ReadonlyArray<{
@@ -80,7 +80,11 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr threads", (it) => {
       const answered = threadNode({ id: "PRRT_3", ...saidLast({ __typename: "Bot", login: "helper" }) });
       const stdout = yield* threadsAnswer([
         threadNode({}),
-        threadNode({ id: "PRRT_2", line: null, comments: { nodes: [{ author: null, body: "One.\nTwo." }] } }),
+        threadNode({
+          id: "PRRT_2",
+          line: null,
+          comments: { nodes: [{ author: null, body: "One.\nTwo.", viewerDidAuthor: false }] },
+        }),
         answered,
       ]);
       const lines = yield* runPr(["threads", "7"]).pipe(printedLines(ScriptedSpawner.make(() => ({ stdout }))));

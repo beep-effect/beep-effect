@@ -24,8 +24,11 @@ export class PullRequest extends S.Opaque<PullRequest, { readonly brand: unique 
     body: S.String,
     headRefOid: S.String,
     isDraft: S.Boolean,
+    labels: S.Array(S.Struct({ name: S.String })),
     state: S.Literals(["OPEN", "CLOSED", "MERGED"]),
-  }).pipe($I.annoteSchema("PullRequest", { description: "The state, head commit and body of one pull request." }))
+  }).pipe(
+    $I.annoteSchema("PullRequest", { description: "The state, head commit, labels and body of one pull request." })
+  )
 ) {}
 
 const decodePullRequest = S.decodeEffect(S.fromJsonString(PullRequest));
@@ -47,6 +50,6 @@ export const numberArgument = Argument.Int("number").pipe(Argument.withDescripti
  * @since 0.0.0
  */
 export const readPullRequest = Effect.fn("Pr.readPullRequest")(function* (cwd: string, number: number) {
-  const answer = yield* gh(cwd, ["pr", "view", `${number}`, "--json", "body,headRefOid,isDraft,state"], "");
+  const answer = yield* gh(cwd, ["pr", "view", `${number}`, "--json", "body,headRefOid,isDraft,labels,state"], "");
   return yield* decodePullRequest(answer);
 });

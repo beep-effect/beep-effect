@@ -18,6 +18,7 @@ import { joinBlocks, withFooterOf } from "./internal/BodyFooter.ts";
 import { numberArgument, readPullRequest } from "./internal/PullRequest.ts";
 import { readReviewThreads } from "./internal/ReviewThreads.ts";
 import { PrError } from "./Pr.errors.ts";
+import type { PullRequest } from "./internal/PullRequest.ts";
 
 const BEHIND_GATE = [
   "Lint",
@@ -32,6 +33,8 @@ const BEHIND_GATE = [
   "Heavy / Doctest",
   "JSDoc Ratchet",
 ];
+
+const HEAVY_LABEL = "ready-for-heavy";
 
 const REDS_START = "<!-- yeet-inherited-reds:start -->";
 const REDS_END = "<!-- yeet-inherited-reds:end -->";
@@ -53,7 +56,7 @@ const readRedRequiredChecks = Effect.fn("Pr.readRedRequiredChecks")(function* (c
   const checks = yield* readChecks(cwd, number, []);
   const red = A.filter(
     checks,
-    ({ bucket, name }) => bucket === "fail" && name !== "Gate" && A.contains(required, name)
+    ({ bucket, name }) => (bucket === "fail" || bucket === "cancel") && name !== "Gate" && A.contains(required, name)
   );
   return A.dedupe(A.map(red, (check) => check.name));
 });
@@ -85,10 +88,23 @@ const withInheritedReds = Effect.fnUntraced(function* (body: string, reasons: Re
   return A.join(Str.split(body, REDS_SECTION), section);
 });
 
+const admitHeavy = Effect.fnUntraced(function* (cwd: string, number: number, labels: PullRequest["labels"]) {
+  if (A.some(labels, (label) => label.name === HEAVY_LABEL)) return;
+  const edit = ["pr", "edit", `${number}`, "--add-label", HEAVY_LABEL];
+  yield* gh(cwd, edit, "").pipe(
+    Effect.catch((error) =>
+      Console.log(`The heavy checks may not start. Run: gh ${A.join(edit, " ")}\n${error.message}`)
+    )
+  );
+});
+
 const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: number, inherited: Reasons) {
   const before = yield* readPullRequest(cwd, number);
   if (before.state !== "OPEN") return yield* PrError.make({ message: `#${number} is not open: ${before.state}.` });
-  if (!before.isDraft) return yield* Console.log(`#${number} is ready for review already.`);
+  if (!before.isDraft) {
+    yield* admitHeavy(cwd, number, before.labels);
+    return yield* Console.log(`#${number} is ready for review already.`);
+  }
   const threads = yield* readReviewThreads(cwd, number);
   if (A.some(threads, (thread) => thread.waiting)) {
     return yield* PrError.make({
@@ -110,6 +126,10 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
   const reasons = R.filter(inherited, (_reason, check) => A.contains(red, check));
   const body = yield* withInheritedReds(before.body, reasons, before.headRefOid);
   if (body !== before.body) yield* gh(cwd, ["pr", "edit", `${number}`, "--body-file", "-"], body);
+  const latest = yield* readPullRequest(cwd, number);
+  if (latest.headRefOid !== before.headRefOid) {
+    return yield* PrError.make({ message: `#${number} has a new head. Nothing is flipped. Run the command again.` });
+  }
   yield* gh(cwd, ["pr", "ready", `${number}`], "");
   const after = yield* readPullRequest(cwd, number);
   if (after.isDraft || after.headRefOid !== before.headRefOid) {
@@ -117,12 +137,7 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
       message: `#${number} was to be ready at ${before.headRefOid}. GitHub shows ${after.isDraft ? "a draft" : "it ready"} at ${after.headRefOid}. Look at it before you go on.`,
     });
   }
-  const label = ["pr", "edit", `${number}`, "--add-label", "ready-for-heavy"];
-  yield* gh(cwd, label, "").pipe(
-    Effect.catch((error) =>
-      Console.log(`The heavy checks may not start. Run: gh ${A.join(label, " ")}\n${error.message}`)
-    )
-  );
+  yield* admitHeavy(cwd, number, after.labels);
   return yield* Console.log(`#${number} is ready for review at ${Str.takeLeft(before.headRefOid, 10)}.`);
 });
 
@@ -132,9 +147,10 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
  * **Details**
  *
  * It refuses while a review thread waits for an answer or a required check is
- * red. `--inherited "<check>=<reason>"` lets one red check pass and writes the
- * reason into the body. Checks that still run do not hold it. Afterwards it
- * reads the pull request again and fails if the head has changed.
+ * red or cancelled. `--inherited "<check>=<reason>"` lets one such check pass and
+ * writes the reason into the body. Checks that still run do not hold it. It reads
+ * the pull request again before and after the change and fails if the head has
+ * changed. A pull request that is ready already only gets its missing label.
  *
  * **Example** (Read the command name)
  *

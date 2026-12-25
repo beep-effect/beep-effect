@@ -11,7 +11,7 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
 
-const FOOTER = /(?:---\s+)?<!-- yeet-provenance:start -->[\s\S]*?<!-- yeet-provenance:end -->\s*/u;
+const FOOTER = /(?:---\s+)?<!-- yeet-provenance:start -->[\s\S]*?<!-- yeet-provenance:end -->\s*/gu;
 
 /**
  * The footer of a pull request that `beep pr open` opens.

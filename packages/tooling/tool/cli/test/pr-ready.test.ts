@@ -21,7 +21,7 @@ import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
 const HEAD = Str.repeat(40)("a");
 const OTHER_HEAD = Str.repeat(40)("b");
 
-const VIEW = "gh pr view 7 --json body,headRefOid,isDraft,state";
+const VIEW = "gh pr view 7 --json body,headRefOid,isDraft,labels,state";
 const THREADS = "gh api graphql --paginate --slurp -F owner={owner} -F name={repo} -F number=7 -F query=@-";
 const REQUIRED = "gh pr checks 7 --required --json name,bucket";
 const CHECKS = "gh pr checks 7 --json name,bucket";
@@ -37,12 +37,14 @@ interface Given {
   readonly answers?: Readonly<Record<string, ScriptResult.Encoded>>;
   readonly before?: Fields;
   readonly checks?: Readonly<Record<string, string>>;
+  readonly latest?: Fields;
   readonly thread?: Fields;
 }
 
 const programsWith = Effect.fnUntraced(function* (given: Given) {
-  const draft = { body: "Text.\n", headRefOid: HEAD, isDraft: true, state: "OPEN" };
+  const draft = { body: "Text.\n", headRefOid: HEAD, isDraft: true, labels: [], state: "OPEN" };
   const before = yield* encodeJson({ ...draft, ...given.before });
+  const latest = yield* encodeJson({ ...draft, ...given.before, ...given.latest });
   const after = yield* encodeJson({ ...draft, isDraft: false, ...given.after });
   const threads = yield* threadsAnswer([
     threadNode(given.thread ?? { isResolved: true, resolvedBy: { login: "reviewer" } }),
@@ -65,7 +67,7 @@ const programsWith = Effect.fnUntraced(function* (given: Given) {
   let views = 0;
   return ScriptedSpawner.make((command, args) => {
     const call = A.join([command, ...args], " ");
-    return call === VIEW ? { stdout: views++ === 0 ? before : after } : (script[call] ?? { exit: 1 });
+    return call === VIEW ? { stdout: [before, latest][views++] ?? after } : (script[call] ?? { exit: 1 });
   });
 });
 
@@ -164,6 +166,18 @@ const REFUSED: ReadonlyArray<{
     says: "Required checks are red: Lint.",
   },
   {
+    when: "a required check was cancelled",
+    given: { checks: { Lint: "cancel" } },
+    args: [],
+    says: "Required checks are red: Lint.",
+  },
+  {
+    when: "the head has changed before the flip",
+    given: { latest: { headRefOid: OTHER_HEAD } },
+    args: [],
+    says: "#7 has a new head. Nothing is flipped.",
+  },
+  {
     when: "a check is red that only GitHub calls required",
     given: { checks: { Security: "fail" } },
     args: [],
@@ -199,6 +213,15 @@ const REFUSED: ReadonlyArray<{
     args: inherited("Lint=main has it too"),
     says: "unmatched or repeated yeet-inherited-reds markers",
   },
+];
+
+const READY_ALREADY: ReadonlyArray<{
+  readonly does: string;
+  readonly labels: ReadonlyArray<string>;
+  readonly writes: ReadonlyArray<string>;
+}> = [
+  { does: "sets only the missing label on", labels: ["size/M"], writes: [LABEL] },
+  { does: "writes nothing to", labels: ["size/M", "ready-for-heavy"], writes: [] },
 ];
 
 const UNCONFIRMED: ReadonlyArray<{ readonly when: string; readonly after: Fields; readonly says: string }> = [
@@ -246,13 +269,13 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
     })
   );
 
-  it.effect(
-    "writes nothing to a pull request that is no draft",
-    Effect.fnUntraced(function* () {
-      const spawner = yield* programsWith({ before: { isDraft: false } });
+  it.effect.each(READY_ALREADY)("$does a pull request that is no draft", ({ labels, writes }) =>
+    Effect.gen(function* () {
+      const before = { isDraft: false, labels: A.map(labels, (name) => ({ name })) };
+      const spawner = yield* programsWith({ before });
       const printed = yield* runReady(["7"]).pipe(printedLines(spawner));
       expect(printed).toEqual(["#7 is ready for review already."]);
-      expect(writesOf(spawner)).toEqual([]);
+      expect(writesOf(spawner)).toEqual(writes);
     })
   );
 
@@ -261,6 +284,16 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
       const spawner = yield* programsWith({ after });
       const failure = yield* runReady(["7"]).pipe(printedLines(spawner), Effect.flip);
       expect(failure.message).toContain(says);
+      expect(writesOf(spawner)).toEqual([FLIP]);
+    })
+  );
+
+  it.effect(
+    "sets no label on a draft that has it already",
+    Effect.fnUntraced(function* () {
+      const spawner = yield* programsWith({ after: { labels: [{ name: "ready-for-heavy" }] } });
+      const printed = yield* runReady(["7"]).pipe(printedLines(spawner));
+      expect(printed).toEqual([READY]);
       expect(writesOf(spawner)).toEqual([FLIP]);
     })
   );

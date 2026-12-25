@@ -11,6 +11,7 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { GhActor, GhPageInfo } from "../../../internal/github/GhSchema.ts";
 import { gh } from "../Gh.ts";
@@ -35,7 +36,7 @@ const THREADS_QUERY = `query ($owner: String!, $name: String!, $number: Int!, $e
         nodes {
           id isResolved isOutdated path line
           resolvedBy { login }
-          comments(last: 100) { nodes { author { __typename login } body } }
+          comments(last: 100) { nodes { author { __typename login } body viewerDidAuthor } }
         }
       }
     }
@@ -46,6 +47,7 @@ class ThreadComment extends S.Opaque<ThreadComment, { readonly brand: unique sym
   S.Struct({
     author: S.OptionFromNullOr(GhActor),
     body: S.String,
+    viewerDidAuthor: S.Boolean,
   }).pipe($I.annoteSchema("ThreadComment", { description: "One comment of a review thread." }))
 ) {}
 
@@ -117,8 +119,7 @@ export const readReviewThreads = Effect.fn("Pr.readReviewThreads")(function* (cw
       comments: thread.comments.nodes,
       id: thread.id,
       isResolved: thread.isResolved,
-      line: thread.line,
-      path: thread.path,
+      place: P.isNull(thread.line) ? thread.path : `${thread.path}:${thread.line}`,
       waiting: yeetReviewThreadStateOutstanding(
         deriveYeetReviewThreadState(
           yeetReviewThreadStateInput(YeetReviewThreadStateSource.make(thread), pullRequestAuthor, newestComment(thread))

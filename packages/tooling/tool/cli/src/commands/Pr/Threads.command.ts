@@ -11,7 +11,6 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import { numberArgument } from "./internal/PullRequest.ts";
 import { readReviewThreads } from "./internal/ReviewThreads.ts";
 
@@ -20,7 +19,7 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
   const waiting = A.filter(threads, (thread) => thread.waiting);
   yield* Effect.forEach(
     waiting,
-    ({ comments, id, line, path }) => {
+    ({ comments, id, place }) => {
       const spoken = A.map(comments, ({ author, body }) => {
         const login = pipe(
           author,
@@ -29,7 +28,7 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
         );
         return `@${login}:\n${body}\n`;
       });
-      return Console.log(A.join([`${id} ${P.isNull(line) ? path : `${path}:${line}`}`, ...spoken], "\n"));
+      return Console.log(A.join([`${id} ${place}`, ...spoken], "\n"));
     },
     { concurrency: 1, discard: true }
   );

@@ -15,7 +15,7 @@ enforcedBy:
 The rules are this repository's own, and its footer markers stay, so no open pull request gets a second footer. `internal/ReviewThreadState.ts` moved here from Yeet, which now imports it. These rules differ from Yeet's:
 
 - `pr ready` refuses on every waiting thread, also one that only the author wrote. The label `owner-merge-hold` stops a merge now.
-- A reply that an open thread already shows is not posted again, and a reply file must name the thread id.
+- A reply that is still the newest word on a thread, bots left out, is not posted again, and a reply file must name the thread id.
 - A pull request that changes only documents gets `ready-for-heavy` too.
 
 Rejected: sessions, branch and workspace in the footer, because nothing reads them and the repository is public. Receipts, drafts, stacks and a monitor, by the owner's answers.
