@@ -19,13 +19,6 @@ export * from "./Corpus.command.ts";
  */
 export * from "./Corpus.errors.ts";
 /**
- * Recycle-bin metadata parsing helpers for corpus curation.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./Corpus.recyclebin.ts";
-/**
  * @category schemas
  * @since 0.0.0
  */

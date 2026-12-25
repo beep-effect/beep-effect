@@ -1,0 +1,42 @@
+/**
+ * Corpus restore commands, service, errors and ledger schemas.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+/**
+ * Typed error of the corpus restore programs.
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.errors.ts";
+/**
+ * Command-line flags shared with the corpus curation commands.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.flags.ts";
+/**
+ * Recycle-bin metadata parsing and pairing helpers.
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.recyclebin.ts";
+/**
+ * Schema models of the corpus restore programs and their ledgers.
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.schemas.ts";
+/**
+ * Service contract, live layer and use cases of the corpus restore programs.
+ *
+ * @category services
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.service.ts";

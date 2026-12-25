@@ -55,24 +55,3 @@ export * from "./internal/Organize.schemas.ts";
  */
 export * from "./internal/Preservation.schemas.ts";
 export * from "./internal/ProvenanceIndex.schemas.ts";
-/**
- * Recycle-bin schema exports for corpus curation commands.
- *
- * @category schemas
- * @since 0.0.0
- */
-export * from "./internal/RecycleBin.schemas.ts";
-/**
- * Preservation and restoration schema exports for corpus curation commands.
- *
- * @category schemas
- * @since 0.0.0
- */
-export * from "./internal/Restoration.schemas.ts";
-/**
- * Salvage schema exports for corpus curation commands.
- *
- * @category schemas
- * @since 0.0.0
- */
-export * from "./internal/Salvage.schemas.ts";

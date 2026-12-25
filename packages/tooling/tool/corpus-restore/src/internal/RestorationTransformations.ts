@@ -33,8 +33,8 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { CorpusCommandError } from "../Corpus.errors.ts";
-import { classifyRecycleBinName, parseRecycleBinMetadata } from "../Corpus.recyclebin.ts";
+import { CorpusCommandError } from "../CorpusRestore.errors.ts";
+import { classifyRecycleBinName, parseRecycleBinMetadata } from "../CorpusRestore.recyclebin.ts";
 import {
   decodeArchiveLedgerRecordJson,
   decodeRestorationAcceptanceRecordJson,
