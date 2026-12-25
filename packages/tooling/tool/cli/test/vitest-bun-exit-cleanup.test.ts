@@ -97,7 +97,7 @@ it.layer(NodeServices.layer)("Bun shim exit cleanup", (it) => {
                 ssr: path.join(root, "vitest.setup.ts"),
               },
               configFile: false,
-              envFile: false,
+              envDir: false,
               logLevel: "silent",
               resolve: { alias: { "@effect/vitest": equalityStub } },
               root,
