@@ -211,14 +211,14 @@ describe("differential oracle: commonmark.js 0.31.2", () => {
     "agrees with the reference implementation on emphasis-dense inline text",
     [emphasisish],
     ([markdown]) => agreesWithOracle(markdown),
-    { arbitrary: { ...fcRuns(2000), seed: 0x656d70, size: 24 } }
+    { arbitrary: { seed: 0x656d70, ...fcRuns(2000), size: 24 } }
   );
 
   it.prop(
     "agrees with the reference implementation on container-dense block structure",
     [blockish],
     ([markdown]) => agreesWithOracle(markdown),
-    { arbitrary: { ...fcRuns(2000), seed: 0x626c6b, size: 16 } }
+    { arbitrary: { seed: 0x626c6b, ...fcRuns(2000), size: 16 } }
   );
 
   it("oracle defect tripwire: the empty-paragraph divergence still exists and is still ours-correct", () => {

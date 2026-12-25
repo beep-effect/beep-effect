@@ -101,11 +101,13 @@ import {
   clearPropertySweepReceipts,
   judgePropertySweep,
   PROPERTY_SWEEP_NO_CACHE,
+  propertyScriptPackages,
   propertySweepIsComplete,
   propertySweepLines,
   propertySweepPackages,
   propertySweepReplay,
 } from "./CiPropertySweep.ts";
+import { PropertySweepSlice, PropertySweepSliceRequest, planPropertySweepSlice } from "./CiPropertySweepPlan.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { DOCS_POLICY_ROOT_TASKS } from "./DocsPolicy.ts";
 import { oncePerKey } from "./RoutePlanRegistry.service.ts";
@@ -613,9 +615,9 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: false,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: ["--affected", "--base", "--summarize", "--runs", "--seed", "--filter", "--shard"],
+    flags: ["--affected", "--base", "--summarize", "--runs", "--seed", "--filter", "--shard", "--sweep-slice"],
     notes:
-      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds); lands non-required, flips to required at P4 after a stable green history. Hosted CI runs it as four slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation with packages/drivers, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything.",
+      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds); lands non-required, flips to required at P4 after a stable green history. Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
   }),
   CiLaneDescriptor.make({
     id: "labs",
@@ -674,6 +676,7 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     seed: S.optionalKey(S.String),
     filter: S.optionalKey(S.String),
     shard: S.optionalKey(CiLanePartitionShard),
+    sweepSlice: S.optionalKey(PropertySweepSlice),
     partition: S.optionalKey(CiLanePartitionId),
     plannedPartitions: CiLanePartitionId.pipe(S.Array, S.optionalKey),
     inventory: S.optionalKey(S.String),
@@ -2420,8 +2423,11 @@ export const isFullPropertySweep = (
   options: Pick<CiLaneRunOptions, "affected"> & Partial<Pick<CiLaneRunOptions, "filter" | "shard">>
 ): boolean => !options.affected && options.filter === undefined && options.shard === undefined;
 
-const runPropertySweep = Effect.fn("CiLane.runPropertySweep")(function* (repoRoot: string, options: CiLaneRunOptions) {
-  const packages = yield* propertySweepPackages(repoRoot);
+const runPropertySweep = Effect.fn("CiLane.runPropertySweep")(function* (
+  repoRoot: string,
+  packages: ReadonlyArray<PropertySweepPackage>,
+  options: CiLaneRunOptions
+) {
   const swept = A.filter(packages, (entry) => A.isReadonlyArrayNonEmpty(entry.files));
   yield* clearPropertySweepReceipts(repoRoot, swept);
   // An empty list means the census is wrong, and with no filter Turbo would run every package's tests.
@@ -2446,19 +2452,81 @@ const runPropertySweep = Effect.fn("CiLane.runPropertySweep")(function* (repoRoo
   }
 });
 
+const logScriptedReplay = (options: CiLaneRunOptions) =>
+  Console.log(
+    `[property-sweep] test:property red; replay with: ${A.join(
+      [
+        "bun run beep ci lane property",
+        `--runs ${resolvePropertyLaneRuns(options.runs)}`,
+        `--seed ${resolvePropertyLaneSeed(options.seed)}`,
+        ...(options.filter === undefined ? A.empty<string>() : [`--filter ${options.filter}`]),
+        ...(options.shard === undefined
+          ? A.empty<string>()
+          : [`--shard ${options.shard.index}/${options.shard.total}`]),
+      ],
+      " "
+    )}`
+  );
+
 const runFullPropertyLane = Effect.fn("CiLane.runFullPropertyLane")(function* (
   repoRoot: string,
   steps: ReadonlyArray<QualityTaskStep>,
   options: CiLaneRunOptions
 ) {
   const first = yield* Effect.exit(runCiLaneSteps("property", steps));
-  const second = yield* Effect.exit(runPropertySweep(repoRoot, options));
+  const second = yield* propertySweepPackages(repoRoot).pipe(
+    Effect.flatMap((packages) => runPropertySweep(repoRoot, packages, options)),
+    Effect.exit
+  );
   if (Exit.isFailure(first)) {
-    const runs = resolvePropertyLaneRuns(options.runs);
-    const seed = resolvePropertyLaneSeed(options.seed);
-    yield* Console.log(
-      `[property-sweep] test:property red; replay with: bun run beep ci lane property --runs ${runs} --seed ${seed}`
-    );
+    yield* logScriptedReplay(options);
+  }
+  yield* first;
+  yield* second;
+});
+
+const decodePropertySweepSliceRequest = S.decodeUnknownEffect(PropertySweepSliceRequest);
+
+const runPropertySweepSlice = Effect.fn("CiLane.runPropertySweepSlice")(function* (
+  repoRoot: string,
+  laneId: CiLaneId,
+  options: CiLaneRunOptions
+) {
+  if (laneId !== "property" || !isFullPropertySweep(options)) {
+    return yield* CiCommandError.make({
+      message:
+        "--sweep-slice splits the whole property lane, so it takes no other lane, --affected, --filter or --shard.",
+    });
+  }
+  const request = yield* decodePropertySweepSliceRequest({
+    slice: options.sweepSlice,
+    scripted: yield* propertyScriptPackages(repoRoot),
+    tested: yield* propertySweepPackages(repoRoot),
+    runs: resolvePropertyLaneRuns(options.runs),
+    seed: resolvePropertyLaneSeed(options.seed),
+  }).pipe(CiCommandError.mapError("--sweep-slice needs a positive whole --runs and a 32-bit whole --seed."));
+  const plan = yield* planPropertySweepSlice(request);
+  const chunk = CiLaneRunOptions.make({ ...options, runs: `${plan.runs}`, seed: `${plan.seed}` });
+  const scripted = CiLaneRunOptions.make({
+    ...chunk,
+    filter: A.join(plan.scripted, ","),
+    ...O.getSomesStruct({ shard: O.fromUndefinedOr(plan.shard) }),
+  });
+  yield* Console.log(
+    `[property-sweep] ${request.slice}: ${plan.runs} run(s) from seed ${plan.seed}, ${A.length(plan.scripted)} package(s) through test:property and ${A.length(plan.tested)} through test`
+  );
+  const first = yield* Effect.exit(
+    A.isReadonlyArrayEmpty(plan.scripted)
+      ? Effect.void
+      : runCiLaneSteps("property", ciLaneStepsForTesting(repoRoot, "property", scripted))
+  );
+  const second = yield* Effect.exit(
+    A.every(plan.tested, (entry) => A.isReadonlyArrayEmpty(entry.files))
+      ? Effect.void
+      : runPropertySweep(repoRoot, plan.tested, chunk)
+  );
+  if (Exit.isFailure(first)) {
+    yield* logScriptedReplay(scripted);
   }
   yield* first;
   yield* second;
@@ -2917,6 +2985,10 @@ export const runCiLane = Effect.fn("CiLane.runCiLane")(function* (
   const partitionedRequest = yield* resolvePartitionedLaneRequest(laneId, options);
   const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
 
+  if (options.sweepSlice !== undefined) {
+    yield* runPropertySweepSlice(repoRoot, laneId, options);
+    return;
+  }
   if (laneId === "coverage" && options.compareOnly) {
     yield* runCiCoverageComparison(repoRoot, options);
     return;
@@ -2963,6 +3035,11 @@ const docgenModeFlagChoices: ReadonlyArray<readonly [DocgenLaneMode, DocgenLaneM
 const partitionFlagChoices: ReadonlyArray<readonly [CiLanePartitionId, CiLanePartitionId]> = A.map(
   CiLanePartitionId.literals,
   (partition) => [partition, partition] as const
+);
+
+const sweepSliceFlagChoices: ReadonlyArray<readonly [PropertySweepSlice, PropertySweepSlice]> = A.map(
+  PropertySweepSlice.literals,
+  (slice) => [slice, slice] as const
 );
 
 // decision: partition-plan-proof
@@ -3061,6 +3138,12 @@ export const ciLaneCommand = Command.make(
       Flag.withDescription("property: run Vitest slice <index>/<total> of each swept package"),
       Flag.optional
     ),
+    sweepSlice: Flag.ChoiceWithValue("sweep-slice", sweepSliceFlagChoices).pipe(
+      Flag.withDescription(
+        "property: run one nightly slice of the whole sweep; slices of one checkout share its receipts, so run them one at a time"
+      ),
+      Flag.optional
+    ),
     partition: Flag.ChoiceWithValue("partition", partitionFlagChoices).pipe(
       Flag.withDescription("Run one deterministic Lint, Test Unit or Test Integration package partition"),
       Flag.optional
@@ -3141,6 +3224,7 @@ export const ciLaneCommand = Command.make(
     seed,
     shard,
     summarize,
+    sweepSlice,
     to,
     validateEnvelopes,
     serial,
@@ -3195,6 +3279,7 @@ export const ciLaneCommand = Command.make(
         coverageInput,
         plannedPartitions: decodedPlannedPartitions,
         shard: decodedShard,
+        sweepSlice,
       }),
       compareOnly,
       coverageOnly,

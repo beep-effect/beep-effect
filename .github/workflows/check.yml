@@ -1970,12 +1970,14 @@ jobs:
     # lane ran 17 to 23 minutes cold: repo-cli's 12 to 15 minute task started
     # about six minutes in, behind the other 85 packages.
     #
-    # Four slices since 2026-11-10. As two, `repo-cli` ran 5.7 to 7.9 min and a
-    # full `rest` 8.0 to 9.5 min, so one slow runner put the verdict past ten
-    # minutes. `repo-cli-1` and `repo-cli-2` are the two Vitest shards of
-    # @beep/repo-cli's sweep; `foundation-drivers` takes packages/foundation
-    # and packages/drivers (835 of the other packages' 1,647 serial seconds on
-    # main run 42742264509) and `rest` takes everything else.
+    # Five slices since 2026-12-24 (four from 2026-11-10), sized for a 3:30
+    # median on a cold cache with setup included. `repo-cli-1` and `repo-cli-2`
+    # are the two Vitest shards of @beep/repo-cli's sweep. The other packages
+    # cost 2,207 worker-seconds on Check run 51645436133, about 330 s of lane on
+    # one runner, so three slices split them evenly: `foundation` takes
+    # packages/foundation without its UI system (711), `drivers-tooling` takes
+    # that UI system, drivers, the other tooling packages and apps (716), and
+    # `rest` takes everything no other slice names (780).
     #
     # A test lane, so it is created with the other test shards: it waits on
     # Test Plan, which they wait on, and not on Heavy Admission.
@@ -1990,7 +1992,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partition: [repo-cli-1, repo-cli-2, foundation-drivers, rest]
+        partition: [repo-cli-1, repo-cli-2, foundation, drivers-tooling, rest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2047,8 +2049,9 @@ jobs:
           case "${{ matrix.partition }}" in
             repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;
             repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;
-            foundation-drivers) shape_args+=(--filter "./packages/foundation/**,./packages/drivers/**") ;;
-            rest) shape_args+=(--filter "!./packages/foundation/**,!./packages/drivers/**,!@beep/repo-cli") ;;
+            foundation) shape_args+=(--filter "./packages/foundation/**,!./packages/foundation/ui-system/**") ;;
+            drivers-tooling) shape_args+=(--filter "./packages/foundation/ui-system/**,./packages/drivers/**,./packages/tooling/**,./apps/**,!@beep/repo-cli") ;;
+            rest) shape_args+=(--filter "!./packages/foundation/**,!./packages/drivers/**,!./packages/tooling/**,!./apps/**") ;;
             *) echo "Unknown Property Laws partition"; exit 1 ;;
           esac
 
@@ -2102,7 +2105,7 @@ jobs:
             packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
           fi
 
-  # Keeps the single `Property Laws` context over both slices and fails on any
+  # Keeps the single `Property Laws` context over every slice and fails on any
   # slice failure, cancellation or unexpected skip.
   property-laws:
     name: Property Laws
