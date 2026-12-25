@@ -123,8 +123,8 @@ const pipelineOver = <ROut, E, R>(config: DocketIntakeAppConfig, ports: Layer.La
  * **Gotchas**
  *
  * Every calendar create and message mark is journaled. The state directory is
- * locked for as long as the layer lives, so a second docket intake on the
- * same directory does not start.
+ * locked for as long as the layer lives, so building it in a second process on
+ * the same directory fails with the cause `state-locked`.
  *
  * **Example** (Reference the layer builder)
  *

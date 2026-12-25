@@ -162,14 +162,13 @@ const linesNamed = Effect.fnUntraced(function* (message: string) {
 const logged = (message: string) => eventually(Effect.map(linesNamed(message), A.isReadonlyArrayNonEmpty));
 
 describe("@beep/practice-service serve", () => {
-  it.layer(serveLayer({ ...docketEnv, ...hubEnv, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2" }), {
-    timeout: "20 seconds",
-  })((it) => {
+  it.layer(serveLayer({ ...docketEnv, ...hubEnv }), { timeout: "20 seconds" })((it) => {
     it.effect(
-      "keeps the hub answering tool calls after docket intake stopped, and does not start docket intake again",
+      "keeps the hub answering tool calls after a key rejected while it runs stopped docket intake, and does not start docket intake again",
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness;
-        yield* Ref.set(harness.listingFailures, [true, true]);
+        yield* Ref.set(harness.listingFailures, [true]);
+        yield* Ref.set(harness.modelAnswers, [O.none(), O.some(rejectedKey)]);
 
         const program = yield* Effect.forkChild(serve(serveOptions));
         yield* asleepUntil(FIVE_MINUTES);
@@ -182,11 +181,11 @@ describe("@beep/practice-service serve", () => {
         const status = yield* readStatus;
 
         expect(items).toStrictEqual([]);
-        expect(listings).toBe(2);
+        expect(listings).toBe(1);
         expect(stopped).toStrictEqual([DOCKET_STOPPED]);
         expect(status).toStrictEqual({
-          consecutiveFailures: 2,
-          label: "mailbox: transport",
+          consecutiveFailures: 1,
+          label: "model: AuthenticationError",
           lastSuccessAt: "never",
           state: "stopped",
         });
@@ -308,7 +307,7 @@ describe("@beep/practice-service serve", () => {
             [LOOP_STOPPED, { loop: "review-hub" }],
           ])
         );
-        expect([status.state, status.label]).toStrictEqual(["stopped", "model: model:AuthenticationError"]);
+        expect([status.state, status.label]).toStrictEqual(["stopped", "model: AuthenticationError"]);
       })
     );
   });

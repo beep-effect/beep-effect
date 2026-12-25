@@ -10,9 +10,10 @@ import {
   DocketIntakeStore,
   DocketModelAccessError,
 } from "@beep/law-practice-use-cases/DocketIntake";
+import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import { assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -34,6 +35,8 @@ import { readStatus, STATUS_FILE } from "./support/StatusFile.ts";
 
 const FIVE_MINUTES = 300_000;
 const TEN_MINUTES = 600_000;
+const FIFTEEN_MINUTES = 900_000;
+const HOUR = 3_600_000;
 
 const loopLayer = (env: Readonly<Record<string, string>> = fixtureEnv) =>
   Layer.mergeAll(
@@ -46,6 +49,11 @@ const loopLayer = (env: Readonly<Record<string, string>> = fixtureEnv) =>
 
 const LoopLayer = loopLayer();
 const { DOCKET_INTAKE_MAILBOX: _mailbox, ...envWithoutMailbox } = fixtureEnv;
+const { DOCKET_INTAKE_START_AT: _startAt, ...envWithoutStart } = fixtureEnv;
+
+const SIX_HOURS = "docket intake has not finished a cycle for six hours";
+const LOCK_HELD = "docket intake waits: another process holds the state directory";
+const NOT_STARTED = "docket intake could not start and is tried again";
 
 const loopOptions = {
   intake: () => PipelineLayer,
@@ -56,6 +64,43 @@ const loopOptions = {
 
 const rejectedKey = DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" });
 const modelOut = DocketModelAccessError.make({ cause: "model:NetworkError", problem: "unavailable" });
+
+const lockHeld = DocketIntakeError.make({ cause: "state-locked", scope: "service", stage: "store" });
+const graphDown = DocketIntakeError.make({ cause: "transport", scope: "service", stage: "mailbox" });
+
+type Start = {
+  readonly heldAtOnce: number;
+
+  readonly initialSince: string;
+};
+
+const intakeWithFailingStarts = Effect.fnUntraced(function* <E>(failures: ReadonlyArray<E>) {
+  const pending = yield* Ref.make(failures);
+  const held = yield* Ref.make(0);
+  const starts = yield* Ref.make<ReadonlyArray<Start>>([]);
+  const start = Effect.fnUntraced(function* (initialSince: string) {
+    const heldAtOnce = yield* Effect.acquireRelease(
+      Ref.updateAndGet(held, (count) => count + 1),
+      () => Ref.update(held, (count) => count - 1)
+    );
+    yield* Ref.update(starts, A.append({ heldAtOnce, initialSince }));
+    const next = yield* Ref.getAndUpdate(pending, A.drop(1));
+    yield* O.match(A.head(next), {
+      onNone: () => Effect.void,
+      onSome: (error) => Effect.fail(error),
+    });
+  });
+  return {
+    intake: ({ initialSince }: { readonly initialSince: string }) =>
+      Layer.merge(PipelineLayer, Layer.effectDiscard(start(initialSince))),
+    starts: Ref.get(starts),
+  };
+});
+
+const anHourPasses = Effect.fnUntraced(function* (hour: number) {
+  yield* TestClock.adjust("1 hour");
+  yield* asleepUntil((hour + 1) * HOUR);
+});
 
 const writes = Effect.gen(function* () {
   const harness = yield* PipelineHarness;
@@ -77,7 +122,7 @@ const RECOVERED = {
 describe("@beep/practice-service docket loop", () => {
   it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "stops on a rejected model key, before it reads or writes anything but the status file",
+      "stops on a rejected model key, before it reads or writes anything but the start time and the status file",
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness;
         const fs = yield* FileSystem.FileSystem;
@@ -94,13 +139,13 @@ describe("@beep/practice-service docket loop", () => {
         expect(failure).toStrictEqual(rejectedKey);
         expect(status).toStrictEqual({
           consecutiveFailures: 0,
-          label: "model: model:AuthenticationError",
+          label: "model: AuthenticationError",
           lastSuccessAt: "never",
           state: "stopped",
         });
         expect(written).toStrictEqual(NOTHING_WRITTEN);
         expect([listings, journal, files]).toStrictEqual([0, [], ["status.json"]]);
-        assertNone(state.cursor);
+        assertSome(state.cursor, "2030-01-01T06:00:00.000Z");
       })
     );
   });
@@ -124,7 +169,7 @@ describe("@beep/practice-service docket loop", () => {
 
         expect(during).toStrictEqual({
           consecutiveFailures: 1,
-          label: "model: model:NetworkError",
+          label: "model: NetworkError",
           lastSuccessAt: "never",
           state: "running",
         });
@@ -137,68 +182,244 @@ describe("@beep/practice-service docket loop", () => {
 
   it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "counts a cycle in which the provider failed every message as failed, writes nothing for it, and enters the message later",
+      "is not good while a message is failing: keeps the last success, asks the model again and enters the message later",
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness;
+        const arriving = yield* Ref.getAndSet(harness.messages, []);
         yield* Ref.set(
           harness.beforeParalegal,
-          Effect.fail(DocketIntakeError.make({ cause: "model:NetworkError", stage: "enter" }))
+          Effect.fail(DocketIntakeError.make({ cause: "model:NetworkError", scope: "service", stage: "enter" }))
         );
-        yield* Ref.set(harness.modelAnswers, [O.none(), O.some(modelOut)]);
 
         yield* Effect.forkChild(docketLoop(loopOptions));
         yield* asleepUntil(FIVE_MINUTES);
-        const during = yield* readStatus;
-        const writtenDuring = yield* writes;
-        const journal = yield* readDocketJournal(STATE_DIRECTORY);
-        yield* Ref.set(harness.beforeParalegal, Effect.void);
+        yield* Ref.set(harness.messages, arriving);
         yield* TestClock.adjust("5 minutes");
         yield* asleepUntil(TEN_MINUTES);
+        const during = yield* readStatus;
+        const writtenDuring = yield* writes;
+        const checksDuring = yield* Ref.get(harness.modelChecks);
+        yield* Ref.set(harness.beforeParalegal, Effect.void);
+        yield* TestClock.adjust("5 minutes");
+        yield* asleepUntil(FIFTEEN_MINUTES);
         const after = yield* readStatus;
         const writtenAfter = yield* writes;
+        const checksAfter = yield* Ref.get(harness.modelChecks);
 
         expect(during).toStrictEqual({
           consecutiveFailures: 1,
-          label: "enter: model:NetworkError",
-          lastSuccessAt: "never",
+          label: "messages: 1 still failing",
+          lastSuccessAt: "1970-01-01T00:00:00.000Z",
           state: "running",
         });
-        expect(writtenDuring).toStrictEqual(NOTHING_WRITTEN);
-        expect(journal).toStrictEqual([]);
-        expect(after).toStrictEqual(RECOVERED);
+        expect(writtenDuring).toStrictEqual({ entries: 0, ledger: ["m1"], marked: [] });
+        expect(after).toStrictEqual({ ...RECOVERED, lastSuccessAt: "1970-01-01T00:10:00.000Z" });
         expect(writtenAfter).toStrictEqual(MESSAGE_ENTERED);
+        expect([checksDuring, checksAfter]).toStrictEqual([1, 2]);
       })
     );
   });
 
-  it.layer(loopLayer({ ...fixtureEnv, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2" }), { timeout: "10 seconds" })(
-    (it) => {
-      it.effect(
-        "stops after the configured number of failed cycles in a row and does not poll again",
-        Effect.fnUntraced(function* () {
-          const harness = yield* PipelineHarness;
-          yield* Ref.set(harness.listingFailures, [true, true]);
+  it.layer(LoopLayer, { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "goes on through an outage of a day and recovers in the first cycle after it",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const logs = yield* CapturedLogs;
+        yield* Ref.set(harness.listingFailures, A.replicate(true, 24));
 
-          const loop = yield* Effect.forkChild(docketLoop(loopOptions));
-          yield* asleepUntil(FIVE_MINUTES);
-          yield* TestClock.adjust("5 minutes");
-          const ended = yield* Fiber.await(loop);
-          yield* TestClock.adjust("1 hour");
-          const status = yield* readStatus;
-          const listings = yield* Ref.get(harness.listings);
+        yield* Effect.forkChild(docketLoop({ ...loopOptions, intervalMinutes: 60 }));
+        yield* asleepUntil(HOUR);
+        yield* Effect.forEach(A.range(1, 23), anHourPasses, { concurrency: 1, discard: true });
+        const during = yield* readStatus;
+        const writtenDuring = yield* writes;
+        yield* anHourPasses(24);
+        const after = yield* readStatus;
+        const writtenAfter = yield* writes;
+        const lines = yield* logs.named(SIX_HOURS);
 
-          assertTrue(Exit.isFailure(ended));
-          expect(status).toStrictEqual({
-            consecutiveFailures: 2,
-            label: "mailbox: transport",
-            lastSuccessAt: "never",
-            state: "stopped",
-          });
-          expect(listings).toBe(2);
-        })
-      );
-    }
-  );
+        expect(during).toStrictEqual({
+          consecutiveFailures: 24,
+          label: "mailbox: transport",
+          lastSuccessAt: "never",
+          state: "running",
+        });
+        expect(writtenDuring).toStrictEqual(NOTHING_WRITTEN);
+        expect(after).toStrictEqual({ ...RECOVERED, lastSuccessAt: "1970-01-02T00:00:00.000Z" });
+        expect(writtenAfter).toStrictEqual(MESSAGE_ENTERED);
+        expect(lines).toHaveLength(1);
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "stops on a model key rejected while it runs, and does not poll again",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        yield* Ref.set(harness.listingFailures, [true]);
+        yield* Ref.set(harness.modelAnswers, [O.none(), O.some(rejectedKey)]);
+
+        const loop = yield* Effect.forkChild(Effect.flip(docketLoop(loopOptions)));
+        yield* asleepUntil(FIVE_MINUTES);
+        yield* TestClock.adjust("5 minutes");
+        const failure = yield* Fiber.join(loop);
+        yield* TestClock.adjust("1 hour");
+        const status = yield* readStatus;
+        const listings = yield* Ref.get(harness.listings);
+        const written = yield* writes;
+
+        expect(failure).toStrictEqual(rejectedKey);
+        expect(status).toStrictEqual({
+          consecutiveFailures: 1,
+          label: "model: AuthenticationError",
+          lastSuccessAt: "never",
+          state: "stopped",
+        });
+        expect(listings).toBe(1);
+        expect(written).toStrictEqual(NOTHING_WRITTEN);
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "waits while another process holds the state directory, leaves that process's status file alone, and then starts",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const fs = yield* FileSystem.FileSystem;
+        const logs = yield* CapturedLogs;
+        const { intake } = yield* intakeWithFailingStarts([lockHeld, lockHeld]);
+        const ofTheOther = '{"changedAt":"2030-01-01T00:00:00.000Z","consecutiveFailures":0,"state":"running"}';
+        yield* fs.makeDirectory(STATE_DIRECTORY, { recursive: true });
+        yield* fs.writeFileString(STATUS_FILE, ofTheOther);
+
+        yield* Effect.forkChild(docketLoop({ ...loopOptions, intake }));
+        yield* asleepUntil(FIVE_MINUTES);
+        yield* TestClock.adjust("5 minutes");
+        yield* asleepUntil(TEN_MINUTES);
+        const during = yield* fs.readFileString(STATUS_FILE);
+        const checksDuring = yield* Ref.get(harness.modelChecks);
+        yield* TestClock.adjust("5 minutes");
+        yield* asleepUntil(FIFTEEN_MINUTES);
+        const after = yield* readStatus;
+        const warnings = yield* logs.named(LOCK_HELD);
+
+        expect(during).toBe(ofTheOther);
+        expect(checksDuring).toBe(0);
+        expect(after).toStrictEqual({ ...RECOVERED, lastSuccessAt: "1970-01-01T00:10:00.000Z" });
+        expect(warnings).toStrictEqual(A.replicate({ level: "Warn", parts: [LOCK_HELD] }, 2));
+      })
+    );
+  });
+
+  it.layer(loopLayer(envWithoutStart), { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "starts again after each failed start, with the first start time and nothing of the failed one left open",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const logs = yield* CapturedLogs;
+        const { intake, starts } = yield* intakeWithFailingStarts([graphDown, graphDown]);
+        yield* Ref.set(harness.messages, []);
+
+        yield* Effect.forkChild(docketLoop({ ...loopOptions, intake }));
+        yield* asleepUntil(FIVE_MINUTES);
+        yield* TestClock.adjust("5 minutes");
+        yield* asleepUntil(TEN_MINUTES);
+        const during = yield* readStatus;
+        yield* TestClock.adjust("5 minutes");
+        yield* asleepUntil(FIFTEEN_MINUTES);
+        const after = yield* readStatus;
+        const state = yield* Ref.get(harness.state);
+        const started = yield* starts;
+        const lines = yield* logs.named(NOT_STARTED);
+
+        expect(during).toStrictEqual({
+          consecutiveFailures: 2,
+          label: "mailbox: transport",
+          lastSuccessAt: "never",
+          state: "running",
+        });
+        expect(after).toStrictEqual({ ...RECOVERED, lastSuccessAt: "1970-01-01T00:10:00.000Z" });
+        expect(started).toStrictEqual(A.replicate({ heldAtOnce: 1, initialSince: "1970-01-01T00:00:00.000Z" }, 3));
+        assertSome(state.cursor, "1970-01-01T00:00:00.000Z");
+        expect(lines).toStrictEqual(
+          A.map([1, 2], (consecutiveFailures) => ({
+            level: "Error",
+            parts: [NOT_STARTED, { consecutiveFailures, label: "mailbox: transport" }],
+          }))
+        );
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "logs the six-hour line also while it cannot start",
+      Effect.fnUntraced(function* () {
+        const logs = yield* CapturedLogs;
+        const { intake } = yield* intakeWithFailingStarts(A.replicate(graphDown, 8));
+
+        yield* Effect.forkChild(docketLoop({ ...loopOptions, intake, intervalMinutes: 60 }));
+        yield* asleepUntil(HOUR);
+        yield* Effect.forEach(A.range(1, 7), anHourPasses, { concurrency: 1, discard: true });
+        const lines = yield* logs.named(SIX_HOURS);
+
+        expect(A.map(lines, ({ level }) => level)).toStrictEqual(["Error"]);
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "stops at the first try when the pipeline cannot be built because of a setting",
+      Effect.fnUntraced(function* () {
+        const { intake, starts } = yield* intakeWithFailingStarts(["fixture setting"]);
+
+        const failure = yield* Effect.flip(docketLoop({ ...loopOptions, intake }));
+        const status = yield* readStatus;
+        const started = yield* starts;
+
+        expect(failure).toBe("fixture setting");
+        expect([status.state, status.label]).toStrictEqual(["stopped", "settings"]);
+        expect(started).toHaveLength(1);
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "stops when the review store cannot be opened, and says why",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const closed = ReviewItemStoreError.make({ cause: O.none(), operation: "read", reason: "fixture reason" });
+
+        const failure = yield* Effect.flip(docketLoop({ ...loopOptions, reviewStores: Effect.fail(closed) }));
+        const status = yield* readStatus;
+        const checks = yield* Ref.get(harness.modelChecks);
+
+        expect(failure).toStrictEqual(closed);
+        expect([status.state, status.label, checks]).toStrictEqual(["stopped", "store: fixture reason", 0]);
+      })
+    );
+  });
+
+  it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "leaves the status file as it is when it is interrupted",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+
+        const loop = yield* Effect.forkChild(docketLoop(loopOptions));
+        yield* asleepUntil(FIVE_MINUTES);
+        const before = yield* fs.readFileString(STATUS_FILE);
+        yield* Fiber.interrupt(loop);
+        const after = yield* fs.readFileString(STATUS_FILE);
+
+        expect(after).toBe(before);
+      })
+    );
+  });
 
   it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
@@ -240,7 +461,7 @@ describe("@beep/practice-service docket loop", () => {
         yield* Effect.forkChild(docketLoop(loopOptions));
         yield* asleepUntil(60_000);
         yield* TestClock.adjust("6 hours");
-        const lines = yield* logs.named("docket intake has not finished a cycle for six hours");
+        const lines = yield* logs.named(SIX_HOURS);
 
         expect(A.map(lines, ({ level }) => level)).toStrictEqual(["Error"]);
       })
@@ -322,16 +543,18 @@ describe("@beep/practice-service docket loop", () => {
 
   it.layer(LoopLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "seeds the cursor from the configured start time once the model answers",
+      "seeds the cursor from the configured start time before it asks the model",
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness;
-        yield* Ref.set(harness.messages, []);
+        yield* Ref.set(harness.modelAnswers, [O.some(modelOut)]);
 
         yield* Effect.forkChild(docketLoop(loopOptions));
         yield* asleepUntil(FIVE_MINUTES);
         const state = yield* Ref.get(harness.state);
+        const listings = yield* Ref.get(harness.listings);
 
         assertSome(state.cursor, "2030-01-01T06:00:00.000Z");
+        expect(listings).toBe(0);
       })
     );
   });

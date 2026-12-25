@@ -85,10 +85,11 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
  *
  * Each loop reads its own settings and runs in its own fiber. One that fails,
  * dies or misses a setting is logged once and never ends another. Docket
- * intake that has stopped is not started again in the same process. The hub's
- * server is started again 30 seconds after it ends. All fibers belong to the
- * program's scope, so an interrupt closes the server and releases the docket
- * store's lock.
+ * intake outlasts every outage of the mailbox and of the model. It stops on a
+ * wrong setting, an unreadable store or a refused model key, and is then not
+ * started again in the same process. The hub's server is started again 30
+ * seconds after it ends. All fibers belong to the program's scope, so an
+ * interrupt closes the server and releases the docket store's lock.
  *
  * **Gotchas**
  *

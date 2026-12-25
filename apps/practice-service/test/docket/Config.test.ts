@@ -38,7 +38,6 @@ describe("@beep/practice-service docket configuration", () => {
 
       expect(config.reviewNegatives).toBe(true);
       expect([config.reviewMaxRounds, config.reviewAcceptThreshold]).toStrictEqual([3, 0.85]);
-      expect(config.maxConsecutiveFailures).toBe(6);
       assertNone(config.startAt);
       assertNone(config.kgBundleDirectory);
       assertNone(config.docketSheetCsv);
@@ -73,7 +72,6 @@ describe("@beep/practice-service docket configuration", () => {
         ...required,
         DOCKET_INTAKE_DOCKET_SHEET_CSV: "/srv/fixture/docket-sheet.csv",
         DOCKET_INTAKE_KG_BUNDLE_DIR: "/srv/fixture/practice-kg-bundle",
-        DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2",
         DOCKET_INTAKE_REVIEW_ACCEPT_THRESHOLD: "0.9",
         DOCKET_INTAKE_REVIEW_MAX_ROUNDS: "5",
         DOCKET_INTAKE_REVIEW_NEGATIVES: "false",
@@ -87,7 +85,6 @@ describe("@beep/practice-service docket configuration", () => {
       expect(explicit.stateDirectory).toBe("/srv/fixture/docket");
       expect(explicit.reviewNegatives).toBe(false);
       expect([explicit.reviewMaxRounds, explicit.reviewAcceptThreshold]).toStrictEqual([5, 0.9]);
-      expect(explicit.maxConsecutiveFailures).toBe(2);
       assertSome(O.map(explicit.startAt, DateTime.formatIso), "2030-01-01T06:00:00.000Z");
       assertSome(explicit.kgBundleDirectory, "/srv/fixture/practice-kg-bundle");
       assertSome(explicit.docketSheetCsv, "/srv/fixture/docket-sheet.csv");
@@ -109,9 +106,6 @@ describe("@beep/practice-service docket configuration", () => {
           Effect.exit(load({ ...required, DOCKET_INTAKE_CERT_PRIVATE_KEY: "op://fixture/docket/key" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_TIME_ZONE: "Fixture/Nowhere" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_START_AT: "next Tuesday" })),
-          Effect.exit(load({ ...required, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "0" })),
-          Effect.exit(load({ ...required, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "2.5" })),
-          Effect.exit(load({ ...required, DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES: "often" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_REVIEW_MAX_ROUNDS: "0" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_REVIEW_MAX_ROUNDS: "11" })),
           Effect.exit(load({ ...required, DOCKET_INTAKE_REVIEW_MAX_ROUNDS: "2.5" })),

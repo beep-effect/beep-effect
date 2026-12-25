@@ -5,12 +5,14 @@
  * @since 0.0.0
  */
 
+import { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake";
 import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Schedule from "effect/Schedule";
+import * as S from "effect/Schema";
 import { runWith } from "../Run.ts";
 import { DocketIntakeAppConfigFromEnv, DocketStateDirectoryFromEnv } from "./Config.ts";
 import { docketLoopLabel, pollOnSchedule, startOf } from "./Cycle.ts";
@@ -24,6 +26,26 @@ import type { PracticeServiceWiring } from "../Wiring.ts";
 const labelOfCause = (cause: Cause.Cause<unknown>): string =>
   O.match(Cause.findErrorOption(cause), { onNone: () => "defect", onSome: docketLoopLabel });
 
+const isIntakeError = S.is(DocketIntakeError);
+
+const isHeldByAnotherProcess = (error: unknown) => isIntakeError(error) && error.cause === "state-locked";
+
+const isOutage = (error: unknown) => isIntakeError(error) && error.stage !== "store";
+
+const isRetried = (error: unknown) => isHeldByAnotherProcess(error) || isOutage(error);
+
+const reportRetry = Effect.fnUntraced(function* (error: unknown) {
+  if (isHeldByAnotherProcess(error)) {
+    yield* Effect.logWarning("docket intake waits: another process holds the state directory");
+  }
+  if (isOutage(error)) {
+    const monitor = yield* DocketLoopMonitor;
+    const label = docketLoopLabel(error);
+    const { consecutiveFailures } = yield* monitor.failed(label);
+    yield* Effect.logError("docket intake could not start and is tried again", { consecutiveFailures, label });
+  }
+});
+
 /**
  * Poll the docket mailbox until the loop has to stop, and fail with the
  * reason.
@@ -35,6 +57,13 @@ const labelOfCause = (cause: Cause.Cause<unknown>): string =>
  * runs in the caller's scope and goes on after the loop has stopped. The
  * questions go to `reviewStores`, the same instance the hub serves from; a
  * missing review hub directory stops the loop.
+ *
+ * Building the pipeline already asks the mailbox. When that fails, the failure
+ * goes to the status file and the whole start is tried again after the
+ * interval, with the same start time. When another process holds the state
+ * directory, only a warning is logged before the next try, and the status file
+ * stays the other process's. A wrong setting, a store that cannot be read and
+ * a refused model key stop the loop.
  *
  * **Example** (Reference the loop)
  *
@@ -57,17 +86,16 @@ export const docketLoop = Effect.fn("DocketIntakeApp.loop")(function* <E1, R1, E
   const monitorContext = yield* Layer.build(makeDocketLoopMonitorLayer(directory));
 
   const poll = Effect.gen(function* () {
-    const monitor = yield* DocketLoopMonitor;
-    yield* monitor.started;
     const config = yield* DocketIntakeAppConfigFromEnv;
     const stores = yield* options.reviewStores;
-    const startAt = yield* startOf(config, options.since);
+    const startAt = yield* startOf({ config, since: options.since });
     const publisher = DocketQuestionPublisherLive.pipe(Layer.provide(Layer.succeedContext(stores)));
-    const schedule = Schedule.spaced(Duration.minutes(options.intervalMinutes));
+    const everyInterval = Schedule.spaced(Duration.minutes(options.intervalMinutes));
+    // decision: docket-outage-never-stops-the-loop
     yield* runWith(
-      pollOnSchedule({ config, schedule, startAt }),
+      pollOnSchedule({ config, schedule: everyInterval, startAt }),
       Layer.merge(options.intake({ config, initialSince: startAt }), publisher)
-    );
+    ).pipe(Effect.tapError(reportRetry), Effect.retry({ schedule: everyInterval, while: isRetried }));
   }).pipe(
     Effect.tapCause((cause) => Effect.flatMap(DocketLoopMonitor, (monitor) => monitor.stopped(labelOfCause(cause))))
   );

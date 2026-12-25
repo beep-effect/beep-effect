@@ -48,7 +48,9 @@ const DocketLoopState = LiteralKit(["running", "stopped"]).pipe(
 export class DocketLoopStatus extends S.Opaque<DocketLoopStatus, { readonly brand: unique symbol }>()(
   S.Struct({
     changedAt: S.DateTimeUtcFromString.annotateKey({ description: "When this status was last changed." }),
-    consecutiveFailures: S.Natural.annotateKey({ description: "Cycles that failed in a row." }),
+    consecutiveFailures: S.Natural.annotateKey({
+      description: "Cycles, and tries to start, in a row that failed or left a message failing.",
+    }),
     label: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)).annotateKey({
       description: "Short label of the last failure since the last good cycle, or of the stop; never content.",
     }),
@@ -66,7 +68,6 @@ export class DocketLoopStatus extends S.Opaque<DocketLoopStatus, { readonly bran
 
 type DocketLoopMonitorShape = {
   readonly failed: (label: string) => Effect.Effect<DocketLoopStatus>;
-  readonly started: Effect.Effect<DocketLoopStatus>;
   readonly status: Effect.Effect<DocketLoopStatus>;
   readonly stopped: (label: string) => Effect.Effect<DocketLoopStatus>;
   readonly succeeded: Effect.Effect<DocketLoopStatus>;
@@ -117,11 +118,12 @@ const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const file = path.join(directory, STATUS_FILE);
-  const temporary = `${file}.tmp`;
   return Effect.fnUntraced(
     function* (status: DocketLoopStatus) {
       const contents = yield* Effect.orDie(encodeStatus(status));
       yield* fs.makeDirectory(directory, { mode: 0o700, recursive: true });
+      const pid = yield* fs.readLink("/proc/self");
+      const temporary = `${file}.${pid}.tmp`;
       yield* fs.writeFileString(temporary, contents, { mode: 0o600 });
       yield* fs.rename(temporary, file);
     },
@@ -136,11 +138,13 @@ const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
  *
  * **Details**
  *
- * The status is written to a temporary file that is renamed, so a reader
- * never sees half of one. The time of the last good cycle in an older file is
- * kept over a restart. An older file that cannot be read is logged and
- * replaced. Without a directory the status is kept in memory only, which
- * still serves the six-hour line.
+ * Building it writes nothing: the first write comes with the first result, so
+ * a process that waits for the store's lock leaves the file of the process
+ * that holds it alone. The status is written to a temporary file named after
+ * the process and then renamed, so a reader never sees half of one. The time
+ * of the last good cycle in an older file is kept over a restart. An older
+ * file that cannot be read is logged and replaced. Without a directory the
+ * status is kept in memory only, which still serves the six-hour line.
  *
  * **Example** (Make a monitor without a file)
  *
@@ -192,7 +196,6 @@ export const makeDocketLoopMonitorLayer = (
               label: O.some(label),
             })
           ),
-        started: change((status, changedAt) => DocketLoopStatus.make({ ...status, changedAt })),
         status: Ref.get(current),
         stopped: (label) =>
           change((status, changedAt) =>
@@ -221,7 +224,8 @@ const LOOK_INTERVAL = Duration.minutes(1);
  * It never ends by itself. The six hours are counted from the last good
  * cycle, or from the start of the watch when there was none. One line is
  * logged per outage; a good cycle arms it again. It runs beside the loop, so
- * it also sees a loop that has stopped and a cycle that hangs.
+ * it also sees a loop that has stopped, one that cannot start, a cycle that
+ * hangs and a message that keeps failing.
  *
  * **Example** (Reference the watch)
  *

@@ -23,16 +23,20 @@ import {
   DocketPollOptions,
   DocketPollReport,
 } from "@beep/law-practice-use-cases/DocketIntake";
+import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { Order as LocalDateOrder } from "@beep/schema/LocalDate";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import { DigestProgress, digestDayDue } from "./Digest.ts";
 import { DocketQuestionPublisher } from "./Questions.ts";
 import { DocketLoopMonitor } from "./Status.ts";
@@ -86,6 +90,8 @@ export class DocketCycleDefect extends S.TaggedError<DocketCycleDefect, { readon
   $I.annote("DocketCycleDefect", { description: "A poll cycle ended with a defect and counts as a failed cycle." })
 ) {}
 
+const withoutModelPrefix = Str.replace(/^model:\s*/u, "");
+
 /**
  * Short label of what stopped or failed the docket loop, for the log and the
  * status file.
@@ -93,9 +99,9 @@ export class DocketCycleDefect extends S.TaggedError<DocketCycleDefect, { readon
  * **Details**
  *
  * A pipeline failure reads as its stage and cause, a model failure as
- * `model: <cause>` and a defect as `defect`. Everything else that can end the
- * loop is a setting, so it reads as `settings`. The label never carries a
- * path, a value or an id.
+ * `model: <reason>`, a review store failure as `store: <reason>` and a defect
+ * as `defect`. Everything else that can end the loop is a setting, so it reads
+ * as `settings`. The label never carries message content, a value or an id.
  *
  * **Example** (Label a mailbox failure)
  *
@@ -112,7 +118,8 @@ export class DocketCycleDefect extends S.TaggedError<DocketCycleDefect, { readon
 export const docketLoopLabel = (error: unknown): string =>
   Match.value(error).pipe(
     Match.when(S.is(DocketIntakeError), ({ cause, stage }) => `${stage}: ${cause}`),
-    Match.when(S.is(DocketModelAccessError), ({ cause }) => `model: ${cause}`),
+    Match.when(S.is(DocketModelAccessError), ({ cause }) => `model: ${withoutModelPrefix(cause)}`),
+    Match.when(S.is(ReviewItemStoreError), ({ reason }) => `store: ${reason}`),
     Match.when(S.is(DocketCycleDefect), () => "defect"),
     Match.orElse(() => "settings")
   );
@@ -132,10 +139,13 @@ export const docketLoopLabel = (error: unknown): string =>
  * @category utilities
  * @since 0.0.0
  */
-export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* (
-  config: DocketIntakeAppConfig,
-  since: O.Option<DateTime.Utc>
-) {
+export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* ({
+  config,
+  since,
+}: {
+  readonly config: DocketIntakeAppConfig;
+  readonly since: O.Option<DateTime.Utc>;
+}) {
   const now = yield* DateTime.now;
   return DateTime.formatIso(
     O.getOrElse(
@@ -289,19 +299,20 @@ const isRejectedModel = (error: DocketCycleDefect | DocketIntakeError | DocketMo
   S.is(DocketModelAccessError)(error) && error.problem === "rejected";
 
 /**
- * Repeat the poll cycle on a schedule until the model refuses its key or too
- * many cycles fail in a row.
+ * Repeat the poll cycle on a schedule until the model refuses its key.
  *
  * **Details**
  *
- * The saved state is read first, so an unreadable store ends the loop before
- * anything is written. The model is checked before the first cycle and again
- * after every failed one, always before a message is read and before a run is
- * begun in the journal. A refused key ends the loop at once. A model that does
- * not answer, a pipeline failure and a defect each count as a failed cycle:
- * the status file and the log get its label and the number of failures in a
- * row, and the loop goes on. A good cycle resets that number. Once it reaches
- * `maxConsecutiveFailures` the loop fails with the last error.
+ * The cursor is seeded first. That reads the saved state, so an unreadable
+ * store ends the loop before anything else is asked or written. The model is
+ * checked before the first cycle and again after every cycle that was not
+ * good, always before a message is read and before a run is begun in the
+ * journal. A cycle is good when it finished and left no message failing.
+ *
+ * A model that does not answer, a pipeline failure, a defect and messages that
+ * are still failing each count as a failed cycle: the status file and the log
+ * get a label and the number of failures in a row, and the loop goes on, for
+ * as long as the outage lasts. A good cycle resets that number.
  *
  * **Example** (Reference the scheduled loop)
  *
@@ -321,45 +332,36 @@ export const pollOnSchedule = Effect.fn("DocketIntakeApp.pollOnSchedule")(functi
 }) {
   const access = yield* DocketModelAccess;
   const monitor = yield* DocketLoopMonitor;
-  const store = yield* DocketIntakeStore;
-  yield* store.load;
-  const checkModel = yield* Ref.make(true);
+  const modelUnproven = yield* Ref.make(true);
+  yield* seedCursor(options.startAt);
+
+  const recordFailure = Effect.fnUntraced(function* (label: string) {
+    yield* Ref.set(modelUnproven, true);
+    const { consecutiveFailures } = yield* monitor.failed(label);
+    yield* Effect.logError("docket intake cycle failed", { consecutiveFailures, label });
+  });
 
   const cycle = Effect.gen(function* () {
-    const modelUnproven = yield* Ref.get(checkModel);
-    if (modelUnproven) {
+    const checkFirst = yield* Ref.get(modelUnproven);
+    if (checkFirst) {
       yield* access.check;
-      yield* seedCursor(options.startAt);
     }
-    yield* pollCycle(options.config);
-  }).pipe(
+    const { failed } = yield* pollCycle(options.config);
+    if (failed > 0) {
+      return yield* recordFailure(`messages: ${failed} still failing`);
+    }
+    yield* Ref.set(modelUnproven, false);
+    yield* monitor.succeeded;
+  });
+
+  // decision: docket-outage-never-stops-the-loop
+  yield* cycle.pipe(
     Effect.catchDefect((defect) =>
       Effect.logError("docket intake cycle died", Cause.die(defect)).pipe(
         Effect.andThen(Effect.fail(DocketCycleDefect.make({ cause: defect })))
       )
-    )
-  );
-
-  const countFailure = Effect.fnUntraced(function* (
-    error: DocketCycleDefect | DocketIntakeError | DocketModelAccessError
-  ) {
-    if (isRejectedModel(error)) {
-      return yield* error;
-    }
-    yield* Ref.set(checkModel, true);
-    const label = docketLoopLabel(error);
-    const { consecutiveFailures } = yield* monitor.failed(label);
-    yield* Effect.logError("docket intake cycle failed", { consecutiveFailures, label });
-    if (consecutiveFailures >= options.config.maxConsecutiveFailures) {
-      return yield* error;
-    }
-  });
-
-  yield* cycle.pipe(
-    Effect.andThen(Ref.set(checkModel, false)),
-    Effect.andThen(monitor.succeeded),
-    Effect.asVoid,
-    Effect.catch(countFailure),
+    ),
+    Effect.catchIf(P.not(isRejectedModel), flow(docketLoopLabel, recordFailure)),
     Effect.repeat(options.schedule)
   );
 });

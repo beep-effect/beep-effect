@@ -19,8 +19,6 @@ import type { M365EnvError } from "@beep/m365";
 
 const $I = $PracticeServiceId.create("docket/Config");
 
-const PositiveCount = S.Int.check(S.isGreaterThan(0));
-const PositiveCountFromString = S.FiniteFromString.pipe(S.decodeTo(PositiveCount));
 const ReviewMaxRoundsFromString = S.FiniteFromString.pipe(S.decodeTo(ReviewMaxRounds));
 const UnitIntervalFromString = S.FiniteFromString.pipe(S.decodeTo(UnitInterval));
 
@@ -48,9 +46,6 @@ export class DocketIntakeAppConfig extends S.Opaque<DocketIntakeAppConfig, { rea
       description: "Practice knowledge-graph bundle directory for the matter lookup; no lookup when absent.",
     }),
     mailbox: S.NonEmptyString.annotateKey({ description: "Watched mailbox user id or address; never logged." }),
-    maxConsecutiveFailures: PositiveCount.annotateKey({
-      description: "Poll cycles that may fail in a row before docket intake stops.",
-    }),
     reviewHubDirectory: S.Option(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
       description: "Review hub data directory the needs-review questions are stored in; no questions when absent.",
     }),
@@ -72,8 +67,6 @@ export class DocketIntakeAppConfig extends S.Opaque<DocketIntakeAppConfig, { rea
     timeZone: S.TimeZoneNamed.annotateKey({ description: "IANA time zone of the practice." }),
   }).pipe($I.annoteSchema("DocketIntakeAppConfig", { description: "Resolved settings of docket intake." }))
 ) {}
-
-const DEFAULT_MAX_CONSECUTIVE_FAILURES = 6;
 
 const DEFAULT_REVIEW = DocketReviewConfig.make({});
 
@@ -111,9 +104,6 @@ export const DocketStateDirectoryFromEnv: Config.Config<string> = Config.NonEmpt
 const settings = Config.all({
   docketSheetCsv: Config.option(Config.NonEmptyString("DOCKET_INTAKE_DOCKET_SHEET_CSV")),
   kgBundleDirectory: Config.option(Config.NonEmptyString("DOCKET_INTAKE_KG_BUNDLE_DIR")),
-  maxConsecutiveFailures: Config.schema(PositiveCountFromString, "DOCKET_INTAKE_MAX_CONSECUTIVE_FAILURES").pipe(
-    Config.withDefault(DEFAULT_MAX_CONSECUTIVE_FAILURES)
-  ),
   reviewHubDirectory: Config.option(ReviewHubDataDirectoryFromEnv),
   reviewAcceptThreshold: Config.schema(UnitIntervalFromString, "DOCKET_INTAKE_REVIEW_ACCEPT_THRESHOLD").pipe(
     Config.withDefault(DEFAULT_REVIEW.acceptThreshold)

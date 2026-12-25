@@ -285,7 +285,7 @@ describe("@beep/practice-service commands", () => {
 
   it.layer(CommandsLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "poll reads and writes nothing when the model refuses the key",
+      "poll reads nothing, and writes only the start time, when the model refuses the key",
       Effect.fnUntraced(function* () {
         const handlers = yield* makeTestHandlers;
         const harness = yield* PipelineHarness;
@@ -303,7 +303,7 @@ describe("@beep/practice-service commands", () => {
           ["failed", "model rejected: model:AuthenticationError"]
         );
         expect([listings, HashMap.size(entries), R.keys(state.ledger)]).toStrictEqual([0, 0, []]);
-        assertNone(state.cursor);
+        assertSome(state.cursor, "2030-01-01T06:00:00.000Z");
         expect(journal).toStrictEqual([]);
         expect(lines).toStrictEqual([]);
       })

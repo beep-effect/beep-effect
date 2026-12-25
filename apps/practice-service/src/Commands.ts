@@ -115,8 +115,8 @@ const checkedCycle = Effect.fnUntraced(function* (
   options: DocketPollOptions
 ) {
   const access = yield* DocketModelAccess;
-  yield* access.check.pipe(Effect.mapError(PracticeServiceCommandError.fromModelAccess));
   yield* seedCursor(startAt);
+  yield* access.check.pipe(Effect.mapError(PracticeServiceCommandError.fromModelAccess));
   return yield* pollCycle(config, options);
 });
 
@@ -125,7 +125,7 @@ const checkedCycle = Effect.fnUntraced(function* (
  *
  * **Gotchas**
  *
- * Pipeline and adapter failures preserve their own exit codes, including 3 for Graph throttling. Reports use one JSON line on stdout and logs use stderr. `poll` checks the model before it reads a message, so a refused key writes nothing.
+ * Pipeline and adapter failures preserve their own exit codes, including 3 for Graph throttling. Reports use one JSON line on stdout and logs use stderr. `poll` saves the start time of a first run, then checks the model, then reads messages, so a refused key writes that start time and nothing else.
  *
  * **Example** (Build the handlers over the live wiring)
  *
@@ -144,7 +144,7 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
 ) => ({
   dryRun: Effect.fnUntraced(function* (flags: PassFlags) {
     const config = yield* DocketIntakeAppConfigFromEnv;
-    const startAt = yield* startOf(config, flags.since);
+    const startAt = yield* startOf({ config, since: flags.since });
     const { directory, saved } = yield* asCommandError(prepareDryRun(config));
     const report = yield* asCommandError(
       runWith(
@@ -163,7 +163,7 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
   }),
   poll: Effect.fnUntraced(function* (flags: PassFlags) {
     const config = yield* DocketIntakeAppConfigFromEnv;
-    const startAt = yield* startOf(config, flags.since);
+    const startAt = yield* startOf({ config, since: flags.since });
     const report = yield* asCommandError(
       runWith(
         checkedCycle(config, startAt, pollOptions(flags.maxMessages)),

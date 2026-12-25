@@ -29,6 +29,8 @@ const SIX_HOURS = "docket intake has not finished a cycle for six hours";
 
 const decodeJson = S.decodeEffect(S.UnknownFromJsonString);
 
+const TEMPORARY_FILE = `${STATUS_FILE}.4242.tmp`;
+
 const startMonitor = Effect.fnUntraced(function* (directory: O.Option<string>) {
   const services = yield* Layer.build(makeDocketLoopMonitorLayer(directory));
   return Context.get(services, DocketLoopMonitor);
@@ -42,19 +44,24 @@ const denied = (method: string) =>
     pathOrDescriptor: STATUS_FILE,
   });
 
+const RenameDeniedLayer = Layer.effect(
+  FileSystem.FileSystem,
+  Effect.map(FileSystem.FileSystem, (memory) => ({ ...memory, rename: () => Effect.fail(denied("rename")) }))
+).pipe(Layer.provide(FilesLayer));
+
 describe("@beep/practice-service docket loop status", () => {
   it.layer(StatusLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "writes the file on the first start, and again on each change, without leaving a temporary file",
+      "writes no file before the first result, then writes it on each change, without leaving a temporary file",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const monitor = yield* startMonitor(O.some(STATE_DIRECTORY));
 
-        yield* monitor.started;
-        const contents = yield* fs.readFileString(STATUS_FILE);
-        const first = yield* decodeJson(contents);
+        const writtenAtStart = yield* fs.exists(STATUS_FILE);
         yield* TestClock.adjust("5 minutes");
         yield* monitor.failed("mailbox: transport");
+        const contents = yield* fs.readFileString(STATUS_FILE);
+        const first = yield* decodeJson(contents);
         const failed = yield* readStatus;
         yield* monitor.succeeded;
         const succeeded = yield* readStatus;
@@ -62,9 +69,11 @@ describe("@beep/practice-service docket loop status", () => {
         const stopped = yield* readStatus;
         const files = yield* fs.readDirectory(STATE_DIRECTORY);
 
+        expect(writtenAtStart).toBe(false);
         expect(first).toStrictEqual({
-          changedAt: "1970-01-01T00:00:00.000Z",
-          consecutiveFailures: 0,
+          changedAt: "1970-01-01T00:05:00.000Z",
+          consecutiveFailures: 1,
+          label: "mailbox: transport",
           state: "running",
         });
         expect([failed, succeeded, stopped]).toStrictEqual([
@@ -88,12 +97,14 @@ describe("@beep/practice-service docket loop status", () => {
         yield* TestClock.adjust("1 hour");
 
         const monitor = yield* startMonitor(O.some(STATE_DIRECTORY));
-        yield* monitor.started;
+        const untouched = yield* readStatus;
+        yield* monitor.failed("model: NetworkError");
         const status = yield* readStatus;
 
+        expect([untouched.state, untouched.label]).toStrictEqual(["stopped", "mailbox: transport"]);
         expect(status).toStrictEqual({
-          consecutiveFailures: 0,
-          label: "none",
+          consecutiveFailures: 1,
+          label: "model: NetworkError",
           lastSuccessAt: "1970-01-01T00:00:00.000Z",
           state: "running",
         });
@@ -111,13 +122,13 @@ describe("@beep/practice-service docket loop status", () => {
         yield* fs.writeFileString(STATUS_FILE, "not a status");
 
         const monitor = yield* startMonitor(O.some(STATE_DIRECTORY));
-        yield* monitor.started;
+        yield* monitor.failed("mailbox: transport");
         const status = yield* readStatus;
         const lines = yield* logs.named(UNREADABLE);
 
         expect(status).toStrictEqual({
-          consecutiveFailures: 0,
-          label: "none",
+          consecutiveFailures: 1,
+          label: "mailbox: transport",
           lastSuccessAt: "never",
           state: "running",
         });
@@ -154,6 +165,32 @@ describe("@beep/practice-service docket loop status", () => {
           state: "running",
         });
         expect(unreadable).toStrictEqual([{ level: "Warn", parts: [UNREADABLE, { reason: "PermissionDenied" }] }]);
+        expect(notWritten).toStrictEqual([{ level: "Warn", parts: [NOT_WRITTEN, { reason: "PermissionDenied" }] }]);
+      })
+    );
+  });
+
+  it.layer(Layer.mergeAll(RenameDeniedLayer, Path.layer, CapturedLogsLayer), { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "names the temporary file after the process, so two processes never write the same one",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const logs = yield* CapturedLogs;
+        const monitor = yield* startMonitor(O.some(STATE_DIRECTORY));
+
+        yield* monitor.failed("mailbox: transport");
+        const files = yield* fs.readDirectory(STATE_DIRECTORY);
+        const contents = yield* fs.readFileString(TEMPORARY_FILE);
+        const written = yield* decodeJson(contents);
+        const notWritten = yield* logs.named(NOT_WRITTEN);
+
+        expect(files).toStrictEqual(["status.json.4242.tmp"]);
+        expect(written).toStrictEqual({
+          changedAt: "1970-01-01T00:00:00.000Z",
+          consecutiveFailures: 1,
+          label: "mailbox: transport",
+          state: "running",
+        });
         expect(notWritten).toStrictEqual([{ level: "Warn", parts: [NOT_WRITTEN, { reason: "PermissionDenied" }] }]);
       })
     );

@@ -8,15 +8,15 @@ import {
   DocketIntakeError,
   DocketIntakeState,
   DocketIntakeStore,
+  DocketModelAccessError,
 } from "@beep/law-practice-use-cases/DocketIntake";
+import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { addDays, LocalDate } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -24,12 +24,12 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { pollCycle, pollOnSchedule, seedCursor } from "@/docket/Cycle";
+import { DocketCycleDefect, docketLoopLabel, pollCycle, pollOnSchedule, seedCursor } from "@/docket/Cycle";
 import { makeDocketLoopMonitorLayer } from "@/docket/Status";
 import { fixtureConfig, STATE_DIRECTORY } from "./support/Config.ts";
 import { FilesLayer, PipelineHarness, PipelineLayer } from "./support/Pipeline.ts";
+import { readStatus } from "./support/StatusFile.ts";
 
 const CycleLayer = makeDocketLoopMonitorLayer(O.some(STATE_DIRECTORY)).pipe(
   Layer.provideMerge(FilesLayer),
@@ -47,12 +47,29 @@ const setDigestedThrough = Effect.fnUntraced(function* (day: LocalDate) {
   );
 });
 
-const failureOf = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<O.Option<E>, never, R> =>
-  Effect.exit(effect).pipe(Effect.map(Exit.match({ onFailure: Cause.findErrorOption, onSuccess: O.none })));
-
 const iso = O.map((day: { readonly toISOString: () => string }) => day.toISOString());
 
 describe("@beep/practice-service docket poll cycle", () => {
+  it("labels each kind of failure, and names the model and the store once", () => {
+    const failures = [
+      DocketIntakeError.make({ cause: "transport", stage: "mailbox" }),
+      DocketModelAccessError.make({ cause: "model:AuthenticationError", problem: "rejected" }),
+      DocketModelAccessError.make({ cause: "no answer", problem: "unavailable" }),
+      ReviewItemStoreError.make({ cause: O.none(), operation: "read", reason: "fixture reason" }),
+      DocketCycleDefect.make({ cause: "fixture defect" }),
+      "any other failure",
+    ];
+
+    expect(A.map(failures, docketLoopLabel)).toStrictEqual([
+      "mailbox: transport",
+      "model: AuthenticationError",
+      "model: no answer",
+      "store: fixture reason",
+      "defect",
+      "settings",
+    ]);
+  });
+
   it.layer(CycleLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
       "seeds the cursor on a first run and leaves a saved cursor alone",
@@ -197,12 +214,16 @@ describe("@beep/practice-service docket poll cycle", () => {
 
         yield* pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(3), startAt: START_AT });
         const state = yield* store.load;
+        const status = yield* readStatus;
 
         const got4 = yield* Ref.get(harness.listings);
-        expect(
-          got4,
-          "Alternating failure and success resets the consecutive-failure count, so a limit of two is never reached."
-        ).toBe(4);
+        expect(got4).toBe(4);
+        expect(status).toStrictEqual({
+          consecutiveFailures: 0,
+          label: "none",
+          lastSuccessAt: "1970-01-01T00:00:00.000Z",
+          state: "running",
+        });
         expect(R.keys(state.ledger)).toStrictEqual(["m1"]);
         assertSome(state.cursor, "2030-01-09T10:00:00.000Z");
       })
@@ -211,24 +232,42 @@ describe("@beep/practice-service docket poll cycle", () => {
 
   it.layer(CycleLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "ends the loop with the last error once two cycles in a row have failed",
+      "never ends by itself, however many cycles in a row fail",
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness;
-        yield* Ref.set(harness.listingFailures, [true, true, false]);
+        yield* Ref.set(harness.listingFailures, A.replicate(true, 20));
 
-        const failure = yield* failureOf(
-          pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(5), startAt: START_AT })
-        );
+        yield* pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(19), startAt: START_AT });
+        const status = yield* readStatus;
+        const listings = yield* Ref.get(harness.listings);
 
-        assertSome(
-          failure.pipe(
-            O.filter(S.is(DocketIntakeError)),
-            O.map((error) => [error.stage, error.cause])
-          ),
-          ["mailbox", "transport"]
-        );
-        const got5 = yield* Ref.get(harness.listings);
-        expect(got5).toBe(2);
+        expect(listings).toBe(20);
+        expect(status).toStrictEqual({
+          consecutiveFailures: 20,
+          label: "mailbox: transport",
+          lastSuccessAt: "never",
+          state: "running",
+        });
+      })
+    );
+  });
+
+  it.layer(CycleLayer, { timeout: "10 seconds" })((it) => {
+    it.effect(
+      "checks the model before the first cycle and after a bad one, not after a good one",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness;
+        const pollTimes = (count: number) =>
+          pollOnSchedule({ config: fixtureConfig, schedule: Schedule.recurs(count - 1), startAt: START_AT });
+
+        yield* pollTimes(3);
+        const withGoodFirstCycles = yield* Ref.get(harness.modelChecks);
+        yield* Ref.set(harness.modelChecks, 0);
+        yield* Ref.set(harness.listingFailures, [true, false, false]);
+        yield* pollTimes(3);
+        const withABadFirstCycle = yield* Ref.get(harness.modelChecks);
+
+        expect([withGoodFirstCycles, withABadFirstCycle]).toStrictEqual([1, 2]);
       })
     );
   });

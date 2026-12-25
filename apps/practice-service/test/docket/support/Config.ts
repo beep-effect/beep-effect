@@ -36,7 +36,6 @@ export const fixtureConfig = DocketIntakeAppConfig.make({
     tenantId: "tenant-id",
   }),
   mailbox: MAILBOX,
-  maxConsecutiveFailures: 2,
   reviewAcceptThreshold: UnitInterval.make(0.85),
   reviewMaxRounds: 3,
   reviewNegatives: true,
