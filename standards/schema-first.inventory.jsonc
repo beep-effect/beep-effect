@@ -538,126 +538,6 @@
       "reason": "Lane C reviewed exception at source line 68: AccountsSecretsItem must preserve unknown vault-item metadata across decode/encode. Reconsider when lane B's census lands."
     },
     {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "AttachmentTypeRepairRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyAcceptanceFailureRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyAcceptancePassRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyAttemptInterruptedRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyAttemptStartRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyRunStartRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "FamilyRunSummaryRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "LegacyWordExceptionRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "LegacyWordPassRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "MailChildPassRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "MailStoreExceptionRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "MailStorePassRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "MailWarningRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "RecycleJoinRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
-      "file": "packages/tooling/tool/cli/src/commands/Corpus/internal/Restoration.schemas.ts",
-      "symbol": "RecycleMappingRecord",
-      "kind": "plain-data-schema-class",
-      "status": "exception",
-      "owner": "@beep/repo-cli",
-      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-command clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
-    },
-    {
       "file": "packages/tooling/tool/cli/src/commands/Files/internal/MatchPerson.inference.ts",
       "symbol": "FaceSession",
       "kind": "exported-interface",
@@ -1066,6 +946,126 @@
       "line": 24,
       "owner": "@beep/repo-cli",
       "reason": "Turbo cache restore regression decodes turbo.json, package.json, Turbo dry-run JSON, fallow list output and the fixture envelopes it restores; the codec calls read real tool output and assert no schema law, so schema-derived arbitrary coverage does not apply."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "AttachmentTypeRepairRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyAcceptanceFailureRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyAcceptancePassRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyAttemptInterruptedRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyAttemptStartRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyRunStartRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "FamilyRunSummaryRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "LegacyWordExceptionRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "LegacyWordPassRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "MailChildPassRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "MailStoreExceptionRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "MailStorePassRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "MailWarningRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "RecycleJoinRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
+    },
+    {
+      "file": "packages/tooling/tool/corpus-restore/src/internal/Restoration.schemas.ts",
+      "symbol": "RecycleMappingRecord",
+      "kind": "plain-data-schema-class",
+      "status": "exception",
+      "owner": "@beep/corpus-restore",
+      "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): TransformationLedgerRecord member: corpus-restore clone-boundary tests model S.is rejecting structuredClone copies of every ledger row (class semantics). Follow-up: rewrite that verdict model for plain-object ledger rows, then drop these entries."
     }
   ],
   "backlog": []

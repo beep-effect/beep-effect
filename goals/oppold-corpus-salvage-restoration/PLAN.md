@@ -13,8 +13,16 @@ and refresh the private operator receipts before executing this plan. Legacy
 archive paths can resolve through verified links; the old temporary backup
 capture is retired. A separate native worker family is still in progress and
 has not met this packet's restoration gates. Preserve the existing frozen
-manifests, accepted/failed seals and execution-identity stop. The phase evidence
-below remains dated proof, not authority to repeat completed operations.
+manifests and the accepted/failed seals. The phase evidence below remains dated
+proof, not authority to repeat completed operations.
+
+The [2026-12-24 freeze amendment](./decisions/2026-12-24-recovery-freeze-moves-to-the-corpus-restore-package.md)
+answers the execution-identity stop of 2026-10-14. The restore commands are now
+in `packages/tooling/tool/corpus-restore`. Run them from the repository root:
+
+```bash
+bun run packages/tooling/tool/corpus-restore/src/bin.ts <command> --corpus-root <directory>
+```
 
 ## Phases
 
@@ -130,7 +138,13 @@ Both sealed families are retained; see the fresh slice acceptance record.
 
 ## P2 — Transformation wave
 
-Run the remaining work in this order:
+Run the remaining work in this order. The commands are `restore-mail`,
+`restore-recycle` and `restore-legacy-word`; `restore-accept` then reconciles
+their ledgers.
+
+Recovery ordinals 7, 8 and 9 are still open. They run one at a time, each with a
+new manifest written just before its run and started with `restore-launch`.
+Ordinal 5 never gets a third attempt.
 
 1. Restore the mail estate store by store. Reconcile every child and assign
    non-PST families an explicit process, quarantine, or defer outcome. The
@@ -211,6 +225,8 @@ ceilings remain undecided. The two probe-proven pre-run fixes merged through
 #1596 before the first live slice. That immutable failure remains evidence;
 the run-4/5 authorized fresh family passed after the PR3 engine and selector
 fixes. P1 is complete; only P2 ceilings and expansion remain for the orchestrator.
+Recovery ordinals 7, 8 and 9 wait for the operator to resume the goal, for the
+corpus data on a disk, and for their new manifests.
 The T7 exFAT volume
 carries a dirty flag;
 an unmounted `fsck.exfat` is an operator decision and is not required for the

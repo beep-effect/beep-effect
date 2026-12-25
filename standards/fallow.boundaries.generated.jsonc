@@ -90,6 +90,12 @@
         ]
       },
       {
+        "name": "@beep/corpus-restore",
+        "patterns": [
+          "packages/tooling/tool/corpus-restore/src/**"
+        ]
+      },
+      {
         "name": "@beep/csv",
         "patterns": [
           "packages/foundation/modeling/csv/src/**"
@@ -947,6 +953,35 @@
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
+        ]
+      },
+      {
+        "from": "@beep/corpus-restore",
+        "allow": [
+          "@beep/cli-kit",
+          "@beep/corpus-restore",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/libpff",
+          "@beep/repo-cli-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/test-utils",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/cli-kit",
+          "@beep/corpus-restore",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/libpff",
+          "@beep/repo-cli-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/test-utils",
+          "@beep/utils"
         ]
       },
       {
@@ -2201,6 +2236,7 @@
           "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
+          "@beep/corpus-restore",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/epistemics",
@@ -2277,6 +2313,7 @@
           "@beep/colors",
           "@beep/commands",
           "@beep/config-file",
+          "@beep/corpus-restore",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/epistemics",
