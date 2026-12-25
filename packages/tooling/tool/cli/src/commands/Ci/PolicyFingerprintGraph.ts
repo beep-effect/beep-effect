@@ -33,8 +33,8 @@ import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import { ts } from "ts-morph";
-import { PolicyClosure, PolicyCommandNode, PolicyFingerprintError } from "../PolicyFingerprint.schemas.ts";
-import type { PolicyCliLayout, PolicyWorkspace } from "../PolicyFingerprint.schemas.ts";
+import { PolicyClosure, PolicyCommandNode, PolicyFingerprintError } from "./PolicyFingerprintGraph.schemas.ts";
+import type { PolicyCliLayout, PolicyWorkspace } from "./PolicyFingerprintGraph.schemas.ts";
 
 /**
  * The file tree a fingerprint is computed from, addressed by repo-relative

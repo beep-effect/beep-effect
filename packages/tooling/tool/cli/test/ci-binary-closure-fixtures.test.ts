@@ -1,14 +1,28 @@
 import { ciBinaryClosureOf } from "@beep/repo-cli/commands/Ci/CiBinaryClosure";
-import { PolicyFingerprintError, PolicyWorkspace } from "@beep/repo-cli/commands/Lint";
+import { PolicyFingerprintError, PolicyWorkspace } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas";
+import {
+  decodeFailure,
+  decodeManifest,
+  livePolicySourceTree,
+  parseJsonc,
+  readPolicyWorkspaces,
+  rootFileReader,
+} from "@beep/repo-cli/commands/Ci/PolicySources";
 import { moduleSyntax } from "@beep/repo-cli/test/Lint";
+import { FsUtilsLive } from "@beep/repo-utils";
 import { describe, expect, it } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
+import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Str from "effect/String";
+import { NodeTestLayer } from "./support/CommandTest.ts";
+import { writeFixtureFiles } from "./support/PolicyCliFixture.ts";
 
 type SourceTree = Parameters<typeof ciBinaryClosureOf>[0]["tree"];
 
@@ -185,6 +199,86 @@ describe("ci binary closure over a synthetic tree", () => {
       Effect.fnUntraced(function* () {
         const error = yield* Effect.flip(closureOf(memoryTree(baseFiles, O.some("patches"))));
         expect(error.message).toBe("Cannot list patches.");
+      })
+    );
+  });
+});
+
+const temporaryCheckout = Effect.fnUntraced(function* (files: Readonly<Record<string, string>>) {
+  const fs = yield* FileSystem.FileSystem;
+  const directory = yield* fs.makeTempDirectoryScoped({ prefix: "beep-policy-sources-" });
+  const root = yield* fs.realPath(directory);
+  yield* writeFixtureFiles(root, files);
+  return root;
+});
+
+describe("policy sources over a checkout on disk", () => {
+  it.layer(FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer)), { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "reads a file as some and a missing file or a directory as none",
+      Effect.fnUntraced(function* () {
+        const root = yield* temporaryCheckout({ "package.json": "{}", "src/a.ts": "export {};\n" });
+        const tree = yield* livePolicySourceTree(root);
+        assertSome(yield* tree.read("src/a.ts"), "export {};\n");
+        assertNone(yield* tree.read("src/missing.ts"));
+        assertNone(yield* tree.read("src"));
+        const error = yield* Effect.flip(tree.read("package.json/child"));
+        expect(error.message).toBe("Cannot read package.json/child");
+      })
+    );
+
+    it.effect(
+      "lists a directory once and a missing directory as empty",
+      Effect.fnUntraced(function* () {
+        const root = yield* temporaryCheckout({
+          "package.json": "{}",
+          "src/b.ts": "",
+          "src/a.ts": "",
+          "src/node_modules/x/index.js": "",
+        });
+        const tree = yield* livePolicySourceTree(root);
+        expect(yield* tree.files("missing")).toStrictEqual([]);
+        expect(yield* tree.files("src")).toStrictEqual(["src/a.ts", "src/b.ts"]);
+        yield* writeFixtureFiles(root, { "src/c.ts": "" });
+        expect(yield* tree.files("src")).toStrictEqual(["src/a.ts", "src/b.ts"]);
+        const error = yield* Effect.flip(tree.files("package.json/child"));
+        expect(error.message).toBe("Cannot list package.json/child");
+      })
+    );
+
+    it.effect(
+      "reads every workspace sorted by package name, with or without scripts",
+      Effect.fnUntraced(function* () {
+        const root = yield* temporaryCheckout({
+          "package.json": '{ "name": "root", "private": true, "workspaces": ["packages/*"] }',
+          "packages/a/package.json": '{ "name": "@beep/z", "scripts": { "lint": "beep lint" } }',
+          "packages/b/package.json": '{ "name": "@beep/y", "exports": { ".": "./src/index.ts" } }',
+        });
+        const workspaces = yield* readPolicyWorkspaces(root);
+        expect(A.map(workspaces, ({ directory, exports, name }) => ({ directory, exports, name }))).toStrictEqual([
+          { directory: "packages/b", exports: { ".": "./src/index.ts" }, name: "@beep/y" },
+          { directory: "packages/a", exports: undefined, name: "@beep/z" },
+        ]);
+      })
+    );
+
+    it.effect(
+      "names the file it could not read, parse or decode",
+      Effect.fnUntraced(function* () {
+        const root = yield* temporaryCheckout({});
+        const read = yield* rootFileReader(root);
+        const errors = yield* Effect.all([
+          Effect.flip(read("absent.json")),
+          Effect.flip(parseJsonc("package.json", "{")),
+          Effect.flip(decodeManifest({ name: 5 }).pipe(Effect.mapError(decodeFailure("package.json")))),
+          Effect.flip(readPolicyWorkspaces(root)),
+        ]);
+        expect(A.map(errors, (error) => error.message)).toStrictEqual([
+          "Cannot read absent.json",
+          "Cannot parse package.json",
+          "Cannot decode package.json",
+          "Cannot resolve workspaces",
+        ]);
       })
     );
   });

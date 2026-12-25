@@ -13531,6 +13531,18 @@
             "functions": 4
           }
         },
+        "packages/tooling/tool/cli/src/commands/Ci/PolicyFingerprintGraph.ts": {
+          "lines": 96.07,
+          "statements": 94.48,
+          "branches": 89.37,
+          "functions": 92.14,
+          "uncovered": {
+            "lines": 12,
+            "statements": 21,
+            "branches": 22,
+            "functions": 11
+          }
+        },
         "packages/tooling/tool/cli/src/commands/Ci/RouteClassify.ts": {
           "lines": 97.27,
           "statements": 96.78,
@@ -15857,18 +15869,6 @@
             "statements": 1,
             "branches": 2,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/PolicyFingerprintGraph.ts": {
-          "lines": 96.07,
-          "statements": 94.48,
-          "branches": 89.37,
-          "functions": 92.14,
-          "uncovered": {
-            "lines": 12,
-            "statements": 21,
-            "branches": 22,
-            "functions": 11
           }
         },
         "packages/tooling/tool/cli/src/commands/Lint/internal/PolicyFingerprintJson.ts": {

@@ -72,10 +72,10 @@ import {
   renderAgentRunsSliceListing,
 } from "../../internal/repo-run/index.ts";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
+import { checkPackageReferencesBuilt } from "../Gate/CheckProbe.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Janitor/index.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
 import { checkCensusCommand } from "./CheckCensus.ts";
-import { checkPackageReferencesBuilt } from "./CheckProbe.ts";
 import { qualityFallowCommand } from "./FallowQuality.command.ts";
 import {
   githubCheckCheapGateLanes,

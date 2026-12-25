@@ -7,7 +7,7 @@ import {
   routeFootprintCanonicalJson,
   routeFootprintDigest,
 } from "@beep/repo-cli/commands/Ci";
-import { sha256Hex } from "@beep/repo-cli/test/Goals";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { NodeCrypto } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";

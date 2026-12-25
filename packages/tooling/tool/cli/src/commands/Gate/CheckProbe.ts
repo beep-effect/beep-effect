@@ -31,7 +31,7 @@ const $I = $RepoCliId.create("commands/Quality/CheckProbe");
  * **Example** (Explain an unreadable tsconfig)
  *
  * ```ts
- * import { CheckProbeReadError } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { CheckProbeReadError } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const error = CheckProbeReadError.make({ message: "Failed to read references from /repo/tsconfig.json." })
  * console.log(error._tag) // "CheckProbeReadError"
@@ -64,7 +64,7 @@ const readFailure =
  * **Example** (Describe an unbuilt upstream)
  *
  * ```ts
- * import { UnbuiltReferenceOutputs } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { UnbuiltReferenceOutputs } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const error = UnbuiltReferenceOutputs.make({
  *   message: "[beep-cli] @beep/data check: unbuilt upstream declarations: 1 missing",
@@ -114,7 +114,7 @@ const DECLARATION_INDEX_FILE = "index.d.ts";
  * **Example** (Describe a missing output)
  *
  * ```ts
- * import { MissingReferenceOutput } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { MissingReferenceOutput } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const missing = MissingReferenceOutput.make({
  *   package: "@beep/hubspot",
@@ -157,7 +157,7 @@ const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(Package
  * **Example** (List a package's references)
  *
  * ```ts
- * import { readTsconfigReferences } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { readTsconfigReferences } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
  * const program = readTsconfigReferences("/repo/packages/foundation/primitive/data")
@@ -226,7 +226,7 @@ export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadEr
  * **Example** (Share one cache across packages)
  *
  * ```ts
- * import { makeDeclarationIndexCache } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { makeDeclarationIndexCache } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(makeDeclarationIndexCache)) // true
@@ -251,7 +251,7 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * **Example** (Probe one package)
  *
  * ```ts
- * import { makeDeclarationIndexCache, missingReferenceOutputs } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { makeDeclarationIndexCache, missingReferenceOutputs } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
  * const program = Effect.flatMap(makeDeclarationIndexCache, (cache) =>
@@ -304,7 +304,7 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
  * **Example** (Name the fix for one package)
  *
  * ```ts
- * import { packageBuildClosureCommand } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { packageBuildClosureCommand } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * console.log(packageBuildClosureCommand("@beep/data")) // "bun x turbo run build --filter=@beep/data^..."
  * ```
@@ -340,7 +340,7 @@ const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
  * **Example** (Name an unbuilt upstream)
  *
  * ```ts
- * import { MissingReferenceOutput, unbuiltReferenceLine } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { MissingReferenceOutput, unbuiltReferenceLine } from "@beep/repo-cli/commands/Gate/CheckProbe"
  *
  * const missing = MissingReferenceOutput.make({
  *   package: "@beep/data",
@@ -376,7 +376,7 @@ export const unbuiltReferenceLine =
  * **Example** (Guard a package check)
  *
  * ```ts
- * import { checkPackageReferencesBuilt } from "@beep/repo-cli/commands/Quality/CheckProbe"
+ * import { checkPackageReferencesBuilt } from "@beep/repo-cli/commands/Gate/CheckProbe"
  * import * as Effect from "effect/Effect"
  *
  * const program = checkPackageReferencesBuilt("/repo/packages/foundation/primitive/data")

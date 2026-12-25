@@ -41,6 +41,7 @@ import { GitCommand } from "@beep/git/GitCommand";
 import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { QualityTaskStep, runToExit } from "@beep/repo-cli-kit/process/index";
 import { findRepoRoot } from "@beep/repo-utils";
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -76,7 +77,6 @@ import { ChangeAtomKind, RouteSentinel } from "../../Ci/Route.schemas.ts";
 import { ChangeClassifier, ClassifyInput } from "../../Ci/Route.service.ts";
 import { ChangeClassifierLive } from "../../Ci/RouteClassify.ts";
 import { routeFootprintCanonicalJson, routeLaneDecision } from "../../Ci/RouteFootprints.ts";
-import { sha256Hex } from "../../Goals/PacketCore/PacketDigest.ts";
 import { isEffectVitestScopePath } from "../../Lint/Lint.schemas.ts";
 import { CoverageSelectedScope } from "../../Quality/internal/CoverageScope.ts";
 import {

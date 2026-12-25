@@ -12,6 +12,8 @@
  *
  * @since 0.0.0
  */
+
+import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual, identity, pipe } from "effect/Function";
@@ -21,7 +23,6 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { sha256Hex } from "../Goals/PacketCore/PacketDigest.ts";
 import { CI_LANE_ID_VALUES } from "./CiLane.ts";
 import {
   CHANGE_ATOM_KIND_VALUES,

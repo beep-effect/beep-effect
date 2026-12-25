@@ -1,5 +1,5 @@
 import { ciBinaryClosureOf } from "@beep/repo-cli/commands/Ci/CiBinaryClosure";
-import { livePolicySourceTree, readPolicyWorkspaces } from "@beep/repo-cli/commands/Lint";
+import { livePolicySourceTree, readPolicyWorkspaces } from "@beep/repo-cli/commands/Ci/PolicySources";
 import { moduleSyntax } from "@beep/repo-cli/test/Lint";
 import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils";
 import { describe, expect, it } from "@effect/vitest";
