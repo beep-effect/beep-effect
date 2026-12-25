@@ -513,6 +513,48 @@ export const OXLINT_SOURCES: {
           `export const d = ManagedRuntime.make(layer);`
         ),
       },
+      {
+        scenario: "A named import from effect/Effect, plain and renamed.",
+        count: 2,
+        filename: "named.test.ts",
+        source: lines(
+          `import { runPromise, runSync as run } from "effect/Effect";`,
+          `export const a = runPromise(program);`,
+          `export const b = run(program);`
+        ),
+      },
+      {
+        scenario: "A named ManagedRuntime constructor.",
+        count: 1,
+        filename: "named-managed.test.ts",
+        source: lines(`import { make } from "effect/ManagedRuntime";`, `export const a = make(layer);`),
+      },
+      {
+        scenario: "Test callbacks in a helper file below a test folder, modifiers and tables included.",
+        count: 5,
+        filename: "test/support/suite.ts",
+        source: lines(
+          `import { it } from "@effect/vitest";`,
+          `import * as Effect from "effect/Effect";`,
+          `export const suite = () => {`,
+          `  it("plain", () => Effect.runSync(program));`,
+          `  it.only("only", async () => { await Effect.runPromise(program); });`,
+          `  it.each([1, 2])("each", () => Effect.runSync(program));`,
+          `  it.layer(layer)("suite", (it) => { it("nested", () => Effect.runSync(program)); });`,
+          `  it.effect("effect", () => Effect.gen(function* () { Effect.runFork(program); }));`,
+          `};`
+        ),
+      },
+      {
+        scenario: "A renamed registrar and a named runner in a helper file.",
+        count: 1,
+        filename: "test/shared/renamed.ts",
+        source: lines(
+          `import { test as check } from "@effect/vitest";`,
+          `import { runSync } from "effect/Effect";`,
+          `export const suite = () => check("named", () => runSync(program));`
+        ),
+      },
     ],
     valid: [
       {
@@ -530,6 +572,36 @@ export const OXLINT_SOURCES: {
           `import { Effect } from "effect";`,
           `it.effect("works", () => Effect.void);`
         ),
+      },
+      {
+        scenario: "A helper below a test folder may run an Effect outside a test callback.",
+        count: 0,
+        filename: "test/support/suite.ts",
+        source: lines(
+          `import { it } from "@effect/vitest";`,
+          `import * as Effect from "effect/Effect";`,
+          `export const load = () => Effect.runSync(program);`,
+          `export const suite = () => {`,
+          `  it.each(Effect.runSync(rows))("table", () => {});`,
+          `  it.layer(layer)("suite", () => { Effect.runSync(program); });`,
+          `};`
+        ),
+      },
+      {
+        scenario: "The same test callback outside a test folder is not gated by this rule.",
+        count: 0,
+        filename: "src/suite.ts",
+        source: lines(
+          `import { it } from "@effect/vitest";`,
+          `import * as Effect from "effect/Effect";`,
+          `it("plain", () => Effect.runSync(program));`
+        ),
+      },
+      {
+        scenario: "A same-named function from another module is not a runner.",
+        count: 0,
+        filename: "other.test.ts",
+        source: lines(`import { runPromise } from "./runner.ts";`, `export const a = runPromise(program);`),
       },
     ],
   },

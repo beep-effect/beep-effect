@@ -150,6 +150,7 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
   [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-cli"],
   ["biome.jsonc", "@beep/lint-rules"],
+  [".oxlintrc.json", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
   ["packages/foundation/**/package.json", "@beep/repo-cli"],

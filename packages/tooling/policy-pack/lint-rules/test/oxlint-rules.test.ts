@@ -214,12 +214,15 @@ describe("root oxlint config", () => {
           ["pkg/test/support/planted.ts", imports],
           ["pkg/src/planted.test.tsx", imports],
           ["pkg/src/planted.ts", imports],
+          ["pkg/src/planted.spec.mjs", imports],
           [
             "pkg/test/allowed.test.ts",
             'import { it } from "@effect/vitest";\nimport * as fc from "effect/testing/FastCheck";\nimport { vi } from "vitest";',
           ],
         ]);
         expect(rows).toEqual([
+          "pkg/src/planted.spec.mjs:1 eslint(no-restricted-imports) error",
+          "pkg/src/planted.spec.mjs:2 eslint(no-restricted-imports) error",
           "pkg/src/planted.test.tsx:1 eslint(no-restricted-imports) error",
           "pkg/src/planted.test.tsx:2 eslint(no-restricted-imports) error",
           "pkg/test/planted.test.ts:1 eslint(no-restricted-imports) error",

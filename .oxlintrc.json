@@ -50,7 +50,7 @@
     {
       "files": [
         "**/test/**/*.{ts,tsx,mts,cts}",
-        "**/*.{test,spec}.{ts,tsx,mts,cts}"
+        "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
       ],
       "rules": {
         "no-restricted-imports": [
