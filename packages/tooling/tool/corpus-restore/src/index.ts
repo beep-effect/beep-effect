@@ -6,6 +6,13 @@
  */
 
 /**
+ * Command definitions of the corpus restore CLI.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./CorpusRestore.command.ts";
+/**
  * Typed error of the corpus restore programs.
  *
  * @category errors
