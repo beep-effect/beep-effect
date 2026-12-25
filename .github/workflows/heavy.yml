@@ -76,7 +76,23 @@ jobs:
       BEEP_DOCGEN_CONCURRENCY: "3"
     steps: &heavy-lane-steps
       - name: Checkout repository
+        id: checkout
         if: inputs.admitted
+        # A checkout takes 10 seconds, but about one in 140 sat on a slow
+        # connection for minutes. Git drops a connection that stays under
+        # 1 MB/s for 20 seconds; the next step then checks out on a new one.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Checkout repository again
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

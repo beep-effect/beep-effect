@@ -587,8 +587,8 @@ it.effect(
     // It runs after the routing step, and nothing lets it fail without failing Test Plan.
     assert.isUndefined(yamlAt(settle, ["if"]));
     assert.isUndefined(yamlAt(settle, ["continue-on-error"]));
-    const ids = A.map(steps, (step) => yamlAt(step, ["id"]));
-    assert.isTrue(A.findFirstIndex(ids, (id) => id === "overflow") < A.findFirstIndex(ids, (id) => id === "split"));
+    const position = (id: string) => O.getOrThrow(A.findFirstIndex(steps, (step) => yamlAt(step, ["id"]) === id));
+    assert.isBelow(position("overflow"), position("split"));
     const script = yamlAt(settle, ["run"]);
     assertTrue(isWorkflowText(script));
     const outputs = bashBatch(
@@ -658,8 +658,8 @@ it.effect(
         file: "check.yml",
         shortcut: O.some(docsOnlyFromThisRepository),
         docsIndex: 0,
-        setupIndex: 1,
-        decideIndex: 2,
+        setupIndex: 2,
+        decideIndex: 3,
         stepGuard: undefined,
         profile: "needs.change-profile.outputs.docs_only",
         guard: "",
@@ -668,9 +668,9 @@ it.effect(
       {
         file: "heavy-admit.yml",
         shortcut: O.none<string>(),
-        docsIndex: 4,
-        setupIndex: 5,
-        decideIndex: 6,
+        docsIndex: 5,
+        setupIndex: 6,
+        decideIndex: 7,
         stepGuard: "env.ADMISSION_LABEL_EVENT == 'true' && steps.docs.outputs.verdict != 'skip-satisfied'",
         profile: "steps.profile.outputs.docs_only",
         guard: "env.ADMISSION_LABEL_EVENT == 'true' && ",

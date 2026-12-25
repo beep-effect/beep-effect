@@ -498,6 +498,9 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
   ),
 ];
 
+// decision: a-stalled-checkout-connection-is-dropped
+const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy-admit.yml", "heavy.yml", "shard-overflow.yml"];
+
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
   it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
     Effect.gen(function* () {
@@ -2398,6 +2401,43 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.include(packageJson, '"@effect/doctest": "catalog:"');
       const exists21 = yield* fs.exists(path.join(repoRoot, "vitest.docs.ts"));
       assert.isFalse(exists21);
+    })
+  );
+
+  it.effect(
+    "checks out again on a new connection when Git gives up on a stalled one",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* findRepoRoot();
+      for (const file of CHECKOUT_RETRY_WORKFLOWS) {
+        const source = yield* fs.readFileString(path.join(root, ".github/workflows", file));
+        const workflow = parseWorkflowYaml(source);
+        const jobs = yield* workflowJobs(workflow);
+        const checkouts = A.flatMap(R.toEntries(jobs), ([job, { steps = [] }]) => {
+          const positions = A.filter(A.range(0, A.length(steps)), (at) =>
+            Str.startsWith("actions/checkout@")(steps[at]?.uses ?? "")
+          );
+          return A.isReadonlyArrayNonEmpty(positions) ? [{ job, positions }] : [];
+        });
+        expect(checkouts, file).not.toStrictEqual([]);
+        for (const { job, positions } of checkouts) {
+          const at = positions[0];
+          const first = yamlAt(workflow, ["jobs", job, "steps", at]);
+          expect(positions, `${file} ${job}`).toStrictEqual([at, at + 1]);
+          expect(first, `${file} ${job}`).toMatchObject({
+            id: "checkout",
+            "continue-on-error": true,
+            env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000000", GIT_HTTP_LOW_SPEED_TIME: "20" },
+          });
+          expect(yamlAt(workflow, ["jobs", job, "steps", at + 1]), `${file} ${job}`).toStrictEqual({
+            name: "Checkout repository again",
+            if: expect.stringContaining("steps.checkout.outcome == 'failure'"),
+            uses: yamlAt(first, ["uses"]),
+            with: { "fetch-depth": 0, filter: "blob:none", "persist-credentials": false },
+          });
+        }
+      }
     })
   );
 
