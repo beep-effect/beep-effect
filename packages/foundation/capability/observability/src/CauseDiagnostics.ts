@@ -1,5 +1,5 @@
 /**
- * Diagnostic utilities for inspecting, classifying, and summarizing Effect causes and exits.
+ * Diagnostic utilities for inspecting, classifying, and summarizing Effect causes.
  *
  * **Details**
  *
@@ -28,7 +28,6 @@ import { $ObservabilityId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import * as Cause from "effect/Cause";
-import * as Exit from "effect/Exit";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as N from "effect/Number";
@@ -78,43 +77,6 @@ export const CauseClassification = LiteralKit(["empty", "failure", "defect", "in
  * @since 0.0.0
  */
 export type CauseClassification = typeof CauseClassification.Type;
-
-/**
- * High-level classification for an exit: `"success"` or `"failure"`.
- *
- * **Example** (Read success exit outcome)
- *
- * ```ts import.meta.vitest name="Read success exit outcome"
- * import * as Exit from "effect/Exit";
- * import { summarizeExit } from "@beep/observability/CauseDiagnostics"
- *
- * const outcome = summarizeExit(Exit.succeed("ok")).outcome
- * outcome // => "success"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const ExitOutcome = LiteralKit(["success", "failure"]).pipe(
-  $I.annoteSchema("ExitOutcome", {
-    description: "High-level classification for an exit.",
-  })
-);
-
-/**
- * **Example** (Assign exit outcome type)
- *
- * ```typescript
- * import type { ExitOutcome } from "@beep/observability/CauseDiagnostics"
- *
- * const outcome: ExitOutcome = "success"
- * console.log(outcome)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ExitOutcome = typeof ExitOutcome.Type;
 
 /**
  * Deterministic string fingerprint for a cause, useful for deduplication and grouping.
@@ -198,96 +160,6 @@ const CauseSummary = CauseSummaryTagged.pipe(
  * @since 0.0.0
  */
 export type CauseSummary = typeof CauseSummary.Type;
-
-/**
- * Transport-safe summary of an exit with outcome, classification, and fingerprint.
- *
- * **Example** (Build success and failure summaries)
- *
- * ```ts import.meta.vitest name="Build success and failure summaries"
- * import * as Exit from "effect/Exit";
- * import * as Cause from "effect/Cause";
- * import { summarizeExit } from "@beep/observability/CauseDiagnostics"
- *
- * const success = summarizeExit(Exit.succeed(42))
- * success.outcome // => "success"
- *
- * const failure = summarizeExit(Exit.fail(new Error("oops")))
- * failure.outcome // => "failure"
- * failure.classification // => "failure"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-const ObservedExitSummaryFields = {
-  fingerprint: CauseFingerprint,
-  interrupted: S.Boolean,
-  reasonCount: S.Natural,
-  primaryMessage: S.String,
-};
-
-const ObservedExitSummaryTagged = CauseClassification.toTaggedUnion("classification")({
-  empty: {
-    outcome: ExitOutcome,
-    ...ObservedExitSummaryFields,
-  },
-  failure: {
-    outcome: S.tag(ExitOutcome.Enum.failure),
-    ...ObservedExitSummaryFields,
-  },
-  defect: {
-    outcome: S.tag(ExitOutcome.Enum.failure),
-    ...ObservedExitSummaryFields,
-  },
-  interrupted: {
-    outcome: S.tag(ExitOutcome.Enum.failure),
-    ...ObservedExitSummaryFields,
-  },
-  mixed: {
-    outcome: S.tag(ExitOutcome.Enum.failure),
-    ...ObservedExitSummaryFields,
-  },
-});
-
-/**
- * Summary of an observed Effect exit including outcome classification and cause analysis.
- *
- * **Example** (Decode observed exit summary)
- *
- * ```ts import.meta.vitest name="Decode observed exit summary"
- * import * as Exit from "effect/Exit";
- * import * as S from "effect/Schema"
- * import { ObservedExitSummary, summarizeExit } from "@beep/observability/CauseDiagnostics"
- *
- * const summary = summarizeExit(Exit.fail(new Error("boom")))
- * const decoded = S.decodeUnknownSync(ObservedExitSummary)(summary)
- * decoded.outcome // => "failure"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const ObservedExitSummary = ObservedExitSummaryTagged.pipe(
-  $I.annoteSchema("ObservedExitSummary", {
-    description: "Summary information for an exit.",
-  })
-);
-
-/**
- * **Example** (Read summary outcome field)
- *
- * ```typescript
- * import type { ObservedExitSummary } from "@beep/observability/CauseDiagnostics"
- *
- * const renderOutcome = (summary: ObservedExitSummary) => summary.outcome
- * console.log(renderOutcome)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ObservedExitSummary = typeof ObservedExitSummary.Type;
 
 const pipeFirstPrettyError = flow(Cause.prettyErrors, A.head);
 
@@ -490,65 +362,6 @@ export const summarizeCause = (cause: Cause.Cause<unknown>): CauseSummary => {
     })
   );
 };
-
-/**
- * Summarize an exit into a transport-safe {@link ObservedExitSummary}.
- *
- * **Details**
- *
- * For successful exits the outcome is `"success"` with an empty classification.
- * For failed exits the cause is analyzed via {@link summarizeCause}.
- *
- * **Example** (Summarize success and failed exits)
- *
- * ```ts import.meta.vitest name="Summarize success and failed exits"
- * import * as Exit from "effect/Exit";
- * import { summarizeExit } from "@beep/observability/CauseDiagnostics"
- *
- * const ok = summarizeExit(Exit.succeed("done"))
- * ok.outcome // => "success"
- *
- * const err = summarizeExit(Exit.fail(new Error("oops")))
- * err.outcome // => "failure"
- * ```
- *
- * @category diagnostics
- * @since 0.0.0
- */
-export const summarizeExit = <A, E>(exit: Exit.Exit<A, E>): ObservedExitSummary =>
-  Exit.match(exit, {
-    onSuccess: () =>
-      ObservedExitSummaryTagged.cases.empty.make({
-        outcome: ExitOutcome.Enum.success,
-        fingerprint: CauseFingerprint.make({ value: "success" }),
-        interrupted: false,
-        reasonCount: decodeNonNegativeInt(0),
-        primaryMessage: "success",
-      }),
-    onFailure: flow(
-      (cause) => [summarizeCause(cause), cause] as const,
-      ([summary, cause]) => {
-        const fields = {
-          outcome: ExitOutcome.Enum.failure,
-          fingerprint: summary.fingerprint,
-          interrupted: Cause.hasInterrupts(cause),
-          reasonCount: summary.reasonCount,
-          primaryMessage: summary.primaryMessage,
-        };
-
-        return pipe(
-          summary.classification,
-          CauseClassification.match({
-            defect: () => ObservedExitSummaryTagged.cases.defect.make(fields),
-            empty: () => ObservedExitSummaryTagged.cases.empty.make(fields),
-            failure: () => ObservedExitSummaryTagged.cases.failure.make(fields),
-            interrupted: () => ObservedExitSummaryTagged.cases.interrupted.make(fields),
-            mixed: () => ObservedExitSummaryTagged.cases.mixed.make(fields),
-          })
-        );
-      }
-    ),
-  });
 
 /**
  * Render a compact human-readable representation of a cause.
