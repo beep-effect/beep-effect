@@ -47,9 +47,17 @@ instead.
   reports, gave the in-house result for 578 of 578 values. Letting the library
   write the whole file gave it for 128.
 - Editing JSON: `jsonc-parser` 3.3.1 was compared with the in-house editors on
-  1,555 of 1,582 tracked JSON files at `986b539b13a`. The formatter matched in
+  1,555 of 1,582 tracked JSON files at `1e34eea7345`. The formatter matched in
   3,110 of 3,110 runs. The formatted editor matched in 79,024 of 79,591 edits.
   The other 567 delete the last item of a list.
+- To repeat it, extend the tracked test
+  [`JsoncParserOracle.test.ts`](https://github.com/beep-effect/beep-effect/blob/1e34eea73456b1c1b5187bd5b62f47dc96dc7f4c/packages/foundation/modeling/jsonc/test/JsoncParserOracle.test.ts),
+  which holds both editors to the same bytes on its own samples and records the
+  deletion bug below. For each file, take up to six values, objects and lists
+  spread over the file, or three above 200,000 characters. Replace, add, insert
+  and delete there with the same path, value and two-space formatting in both
+  editors, then compare the bytes. Of the 27 files left out, 24 do not parse,
+  one is about 4 MB and two are very long single lines.
 - In 485 of those 567 the library was wrong: 466 broken files and 19 wrong
   values. This happens when `]` directly follows the item, so `[1, 23]` becomes
   `[13]`. The preview `4.0.0-next.2` made no such error. `DeletePackage` is the
