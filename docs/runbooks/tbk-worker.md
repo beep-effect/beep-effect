@@ -124,12 +124,17 @@ pass.
   Unrelated use, cloud sign-ins, deployment and privileged administration stay
   off limits. To reduce the access, revoke the guest's service account or
   replace it with one that has a narrower grant.
-- **GitHub.** The token covers the beep-effect repository only: Contents, Issues
-  and Pull requests read/write, Actions and Metadata read-only. The `gh` wrapper
-  and the HTTPS Git helper read it from the vault for each operation, and the
-  helper refuses other repositories. Rotate the vault item from the workstation
+- **GitHub in the shell.** The token covers the beep-effect repository only:
+  Contents, Issues and Pull requests read/write, Actions and Metadata read-only.
+  The `gh` wrapper and the HTTPS Git helper read it from the vault for each
+  operation, and the helper refuses other repositories. Rotate the vault item from the workstation
   through the `op` on `PATH`, with the new value on stdin, before it expires.
   The guest keeps the same reference and its read-only scope.
+- **GitHub in T3 Code.** T3's own GitHub features (pull request reads, checks,
+  comments and merges) use a different, wider token: the shared T3 Code token in
+  `BEEP_SECRETS`, set by reference in the guest's T3 settings. It is not
+  limited to beep-effect. Benjamin chose this on 2026-12-24. The limit above still
+  covers `gh` and Git in the guest.
 - **Coding providers.** Native provider sign-ins are separate from the loopback
   coding proxy. An installed CLI, a running proxy or a model list does not prove
   that inference works; make one bounded call. Never copy the sign-in files of

@@ -6,7 +6,7 @@
  * Two kinds of Test Unit partition exist. A *sharded* partition runs one Vitest `--shard` slice
  * of a single package; its assignment is a committed `vitest.shards.json` plan the package's
  * sequencer applies, and its weight is that shard's planned file time. A *bin* partition runs
- * whole packages two at a time; its weight is the serial sum of its packages' measured walls.
+ * whole packages three at a time; its weight is the serial sum of its packages' measured walls.
  * `beep ci partitions rebalance` recomputes both from one green `main` run and judges them
  * against the budgets below, which encode the operator's ten-minute job target.
  *
@@ -25,9 +25,9 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
  *
  * **Details**
  *
- * A bin runs its packages two at a time, so its body is about half the serial sum stretched by
- * imperfect packing (run 42554761567: unit-c summed 1,175 s and its body took 662 s), on top of
- * about 180 s of setup, prerequisite builds and artifact upload. 720 s of serial sum keeps the
+ * The budget was set when a bin ran its packages two at a time, with a body of about half the serial
+ * sum stretched by imperfect packing (run 42554761567: unit-c summed 1,175 s and its body took
+ * 662 s), on top of about 180 s of setup, prerequisite builds and artifact upload. 720 s of serial sum keeps the
  * job under ten minutes.
  *
  * **Example** (Judge a bin weight)
@@ -49,7 +49,7 @@ export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 720;
  * **Details**
  *
  * A bin starts its `startFirst` packages before the rest, heaviest first, so none of them runs
- * alone at the end of the two-at-a-time schedule. Below 30 s the order no longer moves a body by
+ * alone at the end of the three-at-a-time schedule. Below 30 s the order no longer moves a body by
  * more than a package's own start-up, and a short list keeps the table readable.
  *
  * **Example** (Decide whether a package leads its bin)
@@ -164,8 +164,8 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
  *
  * **Details**
  *
- * `fileBudgetSeconds` is the most planned file time one shard may hold. A sharded Test Unit job
- * runs two Vitest workers, so the budget is what a p95 hosted runner (1.28 times the median)
+ * `fileBudgetSeconds` is the most planned file time one shard may hold. It was set when a sharded
+ * Test Unit job ran two Vitest workers (it runs three now), as what a p95 hosted runner (1.28 times the median)
  * finishes inside ten minutes: 373 s of Vitest after 90 s of checkout and setup and 25 s before
  * Vitest starts, divided by the Vitest seconds one planned second cost on the first two-worker
  * run (42732848457: repo-cli 2,678 s for 3,526 planned, 0.76).

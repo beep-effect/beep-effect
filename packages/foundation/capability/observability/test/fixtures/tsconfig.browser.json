@@ -1,11 +1,12 @@
 {
   "extends": "../../../../../../tsconfig.base.json",
-  "include": ["./browser-safe.ts", "../../src/**/*.ts"],
+  "include": ["./browser-safe.ts", "./browser/optional-node.d.ts"],
   "compilerOptions": {
     "composite": false,
     "declaration": false,
     "declarationMap": false,
     "incremental": false,
+    "lib": ["ESNext", "DOM"],
     "noEmit": true,
     "rootDir": "../..",
     "sourceMap": false,

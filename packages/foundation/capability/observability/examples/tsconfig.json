@@ -3,6 +3,7 @@
   "extends": "../../../../../tsconfig.base.json",
   "include": ["./**/*.ts", "../src/**/*.ts"],
   "compilerOptions": {
+    "types": ["node"],
     "composite": false,
     "declaration": false,
     "declarationMap": false,
