@@ -47,7 +47,7 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   const hub = Effect.gen(function* () {
     const config = yield* ReviewHubConfigFromEnv;
     const stores = yield* reviewStores;
-    yield* Layer.launch(wiring.hub(config)).pipe(
+    return yield* Layer.launch(wiring.hub(config)).pipe(
       Effect.provide(stores),
       Effect.catchCause((cause) => Effect.logError("review hub server ended; it starts again in 30 seconds", cause)),
       Effect.andThen(Effect.sleep(HUB_RETRY_DELAY)),
@@ -58,12 +58,12 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   const notice = Effect.gen(function* () {
     const config = yield* ReviewNoticeConfigFromEnv;
     const stores = yield* reviewStores;
-    const send = yield* prepareNotice({ config, mailbox: wiring.mailbox });
+    const { send } = yield* prepareNotice({ config, mailbox: wiring.mailbox });
     const attempt = send.pipe(
       Effect.provide(stores),
       Effect.flatMap((outcome) => Effect.logInfo("daily notice", outcome))
     );
-    yield* attemptDaily({ attempt, timeZone: config.timeZone });
+    return yield* attemptDaily({ attempt, timeZone: config.timeZone });
   });
 
   const docket = docketLoop({ intake: wiring.intake, intervalMinutes, reviewStores, since });

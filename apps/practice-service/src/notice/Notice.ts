@@ -16,7 +16,7 @@ import {
 } from "@beep/law-practice-use-cases/DailyNotice";
 import { DigestSelection, QuestionQueue, QuestionQueueLive } from "@beep/law-practice-use-cases/QuestionQueue";
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
-import { loadM365AppOnlyEnv, M365MailAddress } from "@beep/m365";
+import { loadM365AppOnlyEnv, M365AppOnlyConfigInput, M365MailAddress } from "@beep/m365";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -27,7 +27,7 @@ import * as S from "effect/Schema";
 import { runWith } from "../Run.ts";
 import type { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
 import type { AnswerLog } from "@beep/law-practice-use-cases/QuestionQueue";
-import type { M365, M365AppOnlyConfigInput } from "@beep/m365";
+import type { M365 } from "@beep/m365";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type { ReviewNoticeConfig } from "../hub/Config.ts";
@@ -164,8 +164,8 @@ export const makeNoticeLayer = (options: {
   );
 
 /**
- * Read the notice's mailbox settings and return the program that sends one
- * notice and gives its outcome line.
+ * Read the notice's mailbox settings and return `send`, the program that
+ * sends one notice and gives its outcome line.
  *
  * **Details**
  *
@@ -193,6 +193,6 @@ export const prepareNotice = Effect.fn("ReviewNotice.prepare")(function* <E, R>(
     claudeFolder: options.config.claudeFolder,
     dataDirectory: options.config.dataDirectory,
     mailbox,
-  }).pipe(Layer.provide(options.mailbox(connection.appOnly)));
-  return runWith(noticeOutcomeLine(options.config.timeZone), layer);
+  }).pipe(Layer.provide(options.mailbox(M365AppOnlyConfigInput.make(connection.appOnly))));
+  return { send: runWith(noticeOutcomeLine(options.config.timeZone), layer) };
 });

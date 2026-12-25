@@ -727,7 +727,9 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
         expect(calls4).toStrictEqual([]);
       })
     );
+  });
 
+  it.layer(graphLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "creates an all-day entry in the practice time zone with its category, status and idempotency key",
       Effect.fnUntraced(function* () {

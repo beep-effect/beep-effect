@@ -260,7 +260,7 @@ describe("@beep/practice-service docket loop", () => {
         yield* Ref.set(harness.listingFailures, [true]);
         yield* Ref.set(harness.modelAnswers, [O.none(), O.some(rejectedKey)]);
 
-        const loop = yield* Effect.forkChild(Effect.flip(docketLoop(loopOptions)));
+        const loop = yield* docketLoop(loopOptions).pipe(Effect.flip, Effect.forkChild);
         yield* asleepUntil(FIVE_MINUTES);
         yield* TestClock.adjust("5 minutes");
         const failure = yield* Fiber.join(loop);
@@ -476,7 +476,7 @@ describe("@beep/practice-service docket loop", () => {
         const unreadable = DocketIntakeError.make({ cause: "state-unreadable", stage: "store" });
         const store = Layer.succeed(
           DocketIntakeStore,
-          DocketIntakeStore.of({ load: Effect.fail(unreadable), save: () => Effect.void })
+          DocketIntakeStore.of({ load: Effect.fail(unreadable), save: Effect.fnUntraced(function* () {}) })
         );
 
         const failure = yield* Effect.flip(
@@ -503,8 +503,9 @@ describe("@beep/practice-service docket loop", () => {
           docketLoop({ ...loopOptions, intake: () => Layer.merge(PipelineLayer, dying) })
         );
         const status = yield* readStatus;
+        const died = Exit.hasDies(ended);
 
-        assertTrue(Exit.hasDies(ended));
+        assertTrue(died);
         expect([status.state, status.label]).toStrictEqual(["stopped", "defect"]);
       })
     );

@@ -8,7 +8,10 @@ governs:
   - src/DocketIntake/DocketIntake.service.ts#isReviewDayFull
   - src/DocketIntake/DocketIntake.service.ts#waitsForReviewDay
   - src/DocketIntake/DocketIntake.service.ts#settleExhausted
-enforcedBy: []
+enforcedBy:
+  - "test/DocketIntake.test.ts#asks for a review at the first fault about the message once service faults have used up the smaller budget"
+  - "test/DocketIntake.test.ts#writes ten entries, takes other mail in between, and writes the eleventh on the next practice day"
+  - "test/DocketIntake.test.ts#tries every waiting message once on a new practice day, so older failing mail never hides one that would succeed"
 ---
 
 The adapter that saw a failure says whose fault it is. `service`: Graph sign-in, configuration, throttling, transport, 401 and 5xx; a model key, quota, rate limit, network, provider error or refused wire schema; every store fault. All else is `message`, a time limit and a defect included, because a single message can cause them.

@@ -5,6 +5,8 @@
  */
 import { readDocketStateFile } from "@beep/law-practice-server/DocketIntake";
 import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake";
+import { M365AppOnlyConfigInput } from "@beep/m365";
+import { Port } from "@beep/schema/Port";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -29,7 +31,7 @@ describe("@beep/practice-service docket live wiring", () => {
     const options = { config: fixtureConfig, initialSince: "2030-01-01T06:00:00.000Z" };
     const intake = liveWiring.intake(options);
     const dryRun = liveWiring.dryRun({ ...options, directory: "/fixture/state/docket-intake/dry-run" });
-    const mailbox = liveWiring.mailbox(fixtureConfig.appOnly);
+    const mailbox = liveWiring.mailbox(M365AppOnlyConfigInput.make(fixtureConfig.appOnly));
 
     expect([Layer.isLayer(intake), Layer.isLayer(dryRun), Layer.isLayer(mailbox)]).toStrictEqual([true, true, true]);
   });
@@ -40,7 +42,7 @@ describe("@beep/practice-service docket live wiring", () => {
         allowedLogins: ["attorney@example.test"],
         apiToken: Redacted.make("synthetic-test-token-with-32-characters"),
         dataDirectory: "/fixture/review-hub",
-        port: 8787,
+        port: Port.make(8787),
       })
     );
 
@@ -67,7 +69,9 @@ describe("@beep/practice-service docket live wiring", () => {
       Effect.fnUntraced(function* () {
         const graphDown = DocketIntakeError.make({ cause: "transport", scope: "service", stage: "mailbox" });
         const failedStart = (initialSince: string) =>
-          Layer.effectDiscard(Effect.fail(graphDown)).pipe(
+          graphDown.pipe(
+            Effect.fail,
+            Layer.effectDiscard,
             Layer.provide(makeDocketStateLayer({ config: fixtureConfig, initialSince })),
             Layer.launch,
             Effect.flip
@@ -96,7 +100,7 @@ describe("@beep/practice-service docket live wiring", () => {
         const causes = yield* Effect.forEach(
           [O.none(), O.some("/fixture/missing-bundle"), O.some("/fixture/broken-bundle")],
           Effect.fnUntraced(function* (directory) {
-            const services = yield* Layer.build(makeMatterLookupLayer(directory));
+            const services = yield* directory.pipe(makeMatterLookupLayer, Layer.build);
             const failure = yield* Effect.flip(Context.get(services, DocketMatterLookup).lookup(["FIX-0001"]));
             return failure.cause;
           }),

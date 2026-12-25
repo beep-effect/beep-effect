@@ -429,7 +429,9 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
         );
       })
     );
+  });
 
+  it.layer(realClockOneMillisecondRetryLayer, { excludeTestServices: true, timeout: "10 seconds" })((it) => {
     it.effect(
       "calls a model failure a service fault only when it says nothing about the message",
       Effect.fnUntraced(function* () {

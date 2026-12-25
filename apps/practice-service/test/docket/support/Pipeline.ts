@@ -183,7 +183,7 @@ const AgentsLayer = Layer.mergeAll(
       const harness = yield* PipelineHarness;
       return DocketParalegal.of({
         enter: Effect.fnUntraced(function* () {
-          yield* Effect.flatten(Ref.get(harness.beforeParalegal));
+          yield* harness.beforeParalegal.pipe(Ref.get, Effect.flatten);
           return ParalegalDocketEntry.make({
             citedText: O.some(CITED),
             mailDate: O.some(MAIL_DATE),

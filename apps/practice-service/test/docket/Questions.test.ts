@@ -84,7 +84,7 @@ const questionsIn = (dataDirectory: string) =>
 const publishInto = Effect.fnUntraced(function* (upsert: ReviewItemStoreShape["upsert"]) {
   const store = Layer.succeed(
     ReviewItemStore,
-    ReviewItemStore.of({ list: Effect.succeed([]), repair: () => Effect.void, upsert })
+    ReviewItemStore.of({ list: Effect.succeed([]), repair: Effect.fnUntraced(function* () {}), upsert })
   );
   const services = yield* Layer.build(
     DocketQuestionPublisherLive.pipe(Layer.provide(store), Layer.provide(CryptoLayer))

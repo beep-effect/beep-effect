@@ -187,20 +187,22 @@ export const makeDocketLoopMonitorLayer = (
         return status;
       });
       return DocketLoopMonitor.of({
-        failed: (label) =>
-          change((status, changedAt) =>
+        failed: Effect.fnUntraced(function* (label) {
+          return yield* change((status, changedAt) =>
             DocketLoopStatus.make({
               ...status,
               changedAt,
               consecutiveFailures: status.consecutiveFailures + 1,
               label: O.some(label),
             })
-          ),
+          );
+        }),
         status: Ref.get(current),
-        stopped: (label) =>
-          change((status, changedAt) =>
+        stopped: Effect.fnUntraced(function* (label) {
+          return yield* change((status, changedAt) =>
             DocketLoopStatus.make({ ...status, changedAt, label: O.some(label), state: "stopped" })
-          ),
+          );
+        }),
         succeeded: change((_, changedAt) =>
           DocketLoopStatus.make({
             changedAt,

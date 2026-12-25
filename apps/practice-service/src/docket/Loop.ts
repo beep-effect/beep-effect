@@ -83,7 +83,7 @@ export const docketLoop = Effect.fn("DocketIntakeApp.loop")(function* <E1, R1, E
   readonly since: O.Option<DateTime.Utc>;
 }) {
   const directory = yield* Effect.option(DocketStateDirectoryFromEnv);
-  const monitorContext = yield* Layer.build(makeDocketLoopMonitorLayer(directory));
+  const monitorContext = yield* directory.pipe(makeDocketLoopMonitorLayer, Layer.build);
 
   const poll = Effect.gen(function* () {
     const config = yield* DocketIntakeAppConfigFromEnv;

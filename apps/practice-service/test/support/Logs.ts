@@ -29,7 +29,9 @@ export const CapturedLogsLayer = Layer.unwrap(
       Layer.succeed(
         CapturedLogs,
         CapturedLogs.of({
-          named: (message) => Effect.sync(() => A.filter(lines, ({ parts }) => A.contains(A.take(parts, 1), message))),
+          named: Effect.fnUntraced(function* (message) {
+            return yield* Effect.sync(() => A.filter(lines, ({ parts }) => A.contains(A.take(parts, 1), message)));
+          }),
         })
       ),
       Logger.layer([

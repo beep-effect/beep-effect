@@ -5,7 +5,11 @@ reversal: Count failed cycles in pollOnSchedule and end the loop at a limit from
 governs:
   - src/docket/Cycle.ts#pollOnSchedule
   - src/docket/Loop.ts#docketLoop
-enforcedBy: []
+enforcedBy:
+  - "test/docket/Loop.test.ts#goes on through an outage of a day and recovers in the first cycle after it"
+  - "test/docket/Loop.test.ts#waits while another process holds the state directory, leaves that process's status file alone, and then starts"
+  - "test/docket/Loop.test.ts#stops on a model key rejected while it runs, and does not poll again"
+  - "test/docket/Cycle.test.ts#checks the model before the first cycle and after a bad one, not after a good one"
 ---
 
 A failed cycle, a model that does not answer and a mailbox that is down while the pipeline is built are recorded in the status file and tried again after the interval, for as long as it takes.

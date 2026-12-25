@@ -13,7 +13,7 @@ const LOOK_AGAIN = Duration.millis(5);
 
 export const eventually = <E, R>(condition: Effect.Effect<boolean, E, R>) =>
   condition.pipe(
-    Effect.tap(() => TestClock.withLive(Effect.sleep(LOOK_AGAIN))),
+    Effect.tap(() => LOOK_AGAIN.pipe(Effect.sleep, TestClock.withLive)),
     Effect.repeat({ until: identity<boolean> })
   );
 

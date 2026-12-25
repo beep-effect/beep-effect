@@ -26,7 +26,7 @@ import {
   DocketReviewConfig,
   makeDocketIntakeLayer,
 } from "@beep/law-practice-use-cases/DocketIntake";
-import { M365 } from "@beep/m365";
+import { M365, M365AppOnlyConfigInput } from "@beep/m365";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -169,7 +169,7 @@ export const makeDocketStateLayer = (options: IntakeOptions) => {
  */
 export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
   const graph = makeDocketGraphLayer(graphConfig(options)).pipe(
-    Layer.provide(M365.makeAppOnlyLiveLayer(options.config.appOnly))
+    Layer.provide(M365.makeAppOnlyLiveLayer(M365AppOnlyConfigInput.make(options.config.appOnly)))
   );
   return pipelineOver(
     options.config,
@@ -199,7 +199,7 @@ export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
  */
 export const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory: string }) => {
   const graph = makeDocketGraphReadOnlyLayer(graphConfig(options)).pipe(
-    Layer.provide(M365.makeAppOnlyLiveLayer(options.config.appOnly))
+    Layer.provide(M365.makeAppOnlyLiveLayer(M365AppOnlyConfigInput.make(options.config.appOnly)))
   );
   return pipelineOver(
     options.config,

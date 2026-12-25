@@ -27,12 +27,12 @@ const UNREADABLE = "docket intake status file was unreadable and is replaced";
 const NOT_WRITTEN = "docket intake status file was not written";
 const SIX_HOURS = "docket intake has not finished a cycle for six hours";
 
-const decodeJson = S.decodeEffect(S.UnknownFromJsonString);
+const decodeJson = S.decodeEffect(S.fromJsonString(S.Unknown));
 
 const TEMPORARY_FILE = `${STATUS_FILE}.4242.tmp`;
 
 const startMonitor = Effect.fnUntraced(function* (directory: O.Option<string>) {
-  const services = yield* Layer.build(makeDocketLoopMonitorLayer(directory));
+  const services = yield* directory.pipe(makeDocketLoopMonitorLayer, Layer.build);
   return Context.get(services, DocketLoopMonitor);
 });
 

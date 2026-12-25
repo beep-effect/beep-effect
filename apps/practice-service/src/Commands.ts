@@ -15,6 +15,7 @@ import {
 } from "@beep/law-practice-server/DocketIntake";
 import { makeReviewFilesLayer, ReviewFilesConfig } from "@beep/law-practice-server/ReviewFiles";
 import { DocketIntakeError, DocketModelAccess, DocketPollOptions } from "@beep/law-practice-use-cases/DocketIntake";
+import { M365AppOnlyConfigInput } from "@beep/m365";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
@@ -156,7 +157,7 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
   }),
   notice: Effect.fnUntraced(function* (flags: typeof ReviewNoticeConfig.Encoded) {
     const config = yield* S.decodeEffect(ReviewNoticeConfig)(flags);
-    const send = yield* prepareNotice({ config, mailbox: wiring.mailbox });
+    const { send } = yield* prepareNotice({ config, mailbox: wiring.mailbox });
     const stores = makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: config.dataDirectory }));
     const outcome = yield* runWith(send, stores);
     yield* Console.log(outcome);
@@ -181,7 +182,7 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
     serve({ ...flags, wiring }),
   smoke: Effect.fnUntraced(function* (flags: { readonly write: boolean }) {
     const config = yield* DocketIntakeAppConfigFromEnv;
-    yield* runWith(smoke(config, flags.write), wiring.mailbox(config.appOnly));
+    yield* runWith(smoke(config, flags.write), wiring.mailbox(M365AppOnlyConfigInput.make(config.appOnly)));
   }),
   undo: Effect.fnUntraced(function* (flags: {
     readonly dryRun: boolean;
@@ -194,7 +195,7 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
       );
     }
     const config = yield* DocketIntakeAppConfigFromEnv;
-    const graph = wiring.mailbox(config.appOnly);
+    const graph = wiring.mailbox(M365AppOnlyConfigInput.make(config.appOnly));
     const report = yield* asCommandError(
       flags.dryRun
         ? runWith(undoDryRun(config, flags.run), graph)
