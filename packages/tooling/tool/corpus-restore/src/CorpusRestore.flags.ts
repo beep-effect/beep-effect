@@ -1,5 +1,5 @@
 /**
- * Command-line flags the corpus restore commands share.
+ * Command-line flags shared by the corpus restore commands.
  *
  * @packageDocumentation
  * @since 0.0.0

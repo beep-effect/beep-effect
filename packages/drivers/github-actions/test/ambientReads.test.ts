@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { computeLineStarts, createScanner, LanguageVariant, SyntaxKind } from "@typescript/native/unstable/ast";
+import { computeLineStarts, createScanner, LanguageVariant, SyntaxKind } from "@typescript/native/ast";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";

@@ -9,8 +9,10 @@ The code is tested on made-up data only. A real run needs the corpus back on a d
 
 ## Installation
 
+The package is private and is not published. Check out the repository and install its dependencies from the root:
+
 ```bash
-bun add @beep/corpus-restore
+bun install
 ```
 
 ## Usage
@@ -59,6 +61,8 @@ bun run packages/tooling/tool/corpus-restore/src/bin.ts restore-launch \
 | `--state-dir` | The folder for the started and result files. Use the same folder for every launch |
 | `--tika-jar` | The Tika jar whose digest is in the manifest |
 
+A relative location is read from the folder you start the command in.
+
 The labels, the limits and the paths of `pffexport`, `bwrap` and Java come from the manifest. Its `tikaJar` field is a
 record only: the jar is the one given as `--tika-jar`. The limits are fixed in the manifest's schema, so a manifest with
 other limits is refused.
@@ -68,8 +72,8 @@ The checks run in this order, and the first one that fails ends the launch:
 | Exit code | Refused when |
 | --- | --- |
 | 64 | The ordinal is not 7, 8 or 9 |
-| 64 | The manifest cannot be read, does not match its schema, or names another ordinal |
-| 65 | The ordinal already has a result file, a started file or a log file |
+| 64 | The manifest cannot be read, does not match its schema, or names another ordinal. Its engine paths must be absolute |
+| 65 | The ordinal already has a result file, a started file or a log file, or another launch creates one at the same moment |
 | 66 | The corpus already has a run folder for the run label |
 | 70 | The corpus disk has less than 100,000,000,000 bytes free |
 | 71 | `packages/tooling/tool/corpus-restore` or `packages/drivers/libpff` in the checkout differs from the manifest's `codeHead` |
@@ -85,6 +89,10 @@ second one. Compare the manifest with the machine by hand before you launch.
 After the started file is written, the launch ends with a result file that holds its exit code, unless the launch itself is
 killed. If `restore-mail` runs, the launch exits with the code of `restore-mail`. Any other failure, and a missing
 argument or corpus root, exits with code 1. The output goes to `<corpus-root>/logs/corpus-restore/`.
+
+If the started file exists, the result file is missing and nothing is running any more, the launch was killed and the
+restore may have stopped halfway. A missing result file is not a reason to launch again, with this ordinal or with a new
+one. Keep the log, the ledger, the output and the started file as they are, and first compare the output with the ledger.
 
 `launchScriptSha256` is the digest of the launcher's source file at the frozen commit:
 

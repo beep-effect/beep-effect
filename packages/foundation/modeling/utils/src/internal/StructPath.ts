@@ -200,8 +200,5 @@ export const unsafeDotGet: {
 } = dual(2, (self: object, path: PathInput): unknown => {
   const lookup = lookupAtPath(self, path);
 
-  return O.match(pathLookupToOption(lookup), {
-    onNone: () => undefined,
-    onSome: (value) => value,
-  });
+  return O.getOrUndefined(pathLookupToOption(lookup));
 });

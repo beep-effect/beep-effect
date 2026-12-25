@@ -514,6 +514,9 @@ const TsgoDisabledRuleName = LiteralKit([
   "unstableApiUsage",
   "preferNamespaceImport",
   "preferBarrelImport",
+  "missedPipeableOpportunity",
+  "noStaticLayerOnService",
+  "preferEffectNumber",
 ]);
 
 /**
@@ -569,6 +572,14 @@ export class TsgoDisabledRule extends S.Opaque<TsgoDisabledRule, { readonly bran
  * reports in 1998 files, 5125 of them from `effect/Function`); enabling it needs either an
  * upstream allowlist option or a change to that law.
  *
+ * `missedPipeableOpportunity` is off until existing calls are converted. `@effect/tsgo` 0.75
+ * widened it to nested data-first and data-last calls, and 0.79.0 reported 2,108 of them on
+ * 2026-12-21. Remove the entry once the call sites use pipe style.
+ *
+ * `noStaticLayerOnService` and `preferEffectNumber` arrived with 0.79.0 and are off upstream by
+ * default. The first contradicts the static service layers the architecture standard shows. The
+ * second suggests `effect/Number` helpers whose `NaN` results differ from the code they replace.
+ *
  * **Example** (Read the disabled rule names)
  *
  * ```ts
@@ -576,13 +587,16 @@ export class TsgoDisabledRule extends S.Opaque<TsgoDisabledRule, { readonly bran
  * import * as A from "effect/Array"
  *
  * console.log(A.map(tsgoDisabledRules, (disabled) => disabled.rule))
- * // => ["apiStabilityLeak", "experimentalApiUsage", "unstableApiUsage", "preferNamespaceImport", "preferBarrelImport"]
+ * // => ["apiStabilityLeak", "experimentalApiUsage", "unstableApiUsage", "preferNamespaceImport", "preferBarrelImport", "missedPipeableOpportunity", "noStaticLayerOnService", "preferEffectNumber"]
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const tsgoDisabledRules: readonly [
+  TsgoDisabledRule,
+  TsgoDisabledRule,
+  TsgoDisabledRule,
   TsgoDisabledRule,
   TsgoDisabledRule,
   TsgoDisabledRule,
@@ -610,6 +624,20 @@ export const tsgoDisabledRules: readonly [
   TsgoDisabledRule.make({
     rule: "preferBarrelImport",
     reason: "The code law requires dedicated Effect module paths rather than root barrel imports.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "missedPipeableOpportunity",
+    reason:
+      "Since @effect/tsgo 0.75 the rule also reports nested data-first and data-last calls, 2,108 of them at 0.79.0; it returns to error once the call sites use pipe style.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "noStaticLayerOnService",
+    reason: "The architecture standard places layers as static members of the service class, which this rule reports.",
+  }),
+  TsgoDisabledRule.make({
+    rule: "preferEffectNumber",
+    reason:
+      "Its clamp and between suggestions change results for NaN, so every existing site needs its own review before the rule can be an error.",
   }),
 ];
 

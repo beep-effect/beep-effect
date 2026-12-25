@@ -21,7 +21,37 @@
 - Whether the attorney uses the desktop extension day to day.
 - Whether the candor and legal-position tables hold rows anywhere.
 - How coverage and heavy lanes behave once there are no labs.
-- Whether any library parser matches the in-house ones on their fixtures.
+- Whether edits made with `jsonc-parser` equal those of the in-house editor.
+
+## Parser Comparison
+
+The first survey left open whether any library parser matches the in-house ones
+on their fixtures. A study on 2026-12-25 at `c00b9b1192f` compared them. The
+table shows the replacements that were chosen. None of these matches on every
+fixture. The rulings ask for the same results on the repository's own files
+instead.
+
+| Format | Replacement | Our own files | Fixtures |
+| --- | --- | --- | --- |
+| YAML | `effect/encoding/Yaml` | 61 of 61 files; 471 of 471 frontmatter blocks when the final newline is kept | 301 of 402 |
+| TOML | `effect/encoding/Toml` | 15 of 15 files | 680 of 681 accepted or rejected alike, with strict UTF-8 |
+| JSONC | `effect/encoding/Jsonc` | 820 of 820 files | 49 of 51, and all 14 golden digests |
+| Glob | `effect/Glob` | 925 of 1,133 patterns; the other 208 start with `!` or `./` | 8,786 of 10,043 |
+| SemVer | `effect/SemVer`, `effect/SemVerRange` | 521 of 521 versions; 773 of 783 ranges, and Effect alone accepts the other 10 | 46 of 46 range checks; 9 of 12 version bumps |
+| Markdown | `mdast-util-from-markdown` with GFM | the same headings and code fences in 1,279 of 1,279 files; the same tree in 1,275, leaving out positions and line breaks in inline code | 627 of 652 CommonMark trees; 25 of 52 GFM trees |
+| npm-spec | none chosen; `npm-package-arg` was tried | not compared | 13 of 18 |
+
+- Two libraries that were not chosen for reading did match their fixtures.
+  `minimatch` 10.2.6 gave all 10,043 glob results, and `jsonc-parser` gave all
+  51 JSONC results.
+- Editing YAML: replacing only the value, at the position the `yaml` library
+  reports, gave the in-house result for 578 of 578 values. Letting the library
+  write the whole file gave it for 128.
+- The glob patterns came from quoted strings in the code, so some may not be
+  globs.
+- The Markdown comparison used `mdast-util-from-markdown` 2.1.0. The lockfile
+  holds 2.0.3.
+- The packages' own test suites were not run against the replacements.
 
 ## External Pattern
 

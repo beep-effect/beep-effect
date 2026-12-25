@@ -37,9 +37,7 @@ import type { ActionEnvironmentShape } from "../ActionEnvironment.ts";
  * @since 0.0.0
  */
 export const isWindowsRunner = (env: ActionEnvironmentShape): Effect.Effect<boolean> =>
-  Effect.map(env.getOptional("RUNNER_OS"), (found) =>
-    O.match(found, { onNone: () => false, onSome: (os) => Str.toLowerCase(os) === "windows" })
-  );
+  Effect.map(env.getOptional("RUNNER_OS"), (found) => O.exists(found, (os) => Str.toLowerCase(os) === "windows"));
 
 /**
  * The tool-cache root: `RUNNER_TOOL_CACHE`, or `/tmp/runner-tool-cache` off a

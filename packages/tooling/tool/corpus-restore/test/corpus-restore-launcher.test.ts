@@ -15,9 +15,10 @@ import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
+import { constant, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -25,6 +26,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Sink from "effect/Sink";
@@ -214,6 +216,27 @@ const launchOn = (fixture: Fixture, host: FakeHost = frozenHost) =>
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, makeSpawner(host, fixture.calls))
   );
 
+const launchWhenWriting = Effect.fn("CorpusRestoreLauncherTest.launchWhenWriting")(function* (
+  fixture: Fixture,
+  target: string,
+  beforeTheWrite: Effect.Effect<void, PlatformError.PlatformError>
+) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* launchOn(fixture).pipe(
+    Effect.provideService(FileSystem.FileSystem, {
+      ...fs,
+      writeFileString: (filePath, data, options) =>
+        (filePath === target ? beforeTheWrite : Effect.void).pipe(
+          Effect.andThen(fs.writeFileString(filePath, data, options))
+        ),
+    })
+  );
+});
+
+const writeIsDenied = Effect.fail(
+  PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "writeFileString" })
+);
+
 const launchArguments = ({ options }: Fixture): ReadonlyArray<string> => [
   "restore-launch",
   "--ordinal",
@@ -234,6 +257,16 @@ const overwrite =
   (select: (fixture: Fixture) => string): Spoil =>
   (fixture) =>
     Effect.flatMap(FileSystem.FileSystem, (fs) => fs.writeFileString(select(fixture), "changed after the freeze"));
+
+const makeEnginePathRelative =
+  (field: string): Spoil =>
+  ({ options }) =>
+    Effect.flatMap(FileSystem.FileSystem, (fs) =>
+      fs.readFileString(options.manifestPath).pipe(
+        Effect.map(Str.replace(`"${field}":"/`, `"${field}":"`)),
+        Effect.flatMap((manifest) => fs.writeFileString(options.manifestPath, manifest))
+      )
+    );
 
 const writeStateFile =
   (select: (fixture: Fixture) => string): Spoil =>
@@ -263,6 +296,15 @@ const refusalsBeforeTheAttempt: ReadonlyArray<RefusalCase> = [
   { name: "a codeHead that is not a full hash", manifest: { codeHead: "HEAD" }, reason: "manifest", exitCode: 64 },
   { name: "a lower free-space floor", manifest: { freeSpaceFloorBytes: 1 }, reason: "manifest", exitCode: 64 },
   { name: "a second attempt", manifest: { recoveryAttemptLimit: 2 }, reason: "manifest", exitCode: 64 },
+  ...A.map(
+    ["pffexportPath", "bwrapPath", "javaPath", "javaRealPath"],
+    (field): RefusalCase => ({
+      name: `a relative ${field}`,
+      reason: "manifest",
+      exitCode: 64,
+      spoil: makeEnginePathRelative(field),
+    })
+  ),
   {
     name: "an ordinal with a result file",
     reason: "already-started",
@@ -329,12 +371,11 @@ const refusalsOfTheAttempt: ReadonlyArray<RefusalCase> = [
     name: "Java at another real path",
     reason: "java-path",
     exitCode: 74,
-    spoil: ({ javaPath, options }) =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        yield* fs.remove(javaPath);
-        yield* fs.symlink(options.tikaJarPath, javaPath);
-      }),
+    spoil: Effect.fnUntraced(function* ({ javaPath, options }) {
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(javaPath);
+      yield* fs.symlink(options.tikaJarPath, javaPath);
+    }),
   },
   {
     name: "a changed Tika jar",
@@ -448,6 +489,53 @@ it.layer(platform)("corpus restore launcher", (it) => {
         expect(result).toBe("0\n");
         expect(log).toBe("synthetic restore\n");
       })
+  );
+
+  it.effect("reads relative locations from the folder it starts in", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* makeFixture("7");
+      const absolute = fixture.options;
+      yield* launchOn({
+        ...fixture,
+        options: CorpusRestoreLaunchOptions.make({
+          ordinal: absolute.ordinal,
+          corpusRoot: path.relative("", absolute.corpusRoot),
+          manifestPath: path.relative("", absolute.manifestPath),
+          membershipPath: path.relative("", absolute.membershipPath),
+          stateDirectory: path.relative("", absolute.stateDirectory),
+          tikaJarPath: path.relative("", absolute.tikaJarPath),
+        }),
+      });
+      const calls = yield* Ref.get(fixture.calls);
+      const result = yield* fs.readFileString(fixture.resultPath);
+      const restore = A.filter(calls, ({ command }) => command === "bun");
+
+      expect(calls[0]?.args).toStrictEqual(["-B1", "--output=avail", absolute.corpusRoot]);
+      expect(restore).toHaveLength(1);
+      expect(restore[0]?.args).toEqual(
+        expect.arrayContaining([absolute.corpusRoot, absolute.membershipPath, absolute.tikaJarPath])
+      );
+      expect(result).toBe("0\n");
+    })
+  );
+
+  it.effect("runs one of two launches that start at the same moment", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeFixture("7");
+      const launches = yield* Effect.all([Effect.result(launchOn(fixture)), Effect.result(launchOn(fixture))], {
+        concurrency: 2,
+      });
+      const exitCodes = A.map(launches, Result.match({ onFailure: Runtime.getErrorExitCode, onSuccess: constant(0) }));
+      const calls = yield* Ref.get(fixture.calls);
+      const result = yield* fs.readFileString(fixture.resultPath);
+
+      expect(A.sort(exitCodes, Order.Number)).toStrictEqual([0, 65]);
+      expect(A.filter(calls, ({ command }) => command === "bun")).toHaveLength(1);
+      expect(result).toBe("0\n");
+    })
   );
 
   it.effect.each(refusalsBeforeTheAttempt)("refuses $name with exit code $exitCode and starts nothing", (refusalCase) =>
@@ -569,14 +657,53 @@ it.layer(platform)("corpus restore launcher", (it) => {
     })
   );
 
+  it.effect("refuses a launch when another one has just created the log", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeFixture("7");
+      const error = yield* launchWhenWriting(
+        fixture,
+        fixture.logPath,
+        fs.writeFileString(fixture.logPath, "other launch\n")
+      ).pipe(Effect.flip);
+      const calls = yield* Ref.get(fixture.calls);
+      const log = yield* fs.readFileString(fixture.logPath);
+      const result = yield* fs.readFileString(fixture.resultPath);
+
+      expect(error).toMatchObject({ reason: "already-started", exitCode: 65 });
+      expect(calls).toStrictEqual([]);
+      expect(log).toBe("other launch\n");
+      expect(result).toBe("65\n");
+    })
+  );
+
+  it.effect("refuses a launch when another one has just created the started file", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeFixture("7");
+      const error = yield* launchWhenWriting(
+        fixture,
+        fixture.startedPath,
+        fs.writeFileString(fixture.startedPath, "other launch\n")
+      ).pipe(Effect.flip);
+      const calls = yield* Ref.get(fixture.calls);
+      const logDirectoryExists = yield* fs.exists(fixture.logDirectory);
+      const resultExists = yield* fs.exists(fixture.resultPath);
+      const started = yield* fs.readFileString(fixture.startedPath);
+
+      expect(error).toMatchObject({ reason: "already-started", exitCode: 65 });
+      expect(calls).toStrictEqual([]);
+      expect(logDirectoryExists).toBe(false);
+      expect(resultExists).toBe(false);
+      expect(started).toBe("other launch\n");
+    })
+  );
+
   it.effect("records exit code 1 when the log cannot be created", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
       const fixture = yield* makeFixture("7");
-      yield* fs.makeDirectory(path.dirname(fixture.logPath), { recursive: true });
-      yield* fs.symlink(`${fixture.logPath}-missing`, fixture.logPath);
-      const error = yield* launchOn(fixture).pipe(Effect.flip);
+      const error = yield* launchWhenWriting(fixture, fixture.logPath, writeIsDenied).pipe(Effect.flip);
       const calls = yield* Ref.get(fixture.calls);
       const result = yield* fs.readFileString(fixture.resultPath);
 
@@ -590,9 +717,7 @@ it.layer(platform)("corpus restore launcher", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const fixture = yield* makeFixture("7");
-      yield* fs.makeDirectory(fixture.options.stateDirectory);
-      yield* fs.symlink(`${fixture.startedPath}-missing`, fixture.startedPath);
-      const error = yield* launchOn(fixture).pipe(Effect.flip);
+      const error = yield* launchWhenWriting(fixture, fixture.startedPath, writeIsDenied).pipe(Effect.flip);
       const calls = yield* Ref.get(fixture.calls);
       const logDirectoryExists = yield* fs.exists(fixture.logDirectory);
       const resultExists = yield* fs.exists(fixture.resultPath);

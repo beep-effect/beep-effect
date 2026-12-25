@@ -625,13 +625,10 @@ const wholesale = ["--mirror", "--all", "--branches", "--tags", "--follow-tags",
 const deletes = (word: string): boolean => spells(word, ["--delete"]) || holds(word, "d");
 
 const reaches = (pattern: string, name: string): boolean =>
-  O.match(Str.indexOf("*")(pattern), {
-    onNone: () => false,
-    onSome: (at) => {
-      const prefix = Str.slice(0, at)(pattern);
-      const suffix = Str.slice(at + 1)(pattern);
-      return Str.startsWith(prefix)(name) && Str.endsWith(suffix)(name) && Str.length(name) >= at + Str.length(suffix);
-    },
+  O.exists(Str.indexOf("*")(pattern), (at) => {
+    const prefix = Str.slice(0, at)(pattern);
+    const suffix = Str.slice(at + 1)(pattern);
+    return Str.startsWith(prefix)(name) && Str.endsWith(suffix)(name) && Str.length(name) >= at + Str.length(suffix);
   });
 
 const withoutPrefix =

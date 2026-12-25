@@ -25,15 +25,12 @@ it.effect("hands the main effect and its run options to BunRuntime.runMain", () 
   })
 );
 
-it.effect("drains the stream console, then reports and exits with the teardown's code", () =>
+it.effect("drains the stream console, then hands the teardown's code to the runner", () =>
   Effect.gen(function* () {
-    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     const code = yield* Effect.callback<number>((resume) => {
       corpusRestoreRunMainOptions.teardown(Exit.fail("restore failed"), (reported) => resume(Effect.succeed(reported)));
     });
     expect(code).toBe(1);
-    expect(exit).toHaveBeenCalledWith(1);
-    exit.mockRestore();
   })
 );
 
@@ -46,7 +43,6 @@ it.effect.each(ProcessStreamName.literals)("reports dropped %s lines on the othe
       onWritten?.();
       return true;
     };
-    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     const write = vi.spyOn(other, "write").mockImplementation(capture as typeof other.write);
     resetProcessStreamStateForTesting();
     noteProcessStreamWriteFailure(stream, "EPIPE");
@@ -60,7 +56,5 @@ it.effect.each(ProcessStreamName.literals)("reports dropped %s lines on the othe
       `[beep-cli] ${stream} write failed: EPIPE; later ${stream} lines are dropped\n`,
       `[corpus-restore] exiting with code 1; ${stream} write failed: EPIPE; 1 line(s) dropped\n`,
     ]);
-    expect(exit).toHaveBeenCalledWith(1);
-    exit.mockRestore();
   })
 );

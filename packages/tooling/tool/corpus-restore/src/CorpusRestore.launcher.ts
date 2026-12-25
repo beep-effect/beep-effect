@@ -79,13 +79,28 @@ const LaunchCeilings = S.Struct({
   })
 );
 
+const EnginePath = S.String.check(
+  S.isStartingWith(
+    "/",
+    $I.annote("LaunchEnginePathCheck", {
+      title: "Launch Engine Path",
+      description: "The probes and restore-mail start in different folders, so an engine path never depends on one.",
+      message: "Expected an absolute path.",
+    })
+  )
+).pipe(
+  $I.annoteSchema("LaunchEnginePath", {
+    description: "Absolute path of an engine that a launch manifest names.",
+  })
+);
+
 const LaunchEngines = S.Struct({
-  pffexportPath: S.NonEmptyString,
+  pffexportPath: EnginePath,
   pffexportVersion: S.NonEmptyString,
-  bwrapPath: S.NonEmptyString,
+  bwrapPath: EnginePath,
   bwrapVersion: S.NonEmptyString,
-  javaPath: S.NonEmptyString,
-  javaRealPath: S.NonEmptyString,
+  javaPath: EnginePath,
+  javaRealPath: EnginePath,
   javaVersion: S.NonEmptyString,
   tikaJar: S.NonEmptyString,
   tikaJarSha256: Sha256Hex,
@@ -313,10 +328,42 @@ const readManifest = Effect.fn("CorpusRestoreLauncher.readManifest")(
   Effect.mapError(() => refusal("manifest"))
 );
 
-const openLaunch = Effect.fn("CorpusRestoreLauncher.openLaunch")(function* (options: CorpusRestoreLaunchOptions) {
+const resolveLocations = Effect.fn("CorpusRestoreLauncher.resolveLocations")(function* (
+  options: CorpusRestoreLaunchOptions
+) {
+  const path = yield* Path.Path;
+  return CorpusRestoreLaunchOptions.make({
+    ordinal: options.ordinal,
+    corpusRoot: path.resolve(options.corpusRoot),
+    manifestPath: path.resolve(options.manifestPath),
+    membershipPath: path.resolve(options.membershipPath),
+    stateDirectory: path.resolve(options.stateDirectory),
+    tikaJarPath: path.resolve(options.tikaJarPath),
+  });
+});
+
+const claimAttemptFile = Effect.fn("CorpusRestoreLauncher.claimAttemptFile")(function* (
+  filePath: string,
+  content: string,
+  failure: string
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.makeDirectory(path.dirname(filePath), { recursive: true }).pipe(CorpusCommandError.mapError(failure));
+  yield* fs
+    .writeFileString(filePath, content, { flag: "wx" })
+    .pipe(
+      Effect.mapError((error) =>
+        error.reason._tag === "AlreadyExists" ? refusal("already-started") : CorpusCommandError.new(error, failure)
+      )
+    );
+});
+
+const openLaunch = Effect.fn("CorpusRestoreLauncher.openLaunch")(function* (given: CorpusRestoreLaunchOptions) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const isAbsent = (filePath: string) => fs.exists(filePath).pipe(Effect.map((exists) => !exists));
+  const options = yield* resolveLocations(given);
   if (!isRecoveryOrdinal(options.ordinal)) return yield* refusal("ordinal");
   const manifest = yield* readManifest(options.manifestPath);
   if (`${manifest.waveOrdinal}` !== options.ordinal) return yield* refusal("manifest");
@@ -470,13 +517,7 @@ const runRestoreMail = Effect.fn("CorpusRestoreLauncher.runRestoreMail")(
 
 const runAttempt = Effect.fn("CorpusRestoreLauncher.runAttempt")(function* (launch: FrozenLaunch) {
   const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs
-    .makeDirectory(path.dirname(launch.logPath), { recursive: true })
-    .pipe(
-      Effect.andThen(fs.writeFileString(launch.logPath, "", { flag: "wx" })),
-      CorpusCommandError.mapError("Failed creating the log of a frozen launch.")
-    );
+  yield* claimAttemptFile(launch.logPath, "", "Failed creating the log of a frozen launch.");
   const checkout = yield* checkFrozenInputs(launch).pipe(
     Effect.tapError(({ message }) => fs.writeFileString(launch.logPath, `${message}\n`).pipe(Effect.ignore))
   );
@@ -496,12 +537,15 @@ const runAttempt = Effect.fn("CorpusRestoreLauncher.runAttempt")(function* (laun
  * refused before anything is written. After that the started file is written,
  * and every later refusal or failure uses up the ordinal's one attempt. The
  * exit code goes into the result file, and the output into the log under the
- * corpus root.
+ * corpus root. The started file and the log are created exclusively, so of
+ * launches that start at the same moment one runs and the others are refused
+ * as already started.
  *
  * **Gotchas**
  *
- * The restore code is read from the checkout the process is started in. The
- * launcher file is the one that is running.
+ * The restore code is read from the checkout the process is started in, and a
+ * relative location is read from the folder it is started in. The launcher
+ * file is the one that is running.
  *
  * **Example** (Build a launch without running it)
  *
@@ -536,12 +580,11 @@ export const launchCorpusRestore = Effect.fn("CorpusRestoreLauncher.launch")(fun
   const fs = yield* FileSystem.FileSystem;
   const launch = yield* openLaunch(options);
   const now = yield* DateTime.now;
-  yield* fs
-    .makeDirectory(options.stateDirectory, { recursive: true })
-    .pipe(
-      Effect.andThen(fs.writeFileString(launch.startedPath, `${DateTime.formatIso(now)}\n`, { flag: "wx" })),
-      CorpusCommandError.mapError("Failed writing the started file of a frozen launch.")
-    );
+  yield* claimAttemptFile(
+    launch.startedPath,
+    `${DateTime.formatIso(now)}\n`,
+    "Failed writing the started file of a frozen launch."
+  );
   const attempt = yield* Effect.result(runAttempt(launch));
   const exitCode = Result.match(attempt, { onFailure: Runtime.getErrorExitCode, onSuccess: constant(0) });
   yield* fs

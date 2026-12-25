@@ -4150,7 +4150,7 @@ it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })("corpus restor
         "--java",
         "java",
         "--occurrence",
-        "synthetic-occurrence",
+        Str.repeat(64)("a"),
         "--pffexport",
         "pffexport",
         "--preservation-label",

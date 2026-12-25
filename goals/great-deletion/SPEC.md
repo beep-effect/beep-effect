@@ -34,6 +34,10 @@ office-action claims batch.
 SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa. The corpus
 restore tool moves out first and stays.
 
+**Parsers.** The in-house YAML, Markdown, TOML, JSONC, glob, semver and npm-spec
+packages, and `@beep/md`. The fingerprint code in `@beep/jsonc` stays. Whether a
+part of npm-spec stays is decided after P7.
+
 **Packets.** Every finished goal and exploration, every stub, and every open
 goal except the five named in the ruling on open goals.
 
@@ -91,8 +95,10 @@ folder.
       are one.
 - [ ] The CLI core is replaced by a smaller one, and the repository's own
       publish, check and merge route runs on it.
-- [ ] In-house parsers are replaced by libraries, and stored fingerprints still
-      verify against golden digests.
+- [ ] In-house parsers are replaced by Effect's modules and libraries that give
+      the same results on the repository's own files, apart from differences
+      written down as accepted, and stored fingerprints still verify against
+      golden digests.
 - [ ] No top-level standards folder remains.
 - [ ] Surviving law code sits in `kernel`, `matters`, `intake` and `patents`.
 - [ ] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
@@ -452,6 +458,103 @@ main checkout. One script outside this repository calls the files matcher and
 is repointed. The three browser-QA skills and the research folder follow.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; re-enable the two research timers
+
+### Effect's own modules replace the parsers first, 2026-12-25
+
+Question: which libraries does P8 try first?
+
+Answer: Effect's own modules for reading: `effect/encoding/Yaml`,
+`effect/encoding/Toml`, `effect/encoding/Jsonc`, `effect/Glob`, `effect/SemVer`
+and `effect/SemVerRange`. Where they cannot do the job, `yaml`, `jsonc-parser`
+and `micromark`, which the root catalog already lists.
+
+Effect's modules cannot edit a file in place, and Effect has no Markdown or
+npm-spec parser that we found.
+
+Rejected: one dedicated library per format; choosing per format later.
+
+Reverse: Name another library per format in a new decision before P8 moves that format
+
+### Markdown is read with the mdast packages, 2026-12-25
+
+Question: what reads Markdown once the in-house parser is gone?
+
+Answer: `mdast-util-from-markdown` and `mdast-util-gfm`, declared next to
+`micromark`. They build the document tree that `micromark` itself does not.
+
+Rejected: a small reader of our own over the tokens of `micromark`.
+
+Reverse: Remove the two mdast packages and read micromark's tokens directly
+
+### New CLI code does not import the in-house parsers, 2026-12-25
+
+Question: does the smaller CLI core of P7 already use the replacements?
+
+Answer: yes. Code newly written in P7 does not import the in-house parsers.
+Existing code keeps them until P8. The order stays as ruled: the CLI first, the
+parsers after.
+
+Rejected: keeping P7 and P8 separate; moving the parsers before P7.
+
+Reverse: Let P7 import the in-house parsers again and move those imports in P8
+
+### npm-spec is decided after P7, 2026-12-25
+
+Question: what happens to `@beep/npm-spec`? `npm-package-arg` sorted only 13 of
+18 test entries into the right kind. It refuses the workspace, catalog, link and
+portal protocols, and it accepted an invalid tag.
+
+Answer: decide after P7. Delete the package if nothing that is left needs it.
+Otherwise keep only the part that sorts dependency entries, with Effect reading
+the version ranges. That part would then be a named exception to the ruling that
+all seven parsers become libraries.
+
+Today four packages depend on it: `github-actions`, `lockfiles`, `package-json`
+and `repo-workspaces`.
+
+Rejected: `npm-package-arg` with our own additions; keeping the package whole.
+
+Reverse: Rule on npm-spec before P7 ends
+
+### Only the fingerprint code of the parsers stays, 2026-12-25
+
+Question: which code of the parser packages is left after P8?
+
+Answer: only the fingerprint code: `Mint`, `ActivityStart`, `ActivityRecord`,
+`JsoncFingerprint` and the limits it uses. It stays in `@beep/jsonc` under the
+same import names until P9. Callers import Effect or the library directly.
+
+The one possible addition is the part of npm-spec that is decided after P7.
+
+Rejected: a thin wrapper per format; one shared text package.
+
+Reverse: Restore the parser packages from the recovery tag or from the parent of the deleting commit
+
+### A replacement parser is proven on our own files, 2026-12-25
+
+Question: what must a replacement prove before an in-house parser is deleted?
+
+Answer: the same results on every tracked file, version range and glob pattern
+the repository uses, and all 14 golden fingerprint digests unchanged. Each
+difference we accept is written down in this folder. The large fixture suites go
+with the old parsers.
+
+Rejected: matching every fixture; checking the digests only.
+
+Reverse: Add the fixture suites back to the exit criterion of P8 before the old parsers are deleted
+
+### The md package goes with the parsers, 2026-12-25
+
+Question: what happens to `@beep/md`? The earlier parser ruling does not name it.
+
+Answer: delete it in P8. This widens that ruling. Four source files outside the
+package import it: the Yeet report, the Codex findings packet, the skill
+projection and the docgen printer. They print Markdown with a small helper or
+with the library instead. One CLI test imports it too and changes with them.
+
+Rejected: keeping it on the library's tree; leaving it to P7.
+
+Reverse: Restore packages/foundation/modeling/md from the recovery tag or from the parent of the deleting commit
 
 <!-- beep:decisions:end -->
 

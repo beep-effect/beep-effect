@@ -1,6 +1,7 @@
 import * as NodeURL from "node:url";
 import { CliRuntime } from "@beep/cli-kit/CliRuntime";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
+import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain";
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering";
 import {
   drainProcessStreams,
@@ -166,6 +167,31 @@ describe("stream console", () => {
         `[beep-cli] ${stream} write failed: first; later ${stream} lines are dropped\n`,
       ]);
       assertSome(MutableRef.get(failure), StreamWriteFailure.make({ stream, message: "first", droppedLines: 1 }));
+    });
+  }
+
+  it("exits without a report when both streams drained", () => {
+    const drained = MutableRef.make(0);
+    const { stdout, stderr } = captureStreams(() =>
+      drainThenExit({ label: "beep-ci", code: 0, onDrained: () => MutableRef.update(drained, (count) => count + 1) })
+    );
+    expect(MutableRef.get(drained)).toBe(1);
+    expect([...stdout, ...stderr]).toEqual([]);
+  });
+
+  for (const stream of ProcessStreamName.literals) {
+    it(`reports dropped ${stream} lines on the other stream, then exits`, () => {
+      const drained = MutableRef.make(0);
+      const { stdout, stderr } = captureStreams(() => {
+        noteProcessStreamWriteFailure(stream, "EPIPE");
+        drainThenExit({ label: "beep-ci", code: 3, onDrained: () => MutableRef.update(drained, (count) => count + 1) });
+      });
+      expect(MutableRef.get(drained)).toBe(1);
+      expect(stream === "stdout" ? stdout : stderr).toEqual([]);
+      expect(stream === "stdout" ? stderr : stdout).toEqual([
+        `[beep-cli] ${stream} write failed: EPIPE; later ${stream} lines are dropped\n`,
+        `[beep-ci] exiting with code 3; ${stream} write failed: EPIPE; 1 line(s) dropped\n`,
+      ]);
     });
   }
 

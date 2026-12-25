@@ -178,7 +178,7 @@ describe("foldCiLedgerRun", () => {
     ]);
     deepStrictEqual(
       A.map(legVerdicts(CiLedgerRun.make({ jobs })), ([, verdict]) => verdict),
-      A.replicate("undetermined", 3)
+      ["undetermined", "undetermined", "undetermined"]
     );
   });
 

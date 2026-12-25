@@ -16,7 +16,7 @@ import { A, Str } from "@beep/utils";
 import * as Bool from "effect/Boolean";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, identity, pipe } from "effect/Function";
+import { constant, dual, flow, pipe } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as O from "effect/Option";
@@ -326,10 +326,7 @@ export const resolveBunVersions: {
       onFalse: () => fetchLatestBunVersion().pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>)),
     });
 
-    const target = O.match(latest, {
-      onSome: identity,
-      onNone: () => selectLatestLocalBunVersion({ bunVersionFile, packageManagerField }),
-    });
+    const target = O.getOrElse(latest, () => selectLatestLocalBunVersion({ bunVersionFile, packageManagerField }));
     const expectedBunArchiveSha256 = yield* Bool.match(skipNetwork, {
       onTrue: () => Effect.succeed(O.none<string>()),
       onFalse: () => fetchBunArchiveChecksum(target).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>)),
@@ -434,10 +431,7 @@ const bunArchiveChecksumDrift = (state: BunVersionState): O.Option<VersionDriftI
  * @since 0.0.0
  */
 export const buildBunReport: (state: BunVersionState) => VersionCategoryReport = (state) => {
-  const target = O.match(state.latest, {
-    onSome: identity,
-    onNone: () => selectLatestLocalBunVersion(state),
-  });
+  const target = O.getOrElse(state.latest, () => selectLatestLocalBunVersion(state));
   const items = A.getSomes([
     requiredBunVersionDrift(".bun-version", "version", state.bunVersionFile, target),
     requiredBunVersionDrift("package.json", "packageManager", `bun@${state.packageManagerField}`, `bun@${target}`),

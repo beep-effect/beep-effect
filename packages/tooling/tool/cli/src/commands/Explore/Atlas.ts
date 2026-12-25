@@ -15,6 +15,7 @@
  * @since 0.0.0
  */
 
+import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
 import { CommentStyle } from "@beep/managed-section/CommentStyle";
 import { SectionId } from "@beep/managed-section/Section";
@@ -31,6 +32,7 @@ import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
+import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -458,8 +460,7 @@ const projectReadmeStatus = (content: string, state: ExplorationProjectionState)
 
   const authored = A.flatMap(
     outside.value,
-    (line): ReadonlyArray<string> =>
-      isStatusField(line) ? O.match(authoredStatusNote(line), { onNone: () => [], onSome: (note) => [note] }) : [line]
+    (line): ReadonlyArray<string> => (isStatusField(line) ? O.toArray(authoredStatusNote(line)) : [line])
   );
   const authoredWithoutLeadingBlanks = A.dropWhile(authored, Str.isEmpty);
   const before = A.take(lines, headingIndex.value + 1);
@@ -594,10 +595,28 @@ const stateFromManifestAdoption = (manifest: ExplorationManifestEntry): Explorat
     resumeStage: manifest.stage,
   });
 
+const gitVisiblePacketSlugs = Effect.fn("Explore.gitVisiblePacketSlugs")(function* (root: string) {
+  const git = yield* Git;
+  const pathspec = ["explorations"];
+  const tracked = yield* git.lsFiles(root, { pathspec });
+  const untracked = yield* git.untrackedFiles(root, { pathspec, relative: true });
+  return pipe(
+    A.map(tracked, (entry) => entry.path),
+    A.appendAll(untracked),
+    A.map((file) => A.get(Str.split(file, "/"), 1)),
+    A.getSomes,
+    HashSet.fromIterable
+  );
+});
+
 /**
  * Build the Atlas and README projection plan for every exploration packet.
  *
  * **Details**
+ *
+ * A directory holding no file git tracks or would add is not a packet: a
+ * deleted packet can leave its git-ignored files on disk. When git cannot list
+ * the root, every directory counts as a packet.
  *
  * Invalid manifests, malformed streams, forks, missing D3 values, and
  * unlocatable README status regions become explicit issues. Callers must not
@@ -625,9 +644,11 @@ export const buildExplorationProjection = Effect.fn("Explore.buildExplorationPro
   const root = repoRoot ?? (yield* findRepoRoot());
   const explorationsRoot = path.join(root, "explorations");
   const readDirectory1 = yield* fs.readDirectory(explorationsRoot);
+  const visibleSlugs = yield* gitVisiblePacketSlugs(root).pipe(Effect.option);
   const entries = pipe(
     readDirectory1,
     A.filter((entry) => !Str.startsWith("_")(entry)),
+    A.filter((entry) => O.isNone(visibleSlugs) || HashSet.has(visibleSlugs.value, entry)),
     A.sort(Order.String)
   );
   let rows = A.empty<ExplorationAtlasRow>();

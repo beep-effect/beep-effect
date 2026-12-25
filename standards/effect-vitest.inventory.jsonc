@@ -1633,13 +1633,13 @@
       "reason": "withAdmissionWorkloadBinding publishes the workload record through a real shell. #1875 wave 9 memory trial: 17 pass and the five admission tests fail (yeet-admission-workload: No such file or directory). Owner: @beep/repo-cli. Exit: retire when the admission binding writes its workload record through the provided FileSystem instead of a shell (#1855 wave 8 register)."
     },
     {
-      "id": "EV010:packages/tooling/library/repo-cli-kit/test/stream-console.test.ts:16:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/library/repo-cli-kit/test/stream-console.test.ts:17:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli-kit",
       "file": "packages/tooling/library/repo-cli-kit/test/stream-console.test.ts",
-      "line": 16,
-      "endLine": 16,
+      "line": 17,
+      "endLine": 17,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -2773,13 +2773,13 @@
       "reason": "The test reads the committed fixtures/effect-vitest-406 tree and the package and repository roots resolved from import.meta.url. The #1875 wave 7 memory-filesystem trial failed with NotFound or a missing repository root. Owner: @beep/repo-cli. Exit: retire when the fixtures are seeded into memory and the roots are injected."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/explore-check.test.ts:14:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/explore-check.test.ts:15:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/explore-check.test.ts",
-      "line": 14,
-      "endLine": 14,
+      "line": 15,
+      "endLine": 15,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -2795,13 +2795,13 @@
       "reason": "The command scans temporary goal and exploration directories and writes packet event files. Owner: @beep/repo-cli. Exit: retire when the suite moves to MemoryFileSystem.layer: its stated subject is ordinary temporary files, which the memory filesystem also provides (a #1875 migration candidate)."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/explore-graduate-plan.test.ts:13:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/explore-graduate-plan.test.ts:14:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/explore-graduate-plan.test.ts",
-      "line": 13,
-      "endLine": 13,
+      "line": 14,
+      "endLine": 14,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",
@@ -4746,28 +4746,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Module-relative package identity is read from the real package files. Owner: @beep/repo-docgen. Exit: retire when the version is read from an imported package manifest."
-    },
-    {
-      "id": "EV012:packages/tooling/tool/cli/test/exit-drain.test.ts:10:vi.mock@0#1",
-      "lens": "resource",
-      "ruleId": "EV012",
-      "package": "@beep/repo-cli",
-      "file": "packages/tooling/tool/cli/test/exit-drain.test.ts",
-      "line": 10,
-      "endLine": 16,
-      "symbol": "vi.mock",
-      "occurrence": "v2:253fb66d405809fb05e47439a2e30d35c8675b4315ad21ba4ea9e5d47725526a",
-      "class": "unproven-module-mock-review",
-      "evidence": "vi.mock(\"@beep/repo-cli-kit/cli/Stdout\", (original) => original<typeof import(\"@beep/repo-cli-kit/cli/Stdout\")>().then((module) => ({ ...module, drainProcessStreams: stdout.drainProcessStreams, writeB",
-      "replacement": {
-        "primitive": "Layer.mock",
-        "sketch": "Review mock provenance: Layer.mock requires a real service key; unknown module/codec subject mocks are not mechanically service-replaceable. Layer.mock: Use for effect-service-mock-candidate judgments (EV012, candidate class effect-service-mock-candidate) when an Effect service is the actual dependency."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The partial module mock keeps the real Stdout module through importOriginal and replaces only drainProcessStreams and writeBestEffortLine, the process-stream functions drainThenExit calls synchronously at exit; forcing a dropped-line report otherwise means breaking a real process stream. Owner: @beep/repo-cli. Exit: retire when drainThenExit takes its drain and report writer as parameters or a service."
     },
     {
       "id": "EV012:packages/tooling/tool/cli/test/lint-workers.test.ts:41:vi.mock@0#1",

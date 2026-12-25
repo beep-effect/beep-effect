@@ -787,10 +787,7 @@ export const decideHeavyLaneSkips: {
       return heavyAdmissionLaneSkipsDefault;
     }
     const changed = paths.value;
-    const goalsOnly = O.match(patterns, {
-      onNone: () => false,
-      onSome: (data) => routePlanRegistry.isGoalsOnly(data, changed),
-    });
+    const goalsOnly = O.exists(patterns, (data) => routePlanRegistry.isGoalsOnly(data, changed));
     const docgenIrrelevant = !A.some(changed, (path) => heavyDocgenRelevantPattern.test(path));
     return A.filter(HEAVY_LANE_IDS, (lane) => goalsOnly || (docgenIrrelevant && CiLaneId.is.docgen(lane)));
   }

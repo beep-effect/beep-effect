@@ -14,8 +14,8 @@ Status: `in-progress`
 | P4 Database packages | complete | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
 | P5 Legal engines | in-progress | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
 | P6 CLI first cut | in-progress | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
-| P7 CLI core | pending | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; every ledger left under standards is deleted or moved to a ledgers folder. |
-| P8 Parsers | pending | Replace in-house parsers with libraries. | Golden fingerprint digests still match. |
+| P7 CLI core | pending | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; its new code imports no in-house parser; every ledger left under standards is deleted or moved to a ledgers folder. |
+| P8 Parsers | pending | Replace in-house parsers with Effect's modules and libraries, and delete `@beep/md`. | Results match on every tracked file, range and glob pattern, or the difference is written down; all 14 golden fingerprint digests still match; only the fingerprint code is left, and the part of npm-spec that is ruled to stay, if any. |
 | P9 New layout | pending | Move survivors to `kernel`, `matters`, `intake`, `patents`; replace Biome with oxlint and oxfmt. | Short rule files under docs and one architecture document describe the new shape; the standards folder is gone. |
 | P10 Close | pending | Reflection, measurements, closeout. | `goals completion refresh` prints verified. |
 
@@ -34,7 +34,8 @@ Status: `in-progress`
 - Generated ledgers go before packages. Every package deletion rewrites them
   otherwise.
 - Docket intake stays off by ruling, so P5 does not wait for it.
-- The CLI shrinks before the parsers. It is their main user.
+- The CLI shrinks before the parsers. It is their main user. Code newly written
+  in P7 does not import them.
 
 ## Known Traps
 
@@ -164,6 +165,45 @@ go with the command groups of P6.
 
 Next in order: mail tagging (P5), the dead command groups (P6), then the database
 packages (P4). All three are prepared on branches.
+
+Reverse: None needed, this records state
+
+### How the parser phase runs, 2026-12-25
+
+P8 has not started. Seven rulings of this date settle what replaces the parsers,
+and `research/SOURCES.md` holds the figures behind them. The order of work:
+
+1. List the parser users that P7 left. Delete each parser package that has none.
+2. Split the fingerprint code from the JSONC parser. All 14 golden digests stay
+   the same.
+3. Move the readers to Effect: JSONC, TOML, SemVer, glob, then YAML. Keep the
+   final newline when cutting frontmatter out of a file. Write down the glob
+   differences for patterns that start with `!` or `./`.
+4. Move the editors to `jsonc-parser` and `yaml`. Edit YAML by position. Never let
+   the library write the whole file again, because that changes other lines.
+5. Move the Markdown readers to the mdast packages. Then delete `@beep/md` and
+   `@beep/markdown`.
+6. Settle npm-spec. Then delete the old packages with their fixture suites.
+
+Edits made with `jsonc-parser` have not been compared with the in-house editor.
+Step 4 does that before it moves the first caller.
+
+Reverse: Replace this order with a new checkpoint before P8 starts
+
+### The restore tool stands alone, 2026-12-25
+
+The corpus restore tool has its own package, `packages/tooling/tool/corpus-restore`,
+with its command, its tests and its decision. The paused corpus goal needs it to
+bring files back, so it left the Corpus command group before that group goes. The
+move changed no restore rule. Its proof uses made-up files only; no restore ran on
+real data.
+
+The review of the move found faults the old command had too. A launch now refuses a
+second launch that races it, a relative path to a restore engine is refused, and the
+command drains its output before it exits.
+
+Next in order: the CI and cache machinery that decides nothing, then the research,
+files, image, corpus and QA command groups, then the one practice service.
 
 Reverse: None needed, this records state
 

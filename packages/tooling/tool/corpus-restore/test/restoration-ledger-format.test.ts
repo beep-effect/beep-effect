@@ -94,8 +94,8 @@ const rewriteLedger = Effect.fnUntraced(function* <Row, DecodeError, EncodeError
   decode: (line: string) => Effect.Effect<Row, DecodeError>,
   encode: (row: Row) => Effect.Effect<string, EncodeError>
 ) {
-  const rows = yield* Effect.forEach(lines, decode);
-  const rewritten = yield* Effect.forEach(rows, encode);
+  const rows = yield* Effect.forEach(lines, decode, { concurrency: 1 });
+  const rewritten = yield* Effect.forEach(rows, encode, { concurrency: 1 });
   expect(rewritten).toEqual(lines);
   return rows;
 });
@@ -104,8 +104,11 @@ const refuseNextSchemaVersion = Effect.fnUntraced(function* <Row, DecodeError>(
   lines: ReadonlyArray<string>,
   decode: (line: string) => Effect.Effect<Row, DecodeError>
 ) {
-  const refusals = yield* Effect.forEach(lines, (line) =>
-    decode(Str.replace("oppold-corpus-restoration/v1", "oppold-corpus-restoration/v2")(line)).pipe(Effect.flip)
+  const refusals = yield* Effect.forEach(
+    lines,
+    (line) =>
+      decode(Str.replace("oppold-corpus-restoration/v1", "oppold-corpus-restoration/v2")(line)).pipe(Effect.flip),
+    { concurrency: 1 }
   );
   expect(refusals).toHaveLength(lines.length);
 });

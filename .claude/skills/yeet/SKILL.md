@@ -388,6 +388,12 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
 1. Run `bun run beep yeet repair` when local changes need deterministic fixers,
    docgen, or affected feedback.
 2. Stage the reviewed files explicitly.
+   If the staged change adds ten or more lines of TypeScript code, start one
+   fresh sub-agent with no history on the same subscription. Its whole task is:
+   run `bun run beep effect-idioms review` and do what it prints. Read each
+   suggestion it returns against your code, take it or leave it, and answer
+   each one. If you cannot start a sub-agent, write "Effect not read" in the
+   commit message or hand-back.
 3. Run `bun run beep yeet status` when you need a compact local readiness
    snapshot before publishing.
 4. Commit, run `bun run beep yeet final-check` on the committed head, then
