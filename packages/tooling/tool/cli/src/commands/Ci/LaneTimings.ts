@@ -1857,7 +1857,7 @@ export class CiLaneTimingPickupStat extends S.Opaque<CiLaneTimingPickupStat, { r
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class CiLaneTimingDayPeak extends S.Opaque<CiLaneTimingDayPeak, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1988,7 +1988,7 @@ const CI_LANE_TIMING_JOB_FETCH_CONCURRENCY = 8;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class CiLaneTimingRatifiedPopulation extends S.Opaque<
   CiLaneTimingRatifiedPopulation,
@@ -2331,7 +2331,7 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
  * @param jobs - The jobs of one workflow run; later attempts are ignored.
  * @returns `true` when every shard of one layout has exactly one job.
  * @category predicates
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const ciTestUnitLayoutIsComplete = (jobs: ReadonlyArray<CiWorkflowJob>): boolean =>
   pipe(
@@ -3806,7 +3806,7 @@ const applyInFlightEvent = (state: DayPeakState, event: InFlightEvent): DayPeakS
  * @param runs - Census runs, in any order.
  * @returns One peak row per UTC day that saw load, ordered by day.
  * @category mapping
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const ciLaneTimingDayPeaks = (runs: ReadonlyArray<CiWorkflowWindowRun>): ReadonlyArray<CiLaneTimingDayPeak> => {
   const inFlight = A.getSomes(A.map(runs, inFlightRunFor));
