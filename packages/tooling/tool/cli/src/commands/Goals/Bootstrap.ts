@@ -418,8 +418,9 @@ Before marking the packet closed:
    name any red required check in a committed decision file
    (\`redAttribution\`).
 4. Once it prints verified, open a last pull request: move each durable decision
-   to the owning package's \`decisions/\`, then delete \`goals/${input.slug}/\` and the
-   exploration it came from. Git history keeps both. Steps:
+   to the owning package's \`decisions/\`, then delete \`goals/${input.slug}/\`. Delete
+   the exploration it came from too, once every goal that exploration produced
+   is closed. Git history keeps them. Steps:
    [\`goals/README.md\`](../README.md#deletion).
 
 ## Execution Notes

@@ -118,9 +118,9 @@ exploration status to `graduated` once every promised-now goal exists —
 gated/queued candidates do NOT hold the packet open; they stay in `MAP.md`
 as re-entry points, and a fired gate reopens the packet at `decompose`
 (ratified 2026-08-13; see `explorations/README.md` Graduation Contract). The
-exploration is deleted with the goal it became, so what must last goes into the
-goal or the owning package's `decisions/`. Run
-the Atlas writer after the manifest and authored README changes.
+exploration is deleted with the last of its goals to close, so what must last
+goes into the goal or the owning package's `decisions/`. Run the Atlas writer
+after the manifest and authored README changes.
 
 ## Guardrails
 
