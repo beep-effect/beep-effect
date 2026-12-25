@@ -143,7 +143,9 @@ const GraphTestHttpLayer = Layer.effect(
 
     return GraphTestHttp.of({
       callsAfterSetup: calls,
-      failCategoryCreates: (down) => Ref.set(categoryCreatesDownRef, down),
+      failCategoryCreates: Effect.fn("GraphTestHttp.failCategoryCreates")(function* (down) {
+        yield* Ref.set(categoryCreatesDownRef, down);
+      }),
       failFolderLookups: Ref.set(foldersDownRef, true),
       handle: Effect.fn("GraphTestHttp.handle")(function* (request) {
         const capture: CapturedRequest = {
