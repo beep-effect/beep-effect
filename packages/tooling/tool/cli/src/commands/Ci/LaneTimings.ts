@@ -2314,6 +2314,34 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
   ),
 ];
 
+/**
+ * Whether the first-attempt jobs of a run fill one whole Test Unit layout, current or past.
+ *
+ * **Details**
+ *
+ * Each run is judged against the layouts the lane has had, so a run from before a layout change is not
+ * mistaken for a run that allocated only some of today's jobs.
+ *
+ * **Example** (A run without Test Unit jobs)
+ *
+ * ```ts import.meta.vitest name="A run without Test Unit jobs fills no layout"
+ * import { ciTestUnitLayoutIsComplete } from "@beep/repo-cli/commands/Ci"
+ *
+ * ciTestUnitLayoutIsComplete([]) // => false
+ * ```
+ *
+ * @param jobs - The jobs of one workflow run; later attempts are ignored.
+ * @returns `true` when every shard of one layout has exactly one job.
+ * @category predicates
+ * @since 0.1.0
+ */
+export const ciTestUnitLayoutIsComplete = (jobs: ReadonlyArray<CiWorkflowJob>): boolean =>
+  pipe(
+    A.findFirst(CI_EFFECTIVE_LANE_SPECS, (spec) => spec.aggregator === ciLaneDescriptor("test-unit").contextName),
+    O.flatMap((spec) => completeShardLayout(A.filter(jobs, isCiWorkflowAttemptOneJob), spec)),
+    O.isSome
+  );
+
 class CiWorkflowWindowRunsPage extends S.Opaque<CiWorkflowWindowRunsPage, { readonly brand: unique symbol }>()(
   S.Struct({
     total_count: S.Finite,
