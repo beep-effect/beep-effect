@@ -7,7 +7,7 @@ On pull requests, `--check` also accepts live contexts matching the snapshot at 
 
 ## Job time budget
 
-No CI job may have a median runner time over four minutes. `bun run beep ci job-budget` reads the finished runs of the last 30 days through the GitHub API and fails when a job is over. The CI Job Budget workflow runs it every day at 10:37 UTC, and its job summary lists every job it read with its median and slowest time, and names the ones that were never green. After a rename or a new split, the old job names can keep it red for up to three days. To check by hand, run the command with a signed-in `gh`; it takes one to two minutes and changes nothing.
+No CI job may have a median runner time over four minutes. `bun run beep ci job-budget` reads the finished runs of the last 30 days through the GitHub API and fails when a job is over. The CI Job Budget workflow runs it every day at 10:37 UTC, and its job summary lists every job it read with its median and slowest time, and names the ones that were never green. After a rename or a new split, the old job names can keep it red until the workflow has a run more than three days newer than the last one that lists them. Those of a workflow that no longer runs count until its runs are 30 days old or its file is deleted. To check by hand, run the command with a signed-in `gh`; it takes one to two minutes and changes nothing.
 
 When it fails, make the named job cheaper, or split it and count the hosted jobs of a full pull-request run first. The rules for what counts are in [the decision](../../packages/tooling/tool/cli/decisions/2026-12-24-ci-job-budget-judges-past-runs.md).
 
