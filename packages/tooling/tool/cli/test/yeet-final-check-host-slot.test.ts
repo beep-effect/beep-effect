@@ -60,7 +60,7 @@ const scratch = Effect.gen(function* () {
         const count = yield* Ref.updateAndGet(slots, (value) => value + 1);
         Bun.env[slotEnv] = `slot-${count}`;
         yield* append(`take for ${gate}`);
-        return planned;
+        return { planned, rootTurbo: 2 };
       }).pipe(Effect.orDie),
       () =>
         Effect.andThen(

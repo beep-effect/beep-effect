@@ -540,11 +540,12 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       // Every runner that is not a GitHub-hosted image, by file, job and label. A new self-hosted job
       // must be added here on purpose; check.yml reaches the overflow pool only through shard-overflow.yml.
       expect(selfHosted).toStrictEqual([
-        "cache-warm.yml:warm:beep-fleet-heavy",
         "fleet-lane-probe.yml:lane-probe:${{ inputs.target_label }}",
         "heavy.yml:verify:beep-fleet-heavy",
         "heavy.yml:check:beep-fleet-heavy",
-        "heavy.yml:docgen:beep-fleet-heavy",
+        "heavy.yml:docgen-1:beep-fleet-heavy",
+        "heavy.yml:docgen-2:beep-fleet-heavy",
+        "heavy.yml:docgen-3:beep-fleet-heavy",
         "heavy.yml:doctest:beep-fleet-heavy",
         "heavy.yml:build:beep-fleet-heavy",
         `shard-overflow.yml:test-unit-shard:${OVERFLOW_RUNNER}`,

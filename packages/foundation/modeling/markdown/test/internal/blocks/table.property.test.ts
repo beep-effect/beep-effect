@@ -387,6 +387,6 @@ describe("table scanner reference model", () => {
           `rows built from known cells give the expected table without re-implementing the scanner; source: ${source}`
         );
       }),
-    { arbitrary: { ...fcRuns(1000), seed: 0x746162 } }
+    { arbitrary: { seed: 0x746162, ...fcRuns(1000) } }
   );
 });

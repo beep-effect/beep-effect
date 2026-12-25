@@ -166,6 +166,8 @@ const heavyLaneParameters = (document: unknown) =>
     )
   );
 
+const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
+
 const jobSteps = (jobs: WorkflowJobs, jobId: string): ReadonlyArray<WorkflowStep> =>
   O.getOrThrowWith(
     O.flatMap(R.get(jobs, jobId), (job) => O.fromUndefinedOr(job.steps)),
@@ -1724,7 +1726,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(cacheSaveSteps(checkJobs), []);
       assert.deepStrictEqual(
         cacheSaveSteps(heavyJobs),
-        A.flatMap(["verify", "check", "docgen", "doctest", "build"], (job) => [
+        A.flatMap(["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"], (job) => [
           `${job}/Save main Docgen Turbo cache`,
           `${job}/Save main Turbo build cache`,
         ])
@@ -1805,7 +1807,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
       );
-      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS));
+      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS) + A.length(DOCGEN_SHARD_JOBS) - 1);
       for (const job of laneJobs) {
         const lane = String(yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]));
         const name = jobText(heavyJobs, job, "name");
@@ -1823,7 +1825,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "docgen", "doctest"]);
       assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
       assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));
-      for (const job of ["check", "docgen", "doctest"]) {
+      assert.deepStrictEqual(yamlAt(heavyJobs, ["docgen", "needs"]), DOCGEN_SHARD_JOBS);
+      for (const job of ["check", ...DOCGEN_SHARD_JOBS, "doctest"]) {
         assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job);
       }
       // The input is additive (empty default) so callers that predate it keep today's behaviour.
@@ -1840,7 +1843,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.isAbove(A.length(heavyContexts), 0);
       for (const context of heavyContexts) {
         const lane = Str.slice(Str.length("Heavy / "))(context);
-        const heavyOwners = A.filter(laneJobs, (job) => jobText(heavyJobs, job, "name") === lane);
+        const heavyOwners = A.filter(R.keys(heavyJobs), (job) => jobText(heavyJobs, job, "name") === lane);
         const checkOwners = A.filter(R.keys(checkJobs), (job) => jobText(checkJobs, job, "name") === context);
         assert.lengthOf([...heavyOwners, ...checkOwners], 1, context);
       }
@@ -2163,9 +2166,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.notInclude(workflowText, "goals_only");
       assert.notInclude(workflowText, "- name: Skip lane");
       const heavyLaneParameters20 = yield* heavyLaneParameters(workflow);
-      assert.strictEqual(
-        O.getOrThrow(A.findFirst(heavyLaneParameters20, (lane) => lane.id === "docgen")).docgen_concurrency,
-        "6"
+      const docgenLanes = A.filter(heavyLaneParameters20, (lane) => lane.id === "docgen");
+      assert.deepStrictEqual(
+        A.map(docgenLanes, (lane) => lane.docgen_concurrency),
+        ["6", "6", "6"]
       );
       const steps = jobSteps(jobs, "verify");
       const restore = stepByName(steps, "Restore main Docgen Turbo cache");
@@ -2176,11 +2180,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(restore.with?.path, ".turbo/cache");
       assert.strictEqual(
         restore.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ github.sha }}"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
       );
       assert.strictEqual(
         Str.trim(String(restore.with?.["restore-keys"])),
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-\nturbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-"
       );
 
       assert.include(save.if, "github.event_name == 'push'");
@@ -2188,7 +2192,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(save.with?.path, ".turbo/cache");
       assert.strictEqual(
         save.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ github.sha }}"
+        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
       );
     })
   );
@@ -2437,7 +2441,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        "cache-warm.yml:Warm Turbo cache",
         "certainty-nightly.yml:Certainty Nightly Report",
         // Prod deploys of the Alchemy stacks; environment-gated, not local lanes.
         "deploy-beep-effect-web.yml:Deploy beep-effect-web (prod)",
@@ -2451,7 +2454,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
         "fleet-missed-event-check.yml:Fleet Missed-Event Check",
+        "fleet-missed-event-check.yml:Fleet Missed-Event First Read",
+        "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
+        ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",
         // Native Windows verification consumes only the sparse script artifact;
@@ -2459,6 +2465,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "hub-pipe-security.yml:Collect Windows pipe scripts",
         "hub-pipe-security.yml:Windows pipe owner authentication",
         "knowledge-baseline-mint.yml:Mint Knowledge Baseline",
+        "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
         "property-laws-nightly.yml:Property Laws Sweep",
         "rerun-runner-loss.yml:Rerun Runner Loss",
         "skills-update-train.yml:Skills Replay",
@@ -3815,11 +3822,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         expect(yamlAt(admit, ["jobs", "admission", "outputs", name])).toBe(`\${{ steps.decide.outputs.${name} }}`);
       }
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
-      for (const jobId of ["verify", "check", "docgen", "doctest", "build"]) {
+      for (const jobId of ["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"]) {
         const steps = jobSteps(jobs, jobId);
         expect(A.some(steps, (step) => step.name === "Determine lane execution")).toBe(false);
         expect(A.some(steps, (step) => Str.includes("steps.lane-gate")(step.if ?? ""))).toBe(false);
       }
+    })
+  );
+  it.effect("summarizes every Turbo run of a heavy lane, because a lane may start several", () =>
+    Effect.gen(function* () {
+      const policy = yield* readCredentialPolicySources();
+      expect(policy.heavyWorkflowText).toContain("run: bun run beep ci append-turbo-summary --all\n");
     })
   );
   it.effect("keeps coverage comparison separate from Heavy and validates same-run producer artifacts", () =>
@@ -3841,7 +3854,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow);
       expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false);
       expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features");
-      expect(policy.heavyWorkflowText).not.toContain("append-turbo-summary --all");
       const download = stepByName(comparison, "Download coverage evidence");
       expect(download.uses).toBe("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333");
       expect(download.with).toMatchObject({

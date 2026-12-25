@@ -124,7 +124,7 @@ describe("text escaping against commonmark.js 0.31.2 with fixed seeds and high r
       );
       return true;
     },
-    { arbitrary: { ...fcRuns(2000), seed: 0x657363, size: 24 } }
+    { arbitrary: { seed: 0x657363, ...fcRuns(2000), size: 24 } }
   );
 
   it.prop(
@@ -145,6 +145,6 @@ describe("text escaping against commonmark.js 0.31.2 with fixed seeds and high r
       );
       return true;
     },
-    { arbitrary: { ...fcRuns(2000), seed: 0x6c6974, size: 24 } }
+    { arbitrary: { seed: 0x6c6974, ...fcRuns(2000), size: 24 } }
   );
 });

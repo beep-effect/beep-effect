@@ -1,8 +1,8 @@
 name: Fleet Missed-Event Check
 
 # The standing, read-only check for fleet jobs GitHub queued and no runner
-# served: `bun run beep ci fleet-missed-event-check`. Its App identity:
-# docs/ops/beep-fleet-watch-app.md.
+# served: `bun run beep ci fleet-missed-event-check`. Its App identity is
+# documented under docs/ops.
 #
 # Triggers: the cron, a manual dispatch, and the request of a workflow that
 # queues fleet jobs. GitHub throttles the cron to about one run every 7-10
@@ -11,13 +11,22 @@ name: Fleet Missed-Event Check
 # than 8 minutes ago (looking past guard-skipped runs); a dispatch always
 # checks, and a guard read failure lets the check run.
 #
+# The check needs two reads of the org's runners at least 300 seconds apart.
+# The first-read job takes one and hands it on as a job output. The gap job
+# waits out the 5-minute wait timer of the `fleet-watch-gap` environment,
+# before it takes a runner. The check job sleeps whatever is still missing of
+# the 300 seconds, then takes the second read. Without the timer it sleeps
+# nearly all of it, and without a usable first read it takes both reads
+# itself, so a failed first-read or gap job costs time and never the check.
+#
 # Security posture: `workflow_run` runs the default branch's copy of this file
-# whatever the triggering run's pull request contains. Neither job checks out
-# or executes pull-request code: each checkout is the default branch, and the
+# whatever the triggering run's pull request contains. No job checks out or
+# executes pull-request code: each checkout is the default branch, and the
 # triggering run is never read. The guard holds the job token with `actions:
 # read` (plus `contents: read` for its checkout), no environment and no App
-# token. The check job mints its read-only App token in the `fleet-watch`
-# environment, which deploys from the default branch only.
+# token. The first-read and check jobs mint their read-only App token in the
+# `fleet-watch` environment, which deploys from the default branch only. The
+# gap job checks out nothing and holds no permission and no secret.
 #
 # A `workflow_run` trigger takes effect only once it is on the default branch.
 
@@ -26,7 +35,7 @@ on:
     - cron: "3-59/10 * * * *"
   workflow_dispatch:
   workflow_run:
-    workflows: [Check, Heavy Admit, Cache Warm]
+    workflows: [Check, Heavy Admit]
     types: [requested]
 
 concurrency:
@@ -66,9 +75,64 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: bun run beep ci fleet-missed-event-check --guard
 
+  first-read:
+    name: Fleet Missed-Event First Read
+    needs: guard
+    if: ${{ !cancelled() && needs.guard.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: fleet-watch
+    permissions:
+      contents: read
+    outputs:
+      first_read: ${{ steps.first-read.outputs.first_read }}
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Mint the fleet-watch App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FLEET_WATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FLEET_WATCH_APP_PRIVATE_KEY }}
+          owner: beep-effect
+          repositories: beep-effect
+          permission-organization-self-hosted-runners: read
+
+      - name: Take the first runner read
+        id: first-read
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bun run beep ci fleet-missed-event-check --first-read
+
+  gap:
+    name: Fleet Missed-Event Gap
+    needs: first-read
+    if: ${{ !cancelled() && needs.first-read.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: fleet-watch-gap
+    permissions: {}
+    steps:
+      - name: Report the end of the wait
+        shell: bash
+        run: echo "The fleet-watch-gap wait is over; the check job sleeps whatever is left of the gap."
+
   check:
     name: Fleet Missed-Event Check
-    needs: guard
+    needs: [guard, first-read, gap]
     if: ${{ !cancelled() && needs.guard.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -101,8 +165,17 @@ jobs:
           permission-repository-hooks: read
 
       - name: Check for missed fleet events
+        id: check
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          FLEET_FIRST_READ: ${{ needs.first-read.outputs.first_read }}
         run: bun run beep ci fleet-missed-event-check
+
+      # The jobs API shows a job's steps and none of its outputs. A later run
+      # counts this check from the first-read job only when this step succeeded.
+      - name: Record that the first read was reused
+        if: ${{ !cancelled() && steps.check.outputs.first_read_reused == 'true' }}
+        shell: bash
+        run: echo "This check counts from its first-read job."

@@ -92,7 +92,7 @@ describe("the declared configuration matches the live census fixture, and a deli
     }
   });
 
-  it("owned environments: branch policies and variables", () => {
+  it("owned environments: branch policies, variables and wait timers", () => {
     for (const environment of config.environments) {
       const live = O.getOrThrow(A.findFirst(census.environments, ({ name }) => name === environment.name));
       expect(live.deployment_branch_policy).toEqual({ protected_branches: false, custom_branch_policies: true });
@@ -100,7 +100,12 @@ describe("the declared configuration matches the live census fixture, and a deli
         A.map(environment.branches, (branch) => `branch:${branch}`)
       );
       expect(live.variables).toEqual(A.map(environment.variables, ({ name, value }) => ({ name, value })));
-      expect(live.protection_rule_types).toEqual(["branch_policy"]);
+      expect(live.protection_rule_types).toEqual(
+        O.match(environment.waitTimerMinutes, {
+          onNone: () => ["branch_policy"],
+          onSome: () => ["wait_timer", "branch_policy"],
+        })
+      );
     }
   });
 

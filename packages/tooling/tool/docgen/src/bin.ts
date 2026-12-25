@@ -4,7 +4,7 @@
  * @since 0.0.0
  */
 
-import { FsUtilsLive } from "@beep/repo-utils";
+import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { BunRuntime } from "@effect/platform-bun";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import * as BunServices from "@effect/platform-bun/BunServices";

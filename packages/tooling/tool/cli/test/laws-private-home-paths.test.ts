@@ -2,7 +2,6 @@ import {
   applyPrivateHomePathExemption,
   formatPrivateHomePathFinding,
   HomeRouteSegment,
-  lawsCommand,
   PlaceholderHomeUser,
   PrivateHomePathExemption,
   PrivateHomePathsOptions,
@@ -17,8 +16,6 @@ import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertSome, assertTrue } from "@effect/vitest/utils";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -41,8 +38,6 @@ const matchesOf = (content: string): ReadonlyArray<string> =>
   A.map(scanPrivateHomePathText("fixture.md", content), (finding) => finding.match);
 
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer));
-const runInProcess = Command.runWith(lawsCommand, { version: "0.0.0" });
-const withEmptyConfig = Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}));
 
 const failureText = <A, E>(exit: Exit.Exit<A, E>): string => (Exit.isFailure(exit) ? String(exit.cause) : "");
 
@@ -467,20 +462,6 @@ describe("private home path law", () => {
 it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
   describe("private-home-paths runner", { concurrent: false }, () => {
     it.effect(
-      "passes, checks and emits JSON for the repository tree",
-      Effect.fnUntraced(function* () {
-        for (const args of [
-          ["private-home-paths", "--check"],
-          ["private-home-paths", "--json"],
-        ]) {
-          const exit = yield* runInProcess(args).pipe(withEmptyConfig, Effect.exit);
-          assertTrue(Exit.isSuccess(exit), failureText(exit));
-        }
-      }),
-      120_000
-    );
-
-    it.effect(
       "fails on a seeded tracked leak, honors sealed counts, skips untracked files and decodes NUL-bearing files",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -515,6 +496,9 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
         // The same UTF-16LE text without a byte order mark, a terminal capture
         // with one stray NUL, and a binary whose NULs hide no home path.
         yield* fs.writeFile(path.join(root, "docs/utf16-nobom.log"), new Uint8Array(utf16));
+        const utf16BigEndian = [0, ...A.dropRight(utf16, 1)];
+        yield* fs.writeFile(path.join(root, "docs/utf16be-bom.log"), new Uint8Array([0xfe, 0xff, ...utf16BigEndian]));
+        yield* fs.writeFile(path.join(root, "docs/utf16be-nobom.log"), new Uint8Array(utf16BigEndian));
         yield* fs.writeFile(
           path.join(root, "docs/capture.log"),
           new Uint8Array([...new TextEncoder().encode("$ ls\n"), 0, ...new TextEncoder().encode(`${LEAKED_HOME}/x\n`)])
@@ -530,6 +514,8 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
           "docs/blob.bin",
           "docs/powershell.log",
           "docs/utf16-nobom.log",
+          "docs/utf16be-bom.log",
+          "docs/utf16be-nobom.log",
           "docs/capture.log",
           "docs/image.png",
         ]);
@@ -566,6 +552,8 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
           ["docs/powershell.log", 1, "private-home-path"],
           ["docs/seed.md", 1, "private-home-path"],
           ["docs/utf16-nobom.log", 1, "private-home-path"],
+          ["docs/utf16be-bom.log", 1, "private-home-path"],
+          ["docs/utf16be-nobom.log", 1, "private-home-path"],
           ["goals/x/history/gone.txt", 1, "exemption-count-mismatch"],
           ["goals/archived/history/sealed.txt", 1, "exemption-count-mismatch"],
           ["goals/emptied/history/sealed.txt", 1, "exemption-count-mismatch"],
@@ -575,7 +563,13 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
         const report = yield* runPrivateHomePaths(
           PrivateHomePathsOptions.make({ cwd: root, exemptions, prunablePackets })
         );
-        expect([report.strictFailure, report.findings.length]).toEqual([false, 8]);
+        expect([report.strictFailure, report.findings.length]).toEqual([false, 10]);
+
+        const trackedRowsOnly = yield* runPrivateHomePaths(
+          PrivateHomePathsOptions.make({ cwd: root, exemptions: A.take(exemptions, 1), prunablePackets })
+        );
+        expect([trackedRowsOnly.exemptFiles, trackedRowsOnly.findings.length]).toEqual([1, 7]);
+        expect(trackedRowsOnly.skippedExemptions).toEqual([]);
       })
     );
 

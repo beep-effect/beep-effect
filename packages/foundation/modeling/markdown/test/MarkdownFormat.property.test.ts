@@ -125,6 +125,6 @@ describe("MarkdownFormat against the commonmark.js 0.31.2 reference implementati
       );
       return true;
     },
-    { arbitrary: { ...fcRuns(2000), seed: 0x666d74, size: 14 } }
+    { arbitrary: { seed: 0x666d74, ...fcRuns(2000), size: 14 } }
   );
 });

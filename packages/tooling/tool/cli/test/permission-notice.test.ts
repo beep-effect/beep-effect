@@ -150,13 +150,15 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
         }))
       );
 
-      const stored = A.join(yield* ndjsonRows(fixture.rowDir), "\n");
+      const storedRows = yield* ndjsonRows(fixture.rowDir);
+      const stored = A.join(storedRows, "\n");
       expect(stored).not.toContain(RAW_SESSION_ID);
       expect(stored).not.toContain(RAW_CWD);
       expect(stored).not.toContain(CANARY);
 
       const requests = A.filter(rows, ({ hookEvent }) => hookEvent === "PermissionRequest");
-      expect(yield* notifierCalls(fixture)).toEqual(
+      const calls = yield* notifierCalls(fixture);
+      expect(calls).toEqual(
         A.map(
           requests,
           ({ ts }) =>
@@ -187,9 +189,12 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       const fixture = yield* makeNoticeFixture();
       const payload = yield* hookPayload("PermissionRequest");
 
-      expect(yield* runNotice(fixture, payload, { BEEP_AGENT_HOST: "cloud" })).toEqual(SILENT_SUCCESS);
-      expect(A.length(yield* decodedRows(fixture))).toBe(1);
-      expect(yield* notifierCalls(fixture)).toEqual([]);
+      const run = yield* runNotice(fixture, payload, { BEEP_AGENT_HOST: "cloud" });
+      const rows = yield* decodedRows(fixture);
+      const calls = yield* notifierCalls(fixture);
+      expect(run).toEqual(SILENT_SUCCESS);
+      expect(A.length(rows)).toBe(1);
+      expect(calls).toEqual([]);
     })
   );
 
@@ -198,9 +203,12 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       const fixture = yield* makeNoticeFixture();
       const payload = yield* hookPayload("PermissionRequest");
 
-      expect(yield* runNotice(fixture, payload, {}, fixture.codexHook)).toEqual(SILENT_SUCCESS);
-      expect(A.map(yield* decodedRows(fixture), ({ agentKind }) => agentKind)).toEqual(["codex-cli"]);
-      expect(A.map(yield* notifierCalls(fixture), (call) => A.take(Str.split("|")(call), 1))).toEqual([["codex-cli"]]);
+      const run = yield* runNotice(fixture, payload, {}, fixture.codexHook);
+      const rows = yield* decodedRows(fixture);
+      const calls = yield* notifierCalls(fixture);
+      expect(run).toEqual(SILENT_SUCCESS);
+      expect(A.map(rows, ({ agentKind }) => agentKind)).toEqual(["codex-cli"]);
+      expect(A.map(calls, (call) => A.take(Str.split("|")(call), 1))).toEqual([["codex-cli"]]);
     })
   );
 
@@ -216,9 +224,11 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       ];
 
       const runs = yield* Effect.forEach(payloads, (payload) => runNotice(fixture, payload), { concurrency: 1 });
+      const rows = yield* ndjsonRows(fixture.rowDir);
+      const calls = yield* notifierCalls(fixture);
       expect(runs).toEqual(A.map(payloads, () => SILENT_SUCCESS));
-      expect(yield* ndjsonRows(fixture.rowDir)).toEqual([]);
-      expect(yield* notifierCalls(fixture)).toEqual([]);
+      expect(rows).toEqual([]);
+      expect(calls).toEqual([]);
     })
   );
 
@@ -229,12 +239,16 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       const payload = yield* hookPayload("PreToolUse");
       const bin = yield* makeToolBin(fixture, ["bash", "timeout", "date", "sha256sum", "mkdir"]);
 
-      expect(yield* runNotice(fixture, payload, { PATH: bin })).toEqual(SILENT_SUCCESS);
-      expect(yield* ndjsonRows(fixture.rowDir)).toEqual([]);
+      const runWithoutJq = yield* runNotice(fixture, payload, { PATH: bin });
+      const rowsWithoutJq = yield* ndjsonRows(fixture.rowDir);
+      expect(runWithoutJq).toEqual(SILENT_SUCCESS);
+      expect(rowsWithoutJq).toEqual([]);
 
       yield* fs.symlink("/usr/bin/jq", `${bin}/jq`);
-      expect(yield* runNotice(fixture, payload, { PATH: bin })).toEqual(SILENT_SUCCESS);
-      expect(A.length(yield* decodedRows(fixture)), "the same tools with jq record the event").toBe(1);
+      const runWithJq = yield* runNotice(fixture, payload, { PATH: bin });
+      const rowsWithJq = yield* decodedRows(fixture);
+      expect(runWithJq).toEqual(SILENT_SUCCESS);
+      expect(A.length(rowsWithJq), "the same tools with jq record the event").toBe(1);
     })
   );
 
@@ -247,9 +261,12 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
       yield* fs.writeFileString(`${bin}/jq`, '#!/usr/bin/env bash\nsleep 20\nexec /usr/bin/jq "$@"\n', { mode: 0o755 });
 
       const env = { BEEP_PERMISSION_NOTICE_CAP: "1s", PATH: `${bin}:/usr/bin:/bin` };
-      expect(yield* runNotice(fixture, payload, env)).toEqual(SILENT_SUCCESS);
-      expect(yield* ndjsonRows(fixture.rowDir), "a late jq would still record the event").toEqual([]);
-      expect(yield* notifierCalls(fixture)).toEqual([]);
+      const run = yield* runNotice(fixture, payload, env);
+      const rows = yield* ndjsonRows(fixture.rowDir);
+      const calls = yield* notifierCalls(fixture);
+      expect(run).toEqual(SILENT_SUCCESS);
+      expect(rows, "a late jq would still record the event").toEqual([]);
+      expect(calls).toEqual([]);
     })
   );
 
@@ -283,11 +300,14 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
 
       const toolPayload = yield* hookPayload("PreToolUse");
       yield* runNotice(fixture, toolPayload);
-      expect(yield* presentFiles, "a tool event cleans up nothing").toEqual([expired, recent, ...foreign]);
+      const filesAfterTool = yield* presentFiles;
+      expect(filesAfterTool, "a tool event cleans up nothing").toEqual([expired, recent, ...foreign]);
 
       const endPayload = yield* hookPayload("SessionEnd");
-      expect(yield* runNotice(fixture, endPayload)).toEqual(SILENT_SUCCESS);
-      expect(yield* presentFiles).toEqual([recent, ...foreign]);
+      const endRun = yield* runNotice(fixture, endPayload);
+      const filesAfterEnd = yield* presentFiles;
+      expect(endRun).toEqual(SILENT_SUCCESS);
+      expect(filesAfterEnd).toEqual([recent, ...foreign]);
     })
   );
 });

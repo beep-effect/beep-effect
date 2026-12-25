@@ -207,6 +207,35 @@ describe("identity registration removal", () => {
     ]);
   });
 
+  it.effect("neither counts nor removes a typed leaf whose own statement lacks the export keyword", () =>
+    Effect.gen(function* () {
+      const localLeaf =
+        'const $BetaId: Identity.IdentityComposer<"@beep/beta"> = /*#__PURE__*/ $I.create("beta");\nexport { $BetaId };';
+      const registry = A.join(
+        [
+          'const composers = $I.compose("alpha", "beta");',
+          'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
+          localLeaf,
+          "",
+        ],
+        "\n"
+      );
+      expect(CreatePackageIdentityRegistration.registeredIdentityExportSlugs(registry)).toEqual(["alpha"]);
+      const next = yield* removeFrom(registry, "beta");
+      expect(next).toBe(
+        A.join(
+          [
+            'const composers = $I.compose("alpha");',
+            'export const $AlphaId: Identity.IdentityComposer<"@beep/alpha"> = /*#__PURE__*/ $I.create("alpha");',
+            localLeaf,
+            "",
+          ],
+          "\n"
+        )
+      );
+    })
+  );
+
   it("filters slugs missing a compose segment or dedicated export", () => {
     expect(
       CreatePackageIdentityRegistration.missingIdentityRegistrations(REGISTRY_FIXTURE, ["alpha", "ghost"])

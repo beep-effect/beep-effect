@@ -104,6 +104,35 @@ scenario(
     })
 );
 
+scenario("over the converged main-branch stack, the fleet-watch-gap change plans only its environment", (stack, fake) =>
+  Effect.gen(function* () {
+    MutableHashMap.remove(fake.environments, "fleet-watch-gap");
+    MutableHashMap.remove(fake.branchPolicies, "fleet-watch-gap");
+    const mainBranchConfig = StackConfig.make({
+      ...productionConfig,
+      environments: A.filter(productionConfig.environments, ({ name }) => name !== "fleet-watch-gap"),
+    });
+    yield* stack.deploy(declareStack(mainBranchConfig, O.none()));
+    const plan = yield* stack.plan(declareStack(productionConfig, O.none()));
+    expect(R.filter(actions(plan), (action) => action !== "noop")).toEqual({
+      "Environment-fleet-watch-gap": "create",
+    });
+  })
+);
+
+scenario("only fleet-watch-gap is sent a wait timer, of the five minutes between two runner reads", (stack, fake) =>
+  Effect.gen(function* () {
+    yield* stack.deploy(declareStack(productionConfig, O.none()));
+    const sent = A.filter(
+      fake.writes(),
+      (call) => call.method === "PUT" && Str.includes("/environments/")(call.path) && call.body.wait_timer !== undefined
+    );
+    expect(A.map(sent, (call) => [call.path, call.body.wait_timer])).toEqual([
+      ["/repos/beep-effect/beep-effect/environments/fleet-watch-gap", 5],
+    ]);
+  })
+);
+
 scenario("a first plan adopts the main ruleset and creates no ruleset", (stack, fake) =>
   Effect.gen(function* () {
     const plan = yield* stack.plan(declareStack(productionConfig, O.none()));

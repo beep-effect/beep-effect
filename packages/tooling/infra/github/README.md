@@ -32,15 +32,15 @@ Design order is schema, typed configuration, then resources.
 | Ruleset `queue-lab` (26917133) | unmanaged | the merge queue test ruleset, parked at build concurrency 0; it is re-armed by a live edit, which owning it would revert |
 | Environments `beep-effect-web-prod`, `turbo-cache-prod`, `turbo-cache-write` | owned, adopted by name | Alchemy deploy environments; branch policy `main` |
 | Environment `fleet-watch` | owned, created by the stack | the fleet missed-event check (`fleet-missed-event-check.yml`); branch policy `main` |
+| Environment `fleet-watch-gap` | owned, created by the stack | the same check's five-minute gap: a 5-minute wait timer holds the gap job before it takes a runner; branch policy `main`, no secret and no variable |
 | Environment `professional-desktop-release` | unmanaged | its policy is a tag pattern; the provider recreates missing policies as branch policies |
-| Environment `storybook-prod` and its variable `ALCHEMY_STATE_ROLE_ARN` | unmanaged | left by the destroyed Storybook stack; deleting it is an attended act |
 | Vercel-created environments (`Preview*`, `Production*`, `vercel-*`, 22 in all) | unmanaged | owned by the Vercel App; the OIP stack (P4) decides |
 | Env variable `ALCHEMY_STATE_ROLE_ARN` on `beep-effect-web-prod` and `turbo-cache-prod` | owned | value is known and non-secret |
 | Repo variables `KNOWLEDGE_MINT_APP_CLIENT_ID`, `KNOWLEDGE_MINT_APP_SLUG` | owned | App config fed as stack config |
 | Repo variable `BEEP_SHARD_OVERFLOW` | unmanaged | an operator switch flipped live |
 | Repo variables `TURBO_*` | unmanaged | the turbo cache cutover sets them |
 | All 26 labels | owned, adopted by name | `GitHub.Label` observes by name and updates |
-| Every secret (10 repository, 10 environment) | unmanaged | see "Secrets" |
+| Every secret (10 repository, 8 environment) | unmanaged | see "Secrets" |
 | Environment secret `INFRA_GITHUB_APP_PRIVATE_KEY` on `infra-github-prod` | operator-set, not managed by the stack | the deploy identity; only the token-mint step reads it (ruling 2026-11-14) |
 | Repository webhook 714397446 (`workflow_job`, the CiRunners fleet's function URL) | unmanaged | the ci-runners stack owns its secret. Cutover step 6b (2026-11-26) deleted the Pulumi controllers' hooks 663255260 and 711445970; 714397446 is the fleet's only delivery path |
 | Actions permissions | unmanaged | no `@alchemy.run/github` resource (verified gap) |
@@ -64,8 +64,7 @@ deploy can read its value. On day one the stack manages none:
   `TURBO_R2_READ_SECRET_ACCESS_KEY`, `TURBO_CACHE_READ_TOKEN`,
   `turbo-cache-write/{TURBO_R2_WRITE_ACCESS_KEY_ID,TURBO_R2_WRITE_SECRET_ACCESS_KEY,TURBO_CACHE_WRITE_TOKEN}`
   (turbo cache); `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` on
-  `beep-effect-web-prod`, `turbo-cache-prod` (each stack's deploy). The same two
-  names also remain on `storybook-prod`, whose stack is destroyed.
+  `beep-effect-web-prod`, `turbo-cache-prod` (each stack's deploy).
 
 Ruling (2026-11-13): every secret stays unmanaged on day one, and no
 1Password service-account token goes into CI for this stack. The lists above are what a
@@ -161,7 +160,7 @@ the ids whose providers converge an existing object by name. `MainRuleset` is no
 because the shipped ruleset create path POSTs a second ruleset: a plan that cannot find the
 live one fails. The repository's create path must find the live repository. A planned
 `replace` fails the plan, and `precreate` and `delete` always fail. The tests prove the
-first prod plan on the seeded fake is `{"create":36,"adopted":1}` with no deletions and no
+first prod plan on the seeded fake is `{"create":39,"adopted":1}` with no deletions and no
 writes, and that the deploy sends no POST and no DELETE. Runbook: "The prod create guard".
 
 ## Commands
