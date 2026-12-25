@@ -16,8 +16,8 @@ The assertion says it.
 
 ## T that a generator re-creates
 
-`packages/drivers/ffmpeg/vitest.config.ts:8`: `// Package-specific overrides`
-inside `test: {}`. 142 vitest configs carried it, and the `create-package`
+In a driver's `vitest.config.ts`: `// Package-specific overrides` inside
+`test: {}`. 142 vitest configs carried it, and the `create-package`
 template `CreatePackage/templates/vitest.config.ts.hbs` wrote it. Change the
 source first, in its own PR, or every new package brings it back.
 
@@ -44,7 +44,7 @@ function. S, note names that function. Move nothing.
 
 ## X, one family, not four rows
 
-`packages/drivers/exiftool/src/Exiftool.models.ts:33`
+In a driver's models file:
 
 ```ts skip-type-checking
 // shared driver boundary idiom; no in-family home; future foundation capability candidate.
@@ -52,12 +52,12 @@ function. S, note names that function. Move nothing.
 export const PositiveMilliseconds = S.Finite.check(
 ```
 
-`PositiveMilliseconds` is declared in exiftool, ffmpeg and obs. The prose line is
+`PositiveMilliseconds` is declared in three drivers. The prose line is
 X; the `fallow-ignore` line is a directive and stays. The directive already names
 owner and exit, so the family takes its fix from there. The same prose sits above
-four more clones in exiftool (`Exiftool.errors.ts:17` and `:81`,
-`Exiftool.models.ts:13`, `Exiftool.service.ts:83`). Each clone's fix is a move to
-a shared home; group by the thing to export, not by the sentence.
+four more clones in the same driver: two in its errors file, one in its models
+file and one in its service file. Each clone's fix is a move to a shared home;
+group by the thing to export, not by the sentence.
 
 ## D, decision file first
 
@@ -75,7 +75,7 @@ Write the file, commit it, then delete.
 
 ## H, home name
 
-`packages/drivers/exiftool/src/Exiftool.service.ts:351` explains why the ceiling
+A comment in the same driver's service file explains why the output ceiling
 is 128 MiB. The migration half ("the hand-rolled fold had no ceiling") is stale,
 the reason for raising it is not. H, home `keep`: a name such as
 `readTagsBatchOutputCeiling` says what the value is for but not why it is 128 MiB,
@@ -86,14 +86,14 @@ it. A home must carry the reason, not just the topic.
 
 ## H, home test
 
-`packages/drivers/exiftool/test/Exiftool.models.test.ts:329`: "exiftool 13.55
+In the same driver's models test: "exiftool 13.55
 returns numeric-looking values as JSON numbers." Home `test`: it belongs in the
 test title.
 
 ## Repeated H
 
 "Unary by contract: no dual because input is unknown; options stays on
-X.decodeEffect." appears 14 times (3 in exiftool, 11 in ffmpeg). Same verdict for all: H,
+X.decodeEffect." appears 14 times in two drivers. Same verdict for all: H,
 home `type`. One absorption PR, not 14.
 
 ## N, retained
@@ -109,7 +109,7 @@ zones. This one is an ignored setter: H. A `catch` that drops an error is X.
 
 ## Never deletable, though they look like prose
 
-- `packages/drivers/oxigraph/src/Oxigraph.sparql.ts:7`: `/// <reference ...>`.
+- A `/// <reference ...>` line at the top of a source file.
   Deleting it leaves the AST equal and can break the type check.
 - `.semgrep/first-party.ts:20`: `// ruleid: ...`. The semgrep test reads it.
 - The start and end markers of a generated segment. A tool edits between them.

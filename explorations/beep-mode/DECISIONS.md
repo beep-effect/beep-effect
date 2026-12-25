@@ -140,7 +140,7 @@ matters during overnight runs).
 
 **Answer:** Six judgment rules only: (1) schema-first design order (schema →
 `Context.Service` contract → implementation, behind the align gate); (2)
-Effect v4 verified from live source (`.repos/effect`); (3) proof via `beep qa`
+Effect v4 verified from live source (`.repos/effect`); (3) proof via beep qa
 for gesture-bearing UI; (4) worktree hygiene: preserve operator work, keep
 publication authority explicit; (5) friction receipts at the moment of
 friction; (6) packet lifecycle closes in the same PR as the work.
@@ -181,7 +181,7 @@ later.
 `swarm`, `tdd`, `no-comments` (+ Comment Sicko, with JSDoc law overriding
 blanket deletion), `show-me-your-work` (trail lives in the active packet when
 committed), `technical-writing`, `bro`, `create-verification-skill` (for beep
-web UI it generates a thin adapter over `bun run beep qa`, never a parallel
+web UI it generates a thin adapter over bun run beep qa, never a parallel
 harness). Skipped: `make-bot-ui` (Cursor automation APIs), `automate-me`,
 `setup-pstack` (the mode owns the role map), `maintain-verification-skill`
 (later wave). Dropped: `interrogate` (duplicate of `quality-review-fix-loop`),

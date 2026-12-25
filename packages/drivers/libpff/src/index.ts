@@ -40,10 +40,3 @@ export * from "./Libpff.messages.ts";
  * @since 0.0.0
  */
 export * from "./Libpff.pffexport.ts";
-/**
- * libpff-backed file-processing engine scaffold.
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./Libpff.service.ts";

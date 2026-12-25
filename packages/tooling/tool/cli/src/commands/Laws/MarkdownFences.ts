@@ -13,9 +13,8 @@
  * `standards/`, `docs/` (minus `docs/_internal/` and `docs/generated/`),
  * `.claude/skills/` (minus vendored skills recorded in `skills-lock.json`),
  * `.claude/agents/` and `.codex/`, every regular `AGENTS.md` and `CLAUDE.md`,
- * and the `README.md` of every package and app. Goal, exploration and
- * research packets, vendored trees and test fixtures are never
- * on it.
+ * and the `README.md` of every package and app. Goal and exploration
+ * packets, vendored trees and test fixtures are never on it.
  *
  * A fence whose info string carries docgen's `skip-type-checking` token is a
  * reviewed opt-out. A fence inside a `docgen:api-reference` region is
@@ -107,7 +106,6 @@ const EXCLUDED_PREFIXES = [
   "docs/generated/",
   "goals/",
   "explorations/",
-  "research/",
   "vendor/",
   ".repos/",
 ] as const;

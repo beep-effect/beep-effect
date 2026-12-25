@@ -21,7 +21,6 @@ import {
   LanguageTag,
   Literal,
   MakeQuadOptionsInput,
-  makeBlankNode,
   makeDataset,
   makeLiteral,
   makeNamedNode,
@@ -59,7 +58,6 @@ import {
   URIReference,
 } from "@beep/rdf/Uri";
 import { OA_ANNOTATION, OA_HAS_SELECTOR, OA_HAS_TARGET, OA_NAMESPACE } from "@beep/rdf/Vocab/Oa";
-import { OWL_NAMESPACE } from "@beep/rdf/Vocab/Owl";
 import {
   PROV_ACTIVITY,
   PROV_AGENT,
@@ -70,30 +68,7 @@ import {
 } from "@beep/rdf/Vocab/Prov";
 import { RDF_FIRST, RDF_NAMESPACE, RDF_NIL, RDF_REST, RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
 import { RDFS_COMMENT, RDFS_LABEL, RDFS_NAMESPACE } from "@beep/rdf/Vocab/Rdfs";
-import {
-  SKOS_ALT_LABEL,
-  SKOS_BROAD_MATCH,
-  SKOS_BROADER,
-  SKOS_CLOSE_MATCH,
-  SKOS_CONCEPT,
-  SKOS_CONCEPT_SCHEME,
-  SKOS_DEFINITION,
-  SKOS_EDITORIAL_NOTE,
-  SKOS_EXACT_MATCH,
-  SKOS_HAS_TOP_CONCEPT,
-  SKOS_HIDDEN_LABEL,
-  SKOS_HISTORY_NOTE,
-  SKOS_IN_SCHEME,
-  SKOS_NAMESPACE,
-  SKOS_NARROW_MATCH,
-  SKOS_NARROWER,
-  SKOS_PREF_LABEL,
-  SKOS_RELATED,
-  SKOS_RELATED_MATCH,
-  SKOS_SCOPE_NOTE,
-  SKOS_TOP_CONCEPT_OF,
-} from "@beep/rdf/Vocab/Skos";
-import { XSD_ANY_URI, XSD_BOOLEAN, XSD_DOUBLE, XSD_INTEGER, XSD_NAMESPACE, XSD_STRING } from "@beep/rdf/Vocab/Xsd";
+import { XSD_ANY_URI, XSD_BOOLEAN, XSD_DOUBLE, XSD_NAMESPACE, XSD_STRING } from "@beep/rdf/Vocab/Xsd";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { A } from "@beep/utils";
@@ -218,7 +193,7 @@ describe("@beep/rdf RDF term and dataset models", () => {
   const bob = makeNamedNode("https://example.com/people/bob");
   const person = makeNamedNode("https://schema.org/Person");
   const graph = makeNamedNode("https://example.com/graphs/main");
-  const blank = makeBlankNode("b0");
+  const blank = BlankNode.make({ value: "b0" });
   const label = Literal.langTagged("Alice", "EN");
   const typed = makeLiteral("Alice");
 
@@ -233,7 +208,6 @@ describe("@beep/rdf RDF term and dataset models", () => {
       expect(() => Result.getOrThrow(S.decodeResult(LanguageTag)("en_US"))).toThrow(
         "Language tags must use lowercase alphanumeric subtags"
       );
-      expect(() => makeBlankNode("")).toThrow("Blank node labels must not be empty");
       const emptyBlank = yield* Effect.exit(decodeBlankNode({ termType: "BlankNode", value: "" }));
       assertExitFailure(mapFailureTags(emptyBlank), Cause.fail("SchemaError"));
       if (Exit.isFailure(emptyBlank)) {
@@ -303,7 +277,7 @@ describe("@beep/rdf RDF term and dataset models", () => {
     expect(serializeTerm(blank)).toBe("_:b0");
     expect(serializeTerm(languageLiteral)).toBe('"Alice"@en');
     expect(serializeTerm(typed)).toBe('"Alice"');
-    expect(serializeTerm(Literal.typed("1", XSD_INTEGER.value))).toBe(
+    expect(serializeTerm(Literal.typed("1", "http://www.w3.org/2001/XMLSchema#integer"))).toBe(
       '"1"^^<http://www.w3.org/2001/XMLSchema#integer>'
     );
     expect(serializeTerm(defaultGraphQuad.graph)).toBe("");
@@ -667,7 +641,6 @@ describe("@beep/rdf package and vocabulary exports", () => {
     expect(OA_ANNOTATION.value).toBe(`${OA_NAMESPACE}Annotation`);
     expect(OA_HAS_TARGET.value).toBe(`${OA_NAMESPACE}hasTarget`);
     expect(OA_HAS_SELECTOR.value).toBe(`${OA_NAMESPACE}hasSelector`);
-    expect(OWL_NAMESPACE).toBe("http://www.w3.org/2002/07/owl#");
     expect(PROV_NAMESPACE).toBe("http://www.w3.org/ns/prov#");
     expect(PROV_ENTITY.value).toBe(`${PROV_NAMESPACE}Entity`);
     expect(PROV_ACTIVITY.value).toBe(`${PROV_NAMESPACE}Activity`);
@@ -682,32 +655,10 @@ describe("@beep/rdf package and vocabulary exports", () => {
     expect(RDFS_NAMESPACE).toBe("http://www.w3.org/2000/01/rdf-schema#");
     expect(RDFS_LABEL.value).toBe(`${RDFS_NAMESPACE}label`);
     expect(RDFS_COMMENT.value).toBe(`${RDFS_NAMESPACE}comment`);
-    expect(SKOS_NAMESPACE).toBe("http://www.w3.org/2004/02/skos/core#");
-    expect(SKOS_CONCEPT.value).toBe(`${SKOS_NAMESPACE}Concept`);
-    expect(SKOS_CONCEPT_SCHEME.value).toBe(`${SKOS_NAMESPACE}ConceptScheme`);
-    expect(SKOS_PREF_LABEL.value).toBe(`${SKOS_NAMESPACE}prefLabel`);
-    expect(SKOS_ALT_LABEL.value).toBe(`${SKOS_NAMESPACE}altLabel`);
-    expect(SKOS_HIDDEN_LABEL.value).toBe(`${SKOS_NAMESPACE}hiddenLabel`);
-    expect(SKOS_DEFINITION.value).toBe(`${SKOS_NAMESPACE}definition`);
-    expect(SKOS_SCOPE_NOTE.value).toBe(`${SKOS_NAMESPACE}scopeNote`);
-    expect(SKOS_EDITORIAL_NOTE.value).toBe(`${SKOS_NAMESPACE}editorialNote`);
-    expect(SKOS_HISTORY_NOTE.value).toBe(`${SKOS_NAMESPACE}historyNote`);
-    expect(SKOS_BROADER.value).toBe(`${SKOS_NAMESPACE}broader`);
-    expect(SKOS_NARROWER.value).toBe(`${SKOS_NAMESPACE}narrower`);
-    expect(SKOS_RELATED.value).toBe(`${SKOS_NAMESPACE}related`);
-    expect(SKOS_EXACT_MATCH.value).toBe(`${SKOS_NAMESPACE}exactMatch`);
-    expect(SKOS_CLOSE_MATCH.value).toBe(`${SKOS_NAMESPACE}closeMatch`);
-    expect(SKOS_BROAD_MATCH.value).toBe(`${SKOS_NAMESPACE}broadMatch`);
-    expect(SKOS_NARROW_MATCH.value).toBe(`${SKOS_NAMESPACE}narrowMatch`);
-    expect(SKOS_RELATED_MATCH.value).toBe(`${SKOS_NAMESPACE}relatedMatch`);
-    expect(SKOS_IN_SCHEME.value).toBe(`${SKOS_NAMESPACE}inScheme`);
-    expect(SKOS_HAS_TOP_CONCEPT.value).toBe(`${SKOS_NAMESPACE}hasTopConcept`);
-    expect(SKOS_TOP_CONCEPT_OF.value).toBe(`${SKOS_NAMESPACE}topConceptOf`);
     expect(XSD_NAMESPACE).toBe("http://www.w3.org/2001/XMLSchema#");
     expect(XSD_STRING.value).toBe(`${XSD_NAMESPACE}string`);
     expect(XSD_ANY_URI.value).toBe(`${XSD_NAMESPACE}anyURI`);
     expect(XSD_BOOLEAN.value).toBe(`${XSD_NAMESPACE}boolean`);
-    expect(XSD_INTEGER.value).toBe(`${XSD_NAMESPACE}integer`);
     expect(XSD_DOUBLE.value).toBe(`${XSD_NAMESPACE}double`);
   });
 });

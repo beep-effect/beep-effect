@@ -1,6 +1,5 @@
 import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
-import { AppendFileSyncOptions, ReaddirSyncOptions, RmSyncOptions } from "@beep/utils/FileSystem";
 import { PathInput } from "@beep/utils/Struct";
 import { describe, expect } from "@effect/vitest";
 import * as Result from "effect/Result";
@@ -19,58 +18,10 @@ const expectRoundTrip = <C extends S.Codec<unknown, unknown>>(schema: C, value: 
 };
 
 describe("@beep/utils schema parity", () => {
-  it("preserves representative encoded option and path shapes", () => {
-    expect(
-      encode(
-        AppendFileSyncOptions,
-        AppendFileSyncOptions.make({
-          encoding: "utf8",
-          flag: "a",
-          mode: 0,
-        })
-      )
-    ).toEqual({
-      encoding: "utf8",
-      flag: "a",
-      mode: 0,
-    });
-    expect(encode(RmSyncOptions, RmSyncOptions.make({ force: true, recursive: false }))).toEqual({
-      force: true,
-      recursive: false,
-    });
-    expect(encode(ReaddirSyncOptions, ReaddirSyncOptions.make({ withFileTypes: true }))).toEqual({
-      withFileTypes: true,
-    });
+  it("preserves representative encoded path shapes", () => {
     expect(encode(PathInput, "profile.name")).toBe("profile.name");
     expect(encode(PathInput, ["profile", "name"])).toEqual(["profile", "name"]);
   });
-
-  it.prop(
-    "round-trips AppendFileSyncOptions",
-    { value: AppendFileSyncOptions },
-    ({ value }) => {
-      expectRoundTrip(AppendFileSyncOptions, AppendFileSyncOptions.make(value));
-    },
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.prop(
-    "round-trips RmSyncOptions",
-    { value: RmSyncOptions },
-    ({ value }) => {
-      expectRoundTrip(RmSyncOptions, RmSyncOptions.make(value));
-    },
-    { arbitrary: fcRuns(50) }
-  );
-
-  it.prop(
-    "round-trips ReaddirSyncOptions",
-    { value: ReaddirSyncOptions },
-    ({ value }) => {
-      expectRoundTrip(ReaddirSyncOptions, ReaddirSyncOptions.make(value));
-    },
-    { arbitrary: fcRuns(50) }
-  );
 
   it.prop(
     "round-trips PathInput",

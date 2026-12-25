@@ -1,14 +1,14 @@
 import { fcRuns } from "@beep/fc-runs";
 import { RegistryVocab } from "@beep/identity/internal/generated/Registry.data";
 import { SafePnLocal, SafePnPrefix } from "@beep/identity/PnLocal";
-import { CurieFromIri, contract, expand, view } from "@beep/identity/Registry";
+import { CurieFromIri, view } from "@beep/identity/Registry";
 import { Namespace, RegistryShard, RegistryTable, TermLocal } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -25,6 +25,8 @@ const decodeLocal = S.decodeResult(TermLocal);
 const decodeShard = S.decodeResult(RegistryShard);
 const decodeCurie = S.decodeResult(CurieFromIri);
 const encodeCurie = S.encodeResult(CurieFromIri);
+const expand = flow(decodeCurie, Result.getSuccess);
+const contract = flow(S.encodeUnknownResult(CurieFromIri), Result.getSuccess);
 
 const registeredTerms: ReadonlyArray<readonly [string, string]> = A.flatMap(
   R.toEntries(RegistryVocab),
@@ -139,14 +141,9 @@ describe("Curie laws", () => {
     }
   });
 
-  it("L0-1 the kept multi-segment and nested internal terms expand and contract back", () => {
+  it("L0-1 the kept internal terms expand and contract back", () => {
     const accepted = [
-      ["qa:receipts/accepted/v2", "https://beep-effect.com/ns/qa/receipts/accepted/v2"],
-      [
-        "skill-contract:evidence/gate-certificate/v1",
-        "https://beep-effect.com/ns/skill-contract/evidence/gate-certificate/v1",
-      ],
-      ["beepQA:sessionId", "https://beep-effect.com/ns/qa/1.0/sessionId"],
+      ["annotation:Mention", "https://beep-effect.com/ns/annotation/Mention"],
       ["practice-kg:docket_family", "https://beep-effect.com/ns/practice-kg/docket_family"],
     ] as const;
     for (const [curie, iri] of accepted) {
@@ -154,7 +151,7 @@ describe("Curie laws", () => {
       assertSome(widenBrandedOptionToString(contract(iri)), curie);
       expect(decodeCurie(curie).pipe(Result.getOrThrow)).toBe(iri);
     }
-    assertNone(contract("https://beep-effect.com/ns/qa/1.0/"));
+    assertNone(contract("https://beep-effect.com/ns/practice-kg/"));
   });
 
   it("L0-1 a multi-segment local and a nested namespace contract exactly", () => {

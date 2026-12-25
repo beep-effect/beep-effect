@@ -240,17 +240,7 @@ const lawsEffectImportsCommand = Command.make(
         enforceDocumentation: options.enforceDocumentation,
         excludePaths: parseExcludePaths(options.exclude),
         includePrefixes: parseExcludePaths(options.includePrefix),
-        promotedFamilyPrefixes: [
-          "apps",
-          "packages",
-          "scripts",
-          "goals",
-          "explorations",
-          "tools",
-          "research",
-          ".claude",
-          ".github",
-        ],
+        promotedFamilyPrefixes: ["apps", "packages", "scripts", "goals", "explorations", "tools", ".claude", ".github"],
         ...includePathsOption(options.include),
       })
     );

@@ -17,7 +17,6 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { QaSeverity } from "@beep/qa-capture/QaInventory.schemas";
 import { LiteralKit, SchemaUtils, Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -27,6 +26,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { QaSeverity } from "./Drawings.inventory.schemas.ts";
 import { FigureNumber } from "./Drawings.review.schemas.ts";
 
 const encodePrettyJson = S.encodeUnknownResult(S.fromJsonString(S.Unknown, { space: 2 }));

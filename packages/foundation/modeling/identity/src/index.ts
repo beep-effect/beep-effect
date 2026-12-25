@@ -72,21 +72,6 @@ export * from "./Fibered.ts";
  */
 export * from "./Id.ts";
 /**
- * Exact identity, IRI, and CURIE dereferencing contracts and local layer.
- *
- * **Example** (Create an empty local registry)
- *
- * ```ts
- * import { IdentityRegistry } from "@beep/identity/IdentityRegistry"
- *
- * console.log(IdentityRegistry.layerLocal([]))
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export * from "./IdentityRegistry.ts";
-/**
  * RFC 3987 IRI, IRI-reference, relative-reference, and absolute-IRI schemas.
  *
  * **Example** (Decode an RFC 3987 IRI)
@@ -167,7 +152,7 @@ export * from "./Root.ts";
  */
 export * from "./Term.ts";
 /**
- * Literal CURIE, predicate and IRI type helpers over a vocabulary shape.
+ * Literal CURIE and IRI type helpers over a vocabulary shape.
  *
  * **Example** (Type a CURIE over the registry)
  *

@@ -1,5 +1,5 @@
 /**
- * Windows Recycle Bin `$I` metadata parsing and `$I`/`$R` pairing helpers.
+ * Windows Recycle Bin `$I` metadata parsing and `$I`/`$R` name classification.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -10,13 +10,11 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { constant, pipe } from "effect/Function";
 import * as Match from "effect/Match";
-import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import { CorpusCommandError } from "./CorpusRestore.errors.ts";
-import { RecycleBinOriginal, RecycleBinPairedEntry, RecycleBinPairing } from "./internal/RecycleBin.schemas.ts";
-import type { RecycleBinEntryKind, RecycleBinScanEntry } from "./internal/RecycleBin.schemas.ts";
+import { RecycleBinOriginal } from "./internal/RecycleBin.schemas.ts";
+import type { RecycleBinEntryKind } from "./internal/RecycleBin.schemas.ts";
 
 const headerBytes = 24;
 const v1PathBytes = 520;
@@ -175,92 +173,3 @@ export const classifyRecycleBinName = (
     })),
     O.filter((entry) => Str.isNonEmpty(entry.pairKey))
   );
-
-/**
- * Pair `$I` metadata entries with `$R` content entries on their pair key.
- *
- * **Details**
- *
- * Entries sharing a pair key with both kinds present join into a matched
- * pair; leftovers land in the unmatched buckets. Callers scope pair keys
- * (for example by parent directory) before invoking.
- *
- * **Example** (Pair recycle-bin scan entries)
- *
- * ```ts
- * import { pairRecycleBinEntries, RecycleBinScanEntry } from "@beep/corpus-restore"
- *
- * const pairing = pairRecycleBinEntries([
- *   RecycleBinScanEntry.make({ kind: "metadata", pairKey: "A1.docx", relativePath: "$IA1.docx" }),
- *   RecycleBinScanEntry.make({ kind: "content", pairKey: "A1.docx", relativePath: "$RA1.docx" }),
- *   RecycleBinScanEntry.make({ kind: "content", pairKey: "B2.pdf", relativePath: "$RB2.pdf" })
- * ])
- *
- * console.log(`${pairing.matched.length},${pairing.unmatchedContent.length}`) // "1,1"
- * ```
- *
- * @param entries - Scan entries to pair.
- * @returns Matched pairs plus unmatched metadata and content leftovers.
- * @category parsing
- * @since 0.0.0
- */
-export const pairRecycleBinEntries = (entries: ReadonlyArray<RecycleBinScanEntry>): RecycleBinPairing => {
-  const sorted = A.sort(
-    entries,
-    Order.mapInput(Str.Order, (entry: RecycleBinScanEntry) => entry.relativePath)
-  );
-  const metadataByKey = MutableHashMap.empty<string, RecycleBinScanEntry>();
-  const contentByKey = MutableHashMap.empty<string, RecycleBinScanEntry>();
-  const overflow: Array<RecycleBinScanEntry> = [];
-
-  for (const entry of sorted) {
-    const bucket = entry.kind === "metadata" ? metadataByKey : contentByKey;
-    if (MutableHashMap.has(bucket, entry.pairKey)) {
-      overflow.push(entry);
-    } else {
-      MutableHashMap.set(bucket, entry.pairKey, entry);
-    }
-  }
-
-  const matched = A.empty<RecycleBinPairedEntry>();
-  const unmatchedMetadata = A.empty<RecycleBinScanEntry>();
-  const unmatchedContent = A.empty<RecycleBinScanEntry>();
-
-  for (const [pairKey, metadata] of metadataByKey) {
-    const content = O.getOrUndefined(MutableHashMap.get(contentByKey, pairKey));
-    if (content === undefined) {
-      unmatchedMetadata.push(metadata);
-    } else {
-      MutableHashMap.remove(contentByKey, pairKey);
-      matched.push(
-        RecycleBinPairedEntry.make({
-          contentRelativePath: content.relativePath,
-          metadataRelativePath: metadata.relativePath,
-          pairKey,
-        })
-      );
-    }
-  }
-
-  for (const content of MutableHashMap.values(contentByKey)) {
-    unmatchedContent.push(content);
-  }
-  for (const entry of overflow) {
-    (entry.kind === "metadata" ? unmatchedMetadata : unmatchedContent).push(entry);
-  }
-
-  return RecycleBinPairing.make({
-    matched: A.sort(
-      matched,
-      Order.mapInput(Str.Order, (pair: RecycleBinPairedEntry) => pair.pairKey)
-    ),
-    unmatchedContent: A.sort(
-      unmatchedContent,
-      Order.mapInput(Str.Order, (entry: RecycleBinScanEntry) => entry.relativePath)
-    ),
-    unmatchedMetadata: A.sort(
-      unmatchedMetadata,
-      Order.mapInput(Str.Order, (entry: RecycleBinScanEntry) => entry.relativePath)
-    ),
-  });
-};

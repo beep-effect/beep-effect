@@ -15,7 +15,6 @@
 import { ArtifactReference, deriveArtifactId } from "@beep/file-processing/Artifact";
 import { ArchiveExportResult } from "@beep/file-processing/Extraction";
 import { FileProcessingOperationError } from "@beep/file-processing/Operation";
-import { FileProcessingEngineDescriptor } from "@beep/file-processing/Strategy";
 import { $LibpffId } from "@beep/identity";
 import { LiteralKit, SchemaUtils } from "@beep/schema";
 import { PosixPath } from "@beep/schema/PosixPath";
@@ -40,12 +39,10 @@ import {
   stripMimeStructuralHeaders,
   synthesizeEmlHeaderBlock,
 } from "./Libpff.eml.ts";
-import { libpffOperationError } from "./Libpff.error-translation.ts";
+import { LIBPFF_ENGINE_NAME, libpffOperationError } from "./Libpff.error-translation.ts";
 import { LibpffErrorOptions, makeLibpffError } from "./Libpff.errors.ts";
 import { PFFEXPORT_MESSAGES_SUFFIX, PffexportMessageRecord } from "./Libpff.messages.ts";
-import { LibpffFileProcessingEngine, LibpffFileProcessingEngineDescriptor } from "./Libpff.service.ts";
-import type { ExportArchiveOperation, ExtractFileOperation } from "@beep/file-processing/Operation";
-import type { FileProcessingEngineShape } from "@beep/file-processing/Service";
+import type { ExportArchiveOperation } from "@beep/file-processing/Operation";
 import type * as Digest from "effect/crypto/Digest";
 import type * as Scope from "effect/Scope";
 import type { LibpffError } from "./Libpff.errors.ts";
@@ -85,6 +82,13 @@ const textDecoder = new TextDecoder();
 const versionOutputPattern = /^pffexport\s+(\S+)/;
 const artifactIdPrefixLength = "artifact:".length;
 const emlBoundaryHexLength = 40;
+
+interface PffexportEngine {
+  readonly exportArchive: (
+    operation: ExportArchiveOperation
+  ) => Effect.Effect<ArchiveExportResult, FileProcessingOperationError, Digest.Digest>;
+  readonly version: O.Option<string>;
+}
 
 interface PffexportProcessResult {
   readonly exitCode: number;
@@ -538,10 +542,10 @@ const claimReleaseFailedWarning =
  * **Details**
  *
  * Captures the file system, path, and process-spawner services at
- * construction and probes `pffexport -V` once to populate
- * `descriptor.version`; a failed probe leaves the version unset rather than
- * failing construction. The returned engine's `exportArchive` method still
- * requires the `effect/crypto/Digest` service so child artifact ids can be derived through the
+ * construction and probes `pffexport -V` once to populate `version`; a
+ * failed probe leaves the version unset rather than failing construction. The
+ * returned engine's `exportArchive` method still requires the
+ * `effect/crypto/Digest` service so child artifact ids can be derived through the
  * shared SHA-backed artifact id schema. File-backed source artifacts are
  * passed to `pffexport` by path; in-memory artifacts use a private temporary
  * snapshot. Exported file and directory names escape backslashes to `%5C`
@@ -582,7 +586,7 @@ const claimReleaseFailedWarning =
  *   const engine = yield* makePffexportFileProcessingEngine(
  *     PffexportEngineConfig.make({ exportRoot: "/tmp/pst-out" })
  *   )
- *   return engine.descriptor.engine
+ *   return engine.version
  * })
  *
  * console.log(Effect.isEffect(program)) // true
@@ -595,7 +599,7 @@ const claimReleaseFailedWarning =
 export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexportFileProcessingEngine")(function* (
   config: PffexportEngineConfig
 ): Effect.fn.Return<
-  FileProcessingEngineShape,
+  PffexportEngine,
   never,
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
 > {
@@ -1093,14 +1097,6 @@ export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexport
       )
     )
   );
-
-  const descriptor = FileProcessingEngineDescriptor.make({
-    capabilities: LibpffFileProcessingEngineDescriptor.capabilities,
-    engine: LibpffFileProcessingEngineDescriptor.engine,
-    name: LibpffFileProcessingEngineDescriptor.name,
-    supportedFormats: LibpffFileProcessingEngineDescriptor.supportedFormats,
-    ...O.getSomesStruct({ version }),
-  });
 
   const resolveExportEntry = Effect.fn("Libpff.pffexport.resolveExportEntry")(function* (
     absolutePath: string
@@ -1891,7 +1887,7 @@ export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexport
 
     return ArchiveExportResult.make({
       children: A.sort(children, byReferencePath),
-      engine: LibpffFileProcessingEngineDescriptor.name,
+      engine: LIBPFF_ENGINE_NAME,
       operationId: operation.operationId,
       sourceArtifactId: operation.source.id,
       warnings,
@@ -1926,14 +1922,12 @@ export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexport
     ).pipe(Effect.ensuring(fs.remove(claimPath, { recursive: true }).pipe(Effect.ignore)));
   });
 
-  const engine: FileProcessingEngineShape = {
-    descriptor,
-    detect: LibpffFileProcessingEngine.detect,
-    exportArchive: Effect.fn("LibpffPffexportEngine.exportArchive")(function* (operation) {
+  return {
+    exportArchive: Effect.fn("LibpffPffexportEngine.exportArchive")(function* (operation: ExportArchiveOperation) {
       if (operation.format !== "pst") {
         return yield* FileProcessingOperationError.fromReason("unsupported-file-format", {
           artifactId: operation.source.id,
-          engine: LibpffFileProcessingEngineDescriptor.name,
+          engine: LIBPFF_ENGINE_NAME,
           format: operation.format,
           message: `pffexport only exports PST archives, not ${operation.format}.`,
           operationId: operation.operationId,
@@ -1949,7 +1943,7 @@ export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexport
       if (bytes === undefined) {
         return yield* FileProcessingOperationError.fromReason("archive-export-failed", {
           artifactId: operation.source.id,
-          engine: LibpffFileProcessingEngineDescriptor.name,
+          engine: LIBPFF_ENGINE_NAME,
           format: operation.format,
           message: "pffexport requires source bytes or a file locator.",
           operationId: operation.operationId,
@@ -1977,16 +1971,6 @@ export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexport
         })
       ).pipe(Effect.mapError((error) => libpffOperationError(operation, error)));
     }),
-    extract: Effect.fn("LibpffPffexportEngine.extract")(function* (operation: ExtractFileOperation) {
-      return yield* FileProcessingOperationError.fromReason("unsupported-file-format", {
-        artifactId: operation.source.id,
-        engine: LibpffFileProcessingEngineDescriptor.name,
-        format: operation.format,
-        message: "pffexport does not expose direct text extraction; export archive children instead.",
-        operationId: operation.operationId,
-      });
-    }),
+    version,
   };
-
-  return engine;
 });

@@ -9,7 +9,7 @@ remain evidence for the earlier implementation.
 
 Path qualification now reuses `isHeavyDocsOnlyPath`, the hosted admission rule:
 `docs/`, goal packet folders (including DOT, SVG, data and helpers),
-`explorations/`, `research/`, and Markdown outside product roots qualify.
+`explorations/`, the top-level research folder, and Markdown outside product roots qualify.
 Root goal governance and compiler configuration, standards inventories, and
 all paths under `packages/`, `apps/`, and `infra/` retain scanning.
 

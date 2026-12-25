@@ -199,7 +199,7 @@ const collectViolations = Effect.fnUntraced(function* () {
   const path = yield* Path.Path;
   const rootDir = yield* findRepoRoot();
   const manifests = yield* collectWorkspaceManifests(rootDir);
-  expect(manifests.length).toBeGreaterThan(100);
+  expect(manifests.length).toBeGreaterThan(50);
   const offending: Array<string> = [];
   for (const manifest of manifests) {
     const raw = yield* fs.readFileString(manifest);

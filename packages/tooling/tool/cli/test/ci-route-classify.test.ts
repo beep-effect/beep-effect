@@ -394,7 +394,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         ["standards/jsdoc-ratchet.baseline.json", O.some(""), "cfg:baseline"],
         ["standards/ARCHITECTURE.md", O.some(""), "docs:markdown"],
         ["explorations/route/README.md", O.some(""), "packet"],
-        ["research/2026-10-28/brief.md", O.some(""), "packet"],
+        ["explorations/2026-10-28/brief.md", O.some(""), "packet"],
         ["docs/_internal/notes.mdx", O.some(""), "packet"],
         ["packages/x/README.md", O.some("packages/x"), "docs:markdown"],
         ["packages/x/src/index.ts", O.some("packages/x"), "src:module"],

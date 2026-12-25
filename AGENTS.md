@@ -473,7 +473,6 @@ If you touch this, load or run this first. Do not hand-author around it.
 | `packages/*/domain` or schemas | schema-first-development skill |
 | Effect service / Layer | effect-first-development skill |
 | JSDoc on exports | `.patterns/jsdoc-documentation.md` |
-| Gesture-bearing UI | browser-qa-loop skill |
 | Tailwind className / style props in UI code | bun run lint:shadcn (strict @shadcn/lint; policy .oxlintrc.shadcn.json, runbook docs/runbooks/design-system-lint.md) |
 | `@effect/tsgo` / `tsrs` / `@typescript/native` bumps | [TypeScript toolchain runbook](docs/runbooks/typescript-toolchain.md) |
 | PR publish / checks | yeet skill |
@@ -504,11 +503,6 @@ If you touch this, load or run this first. Do not hand-author around it.
 - `docs/` is tracked authored documentation (`docs/README.md` has the layout);
   `docs/_internal/` is private and must never be committed — this repo is
   public.
-- Top-level `research/` is the nightly research routine's machine-generated
-  intel surface (laws in `research/README.md`): packets are immutable, truth
-  is per-packet `claims.jsonl` + single-writer `research/ledger/`, and the
-  machine proposes via `SUGGESTED_ACTIONS.md` — agents never auto-append to
-  `explorations/INBOX.md` or `goals/` from research output.
 - Goal closeout is one PR: once the final PR is open,
   `goals set-status <slug> completed-retained` writes the `closeout` record
   naming it, and that commit ships with the work and the reflection. After
@@ -549,9 +543,8 @@ If you touch this, load or run this first. Do not hand-author around it.
   and a fresh `beep refs install-timer` are operator-only.
 - shadcn: editor app = app workspace, shared UI package = shared base; prefer
   the shadcn skill + shadcn MCP for registry discovery and installs.
-- UI motion evidence comes from `bun run beep qa` artifacts. There is no QA
-  MCP server; the `chrome-devtools` MCP is slim and default-disabled, for
-  perf-trace/computed-style introspection during QA sessions.
+- The `chrome-devtools` MCP is slim and default-disabled, for
+  perf-trace/computed-style introspection.
 - Codex Cloud security findings: export the CSV from the signed-in findings
   view, then `bun run beep codex findings ingest --from <export.csv>`; prefer
   the `codex-findings` skill. Never hand-build the packet.

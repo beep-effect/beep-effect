@@ -6,7 +6,7 @@
 
 - **Status:** Vision (canon) · **System name:** the dock kernel · **Intended packages:** `@beep/dock`, `@beep/dock-react`
 - **Product target:** apps/professional-desktop first; any beep app with panels after
-- **Companion docs:** [Prose-to-Proof Vision](../PROSE_TO_PROOF_VISION.md) · [Prose-to-Proof PRD](./prose-to-proof.md) · Computable-geometry exploration
+- **Companion docs:** [Prose-to-Proof PRD](./prose-to-proof.md) · Computable-geometry exploration
 
 ---
 
@@ -74,15 +74,15 @@ The current shell — split sidebar, main content — will not house this vision
 
 **Harden now. The bricks are the migration.** The contract work — `AppShell` owns the viewport, a `Pane` fills what it is given and never asks for `h-screen`, exactly one `Scroller` per surface, `min-h-0`/`min-w-0` baked into the primitives instead of remembered — is not throwaway pre-dock scaffolding. It is guardrail #1 made structural. A dock panel's *content* needs exactly those invariants; the dock shell replaces the application's **spatial layer**, not the pane discipline inside each panel. Every surface hardened against the pane contract today is a surface that ports into the dock shell by re-registration tomorrow. Improvisation, not the old shell, is what the recent layout bugs were made of — and the contract is the end of improvisation.
 
-**Sequencing principle** (status and priority truth live in [ROADMAP](../ROADMAP.md) and `goals/`, not here): the kernel API matures in the scratchpad until it is satisfying to use → it lands as `@beep/dock` + `@beep/dock-react` → the shell revamp puts the dock workspace at the root → existing surfaces migrate one at a time, behind the tests they already have. The first three steps landed 2026-07-17 (goals/dock-substrate-landing, PRs #416/#421/#426): the kernel and adapter are real packages, the scratchpad is retired, and the desktop shell boots into a persistent dock workspace with all four surfaces as keep-alive panels. Step four began the same day with the Ontology surface (goals/ontology-workbench-migration, PRs #429/#433/#434): the workbench monolith is now nine dock panels behind a nav-rail panel menu, QA'd to zero required findings by the browser QA loop that graduated into `.claude/skills/browser-qa-loop`.
+**Sequencing principle** (status and priority truth live in [ROADMAP](../ROADMAP.md) and `goals/`, not here): the kernel API matures in the scratchpad until it is satisfying to use → it lands as `@beep/dock` + `@beep/dock-react` → the shell revamp puts the dock workspace at the root → existing surfaces migrate one at a time, behind the tests they already have. The first three steps landed 2026-07-17 (goals/dock-substrate-landing, PRs #416/#421/#426): the kernel and adapter are real packages, the scratchpad is retired, and the desktop shell boots into a persistent dock workspace with all four surfaces as keep-alive panels. Step four began the same day with the Ontology surface (goals/ontology-workbench-migration, PRs #429/#433/#434): the workbench monolith is now nine dock panels behind a nav-rail panel menu.
 
 ## 8. The Portal
 
-"Portal" is already a load-bearing word in this repo's canon. [Prose-to-Proof](../PROSE_TO_PROOF_VISION.md) — the vision for a solo IP attorney's practice — holds as its third principle that **the editor is a portal**: every document is a doorway into a subgraph, provenance one hover away. Its MVP is literally named the *document portal*.
+"Portal" is already a load-bearing word in this repo's canon. [Prose-to-Proof](./prose-to-proof.md) — the vision for a solo IP attorney's practice — holds as its third principle that **the editor is a portal**: every document is a doorway into a subgraph, provenance one hover away. Its MVP is literally named the *document portal*.
 
 This document extends that principle by one level: **the workspace is the portal into the practice.** Prose-to-Proof describes one application with four faces — document portal, document management, knowledge graph, ask-and-check — all over the same graph. The dock workspace is precisely the substrate that lets one application *be* four faces at once: each face a panel, each panel schema-backed, the arrangement itself a saved, restorable value. And because agents operate the workspace (§4), the agent that proposes claims and drafts inside Prose-to-Proof can also *set the table* — open the office action beside the draft response, float the docket, restore "drafting" when Tom sits down — the way Claude Code operates across a developer's files, terminal, and browser.
 
-That is what "give my dad a Portal" means, concretely: Anthropic and OpenAI gave developers a unified agent-operated workspace and it changed what one developer can carry. The Portal is [that same gift delivered to the solo professional](../PROSE_TO_PROOF_FOR_TOM.md) — the pre-IDE attorney of §2, who happens to be the first user, the corpus source, and the standard of quality. Prose-to-Proof says what the workbench *knows*; this substrate is how the workbench is *inhabited*.
+That is what "give my dad a Portal" means, concretely: Anthropic and OpenAI gave developers a unified agent-operated workspace and it changed what one developer can carry. The Portal is that same gift delivered to the solo professional — the pre-IDE attorney of §2, who happens to be the first user, the corpus source, and the standard of quality. Prose-to-Proof says what the workbench *knows*; this substrate is how the workbench is *inhabited*.
 
 ## 9. What this is not
 

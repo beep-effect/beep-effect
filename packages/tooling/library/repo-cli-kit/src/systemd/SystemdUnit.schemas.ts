@@ -3,10 +3,10 @@
  *
  * **Details**
  *
- * Both timer installers in the repo CLI (`beep research install-timers` and
- * `beep refs install-timer`) write `Exec*` lines into
- * `~/.config/systemd/user/`. The Bun candidates and the path rule live here so
- * their units resolve and quote their executables the same way.
+ * The timer installers in the repo CLI (`beep refs install-timer` and
+ * `beep github ledger install-timer`) write `Exec*` lines into
+ * `~/.config/systemd/user/`. The Bun candidates and the path schema live here
+ * so their units resolve and quote their executables the same way.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -55,23 +55,6 @@ export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".
 export type SystemdBunCandidate = typeof SystemdBunCandidate.Type;
 
 const SYSTEMD_UNIT_PATH_PATTERN = /^[^"\\%$\p{Cc}]+$/u;
-
-/**
- * The rule a {@link SystemdUnitPath} enforces, phrased for an operator-facing error.
- *
- * **Example** (Compose a refusal)
- *
- * ```ts
- * import { systemdUnitPathRule } from "@beep/repo-cli-kit/systemd/SystemdUnit.schemas"
- *
- * console.log(`Paths must be ${systemdUnitPathRule}.`)
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const systemdUnitPathRule =
-  "free of double quotes, backslashes, percent signs, dollar signs, and control characters, which systemd would reinterpret in the unit";
 
 /**
  * A path that reaches a rendered systemd unit verbatim.
@@ -147,7 +130,7 @@ export class SystemdUnitDirective extends S.Opaque<SystemdUnitDirective, { reado
  * ```ts
  * import { SystemdInstalledUnit } from "@beep/repo-cli-kit/systemd/SystemdUnit.schemas"
  *
- * const unit = SystemdInstalledUnit.make({ fileName: "beep-research-daily.service", directives: [] })
+ * const unit = SystemdInstalledUnit.make({ fileName: "beep-refs-refresh.service", directives: [] })
  * console.log(unit.directives.length) // 0
  * ```
  *

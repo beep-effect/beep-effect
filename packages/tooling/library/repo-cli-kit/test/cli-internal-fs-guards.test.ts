@@ -1,25 +1,18 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
-  allocateUniqueName,
   appendContainedFileString,
   bytesEqual,
   createContainedFileString,
-  dedupeBySha256,
   hashFileSha256,
-  preflightOverwritableFile,
   readContainedFileBytesNoFollow,
   readContainedFileStringNoFollow,
-  validateDirectory,
-  validatePathSegment,
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { it } from "@beep/test-runner";
 import { describe, expect, vi } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -39,22 +32,6 @@ const systemError = (
   pathOrDescriptor: string,
   tag: "PermissionDenied" | "AlreadyExists" = "PermissionDenied"
 ) => PlatformError.systemError({ _tag: tag, module: "FileSystem", method, pathOrDescriptor });
-
-const directoryErrors = {
-  onStatError: (_cause: unknown, entry: string) => probe(`stat: ${entry}`),
-  onNotDirectory: (entry: string) => probe(`not directory: ${entry}`),
-  onRealPathError: (_cause: unknown, entry: string) => probe(`real path: ${entry}`),
-};
-
-const preflightOptions = (overwrite: boolean) => ({
-  description: "manifest",
-  overwrite,
-  onInspectError: (_cause: unknown, filePath: string, description: string) =>
-    probe(`inspect ${description}: ${filePath}`),
-  onRefuseNonFile: (filePath: string, description: string) => probe(`non-file ${description}: ${filePath}`),
-  onRefuseOverwrite: (filePath: string, description: string) => probe(`refuse ${description}: ${filePath}`),
-  onStatError: (_cause: unknown, filePath: string, description: string) => probe(`stat ${description}: ${filePath}`),
-});
 
 const makeRoot = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -525,55 +502,6 @@ describe("cli/FsGuards contained reads", () => {
 
 describe("cli/FsGuards validation helpers", () => {
   it.layer(FsLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("validates directories, refusing files and canonicalisation failures", () =>
-      Effect.gen(function* () {
-        const { fs, path, root } = yield* makeRoot;
-        const file = path.join(root, "file.txt");
-        yield* fs.writeFileString(file, "x");
-        const viaLast = yield* validateDirectory(directoryErrors)(root);
-        expect(viaLast.directory).toBe(root);
-
-        const notDirectory = yield* validateDirectory(file, directoryErrors).pipe(Effect.flip);
-        expect(notDirectory.message).toBe(`not directory: ${file}`);
-
-        const realPath = vi
-          .spyOn(fs, "realPath")
-          .mockImplementationOnce((entry) => Effect.fail(systemError("realPath", entry)));
-        yield* restoreOnExit(realPath);
-        const realPathError = yield* validateDirectory(root, directoryErrors).pipe(Effect.flip);
-        expect(realPathError.message).toBe(`real path: ${root}`);
-      })
-    );
-
-    it.effect("preflights overwrites across missing, refused, file, directory, and failing inspections", () =>
-      Effect.gen(function* () {
-        const { fs, path, root } = yield* makeRoot;
-        const file = path.join(root, "out.json");
-        yield* fs.writeFileString(file, "{}");
-
-        yield* preflightOverwritableFile(path.join(root, "missing.json"), preflightOptions(false));
-        yield* preflightOverwritableFile(preflightOptions(true))(file);
-
-        const refused = yield* preflightOverwritableFile(file, preflightOptions(false)).pipe(Effect.flip);
-        expect(refused.message).toBe(`refuse manifest: ${file}`);
-
-        const nonFile = yield* preflightOverwritableFile(root, preflightOptions(true)).pipe(Effect.flip);
-        expect(nonFile.message).toBe(`non-file manifest: ${root}`);
-
-        const exists = vi
-          .spyOn(fs, "exists")
-          .mockImplementationOnce((entry) => Effect.fail(systemError("access", entry)));
-        const inspectError = yield* preflightOverwritableFile(file, preflightOptions(true)).pipe(Effect.flip);
-        exists.mockRestore();
-        expect(inspectError.message).toBe(`inspect manifest: ${file}`);
-
-        const stat = vi.spyOn(fs, "stat").mockImplementationOnce((entry) => Effect.fail(systemError("stat", entry)));
-        yield* restoreOnExit(stat);
-        const statError = yield* preflightOverwritableFile(file, preflightOptions(true)).pipe(Effect.flip);
-        expect(statError.message).toBe(`stat manifest: ${file}`);
-      })
-    );
-
     it.effect("hashes a file data-last", () =>
       Effect.gen(function* () {
         const { fs, path, root } = yield* makeRoot;
@@ -583,42 +511,11 @@ describe("cli/FsGuards validation helpers", () => {
         expect(digest).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
       })
     );
-
-    it.effect("accepts single path segments and rejects traversal or separators", () =>
-      Effect.gen(function* () {
-        const options = { onInvalid: (label: string, value: string) => probe(`${label}=${value}`) };
-        yield* validatePathSegment("name", "photo.webp", options);
-        yield* validatePathSegment("photo.webp", options)("name");
-        for (const bad of [".", "..", "a/b", "a\\b"]) {
-          const error = yield* validatePathSegment("name", bad, options).pipe(Effect.flip);
-          expect(error.message).toBe(`name=${bad}`);
-        }
-      })
-    );
   });
 
   it("compares byte arrays of differing length and content", () => {
     expect(bytesEqual(new Uint8Array([1, 2]), new Uint8Array([1]))).toBe(false);
     expect(bytesEqual(new Uint8Array([1, 3]), new Uint8Array([1, 2]))).toBe(false);
     expect(bytesEqual(new Uint8Array([]), new Uint8Array([]))).toBe(true);
-  });
-
-  it("keeps the first record per sha256 digest and counts the skipped duplicates", () => {
-    const result = dedupeBySha256([
-      { name: "a", sha256: "1" },
-      { name: "b", sha256: "1" },
-      { name: "c", sha256: "2" },
-    ]);
-    expect(result.duplicatesSkipped).toBe(1);
-    expect(A.map(result.kept, (record) => record.name)).toStrictEqual(["a", "c"]);
-  });
-
-  it("suffixes case-insensitive name collisions, data-first and data-last", () => {
-    const used = HashSet.make("Photo.webp", "photo_01.webp");
-    const first = allocateUniqueName("photo", ".webp", used);
-    expect(first.targetName).toBe("photo_02.webp");
-    const second = allocateUniqueName(".webp", first.usedTargetNames)("photo");
-    expect(second.targetName).toBe("photo_03.webp");
-    expect(HashSet.has(second.usedTargetNames, "photo_02.webp")).toBe(true);
   });
 });

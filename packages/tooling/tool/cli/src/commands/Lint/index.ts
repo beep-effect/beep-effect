@@ -19,7 +19,6 @@ export * from "./EffectVitest.ts";
  */
 export {
   diffJudgeRubricFamily,
-  diffJudgeRubricLenses,
   JudgeRubricDrift,
   JudgeRubricFamilyInput,
   lintJudgeRubricCommand,

@@ -53,7 +53,7 @@ it.layer(NodeCrypto.layer)("route refinements", (it) => {
       Effect.gen(function* () {
         for (const lane of REFINED_LANES) {
           const decision = yield* decide(
-            ["goals/verification-route/SPEC.md", "explorations/route/README.md", "research/2026-11-07/brief.md"],
+            ["goals/verification-route/SPEC.md", "explorations/route/README.md", "docs/_internal/brief.md"],
             lane
           );
           expect([decision.decision, decision.refinements]).toEqual(["skipped", [REFINEMENT]]);

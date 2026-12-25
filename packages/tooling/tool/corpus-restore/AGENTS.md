@@ -15,6 +15,6 @@ Command-line tool that preserves a salvaged corpus and restores its mail, recycl
 - Keep the order of the launch checks and their exit codes. `test/corpus-restore-launcher.test.ts` pins them.
 - Never run `restore-launch` to try it out: each recovery ordinal gets one attempt, and most refusals use it up.
 - Tests use made-up data only. Never point a command or a test at a real corpus while working on the code.
-- Nothing here imports `@beep/repo-cli`; the repo CLI imports the shared corpus schemas, flags and error from here.
+- Nothing here imports `@beep/repo-cli`.
 - Root `AGENTS.md` and `standards/ARCHITECTURE.md` govern this package; record only genuinely package-specific deltas here.
 - Before handing back a change, run `bun run beep quality package-verify @beep/corpus-restore` from the repository root. Use `--quick` only for a justified lint+check subset; a failure arms the checkout's shared P0 inbox.

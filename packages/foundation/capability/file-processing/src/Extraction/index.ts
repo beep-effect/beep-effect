@@ -1,24 +1,12 @@
 /**
- * Public extraction results and manifest contracts.
+ * Public archive export result contracts.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
 /**
- * Manifest encoders.
- *
- * @category codecs
- * @since 0.0.0
- */
-export * from "./Extraction.codec.ts";
-/**
- * @category models
- * @since 0.0.0
- */
-export * from "./Extraction.manifest.ts";
-/**
- * Extraction and process-result schemas.
+ * Archive export result schemas.
  *
  * @category models
  * @since 0.0.0

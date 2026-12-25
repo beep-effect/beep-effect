@@ -20,7 +20,7 @@ export * from "./internal/RecycleBin.schemas.ts";
  */
 export * from "./internal/Restoration.schemas.ts";
 /**
- * Provenance and salvage schema exports shared with the corpus curation commands.
+ * Provenance schema exports of the corpus restore programs.
  *
  * @category schemas
  * @since 0.0.0

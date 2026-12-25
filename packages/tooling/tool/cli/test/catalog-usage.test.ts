@@ -460,7 +460,7 @@ describe("catalog usage", () => {
               catalog: {
                 effect: "4.0.4",
                 "template-only": "^1.0.0",
-                "box-only": "^1.0.0",
+                "hubspot-only": "^1.0.0",
                 "gone-only": "^1.0.0",
                 "typo-only": "^1.0.0",
                 "replaced-only": "^1.0.0",
@@ -480,8 +480,7 @@ describe("catalog usage", () => {
                 name: "@beep/demo",
                 dependencies: { effect: "catalog:", "named-dep": "catalog:tools" },
               },
-              // @beep/box is a product leaf at this directory (@beep/repo-cli-kit/ProductLeaves).
-              "packages/drivers/box": record("@beep/box", "box-only"),
+              "packages/drivers/hubspot": record("@beep/hubspot", "hubspot-only"),
               "packages/gone": record("@beep/gone", "gone-only"),
               "packages/typo": record("@beep/typo", "typo-only"),
               "packages/replaced": record("@beep/replaced", "replaced-only"),
@@ -520,7 +519,9 @@ describe("catalog usage", () => {
           yield* declare({
             version: 1,
             prune: [{ path: "packages/gone", why: "not shipped", packageName: "@beep/gone" }],
-            keep: [{ path: "packages/drivers/box", why: "this checkout keeps box", packageName: "@beep/box" }],
+            keep: [
+              { path: "packages/drivers/hubspot", why: "this checkout keeps hubspot", packageName: "@beep/hubspot" },
+            ],
           });
           const kept = yield* Effect.flip(runCatalogUsageCheck(tmpDir));
           // A missing product leaf under keep, and the replaced workspace without its owned entry, are strict.
@@ -529,7 +530,7 @@ describe("catalog usage", () => {
           const snapshot = yield* source.snapshot(tmpDir);
           expect(keysOf(catalogUsageReport(snapshot).prunedConsumers)).toEqual(["default:gone-only"]);
           expect(keysOf(catalogUsageReport(snapshot).findings)).toEqual([
-            "default:box-only",
+            "default:hubspot-only",
             "default:replaced-only",
             "default:typo-only",
           ]);

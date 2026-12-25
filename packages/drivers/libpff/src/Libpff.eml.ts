@@ -12,15 +12,9 @@
  * @since 0.0.0
  */
 
-import { $LibpffId } from "@beep/identity";
 import { A, O, R, Str } from "@beep/utils";
 import * as Base64 from "effect/encoding/Base64";
 import { pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as S from "effect/Schema";
-
-const $I = $LibpffId.create("Libpff.eml");
 
 const CRLF = "\r\n";
 const base64LineLength = 76;
@@ -456,120 +450,4 @@ export const assembleEml = (input: EmlAssemblyInput): string => {
 
   sections.push(`--${input.boundary}--`);
   return A.join(sections, CRLF);
-};
-
-/**
- * Parsed transport headers, keyed by lowercase field name.
- *
- * **Example** (Describe a header map)
- *
- * ```ts
- * import type { InternetHeaderMap } from "@beep/libpff"
- *
- * const headers: InternetHeaderMap = { to: ["a@example.com"] }
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const InternetHeaderMap = S.Record(S.String, S.Array(S.String)).pipe(
-  $I.annoteSchema("InternetHeaderMap", {
-    title: "Internet Header Map",
-    description: "Unfolded RFC 5322 headers keyed by lowercase field name; repeated fields keep input order.",
-  })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type InternetHeaderMap = typeof InternetHeaderMap.Type;
-
-const addressSeparator = (
-  state: { quoted: boolean; escaped: boolean; angleDepth: number; commentDepth: number },
-  c: string | undefined
-): boolean => {
-  if (state.escaped) {
-    state.escaped = false;
-    return false;
-  }
-  if (c === "\\") {
-    state.escaped = true;
-    return false;
-  }
-  if (c === '"' && state.commentDepth === 0) state.quoted = !state.quoted;
-  if (state.quoted) return false;
-  updateAddressDepth(state, c);
-  return state.commentDepth === 0 && c === "," && state.angleDepth === 0;
-};
-const updateAddressDepth = (state: { angleDepth: number; commentDepth: number }, c: string | undefined) => {
-  if (c === "(") state.commentDepth++;
-  if (c === ")") state.commentDepth = Math.max(0, state.commentDepth - 1);
-  if (state.commentDepth !== 0) return;
-  if (c === "<") state.angleDepth++;
-  if (c === ">") state.angleDepth = Math.max(0, state.angleDepth - 1);
-};
-
-const splitAddresses = (value: string): ReadonlyArray<string> => {
-  const parts: Array<string> = [];
-  const state = { quoted: false, escaped: false, angleDepth: 0, commentDepth: 0 };
-  let start = 0;
-  for (let i = 0; i < value.length; i++) {
-    if (addressSeparator(state, value[i])) {
-      parts.push(Str.trim(pipe(value, Str.slice(start, i))));
-      start = i + 1;
-    }
-  }
-  parts.push(Str.trim(pipe(value, Str.slice(start))));
-  return A.filter(parts, Str.isNonEmpty);
-};
-
-const appendUnfoldedLine = (lines: Array<string>, line: string) => {
-  if (!/^[ \t]/.test(line)) {
-    lines.push(line);
-    return;
-  }
-  const last = lines.pop();
-  if (last !== undefined) lines.push(`${last} ${Str.trim(line)}`);
-};
-const unfoldInternetHeaders = (text: string) => {
-  const lines: Array<string> = [];
-  for (const line of A.takeWhile(Str.split(text, /\r?\n/), Str.isNonEmpty)) {
-    appendUnfoldedLine(lines, line);
-  }
-  return lines;
-};
-const internetHeaderValues = Match.type<{ key: string; value: string }>().pipe(
-  Match.when({ key: Match.is("to", "cc") }, ({ value }) => splitAddresses(value)),
-  Match.when({ key: "references" }, ({ value }) => A.filter(Str.split(value, /\s+/), Str.isNonEmpty)),
-  Match.orElse(({ value }) => [value])
-);
-
-/** Unfold RFC 5322 headers and retain repeated fields in input order.
- *
- * **Gotchas**
- *
- * Header names become own data properties of the returned record, so a
- * `__proto__` or `constructor` header is an ordinary key; it never reads or
- * replaces `Object.prototype`.
- *
- * **Example** (Read folded addresses)
- * ```ts
- * import { parseInternetHeaders } from "@beep/libpff"
- * console.log(parseInternetHeaders("To: a@example.com,\n b@example.com").to)
- * ```
- * @category parsers
- * @since 0.0.0
- */
-export const parseInternetHeaders = (text: string): InternetHeaderMap => {
-  const headers = MutableHashMap.empty<string, ReadonlyArray<string>>();
-  for (const line of unfoldInternetHeaders(text)) {
-    const colon = Str.indexOf(":")(line);
-    if (O.isNone(colon) || colon.value <= 0) continue;
-    const key = Str.toLowerCase(Str.trim(pipe(line, Str.slice(0, colon.value))));
-    const value = Str.trim(pipe(line, Str.slice(colon.value + 1)));
-    const previous = O.getOrElse(MutableHashMap.get(headers, key), A.empty<string>);
-    MutableHashMap.set(headers, key, A.appendAll(previous, internetHeaderValues({ key, value })));
-  }
-  return R.fromEntries(headers);
 };

@@ -1,4 +1,3 @@
-import { selectPersonMatchCacheRoot } from "@beep/repo-cli/test/Files";
 import { resolveBeepCacheRoot } from "@beep/repo-cli/test/RepoRun";
 import { fleetScannerCacheRoot, selectFleetScannerDir } from "@beep/repo-cli/test/Worktree";
 import { afterEach, assert, it, vi } from "@effect/vitest";
@@ -61,8 +60,6 @@ const matrix = (
       );
     }
   });
-
-const noFlag = O.none<string>();
 
 matrix(
   "resolveBeepCacheRoot",
@@ -183,107 +180,6 @@ it.layer(Path.layer, { timeout: "10 seconds" })("selectFleetScannerDir (live env
         fleetRoot: "/f",
       });
       assert.strictEqual(selected, "/s");
-    })
-  );
-});
-
-const photoFace = "beep/photo-face";
-
-matrix(
-  "selectPersonMatchCacheRoot",
-  (env) => selectPersonMatchCacheRoot(noFlag).pipe(inEnv(env)),
-  [
-    ["XDG_CACHE_HOME", { XDG_CACHE_HOME: "/x", HOME: "/h" }, `/x/${photoFace}`],
-    ["the HOME default", { HOME: "/h" }, `/h/.cache/${photoFace}`],
-    ["a trailing slash on HOME", { HOME: "/h/" }, `/h/.cache/${photoFace}`],
-    ["a blank XDG_CACHE_HOME", { XDG_CACHE_HOME: "  ", HOME: "/h" }, `/h/.cache/${photoFace}`],
-    ["a padded XDG_CACHE_HOME is trimmed", { XDG_CACHE_HOME: " /x ", HOME: "/h" }, `/x/${photoFace}`],
-    ["the USERPROFILE branch", { USERPROFILE: "C:\\Users\\ada" }, `C:\\Users\\ada/.cache/${photoFace}`],
-    ["nothing set", {}, null],
-    [
-      "a Windows drive XDG_CACHE_HOME beside USERPROFILE",
-      { XDG_CACHE_HOME: "C:\\cache", USERPROFILE: "C:\\Users\\ada" },
-      `C:\\cache/${photoFace}`,
-    ],
-    ["a UNC XDG_CACHE_HOME", { XDG_CACHE_HOME: "\\\\srv\\cache", HOME: "/h" }, `\\\\srv\\cache/${photoFace}`],
-    [
-      "a Windows drive HOME before USERPROFILE",
-      { HOME: "C:\\Users\\git", USERPROFILE: "C:\\Users\\ada" },
-      `C:\\Users\\git/.cache/${photoFace}`,
-    ],
-  ],
-  [
-    [
-      "a relative XDG_CACHE_HOME",
-      { XDG_CACHE_HOME: "relative", HOME: "/h" },
-      `relative/${photoFace}`,
-      `/h/.cache/${photoFace}`,
-    ],
-    ["a relative HOME", { HOME: "relative" }, `relative/.cache/${photoFace}`, null],
-    [
-      "a relative HOME beside USERPROFILE",
-      { HOME: "relative", USERPROFILE: "C:\\Users\\ada" },
-      `relative/.cache/${photoFace}`,
-      `C:\\Users\\ada/.cache/${photoFace}`,
-    ],
-  ]
-);
-
-// Windows roots are what `@beep/xdg/Absolute` `isAbsoluteWin32` accepts: a drive root, or any two
-// leading separators (`\\`, `//` or a mix). The two backslash-slash (`\/`) rows changed at the 4-X-A
-// review fix, when the local predicate (drive root or `\\` only) gave way to xdg's; `//` and `/\` were
-// already absolute to `XdgBase`, and `path.join` collapses `//` either way.
-matrix(
-  "selectPersonMatchCacheRoot Windows roots",
-  (env) => selectPersonMatchCacheRoot(noFlag).pipe(inEnv(env)),
-  [
-    ["a backslash UNC XDG_CACHE_HOME", { XDG_CACHE_HOME: "\\\\server\\share" }, `\\\\server\\share/${photoFace}`],
-    ["a slash UNC XDG_CACHE_HOME", { XDG_CACHE_HOME: "//server/share" }, `/server/share/${photoFace}`],
-    ["a backslash-slash UNC XDG_CACHE_HOME", { XDG_CACHE_HOME: "\\/server" }, `\\/server/${photoFace}`],
-    ["a slash-backslash UNC XDG_CACHE_HOME", { XDG_CACHE_HOME: "/\\server" }, `/\\server/${photoFace}`],
-    [
-      "a backslash UNC HOME before USERPROFILE",
-      { HOME: "\\\\server\\share", USERPROFILE: "C:\\Users\\ada" },
-      `\\\\server\\share/.cache/${photoFace}`,
-    ],
-    [
-      "a backslash-slash UNC HOME before USERPROFILE",
-      { HOME: "\\/server", USERPROFILE: "C:\\Users\\ada" },
-      `\\/server/.cache/${photoFace}`,
-    ],
-    [
-      "a drive-relative XDG_CACHE_HOME is not a root",
-      { XDG_CACHE_HOME: "C:relative", HOME: "/h" },
-      `/h/.cache/${photoFace}`,
-    ],
-    [
-      "a single-backslash XDG_CACHE_HOME is not a root",
-      { XDG_CACHE_HOME: "\\single", HOME: "/h" },
-      `/h/.cache/${photoFace}`,
-    ],
-    [
-      "a drive-relative HOME falls through to USERPROFILE",
-      { HOME: "C:relative", USERPROFILE: "C:\\Users\\ada" },
-      `C:\\Users\\ada/.cache/${photoFace}`,
-    ],
-    [
-      "a single-backslash HOME falls through to USERPROFILE",
-      { HOME: "\\single", USERPROFILE: "C:\\Users\\ada" },
-      `C:\\Users\\ada/.cache/${photoFace}`,
-    ],
-  ],
-  []
-);
-
-const explicitCacheDir = O.some("/c");
-
-it.layer(Path.layer, { timeout: "10 seconds" })("selectPersonMatchCacheRoot --cache-dir", (it) => {
-  it.effect("an explicit --cache-dir wins over the environment", () =>
-    Effect.gen(function* () {
-      const selected = yield* selectPersonMatchCacheRoot(explicitCacheDir).pipe(
-        inEnv({ XDG_CACHE_HOME: "/x", HOME: "/h" })
-      );
-      assert.strictEqual(selected, "/c");
     })
   );
 });

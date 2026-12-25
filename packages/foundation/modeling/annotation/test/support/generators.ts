@@ -629,7 +629,7 @@ const xsd = { integer: iri("xsd:integer"), string: iri("xsd:string"), dateTime: 
 /** The quad builders of the generated and fixture OA input. */
 export const oaQuads = {
   named: rdfNode,
-  blank: (label: string): Rdf.BlankNode => Rdf.makeBlankNode(label),
+  blank: (label: string): Rdf.BlankNode => Rdf.BlankNode.make({ value: label }),
   quad: (subject: Rdf.Subject, predicate: string, object: Rdf.ObjectTerm): Rdf.Quad =>
     Rdf.makeQuad(subject, rdfNode(predicate), object),
   type: (subject: Rdf.Subject, klass: string): Rdf.Quad => Rdf.makeQuad(subject, rdfNode(rdfType), rdfNode(klass)),

@@ -1,5 +1,5 @@
 /**
- * Runtime-neutral file processing capability contracts.
+ * Runtime-neutral archive export, path-safety and secret-scrub contracts.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -13,7 +13,7 @@
  */
 export * as Artifact from "./Artifact/index.ts";
 /**
- * Extraction result and manifest schemas.
+ * Archive export result schemas.
  *
  * @category models
  * @since 0.0.0
@@ -26,13 +26,6 @@ export * as Extraction from "./Extraction/index.ts";
  * @since 0.0.0
  */
 export * as Operation from "./Operation/index.ts";
-/**
- * Page OCR request, result, engine identity and service contracts.
- *
- * @category services
- * @since 0.0.0
- */
-export * as PageOcr from "./PageOcr/index.ts";
 /**
  * Path-traversal safety guard for local file reads and writes.
  *
@@ -47,14 +40,7 @@ export * as PathSafety from "./PathSafety/index.ts";
  */
 export * as SecretScrub from "./SecretScrub/index.ts";
 /**
- * Runtime-neutral Effect service contracts.
- *
- * @category services
- * @since 0.0.0
- */
-export * as Service from "./Service/index.ts";
-/**
- * Engine selection and V1 support strategy schemas.
+ * File format families and engine preferences.
  *
  * @category models
  * @since 0.0.0

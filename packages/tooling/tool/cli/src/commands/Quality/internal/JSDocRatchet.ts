@@ -494,8 +494,8 @@ export const jsdocGitErrorAdapter = {
  * ```ts
  * import { isGeneratedSourceFile } from "@beep/repo-cli/test/Quality"
  *
- * console.log(isGeneratedSourceFile("packages/drivers/box/src/_generated/Box.models.gen.ts")) // true
- * console.log(isGeneratedSourceFile("packages/drivers/box/src/Box.service.ts")) // false
+ * console.log(isGeneratedSourceFile("packages/drivers/hubspot/src/_generated/Hubspot.models.gen.ts")) // true
+ * console.log(isGeneratedSourceFile("packages/drivers/hubspot/src/Hubspot.service.ts")) // false
  * ```
  *
  * @param filePath - Repo-relative path to classify.

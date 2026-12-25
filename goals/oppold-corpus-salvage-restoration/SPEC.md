@@ -121,7 +121,7 @@ Faithful to G1 in the
   schemas/commands (`packages/tooling/tool/corpus-restore/src/`), libpff
   mode vocabulary plus internal path-based subprocess
   (`packages/drivers/libpff/src/Libpff.pffexport.ts`), extraction evidence
-  (`packages/drivers/tika/`; the doc-text driver is gone), and file
+  (the Tika and doc-text drivers are gone), and file
   classification (`packages/foundation/capability/file-processing/`).
 - **NET-NEW:** streaming file hasher (current helpers are in RAM:
   `FsGuards.ts`, `Sha256.ts`), streaming archive runner with resume-by-hash,

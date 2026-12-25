@@ -1,27 +1,26 @@
 # @beep/file-processing
 
-Schema-first file processing capability contracts, manifest models, and
-platform-abstracted path safety operations.
+Archive export contracts, path-safety operations and secret scrubbing.
 
 ## Capability boundary
 
-`@beep/file-processing` contains runtime-neutral schemas, operation contracts,
-strategy models, service interfaces, test fixtures, and reusable path-safety
-operations expressed through Effect's platform-neutral `FileSystem` and `Path`
-services. Process and engine-specific behavior belongs in consuming packages.
+`@beep/file-processing` contains runtime-neutral schemas for source artifacts
+and archive export, and reusable path-safety operations expressed through
+Effect's platform-neutral `FileSystem` and `Path` services. Process and
+engine-specific behavior belongs in consuming packages.
 
-Current real consumers proving this foundation/capability promotion are:
+Its consumers are:
 
-- `@beep/tika` for Apache Tika-backed detection, text extraction, and metadata extraction driver scaffolding.
-- `@beep/libpff` for PST archive export driver scaffolding.
-- `@beep/repo-cli` for the initial `beep files process` manifest proof surface.
-- `@beep/repo-cli` for root-pinned packet and artifact writes that reject
-  root symlink swaps.
+- `@beep/libpff` for PST archive export.
+- `@beep/corpus-restore` for the archive export contracts its mail restore runs.
+- `@beep/repo-cli` and `@beep/repo-cli-kit` for path containment and
+  root-pinned packet and artifact writes that reject root symlink swaps.
+- `@beep/law-practice-server` for root-pinned file reads.
 
-`resolvePathWithinRoot` and `writeFileWithinRootAtomically` canonicalize their
-configured root on each invocation. Long-lived services that canonicalize an
-authority root during layer construction use `resolvePathWithinCanonicalRoot`
-and `writeFileWithinCanonicalRootAtomically` instead. Those variants never
+`resolvePathWithinRoot` canonicalizes its configured root on each invocation.
+Long-lived services that canonicalize an authority root during layer
+construction use `resolvePathWithinCanonicalRoot` and
+`writeFileWithinCanonicalRootAtomically` instead. Those operations never
 re-resolve the authority root, so replacing its lexical path with an escaping
 symlink fails candidate containment instead of transferring authority.
 

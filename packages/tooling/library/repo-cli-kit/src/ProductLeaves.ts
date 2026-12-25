@@ -29,7 +29,7 @@ const workspace = ([packageName, directory]: readonly [string, string]): Prunabl
  * ```ts
  * import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
  *
- * console.log(productLeaves.workspaces.some((leaf) => leaf.packageName === "@beep/box")) // true
+ * console.log(productLeaves.workspaces.some((leaf) => leaf.packageName === "@beep/hubspot")) // true
  * console.log(productLeaves.workspaces.some((leaf) => leaf.packageName === "@beep/repo-cli")) // false
  * ```
  *
@@ -44,7 +44,6 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
       ["@beep/law-practice-use-cases", "packages/law-practice/use-cases"],
       ["@beep/uspto", "packages/drivers/uspto"],
       ["@beep/hubspot", "packages/drivers/hubspot"],
-      ["@beep/box", "packages/drivers/box"],
       ["@beep/m365", "packages/drivers/m365"],
       ["@beep/m365-mcp", "packages/drivers/m365-mcp"],
       ["@beep/oip-web", "apps/oip-web"],

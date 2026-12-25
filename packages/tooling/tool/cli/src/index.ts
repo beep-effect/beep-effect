@@ -80,21 +80,6 @@ export {
   codexCommand,
 } from "./commands/Codex/index.ts";
 /**
- * Corpus curation command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Corpus curation command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  corpusCommand,
-} from "./commands/Corpus/index.ts";
-/**
  * Package scaffolding command for creating new workspace packages.
  *
  * @category cli-commands
@@ -177,42 +162,12 @@ export {
   fallowCommand,
 } from "./commands/Fallow/index.ts";
 /**
- * Dataset file curation command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Dataset file curation command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  filesCommand,
-} from "./commands/Files/index.ts";
-/**
  * Repository Git integration command group (projection merge driver).
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export { gitCommand } from "./commands/Git/index.ts";
-/**
- * Image and video curation command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Image and video curation command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  imageCommand,
-} from "./commands/Image/index.ts";
 /**
  * Knowledge-surface verification command group.
  *
@@ -295,21 +250,6 @@ export {
    */
   purgeCommand,
 } from "./commands/Purge/index.ts";
-/**
- * Recorded UI-verification command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Recorded UI-verification command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  qaCommand,
-} from "./commands/Qa/index.ts";
 /**
  * Repository operational quality command group.
  *

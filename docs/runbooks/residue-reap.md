@@ -48,8 +48,8 @@ paused, unknown, unverified, missing and malformed rulings are retained. A
 `retain` disposition is retained. The tracked ruling is metadata describing
 the source address; all other replay citations remain protection evidence.
 
-The command checks citations across tracked goals, explorations, research,
-standards, docs, patterns and the agent guide. It also retains protected
+The command checks citations across tracked goals, explorations, standards,
+docs, patterns and the agent guide. It also retains protected
 inboxes, drafts, packets and proof ledgers, dirty outer or nested checkouts,
 registered nested worktrees, live cwd/PID references, held files, and
 checkouts with operational `.beep` writes in the last seven days. The

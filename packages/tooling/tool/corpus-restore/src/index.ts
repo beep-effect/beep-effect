@@ -34,7 +34,7 @@ export * from "./CorpusRestore.flags.ts";
  */
 export * from "./CorpusRestore.launcher.ts";
 /**
- * Recycle-bin metadata parsing and pairing helpers.
+ * Recycle-bin metadata parsing and name classification.
  *
  * @category utilities
  * @since 0.0.0

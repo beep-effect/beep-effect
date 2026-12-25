@@ -183,10 +183,10 @@ const encoder = new TextEncoder();
  * import * as Digest from "effect/crypto/Digest"
  * import * as Effect from "effect/Effect"
  * import { canonicalize } from "@beep/rdf/Canonical"
- * import { makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
+ * import { BlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
  *
  * const dataset = makeDataset([
- *   makeQuad(makeBlankNode("x"), makeNamedNode("https://example.test/p"), makeLiteral("v"))
+ *   makeQuad(BlankNode.make({ value: "x" }), makeNamedNode("https://example.test/p"), makeLiteral("v"))
  * ])
  *
  * Effect.runPromise(canonicalize(dataset).pipe(Effect.provide(Digest.layerWebCrypto))).then((form) =>
@@ -219,10 +219,10 @@ export const canonicalize = Effect.fn("Canonical.canonicalize")(function* (datas
  * import * as Digest from "effect/crypto/Digest"
  * import * as Effect from "effect/Effect"
  * import { canonicalDigest } from "@beep/rdf/Canonical"
- * import { makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
+ * import { BlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
  *
  * const labelled = (label: string) =>
- *   makeDataset([makeQuad(makeBlankNode(label), makeNamedNode("https://example.test/p"), makeLiteral("v"))])
+ *   makeDataset([makeQuad(BlankNode.make({ value: label }), makeNamedNode("https://example.test/p"), makeLiteral("v"))])
  *
  * const program = Effect.all([canonicalDigest(labelled("a")), canonicalDigest(labelled("b"))], { concurrency: 1 })
  *
@@ -253,10 +253,10 @@ export const canonicalDigest = Effect.fn("Canonical.canonicalDigest")(function* 
  * import * as Digest from "effect/crypto/Digest"
  * import * as Effect from "effect/Effect"
  * import { isIsomorphic } from "@beep/rdf/Canonical"
- * import { makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
+ * import { BlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf"
  *
  * const labelled = (label: string) =>
- *   makeDataset([makeQuad(makeBlankNode(label), makeNamedNode("https://example.test/p"), makeLiteral("v"))])
+ *   makeDataset([makeQuad(BlankNode.make({ value: label }), makeNamedNode("https://example.test/p"), makeLiteral("v"))])
  *
  * Effect.runPromise(isIsomorphic(labelled("a"), labelled("b")).pipe(Effect.provide(Digest.layerWebCrypto))).then(
  *   console.log

@@ -37,7 +37,8 @@ const RetiredIris = S.Array(S.Struct({ term: TermIri, replacement: TermIri })).a
 const deprecated: Readonly<Record<string, unknown>> = RegistryDeprecations;
 
 const isLive = (iri: string): boolean =>
-  O.isSome(Registry.contract(iri)) || A.some(R.values(Registry.RegistryVocab), (entry) => entry.iri === iri);
+  Result.isSuccess(S.encodeUnknownResult(Registry.CurieFromIri)(iri)) ||
+  A.some(R.values(Registry.RegistryVocab), (entry) => entry.iri === iri);
 
 const shardTexts = import.meta.glob<string>("../registry/namespaces/*.json", {
   eager: true,
@@ -97,7 +98,8 @@ const published = HashSet.fromIterable<string>(committed.terms);
 const ModuleSegment = S.String.check(S.isPattern(/^[A-Za-z][A-Za-z0-9_-]{0,11}$/));
 
 const LibraryModule = CodeId.make("@beep/repo-cli/commands/Research/Library/Library.schemas");
-const CatalogModule = CodeId.make("@beep/repo-cli/commands/Research/Catalog/Catalog.schemas");
+const VitestModule = CodeId.make("@beep/test-runner/Vitest");
+const MovedVitestModule = CodeId.make("@beep/test-runner/harness/Vitest");
 
 const libraryShard = Result.getOrThrow(
   decodeShard({
@@ -264,7 +266,7 @@ describe("term stability", () => {
   it("L0-3 renaming a module requires rebinding its moved code to preserve published IRIs", () => {
     const before = tableOf(committedShards);
     const after = Result.getOrThrow(
-      RegistryTable.rebind(before, CodeIdMove.make({ from: LibraryModule, to: CatalogModule }))
+      RegistryTable.rebind(before, CodeIdMove.make({ from: VitestModule, to: MovedVitestModule }))
     );
     const previous = RegistryTable.snapshot(before, committed);
     const next = RegistryTable.snapshot(after, previous);
@@ -276,10 +278,10 @@ describe("term stability", () => {
 
     const beforeView = Registry.view(before);
     const afterView = Registry.view(after);
-    const moved = A.filter(before.bindings, (binding) => Str.startsWith(`${LibraryModule}/`)(binding.code));
+    const moved = A.filter(before.bindings, (binding) => Str.startsWith(`${VitestModule}/`)(binding.code));
     expect(A.isReadonlyArrayNonEmpty(moved)).toBe(true);
     for (const binding of moved) {
-      const renamed = `${CatalogModule}${Str.slice(LibraryModule.length)(binding.code)}`;
+      const renamed = `${MovedVitestModule}${Str.slice(VitestModule.length)(binding.code)}`;
       assertSome(
         O.map(afterView.bindingOf(renamed), (term) => term.iri),
         binding.term

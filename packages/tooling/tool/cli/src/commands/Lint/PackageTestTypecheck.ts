@@ -545,7 +545,7 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
         lines: [
           `[package-test-typecheck] regression: ${A.length(diff.introduced)} package(s) have test/ sources their check script never typechecks and are not listed in ${baselinePath}`,
           ...renderFindingLines(diff.introduced),
-          "[package-test-typecheck] add tsconfig.test.json plus a beep:check:tests step wired into beep:check (see packages/drivers/tika),",
+          "[package-test-typecheck] add tsconfig.test.json plus a beep:check:tests step wired into beep:check (see packages/drivers/git),",
           `[package-test-typecheck] or regenerate with: ${regenerationCommand}`,
         ],
         error: CliReportedExit.make({

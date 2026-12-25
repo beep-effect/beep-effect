@@ -77,9 +77,6 @@
     name = "atom-reactivity-specialist"
     enabled = true
   [[skills.config]]
-    name = "browser-qa-loop"
-    enabled = true
-  [[skills.config]]
     name = "closeout"
     enabled = true
   [[skills.config]]
@@ -110,43 +107,13 @@
     name = "jsdoc-annotation-specialist"
     enabled = true
   [[skills.config]]
-    name = "motion-evidence-review"
-    enabled = true
-  [[skills.config]]
     name = "onepassword-secret-refs"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-architect"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-conceptualizer"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-curator"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-foundational-auditor"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-mapper"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-requirements"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-scout"
-    enabled = true
-  [[skills.config]]
-    name = "ontology-validator"
     enabled = true
   [[skills.config]]
     name = "orchestrate"
     enabled = true
   [[skills.config]]
     name = "portless"
-    enabled = true
-  [[skills.config]]
-    name = "qa-session-ops"
     enabled = true
   [[skills.config]]
     name = "quality-review-fix-loop"
@@ -159,9 +126,6 @@
     enabled = true
   [[skills.config]]
     name = "shadcn"
-    enabled = true
-  [[skills.config]]
-    name = "sparql-expert"
     enabled = true
   [[skills.config]]
     name = "teach"

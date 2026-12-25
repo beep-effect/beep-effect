@@ -188,26 +188,6 @@ export const thunk0 = thunk<0>(0);
 export const thunk1 = thunk<1>(1);
 
 /**
- * Returns a thunk that yields a fresh empty readonly array on each call.
- *
- * **Example** (Fresh empty readonly array)
- *
- * ```ts
- * import { thunkEmptyReadonlyArray } from "@beep/utils/thunk"
- *
- * const getArr = thunkEmptyReadonlyArray<string>()
- * const arr = getArr()
- * // []
- *
- * console.log(arr)
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const thunkEmptyReadonlyArray = <A = never>(): LazyArg<ReadonlyArray<A>> => A.empty<A>;
-
-/**
  * A thunk that returns `Effect.void`.
  *
  * **Example** (Thunk of Effect.void)
@@ -284,31 +264,6 @@ export const thunkEffectSucceedNone = <A = never>(..._: ReadonlyArray<unknown>) 
  * @since 0.0.0
  */
 export const thunkEmptyRecord = <K extends string | symbol = never, V = never>() => R.empty<K, V>();
-
-/**
- * A thunk that yields a fresh typed empty readonly record.
- *
- * **Example** (Empty readonly record fallback)
- *
- * ```ts
- * import * as O from "@beep/utils/Option"
- * import * as R from "@beep/utils/Record"
- * import { thunkEmptyReadonlyRecord } from "@beep/utils/thunk"
- *
- * const value = O.getOrElse(
- *   O.none<R.ReadonlyRecord<string, number>>(),
- *   thunkEmptyReadonlyRecord
- * )
- * console.log(value) // {}
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const thunkEmptyReadonlyRecord = <K extends string | symbol = never, V = never>(): R.ReadonlyRecord<
-  R.ReadonlyRecord.NonLiteralKey<K>,
-  V
-> => R.emptyReadonly<K, V>();
 
 /**
  * Creates a thunk that yields `Option.some(value)`.

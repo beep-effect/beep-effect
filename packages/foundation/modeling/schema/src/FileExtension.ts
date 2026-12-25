@@ -3,19 +3,19 @@
  *
  * **Details**
  *
- * This module exposes per-category schemas for the supported mime datasets and a
- * combined {@link FileExtension} schema that accepts any known extension from
- * those groups.
+ * This module exposes the combined {@link FileExtension} schema, which accepts
+ * any known extension from the supported mime datasets, and schemas for the
+ * application, text, audio and miscellaneous datasets on their own.
  *
  * **Example** (Decode category and combined schemas)
  *
  * ```ts
  * import * as S from "effect/Schema";
- * import { FileExtension, ImageFileExtension } from "@beep/schema/FileExtension";
+ * import { AudioFileExtension, FileExtension } from "@beep/schema/FileExtension";
  *
  * const png = S.decodeUnknownSync(FileExtension)("png");
- * const jpeg = S.decodeUnknownSync(ImageFileExtension)("jpeg");
- * console.log([png, jpeg]);
+ * const mp3 = S.decodeUnknownSync(AudioFileExtension)("mp3");
+ * console.log([png, mp3]);
  * ```
  *
  * @packageDocumentation
@@ -126,23 +126,7 @@ export const ApplicationFileExtension = pipe(
  */
 export type ApplicationFileExtension = typeof ApplicationFileExtension.Type;
 
-/**
- * Schema for file extensions associated with `video/*` mime types.
- *
- * **Example** (Decode video extension)
- *
- * ```ts import.meta.vitest name="Decode video extension"
- * import * as S from "effect/Schema"
- * import { VideoFileExtension } from "@beep/schema/FileExtension"
- *
- * const ext = S.decodeUnknownSync(VideoFileExtension)("mp4")
- * ext // => "mp4"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const VideoFileExtension = pipe(
+const VideoFileExtension = pipe(
   video,
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
@@ -150,24 +134,6 @@ export const VideoFileExtension = pipe(
     description: "A file extension for a mime type that is a video.",
   })
 );
-
-/**
- * Union of literals accepted by {@link VideoFileExtension}.
- *
- * **Example** (Type video extension literal)
- *
- * ```ts import.meta.vitest name="Type video extension literal"
- * import * as S from "effect/Schema"
- * import { VideoFileExtension } from "@beep/schema/FileExtension"
- *
- * const ext: VideoFileExtension = S.decodeUnknownSync(VideoFileExtension)("mp4")
- * ext // => "mp4"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type VideoFileExtension = typeof VideoFileExtension.Type;
 
 /**
  * Schema for file extensions associated with `text/*` mime types.
@@ -212,23 +178,7 @@ export const TextFileExtension = pipe(
  */
 export type TextFileExtension = typeof TextFileExtension.Type;
 
-/**
- * Schema for file extensions associated with `image/*` mime types.
- *
- * **Example** (Decode image extension)
- *
- * ```ts import.meta.vitest name="Decode image extension"
- * import * as S from "effect/Schema"
- * import { ImageFileExtension } from "@beep/schema/FileExtension"
- *
- * const ext = S.decodeUnknownSync(ImageFileExtension)("png")
- * ext // => "png"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const ImageFileExtension = pipe(
+const ImageFileExtension = pipe(
   image,
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
@@ -236,24 +186,6 @@ export const ImageFileExtension = pipe(
     description: "A file extension for a mime type that is an image.",
   })
 );
-
-/**
- * Union of literals accepted by {@link ImageFileExtension}.
- *
- * **Example** (Type image extension literal)
- *
- * ```ts import.meta.vitest name="Type image extension literal"
- * import * as S from "effect/Schema"
- * import { ImageFileExtension } from "@beep/schema/FileExtension"
- *
- * const ext: ImageFileExtension = S.decodeUnknownSync(ImageFileExtension)("png")
- * ext // => "png"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ImageFileExtension = typeof ImageFileExtension.Type;
 
 /**
  * Schema for file extensions associated with `audio/*` mime types.

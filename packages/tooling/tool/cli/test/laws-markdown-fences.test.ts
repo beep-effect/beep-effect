@@ -266,7 +266,7 @@ describe("Markdown fence typecheck law", () => {
         const rejected = [
           "goals/demo/SPEC.md",
           "explorations/demo/README.md",
-          "research/2026/notes.md",
+          "explorations/2026/notes.md",
           "docs/_internal/private.md",
           "docs/generated/api.md",
           ".claude/skills/shadcn/SKILL.md",

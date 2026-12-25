@@ -145,8 +145,8 @@ const doctrineEffort: Locator = {
   after: '"',
 };
 
-const repoExampleModels = (id: string, path: string, role: RoutingRole, surface: RoutingSurface): ModelSyncTarget =>
-  target(id, "repo", path, false, [
+const exampleModels = (id: string, path: string, role: RoutingRole, surface: RoutingSurface): ModelSyncTarget =>
+  target(id, "repo", `packages/tooling/tool/cli/src/commands/${path}`, false, [
     {
       _tag: "line-value",
       binding: at(role, surface, "model"),
@@ -156,9 +156,6 @@ const repoExampleModels = (id: string, path: string, role: RoutingRole, surface:
       after: '"',
     },
   ]);
-
-const exampleModels = (id: string, path: string, role: RoutingRole, surface: RoutingSurface): ModelSyncTarget =>
-  repoExampleModels(id, `packages/tooling/tool/cli/src/commands/${path}`, role, surface);
 
 const codexLauncher = (id: string, path: string): ModelSyncTarget =>
   target(id, "home", path, true, [
@@ -379,16 +376,6 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
   target("repo.docs.agent-pools", "repo", "docs/runbooks/agent-pools.md", false, [
     block("cursor-seats", cursorSeats, true),
   ]),
-  target("repo.skills.browser-qa-loop", "repo", ".claude/skills/browser-qa-loop/SKILL.md", false, [
-    block("qa-judge", onlyRoles(["qa.judge"]), false),
-  ]),
-  target(
-    "repo.skills.browser-qa-loop.judge-prompt",
-    "repo",
-    ".claude/skills/browser-qa-loop/resources/judge-prompt.md",
-    false,
-    [block("qa-judge", onlyRoles(["qa.judge"]), false)]
-  ),
 
   target("home.routing-skill", "home", "$HOME/.claude/skills/model-routing/SKILL.md", true, [
     block("routing-doctrine", allBindings, true),
@@ -515,26 +502,8 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
     "home",
     "$HOME/.agents/skills/impeccable/agents/impeccable_manual_edit_applier.toml"
   ),
-  repoExampleModels(
-    "repo.examples.qa-inventory",
-    "packages/tooling/library/qa-capture/src/QaInventory.schemas.ts",
-    "qa.judge",
-    "claude-code"
-  ),
-  exampleModels("repo.examples.qa-judge-check", "Qa/JudgeCheck.ts", "qa.judge", "claude-code"),
-  exampleModels("repo.examples.qa-render", "Qa/Qa.render.ts", "qa.judge", "claude-code"),
   exampleModels("repo.examples.yeet-provenance", "Yeet/internal/Provenance.ts", "codex.heavy", "codex-plugin"),
   exampleModels("repo.examples.yeet-resume", "Yeet/internal/Resume.ts", "codex.heavy", "codex-plugin"),
-  target("repo.code.qa-judge-pack", "repo", "packages/tooling/tool/cli/src/commands/Qa/JudgePack.ts", false, [
-    {
-      _tag: "line-value",
-      binding: at("qa.judge", "claude-code", "model"),
-      render: verbatim,
-      linePrefix: "",
-      before: 'judge model: "',
-      after: '"',
-    },
-  ]),
 ];
 
 /**

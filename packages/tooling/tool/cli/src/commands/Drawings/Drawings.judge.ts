@@ -10,7 +10,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { PdfTools, PngRequest } from "@beep/pdf-tools";
-import { DrawingQaLens, decodeQaInventory, QaInventory } from "@beep/qa-capture/QaInventory.schemas";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { RenderManifest } from "@beep/technical-drawing";
 import { A, O, Str } from "@beep/utils";
@@ -22,8 +21,14 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { DRAWING_JUDGE_PROMPT_TEMPLATE, JudgeEvidenceKind } from "../Qa/JudgePack.ts";
 import { DrawingsCommandError } from "./Drawings.errors.ts";
+import {
+  DRAWING_JUDGE_PROMPT_TEMPLATE,
+  DrawingQaLens,
+  decodeQaInventory,
+  JudgeEvidenceKind,
+  QaInventory,
+} from "./Drawings.inventory.schemas.ts";
 import { reviewerRequestsSection } from "./Drawings.review.rules.ts";
 import { ReviewInventory, ReviewRound } from "./Drawings.review.schemas.ts";
 import { readRoundFile } from "./Drawings.review.ts";

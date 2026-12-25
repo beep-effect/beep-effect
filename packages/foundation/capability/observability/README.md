@@ -23,12 +23,11 @@ The root entrypoint is browser-safe and only exports shared schemas and helpers.
 
 ## Current Consumers
 
-- `@beep/repo-cli` uses phase profiling, sensitive-text sanitizing and the local LGTM server layer.
+- `@beep/repo-cli` uses sensitive-text sanitizing and the local LGTM server layer.
 - `@beep/palantiri` and `@beep/practice-kg-mcp` declare their instruments with the `/catalog` entrypoint.
 
 Example entrypoints live under [examples](./examples):
 
-- `examples/phase-profiling.ts`
 - `examples/packet-lab.ts`
 - `examples/devtools-relay.ts`
 

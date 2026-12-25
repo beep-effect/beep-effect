@@ -35,7 +35,7 @@ export class CorpusCommandError extends S.TaggedError<CorpusCommandError, { read
     cause: S.optionalKey(OpaqueDefect),
   },
   $I.annoteError<CorpusCommandError>("CorpusCommandError", {
-    description: "A failure raised while preparing or applying a corpus curation operation.",
+    description: "A failure raised while preparing or applying a corpus restore operation.",
   })
 ) {
   /**

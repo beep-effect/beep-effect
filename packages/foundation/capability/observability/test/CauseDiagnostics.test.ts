@@ -37,6 +37,7 @@ describe("CauseDiagnostics", () => {
     expect(differentMessage.value).not.toBe(fingerprint.value);
     expect(differentClassification.value).not.toBe(fingerprint.value);
     expect(summary.primaryMessage).toBe("boom");
+    expect(summarizeCause(Cause.die("kapow")).classification).toBe("defect");
     expect(renderObservedCause(cause)).toContain(fingerprint.value);
   });
 

@@ -14,7 +14,7 @@ import {
   Usage,
 } from "@beep/rdf/Prov";
 import { datasetToProvBundle, ProvRdfCodecOptions, provBundleToDataset, provSlice } from "@beep/rdf/ProvRdf";
-import { Literal, makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
+import { BlankNode, Literal, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import * as ProvVocabulary from "@beep/rdf/Vocab/Prov";
 import { RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
 import { RDFS_LABEL } from "@beep/rdf/Vocab/Rdfs";
@@ -452,7 +452,7 @@ describe("ProvRdf", () => {
       makeQuad(subject, ProvVocabulary.PROV_VALUE, makeLiteral("first")),
       makeQuad(subject, ProvVocabulary.PROV_VALUE, makeLiteral("second")),
     ]);
-    const blankSubject = makeBlankNode("anonymous-entity");
+    const blankSubject = BlankNode.make({ value: "anonymous-entity" });
     const blankRecord = makeDataset([makeQuad(blankSubject, RDF_TYPE, ProvVocabulary.PROV_ENTITY)]);
 
     assertFailure(mapResultFailureTag(datasetToProvBundle(duplicateValue)), "ProvRdfCodecError");

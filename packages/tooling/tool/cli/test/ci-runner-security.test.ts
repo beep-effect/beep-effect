@@ -1255,7 +1255,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             git(["reset", "--hard", metadataHead]);
             for (const [relative, content] of [
               ["docs/runbooks/ci.md", "# runbook\n"],
-              ["research/ledger/claims.jsonl", "{}\n"],
+              ["explorations/ledger/claims.jsonl", "{}\n"],
               ["docs/quiet-lane.md", "---\n---\n"],
               ["README.md", "# readme\n"],
             ] as const) {

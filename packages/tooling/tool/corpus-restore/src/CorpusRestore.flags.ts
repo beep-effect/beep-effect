@@ -32,7 +32,7 @@ export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true })
 );
 
 /**
- * The Tika jar shared by the extraction, mail and legacy Word commands.
+ * The Tika jar shared by the mail and legacy Word commands.
  *
  * **Example** (Name the Tika option)
  *
@@ -52,7 +52,7 @@ export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
 );
 
 /**
- * The PST exporter shared by the extraction and mail commands.
+ * The PST exporter of the mail command.
  *
  * **Example** (Name the PST exporter option)
  *

@@ -466,12 +466,12 @@ describe("package scripts policy", () => {
       "reports bypass conflicts, unowned marked sources and deleted generator scripts",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
-          "package.json": { name: "root", workspaces: ["apps/*", "packages/drivers/*"] },
+          "package.json": { name: "root", workspaces: ["apps/*", "packages/foundation/modeling/*"] },
           "apps/preview/package.json": { name: "@beep/preview", scripts: {} },
           "apps/preview/src/index.ts": "import.meta.vitest",
           "apps/preview/vitest.config.ts": "export default {}",
           "packages/orphan/src/index.ts": "import.meta.vitest",
-          "packages/drivers/box/package.json": { name: "@beep/box", scripts: base },
+          "packages/foundation/modeling/identity/package.json": { name: "@beep/identity", scripts: base },
         });
         const policy = yield* PackageScriptsPolicy.make(root);
         const report = yield* policy.write(root);
@@ -528,12 +528,12 @@ describe("package scripts policy", () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "recognizes box as a generator independently of script presence",
+      "recognizes identity as a generator independently of script presence",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
-          "package.json": { name: "root", workspaces: ["packages/drivers/*"] },
-          "packages/drivers/box/package.json": {
-            name: "@beep/box",
+          "package.json": { name: "root", workspaces: ["packages/foundation/modeling/*"] },
+          "packages/foundation/modeling/identity/package.json": {
+            name: "@beep/identity",
             scripts: {
               coverage: "owned coverage",
               codegen: "bun run generate",
@@ -545,18 +545,18 @@ describe("package scripts policy", () => {
         const policy = yield* PackageScriptsPolicy.make(root);
         const report = yield* policy.write(root);
         expect(HashMap.size(report.drift)).toBe(0);
-        const file = `${root}/packages/drivers/box/package.json`;
+        const file = `${root}/packages/foundation/modeling/identity/package.json`;
         const readFileString10 = yield* fs.readFileString(file);
         const manifest = yield* decodeManifest(readFileString10);
         expect(manifest.scripts.codegen).toBe("bun run generate");
         expect(manifest.scripts.generate).toBe("bun run scripts/generate.ts");
         const jsonStringifyPretty11 = yield* jsonStringifyPretty({
-          name: "@beep/box",
+          name: "@beep/identity",
           scripts: R.remove(manifest.scripts, "codegen"),
         });
         yield* fs.writeFileString(file, jsonStringifyPretty11);
         const missing = yield* policy.check(root);
-        assertSome(HashMap.get(missing.drift, "packages/drivers/box/package.json"), [
+        assertSome(HashMap.get(missing.drift, "packages/foundation/modeling/identity/package.json"), [
           { _tag: "missing-task", name: "codegen" },
         ]);
       })

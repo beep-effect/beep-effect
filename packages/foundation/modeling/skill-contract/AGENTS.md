@@ -1,6 +1,6 @@
 # @beep/skill-contract
 
-Typed agent-work contract kernel: SkillContract root, fail-closed gates, evidence ladder, in-toto-aligned receipts
+Timestamp text schema for records that keep a datetime string as written.
 
 ## Surface
 

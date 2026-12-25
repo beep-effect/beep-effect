@@ -12,7 +12,6 @@ import { ciCommand } from "./Ci/index.ts";
 import { codegenCommand } from "./Codegen/index.ts";
 import { codexCommand } from "./Codex/index.ts";
 import { computeCommand } from "./Compute/index.ts";
-import { corpusCommand } from "./Corpus/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
 import { deletePackageCommand } from "./DeletePackage/index.ts";
@@ -22,24 +21,20 @@ import { drawingsCommand } from "./Drawings/index.ts";
 import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
 import { exploreCommand } from "./Explore/index.ts";
 import { fallowCommand } from "./Fallow/index.ts";
-import { filesCommand } from "./Files/index.ts";
 import { gateCommand } from "./Gate/index.ts";
 import { gitCommand } from "./Git/index.ts";
 import { githubCommand } from "./Github/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
-import { imageCommand } from "./Image/index.ts";
 import { knowledgeCommand } from "./Knowledge/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
 import { palantiriCommand } from "./Palantiri/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
-import { qaCommand } from "./Qa/index.ts";
 import { qualityCommand } from "./Quality/index.ts";
 import { refsCommand } from "./Refs/index.ts";
-import { researchCommand } from "./Research/index.ts";
 import { reviewerCommand } from "./Reviewer/index.ts";
 import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
@@ -86,21 +81,18 @@ export const rootCommand = Command.make("beep-cli").pipe(
     ciCommand,
     codexCommand,
     computeCommand,
-    corpusCommand,
     decisionsCommand,
     docgenCommand,
     docsCommand,
     drawingsCommand,
     exploreCommand,
     fallowCommand,
-    filesCommand,
     gitCommand,
     githubCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
     holdsCommand,
     identityCommand,
     refsCommand,
-    imageCommand,
     knowledgeCommand,
     lintCommand,
     gateCommand,
@@ -108,7 +100,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     modelsCommand,
     palantiriCommand,
     qualityCommand,
-    researchCommand,
     reviewerCommand,
     runnersCommand,
     sessionCommand,
@@ -117,7 +108,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     deletePackageCommand,
     codegenCommand,
     purgeCommand,
-    qaCommand,
     schemaIdiomsCommand,
     effectIdiomsCommand,
     skillsCommand,

@@ -69,11 +69,8 @@ The first user is not a persona. He is my dad. His archive is the seed. His
 daily use is the standard. Agents propose; he approves; the record only keeps
 what survived. That loop is the product strategy, not a footnote.
 
-The full vision, in human and in schema:
-
-- [`docs/PROSE_TO_PROOF_VISION.md`](docs/PROSE_TO_PROOF_VISION.md)
-- [`docs/PROSE_TO_PROOF_FOR_TOM.md`](docs/PROSE_TO_PROOF_FOR_TOM.md)
-- [`docs/product/prose-to-proof.md`](docs/product/prose-to-proof.md)
+The product spec is
+[`docs/product/prose-to-proof.md`](docs/product/prose-to-proof.md).
 
 ```txt
 document in
@@ -202,9 +199,7 @@ and the [reference workspace runbook](docs/runbooks/reference-workspace.md).
 
 ## The recursion
 
-There is a `goals/` directory. There is an `explorations/` directory. There
-is a nightly `research/` routine that proposes, and does not silently become
-the plan.
+There is a `goals/` directory. There is an `explorations/` directory.
 
 I use agents to write packets for agents to implement. The agent researches.
 The agent writes the plan. The agent executes. The agent reflects. The
@@ -213,7 +208,6 @@ reflection improves the next packet.
 ```txt
 explorations/   fuzzy front end
 goals/          the things we actually committed to, deleted once done
-research/       machine intel. It proposes; it does not append itself
 ```
 
 If this concerns you, remember: the alternative was me doing it manually at

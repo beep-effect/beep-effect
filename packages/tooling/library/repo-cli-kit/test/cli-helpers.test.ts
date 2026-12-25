@@ -15,7 +15,6 @@ import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
 import { makePolicyFindingLogger } from "@beep/repo-cli-kit/cli/PolicyFindingLogger";
 import { printJsonOrLines, printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { isProgressEnabled, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec";
@@ -274,26 +273,6 @@ describe("cli/EnvConfig turboSecretSessionStep", () => {
     expect(wrapped.args).toEqual(["run", "--", "turbo", "run", "docgen"]);
     expect(wrapped.cwd).toBe("/repo");
     expect(wrapped.env).toStrictEqual(turboCacheSecretSessionEnvironment({ PATH: "/usr/bin" }));
-  });
-});
-
-describe("cli/Progress", () => {
-  it("is enabled only when asked and stdout is a TTY", () => {
-    const original = process.stdout.isTTY;
-    try {
-      process.stdout.isTTY = true;
-      expect(isProgressEnabled()).toBe(true);
-      expect(isProgressEnabled(false)).toBe(false);
-      process.stdout.isTTY = false;
-      expect(isProgressEnabled()).toBe(false);
-    } finally {
-      process.stdout.isTTY = original;
-    }
-  });
-
-  it("renders a bar with the default characters and colorizers", () => {
-    expect(renderProgressBar({ fraction: 0.5, width: 4 })).toBe("##--");
-    expect(renderProgressBar({ fraction: 2, width: 0 })).toBe("#");
   });
 });
 

@@ -3,16 +3,40 @@
     "prefix": "beepQA",
     "iri": "https://beep-effect.com/ns/qa/1.0/"
   },
-  "terms": [
-    "actionId",
-    "capturedAtEpochMs",
-    "clockOffsetMs",
-    "commitSha",
-    "scenarioName",
-    "sessionId",
-    "sourceVideo",
-    "toolVersions"
-  ],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/actionId",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/clockOffsetMs",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/commitSha",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/scenarioName",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/sessionId",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/sourceVideo",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/qa/1.0/toolVersions",
+      "since": "5.0.0"
+    }
+  ]
 }

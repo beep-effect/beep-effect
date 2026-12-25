@@ -109,7 +109,8 @@ const collectInto = <E>(stream: Stream.Stream<Uint8Array, E>, printed: Ref.Ref<s
  * @category constants
  * @since 0.0.0
  */
-export const DRAWING_CRITIC_PROMPT_TEMPLATE = ".claude/skills/browser-qa-loop/resources/drawing-critic-prompt.md";
+export const DRAWING_CRITIC_PROMPT_TEMPLATE =
+  "packages/tooling/tool/cli/src/commands/Drawings/drawing-critic-prompt.md";
 
 const SHEET_DPI = 150;
 const ZOOM_DPI = 300;

@@ -1,11 +1,10 @@
-# systemd user timers: research and references
+# systemd user timer: references
 
-Two repo CLI commands render systemd **user** units into
-`$HOME/.config/systemd/user/` on a workstation and enable their timers:
+One repo CLI command renders systemd **user** units into
+`$HOME/.config/systemd/user/` on a workstation and enables their timer:
 
 | Command | Units | Schedule |
 | --- | --- | --- |
-| `bun run beep research install-timers` | `beep-research-daily.{service,timer}`, `beep-research-repo-card.{service,timer}` | daily 21:00, Sunday 20:30 |
 | `bun run beep refs install-timer --owner <clone>` | `beep-refs-refresh.{service,timer}` | nightly 03:30 |
 
 The refs timer fast-forwards every manifest member under
@@ -73,30 +72,25 @@ Three things rot it:
 1. **The Bun path.** Before 2026-09-12 the units ran `process.execPath`, one
    Bun version's binary; a `mise.toml` bump left them on the old version, and a
    prune made them fail on their next tick. The shim resolution fixes this.
-2. **The working directory.** `research install-timers` used the current
-   directory as `WorkingDirectory`. Run from a disposable worktree, the units
-   pointed at a directory that was later deleted and the daily pipeline died
-   silently. `--repo-root <clone>` names the durable checkout explicitly and
-   the installer refuses a root that does not exist.
+2. **The working directory.** The unit records its owner as
+   `WorkingDirectory`. If that is a disposable worktree, the run fails once the
+   worktree is deleted. `--owner <clone>` names the durable checkout.
 3. **The renderer itself.** When a merge changes what the unit says (a new
    `Environment=`, a quoting fix, a different `ExecStartPre`), the installed
    file keeps saying the old thing until someone re-renders it.
 
 `--refresh` is the answer to the third: it re-renders the installed units from
-what they recorded — `WorkingDirectory` (repo root / owner), the `--page` in
-`ExecStart` (research), the `--root` in `ExecStart` (refs), and the timer's
-`OnCalendar` (refs) — with a fresh Bun resolution. For research a flag given
-alongside `--refresh` still wins over the recorded value. For refs only `--bun-path` may accompany
-`--refresh`; `--owner` and `--on-calendar` are rejected because the installed
-unit is the truth for them, and a new owner or calendar needs a fresh
-`install-timer` (operator only):
+what they recorded — `WorkingDirectory` (the owner), the `--root` in `ExecStart`
+and the timer's `OnCalendar` — with a fresh Bun resolution. Only `--bun-path`
+may accompany `--refresh`; `--owner` and `--on-calendar` are rejected because
+the installed unit is the truth for them, and a new owner or calendar needs a
+fresh `install-timer` (operator only):
 
 ```bash
-bun run beep research install-timers --refresh
 bun run beep refs install-timer --refresh
 ```
 
-Run them from a checkout that already contains the merged renderer change (the
+Run it from a checkout that already contains the merged renderer change (the
 owning clone once `bun run beep yeet sweep --retire` has left it on `main`, or
 any fresh worktree; a clone the sweep left on another live branch does not
 carry the merge). `--refresh` fails with "install first" when nothing is
@@ -105,10 +99,9 @@ installed.
 ## Who runs this
 
 The agent that shipped the change, as part of post-merge closeout, per
-`AGENTS.md`. The permissions are granted to agents on purpose:
-`Bash(bun run beep research install-timers:*)` and
-`Bash(bun run beep refs install-timer --refresh:*)`. For refs, `--refresh` is
-the only agent-allowed installer form because a first install schedules a new
+`AGENTS.md`. The permission `Bash(bun run beep refs install-timer --refresh:*)`
+is granted to agents on purpose. `--refresh` is the only agent-allowed
+installer form because a first install schedules a new
 nightly job. `beep refs plan` is read-only and agent-permitted; agents never
 run `beep refs refresh` or a fresh `beep refs install-timer`. Agents may
 also use the read-only
@@ -168,9 +161,9 @@ reason. `--branch` is refused alongside
 ## Verify
 
 ```bash
-systemctl --user list-timers --no-pager | grep -E "beep-research|beep-refs"
-grep -E "^(ExecStart|WorkingDirectory)=" $HOME/.config/systemd/user/beep-research-daily.service
-journalctl --user -u beep-research-daily.service -n 20 --no-pager
+systemctl --user list-timers --no-pager | grep beep-refs
+grep -E "^(ExecStart|WorkingDirectory)=" $HOME/.config/systemd/user/beep-refs-refresh.service
+journalctl --user -u beep-refs-refresh.service -n 20 --no-pager
 ```
 
 `ExecStart` should name the mise shim in quotes and `WorkingDirectory` the
@@ -179,18 +172,8 @@ immediately after `enable --now`; read its journal rather than waiting for the
 next tick.
 
 The same replay happens seconds after a reboot that crossed a scheduled tick,
-before NetworkManager is online. The research services carry
-`ExecStartPre=-/bin/sh -c "command -v nm-online >/dev/null 2>&1 && exec nm-online -q --timeout=90"`:
-where `nm-online` exists the run waits up to 90 seconds for connectivity, and
-the `-` prefix keeps a missing helper or a timed-out wait from failing the unit.
-The reference-refresh service uses a frozen dependency-install preflight instead;
-its renderer does not currently add this network-online wait.
-
-The daily vault capture commits with `commit.gpgsign=false`. A user unit has no
-desktop signing agent, so a global SSH signer such as the 1Password helper fails
-there with `failed to write commit object` (git exit 128); a machine-generated
-capture of the private vault needs no signature. Re-render installed units after
-a renderer change with `bun run beep research install-timers --repo-root <clone> --refresh`.
+before NetworkManager is online. The service runs a frozen dependency-install
+preflight; its renderer does not add a network-online wait.
 
 ## Agent run slice
 
