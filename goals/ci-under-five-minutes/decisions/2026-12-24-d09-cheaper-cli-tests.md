@@ -2,7 +2,7 @@
 title: "D9. Make the slow repo CLI tests cheaper, then split them"
 date: 2026-12-24
 lane: "goals/ci-under-five-minutes"
-reversal: "Re-pack packages/tooling/tool/cli/vitest.shards.json; the test rewrites stand on their own"
+reversal: "Change the shard count and refresh packages/tooling/tool/cli/vitest.timings.json with beep ci partitions rebalance --write --run <id of a green main run>; the test rewrites stand on their own"
 ---
 
 Question: how do the repo CLI tests get under five minutes, given that great-deletion phase 7 replaces the CLI core

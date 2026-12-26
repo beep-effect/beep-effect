@@ -27,11 +27,12 @@ Every CI job finishes in under five minutes of runner time, without weakening a 
 
 ## Current Phase
 
-P1. Next is step 2, the package patch that slows setup on every heavy-pool job.
+P2. This packet's changes to the jobs are made. Step 11 counts twenty full runs on `main`, then the packet closes.
 
 ## Latest Evidence
 
-The 2026-12-24 measurements. No job has changed yet.
+The first eleven full runs on `main` after #3945 ran 550 jobs. All passed on the first attempt in under five
+minutes. The slowest took 4:49. The runs that count start with the last change to a job, so these only show the trend.
 
 ## Notes
 

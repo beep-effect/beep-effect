@@ -120,7 +120,7 @@ Rejected: pulling the citation deletion forward; re-sharding the citation tests 
 
 Lane goals/ci-under-five-minutes
 
-Reverse: Re-pack packages/law-practice/server/vitest.shards.json and vitest.integration.shards.json for the 3:30 budget
+Reverse: None left. #3882 deleted the citation tests and both shard files of packages/law-practice/server on 2026-12-24
 
 ### D4. One small packet, which supersedes ci-lane-economics, 2026-12-24
 
@@ -215,7 +215,7 @@ Rejected: only splitting, about 31 jobs; waiting for phase 7, which has no date.
 
 Lane goals/ci-under-five-minutes
 
-Reverse: Re-pack packages/tooling/tool/cli/vitest.shards.json; the test rewrites stand on their own
+Reverse: Change the shard count and refresh packages/tooling/tool/cli/vitest.timings.json with beep ci partitions rebalance --write --run <id of a green main run>; the test rewrites stand on their own
 
 ### D10. No new spending, 2026-12-24
 

@@ -9,7 +9,17 @@ On pull requests, `--check` also accepts live contexts matching the snapshot at 
 
 No CI job may have a median runner time over four minutes. `bun run beep ci job-budget` reads the finished runs of the last 30 days through the GitHub API and fails when a job is over. It counts green jobs, and jobs cut off after five minutes or more with the time they ran. The CI Job Budget workflow runs it every day at 10:37 UTC, and its job summary lists every job it read with its median and slowest time, and names the ones that were never measured. After a rename or a new split, the old job names can keep it red until the workflow has a run more than three days newer than the last one that lists them. Those of a workflow that no longer runs count until its runs are 30 days old or its file is deleted. To check by hand, run the command with a signed-in `gh`; it takes one to two minutes and changes nothing.
 
-When it fails, make the named job cheaper, or split it and count the hosted jobs of a full pull-request run first. The rules for what counts are in [the decision](../../packages/tooling/tool/cli/decisions/2026-12-24-ci-job-budget-judges-past-runs.md).
+The rules for what counts are in [the decision](../../packages/tooling/tool/cli/decisions/2026-12-24-ci-job-budget-judges-past-runs.md).
+
+When it fails, bring the named job back to [a median of 3:30](../../packages/tooling/tool/cli/decisions/2026-12-24-jobs-are-sized-for-a-median-of-three-and-a-half-minutes.md), so that at least 99 of 100 green jobs still end in under five minutes:
+
+1. Make the job cheaper first. Every piece of a split pays for checkout and setup again.
+2. Do not weaken, delay or drop a check to save time. [A check leaves a job only when another job proves the same thing on the same commit](../../packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md), and the pull request names that job.
+3. Before a split, count the GitHub-hosted jobs of a full pull-request run. The ceiling is [70](../../packages/tooling/tool/cli/decisions/2026-12-24-a-full-run-asks-for-at-most-seventy-hosted-jobs.md), and no check enforces it.
+4. Give the pieces one aggregate job that keeps the check's name and fails when a piece is missing or red.
+5. When you split a required job, or change its shards, add the new layout to `CI_EFFECTIVE_LANE_SPECS` in `LaneTimings.ts`. Without it, the timing report is wrong and gives no error: a newly split job counts as failed on every green run, a shard with a new name is left out of the time, and a Lint or Docgen run with fewer shards counts as incomplete. No test compares that list with the workflows.
+
+A job that is not a deploy is killed after [seven minutes](../../packages/tooling/tool/cli/decisions/2026-12-25-every-job-but-a-deploy-is-killed-at-seven-minutes.md) at the latest; some jobs have a shorter limit.
 
 ## Heavy workflow merge proof
 

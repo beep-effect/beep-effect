@@ -449,6 +449,8 @@ standing authority for procedural work and states what requires Benjamin.
   `bun run beep yeet sweep --retire` from inside the worktree. Preserve other
   live checkouts, never bypass a holder refusal, and refresh affected systemd
   timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
+- A PR that deletes a test file lists each assertion whose subject stays, and
+  where it is tested now. Such a file can hold the only test of other code.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
   `bun run beep quality package-verify <@beep/package>` before handing the work
   back. Use `--quick` only when the touched surface justifies the lint+check
