@@ -55,6 +55,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      # check.yml says why. No fleet runner has needed it.
+      - name: Give up on an unanswered connection after 20 seconds
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: sudo -n sysctl -w net.ipv4.tcp_syn_retries=3
+
       - name: Checkout repository
         id: checkout
         # A checkout takes 10 seconds, but about one in 140 sat on a slow

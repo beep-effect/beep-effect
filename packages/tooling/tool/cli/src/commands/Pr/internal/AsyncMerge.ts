@@ -42,7 +42,7 @@ const $I = $RepoCliId.create("commands/Yeet/internal/AsyncMerge");
  * **Example** (Read the endpoint name)
  *
  * ```ts
- * import { YEET_MERGE_ENDPOINT_NAME } from "@beep/repo-cli/test/Yeet"
+ * import { YEET_MERGE_ENDPOINT_NAME } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  *
  * console.log(YEET_MERGE_ENDPOINT_NAME) // "merge-async"
  * ```
@@ -64,7 +64,7 @@ export const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const;
  * **Example** (A no-wait policy for tests)
  *
  * ```ts
- * import { YeetAsyncMergePoll } from "@beep/repo-cli/test/Yeet"
+ * import { YeetAsyncMergePoll } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  * import * as Duration from "effect/Duration"
  *
  * const policy = YeetAsyncMergePoll.make({ attempts: 0, interval: Duration.zero })
@@ -86,7 +86,7 @@ export class YeetAsyncMergePoll extends S.Opaque<YeetAsyncMergePoll, { readonly 
  * **Example** (Read the default)
  *
  * ```ts
- * import { defaultYeetAsyncMergePoll } from "@beep/repo-cli/test/Yeet"
+ * import { defaultYeetAsyncMergePoll } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  *
  * console.log(defaultYeetAsyncMergePoll.attempts) // 60
  * ```
@@ -113,7 +113,7 @@ export const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60,
  * **Example** (A refused merge)
  *
  * ```ts
- * import { YeetMergeSettlement } from "@beep/repo-cli/test/Yeet"
+ * import { YeetMergeSettlement } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  *
  * const settled = YeetMergeSettlement.cases.Failed.make({
  *   message: "A conversation must be resolved before this pull request can be merged.",
@@ -201,7 +201,7 @@ const inFlightMismatch = (
  *
  * ```ts
  * import { GithubAsyncMergeRequest } from "@beep/repo-cli/test/SharedInternals"
- * import { settleYeetMerge } from "@beep/repo-cli/test/Yeet"
+ * import { settleYeetMerge } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  * import * as Effect from "effect/Effect"
  *
  * const request = GithubAsyncMergeRequest.make({ action: "direct_merge", method: "squash", sha: "abc" })
@@ -235,7 +235,7 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
       });
     }
     yield* Console.log(
-      `[yeet] #${pullRequestNumber}: a merge request was already in flight (${accepted.uuid}); waiting on it`
+      `#${pullRequestNumber}: a merge request was already in flight (${accepted.uuid}); waiting on it`
     );
   }
   // GitHub holds the accepted request: a poll that cannot be read leaves it unsettled, never failed,
@@ -269,7 +269,7 @@ const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim);
  * **Example** (Render a refusal)
  *
  * ```ts
- * import { renderYeetMergeSettlement, YeetMergeSettlement } from "@beep/repo-cli/test/Yeet"
+ * import { renderYeetMergeSettlement, YeetMergeSettlement } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
  * import * as O from "effect/Option"
  *
  * const line = renderYeetMergeSettlement(

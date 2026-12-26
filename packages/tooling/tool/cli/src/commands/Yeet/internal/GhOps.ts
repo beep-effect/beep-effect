@@ -74,22 +74,13 @@ import {
   markPullRequestReadyDocument,
   selectGithubIdentity,
 } from "../../../internal/github/index.ts";
-import { enforceReviewerGate } from "../../Reviewer/ReviewerRuleset.ts";
-import { YeetCommandError } from "../Yeet.errors.ts";
 import {
   renderYeetMergeSettlement,
   settleYeetMerge,
   YEET_MERGE_ENDPOINT_NAME,
   YeetMergeSettlement,
-} from "./AsyncMerge.ts";
-import { provideYeetHeadMoveClassifier } from "./HeadMove.ts";
-import { parsePrProvenanceFooter, replacePrBodyKeepingFooter } from "./Provenance.ts";
-import {
-  detectPrRepository,
-  ensureProvenanceFooter,
-  ProvenanceStampOutcome,
-  recordMonitoredPrSessionThen,
-} from "./ProvenanceFooter.ts";
+} from "../../Pr/internal/AsyncMerge.ts";
+import { provideYeetHeadMoveClassifier } from "../../Pr/internal/HeadMove.ts";
 import {
   readYeetReviewWindow,
   readYeetReviewWindowEvidence,
@@ -97,9 +88,7 @@ import {
   YeetReviewWindow,
   YeetReviewWindowDuration,
   YeetReviewWindowUnknown,
-} from "./ReviewWindow.ts";
-import { yeetStackRulesBranch } from "./Stack.ts";
-import { readYeetStackUngatedRefusal } from "./StackGate.ts";
+} from "../../Pr/internal/ReviewWindow.ts";
 import {
   gateCountsCheck,
   HeadSuiteCheck,
@@ -109,7 +98,18 @@ import {
   RequiredShadowInput,
   renderHiddenRequiredChecks,
   SHADOWED_REQUIRED_REMEDY,
-} from "./SuiteShadow.ts";
+} from "../../Pr/internal/SuiteShadow.ts";
+import { enforceReviewerGate } from "../../Reviewer/ReviewerRuleset.ts";
+import { YeetCommandError } from "../Yeet.errors.ts";
+import { parsePrProvenanceFooter, replacePrBodyKeepingFooter } from "./Provenance.ts";
+import {
+  detectPrRepository,
+  ensureProvenanceFooter,
+  ProvenanceStampOutcome,
+  recordMonitoredPrSessionThen,
+} from "./ProvenanceFooter.ts";
+import { yeetStackRulesBranch } from "./Stack.ts";
+import { readYeetStackUngatedRefusal } from "./StackGate.ts";
 import type { GitHubError } from "@beep/github/GitHubError";
 import type { Repo } from "@beep/github/Repo";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
@@ -118,10 +118,10 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as Scope from "effect/Scope";
 import type { GithubIdentityError, GithubRestShape, GraphqlBudgetExhausted } from "../../../internal/github/index.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
+import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "../../Pr/internal/SuiteShadow.ts";
 import type { PrNumber } from "./Provenance.ts";
 import type { PrSessionRegistryShape } from "./PrSessionRegistry.ts";
 import type { YeetReadyInheritedRed } from "./ReadyGate.ts";
-import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/GhOps");
 

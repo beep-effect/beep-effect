@@ -17,7 +17,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as S from "effect/Schema";
 import { GithubPullRequestRecord } from "../../../internal/github/GithubRest.ts";
-import { MergeGateCheckRun } from "./MergeGate.schemas.ts";
+import { MergeGateCheckRun } from "../../Pr/internal/MergeGate.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Stack");
 

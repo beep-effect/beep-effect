@@ -23,7 +23,7 @@ const $I = $RepoCliId.create("commands/Yeet/internal/MergeGate");
  * **Example** (A green required run)
  *
  * ```ts
- * import { MergeGateCheckRun } from "@beep/repo-cli/test/Yeet"
+ * import { MergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
  * import * as O from "effect/Option"
  *
  * const run = MergeGateCheckRun.make({ id: 1, name: "Lint", status: "completed", conclusion: "success" })
@@ -55,7 +55,7 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
  * **Example** (Classify conclusions)
  *
  * ```ts
- * import { mergeGateGoodConclusion } from "@beep/repo-cli/test/Yeet"
+ * import { mergeGateGoodConclusion } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
  *
  * console.log(mergeGateGoodConclusion("skipped")) // true
  * console.log(mergeGateGoodConclusion(null)) // false

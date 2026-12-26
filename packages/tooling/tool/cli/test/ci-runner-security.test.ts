@@ -472,6 +472,9 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
 // decision: a-stalled-checkout-connection-is-dropped
 const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy-admit.yml", "heavy.yml", "shard-overflow.yml"];
 
+// decision: an-unanswered-connection-ends-after-20-seconds
+const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "heavy-admit.yml", "shard-overflow.yml"];
+
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
   it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
     Effect.gen(function* () {
@@ -2397,6 +2400,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           const at = positions[0];
           const first = yamlAt(workflow, ["jobs", job, "steps", at]);
           expect(positions, `${file} ${job}`).toStrictEqual([at, at + 1]);
+          expect(
+            yamlAt(workflow, ["jobs", job, "steps", at - 1, "run"]) === "sudo -n sysctl -w net.ipv4.tcp_syn_retries=3",
+            `${file} ${job}`
+          ).toBe(A.contains(CONNECT_LIMIT_WORKFLOWS, file));
           expect(first, `${file} ${job}`).toMatchObject({
             id: "checkout",
             "continue-on-error": true,

@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const MOST_SOURCE_LINES = 2100;
+const MOST_SOURCE_LINES = 8000;
 
 const sourcesIn = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -27,7 +27,8 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it
     "reaches no module of the CLI outside itself and internal/github, so none of Ci, Quality, Worktree, Goals and Yeet",
     Effect.fnUntraced(function* () {
       const own = yield* sourcesIn("commands/Pr");
-      const sources = HashMap.fromIterable([...own, ...(yield* sourcesIn("internal/github"))]);
+      const github = yield* sourcesIn("internal/github");
+      const sources = HashMap.fromIterable([...own, ...github]);
       const closures = yield* Effect.forEach(own, ([entry]) => ImportGraph.closure({ sources, entry }), {
         concurrency: 1,
       });
