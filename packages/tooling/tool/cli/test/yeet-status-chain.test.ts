@@ -430,7 +430,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
           ],
           ""
         );
-      const failingRequired = (names: ReadonlyArray<string>, draft: boolean) =>
+      const failingRequired = (names: ReadonlyArray<string>, draft: boolean, required = names) =>
         collectYeetStatus(contextFor(root), true).pipe(
           withFakeRunner(
             recorder,
@@ -440,7 +440,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
               ghAnswers,
               HashMap.set("pr view", Str.replace('"isDraft":false', `"isDraft":${draft}`)(pullRequestJson)),
               HashMap.set("pr checks", checksWith(names)),
-              HashMap.set("pr checks --required", checksWith(names))
+              HashMap.set("pr checks --required", checksWith(required))
             )
           ),
           Effect.map(({ remote }) => ({
@@ -454,6 +454,11 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
       const gateOnDraft = yield* failingRequired(["Gate"], true);
       const gateAndLintOnDraft = yield* failingRequired(["Gate", "Lint"], true);
       const gateOnReady = yield* failingRequired(["Gate"], false);
+      const onlyGateRequired = ["Gate"];
+      const sastOnDraft = yield* failingRequired(["Gate", "SAST", "Property Laws"], true, onlyGateRequired);
+      const sastOnReady = yield* failingRequired(["Gate", "SAST"], false, onlyGateRequired);
+      expect(sastOnDraft).toEqual({ count: 1, names: ["SAST", "Property Laws"] });
+      expect(sastOnReady).toEqual({ count: 1, names: ["Gate", "SAST"] });
       expect(gateOnDraft).toEqual({ count: 0, names: [] });
       expect(gateAndLintOnDraft).toEqual({ count: 1, names: ["Lint"] });
       expect(gateOnReady).toEqual({ count: 1, names: ["Gate"] });

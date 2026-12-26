@@ -25,7 +25,7 @@ import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts"
 import { CI_RECOGNIZED_KILL_LIMIT_SECONDS } from "../../Ci/WorkflowJobs.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext, runIdForContext } from "./ArtifactPaths.ts";
-import { skipDraftGate } from "./CheckOutcome.ts";
+import { draftRequiredRows, skipDraftGate } from "./CheckOutcome.ts";
 import { closeoutIssueFromReviewThread, PrCloseoutReportJson } from "./Closeout.ts";
 import {
   collectYeetGateStaleness,
@@ -1376,7 +1376,10 @@ const collectRemoteStatus = Effect.fn("YeetStatus.collectRemoteStatus")(function
   );
   const settledRows = O.map(skipDraftGate(view.isDraft)<GhStatusCheck>);
   const checks = yield* Effect.fromResult(Result.map(checksResult, settledRows));
-  const requiredChecks = yield* Effect.fromResult(Result.map(requiredChecksResult, settledRows));
+  const markedRequired = yield* Effect.fromResult(Result.map(requiredChecksResult, settledRows));
+  const requiredChecks = O.map(markedRequired, (marked) =>
+    draftRequiredRows(view.isDraft)(O.getOrElse(checks, A.empty<GhStatusCheck>), marked)
+  );
   const threadPages = yield* Effect.fromResult(threadPagesResult);
   const triage = classifyReviewThreads(threadPages.threads, threadPages.pullRequestAuthor);
   const unresolvedReviewThreads = A.map(

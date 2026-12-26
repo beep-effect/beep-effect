@@ -14,24 +14,11 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { gh } from "./Gh.ts";
+import { BEHIND_GATE } from "./internal/BehindGate.ts";
 import { joinBlocks, withFooterOf } from "./internal/BodyFooter.ts";
 import { numberArgument, readPullRequest } from "./internal/PullRequest.ts";
 import { readReviewThreads } from "./internal/ReviewThreads.ts";
 import { PrError } from "./Pr.errors.ts";
-
-const BEHIND_GATE = [
-  "Lint",
-  "Heavy / Check",
-  "Test Unit",
-  "Heavy / Test Integration",
-  "Heavy / Docgen",
-  "Codegen Drift",
-  "Repo Sanity",
-  "Commitlint",
-  "SAST",
-  "Heavy / Doctest",
-  "JSDoc Ratchet",
-];
 
 const REDS_START = "<!-- yeet-inherited-reds:start -->";
 const REDS_END = "<!-- yeet-inherited-reds:end -->";

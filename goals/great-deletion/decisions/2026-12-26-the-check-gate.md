@@ -17,4 +17,7 @@ is red exactly when one of its 11 checks is red or missing.
   today, so it prints them and they do not decide.
 - `Gate` is red on a draft and on a pull request from a fork, because no heavy lane runs there.
 - Yeet reads `Gate` on a draft as skipped. Otherwise `yeet ready` could never make a draft ready
-  once `Gate` is required. A second red check still refuses.
+  once `Gate` is required. It counts each of the 11 checks as required on a draft, also when the
+  ruleset names only `Gate`, so a red one still refuses.
+- On a ready pull request a red or pending `Gate` holds Yeet like every other check. That is wanted
+  while it runs beside the others: a `Gate` that is red alone is a fault to find before the switch.
