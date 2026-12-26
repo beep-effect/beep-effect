@@ -17,6 +17,17 @@ const $I = $RepoCliId.create("commands/VersionSync/VersionSync.places");
 /**
  * One place whose version differs from its source.
  *
+ * **Example** (Describe a stale Node version)
+ *
+ * ```ts
+ * import { Drift } from "@beep/repo-cli/commands/VersionSync/VersionSync.places"
+ *
+ * const drift = Drift.make({
+ *   file: ".nvmrc", line: 1, start: 0, what: "node", found: "1", expected: "2", writable: true
+ * })
+ * console.log(drift.expected) // "2"
+ * ```
+ *
  * @category models
  * @since 0.0.0
  */

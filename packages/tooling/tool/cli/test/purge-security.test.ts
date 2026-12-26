@@ -42,6 +42,14 @@ const presentOf = Effect.fn("PurgeTest.presentOf")(function* (files: ReadonlyArr
   return yield* Effect.filter(files, (file) => fs.exists(file));
 });
 
+const expectPresent = Effect.fn("PurgeTest.expectPresent")(function* (
+  files: ReadonlyArray<string>,
+  expected: ReadonlyArray<string>
+) {
+  const present = yield* presentOf(files);
+  expect(present).toEqual(expected);
+});
+
 const checkout = Effect.gen(function* () {
   const root = yield* temporaryWorkingDirectory;
   yield* writeProjectFile(".gitignore", IGNORED);
@@ -60,13 +68,12 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
       Effect.fnUntraced(function* () {
         yield* checkout;
         yield* purge([]);
-        expect(yield* presentOf(OUTPUTS)).toEqual([]);
-        expect(yield* presentOf(KEPT)).toEqual(KEPT);
-        expect(yield* TestConsole.logLines).toContain(
-          "Purged the root and 1 workspace(s). Run bun install to restore them."
-        );
+        yield* expectPresent(OUTPUTS, []);
+        yield* expectPresent(KEPT, KEPT);
+        const lines = yield* TestConsole.logLines;
+        expect(lines).toContain("Purged the root and 1 workspace(s). Run bun install to restore them.");
         yield* purge(["--lock"]);
-        expect(yield* presentOf(KEPT)).toEqual(A.drop(KEPT, 1));
+        yield* expectPresent(KEPT, A.drop(KEPT, 1));
       })
     );
 
@@ -82,8 +89,9 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
         yield* fs.symlink(outside, `${root}/packages/outside`);
         yield* fs.symlink(`${outside}/dist`, `${root}/packages/kept/coverage`);
         yield* purge([]);
-        expect(yield* fs.readFileString(`${outside}/dist/sentinel.txt`)).toBe("keep\n");
-        expect(yield* presentOf(["packages/kept/coverage", ...OUTPUTS])).toEqual([]);
+        const sentinel = yield* fs.readFileString(`${outside}/dist/sentinel.txt`);
+        expect(sentinel).toBe("keep\n");
+        yield* expectPresent(["packages/kept/coverage", ...OUTPUTS], []);
       })
     );
 
@@ -96,7 +104,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
         yield* fs.symlink(root, `${elsewhere}/alias`);
         yield* Effect.sync(() => process.chdir(`${elsewhere}/alias`));
         yield* purge([]);
-        expect(yield* presentOf(OUTPUTS)).toEqual([]);
+        yield* expectPresent(OUTPUTS, []);
       })
     );
   });

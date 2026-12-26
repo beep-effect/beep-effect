@@ -108,15 +108,34 @@ const serving = (releases: Files) =>
     )
   );
 
+const consoleLines = Effect.all({ failed: TestConsole.errorLines, logged: TestConsole.logLines });
+
 const run = Effect.fnUntraced(function* (flags: ReadonlyArray<string>, releases: Files = {}) {
-  const logged = A.length(yield* TestConsole.logLines);
-  const failed = A.length(yield* TestConsole.errorLines);
+  const before = yield* consoleLines;
   const exit = yield* versionSync(flags).pipe(
     Effect.provideService(HttpClient.HttpClient, serving(releases)),
     Effect.exit
   );
-  const lines = [...A.drop(yield* TestConsole.logLines, logged), ...A.drop(yield* TestConsole.errorLines, failed)];
+  const after = yield* consoleLines;
+  const lines = [...A.drop(after.logged, A.length(before.logged)), ...A.drop(after.failed, A.length(before.failed))];
   return { exit, output: A.join(A.map(lines, String), "\n") };
+});
+
+const expectPass = Effect.fnUntraced(function* (flags: ReadonlyArray<string>, releases: Files = {}) {
+  const { exit, output } = yield* run(flags, releases);
+  expect(Exit.isSuccess(exit), output).toBe(true);
+  return output;
+});
+
+const expectRefusal = Effect.fnUntraced(function* (flags: ReadonlyArray<string>, releases: Files = {}) {
+  const { exit, output } = yield* run(flags, releases);
+  expectReportedExit(exit);
+  return output;
+});
+
+const expectFile = Effect.fnUntraced(function* (file: string, expected: string | undefined) {
+  const text = yield* readProjectFile(file);
+  expect(text).toBe(expected);
 });
 
 const manifestWith = (from: string, to: string): Files => ({ "package.json": Str.replace(from, to)(MANIFEST) });
@@ -245,11 +264,10 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "passes when every place agrees with its source",
       Effect.fnUntraced(function* () {
         yield* repository();
-        const offline = yield* run(["--skip-network"]);
-        expect(offline.output).toBe("[version-sync] ok: 15 places agree with their source");
-        expect(Exit.isSuccess(offline.exit)).toBe(true);
-        const online = yield* run([], RELEASES);
-        expect(online.output).toBe(offline.output);
+        const offline = yield* expectPass(["--skip-network"]);
+        expect(offline).toBe("[version-sync] ok: 15 places agree with their source");
+        const online = yield* expectPass([], RELEASES);
+        expect(online).toBe(offline);
       })
     );
 
@@ -257,20 +275,13 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "refuses and rewrites $place",
       Effect.fnUntraced(function* ({ files, says }) {
         yield* repository(files);
-        const refused = yield* run(["--skip-network"]);
-        expectReportedExit(refused.exit);
-        expect(refused.output).toBe(
-          `[version-sync] ${says}\nversion-sync: Version drift detected: 1 item(s) need updating`
-        );
-        const listed = yield* run(["--skip-network", "--dry-run", "--write"]);
-        expect(listed.output).toBe(`[version-sync] ${says}`);
-        expect(Exit.isSuccess(listed.exit)).toBe(true);
-        const written = yield* run(["--skip-network", "--write"]);
-        expect(written.output).toContain("[version-sync] Applied 1 update(s).");
-        expect(Exit.isSuccess(written.exit)).toBe(true);
-        yield* Effect.forEach(R.keys(files), (file) =>
-          Effect.map(readProjectFile(file), (text) => expect(text).toBe(AGREEING[file]))
-        );
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toBe(`[version-sync] ${says}\nversion-sync: Version drift detected: 1 item(s) need updating`);
+        const listed = yield* expectPass(["--skip-network", "--dry-run", "--write"]);
+        expect(listed).toBe(`[version-sync] ${says}`);
+        const written = yield* expectPass(["--skip-network", "--write"]);
+        expect(written).toContain("[version-sync] Applied 1 update(s).");
+        yield* Effect.forEach(R.keys(files), (file) => expectFile(file, AGREEING[file]));
       })
     );
 
@@ -278,10 +289,9 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "refuses $place and leaves it to a person",
       Effect.fnUntraced(function* ({ files, says }) {
         yield* repository(files);
-        const refused = yield* run(["--skip-network", "--write"]);
-        expectReportedExit(refused.exit);
-        expect(refused.output).toContain(says);
-        expect(refused.output).not.toContain("Applied");
+        const refused = yield* expectRefusal(["--skip-network", "--write"]);
+        expect(refused).toContain(says);
+        expect(refused).not.toContain("Applied");
       })
     );
 
@@ -289,9 +299,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "fails without $source",
       Effect.fnUntraced(function* ({ files, says }) {
         yield* repository(files);
-        const refused = yield* run(["--skip-network"]);
-        expectReportedExit(refused.exit);
-        expect(refused.output).toContain(says);
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain(says);
       })
     );
 
@@ -301,9 +310,9 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         yield* repository({
           "package.json": Str.replace("bun@1.5.0", "bun@1.4.10")(Str.replace("^7.1.0", "7.2.0")(MANIFEST)),
         });
-        const written = yield* run(["--skip-network", "--write"]);
-        expect(written.output).toContain("Applied 2 update(s).");
-        expect(yield* readProjectFile("package.json")).toBe(Str.replace("^7.1.0", "7.1.0")(MANIFEST));
+        const written = yield* expectPass(["--skip-network", "--write"]);
+        expect(written).toContain("Applied 2 update(s).");
+        yield* expectFile("package.json", Str.replace("^7.1.0", "7.1.0")(MANIFEST));
       })
     );
 
@@ -314,11 +323,11 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
           ".bun-linux-x64.sha256": `${Str.repeat(64)("c")}  bun-linux-x64.zip\n`,
           ...manifestWith(COMMIT, Str.repeat(40)("d")),
         });
-        expect(Exit.isSuccess((yield* run(["--skip-network"])).exit)).toBe(true);
-        expectReportedExit((yield* run([], RELEASES)).exit);
-        expect(Exit.isSuccess((yield* run(["--write"], RELEASES)).exit)).toBe(true);
-        expect(yield* readProjectFile("package.json")).toBe(MANIFEST);
-        expect(yield* readProjectFile(".bun-linux-x64.sha256")).toBe(AGREEING[".bun-linux-x64.sha256"]);
+        yield* expectPass(["--skip-network"]);
+        yield* expectRefusal([], RELEASES);
+        yield* expectPass(["--write"], RELEASES);
+        yield* expectFile("package.json", MANIFEST);
+        yield* expectFile(".bun-linux-x64.sha256", AGREEING[".bun-linux-x64.sha256"]);
       })
     );
 
@@ -337,9 +346,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         yield* repository();
         const others = R.filter(RELEASES, (_, key) => key !== url);
         const answer = O.match(body, { onNone: () => ({}), onSome: (text) => ({ [`${url}`]: text }) });
-        const refused = yield* run([], { ...others, ...answer });
-        expectReportedExit(refused.exit);
-        expect(refused.output).toContain(says);
+        const refused = yield* expectRefusal([], { ...others, ...answer });
+        expect(refused).toContain(says);
       })
     );
 
@@ -350,14 +358,12 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
           ...INSTALLED,
           "node_modules/@effect/tsgo-linux-x64/package.json": '{ "version": "0.79.0" }',
         });
-        const offline = yield* run(["--skip-network"]);
-        expect(Exit.isSuccess(offline.exit)).toBe(true);
-        expect(offline.output).toContain("tsrs was not compared");
-        const online = yield* run([], RELEASES);
-        expectReportedExit(online.exit);
-        expect(online.output).toContain("found ^7.2.0, expected ^7.1.0");
-        const silent = yield* run([], R.remove(RELEASES, `${TSGO_RELEASE}`));
-        expect(silent.output).toContain("Cannot read https://raw.githubusercontent.com");
+        const offline = yield* expectPass(["--skip-network"]);
+        expect(offline).toContain("tsrs was not compared");
+        const online = yield* expectRefusal([], RELEASES);
+        expect(online).toContain("found ^7.2.0, expected ^7.1.0");
+        const silent = yield* expectRefusal([], R.remove(RELEASES, `${TSGO_RELEASE}`));
+        expect(silent).toContain("Cannot read https://raw.githubusercontent.com");
       })
     );
 
@@ -368,9 +374,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "fails when the installed @effect/tsgo $what",
       Effect.fnUntraced(function* ({ text, says }) {
         yield* repository({}, { ...INSTALLED, [UPSTREAM]: text });
-        const refused = yield* run(["--skip-network"]);
-        expectReportedExit(refused.exit);
-        expect(refused.output).toContain(says);
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain(says);
       })
     );
 
@@ -381,7 +386,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
           ...INSTALLED,
           [UPSTREAM]: upstream("7.3.0", ["7.0.0", "7.1.0"]),
         });
-        expect((yield* run(["--skip-network"])).output).toContain("found 7.2.0, expected 7.1.0");
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain("found 7.2.0, expected 7.1.0");
       })
     );
 
@@ -391,13 +397,11 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         const url = (name: string, sha: string) => `https://pkg.pr.new/Effect-TS/effect/${name}@${sha}`;
         const snapshot = Str.replace('"effect": "4.2.2"', `"effect": "${url("effect", "abc1234")}"`)(MANIFEST);
         yield* repository({ "package.json": snapshot });
-        expect((yield* run(["--skip-network"])).output).toContain(
-          `found 4.2.2, expected ${url("@effect/platform-bun", "abc1234")}`
-        );
-        expect(Exit.isSuccess((yield* run(["--skip-network", "--write"])).exit)).toBe(true);
-        expect(yield* readProjectFile("package.json")).toContain(
-          `"@effect/platform-bun": "${url("@effect/platform-bun", "abc1234")}"`
-        );
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain(`found 4.2.2, expected ${url("@effect/platform-bun", "abc1234")}`);
+        yield* expectPass(["--skip-network", "--write"]);
+        const manifest = yield* readProjectFile("package.json");
+        expect(manifest).toContain(`"@effect/platform-bun": "${url("@effect/platform-bun", "abc1234")}"`);
       })
     );
 
@@ -405,9 +409,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       "refuses a repository without a place that must name a version",
       Effect.fnUntraced(function* () {
         yield* repository(changedIn("scripts/cloud/bootstrap.sh", "|| echo", "|| printf"));
-        const refused = yield* run(["--skip-network"]);
-        expectReportedExit(refused.exit);
-        expect(refused.output).toContain(
+        const refused = yield* expectRefusal(["--skip-network"]);
+        expect(refused).toContain(
           "scripts/cloud/bootstrap.sh:1 the fallback Node version, from .nvmrc: found nothing, expected a version"
         );
       })

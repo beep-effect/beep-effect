@@ -2,13 +2,14 @@
   "sourceRun": 51692708324,
   "sourceCommit": "63f68096cf87a26b2e30bd4c68a7c6727f866437",
   "estimatedMilliseconds": [
-    119459, 119820, 120315, 119181, 125012, 119819, 119790, 119662, 119820,
+    120282, 119820, 120315, 120318, 119552, 119819, 119790, 119662, 119820,
     119820, 119770, 119820, 119819, 119776
   ],
   "shards": [
     [
       "test/ci-binary-pin.test.ts",
       "test/ci-runner-outputs.test.ts",
+      "test/coverage-scope-goal-readers.test.ts",
       "test/gate-route.test.ts",
       "test/github-identity-credential.coverage.test.ts",
       "test/github-identity-op-reference.test.ts",
@@ -139,6 +140,7 @@
       "test/reviewer-ruleset-workflow.test.ts",
       "test/single-project-emit.test.ts",
       "test/skills-publication-recovery.test.ts",
+      "test/topo-sort.test.ts",
       "test/yeet-final-check-journal.test.ts",
       "test/yeet-inbox-view.test.ts",
       "test/yeet-packet-issue-lane-record.test.ts",
@@ -156,7 +158,6 @@
       "test/ci-lane-recording.test.ts",
       "test/ci-route-footprints.test.ts",
       "test/ci-task-outcomes.test.ts",
-      "test/coverage-scope-goal-readers.test.ts",
       "test/coverage-scope-standards-owners.test.ts",
       "test/doctest-turbo-inputs.test.ts",
       "test/doctest.test.ts",
@@ -170,7 +171,6 @@
       "test/quality-scheduler-backpressure.test.ts",
       "test/quality-tsgo-git-visibility.test.ts",
       "test/terse-effect.test.ts",
-      "test/topo-sort.test.ts",
       "test/version-sync.test.ts",
       "test/yeet-gate-staleness.test.ts",
       "test/yeet-gh-rest-first.test.ts",
@@ -860,7 +860,7 @@
     "test/tsconfig-sync.test.ts": 4568,
     "test/turbo-lane-digest.test.ts": 83,
     "test/verification-layer1-turbo.test.ts": 2946,
-    "test/version-sync.test.ts": 6000,
+    "test/version-sync.test.ts": 2500,
     "test/vitest-bun-exit-cleanup.test.ts": 1049,
     "test/vitest-bun-glob-shim.test.ts": 33,
     "test/vitest-bun-serve-shim.test.ts": 234,

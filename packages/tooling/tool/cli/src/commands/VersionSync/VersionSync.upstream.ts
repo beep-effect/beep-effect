@@ -57,7 +57,7 @@ const download = Effect.fn("VersionSync.download")(function* (url: string, file:
  * ```
  *
  * @param version - The Bun version.
- * @returns The SHA-256 checksum of `bun-linux-x64.zip`.
+ * @returns The 64 hexadecimal digits listed for `bun-linux-x64.zip`.
  * @category use-cases
  * @since 0.0.0
  */
@@ -83,7 +83,7 @@ export const bunChecksum = Effect.fn("VersionSync.bunChecksum")(function* (versi
  * ```
  *
  * @param version - The `effect` version.
- * @returns The full commit hash.
+ * @returns The 40 hexadecimal digits GitHub gives for the release tag.
  * @category use-cases
  * @since 0.0.0
  */

@@ -57,10 +57,11 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
       "passes when a decision file governs every hold",
       Effect.fnUntraced(function* () {
         yield* checkout(HOLDS);
-        const earlier = A.length(yield* TestConsole.logLines);
+        const earlier = yield* TestConsole.logLines;
         yield* runHolds([]);
         yield* runHolds(["lint"]);
-        expect(A.drop(yield* TestConsole.logLines, earlier)).toEqual([
+        const lines = yield* TestConsole.logLines;
+        expect(A.drop(lines, A.length(earlier))).toEqual([
           "Hold commands:",
           "- bun run beep holds lint",
           "- bun run beep decisions for <file>#<name>",
@@ -74,8 +75,10 @@ it.layer(TestLayer, { timeout: "60 seconds" })((it) => {
         const root = yield* checkout(A.filter(HOLDS, (other) => other !== hold));
         const { undecided } = yield* checkHolds(root);
         expect(undecided).toEqual([hold]);
-        expectReportedExit(yield* Effect.exit(runHolds(["lint"])));
-        expect(yield* TestConsole.logLines).toContain(`[holds] ${hold} has no decision file`);
+        const refused = yield* Effect.exit(runHolds(["lint"]));
+        expectReportedExit(refused);
+        const lines = yield* TestConsole.logLines;
+        expect(lines).toContain(`[holds] ${hold} has no decision file`);
       })
     );
 
