@@ -2,7 +2,7 @@
  * Documentation plugin registry for the dedicated oxlint lane.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 import { definePlugin } from "@oxlint/plugins";
 import { docsRule } from "./docs.ts";
@@ -20,7 +20,7 @@ export { docsRule } from "./docs.ts";
  * console.log(plugin.rules["require-jsdoc"]?.meta?.type)
  * ```
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default definePlugin({
   meta: { name: "beep" },

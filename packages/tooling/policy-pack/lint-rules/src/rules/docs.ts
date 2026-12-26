@@ -2,7 +2,7 @@
  * Repo-owned JSDoc content and public declaration rules for oxlint.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 import { $LintRulesId } from "@beep/identity/packages";
 import { defineRule } from "@oxlint/plugins";
@@ -581,7 +581,7 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
  * @param id - Documentation rule identifier.
  * @returns The oxlint rule implementation.
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const docsRule = (id: Exclude<DocsRuleId, "tsdoc-syntax">) =>
   defineRule({

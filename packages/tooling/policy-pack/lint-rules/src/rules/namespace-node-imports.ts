@@ -3,7 +3,7 @@
  * module imports.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { Str } from "@beep/utils";
@@ -64,7 +64,7 @@ const soleNamespaceImport = (node: ESTree.ImportDeclaration): O.Option<ESTree.Im
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

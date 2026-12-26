@@ -2,7 +2,7 @@
  * Schema-backed documentation lint policy.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 import { $LintRulesId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
@@ -20,7 +20,7 @@ const $I = $LintRulesId.create("rules/docs");
  * console.log(S.is(DocsRuleId)("require-jsdoc"))
  * ```
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const DocsRuleId = LiteralKit([
   "require-jsdoc",
@@ -47,7 +47,7 @@ export const DocsRuleId = LiteralKit([
  * console.log(rule)
  * ```
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type DocsRuleId = typeof DocsRuleId.Type;
 
@@ -64,7 +64,7 @@ const DocsSeverity = LiteralKit(["off", "warn", "error"]).pipe(
  * console.log(DocsRuleSet.fields.rules)
  * ```
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class DocsRuleSet extends S.Opaque<DocsRuleSet, { readonly brand: unique symbol }>()(
   S.Struct({

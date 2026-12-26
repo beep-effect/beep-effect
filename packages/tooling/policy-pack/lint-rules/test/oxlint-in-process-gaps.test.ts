@@ -358,6 +358,7 @@ describe("oxlint rules in process", () => {
     rule.CallExpression?.(call(member(member(identifier("globalThis"), "Bun"), "exit")));
     rule.CallExpression?.(call(member(bun, "write"), [member(bun, "env"), literal("x")]));
     rule.CallExpression?.(call(member(unresolvableStream, "write"), [literal("x")]));
+    rule.CallExpression?.(call(member(member(identifier("process"), "stdin"), "write"), [literal("x")]));
     rule.AssignmentExpression?.({
       left: identifier("exitCode"),
       right: literal("1"),

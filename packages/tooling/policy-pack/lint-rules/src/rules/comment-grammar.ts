@@ -8,7 +8,7 @@
  * words: a sentence that happens to start with `Region` or `effect-` is prose.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $LintRulesId } from "@beep/identity/packages";
@@ -46,7 +46,7 @@ const $I = $LintRulesId.create("rules/comment-grammar");
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const CommentKind = LiteralKit([
   "shebang",
@@ -70,7 +70,7 @@ export const CommentKind = LiteralKit([
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type CommentKind = typeof CommentKind.Type;
 
@@ -86,7 +86,7 @@ export type CommentKind = typeof CommentKind.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const BannedCommentKind = LiteralKit(["prose", "jsdoc-local", "law-disable", "bad-suppression"]).pipe(
   $I.annoteSchema("BannedCommentKind", { description: "Comment kinds the comment law bans from source." })
@@ -94,7 +94,7 @@ export const BannedCommentKind = LiteralKit(["prose", "jsdoc-local", "law-disabl
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type BannedCommentKind = typeof BannedCommentKind.Type;
 
@@ -110,7 +110,7 @@ export type BannedCommentKind = typeof BannedCommentKind.Type;
  * ```
  *
  * @category predicates
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKind = S.is(BannedCommentKind);
 
@@ -124,7 +124,7 @@ export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKi
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
   $I.annoteSchema("CommentSyntax", { description: "Comment syntax reported by the oxc parser and oxlint." })
@@ -132,7 +132,7 @@ export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type CommentSyntax = typeof CommentSyntax.Type;
 
@@ -150,7 +150,7 @@ export type CommentSyntax = typeof CommentSyntax.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class SourceComment extends S.Opaque<SourceComment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -177,7 +177,7 @@ export class SourceComment extends S.Opaque<SourceComment, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class ClassifiedComment extends S.Opaque<ClassifiedComment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -218,7 +218,7 @@ const GrammarNodeShape = S.Struct({
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const GrammarNode = GrammarNodeShape.pipe(
   S.is,
@@ -234,7 +234,7 @@ export const GrammarNode = GrammarNodeShape.pipe(
  * The type stays structural, so a parser node with more fields is accepted.
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type GrammarNode = typeof GrammarNode.Type;
 
@@ -248,7 +248,7 @@ export type GrammarNode = typeof GrammarNode.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const ExportNodeType = LiteralKit([
   "ExportNamedDeclaration",
@@ -261,7 +261,7 @@ export const ExportNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type ExportNodeType = typeof ExportNodeType.Type;
 
@@ -275,7 +275,7 @@ export type ExportNodeType = typeof ExportNodeType.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const DeclarationNodeType = LiteralKit([
   "FunctionDeclaration",
@@ -291,7 +291,7 @@ export const DeclarationNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type DeclarationNodeType = typeof DeclarationNodeType.Type;
 
@@ -305,7 +305,7 @@ export type DeclarationNodeType = typeof DeclarationNodeType.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const MemberNodeType = LiteralKit([
   "Property",
@@ -329,7 +329,7 @@ export const MemberNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type MemberNodeType = typeof MemberNodeType.Type;
 
@@ -425,7 +425,7 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -459,7 +459,7 @@ export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly br
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export interface AttachmentIndex {
   readonly enter: (node: GrammarNode) => void;
@@ -490,7 +490,7 @@ export interface AttachmentIndex {
  * @param program - The parsed ESTree `Program`.
  * @returns A fresh index.
  * @category constructors
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
   const body = nodesField(program, "body");
@@ -549,7 +549,7 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
  * @param program - The parsed ESTree `Program`, as plain objects.
  * @returns The attachment index for the file.
  * @category constructors
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const attachmentOf = (program: GrammarNode): CommentAttachment => {
   const index = makeAttachmentIndex(program);
@@ -606,7 +606,7 @@ const nextCodeOffset = (source: string, from: number, commentEnds: HashMap.HashM
  * @param syntax - Comment syntax; only `Block` comments lose their star decoration.
  * @returns The normalized text.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const normalizeCommentText: {
   (syntax: CommentSyntax): (value: string) => string;
@@ -724,7 +724,7 @@ const leadingRuns = (
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class CommentGrammarInput extends S.Opaque<CommentGrammarInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -834,7 +834,7 @@ const kindOf = (probe: KindProbe): CommentKind =>
  * @param input - Source text, its parsed ESTree `Program` and the parser comments in source order.
  * @returns One classified comment per input comment, in the same order.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<ClassifiedComment> => {
   const { source, program, comments } = input;
@@ -881,7 +881,7 @@ export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<Clas
  * @param kind - The banned kind.
  * @returns The diagnostic message.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const commentLawMessage = (kind: BannedCommentKind): string =>
   BannedCommentKind.match(kind, {

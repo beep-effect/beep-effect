@@ -2,7 +2,7 @@
  * Oxlint rule for process writes and exits that bypass the Effect runtime.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -54,7 +54,7 @@ const productionTypeScript = (path: string): boolean =>
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const noDirectProcessIo = defineRule({
   meta: {
