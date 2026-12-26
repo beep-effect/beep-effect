@@ -13,10 +13,10 @@
  *
  * **Gotchas**
  *
- * The MDX node schemas live in `@beep/markdown/MarkdownMdx`, but only the
- * export surface is separate: the content unions here ({@link FlowContent},
- * {@link PhrasingContent}, {@link MarkdownNode}) still include the MDX nodes,
- * so this module's closure loads their schemas (D-43, option M3).
+ * The MDX node schemas are not exported here, yet the content unions
+ * ({@link FlowContent}, {@link PhrasingContent}, {@link MarkdownNode})
+ * include them, so this module's closure loads their schemas. The parser never
+ * produces an MDX node.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -1,5 +1,5 @@
 /**
- * RFC 3987 IRI schemas and validation helpers.
+ * RFC 3987 IRI schema and its parser.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -456,12 +456,11 @@ const parseAuthority = (input: string, start: number): ParseEnd => {
   return isValidHostPort(hostPort) ? end : undefined;
 };
 
-const parseIsegment = (input: string, start: number, minimumLength = 0, allowColon = true): ParseEnd =>
+const parseIsegment = (input: string, start: number, minimumLength = 0): ParseEnd =>
   scanComponent(
     input,
     start,
-    (codePoint) =>
-      isIunreserved(codePoint) || isSubDelim(codePoint) || codePoint === AT || (allowColon && codePoint === COLON),
+    (codePoint) => isIunreserved(codePoint) || isSubDelim(codePoint) || codePoint === AT || codePoint === COLON,
     (codePoint) => codePoint === FORWARD_SLASH || codePoint === QUESTION_MARK || codePoint === HASH,
     minimumLength
   );
@@ -510,28 +509,6 @@ const parseIPathAbsolute = (input: string, start: number): ParseEnd => {
 
 const parseIPathRootless = (input: string, start: number): ParseEnd => {
   const firstSegmentEnd = parseIsegment(input, start, 1);
-
-  if (firstSegmentEnd === undefined) {
-    return undefined;
-  }
-
-  let index = firstSegmentEnd;
-
-  while (index < Str.length(input) && input[index] === "/") {
-    const segmentEnd = parseIsegment(input, index + 1);
-
-    if (segmentEnd === undefined) {
-      return undefined;
-    }
-
-    index = segmentEnd;
-  }
-
-  return index;
-};
-
-const parseIPathNoScheme = (input: string, start: number): ParseEnd => {
-  const firstSegmentEnd = parseIsegment(input, start, 1, false);
 
   if (firstSegmentEnd === undefined) {
     return undefined;
@@ -606,24 +583,6 @@ const parseIHierPart = (input: string, start: number): ParseEnd => {
   return parseIPathRootless(input, start);
 };
 
-const parseIRelativePart = (input: string, start: number): ParseEnd => {
-  if (input[start] === "/" && input[start + 1] === "/") {
-    const authorityEnd = parseAuthority(input, start + 2);
-
-    return authorityEnd === undefined ? undefined : parseIPathAbempty(input, authorityEnd);
-  }
-
-  if (input[start] === "/") {
-    return parseIPathAbsolute(input, start);
-  }
-
-  if (start === Str.length(input) || input[start] === "?" || input[start] === "#") {
-    return start;
-  }
-
-  return parseIPathNoScheme(input, start);
-};
-
 const parseScheme = (input: string, start: number): ParseEnd => {
   const first = codePointAt(input, start);
 
@@ -681,239 +640,46 @@ const parseIriEnd = (input: string): ParseEnd => {
   return parseOptionalComponent(input, index, "#", parseIFragment);
 };
 
-const parseRelativeIriReferenceEnd = (input: string): ParseEnd => {
-  let index = parseIRelativePart(input, 0);
-
-  if (index === undefined) {
-    return undefined;
-  }
-
-  index = parseOptionalComponent(input, index, "?", parseIQuery);
-
-  if (index === undefined) {
-    return undefined;
-  }
-
-  return parseOptionalComponent(input, index, "#", parseIFragment);
-};
-
-const isAbsoluteIri = (input: string): boolean => parseAbsoluteIriEnd(input) === Str.length(input);
-
 const isIri = (input: string): boolean => parseIriEnd(input) === Str.length(input);
 
-const isRelativeIriReference = (input: string): boolean => parseRelativeIriReferenceEnd(input) === Str.length(input);
+const $IRI = $I.create("IRI");
 
-const isIriReference = (input: string): boolean => isIri(input) || isRelativeIriReference(input);
-
-const makeTrimmedSyntaxChecks = (
-  identifier: string,
-  title: string,
-  description: string,
-  message: string,
-  predicate: (value: string) => boolean
-) =>
+const iriChecks = S.makeFilterGroup(
   [
+    S.isNonEmpty(
+      $IRI.annote("NonEmptyCheck", {
+        title: "IRI Non Empty",
+        description: "An RFC 3987 IRI that is not empty.",
+        message: "IRI values must not be empty",
+      })
+    ),
     S.isTrimmed(
-      $I.create(identifier).annote("TrimmedCheck", {
-        title: `${title} Trimmed`,
-        description: `${description} without leading or trailing whitespace.`,
-        message: `${title} values must not contain leading or trailing whitespace`,
+      $IRI.annote("TrimmedCheck", {
+        title: "IRI Trimmed",
+        description: "An RFC 3987 IRI without leading or trailing whitespace.",
+        message: "IRI values must not contain leading or trailing whitespace",
         // The syntax check supplies a constructive IRI pattern. The generic trimmed
         // pattern would also be sampled, then mostly rejected by the syntax check.
         arbitraryConstraint: {},
       })
     ),
     S.makeFilter(
-      predicate,
-      $I.create(identifier).annote("SyntaxCheck", {
-        title: `${title} Syntax`,
-        description,
-        message,
+      isIri,
+      $IRI.annote("SyntaxCheck", {
+        title: "IRI Syntax",
+        description: "An RFC 3987 IRI.",
+        message: "Expected a valid RFC 3987 IRI",
         arbitraryConstraint: {
-          patterns: [
-            pipe(identifier, Str.startsWith("Relative"))
-              ? /^[a-z][a-z0-9/]{0,30}$/
-              : /^https:\/\/example\.org\/[a-z0-9]{1,30}$/,
-          ],
+          patterns: [/^https:\/\/example\.org\/[a-z0-9]{1,30}$/],
         },
       })
     ),
-  ] as const;
-
-const makeReferenceChecks = (
-  identifier: string,
-  title: string,
-  description: string,
-  message: string,
-  predicate: (value: string) => boolean
-) =>
-  S.makeFilterGroup(
-    makeTrimmedSyntaxChecks(identifier, title, description, message, predicate),
-    $I.create(identifier).annote("Checks", {
-      title,
-      description,
-    })
-  );
-
-const makeNonEmptyReferenceChecks = (
-  identifier: string,
-  title: string,
-  description: string,
-  message: string,
-  predicate: (value: string) => boolean
-) =>
-  S.makeFilterGroup(
-    [
-      S.isNonEmpty(
-        $I.create(identifier).annote("NonEmptyCheck", {
-          title: `${title} Non Empty`,
-          description: `${description} that is not empty.`,
-          message: `${title} values must not be empty`,
-        })
-      ),
-      ...makeTrimmedSyntaxChecks(identifier, title, description, message, predicate),
-    ],
-    $I.create(identifier).annote("Checks", {
-      title,
-      description,
-    })
-  );
-
-const iriReferenceChecks = makeReferenceChecks(
-  "IRIReference",
-  "IRI Reference",
-  "An RFC 3987 IRI reference.",
-  "Expected a valid RFC 3987 IRI reference",
-  isIriReference
-);
-
-const relativeIriReferenceChecks = makeReferenceChecks(
-  "RelativeIRIReference",
-  "Relative IRI Reference",
-  "An RFC 3987 relative IRI reference.",
-  "Expected a valid RFC 3987 relative IRI reference",
-  isRelativeIriReference
-);
-
-const absoluteIriChecks = makeNonEmptyReferenceChecks(
-  "AbsoluteIRI",
-  "Absolute IRI",
-  "An RFC 3987 absolute IRI without a fragment component.",
-  "Expected a valid RFC 3987 absolute IRI",
-  isAbsoluteIri
-);
-
-const iriChecks = makeNonEmptyReferenceChecks("IRI", "IRI", "An RFC 3987 IRI.", "Expected a valid RFC 3987 IRI", isIri);
-
-/**
- * **Example** (Decode absolute IRI reference)
- *
- * ```ts import.meta.vitest name="Decode absolute IRI reference"
- * import * as S from "effect/Schema"
- * import { IRIReference } from "@beep/identity/Iri"
- *
- * const decoded = S.decodeUnknownSync(IRIReference)("https://example.org/resource")
- * decoded // => "https://example.org/resource"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const IRIReference = S.String.pipe(
-  S.check(iriReferenceChecks),
-  S.brand("IRIReference"),
-  $I.annoteSchema("IRIReference", {
-    description: "RFC 3987 IRI reference syntax, including both absolute and relative forms.",
+  ],
+  $IRI.annote("Checks", {
+    title: "IRI",
+    description: "An RFC 3987 IRI.",
   })
 );
-
-/**
- * **Example** (Accept IRIReference type)
- *
- * ```ts
- * import type { IRIReference } from "@beep/identity/Iri"
- *
- * const acceptIRIReference = (value: IRIReference) => value
- * console.log(acceptIRIReference)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type IRIReference = typeof IRIReference.Type;
-
-/**
- * **Example** (Decode relative IRI path)
- *
- * ```ts import.meta.vitest name="Decode relative IRI path"
- * import * as S from "effect/Schema"
- * import { RelativeIRIReference } from "@beep/identity/Iri"
- *
- * const decoded = S.decodeUnknownSync(RelativeIRIReference)("/path/to/resource")
- * decoded // => "/path/to/resource"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const RelativeIRIReference = S.String.check(relativeIriReferenceChecks).pipe(
-  S.brand("RelativeIRIReference"),
-  $I.annoteSchema("RelativeIRIReference", {
-    description: "RFC 3987 relative IRI reference syntax (`irelative-ref`).",
-  })
-);
-
-/**
- * **Example** (Accept RelativeIRIReference type)
- *
- * ```ts
- * import type { RelativeIRIReference } from "@beep/identity/Iri"
- *
- * const acceptRelativeIRIReference = (value: RelativeIRIReference) => value
- * console.log(acceptRelativeIRIReference)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type RelativeIRIReference = typeof RelativeIRIReference.Type;
-
-/**
- * **Example** (Decode absolute IRI)
- *
- * ```ts import.meta.vitest name="Decode absolute IRI"
- * import * as S from "effect/Schema"
- * import { AbsoluteIRI } from "@beep/identity/Iri"
- *
- * const decoded = S.decodeUnknownSync(AbsoluteIRI)("https://example.org")
- * decoded // => "https://example.org"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const AbsoluteIRI = S.String.pipe(
-  S.check(absoluteIriChecks),
-  S.brand("AbsoluteIRI"),
-  $I.annoteSchema("AbsoluteIRI", {
-    description: "RFC 3987 absolute IRI syntax without a fragment component.",
-  })
-);
-
-/**
- * **Example** (Accept AbsoluteIRI type)
- *
- * ```ts
- * import type { AbsoluteIRI } from "@beep/identity/Iri"
- *
- * const acceptAbsoluteIRI = (value: AbsoluteIRI) => value
- * console.log(acceptAbsoluteIRI)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type AbsoluteIRI = typeof AbsoluteIRI.Type;
 
 /**
  * **Example** (Decode IRI with fragment)

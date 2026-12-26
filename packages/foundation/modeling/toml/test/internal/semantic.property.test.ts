@@ -2,7 +2,6 @@ import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { parseExpressions } from "@beep/toml/internal/parser";
 import { analyze, buildValue } from "@beep/toml/internal/semantic";
 import { renderInlineValue, renderKey, stringifyValue } from "@beep/toml/internal/stringifyValue";
-import { TomlDocument } from "@beep/toml/TomlDocument";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
@@ -92,25 +91,6 @@ describe("semantic property floor", () => {
         analyze(parseExpressions(canonical));
         assert.deepStrictEqual(buildValue(parseExpressions(canonical)), before);
         assert.strictEqual(A.filter(first, ([kind]) => kind === "array").length, 2);
-      }),
-    runs
-  );
-
-  it.effect.prop(
-    "README fidelity: commented CST documents stringify byte-exact and retain semantic values",
-    [samples],
-    ([sample]) =>
-      Effect.gen(function* () {
-        const text = source(sample);
-        const document = yield* TomlDocument.parse(text);
-        assert.strictEqual(document.stringify(), text);
-        const toValue1 = yield* document.toValue();
-        assert.deepStrictEqual(toValue1, buildValue(parseExpressions(text)));
-        const reparsed = yield* TomlDocument.parse(document.stringify());
-        assert.strictEqual(reparsed.stringify(), text);
-        const toValue2 = yield* reparsed.toValue();
-        const toValue3 = yield* document.toValue();
-        assert.deepStrictEqual(toValue2, toValue3);
       }),
     runs
   );

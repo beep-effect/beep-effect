@@ -1,21 +1,15 @@
-# templates — upstream knowledge bundle (verbatim)
+# templates — upstream knowledge bundle
 
 Provenance: ~/YeeBois/references/effect/effected @ af7566a9da2eff169cb74955efcc5ede1e5de9f8; files listed below.
-Relative `okf/...` links refer to that checkout. Content is carried verbatim; port
-decisions live in README.md → Port notes, not here.
+Relative `okf/...` links refer to that checkout. Only the parts about modules this
+package has are carried; port decisions live in README.md → Port notes, not here.
 
 Path map for this package (`@beep/managed-section`): upstream `@effected/templates`
 is `@beep/managed-section`, `packages/templates/src/` is
 `packages/foundation/modeling/managed-section/src/`, `__test__/` is `test/` (fixtures in
-`test/fixtures.ts`, integration in `test/integration/`), `@effected/memfs` is
-`@beep/memfs`, `@effected/git` is `@beep/git`, and the upstream
+`test/fixtures.ts`), `@effected/git` is `@beep/git`, and the upstream
 `pnpm build --filter @effected/templates` gate is
 `bun run beep quality package-verify @beep/managed-section` here.
-The in-kit consumer this text calls `@effected/github-actions`'s `ManagedDocument` is
-`@beep/github-reporting/ManagedDocument` (`packages/foundation/modeling/github-reporting`).
-It imports this package through
-the `CommentStyle`, `Section`, `SectionDialect` and `SectionDocument` leaves only, never
-the root barrel, because the root re-exports `ManagedSection` and with it `effect/FileSystem`.
 
 ---
 <!-- packages/templates/CLAUDE.md -->
@@ -32,44 +26,21 @@ there with their reasoning.
 ## What this package is
 
 **Boundary tier.** `effect` is the only peer; zero runtime dependencies, zero
-`@effected` edges. `FileSystem` is required in `R`; **`Path` is not** — paths
-are opaque strings handed straight to `FileSystem`, and this package never
-joins, resolves or splits one. `@effect/platform-node` is a devDependency, for
-the integration suite only.
+`@effected` edges.
 
 v1 scope is **managed sections only**. Whole-file templating is out of scope
 until a consumer proves a concrete shape.
 
-**First in-kit consumer (2026-07-26): `@effected/github-actions`'s
-`ManagedDocument`** — a PR comment or check summary whose regions an action
-rewrites while the human's prose survives. It is `SectionDocument` with three
-parameters *fixed* (HTML comment style, the `MANAGED REGION` phrase,
-`ns.key.region` keys), **a domain fixing of the dialect, not a second engine**:
-the region grammar, the line-ending invariant and the idempotence proof all
-stayed here. It asked for `SectionDialect`'s parameters to be narrowed, never
-extended — keep it that way when the next consumer arrives. The one thing it
-later added, **marker attributes**, landed here as syntax plus an equality rule
-while the *meaning* of the pairs stayed entirely with the consumer: mechanism
-here, content there.
-
-## The one architectural rule: pure core, thin edge
+## The one architectural rule: a pure core
 
 ```text
 string ──► SectionDocument.parseResult ──► read / has / check / reconcile / remove
-                                                          │
-                              ManagedSection: read the file, call the above,
-                              write back ONLY when the text changed
 ```
 
-**Behavior belongs in `SectionDocument`, not in the service.** The v3 original
-put the whole algorithm inside `Layer.effect`'s closure, so its hardest logic
-could only be tested by writing files. Every interesting invariant here —
+**Behavior belongs in `SectionDocument`.** Every interesting invariant here —
 idempotency, text preservation, ordering, line endings, marker refusal — is a
 string-to-string property assertable with no layer, no runtime and no
 filesystem.
-
-If you are adding behavior and reaching for `ManagedSection.ts`, you are
-probably in the wrong file.
 
 ## Module map
 
@@ -80,19 +51,18 @@ probably in the wrong file.
 | `SectionDialect.ts` | `Eol`, `SectionRenderError`, marker rendering, the compiled scanners |
 | `SectionDocument.ts` | `SectionParseError`, `SectionReconciliation`, the pure core |
 | `SectionOutcome.ts` | `SyncOutcome`, `CheckOutcome` (`Data.TaggedEnum`) |
-| `ManagedSection.ts` | the service, its layers, `SectionFileError` |
 | `internal/scan.ts` | the marker scanner, EOL detection/normalization |
 | `internal/reconcile.ts` | the spans/placeholder algorithm |
 | `internal/attributes.ts` | the marker attribute grammar, shared by renderer and scanner |
 
 Import direction is one-way: `CommentStyle → Section → SectionDialect →
-SectionDocument → ManagedSection`. `internal/` may import concept modules;
+SectionDocument`. `internal/` may import concept modules;
 concept modules must not import `SectionDocument` (that is why the scanner
 returns a plain tagged result and `SectionDocument` mints the error).
 
 `Section.ts` imports `Effect` **as a value** (`Schema.withConstructorDefault`
 takes an effect) — still `effect`, still no new dependency, and not evidence of
-anything about the pure/service split.
+an effectful edge.
 
 ## Invariants — do not break these
 
@@ -102,13 +72,10 @@ anything about the pure/service split.
    unterminated markers, which made the next write append a *second* copy of
    the section.
 2. **Idempotency.** A second identical sync produces byte-identical text, all
-   `Unchanged`, and **no write at all**. An unchanged write churns mtimes and
-   makes every run look like a change to a watcher — pinned by a real-mtime
-   integration test.
+   `Unchanged`, and `changed: false`.
 3. **Text preservation.** Every byte outside a managed span survives, in order.
-   This is the package's central promise; it is why the BOM handling below
-   exists.
-4. **Declared order is a contract.** `syncAll` rewrites the document into
+   This is the package's central promise.
+4. **Declared order is a contract.** `reconcile` rewrites the document into
    declared order, so a consumer can say "the preamble precedes the tool block"
    by listing them in that order. Do not soften this into "update in place".
 5. **Rendering refuses what it cannot read back.** Content containing a marker,
@@ -138,16 +105,6 @@ CRLF files at all.
 match consumes it, the section's span contains a CR the canonical render never
 re-emits, so every reconciliation strips one and the document never reaches a
 fixed point.
-
-**Read bytes, not `readFileString`.** `FileSystem.readFileString` decodes
-through a default `TextDecoder`, which **strips a leading BOM** (verified
-against `@effect/platform-node@4.0.0-beta.101`). Reading through it makes the
-first sync silently delete a user's BOM — a text-preservation violation. The
-service reads `fs.readFile` and decodes with `ignoreBOM: true`.
-
-**The caller guarantees the parent directory exists.** `Path` is absent from `R`, so this package cannot create one and a write into a missing directory fails typed. A `Map` fixture accepts any key, so that precondition went untested for years; the volume refuses the write, and the refusal *is* the contract surfacing. Never make the fixture create parents implicitly.
-
-**A partial `FileSystem` double reads as an empty file.** `layerNoop` fails unimplemented members with a typed `NotFound`, which this package treats as "the file is absent" — so a stub implementing only `readFileString` makes every test silently see an empty document. That deny-by-default cost is why the double is a real volume now.
 
 **Regex construction is escaped and cached.** Prefix, suffix and phrase are all
 caller-supplied and all end up in the scan pattern. The compiled matchers are
@@ -188,18 +145,10 @@ attributes into a file other tooling also manages is a decision.
 ## Testing
 
 `@effect/vitest`, `assert.*` — never `expect`. Pure suites use plain `it` (there
-is no Effect to run); service suites use `it.effect`.
+is no Effect to run).
 
-- Service suites run on the real volume in `__test__/fixtures.ts` (`@effected/memfs`, a devDependency), built fresh per test and provided at the test boundary — it is mutable, so a suite-level `layer(...)` cannot serve it. Every service test runs the code and then reads back what the run left behind, through the volume's inspection surface.
-- **Build it eagerly — `makeSync` and its pinned `handle.layer`, never `layerWith`.** A memfs layer re-seeds on every `Effect.provide`, so assertions running *after* the provide would read a volume nobody wrote to.
-- **The write counter is a fault handler that declines**, so the write is counted *and* really happens. The mutant it must kill swallows the write while still counting it; five tests fail when it does.
 - **Property tests must construct their `CommentStyle` inline**, not from a
   preset, so they exercise structural rather than reference identity.
-- The integration suite exists for the facts a fake cannot settle: the tag
-  `NodeFileSystem` reports for a missing file (which the whole
-  missing-file-is-not-an-error degrade keys on), real CRLF bytes, real mtimes,
-  and the BOM. A hand-rolled `node:fs` layer would test the fake against the
-  fake.
 - A mutation pass is expected on any change to the reconciler or the comparison
   path. Two mutants have already survived a green suite here.
 
@@ -243,22 +192,18 @@ destroys the other. The package locates those blocks in a document,
 decides what changed, and rewrites the document so the tool's blocks say
 what the tool wants while every byte outside them survives.
 
-The mechanism has two halves. The pure half is a text algorithm: parse a
+The mechanism is a text algorithm: parse a
 string into spans and sections, compare, reconcile a declared set of
 blocks against what the document already has, render a new string. It
-takes no `Effect`, does no IO, and is testable from a string literal. The
-effectful half is a `ManagedSection` service that reads a file, runs the
-pure half, and writes back when the text actually changed — a shell thin
-enough that a reviewer can see no business logic is hiding in it. That is
-one subsystem in two layers, not two subsystems.
+takes no `Effect`, does no IO, and is testable from a string literal.
 
 Scope is managed sections only; whole-file templating is deliberately out
 of scope until a consumer proves a concrete shape.
 
 ## Mechanism here, content elsewhere
 
-The package owns marker syntax, parsing, reconciliation, comment styles as
-a parameterized set, and file IO. It owns no vocabulary: what a section's
+The package owns marker syntax, parsing, reconciliation, and comment styles as
+a parameterized set. It owns no vocabulary: what a section's
 content says, which files carry sections and in what order, and what the
 section keys are called all belong to the consumer. No vendor naming
 appears anywhere in the package — the default marker phrase is `MANAGED
@@ -270,13 +215,7 @@ definition" is not a shell abstraction; it is a section id with
 ## Tier and dependencies
 
 **Boundary tier.** `effect` is the only peer; no `@effected` edges and no
-external runtime dependencies. `FileSystem` arrives in `R` from the
-consumer's platform layer, the walker/xdg/git pattern. `Path` is
-deliberately not required: paths are opaque strings handed straight to
-`FileSystem`, and this package never joins, resolves or splits one — if a
-future member needs to derive a sibling path, `Path` joins `R` then, as a
-recorded change, not a reflex. `@effect/platform-node` is a devDependency
-for the integration suite only. No diff engine, no template engine, no
+external runtime dependencies. No diff engine, no template engine, no
 `node:` import anywhere.
 
 `Section.ts` imports `Effect` as a value — `Schema.withConstructorDefault`
@@ -296,15 +235,13 @@ Module-per-concept; see `packages/templates/src/`:
 - `SectionOutcome.ts` — the `SyncOutcome` / `CheckOutcome` unions, both in
   one module because they are variants of one concept sharing a module
   under the grouped-statics carve-out.
-- `ManagedSection.ts` — the `Context.Service`, its layers,
-  `SectionFileError`.
 - `internal/scan.ts` — the marker scanner (regex construction and
   escaping); `internal/reconcile.ts` — the spans and placeholder
   algorithm; `internal/attributes.ts` — the attribute grammar, shared by
   renderer and scanner so the two cannot disagree.
 
 Import direction is one-way: `CommentStyle → Section → SectionDialect →
-SectionDocument → ManagedSection`. `internal/` may import concept modules;
+SectionDocument`. `internal/` may import concept modules;
 concept modules must not import `SectionDocument` (why the scanner returns
 a plain tagged result and `SectionDocument` mints the error).
 
@@ -445,7 +382,7 @@ will drift. See `packages/templates/src/internal/reconcile.ts`:
    else append at the end.
 5. Render: text spans verbatim, foreign sections as their exact source
    bytes, declared sections canonically.
-6. Write only if the rendered text differs from the source.
+6. Report `changed` only if the rendered text differs from the source.
 
 **Ordering normalization is a contract, not a side effect.** It is what
 lets a consumer say "the preamble block must precede the tool block" by
@@ -496,51 +433,20 @@ the match consumed it, the section's span would contain a CR the
 canonical render never re-emits, and the document would never reach a
 fixed point.
 
-## The service
-
-`ManagedSection` reads, runs the pure core, and writes back only when the
-text changed — a no-op write churns mtimes and makes every sync look like
-a change to a file watcher. Its shape is an exported interface, so a
-consumer can type a function against it without naming the service class.
-`layer` resolves `FileSystem` once at construction, so every member's `R`
-is `never`; `layerWith(options)` is the parameterized variant spelled as a
-distinct name so the zero-config `layer` stays a const and memoizes by
-reference.
-
-- **Every two-argument member is `dual`** (operator ruling 2026-10-14:
-  every fixed-arity function exposes a data-last overload). The subject is
-  the `path`, so `pipe(path, sections.sync(section))` works. The cost is
-  the house test pattern: an override in
-  `layerTest(overrides: Partial<Shape>)` must satisfy both overloads, so
-  a two-argument stub is written `dual(2, (_path, _id) => ...)`, and
-  `makeTest`'s defaults go through a typed `unstubbed` helper.
-- **`checkAll` / `readAll` exist** because consumers check several blocks
-  in one file and would otherwise read it once per block.
-- **No `exists`-then-read.** Probing and then reading is two syscalls and
-  a TOCTOU window; the service reads once and maps not-found to an absent
-  document. A missing file is not an error — read, check and probe treat
-  it as empty, and sync creates it.
-- **A read failure is never swallowed.** A predecessor answered `false`
-  for an unreadable file, indistinguishable from a file with no section —
-  exactly how a permissions problem becomes a duplicate block on the next
-  sync. Here a missing file is `false` and an unreadable one fails typed.
+## Entry points
 
 Only `parse` gets the `Result` primitive plus `Effect` twin pair, because
 only `parse` is a public boundary a consumer would want as an `Effect`;
 `reconcile`, `check`, `read` and `remove` are instance methods on an
-already-parsed document and their `Effect` form *is* the service.
+already-parsed document.
 
 ## Errors and outcomes
 
-Three typed errors, each defined in the module of the concept that raises
+Two typed errors, each defined in the module of the concept that raises
 it, none carrying a `reason: string`. `SectionParseError` names the
-ambiguity and the 1-based line (with the path filled in by the service,
-since the pure core has none); `SectionRenderError` names the refusal
+ambiguity and the 1-based line; `SectionRenderError` names the refusal
 (marker in content, unrecognized comment style, duplicate declaration,
-invalid attribute — the last carrying the offending attribute's name);
-`SectionFileError` carries `path`, `operation` and the underlying
-`PlatformError` structurally, because which half of a read-modify-write
-failed is what a consumer needs.
+invalid attribute — the last carrying the offending attribute's name).
 
 The outcomes are `Data.TaggedEnum`s rather than a `Schema.Union`: they are
 in-memory answers a caller immediately `$match`es on. `CheckOutcome` is
@@ -554,16 +460,14 @@ without breaking anyone.
 
 ## Observability
 
-`Effect.fn` names on the service's public fallible boundaries and on
-`SectionDocument.parse`, annotated with `path` and `key` only. Never
+`Effect.fn` names `SectionDocument.parse`. Never annotate
 content — a managed section can hold a token-bearing command line, and
 content is precisely what ends up in a trace exporter. No logging and no
 metrics.
 
 ## Testing
 
-`@effect/vitest`, `assert.*` — never `expect`; tests in `__test__/`,
-integration under `__test__/integration/`.
+`@effect/vitest`, `assert.*` — never `expect`; tests in `__test__/`.
 
 The pure suites need no layers at all — plain `it` plus `assert` over
 string literals. The invariants worth mutation-proving are idempotency
@@ -572,39 +476,6 @@ survives, in order), the parse/render round trip, the full scenario set
 re-run against CRLF fixtures, marker-injection refusal asserted on both
 the failure and the document being unmodified, and each ambiguity failing
 typed.
-
-The service suite runs on a real in-memory volume
-(`@effected/memfs`, a devDependency) built fresh per test and provided at
-the test boundary, because the volume is mutable and a suite-level layer
-cannot vary per test. Three things about that fixture generalize:
-
-- **Assertion timing dictates the constructor family.** The pair is built
-  eagerly with `makeHandle` and wrapped in `Layer.succeed`, not
-  `layerWith` — a memfs layer re-seeds a fresh volume on every
-  `Effect.provide`, which would leave assertions running after the
-  provide reading a volume nobody wrote to.
-- **The write counter is a fault handler that declines**, so the write is
-  counted and really happens. A stub body that swallowed it would leave
-  every later read reporting pre-write contents.
-- **The volume exercises a precondition a `Map` double cannot.** This
-  package requires `FileSystem` and deliberately not `Path`, so it cannot
-  create a parent directory — a `Map` double happily accepts a write into
-  a directory that does not exist, while the volume refuses it, and the
-  refusal *is* the contract surfacing.
-
-`FileSystem.layerNoop` fails unimplemented members with a typed
-`NotFound`, which this package reads as "file absent", so a partial stub
-makes every test silently see an empty document — a specific instance of
-deny-by-default's cost, and the reason the double is a real volume.
-
-The integration suite justified itself twice: `FileSystem.readFileString`
-strips a leading BOM, so reading through it silently deleted a user's BOM
-in violation of the text-preservation promise, invisible to any in-memory
-double — the service reads `fs.readFile` and decodes with `ignoreBOM:
-true`. The suite also covers a genuinely unreadable file, real CRLF bytes
-surviving the OS round trip, an unchanged-means-unchanged mtime, and a
-read failure that is not `NotFound` (reading a directory), proving the
-missing-file degrade is not over-applied.
 
 Two mutation lessons generalize, both the same shape — a test that
 exercises only the easy path of a two-path algorithm: dropping EOL
@@ -626,24 +497,6 @@ const; backticks are the only correct form.
 
 ## Consumers
 
-- **`@effected/github-actions`'s `ManagedDocument`** — the in-kit
-  consumer, and the one that tested the mechanism-versus-content line as
-  a claim rather than a plan. It needed a marker-delimited PR comment or
-  check summary whose regions an action rewrites while the human's prose
-  survives, which is `SectionDocument` with three parameters fixed: HTML
-  comment style, a `MANAGED REGION` phrase, and namespaced wire keys. It
-  is a domain fixing of the dialect, not a second engine — the region
-  grammar, the line-ending invariant and the idempotence proof all stayed
-  here. The consumer wanted the dialect's parameters narrowed, not
-  extended — nothing was missing from the mechanism. Marker attributes
-  are the one thing a later round *did* find missing: a run stamp
-  readable from the marker line so a delayed re-run could see it had been
-  overtaken. The mechanism absorbed it as marker syntax with an equality
-  rule; the meaning of the pairs, including which keys constitute a
-  stamp, stayed entirely with the consumer — see
-  [`sectionId` renders verbatim](../gotchas/sectionid-renders-verbatim.md)
-  for the migration hazard this raises for a consumer porting an
-  existing predecessor.
 - **Marketplace and docs tooling** — the wrapped-comment case a
   line-prefix-only predecessor could not represent; managed blocks in
   Markdown.
@@ -658,8 +511,6 @@ const; backticks are the only correct form.
 - **Template content and policy** — every string inside a block, which
   files carry blocks and in what order.
 - **A diff engine**, cut with evidence above and additive later.
-- **File modes and permissions** — `chmod +x` on a generated hook is the
-  consumer's, through `FileSystem` directly.
 - **Multi-file orchestration** — a batch API would have to invent a
   failure policy (stop at first? collect?) that only the consumer can
   choose.

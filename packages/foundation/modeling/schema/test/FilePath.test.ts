@@ -14,7 +14,6 @@ import * as S from "effect/Schema";
 
 const decodeUnknownFilePathSchemaFilePath = S.decodeUnknownEffect(FilePathSchema.FilePath);
 const decodeUnknownFilePathSchemaHasLeafSegment = S.decodeUnknownEffect(FilePathSchema.HasLeafSegment);
-const decodeUnknownFilePathSchemaSupportedPathFamily = S.decodeUnknownEffect(FilePathSchema.SupportedPathFamily);
 const decodeUnknownFilePathSchemaSupportedWindowsNamespace = S.decodeUnknownEffect(
   FilePathSchema.SupportedWindowsNamespace
 );
@@ -27,7 +26,6 @@ const decodeUnknownFilePathSchemaValidWindowsPlainPathSegment = S.decodeUnknownE
 const decodeUnknownFilePathSchemaValidWindowsRootSegment = S.decodeUnknownEffect(
   FilePathSchema.ValidWindowsRootSegment
 );
-const decodeUnknownFilePathSchemaValidWindowsUncRest = S.decodeUnknownEffect(FilePathSchema.ValidWindowsUncRest);
 const decodeUnknownFilePathSchemaValidWindowsUncSegments = S.decodeUnknownEffect(
   FilePathSchema.ValidWindowsUncSegments
 );
@@ -50,16 +48,10 @@ describe("FilePath part schemas", () => {
   it.effect(
     "decodes the literal family unions",
     Effect.fnUntraced(function* () {
-      const decodedUnknownFilePathSchemaSupportedPathFamily =
-        yield* decodeUnknownFilePathSchemaSupportedPathFamily("windowsDrive");
-      expect(decodedUnknownFilePathSchemaSupportedPathFamily).toBe("windowsDrive");
       const decodedUnknownFilePathSchemaWindowsDotSegment = yield* decodeUnknownFilePathSchemaWindowsDotSegment(".");
       expect(decodedUnknownFilePathSchemaWindowsDotSegment).toBe(".");
       const decodedUnknownFilePathSchemaWindowsDotSegment1 = yield* decodeUnknownFilePathSchemaWindowsDotSegment("..");
       expect(decodedUnknownFilePathSchemaWindowsDotSegment1).toBe("..");
-      const exit2 = yield* Effect.exit(decodeUnknownFilePathSchemaSupportedPathFamily("other"));
-      const isFailure1 = Exit.hasFails(exit2);
-      assertTrue(isFailure1);
       const exit3 = yield* Effect.exit(decodeUnknownFilePathSchemaWindowsDotSegment("..."));
       const isFailure2 = Exit.hasFails(exit3);
       assertTrue(isFailure2);
@@ -184,15 +176,6 @@ describe("FilePath part schemas", () => {
       const exit19 = yield* Effect.exit(decodeUnknownFilePathSchemaWindowsSegments([]));
       const isFailure14 = Exit.hasFails(exit19);
       assertTrue(isFailure14);
-
-      const decodedUnknownFilePathSchemaValidWindowsUncRest = yield* decodeUnknownFilePathSchemaValidWindowsUncRest([
-        "folder",
-        "file.txt",
-      ]);
-      expect(decodedUnknownFilePathSchemaValidWindowsUncRest).toEqual(["folder", "file.txt"]);
-      const exit20 = yield* Effect.exit(decodeUnknownFilePathSchemaValidWindowsUncRest([]));
-      const isFailure15 = Exit.hasFails(exit20);
-      assertTrue(isFailure15);
 
       const decodedUnknownFilePathSchemaValidWindowsUncSegments =
         yield* decodeUnknownFilePathSchemaValidWindowsUncSegments(["server", "share", "file.txt"]);

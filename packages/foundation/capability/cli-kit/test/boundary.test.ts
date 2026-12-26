@@ -65,7 +65,7 @@ const closure = (entry: string, read: Read = readSource) => {
 const isForbidden = (specifier: string): boolean =>
   /^(?:ink|react)(?:$|\/)|^@beep\/cli-kit\/ui(?:$|\/)|^@effect\/platform|^node:/.test(specifier);
 
-const TEST_DOUBLE_MODULES: ReadonlyArray<string> = ["CliTest.ts", "TestTerminal.ts", "testing.ts"];
+const TEST_DOUBLE_MODULES: ReadonlyArray<string> = ["TestTerminal.ts", "testing.ts"];
 
 const offences = (entries: ReadonlyArray<string>, read: Read = readSource): ReadonlyArray<string> =>
   A.sort(
@@ -91,7 +91,7 @@ describe("cli-kit import boundary, read from its own source text with no file sy
     const main = closure("index.ts").modules;
     assert.include(main, "CliRuntime.ts");
     assert.include(main, "internal/renderMarkdown.ts", "a nested relative edge is followed");
-    assert.includeMembers(closure("testing.ts").modules, ["CliTest.ts", "TestTerminal.ts"]);
+    assert.include(closure("testing.ts").modules, "TestTerminal.ts");
   });
 
   it("nothing reachable from `.` is a test double; `./testing` reaches them", () => {
@@ -162,7 +162,6 @@ describe("cli-kit import boundary, read from its own source text with no file sy
       const testing = yield* Effect.promise(() => import("@beep/cli-kit/testing"));
       assert.deepStrictEqual(A.sort(R.keys(main), Str.Order), [
         "Cancelled",
-        "CliAudience",
         "CliColor",
         "CliDoc",
         "CliEnv",
@@ -172,22 +171,18 @@ describe("cli-kit import boundary, read from its own source text with no file sy
         "CliLinks",
         "CliLog",
         "CliLogger",
-        "CliMessage",
         "CliPrompt",
         "CliRuntime",
         "CliTheme",
-        "ConfigIssueRenderer",
         "Doc",
         "Fmt",
-        "GithubAnnotation",
         "Glyphs",
         "NotInteractive",
         "Render",
-        "SchemaIssueRenderer",
         "Status",
         "Token",
       ]);
-      assert.deepStrictEqual(A.sort(R.keys(testing), Str.Order), ["CliTest", "TestTerminal"]);
+      assert.deepStrictEqual(A.sort(R.keys(testing), Str.Order), ["TestTerminal"]);
     })
   );
 });

@@ -116,7 +116,7 @@ const rejectNonJsonKeys = (text: string): Result.Result<void, S.SchemaError | Fr
  * {@link FrontmatterEncodeError} carrying the `YamlStringifyError`
  * structurally. An empty object encodes to the flow mapping `{}` —
  * deliberately not an empty body, which would round-trip as `null` — so
- * `set`-then-decode recovers `{}` exactly.
+ * encode-then-decode recovers `{}` exactly.
  *
  * `@beep/yaml` is an optional peer — importing this module is what
  * requires it; a consumer who never touches yaml frontmatter never loads the

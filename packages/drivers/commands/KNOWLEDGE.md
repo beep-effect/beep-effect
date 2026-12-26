@@ -1,22 +1,20 @@
 # commands — upstream knowledge bundle (verbatim)
 
 Provenance: ~/YeeBois/references/effect/effected @ af7566a9da2eff169cb74955efcc5ede1e5de9f8; files listed below.
-Relative `okf/...` links refer to that checkout. Content is carried verbatim; port
-decisions live in README.md → Port notes, not here.
+Relative `okf/...` links refer to that checkout. Content is carried verbatim,
+without the passages on modules this package does not carry; port decisions live in
+README.md → Port notes, not here.
 Paths of the form `packages/commands/src/...` and `packages/commands/__test__/...` are upstream
 paths; in this repository they live at `packages/drivers/commands/src/...` and
 `packages/drivers/commands/test/...`. Upstream `pnpm` / `savvy.build.ts` commands do not apply
 here: use `bun run beep quality package-verify @beep/commands` (see README.md → Development).
-Upstream `@effected/sbom` is `@beep/sbom` here, and its `IdentityToken` contract is
-`@beep/sbom/IdentityToken`; `@effected/github-actions` is still the lab `github-actions` module.
 
 ---
 <!-- packages/commands/CLAUDE.md -->
 # @effected/commands
 
-Structured command running and CLI tool discovery over core's
-`ChildProcessSpawner`: **run a command and get a typed result** (`Run`), and
-**find out whether a tool is here and which copy to use** (`ToolDiscovery`).
+Structured command running over core's `ChildProcessSpawner`: **run a command
+and get a typed result** (`Run`).
 Boundary tier; `effect` is the only peer.
 
 Durable knowledge about this package lives in the OKF bundle, not here. Start
@@ -24,20 +22,13 @@ at `okf/modules/commands.md` and load what the task needs:
 
 - The package as a whole — the one rule (every subprocess concept is core's,
   and no implementation of one is), tier and dependencies, the module map,
-  what `Run` decides, errors, redaction and retry, tool discovery, test
-  doubles, observability, consumers → `okf/modules/commands.md` — Load when:
+  what `Run` decides, errors, redaction, test doubles, observability → `okf/modules/commands.md` — Load when:
   changing or extending any source module, changing a surface's shape, or
   before adding anything that smells like a `Command` type, a spawner, a
   platform layer, a `node:` import or a shell helper.
-- Why `LocalExec` is declared here and implemented by `@effected/workspaces`
-  → `okf/decisions/commands-workspaces-edge-inverts.md`,
-  `okf/decisions/contract-inversion-default.md` — Load when: tempted to add
-  an `@effected/*` edge, or touching `LocalExec`, `ExecContext` or the
-  package-manager prefix table.
-- `Run.text` corrupts fixed-column output; `npm run` eats flags without a
-  `--` → `okf/gotchas/run-text-trims-fixed-columns.md`,
-  `okf/gotchas/npm-run-eats-flags.md` — Load when: parsing porcelain-style
-  output, or editing a script-runner prefix.
+- `Run.text` corrupts fixed-column output →
+  `okf/gotchas/run-text-trims-fixed-columns.md` — Load when: parsing
+  porcelain-style output.
 - `collect` must drain stdout, stderr and the exit code concurrently, and
   only the e2e backpressure test can prove it →
   `okf/invariants/collect-drains-both-pipes-concurrently.md` — Load when:
@@ -79,7 +70,7 @@ not suppressed.
 ---
 type: Module
 title: "@effected/commands"
-description: The kit's tool-and-output layer over core's subprocess contract — structured running and CLI tool discovery.
+description: The kit's tool-and-output layer over core's subprocess contract — structured running.
 status: stable
 kind: package
 resource: ../../packages/commands
@@ -97,26 +88,14 @@ generated:
 
 # @effected/commands
 
-`@effected/commands` is the kit's tool-and-output layer over core's
-subprocess contract. It owns two concerns every consumer repository had
-re-invented:
-
-- **Structured running** (`Run`) — take a core `ChildProcess.Command`, run
-  it to completion, and get a typed result: collected stdout/stderr/exit
-  code, trimmed text, lines, schema-decoded JSON, a boolean probe, or a
-  stream — with a non-zero exit as a typed error where that is the right
-  reading, an optional timeout, an optional live tee, and secrets redacted
-  out of both the error and the captured output.
-- **Tool discovery** (`ToolDiscovery`) — is this tool available here,
-  globally on `PATH` or project-locally through the package manager's
-  exec, what version is each, and which copy should run?
-
-The two are one package because `ToolDiscovery` is `Run`'s first consumer:
-discovery is a spawn plus a classification, and splitting them would put a
-probe on one side of a package boundary and the runner it probes with on
-the other. `Redaction` and `Retry` are policies `Run` applies or hands to a
-caller, and `LocalExec` is the seam discovery resolves through — every
-module in the package is on the same dependency chain.
+`@effected/commands` is the kit's output layer over core's subprocess
+contract. It owns **structured running** (`Run`): take a core
+`ChildProcess.Command`, run it to completion, and get a typed result —
+collected stdout/stderr/exit code, trimmed text, lines, schema-decoded
+JSON, a boolean probe, or a stream — with a non-zero exit as a typed error
+where that is the right reading, an optional timeout, an optional live
+tee, and secrets redacted out of both the error and the captured output.
+`Redaction` is the policy `Run` applies.
 
 The package is designed against core's `effect/process`
 vocabulary, never around it: a caller builds a `ChildProcess.Command` with
@@ -126,8 +105,7 @@ core's own constructors and combinators and hands it here to be run.
 
 **Every subprocess concept in this package is core's, and no
 implementation of one is.** The only new vocabulary is the *outcome*
-(collected output, typed failure), the *policy* (timeout, redaction,
-transience), and the *tool* (discovery, version, source).
+(collected output, typed failure) and the *policy* (timeout, redaction).
 
 This rule is stated sharply because it has two failure modes and the
 second is subtle. Inventing a parallel `Command` / `CommandRunner` /
@@ -148,10 +126,7 @@ reason the rule is phrased to cover implementation as well as invention.
 
 ## Tier and dependencies
 
-**Boundary tier**, and it stays there only because the workspaces edge
-inverts — see
-[contract inversion is the default answer to a tier-dragging edge](../decisions/contract-inversion-default.md)
-and [the commands-specific rationale](../decisions/commands-workspaces-edge-inverts.md).
+**Boundary tier.**
 
 - `effect` is the only peer. Zero runtime dependencies, zero
   `@effected/*` edges, zero `node:` imports anywhere in `src/`.
@@ -159,42 +134,6 @@ and [the commands-specific rationale](../decisions/commands-workspaces-edge-inve
   core's `Stdio` for the teeing variant only.
 - `@effect/platform-node` is a devDependency for the e2e suite only —
   never a dependency or peer.
-
-## The workspaces edge inverts
-
-`ToolDiscovery`'s local resolution needs to know how to run a
-project-local binary (`pnpm exec`, `npx --no --`, `yarn exec`, `bun x
---no-install`), which means knowing the workspace root and the package
-manager — both `@effected/workspaces`' knowledge, and `workspaces` is
-integrated tier. Taking that edge directly would drag this package to
-integrated, and through the `@effected/npm` → `commands` edge would drag
-`npm`, `lockfiles` (pure) and `package-json` up a tier with it — four
-packages, including a pure one.
-
-So the contract inverts: `commands` declares `LocalExec` in
-`packages/commands/src/LocalExec.ts` and requires it in `R`;
-`@effected/workspaces` ships the layer that implements it. The contract is
-deliberately smaller than "the workspaces surface" — it is an argv prefix
-and a directory (`ExecContext`), not a workspace model.
-
-- **`commands` never touches a path or an ambient `cwd`.** The whole
-  question moves behind the contract.
-- **The prefix table lives here, once.** `LocalExec.prefixes(launcher)` is
-  the single home of the four package managers' argv — `exec`, `dlx` and
-  script-runner prefixes. `scriptPrefix` is a required `ExecContext`
-  field: an optional one would hand every implementation the question
-  "what does absent mean?", which an execution context has no honest
-  answer to. npm's script prefix carries a trailing `--`
-  (`["npm", "run", "--"]`), live-probed: bare `npm run <script> --flag`
-  silently claims the flag for npm itself, while the other three managers
-  forward post-script arguments without help — see
-  [npm run eats a flag meant for the script](../gotchas/npm-run-eats-flags.md).
-- **A consumer with no monorepo pays nothing.** A single-package checkout
-  wires `LocalExec.layerNone` or `LocalExec.layerFor("npm")` and never
-  installs `@effected/workspaces`.
-
-The graph stays acyclic by construction: `workspaces` takes the edge on
-`commands`, and `commands` has no `@effected/*` edges at all.
 
 ## Module map
 
@@ -205,14 +144,10 @@ Module-per-concept, no barrels; `src/index.ts` re-exports only. See
 | --- | --- |
 | `Run.ts` | the structured run combinators, `CommandOutput`, `CommandFailedError`, `CommandOutputError` |
 | `Redaction.ts` | value-based secret scrubbing plus the secret-flag heuristic backstop |
-| `Retry.ts` | transience classification and the retry policy — vocabulary for `Effect.retry`, not a retrying runner |
-| `LocalExec.ts` | the inverted contract: `LocalExec`, `ExecContext`, `LocalExecError`, the prefix table, the layers |
-| `Tool.ts` | `Tool`, the `VersionProbe` union, the `ToolSource` / `MismatchPolicy` literals |
-| `ToolDiscovery.ts` | the service and its layer, `ResolvedTool`, the tool errors, the evidence cache |
 | `ScriptedSpawner.ts` | the public scripted `ChildProcessSpawner` double |
 | `internal/capture.ts` | bounded stream capture; not exported |
 
-`Run`, `Redaction` and `Retry` are static classes with a private
+`Run` and `Redaction` are static classes with a private
 constructor, not `as const` namespace objects: an object literal's member
 types are inferred in the built `.d.ts` and lose their TSDoc entirely,
 while a class's `static readonly` declarations keep it.
@@ -285,8 +220,7 @@ code. When nothing decodes anywhere, the typed `CommandOutputError` carries
 the run's context — exit code and both redacted streams — with `kind:
 "schema"` plus the last parseable line's decode failure when at least one
 line was JSON, and `"notJson"` only when none was.
-`@effected/workspaces`' `ConfigDependencyHooks.layerSubprocess` is the
-in-kit consumer; do not hand-roll last-line parsing at a call site.
+Do not hand-roll last-line parsing at a call site.
 
 ### `Run.detach` encodes an ordering invariant
 
@@ -329,7 +263,7 @@ An opted-in timeout is absorbed into `CommandFailedError { kind: "timeout"
 }` rather than surfacing core's `Cause.TimeoutError`, the same absorption
 `@effected/git` performs so consumers only ever see one taxonomy.
 
-## Redaction and retry
+## Redaction
 
 `Redaction` is value-based first: the caller already holds its secrets as
 `Redacted`, passes them in `RunOptions.redact`, and `Run` scrubs them from
@@ -338,55 +272,7 @@ flag heuristic (`--token <v>` and friends) stays on by default as a
 backstop for secrets a caller forgot to declare — it is guesswork on its
 own, since it protects `--token <v>` and misses `--registry-key=<v>`.
 
-`Retry` is vocabulary, not a retrying runner: core's `Effect.retry` already
-takes `{ while, schedule, times }`, and what was missing was the
-classifier. `isTransient` and the exported pattern list let a consumer
-extend rather than fork, and `Retry.transient()` is a ready-made options
-bag. A caller needing a reset between attempts composes that itself — a
-reset is domain logic and does not belong in a retry policy.
-
-## Tool discovery
-
-`ToolDiscovery.resolve(tool)` answers with a `ResolvedTool` naming the
-source it chose, the versions it saw, and whether they disagree; the
-policy (`source`, `onMismatch`) is the caller's.
-
-- **No shell, ever.** Probing availability by interpolating a tool name
-  into `sh -c "command -v <name>"` is an injection hazard and broken on
-  Windows. Absence is a spawn failure, never an exit code: the probe
-  spawns the tool itself with its version flag, a `PlatformError` whose
-  `reason._tag` is `"NotFound"` means absent, and any completed run means
-  present. A tool whose `--version` exits 1 exists.
-- **Option-injection guard.** A tool name that is empty or begins with
-  `-` is refused before any spawn, typed as its own `ToolRefusedError` —
-  not `ToolNotFoundError`, which carries a `searched` list a refusal has
-  no answer for.
-- **The cache holds evidence, not answers.** The cached value is the
-  probe outcome, keyed by `(name, version probe)` as a `Schema.Class`
-  whose structural `Equal`/`Hash` the cache uses directly, and policy is
-  applied per call — caching resolved values by name alone would let a
-  second `Tool` with different constraints silently inherit the first
-  caller's policy decision.
-- **Core `Cache`, not a bare `Ref`,** for in-flight de-duplication: two
-  fibers resolving one tool concurrently produce one probe. Core `Cache`
-  does not share `Effect.cached`'s interrupt-poisoning property, but it
-  does memoize failures for the entry's TTL, which is why the
-  `timeToLive` function is load-bearing.
-- **Only a positive result is memoized forever.** "Not found" is a
-  successful lookup carrying negative evidence, and memoizing it would
-  make a tool installed mid-process — an action that provisions a runtime
-  and then uses it — permanently absent.
-
 ## Test doubles
-
-`ToolDiscovery.makeTest` / `layerTest` follow the kit convention: every
-unstubbed member dies naming itself, because a fabricated `ResolvedTool`
-would leak into consumer logic as fact. `LocalExec.makeTest` deliberately
-does not, and that is a recorded exception: its one member has a correct
-real answer for the unstubbed case (`Option.none()` *is* the global-only
-wiring, not a fabrication). The test for whether a default is admissible is
-"would a real implementation legitimately answer this?", never "is it
-convenient".
 
 `ScriptedSpawner` is a public scripted double of core's
 `ChildProcessSpawner` — `make(script)` returns a layer plus the spawn log,
@@ -406,17 +292,13 @@ and dying beats a silently wrong answer.
 
 ## What this package deliberately does not do
 
-- **No `Command` type and no runner service.** Core declares both;
-  `ResolvedTool.command(...)` returns a core `Command` and `Run` is free
-  functions over it.
+- **No `Command` type and no runner service.** Core declares both, and
+  `Run` is free functions over core's `Command`.
 - **No spawner backend, no platform layer, no shell helper.** A
   misbehaving backend is fixed upstream, not shimmed here; a consumer
   running a configured command string builds `ChildProcess.make("sh",
   ["-c", str])` itself and owns the injection surface.
 - **No package-manager detection, no PATH or `which` implementation.**
-  The first is inverted to `LocalExec`; the second is unnecessary, because
-  probing by spawn answers the only question asked without a filesystem
-  scan, `PATHEXT` handling or a `FileSystem` requirement.
 - **No process supervision, no readiness polling.** `detach` hands back a
   pid and stops. The reap half and the poll-until-predicate helper are
   `@effected/github-actions`'.
@@ -425,20 +307,15 @@ and dying beats a silently wrong answer.
   -versus-GNU flag divergence and whether extraction is in scope — so
   shipping one here would sink that design into the wrong package.
 - **No ambient `cwd`, no `process.env` reads, no `node:` imports.**
-- **Version constraints on a `Tool` stay deferred.** The hazard is
-  asymmetric: refusing a tool that works because `tar (GNU tar) 1.35` is
-  not a bare semver is worse than not checking at all.
 
 See also
-[the workspaces edge inverts rather than dragging four packages integrated](../decisions/commands-workspaces-edge-inverts.md)
-and
 [the limitations this package deliberately does not lift](../limitations/commands-no-process-supervision.md).
 
 ## Observability
 
 Named `Effect.fn` spans on every public fallible boundary, stable
-identifiers only in annotations — the executable name, argc, the resulting
-exit code, the tool name and resolved source — and never argv values and
+identifiers only in annotations — the executable name, argc and the
+resulting exit code — and never argv values and
 never captured output, since argv is where secrets appear. No metrics: a
 library should not decide cardinality for the consumer paying the bill. No
 logging inside the combinators.
@@ -450,14 +327,11 @@ logging inside the combinators.
 
 - Unit suites stub core's spawner with the public `ScriptedSpawner`, which
   is why the double is itself directly tested: it is load-bearing
-  machinery for every suite here and downstream. The spawn log is what
-  makes "cached", "concurrent resolves share one probe" and "the guard
-  refuses before any spawn" real assertions about probe counts rather
-  than plausible ones.
+  machinery for every suite here and downstream.
 - Redaction gets a property test, not examples: no rendered message, no
   `args` array and no captured stream ever contains a secret's value.
 - e2e runs real processes through `@effect/platform-node`: the ENOENT →
-  `NotFound` mapping the whole absence classification rests on, the
+  `NotFound` mapping, the
   dual-stream backpressure deadlock, and `detach` surviving its scope both
   ways.
 - Run vitest from the repo root. From inside the package vitest does not load
@@ -470,190 +344,6 @@ synthesized class-factory bases; never widen it. A genuine
 `ae-unresolved-link` warning is fixed, not suppressed: a schema-declared
 field and a shape-interface member are not `{@link}` targets, so spell them
 in backticks.
-
-## Consumers
-
-- **`@effected/workspaces`** — implements `LocalExec` and takes the only
-  inbound edge; also a `Run` caller, since
-  `ConfigDependencyHooks.layerSubprocess` runs its replay child through
-  `Run.jsonLine`.
-- **`@effected/npm`** — `PackagePublish` runs `npm publish` through `Run`,
-  with the publish token in `RunOptions.redact`.
-- **`@effected/github-actions`** — the general-purpose runner behind
-  action work, plus the owner of the two lifecycle halves this package
-  declines.
-
-[^scripted-spawner]: `packages/commands/src/ScriptedSpawner.ts` — the
-    module comment on lazy recorders, and the `unref: Effect.sync(...)`
-    that flips the record's `unrefed` flag only when it runs.
-[^scripted-spawner-test]: `packages/commands/__test__/ScriptedSpawner.test.ts`
-    — "records spawns in call order, only when the effect actually runs"
-    and "unrefed flips only when the handle's unref actually RUNS".
-
-
----
-<!-- okf/decisions/commands-workspaces-edge-inverts.md -->
----
-type: Decision
-title: "commands' workspaces edge inverts rather than dragging four packages integrated"
-description: Why @effected/commands declares LocalExec instead of depending on @effected/workspaces directly.
-status: draft
-tags: [bundle, architecture]
-generated:
-  by: "okfit/claude-code"
-  at: 2026-09-13T05:33:04Z
-  body_sha256: 3016bd9c75b8daf44d61d79804e95461a97f0390cc5f50d410e5efa9c4ee36c5
----
-
-# commands' workspaces edge inverts rather than dragging four packages integrated
-
-## Context
-
-`ToolDiscovery`'s local resolution needs to know how to run a
-project-local binary — `pnpm exec`, `npx --no --`, `yarn exec`, `bun x
---no-install` — which means knowing the workspace root and the package
-manager. Both of those are `@effected/workspaces`' knowledge, and
-`workspaces` is integrated tier.
-
-## Decision
-
-`@effected/commands` declares a narrow `LocalExec` contract in
-`packages/commands/src/LocalExec.ts` and requires it in `R`;
-`@effected/workspaces` ships the layer that implements it, per the kit's
-[general contract-inversion pattern](contract-inversion-default.md). The
-contract is deliberately smaller than "the workspaces surface" — an argv
-prefix plus a directory (`ExecContext`), not a workspace model.
-`LocalExec.prefixes(launcher)` is the single home of the four package
-managers' argv (`exec`, `dlx`, script-runner prefixes), so neither package
-reimplements the other's knowledge, and `scriptPrefix` is a required
-`ExecContext` field rather than an optional one an implementation could
-forget.
-
-## Alternatives rejected
-
-- **A direct dependency edge from `commands` to `workspaces`.** Taking
-  that edge directly would drag `commands` to integrated tier under the
-  kit's dependency policy, and through the `@effected/npm` → `commands`
-  edge it would drag `npm`, `lockfiles` (pure tier) and `package-json` up
-  a tier with it — four packages, including a pure one, plus pnpm's
-  catalog engine, in the tree of anyone who merely wanted to check whether
-  `tar` exists.
-- **Folding tool discovery into `@effected/workspaces` itself.** Rejected
-  because discovery's natural home is beside the runner it probes with
-  (`Run`), and a consumer wanting only process-running and discovery
-  should not have to take the entire workspace-discovery-and-graph engine
-  to get it.
-
-## Consequences
-
-`commands` never touches a path or an ambient `cwd` — that whole question
-moves behind the `LocalExec` contract, landing in the package that already
-has a policy for it, or in the application at its edge. A consumer with no
-monorepo pays nothing: a single-package checkout wires `LocalExec.
-layerNone` or `LocalExec.layerFor("npm")` and never installs
-`@effected/workspaces`. The dependency graph stays acyclic by construction:
-`workspaces` takes the edge on `commands`, and `commands` has no
-`@effected/*` edges at all.
-
-
----
-<!-- okf/decisions/contract-inversion-default.md -->
----
-type: Decision
-title: Contract inversion is the default answer to a tier-dragging edge
-description: When package A needs behaviour only package B can implement, A declares the narrow contract and B ships the layer implementing it, rather than A taking a direct dependency edge on B — the pattern now runs three times across the kit.
-status: draft
-tags:
-  - architecture
-sources:
-  - id: npm-index
-    resource: ../../packages/npm/src/index.ts
-  - id: commands-local-exec
-    resource: ../../packages/commands/src/LocalExec.ts
-  - id: sbom-identity-token
-    resource: ../../packages/sbom/src/IdentityToken.ts
-generated:
-  by: "okfit/claude-code"
-  at: 2026-09-13T05:33:04Z
-  body_sha256: 4a5c0ef34e155a7b54dfa9687645912d059b5754a5614ef3baae8356a423247d
----
-
-# Contract inversion is the default answer to a tier-dragging edge
-
-## Context
-
-A package sometimes needs behaviour that only a heavier, later-tiered
-package can actually provide — dependency resolution against a real
-workspace, a locally installed tool runner, a live OIDC token issuer. The
-naive fix is a direct dependency edge from the package that needs the
-behaviour to the package that can supply it. That edge tags along the
-dependency policy's tier-propagation rule: any package depending on an
-integrated-tier package becomes integrated itself, and every dependent of
-*that* package inherits the same widening.
-
-## Decision
-
-The kit's standing default is **contract inversion**: the package that
-needs the behaviour (`A`) declares a narrow contract describing exactly
-what it needs, and the package that can actually implement it (`B`)
-ships the layer satisfying that contract. `A` never takes a dependency
-edge on `B`; `B` depends on `A` instead, to implement `A`'s interface.
-This pattern now runs three times across the kit:
-
-- `@effected/npm` declares the `CatalogResolver` and `WorkspaceResolver`
-  contracts;[^npm-index] `@effected/workspaces` ships the layers
-  implementing them, because catalog resolution needs
-  `pnpm-workspace.yaml` plus the lockfile, and workspace-version
-  resolution needs the discovered package list — both things only
-  `workspaces` actually has.
-- `@effected/commands` declares the `LocalExec` contract;[^commands-local-exec]
-  `@effected/workspaces` ships that layer too, for the same reason: only
-  `workspaces` knows how to resolve a locally installed tool inside a
-  discovered monorepo.
-- `@effected/sbom` declares the `IdentityToken` contract;[^sbom-identity-token]
-  `@effected/github-actions` ships the layer that implements it against a
-  live OIDC token issuer, because only the Actions runtime has a runner
-  to ask.
-
-## Alternatives rejected
-
-- **A direct dependency edge from the needing package to the
-  implementing package** (`npm` → `workspaces`, `commands` → `workspaces`,
-  `sbom` → `github-actions`). Rejected in each case because it would
-  propagate the implementing package's tier under the dependency policy's
-  R2 rule — `workspaces` is integrated, so a direct edge from `commands`
-  would have made `commands` integrated too, and would have dragged a
-  pure package (`lockfiles`) and a boundary package (`package-json`)
-  integrated behind it through their own edges into `commands`.
-- **Merging the contract and the implementation into one package.**
-  Rejected because the contract's natural home is beside the package that
-  needs it and whose API surface it belongs to — a consumer wanting only
-  `npm`'s dependency-resolution vocabulary should not have to take
-  `workspaces`' entire discovery-and-graph engine to get it.
-
-## Consequences
-
-Contract inversion keeps the low-tier package's dependency surface
-narrow — a pure or boundary package presents a clean interface without
-importing the integrated package that eventually satisfies it — at the
-cost of an extra indirection a reader has to trace: finding out that
-`LocalExec` is actually implemented by `workspaces` means reading
-`commands`' own documentation or module layout, not just its
-`package.json`. Any future tier-dragging edge in the kit is expected to
-resolve the same way: declare the contract at the lower tier, implement
-it at the higher one, never invert that.
-
-[^npm-index]: `packages/npm/src/index.ts:17-18,21,106` — `CatalogResolver`
-    and `WorkspaceResolver` exported as contracts from `@effected/npm`,
-    implemented elsewhere.
-[^commands-local-exec]: `packages/commands/src/LocalExec.ts:13` — "the
-    `@effected/workspaces` contributes, through `LocalExec`" — the
-    contract `commands` declares and `workspaces` implements.
-[^sbom-identity-token]: `packages/sbom/src/IdentityToken.ts:13-14` — "…
-    implements it (`ActionsIdentityToken.layer`, over its
-    `OidcTokenIssuer`), and a consumer already holding a token uses
-    `IdentityToken.layerStatic`" — the contract `sbom` declares and
-    `github-actions` implements.
 
 
 ---
@@ -710,65 +400,6 @@ policy.[^run-text]
 [^run-text]: `packages/commands/src/Run.ts:343-348` — `Run.text`'s
     implementation trims `checked.stdout` unconditionally as its return
     value; `collect`'s untrimmed `stdout` is the escape hatch.
-
-
----
-<!-- okf/gotchas/npm-run-eats-flags.md -->
----
-type: Gotcha
-title: npm run silently claims flags meant for the script
-description: "`npm run <script> --flag` delivers nothing to the script itself — npm claims the flag for its own argument parsing — while pnpm, yarn and bun all forward post-script arguments without any extra syntax."
-status: stable
-resource: ../../packages/commands/src/LocalExec.ts
-stale_after: "2027-03-13T00:00:00Z"
-tags:
-  - dx
-  - compat
-generated:
-  by: "okfit/claude-code"
-  at: 2026-09-13T05:33:04Z
-  body_sha256: 7aba7384e283f656889b8d344182f78fb872df37f7b41414eaec2ee762b0b44e
----
-
-# npm run silently claims flags meant for the script
-
-## What a reader sees
-
-Code that runs a package-manager script with an appended flag —
-`npm run build --watch`, say — across multiple package managers, expecting
-the flag to reach the script the same way in every case.
-
-## What they would wrongly conclude
-
-That the flag reaches the script consistently regardless of which package
-manager ran it, since the invocation reads identically apart from the
-manager name.
-
-## What is actually true
-
-npm's argument handling is the odd one out among the four major package
-managers: bare `npm run <script> --flag` silently claims `--flag` for
-npm's own argument parsing rather than forwarding it to the script, with
-no error and no warning that the flag went missing. This was confirmed by
-a live probe against npm 11: `npm run args --flag` delivers nothing extra
-to the script, while `npm run -- args --flag` correctly delivers `--flag`
-to it. pnpm, yarn and bun all forward post-script arguments to the
-underlying script without needing any extra separator.
-
-## The check
-
-When building a script invocation that must work uniformly across package
-managers, use each manager's own script prefix rather than a hand-written
-one — npm's carries a mandatory trailing `--` (`["npm", "run", "--"]`)
-specifically to defeat this behavior, while the other three do not need
-it.[^local-exec] Never assume a flag appended after an `npm run <script>`
-invocation reaches the script without verifying the `--` separator is
-present.
-
-[^local-exec]: `packages/commands/src/LocalExec.ts:41-56,191-196` — the
-    prefix table's comment documents the live probe result, and
-    `scriptPrefix` is a required `ExecContext` field specifically so no
-    implementation can supply an "obvious" default that gets this wrong.
 
 
 ---
@@ -903,10 +534,7 @@ it is a new package (`@effected/archive`), built on this one, not a bolt-on
 here.
 
 Process supervision and package-manager or `PATH`/`which` detection are
-similarly out of scope: package-manager detection is inverted to
-`LocalExec` rather than duplicated, and probing a tool by spawning it
-answers the only real question without a filesystem scan, `PATHEXT`
-handling, or a `FileSystem` requirement.
+similarly out of scope.
 
 ## What the fix would take
 
@@ -1001,7 +629,7 @@ one failure mode does not clear the other:
 
 The general form, and the invariant `@effected/commands` ships under:
 every subprocess concept is core's, and no implementation of one is;
-`@effected/commands`'s `Run` and `ToolDiscovery` require core's
+`@effected/commands`'s `Run` requires core's
 `ChildProcessSpawner` in `R` rather than owning a spawn
 backend.[^commands-src] `@effected/git` is the same invariant from the
 consuming end — it simply requires the core `ChildProcessSpawner` in
@@ -1089,5 +717,5 @@ never a habit.
     such as `walker` and `config-file`.
 [^git-src]: `packages/git/src/` — requires core's `ChildProcessSpawner`
     in `R` rather than owning a subprocess backend.
-[^commands-src]: `packages/commands/src/` — `Run` and `ToolDiscovery`
-    require core's `ChildProcessSpawner` in `R`.
+[^commands-src]: `packages/commands/src/` — `Run` requires
+    core's `ChildProcessSpawner` in `R`.

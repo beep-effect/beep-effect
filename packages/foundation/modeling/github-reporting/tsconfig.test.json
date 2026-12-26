@@ -15,13 +15,7 @@
   },
   "references": [
     {
-      "path": "../../../drivers/github/tsconfig.json"
-    },
-    {
       "path": "../identity/tsconfig.json"
-    },
-    {
-      "path": "../managed-section/tsconfig.json"
     },
     {
       "path": "../markdown/tsconfig.json"

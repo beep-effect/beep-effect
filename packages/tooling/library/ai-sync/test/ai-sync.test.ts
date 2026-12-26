@@ -1,39 +1,23 @@
 import {
-  AgentCommandMetadata,
-  AgentPluginManifestMetadata,
-  AgentSkillFrontmatter,
   AiSyncContentHash,
   AiSyncDriftFinding,
   AiSyncDriftReport,
   AiSyncError,
-  AiSyncSchemaCell,
   AiSyncSourceId,
   AiSyncSourceMetadata,
   AiSyncSourceUrl,
   AiSyncValidationResult,
   AiSyncVersionPin,
-  assertNoStrictDrift,
-  ClaudeMcpJson,
-  CodexConfig,
   checkGeneratedArtifacts,
   checkSourceDriftWithFetcher,
-  claudeMcpJsonToCodexConfig,
-  codexMcpServersToClaudeMcpJson,
-  decodeAgentSkillFrontmatter,
+  checkStrictDrift,
   decodeAgentSkillFrontmatterStrict,
-  junieMcpJsonToClaudeMcpJson,
   NormalizedAgentInstructionDocument,
   NormalizedAgentInstructionDocumentArbitrary,
-  normalizeAgentSkillFrontmatter,
-  normalizeInstructionDocument,
-  UnknownNativeSchemaCell,
-  V1_SCHEMA_COVERAGE,
-  V1_TRANSFORM_EVIDENCE,
   validateDogfoodConfigs,
   validateRepoConfig,
   validateRepoSafetyPolicy,
 } from "@beep/ai-sync";
-import { CodexMcpServer, McpJsonServer } from "@beep/ai-sync/_generated/schemas.gen";
 import { renderGeneratedSchemas } from "@beep/ai-sync/generator";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
@@ -68,14 +52,10 @@ const decodeNormalizedAgentInstructionDocument = S.decodeEffect(NormalizedAgentI
 const decodeRecordStringJson = S.decodeEffect(S.fromJsonString(S.Record(S.String, S.Unknown)));
 const decodeUnknownRecordStringOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
 const decodeUnknownStructInlineSchemaOption = S.decodeUnknownOption(S.Struct({ inputs: S.Array(S.String) }));
-const encodeAgentCommandMetadata = S.encodeEffect(AgentCommandMetadata);
-const encodeAgentPluginManifestMetadata = S.encodeEffect(AgentPluginManifestMetadata);
 const encodeAiSyncDriftFinding = S.encodeEffect(AiSyncDriftFinding);
 const encodeAiSyncError = S.encodeEffect(AiSyncError);
-const encodeAiSyncSchemaCell = S.encodeEffect(AiSyncSchemaCell);
 const encodeAiSyncSourceMetadata = S.encodeEffect(AiSyncSourceMetadata);
 const encodeAiSyncValidationResult = S.encodeEffect(AiSyncValidationResult);
-const encodeUnknownNativeSchemaCell = S.encodeEffect(UnknownNativeSchemaCell);
 
 const emptyHash = AiSyncContentHash.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 const previousHash = AiSyncContentHash.make("0000000000000000000000000000000000000000000000000000000000000000");
@@ -133,17 +113,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
   );
 
   it.effect(
-    "reports strict upstream drift through the typed failure channel",
+    "reports strict upstream drift for a changed source",
     Effect.fn(function* () {
       const client = HttpClient.make((request) =>
         Effect.succeed(HttpClientResponse.fromWeb(request, new Response("synthetic upstream drift")))
       );
-      const error = yield* assertNoStrictDrift().pipe(
-        Effect.provideService(HttpClient.HttpClient, client),
-        Effect.flip
-      );
+      const report = yield* checkStrictDrift().pipe(Effect.provideService(HttpClient.HttpClient, client));
 
-      expect(error.message).toContain(" -> ");
+      expect(report.mode).toBe("strict");
+      expect(A.length(report.findings)).toBeGreaterThan(0);
     })
   );
 
@@ -193,22 +171,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         isOfficial: false,
         driftMechanism: "hash",
       });
-      const encodedAiSyncSchemaCell = yield* encodeAiSyncSchemaCell(
-        AiSyncSchemaCell.make({
-          agent: "codex",
-          domain: "hooks",
-          status: "supported",
-          sourceId: AiSyncSourceId.makeOption("codex-hooks"),
-          rationale: "Codex publishes hook schemas.",
-        })
-      );
-      expect(encodedAiSyncSchemaCell).toEqual({
-        agent: "codex",
-        domain: "hooks",
-        status: "supported",
-        sourceId: "codex-hooks",
-        rationale: "Codex publishes hook schemas.",
-      });
       const encodedAiSyncDriftFinding = yield* encodeAiSyncDriftFinding(
         AiSyncDriftFinding.make({
           sourceId: AiSyncSourceId.make("codex-config"),
@@ -233,32 +195,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       expect(encodedAiSyncError).toEqual({
         _tag: "AiSyncError",
         message: "Validation failed",
-      });
-      const encodedAgentCommandMetadata = yield* encodeAgentCommandMetadata(
-        AgentCommandMetadata.make({ name: "review", description: "Review repo" })
-      );
-      expect(encodedAgentCommandMetadata).toEqual({
-        name: "review",
-        description: "Review repo",
-      });
-      const encodedAgentPluginManifestMetadata = yield* encodeAgentPluginManifestMetadata(
-        AgentPluginManifestMetadata.make({ name: "example", version: "0.0.0" })
-      );
-      expect(encodedAgentPluginManifestMetadata).toEqual({
-        name: "example",
-        version: "0.0.0",
-      });
-      const encodedUnknownNativeSchemaCell = yield* encodeUnknownNativeSchemaCell(
-        UnknownNativeSchemaCell.make({
-          agent: "grok-build",
-          domain: "hooks",
-          reason: "Native hook payload schema is not public.",
-        })
-      );
-      expect(encodedUnknownNativeSchemaCell).toEqual({
-        agent: "grok-build",
-        domain: "hooks",
-        reason: "Native hook payload schema is not public.",
       });
       const decodedNormalizedAgentInstructionDocument =
         yield* decodeNormalizedAgentInstructionDocument("# Rules  \n\nUse Effect.  ");
@@ -302,13 +238,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
   );
 
   it.effect.prop(
-    "round-trips AiSyncSchemaCell through its encoded shape",
-    [AiSyncSchemaCell],
-    ([value]) => expectSchemaRoundTrip(AiSyncSchemaCell, AiSyncSchemaCell.make(value)),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
     "round-trips AiSyncDriftFinding through its encoded shape",
     [AiSyncDriftFinding],
     ([value]) => expectSchemaRoundTrip(AiSyncDriftFinding, AiSyncDriftFinding.make(value)),
@@ -338,27 +267,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       const encodedAiSyncError2 = yield* encodeAiSyncError(decoded);
       expect(encodedAiSyncError2).toEqual(encoded);
     }),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips AgentCommandMetadata through its encoded shape",
-    [AgentCommandMetadata],
-    ([value]) => expectSchemaRoundTrip(AgentCommandMetadata, AgentCommandMetadata.make(value)),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips AgentPluginManifestMetadata through its encoded shape",
-    [AgentPluginManifestMetadata],
-    ([value]) => expectSchemaRoundTrip(AgentPluginManifestMetadata, AgentPluginManifestMetadata.make(value)),
-    { arbitrary: fcRuns(25) }
-  );
-
-  it.effect.prop(
-    "round-trips UnknownNativeSchemaCell through its encoded shape",
-    [UnknownNativeSchemaCell],
-    ([value]) => expectSchemaRoundTrip(UnknownNativeSchemaCell, UnknownNativeSchemaCell.make(value)),
     { arbitrary: fcRuns(25) }
   );
 
@@ -465,68 +373,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
       expect(findings).toHaveLength(1);
       expect(findings[0]?.sourceId).toBe("synthetic");
       assertTrue(findings[0] !== undefined && O.isSome(findings[0].expectedHash));
-    })
-  );
-
-  it.effect(
-    "round-trips Codex-compatible MCP fields through Claude-style MCP JSON",
-    Effect.fn(function* () {
-      const transformed = codexMcpServersToClaudeMcpJson(
-        CodexConfig.make({
-          mcp_servers: {
-            shadcn: CodexMcpServer.make({
-              command: "npx",
-              args: ["-y", "shadcn@4.7.0", "mcp"],
-            }),
-          },
-        })
-      );
-
-      expect(transformed).toBeInstanceOf(ClaudeMcpJson);
-      expect(transformed.mcpServers.shadcn?.command).toBe("npx");
-      expect(transformed.mcpServers.shadcn?.args).toEqual(["-y", "shadcn@4.7.0", "mcp"]);
-
-      const roundTripped = claudeMcpJsonToCodexConfig(transformed);
-      expect(roundTripped.mcp_servers?.shadcn?.command).toBe("npx");
-      expect(roundTripped.mcp_servers?.shadcn?.args).toEqual(["-y", "shadcn@4.7.0", "mcp"]);
-    })
-  );
-
-  it.effect(
-    "round-trips the modeled Junie and Claude MCP JSON shape",
-    Effect.fn(function* () {
-      const config = ClaudeMcpJson.make({
-        mcpServers: {
-          local: McpJsonServer.make({
-            type: "stdio",
-            command: "node",
-            args: ["mcp.js"],
-          }),
-        },
-      });
-
-      const roundTripped = junieMcpJsonToClaudeMcpJson(config);
-      expect(roundTripped.mcpServers.local?.command).toBe("node");
-    })
-  );
-
-  it.effect(
-    "normalizes lossy instruction and shared skill transform candidates",
-    Effect.fn(function* () {
-      expect(normalizeInstructionDocument("# Rules  \n\nUse Effect.  ")).toBe("# Rules\n\nUse Effect.");
-      const skill = normalizeAgentSkillFrontmatter(
-        AgentSkillFrontmatter.make({ name: "effect-first-development", description: "Use Effect patterns" })
-      );
-      expect(skill.name).toBe("effect-first-development");
-    })
-  );
-
-  it.effect(
-    "keeps unsupported and unknown V1 cells explicit",
-    Effect.fn(function* () {
-      expect(A.some(V1_SCHEMA_COVERAGE, (cell) => cell.status === "unknown_schema")).toBe(true);
-      expect(A.some(V1_SCHEMA_COVERAGE, (cell) => cell.status === "na")).toBe(true);
-      expect(A.some(V1_TRANSFORM_EVIDENCE, (entry) => entry.status === "declined")).toBe(true);
     })
   );
 });
@@ -834,10 +680,5 @@ it.effect(
       const exit = yield* decodeAgentSkillFrontmatterStrict(input).pipe(Effect.exit);
       exit.pipe(Exit.isFailure, assertTrue);
     }
-    const lenient = yield* decodeAgentSkillFrontmatter({ name: "yeet", description: "Ship.", version: "1.0" });
-    expect(lenient.name).toBe("yeet");
-    const optionsShaped = decodeAgentSkillFrontmatter({ name: "x", description: "d", concurrency: 2, errors: "all" });
-    expect(Effect.isEffect(optionsShaped)).toBe(true);
-    expect((yield* optionsShaped).name).toBe("x");
   })
 );

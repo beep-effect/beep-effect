@@ -10,7 +10,6 @@ import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as S from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
-import * as Str from "effect/String";
 import { $SchemaId } from "./internal/SchemaId.ts";
 
 const $I = $SchemaId.create("Sha256");
@@ -125,7 +124,6 @@ const SHA256_DIGEST_PREFIX = "sha256:";
  * general.slice(0, 7) // => "sha256:"
  * ```
  *
- * @see {@link Sha256PrefixedDigestFromHex} to convert from and to the bare hex form.
  * @category validation
  * @since 0.0.0
  */
@@ -155,63 +153,6 @@ export const Sha256PrefixedDigest = S.TemplateLiteral([SHA256_DIGEST_PREFIX, Sha
  * @since 0.0.0
  */
 export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type;
-
-// The codec's two directions run between the bare digest and the template's
-// encoded side; the target schema then brands what `decode` produced.
-const prefixSha256Hex = (hex: Sha256Hex): `${typeof SHA256_DIGEST_PREFIX}${string}` => `${SHA256_DIGEST_PREFIX}${hex}`;
-
-const unprefixSha256Digest = (digest: `${typeof SHA256_DIGEST_PREFIX}${string}`): Sha256Hex =>
-  Sha256Hex.make(Str.slice(SHA256_DIGEST_PREFIX.length)(digest));
-
-/**
- * Two-way codec between a bare {@link Sha256Hex} and its self-describing
- * {@link Sha256PrefixedDigest} form: decoding adds the `sha256:` prefix and encoding
- * removes it.
- *
- * **Example** (Prefix a bare hex digest and strip it again)
- *
- * ```ts import.meta.vitest name="Prefix a bare hex digest and strip it again"
- * import * as S from "effect/Schema"
- * import { Sha256PrefixedDigestFromHex } from "@beep/schema/Sha256"
- *
- * const hex = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
- * const digest = S.decodeUnknownSync(Sha256PrefixedDigestFromHex)(hex)
- * digest // => "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
- * S.encodeSync(Sha256PrefixedDigestFromHex)(digest) // => hex
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const Sha256PrefixedDigestFromHex = Sha256Hex.pipe(
-  S.decodeTo(Sha256PrefixedDigest, {
-    decode: SchemaGetter.transform(prefixSha256Hex),
-    encode: SchemaGetter.transform(unprefixSha256Digest),
-  }),
-  $I.annoteSchema("Sha256PrefixedDigestFromHex", {
-    description: "A codec that adds the sha256: prefix to a bare lowercase SHA-256 hex digest and removes it again.",
-  })
-);
-
-/**
- * Type for {@link Sha256PrefixedDigestFromHex}.
- *
- * **Example** (Annotate a digest decoded from hex)
- *
- * ```ts import.meta.vitest name="Annotate a digest decoded from hex"
- * import * as S from "effect/Schema"
- * import { Sha256PrefixedDigestFromHex } from "@beep/schema/Sha256"
- *
- * const digest: Sha256PrefixedDigestFromHex = S.decodeUnknownSync(Sha256PrefixedDigestFromHex)(
- *   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
- * )
- * digest.length // => 71
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type Sha256PrefixedDigestFromHex = typeof Sha256PrefixedDigestFromHex.Type;
 
 /**
  * One-way schema that decodes a byte array into a canonical lowercase SHA-256
@@ -265,53 +206,3 @@ export const Sha256HexFromBytes = S.Uint8Array.pipe(
  * @since 0.0.0
  */
 export type Sha256HexFromBytes = typeof Sha256HexFromBytes.Type;
-
-/**
- * One-way schema that decodes a hex-encoded byte string into a canonical
- * lowercase SHA-256 hex digest via {@link Sha256HexFromBytes}.
- *
- * **Example** (Hash hex-encoded hello bytes)
- *
- * ```ts
- * import * as BunCrypto from "@effect/platform-bun/BunCrypto"
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- * import { Sha256HexFromHexBytes } from "@beep/schema/Sha256"
- *
- * const digest = await Effect.runPromise(
- *   S.decodeUnknownEffect(Sha256HexFromHexBytes)("68656c6c6f").pipe(Effect.provide(BunCrypto.layer))
- * )
- * console.log(digest) // "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
- * ```
- *
- * @category validation
- * @since 0.0.0
- */
-export const Sha256HexFromHexBytes = S.Uint8ArrayFromHex.pipe(
-  S.decodeTo(Sha256HexFromBytes),
-  $I.annoteSchema("Sha256HexFromHexBytes", {
-    description: "A one-way schema that hashes hex-encoded bytes into a canonical lowercase SHA-256 hex digest.",
-  })
-);
-
-/**
- * Type for {@link Sha256HexFromHexBytes}.
- *
- * **Example** (Annotate hash from hex bytes)
- *
- * ```ts
- * import * as BunCrypto from "@effect/platform-bun/BunCrypto"
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- * import { Sha256HexFromHexBytes } from "@beep/schema/Sha256"
- *
- * const hash: Sha256HexFromHexBytes = await Effect.runPromise(
- *   S.decodeUnknownEffect(Sha256HexFromHexBytes)("68656c6c6f").pipe(Effect.provide(BunCrypto.layer))
- * )
- * console.log(hash.length) // 64
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type Sha256HexFromHexBytes = typeof Sha256HexFromHexBytes.Type;

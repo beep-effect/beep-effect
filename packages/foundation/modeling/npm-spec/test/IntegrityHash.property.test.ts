@@ -4,8 +4,6 @@ import {
   IntegrityAlgorithm,
   IntegrityHash,
   InvalidIntegrityHashError,
-  InvalidSriIntegrityHashError,
-  SriIntegrityHash,
 } from "@beep/npm-spec/IntegrityHash";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -36,20 +34,12 @@ const GeneratableIntegrity = IntegrityHash.check(
     /^(?:(?:sha1|sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}|(?:sha1|sha224|sha256|sha384|sha512)\.[0-9a-f]+|[0-9]+(?:c[0-9]+)?\/[0-9a-f]+)$/
   )
 );
-const CompleteSha512DigestsTheSriBridgeCanInvert = CorepackIntegrityHash.check(S.isPattern(/^sha512\.[0-9a-f]{128}$/));
 
 describe("IntegrityHash property floor", () => {
   roundTrips("IntegrityAlgorithm", IntegrityAlgorithm);
   roundTrips("InvalidIntegrityHashError", InvalidIntegrityHashError);
   roundTrips("IntegrityHash", IntegrityHash, GeneratableIntegrity);
-  roundTrips("SriIntegrityHash", SriIntegrityHash);
-  roundTrips("InvalidSriIntegrityHashError", InvalidSriIntegrityHashError);
   roundTrips("CorepackIntegrityHash", CorepackIntegrityHash);
-  roundTrips(
-    "CorepackIntegrityHash.FromSri",
-    CorepackIntegrityHash.FromSri,
-    CompleteSha512DigestsTheSriBridgeCanInvert
-  );
 });
 
 it.effect.prop(
@@ -63,29 +53,6 @@ it.effect.prop(
       const decoded1 = yield* IntegrityHash.decode(text);
       const value3 = yield* argument(decoded1);
       assert.strictEqual(value3, text);
-    }),
-  runs
-);
-
-it.effect.prop(
-  "SHA-512 conversion preserves digest bytes and canonical SRI formatting is idempotent",
-  [Arbitrary.schema(CompleteSha512DigestsTheSriBridgeCanInvert)],
-  ([hash]) =>
-    Effect.gen(function* () {
-      const sri = yield* S.encodeEffect(CorepackIntegrityHash.FromSri)(hash);
-      const fromSri4 = yield* CorepackIntegrityHash.fromSri(sri);
-      assert.strictEqual(fromSri4, hash);
-      const decoded = yield* S.decodeEffect(CorepackIntegrityHash.FromSri)(sri);
-      const canonical = yield* S.encodeEffect(CorepackIntegrityHash.FromSri)(decoded);
-      assert.strictEqual(canonical, sri);
-      const value5 = yield* S.decodeEffect(CorepackIntegrityHash.FromSri)(canonical);
-      assert.strictEqual(value5, hash);
-      const argument1 = S.encodeEffect(CorepackIntegrityHash.FromSri);
-      const value2 = yield* S.decodeEffect(CorepackIntegrityHash.FromSri)(canonical);
-      const value6 = yield* argument1(value2);
-      assert.strictEqual(value6, canonical);
-      const fromSri7 = yield* CorepackIntegrityHash.fromSri(`"${sri}"`);
-      assert.strictEqual(fromSri7, hash);
     }),
   runs
 );

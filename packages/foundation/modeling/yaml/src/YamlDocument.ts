@@ -390,44 +390,12 @@ export class YamlDocument extends S.Class<YamlDocument, { readonly brand: unique
   }
 }
 
-/**
- * Materialize a raw engine document into the public class — including
- * documents whose diagnostics are fatal, which `YamlDocument.parse` refuses.
- * The lint layer builds its context through this so linting runs on
- * malformed input; it is NOT a second public parse entry point (not
- * re-exported from the package index).
- *
- * **Example** (Materialize a raw empty document)
- *
- * ```ts
- * import { documentFromRaw } from "@beep/yaml/YamlDocument"
- *
- * const document = documentFromRaw({
- *   contents: null, errors: [], warnings: [], directives: [],
- *   hasDocumentStart: false, hasDocumentEnd: false, hasDocumentStartTab: false
- * }, "")
- * console.log(document.contents) // null
- * ```
- *
- * @internal
- * @category constructors
- * @since 0.0.0
- */
-export const documentFromRaw: {
-  (raw: RawYamlDocument, text: string): YamlDocument;
-  (text: string): (raw: RawYamlDocument) => YamlDocument;
-} = dual(2, (raw: RawYamlDocument, text: string): YamlDocument => fromRawDocument(raw, text));
-
 const fromRawDocument: {
-  (text: string, index?: ReturnType<typeof YamlDiagnostic.positionIndex>): (raw: RawYamlDocument) => YamlDocument;
-  (raw: RawYamlDocument, text: string, index?: ReturnType<typeof YamlDiagnostic.positionIndex>): YamlDocument;
+  (text: string, index: ReturnType<typeof YamlDiagnostic.positionIndex>): (raw: RawYamlDocument) => YamlDocument;
+  (raw: RawYamlDocument, text: string, index: ReturnType<typeof YamlDiagnostic.positionIndex>): YamlDocument;
 } = dual(
   (args) => P.isObjectKeyword(args[0]),
-  (
-    raw: RawYamlDocument,
-    text: string,
-    index: ReturnType<typeof YamlDiagnostic.positionIndex> = YamlDiagnostic.positionIndex(text)
-  ): YamlDocument =>
+  (raw: RawYamlDocument, text: string, index: ReturnType<typeof YamlDiagnostic.positionIndex>): YamlDocument =>
     YamlDocument.make({
       contents: raw.contents,
       errors: YamlDiagnostic.fromRawBatch(raw.errors, text, index),

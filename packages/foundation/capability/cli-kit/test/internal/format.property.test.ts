@@ -7,7 +7,7 @@ import * as S from "effect/Schema";
 
 const runs = { arbitrary: fcRuns(100) };
 
-import { formatIssue, issueEntries, issueTreeChildren } from "@beep/cli-kit/internal/format";
+import { issueEntries, issueTreeChildren } from "@beep/cli-kit/internal/format";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
@@ -26,15 +26,21 @@ it.effect("issue deduplication distinguishes a dotted key from the same displaye
       { message: "Expected string", path: ["a.b"] },
       { message: "Expected string", path: ["a", "b"] },
     ]);
-    assert.deepStrictEqual(formatIssue(error.issue), ["Expected string at a.b", "Expected string at a.b"]);
     assert.deepStrictEqual(issueTreeChildren(parsed), [
       { label: "a.b: Expected string" },
       { label: "a", children: [{ label: "b: Expected string" }] },
     ]);
   })
 );
+it.effect("a key that every member of a union refuses is one entry", () =>
+  Effect.gen(function* () {
+    const schema = S.Union([S.Struct({ left: S.optionalKey(S.String) }), S.Struct({ right: S.optionalKey(S.String) })]);
+    const error = yield* S.decodeUnknownEffect(schema)({ extra: 1 }, { onExcessProperty: "error" }).pipe(Effect.flip);
+    assert.deepStrictEqual(issueEntries(error.issue), [{ message: "unknown key", path: ["extra"] }]);
+  })
+);
 it.effect.prop(
-  "issue parsing and formatting preserve the rejected key, deduplicate, and are stable across repeated strict decoding",
+  "issue parsing preserves the rejected key, deduplicates, and is stable across repeated strict decoding",
   [Arbitrary.schema(sample)],
   ([input]) =>
     Effect.gen(function* () {
@@ -44,17 +50,12 @@ it.effect.prop(
       const error = yield* decode(raw, { onExcessProperty: "error" }).pipe(Effect.flip);
       const parsed = issueEntries(error.issue);
       assert.deepStrictEqual(parsed, [{ message: "unknown key", path: [`extra_${input.key}`] }]);
-      assert.deepStrictEqual(
-        formatIssue(error.issue),
-        A.map(parsed, (entry) => `${entry.message} at ${A.join(entry.path, ".")}`)
-      );
       const json = S.fromJsonString(S.Json);
       const argument = S.decodeEffect(json);
       const value1 = yield* S.encodeEffect(json)(raw);
       const reparsedRaw = yield* argument(value1);
       const reparsedError = yield* decode(reparsedRaw, { onExcessProperty: "error" }).pipe(Effect.flip);
       assert.deepStrictEqual(issueEntries(reparsedError.issue), parsed);
-      assert.deepStrictEqual(formatIssue(reparsedError.issue), formatIssue(error.issue));
     }),
   runs
 );

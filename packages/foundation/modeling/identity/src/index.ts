@@ -31,31 +31,6 @@
 export * from "./Authority.ts";
 export * from "./Defect.ts";
 /**
- * Discrete fiber families with schema-validated section metadata.
- *
- * **Example** (Build a single-point family)
- *
- * ```ts import.meta.vitest name="Build a single-point family"
- * import { Fibered } from "@beep/identity/Fibered"
- * import * as S from "effect/Schema"
- *
- * const family = Fibered.make({
- *   base: S.Literals(["text"]),
- *   fibers: { text: S.String },
- *   section: {
- *     schema: S.Struct({ label: S.String }),
- *     values: { text: { label: "Text" } }
- *   }
- * })
- *
- * family.points // => ["text"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./Fibered.ts";
-/**
  * Identity system core -- composers, annotations, and branded types.
  *
  * **Example** (Compose branded package ID)
@@ -72,7 +47,7 @@ export * from "./Fibered.ts";
  */
 export * from "./Id.ts";
 /**
- * RFC 3987 IRI, IRI-reference, relative-reference, and absolute-IRI schemas.
+ * RFC 3987 IRI schema.
  *
  * **Example** (Decode an RFC 3987 IRI)
  *
@@ -88,20 +63,17 @@ export * from "./Id.ts";
  */
 export * from "./Iri.ts";
 /**
- * Turtle PN_LOCAL parser-side helpers and safe emission fallback.
+ * Turtle local names and prefixes that need no escape.
  *
- * **Example** (Emit prefixed name or IRI)
+ * **Example** (Check a local name)
  *
  * ```ts
- * import { prefixedNameOrIri } from "@beep/identity/PnLocal"
+ * import { isSafeLocal } from "@beep/identity/PnLocal"
  *
- * console.log(prefixedNameOrIri("prefLabel", {
- *   prefix: "skos",
- *   fullIri: "http://www.w3.org/2004/02/skos/core#prefLabel"
- * }))
+ * console.log(isSafeLocal("prefLabel"))
  * ```
  *
- * @category formatting
+ * @category predicates
  * @since 0.0.0
  */
 export * from "./PnLocal.ts";
@@ -111,9 +83,9 @@ export * from "./PnLocal.ts";
  * **Example** (Use prebuilt package composer)
  *
  * ```ts
- * import { $DataId } from "@beep/identity/packages"
+ * import { $SchemaId } from "@beep/identity/packages"
  *
- * console.log($DataId.make("CurrencyCodes"))
+ * console.log($SchemaId.make("LiteralKit"))
  * ```
  *
  * @category configuration

@@ -1150,28 +1150,6 @@ export declare namespace WorkspaceEntry {
 }
 
 /**
- * Whether the specifier is a workspace, link or file reference
- * (`"workspace:*"`, `"link:../foo"`, `"file:../bar"`).
- *
- * **Example** (Recognize local dependency protocols)
- *
- * ```ts
- * import { isWorkspaceSpecifier } from "@beep/lockfiles/internal/shared";
- *
- * console.log(isWorkspaceSpecifier("workspace:*")) // true
- * console.log(isWorkspaceSpecifier("^1.0.0")) // false
- * ```
- *
- * @internal
- * @category predicates
- * @since 0.0.0
- */
-export const isWorkspaceSpecifier = (specifier: string): boolean =>
-  A.some(LOCAL_PROTOCOLS, (protocol) => Str.startsWith(protocol)(specifier));
-
-const LOCAL_PROTOCOLS = ["workspace:", "link:", "file:"] as const;
-
-/**
  * Extract inter-workspace dependency edges: for every workspace entry and
  * dependency type, emit an edge for each dependency whose name is itself a
  * workspace.

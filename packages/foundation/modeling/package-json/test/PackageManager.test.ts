@@ -169,7 +169,7 @@ describe("PackageManager.FromString version rejection matrix (strict SemVer pars
   });
 });
 
-describe("PackageManager name latitude (deliberately wider than PackageManagerPin)", () => {
+describe("PackageManager name latitude (wider than the managers corepack knows)", () => {
   it.effect("accepts names outside the pin's four literals", () =>
     Effect.gen(function* () {
       for (const input of ["bun@1.2.20", "deno@2.5.1", "cargo@1.0.0"]) {

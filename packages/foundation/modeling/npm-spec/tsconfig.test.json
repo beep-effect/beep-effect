@@ -24,9 +24,6 @@
       "path": "../semver/tsconfig.json"
     },
     {
-      "path": "../utils/tsconfig.json"
-    },
-    {
       "path": "../../../tooling/test-kit/fc-runs/tsconfig.json"
     }
   ]

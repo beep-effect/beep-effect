@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
 import * as A from "effect/Array";
 import { dual } from "effect/Function";
-import type { MdxjsEsm } from "@beep/markdown/MarkdownMdx";
+import type { MdxjsEsm } from "@beep/markdown/internal/nodes";
 import type { FlowContent, Frontmatter } from "@beep/markdown/MarkdownNode";
 
 interface Typed {

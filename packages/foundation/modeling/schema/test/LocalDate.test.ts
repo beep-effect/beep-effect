@@ -2,25 +2,16 @@ import { fcRuns } from "@beep/fc-runs";
 import {
   addDays,
   addMonths,
-  addYears,
   calendarDayFromParts,
   daysInMonth,
   diffInDays,
-  endOfMonth,
-  endOfYear,
   equals,
   fromDate,
-  fromDateTime,
-  fromString,
   isAfter,
   isBefore,
-  isLocalDate,
   LocalDate,
   LocalDateFromString,
   Order,
-  startOfMonth,
-  startOfYear,
-  today,
   todayEffect,
 } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
@@ -211,20 +202,6 @@ describe("LocalDate", () => {
     );
   });
 
-  describe("type guard", () => {
-    it("isLocalDate returns true for LocalDate instances", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      expect(isLocalDate(date)).toBe(true);
-    });
-
-    it("isLocalDate returns false for non-LocalDate values", () => {
-      expect(isLocalDate({ year: 2024, month: 6, day: 15 })).toBe(false);
-      expect(isLocalDate("2024-06-15")).toBe(false);
-      expect(isLocalDate(null)).toBe(false);
-      expect(isLocalDate(undefined)).toBe(false);
-    });
-  });
-
   describe("S.make() constructor", () => {
     it("creates LocalDate using Schema's .make()", () => {
       const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
@@ -247,44 +224,6 @@ describe("LocalDate", () => {
     });
   });
 
-  describe("toString", () => {
-    it("returns ISO string", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      expect(date.toString()).toBe("2024-06-15");
-    });
-  });
-
-  describe("fromString", () => {
-    it.effect(
-      "parses valid ISO date strings",
-      Effect.fnUntraced(function* () {
-        const date = yield* fromString("2024-06-15");
-        expect(date.year).toBe(2024);
-        expect(date.month).toBe(6);
-        expect(date.day).toBe(15);
-      })
-    );
-
-    it.effect(
-      "rejects invalid date strings",
-      Effect.fnUntraced(function* () {
-        const result = yield* Effect.exit(fromString("invalid"));
-        pipe(result, Exit.isFailure, assertTrue);
-      })
-    );
-
-    it.effect(
-      "rejects dates with invalid format",
-      Effect.fnUntraced(function* () {
-        const result1 = yield* Effect.exit(fromString("2024/06/15"));
-        pipe(result1, Exit.isFailure, assertTrue);
-
-        const result2 = yield* Effect.exit(fromString("06-15-2024"));
-        pipe(result2, Exit.isFailure, assertTrue);
-      })
-    );
-  });
-
   describe("fromDate", () => {
     it("creates LocalDate from JavaScript Date", () => {
       const jsDate = DateTime.toDateUtc(DateTime.makeUnsafe("2024-06-15T00:00:00.000Z"));
@@ -292,30 +231,6 @@ describe("LocalDate", () => {
       expect(date.year).toBe(2024);
       expect(date.month).toBe(6);
       expect(date.day).toBe(15);
-    });
-  });
-
-  describe("fromDateTime", () => {
-    it("creates LocalDate from DateTime", () => {
-      const dt = DateTime.makeUnsafe({ year: 2024, month: 6, day: 15 });
-      const date = fromDateTime(dt);
-      expect(date.year).toBe(2024);
-      expect(date.month).toBe(6);
-      expect(date.day).toBe(15);
-    });
-  });
-
-  describe("toDateTime", () => {
-    it("converts LocalDate to DateTime at midnight UTC", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const dt = date.toDateTime();
-      const parts = DateTime.toPartsUtc(dt);
-      expect(parts.year).toBe(2024);
-      expect(parts.month).toBe(6);
-      expect(parts.day).toBe(15);
-      expect(parts.hour).toBe(0);
-      expect(parts.minute).toBe(0);
-      expect(parts.second).toBe(0);
     });
   });
 
@@ -327,21 +242,6 @@ describe("LocalDate", () => {
       expect(jsDate.getUTCMonth(), "JS Date months are zero-based, so June is 5").toBe(5);
       expect(jsDate.getUTCDate()).toBe(15);
       expect(jsDate.getUTCHours()).toBe(0);
-    });
-  });
-
-  describe("today", () => {
-    it("returns current date", () => {
-      const before = DateTime.toDateUtc(DateTime.nowUnsafe());
-      const t = today();
-      const after = DateTime.toDateUtc(DateTime.nowUnsafe());
-      expect(
-        [
-          [before.getUTCFullYear(), before.getUTCMonth() + 1, before.getUTCDate()],
-          [after.getUTCFullYear(), after.getUTCMonth() + 1, after.getUTCDate()],
-        ],
-        "UTC midnight may fall between the operation and either observation"
-      ).toContainEqual([t.year, t.month, t.day]);
     });
   });
 
@@ -527,68 +427,12 @@ describe("LocalDate", () => {
     });
   });
 
-  describe("addYears", () => {
-    it("adds years correctly", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const result = addYears(date, 2);
-      expect(result.year).toBe(2026);
-      expect(result.month).toBe(6);
-      expect(result.day).toBe(15);
-    });
-  });
-
   describe("diffInDays", () => {
     it("calculates difference in days", () => {
       const date1 = LocalDate.make({ year: 2024, month: 6, day: 15 });
       const date2 = LocalDate.make({ year: 2024, month: 6, day: 20 });
       expect(diffInDays(date2, date1)).toBe(5);
       expect(diffInDays(date1, date2)).toBe(-5);
-    });
-  });
-
-  describe("startOfMonth", () => {
-    it("returns first day of month", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const result = startOfMonth(date);
-      expect(result.year).toBe(2024);
-      expect(result.month).toBe(6);
-      expect(result.day).toBe(1);
-    });
-  });
-
-  describe("endOfMonth", () => {
-    it("returns last day of month", () => {
-      const june = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const juneEnd = endOfMonth(june);
-      expect(juneEnd.day).toBe(30);
-
-      const july = LocalDate.make({ year: 2024, month: 7, day: 15 });
-      const julyEnd = endOfMonth(july);
-      expect(julyEnd.day).toBe(31);
-
-      const feb = LocalDate.make({ year: 2024, month: 2, day: 15 });
-      const febEnd = endOfMonth(feb);
-      expect(febEnd.day, "2024 is a leap year").toBe(29);
-    });
-  });
-
-  describe("startOfYear", () => {
-    it("returns January 1st", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const result = startOfYear(date);
-      expect(result.year).toBe(2024);
-      expect(result.month).toBe(1);
-      expect(result.day).toBe(1);
-    });
-  });
-
-  describe("endOfYear", () => {
-    it("returns December 31st", () => {
-      const date = LocalDate.make({ year: 2024, month: 6, day: 15 });
-      const result = endOfYear(date);
-      expect(result.year).toBe(2024);
-      expect(result.month).toBe(12);
-      expect(result.day).toBe(31);
     });
   });
 
@@ -815,12 +659,10 @@ describe("LocalDate", () => {
       it.effect(
         "a refused string fails with the words a day on the calendar, written year-month-day",
         Effect.fnUntraced(function* (): Effect.fn.Return<void> {
-          for (const written of ["2024-02-30", "2023-02-29", "2024-2-3", "0000-01-01"]) {
+          for (const written of ["2024-02-30", "2024-04-31", "2023-02-29", "2024-2-3", "0000-01-01"]) {
             const message = yield* refusalMessage(decodeLocalDateFromString(written));
             expect(message, written).toContain("a day on the calendar, written year-month-day");
           }
-          const fromStringMessage = yield* refusalMessage(fromString("2024-04-31"));
-          expect(fromStringMessage).toContain("a day on the calendar, written year-month-day");
         })
       );
 

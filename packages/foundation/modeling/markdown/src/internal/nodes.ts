@@ -1,11 +1,3 @@
-// The mdast-shaped node schemas behind the curated public leaves
-// `@beep/markdown/MarkdownNode` (the core vocabulary) and
-// `@beep/markdown/MarkdownMdx` (the MDX vocabulary). Node `type` strings and
-// field names match the mdast specification (https://github.com/syntax-tree/mdast)
-// exactly — that shape is a contract, not an implementation detail, so a
-// consumer can hand a tree to the remark ecosystem after the `Mdast`
-// projection strips the fidelity extras this module carries alongside.
-//
 // Two deliberate departures from plain mdast:
 //
 // 1. Every node carries a required `position`. unist makes it optional because
@@ -133,14 +125,12 @@ export class Position extends S.Opaque<Position, { readonly brand: unique symbol
   /**
    * The zero-width synthetic position: line 1, column 1, offset 0 at both
    * ends — the span every node class's `make` fills in when `position` is
-   * omitted, and the same sentinel `Mdast.fromMdast` synthesizes for foreign
-   * nodes that carry none.
+   * omitted.
    *
    * **Gotchas**
    *
    * Clearly synthetic and inert for rendering: trees carrying it serve
-   * tree-level workflows (stringify, the visitor, `MarkdownFormat.modify`
-   * replacement fragments, projection out), not offset-splice editing, whose
+   * tree-level workflows (stringify), not offset-splice editing, whose
    * offsets must come from a real parse.
    *
    * **Example** (Inspect the synthetic source offset)
@@ -179,13 +169,6 @@ export declare namespace Position {
   }
 }
 
-// Every node class takes `position` through this field schema: required on
-// the decoded type (a parsed or decoded tree always carries a real span, so
-// the mdast admission boundary is untouched) but constructor-defaulted to the
-// zero-width sentinel, so a replacement fragment for `MarkdownFormat.modify`
-// constructs in one line — `Text.make({ value: "shipped" })`. Constructor
-// defaults apply only to `make`, never to decode or encode.
-//
 // `make` validates and copies: a plain-object `position` literal and an
 // existing `Position` value both come back as a fresh copy, so never assert a
 // constructed node's position (or any nested node) by reference; use
@@ -510,9 +493,7 @@ export type TableAlign = typeof TableAlign.Type;
  * **A literal text whose value parses as markdown does not round-trip to the
  * same value**: `*a*` emits verbatim and re-parses as emphasis. Keeping the
  * value free of inline syntax is the caller's promise, not something the
- * emitter checks. `Mdast.fromMdast` admits this field on a `text` node (it is
- * the one emitter instruction a plain tree can carry in), and `Mdast.toMdast`
- * projects it back out when present.
+ * emitter checks.
  *
  * **Example** (Construct Text content)
  *
@@ -1444,8 +1425,7 @@ export declare namespace ThematicBreak {
  * A consequence worth knowing before it surprises: a language-less `Code`
  * node with no explicit `fenceChar` **serializes as an indented block**
  * through `Markdown.stringify`. To get a fence, set `fenceChar` on the node
- * (or a `lang`, which forces one), or format the emitted source with
- * `MarkdownFormattingOptions.codeBlockStyle: "fenced"`.
+ * (or a `lang`, which forces one).
  *
  * **Example** (Construct Code content)
  *
@@ -2387,18 +2367,6 @@ export const ListContent: S.Codec<ListContent, ListContentEncoded> = S.suspend((
 export type ListContent = ListItem;
 
 // --- MDX --------------------------------------------------------------------
-//
-// The MDX node vocabulary, shaped exactly to the mdast-util-mdx contracts
-// (mdast-util-mdx-jsx@3.2.0, mdast-util-mdx-expression@2.0.1,
-// mdast-util-mdxjs-esm@2.0.1 — the vendored serialization oracles): the JSX
-// element pair with their attribute carriers, the expression pair and the ESM
-// node. The parser NEVER produces these — MDX syntax is not parsed (a `<` or
-// `{` in source stays CommonMark text/HTML) — they exist for construction and
-// serialization: synthesize a tree carrying them and `Markdown.stringify`
-// emits valid MDX. The ecosystem's `data.estree` compiler annotation is
-// deliberately NOT modeled: this package has no estree vocabulary,
-// serialization never consults it, and the `Mdast` admission boundary drops
-// it silently the way it drops every foreign `data` field.
 
 /**
  * **Details**
@@ -2409,7 +2377,7 @@ export type ListContent = ListItem;
  * **Example** (Construct MdxJsxAttributeValueExpression content)
  *
  * ```ts
- * import { MdxJsxAttributeValueExpression } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxAttributeValueExpression } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxJsxAttributeValueExpression.make({ value: JSON.stringify({ enabled: true }) });
  * console.log(node.value) // {"enabled":true}
@@ -2485,7 +2453,7 @@ const MdxJsxName = S.NonEmptyString.pipe(
  * **Example** (Construct MdxJsxAttribute content)
  *
  * ```ts
- * import { MdxJsxAttribute } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxAttribute } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxJsxAttribute.make({ name: "disabled", value: null });
  * console.log(node.value) // null
@@ -2552,7 +2520,7 @@ export declare namespace MdxJsxAttribute {
  * **Example** (Construct MdxJsxExpressionAttribute content)
  *
  * ```ts
- * import { MdxJsxExpressionAttribute } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxExpressionAttribute } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxJsxExpressionAttribute.make({ value: "...props" });
  * console.log(node.value) // ...props
@@ -2616,13 +2584,12 @@ export declare namespace MdxJsxExpressionAttribute {
  * Attribute carriers are node-shaped values — they carry `type` and
  * `position` per the mdast-util-mdx-jsx contract — but they are **not tree
  * content**: they never appear in a `children` array, so they are excluded
- * from `MarkdownNode` and invisible to the visitor and to
- * `MarkdownDocument.find`.
+ * from `MarkdownNode` and invisible to `MarkdownDocument.find`.
  *
  * **Example** (Admit MdxJsxAttribute content)
  *
  * ```ts
- * import { MdxJsxAttribute, MdxJsxAttributeContent } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxAttribute, MdxJsxAttributeContent } from "@beep/markdown/internal/nodes";
  * import * as S from "effect/Schema";
  *
  * const node = MdxJsxAttribute.make({ name: "disabled" });
@@ -2672,7 +2639,7 @@ const mdxFragmentAttributes = S.makeFilter(
  * **Example** (Construct MdxJsxFlowElement content)
  *
  * ```ts
- * import { MdxJsxFlowElement } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxFlowElement } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxJsxFlowElement.make({ name: "Card", attributes: [], children: [] });
  * console.log(node.name) // Card
@@ -2744,7 +2711,7 @@ export declare namespace MdxJsxFlowElement {
  * **Example** (Construct MdxJsxTextElement content)
  *
  * ```ts
- * import { MdxJsxTextElement } from "@beep/markdown/MarkdownMdx";
+ * import { MdxJsxTextElement } from "@beep/markdown/internal/nodes";
  * import { Text } from "@beep/markdown/MarkdownNode";
  *
  * const node = MdxJsxTextElement.make({ name: null, attributes: [], children: [Text.make({ value: "Hello" })] });
@@ -2815,7 +2782,7 @@ export declare namespace MdxJsxTextElement {
  * **Example** (Construct MdxFlowExpression content)
  *
  * ```ts
- * import { MdxFlowExpression } from "@beep/markdown/MarkdownMdx";
+ * import { MdxFlowExpression } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxFlowExpression.make({ value: "a + b" });
  * console.log(node.value) // a + b
@@ -2874,7 +2841,7 @@ export declare namespace MdxFlowExpression {
  * **Example** (Construct MdxTextExpression content)
  *
  * ```ts
- * import { MdxTextExpression } from "@beep/markdown/MarkdownMdx";
+ * import { MdxTextExpression } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxTextExpression.make({ value: "name" });
  * console.log(node.value) // name
@@ -2940,7 +2907,7 @@ export declare namespace MdxTextExpression {
  * **Example** (Construct MdxjsEsm content)
  *
  * ```ts
- * import { MdxjsEsm } from "@beep/markdown/MarkdownMdx";
+ * import { MdxjsEsm } from "@beep/markdown/internal/nodes";
  *
  * const node = MdxjsEsm.make({ value: "export const answer = 42" });
  * console.log(node.value) // export const answer = 42
@@ -3029,10 +2996,8 @@ export type FrontmatterFormat = typeof FrontmatterFormat.Type;
  * mdast has no single frontmatter node: it names `yaml` in the readme and
  * `toml` through the frontmatter extension, and json has no mdast name at
  * all. This package captures all three through ONE node — text plus a format
- * marker — and the `Mdast` projection maps `format` onto the mdast type
- * names where they exist. Decoding the value is the codec modules' job
- * (`YamlFrontmatter`/`TomlFrontmatter`/`JsonFrontmatter`); the engine never
- * looks inside it.
+ * marker. Decoding the value is the job of a codec such as
+ * `YamlFrontmatter`; the engine never looks inside it.
  *
  * Only ever the first child of {@link Root}, and only when parsing opted in
  * via `MarkdownParseOptions.frontmatter` — mdast's "limited to one node, only

@@ -254,7 +254,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/pdf-tools",
       "@beep/technical-drawing",
       "@beep/types",
-      "@beep/colors",
       "@beep/utils",
       "@beep/ai-sync",
       "@beep/codegen-kit",
@@ -293,7 +292,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/oip-web",
       "@beep/practice-kg-mcp",
       "@beep/practice-service",
-      "@beep/rdf",
       "@beep/repo-configs",
       "@beep/repo-utils",
       "@beep/sanity",
@@ -451,7 +449,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-c",
     lane: "test-unit",
-    weightSeconds: 246,
+    weightSeconds: 237,
     startFirst: ["@beep/glob", "@beep/technical-drawing", "@beep/lockfiles"],
     packages: [
       "@beep/alchemy-vercel",
@@ -462,7 +460,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/memfs",
       "@beep/repo-configs",
       "@beep/runtime-env",
-      "@beep/sbom",
       "@beep/skill-contract",
       "@beep/technical-drawing",
       "@beep/test-runner",
@@ -529,8 +526,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-g",
     lane: "test-unit",
-    weightSeconds: 234,
-    startFirst: ["@beep/repo-cli-kit", "@beep/rdf", "@beep/corpus-restore"],
+    weightSeconds: 181,
+    startFirst: ["@beep/repo-cli-kit", "@beep/corpus-restore"],
     packages: [
       "@beep/beep-effect-web",
       "@beep/corpus-restore",
@@ -538,7 +535,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/github-reporting",
       "@beep/hubspot",
       "@beep/infra-github",
-      "@beep/rdf",
       "@beep/repo-cli-kit",
       "@beep/repo-docgen",
       "@beep/repo-gate-record",
@@ -547,10 +543,9 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "unit-h",
     lane: "test-unit",
-    weightSeconds: 224,
+    weightSeconds: 219,
     startFirst: ["@beep/md", "@beep/practice-kg-mcp", "@beep/github-actions"],
     packages: [
-      "@beep/colors",
       "@beep/commands",
       "@beep/gate-report",
       "@beep/github-actions",

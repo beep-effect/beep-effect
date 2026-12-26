@@ -9,9 +9,6 @@
   },
   "references": [
     {
-      "path": "../config-file/tsconfig.json"
-    },
-    {
       "path": "../runtime-env/tsconfig.json"
     },
     {

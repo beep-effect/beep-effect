@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { AppliedSettings, repositoryPatch, transformSecurityAndAnalysis } from "@beep/github/GitHubRepository";
+import { AppliedSettings, transformSecurityAndAnalysis } from "@beep/github/GitHubRepository";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
@@ -15,17 +15,6 @@ it.effect.prop(
       const encoded = yield* S.encodeEffect(AppliedSettings)(value);
       const decoded = yield* S.decodeEffect(AppliedSettings)(encoded);
       assert.isTrue(S.toEquivalence(AppliedSettings)(decoded, value));
-    }),
-  runs
-);
-it.effect.prop(
-  "repository patch normalization is idempotent and preserves configured values",
-  [Arbitrary.schema(S.Struct({ has_wiki: S.Boolean, description: S.String }))],
-  ([value]) =>
-    Effect.sync(() => {
-      const patch = repositoryPatch({ ...value, has_issues: undefined });
-      assert.deepStrictEqual(patch, value);
-      assert.deepStrictEqual(repositoryPatch(patch), patch);
     }),
   runs
 );

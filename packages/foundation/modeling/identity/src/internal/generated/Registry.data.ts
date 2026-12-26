@@ -16,18 +16,7 @@ import { IdentityAuthority } from "../../Authority.ts";
 export const RegistryVocab = {
   annotation: {
     iri: `${IdentityAuthority}annotation/`,
-    terms: [
-      "Chunk",
-      "CorefCandidate",
-      "Figure",
-      "Mention",
-      "Paragraph",
-      "RelationCandidate",
-      "Section",
-      "Sentence",
-      "Title",
-      "Word",
-    ],
+    terms: [],
   },
   as: {
     iri: "http://www.w3.org/ns/activitystreams#",
@@ -223,10 +212,7 @@ export const RegistryVocab = {
   },
   document: {
     iri: `${IdentityAuthority}document/`,
-    terms: [
-      "citation",
-      "pattern",
-    ],
+    terms: [],
   },
   "documents-taxonomy": {
     iri: `${IdentityAuthority}documents/taxonomy/`,
@@ -234,13 +220,7 @@ export const RegistryVocab = {
   },
   epistemic: {
     iri: `${IdentityAuthority}epistemic/`,
-    terms: [
-      "Claim",
-      "claim",
-      "coreJson",
-      "hasEvidenceQuote",
-      "sourceDigest",
-    ],
+    terms: [],
   },
   fabio: {
     iri: "http://purl.org/spar/fabio/",
@@ -331,12 +311,7 @@ export const RegistryVocab = {
   },
   "office-action": {
     iri: `${IdentityAuthority}office-action/`,
-    terms: [
-      "claim",
-      "distinction",
-      "office_action",
-      "rejection_reference",
-    ],
+    terms: [],
   },
   operation: {
     iri: `${IdentityAuthority}operation/`,
@@ -720,16 +695,7 @@ export const RegistryVocab = {
   },
   text: {
     iri: `${IdentityAuthority}text/`,
-    terms: [
-      "SourceTextCapture",
-      "extractorName",
-      "extractorVersion",
-      "locator",
-      "normalizationVersion",
-      "sourceDigest",
-      "sourceRef",
-      "textDigest",
-    ],
+    terms: [],
   },
   vitest: {
     iri: `${IdentityAuthority}vitest/`,
@@ -791,12 +757,33 @@ export const RegistryBindings = {
  * @since 0.0.0
  */
 export const RegistryDeprecations = {
+  "https://beep-effect.com/ns/annotation/Chunk": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/CorefCandidate": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Figure": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Mention": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Paragraph": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/RelationCandidate": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Section": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Sentence": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Title": { since: "6.0.0" },
+  "https://beep-effect.com/ns/annotation/Word": { since: "6.0.0" },
   "https://beep-effect.com/ns/contracts/qa-inventory/v1": { since: "5.0.0" },
+  "https://beep-effect.com/ns/document/citation": { since: "6.0.0" },
+  "https://beep-effect.com/ns/document/pattern": { since: "6.0.0" },
   "https://beep-effect.com/ns/documents/taxonomy/legal-document": { since: "4.0.0" },
+  "https://beep-effect.com/ns/epistemic/Claim": { since: "6.0.0" },
+  "https://beep-effect.com/ns/epistemic/claim": { since: "6.0.0" },
+  "https://beep-effect.com/ns/epistemic/coreJson": { since: "6.0.0" },
+  "https://beep-effect.com/ns/epistemic/hasEvidenceQuote": { since: "6.0.0" },
+  "https://beep-effect.com/ns/epistemic/sourceDigest": { since: "6.0.0" },
   "https://beep-effect.com/ns/law-practice/LegalPositionRelator": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/Party": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/PositionBearer": { since: "3.0.0" },
   "https://beep-effect.com/ns/law-practice/PositionCounterparty": { since: "3.0.0" },
+  "https://beep-effect.com/ns/office-action/claim": { since: "6.0.0" },
+  "https://beep-effect.com/ns/office-action/distinction": { since: "6.0.0" },
+  "https://beep-effect.com/ns/office-action/office_action": { since: "6.0.0" },
+  "https://beep-effect.com/ns/office-action/rejection_reference": { since: "6.0.0" },
   "https://beep-effect.com/ns/qa/1.0/actionId": { since: "5.0.0" },
   "https://beep-effect.com/ns/qa/1.0/capturedAtEpochMs": { since: "5.0.0" },
   "https://beep-effect.com/ns/qa/1.0/clockOffsetMs": { since: "5.0.0" },
@@ -936,6 +923,14 @@ export const RegistryDeprecations = {
   "https://beep-effect.com/ns/test-utils/Vitest/TestHang.lastLogLine": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/TestHang.lastLogLine` },
   "https://beep-effect.com/ns/test-utils/Vitest/TestHang.testName": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/TestHang.testName` },
   "https://beep-effect.com/ns/test-utils/Vitest/TestHang.timeoutMillis": { since: "2.0.0", replacement: `${IdentityAuthority}vitest/TestHang.timeoutMillis` },
+  "https://beep-effect.com/ns/text/SourceTextCapture": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/extractorName": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/extractorVersion": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/locator": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/normalizationVersion": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/sourceDigest": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/sourceRef": { since: "6.0.0" },
+  "https://beep-effect.com/ns/text/textDigest": { since: "6.0.0" },
 } as const satisfies Readonly<
   Record<string, { readonly since: string; readonly replacement?: string }>
 >;

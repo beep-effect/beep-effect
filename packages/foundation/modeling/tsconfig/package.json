@@ -1,7 +1,7 @@
 {
   "name": "@beep/tsconfig",
   "version": "0.0.0",
-  "description": "TypeScript tsconfig.json document model with tsc merge semantics and compiler-option codecs",
+  "description": "TypeScript tsconfig.json document model with tsc merge semantics",
   "license": "MIT",
   "private": true,
   "type": "module",
