@@ -62,7 +62,11 @@ const serialize = (face: LabelFace): string => {
   const glyphs = pipe(
     R.toEntries(face.glyphs),
     A.map(([char, glyph]) => {
-      const commands = pipe(glyph.commands, A.map(encodeJson), A.join(", "));
+      const commands = pipe(
+        glyph.commands,
+        A.map((command) => encodeJson(command)),
+        A.join(", ")
+      );
       return `    ${encodeJson(char)}: {\n      advance: ${glyph.advance},\n      ink: ${encodeJson(glyph.ink)},\n      commands: [${commands}],\n    },`;
     }),
     A.join("\n")

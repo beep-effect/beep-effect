@@ -37,7 +37,13 @@ import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.t
 
 const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.meta.url));
 
-const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
+/**
+ * Path of the root oxlint config.
+ *
+ * @category testing
+ * @since 0.0.0
+ */
+export const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
 
 const docsPluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/docs.index.ts", import.meta.url));
 
@@ -277,7 +283,7 @@ export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-oxlint-root-" });
-  yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { discard: true });
+  yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { concurrency: 1, discard: true });
   const sourcePaths = A.map(files, ([filename]) => path.join(tempDir, filename));
   const report = yield* spawnOxlint("--format=json", rootConfigPath, sourcePaths).pipe(Effect.flatMap(parseReport));
   if (report.number_of_files !== A.length(files))

@@ -1868,7 +1868,7 @@ describe("ciLaneStepsForTesting", () => {
     expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
-  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
+  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
@@ -1878,6 +1878,7 @@ describe("ciLaneStepsForTesting", () => {
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
       "lint:oxlint",
+      "lint:decisions",
       "lint:coverage-owners",
       "ci:repo-sanity:shadcn",
       "ci:repo-sanity:skills-lock",
@@ -1897,6 +1898,11 @@ describe("ciLaneStepsForTesting", () => {
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:oxlint"))).toMatchObject({
       command: "bunx",
       args: ["turbo", "run", "lint:oxlint", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
+      cwd: REPO_ROOT,
+    });
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:decisions"))).toMatchObject({
+      command: "bunx",
+      args: ["turbo", "run", "lint:decisions", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
       cwd: REPO_ROOT,
     });
     // A new standards reader in another package selects only that package's

@@ -41,6 +41,7 @@ const STAMP_STEP = "ci:repo-sanity:check-census-stamp";
 const HOME_PATHS_LAW = "private-home-paths";
 const HOME_PATHS_TASK = "lint:private-home-paths";
 const OXLINT_TASK = "lint:oxlint";
+const DECISIONS_TASK = "lint:decisions";
 const MARKER_FILE = "target-ran.txt";
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
 
@@ -233,6 +234,7 @@ describe("one hosted home path law owner", () => {
   const runsHomePaths = (step: QualityTaskStep): boolean =>
     A.contains(step.args, HOME_PATHS_LAW) || A.contains(turboTaskNames(step), HOME_PATHS_TASK);
   const runsOxlint = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), OXLINT_TASK);
+  const runsDecisions = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), DECISIONS_TASK);
   const everyPolicyScope = [
     { owner: "lint-policy:full", event: "any" },
     { owner: "lint-policy:unprobed", event: "any" },
@@ -273,6 +275,11 @@ describe("one hosted home path law owner", () => {
     expect(A.map(A.filter(codeBody, runsOxlint), (step) => step.label)).toEqual([OXLINT_TASK]);
     expect(A.some(docsOnlyBody, runsOxlint)).toBe(false);
     expect(lintPolicyOwners(runsOxlint, ["Repo Sanity"])).toEqual(everyPolicyScope);
+  });
+
+  it("checks decision pointers in the code body of Repo Sanity", () => {
+    const codeBody = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions);
+    expect(A.map(A.filter(codeBody, runsDecisions), (step) => step.label)).toEqual([DECISIONS_TASK]);
   });
 });
 
