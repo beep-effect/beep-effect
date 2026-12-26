@@ -1,12 +1,10 @@
 /**
- * Comment grammar shared by the `beep/no-comments` oxlint rule and the
- * `beep laws comments` scanner.
+ * Comment grammar of the `beep/no-comments` oxlint rule.
  *
  * **Details**
  *
- * Both hosts hand the same ESTree program and comment list to
- * {@link classifyComments}, so a comment the editor flags is the comment the
- * growth check counts. Exemptions are exact anchored tokens, never prefix
+ * {@link classifyComments} reads an ESTree program and its comment list.
+ * Exemptions are exact anchored tokens, never prefix
  * words: a sentence that happens to start with `Region` or `effect-` is prose.
  *
  * @packageDocumentation
@@ -36,8 +34,8 @@ const $I = $LintRulesId.create("rules/comment-grammar");
  * `@expected-unused`, `@ignore`, `@deprecated`) or an in-source test fence.
  * `decision-pointer` is the one allow-listed form for a hazard with no
  * better home: a line comment `decision: <slug>` whose slug names a file under
- * the owning package `decisions/` directory; `beep laws comments` rejects a
- * pointer in a changed file that names no such file.
+ * the owning package `decisions/` directory; `beep decisions check` rejects a
+ * pointer that names no such file.
  *
  * **Example** (Recognize a kind)
  *
@@ -666,7 +664,8 @@ const suppressionKind = (text: string): O.Option<CommentKind> => {
   const marker = O.getOrElse(Str.indexOf("--")(rest), () => Str.length(rest));
   const rules = A.filter(Str.split(Str.slice(0, marker)(rest), /[\s,]+/), Str.isNonEmpty);
   const reason = Str.trim(Str.slice(marker + 2)(rest));
-  if (A.isReadonlyArrayEmpty(rules) || A.contains(rules, LAW_RULE)) return O.some("law-disable");
+  const coversEveryRule = A.isReadonlyArrayEmpty(rules) || Str.startsWith("-")(rest);
+  if (coversEveryRule || A.contains(rules, LAW_RULE)) return O.some("law-disable");
   if (tool === "oxlint" && verb === "disable" && scope === "-next-line" && Str.isNonEmpty(reason))
     return O.some("directive");
   return O.some("bad-suppression");
@@ -887,7 +886,7 @@ export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<Clas
 export const commentLawMessage = (kind: BannedCommentKind): string =>
   BannedCommentKind.match(kind, {
     prose: () =>
-      "Rule: no comments. Why: nothing checks a comment, so it drifts or excuses the code under it. Fix: put it in a name, type, schema annotation, test title or assertion; record a decision under <package>/decisions/; fix a hack; then delete it with /delete-comment.",
+      "Rule: no comments. Why: nothing checks a comment, so it drifts or excuses the code under it. Fix: put it in a name, type, schema annotation, test title or assertion; record a decision under <package>/decisions/; fix a hack; then delete the comment.",
     "jsdoc-local": () =>
       "Rule: JSDoc documents exported symbols only. Why: docgen never reads this block. Fix: delete it, or export the symbol if it is API.",
     "law-disable": () =>

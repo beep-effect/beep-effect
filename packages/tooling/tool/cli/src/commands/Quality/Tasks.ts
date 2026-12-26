@@ -3652,10 +3652,8 @@ const policyTrackedDiscoveryTasks = [
   "lint:jsdoc-module-tags",
   "lint:effect-imports-markdown",
 ];
-const policyGitDeltaTasks = ["lint:comment-law"];
 // decision: lint-shadcn-owned-by-repo-sanity
 const policyStateTasks = [
-  ...policyGitDeltaTasks,
   "goals:doctor",
   "lint:oxlint",
   "lint:identity-registry",
@@ -3671,7 +3669,7 @@ const requiredLanePolicyTasks = [
   { context: "Repo Sanity", tasks: ["lint:private-home-paths"] },
 ];
 const fullScopeStateTasks = (hosted: boolean, tasksLeft: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.difference(policyStateTasks, hosted ? tasksLeft : policyGitDeltaTasks);
+  hosted ? A.difference(policyStateTasks, tasksLeft) : policyStateTasks;
 const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
 // decision: policy-state-width-from-remaining-slots
 const POLICY_UNSCOPED_STATE_MAX_WIDTH = 2;

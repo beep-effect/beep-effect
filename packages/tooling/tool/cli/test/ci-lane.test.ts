@@ -1515,28 +1515,6 @@ describe("partitioned CI lane execution", () => {
 });
 
 describe("ciLaneStepsForTesting", () => {
-  it("sets comment-law --push only for the push shape and preserves the PR base sha", () => {
-    for (const push of [false, true]) {
-      const options = CiLaneRunOptions.make({ ...prShapeOptions, base: "abc123", push });
-      const step = O.getOrThrow(
-        A.findFirst(
-          ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options),
-          (step) => step.label === "lint:comment-law"
-        )
-      );
-      expect(step.args).toEqual([
-        "run",
-        "beep",
-        "laws",
-        "comments",
-        "--check",
-        "--base",
-        "abc123",
-        ...(push ? ["--push"] : []),
-      ]);
-    }
-  });
-
   it("sends each security scan lane to the github-checks runner of the same name", () => {
     for (const laneId of ["sast", "secrets", "security"] as const) {
       const steps = ciLaneStepsForTesting(REPO_ROOT, laneId, baseOptions);
@@ -1923,7 +1901,7 @@ describe("ciLaneStepsForTesting", () => {
     });
   });
 
-  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
+  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
@@ -1932,7 +1910,8 @@ describe("ciLaneStepsForTesting", () => {
       "ci:repo-sanity:catalog-usage",
       "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
-      "lint:comment-law",
+      "lint:oxlint",
+      "lint:decisions",
       "lint:coverage-owners",
       "ci:repo-sanity:shadcn",
       "ci:repo-sanity:skills-lock",
@@ -1949,19 +1928,16 @@ describe("ciLaneStepsForTesting", () => {
       args: ["run", "beep", "laws", "private-home-paths", "--check"],
       cwd: REPO_ROOT,
     });
-    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:comment-law"))).toMatchObject({
-      command: "bun",
-      args: ["run", "beep", "laws", "comments", "--check", "--base", "origin/main"],
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:oxlint"))).toMatchObject({
+      command: "bunx",
+      args: ["turbo", "run", "lint:oxlint", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
       cwd: REPO_ROOT,
     });
-    expect(
-      O.getOrThrow(
-        A.findFirst(
-          ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", CiLaneRunOptions.make({ ...baseOptions, base: "abc123" })),
-          (step) => step.label === "lint:comment-law"
-        )
-      ).args
-    ).toEqual(["run", "beep", "laws", "comments", "--check", "--base", "abc123"]);
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:decisions"))).toMatchObject({
+      command: "bunx",
+      args: ["turbo", "run", "lint:decisions", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
+      cwd: REPO_ROOT,
+    });
     // A new standards reader in another package selects only that package's
     // tests, so the owner row check runs on every Repo Sanity pass instead.
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
@@ -2129,68 +2105,6 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
   });
 });
-
-const sanityCiLayer = (
-  spawner: ScriptedSpawner,
-  fileSystemLayer: Layer.Layer<FileSystem.FileSystem> = FileSystem.layerNoop({
-    exists: (file) => Effect.succeed(Str.endsWith("/.git")(file)),
-    makeDirectory: () => Effect.void,
-    writeFileString: () => Effect.void,
-  })
-) => {
-  const fileSystemAndPath = Layer.merge(fileSystemLayer, Path.layer);
-  return Layer.provideMerge(
-    Git.layer,
-    Layer.mergeAll(
-      BunCrypto.layer,
-      fileSystemAndPath,
-      FsUtilsLive.pipe(Layer.provide(fileSystemAndPath)),
-      spawner.layer,
-      TestConsole.layer
-    )
-  );
-};
-
-for (const { eventName, skipSkillsLock } of [
-  { eventName: "push", skipSkillsLock: false },
-  { eventName: "pull_request", skipSkillsLock: false },
-  { eventName: "pull_request", skipSkillsLock: true },
-]) {
-  const probe = ScriptedSpawner.make(() => ({}));
-  it.layer(Layer.mergeAll(sanityCiLayer(probe), NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
-    `repo-sanity comment-law event routing (${eventName}, skipSkillsLock=${skipSkillsLock})`,
-    (it) => {
-      it.effect(
-        "derives --push only from a push event and retains the resolved base for both PR shapes",
-        Effect.fnUntraced(function* () {
-          yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
-            "repo-sanity",
-            "--base",
-            "abc123",
-            "--serial",
-            ...(skipSkillsLock ? ["--skip-skills-lock"] : []),
-          ]).pipe(
-            Effect.provideService(
-              ConfigProvider.ConfigProvider,
-              ConfigProvider.fromUnknown({ GITHUB_EVENT_NAME: eventName })
-            )
-          );
-          const spawn = O.getOrThrow(A.findFirst(probe.spawns, (spawn) => A.contains(spawn.args, "comments")));
-          expect(spawn.args).toEqual([
-            "run",
-            "beep",
-            "laws",
-            "comments",
-            "--check",
-            "--base",
-            "abc123",
-            ...(eventName === "push" ? ["--push"] : []),
-          ]);
-        })
-      );
-    }
-  );
-}
 
 const censusDryRun = (
   tasks: ReadonlyArray<{ readonly package: string; readonly task: string; readonly command?: string }>

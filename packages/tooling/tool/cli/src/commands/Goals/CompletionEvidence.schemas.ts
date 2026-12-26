@@ -8,7 +8,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
 import * as S from "effect/Schema";
-import { MergeGateCheckRun } from "../Yeet/internal/MergeGate.schemas.ts";
+import { MergeGateCheckRun } from "../Pr/internal/MergeGate.schemas.ts";
 import { GhBranchRule } from "../Yeet/internal/Settle.ts";
 import {
   GoalRedAttributionClaim,

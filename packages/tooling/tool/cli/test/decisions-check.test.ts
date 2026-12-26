@@ -144,8 +144,74 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         );
         expect(A.map(pointers, (pointer) => [pointer.line, pointer.slug])).toEqual([
           [1, "kept-one"],
+          [3, "trailing"],
+          [5, "after-brace"],
           [6, "inside-object"],
         ]);
+      })
+    );
+
+    it.effect("reads no pointer from JSX text, JSDoc or a template, and each comment once", () =>
+      Effect.sync(() => {
+        const pointers = decisionPointers(
+          "src/b.tsx",
+          A.join(
+            [
+              "/**",
+              " * const x = 1; // decision: in-jsdoc",
+              " */",
+              "export const Page = () => (",
+              "  <p>",
+              "    // decision: own-line-jsx-text",
+              "    <b>x</b> // decision: jsx-text-after-an-element",
+              "  </p>",
+              "); // decision: after-jsx",
+              "const s = `${Page} // decision: in-template",
+              "`;",
+              "call(s, /* first */ 1); // decision: after-call",
+              "// decision: last-line",
+            ],
+            "\n"
+          )
+        );
+        expect(A.map(pointers, (pointer) => [pointer.line, pointer.slug])).toEqual([
+          [9, "after-jsx"],
+          [12, "after-call"],
+          [13, "last-line"],
+        ]);
+      })
+    );
+
+    it.effect(
+      "resolves pointers in tools and at the repository root against the decisions of their own package",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeCheckout({
+          ...BASE_FILES,
+          "decisions/2026-11-21-root-choice.md": decisionFile([
+            "title: Root choice",
+            "date: 2026-11-21",
+            "reversal: Delete the file.",
+            "governs: [root.config.ts#r]",
+            "enforcedBy: []",
+          ]),
+          "root.config.ts": "export const r = 1; // decision: root-choice\nexport const q = 1; // decision: missing\n",
+          "tools/shim/package.json": '{ "name": "@beep/shim" }\n',
+          "tools/shim/decisions/2026-11-21-shim-choice.md": decisionFile([
+            "title: Shim choice",
+            "date: 2026-11-21",
+            "reversal: Delete the file.",
+            "governs: [shim.js#s]",
+            "enforcedBy: []",
+          ]),
+          "tools/shim/shim.js": "// decision: shim-choice\nconst s = 1;\n// decision: missing\ns;\n",
+        });
+        const report = yield* runCodeDecisionCheck(root);
+        expect(A.map(report.problems, (entry) => [entry.kind, entry.file])).toEqual([
+          [CodeDecisionProblemKind.Enum["unresolved-pointer"], "root.config.ts:2"],
+          [CodeDecisionProblemKind.Enum["unresolved-pointer"], "tools/shim/shim.js:3"],
+        ]);
+        expect(report.decisions).toBe(3);
+        expect(report.pointers).toBe(5);
       })
     );
 
@@ -188,7 +254,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* makeCheckout({
-          ...BASE_FILES,
+          ...R.remove(BASE_FILES, "package.json"),
           "packages/loose.ts": "// decision: raw-ddl\nexport const l = 1;\n",
           "packages/demo/README.md": "Demo.\n",
           "packages/demo/src/gone.ts": "export const y = 1;\n",

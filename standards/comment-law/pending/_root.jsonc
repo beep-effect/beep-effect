@@ -1,6 +1,0 @@
-{
-  "schemaVersion": "comment-law-pending/v1",
-  "package": "(root)",
-  "root": ".",
-  "scopes": [".claude", "vitest.setup.ts", "vitest.shared.ts"]
-}

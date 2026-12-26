@@ -118,12 +118,8 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
   }),
   DocsPolicyExclusion.make({
     task: "lint:oxlint",
-    reason: "oxlint lints JavaScript and TypeScript sources and honors `.gitignore` files, all code-route shapes.",
-  }),
-  DocsPolicyExclusion.make({
-    task: "lint:comment-law",
     reason:
-      "Reads TypeScript and JavaScript sources and the comment-law standards, all code-route shapes; Repo Sanity's code path runs it against the event base.",
+      "oxlint lints JavaScript and TypeScript sources and honors `.gitignore` files, all code-route shapes; Repo Sanity's code path runs it.",
   }),
   DocsPolicyExclusion.make({
     task: "lint:opaque-roundtrips",

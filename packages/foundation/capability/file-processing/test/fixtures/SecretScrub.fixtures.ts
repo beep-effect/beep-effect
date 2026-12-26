@@ -1,7 +1,6 @@
 import * as A from "effect/Array";
 import * as S from "effect/Schema";
 
-// Fragment builders are the only source of exact canaries. Never print their results.
 const value = () => A.join(["canary", "Alpha", "4927", "Beta"], "");
 const provider = () => A.join(["s", "k", "-", "canary", "Provider", "8271"], "");
 const jwt = () => A.join(["ey", "J", "HeaderABC", ".", "PayloadABC", ".", "SignatureABC"], "");
@@ -139,7 +138,6 @@ export const secretScrubFixtures = () => [
   ]),
 ];
 
-// Old/new rendering expectations remain transient; assertions compare booleans only.
 export class ConsumerRedactionFixture extends S.Opaque<ConsumerRedactionFixture, { readonly brand: unique symbol }>()(
   S.Struct({
     id: S.NonEmptyString,

@@ -1,6 +1,4 @@
 import { lawsCommand } from "@beep/repo-cli/commands/Laws";
-import * as Comments from "@beep/repo-cli/commands/Laws/CommentLaw";
-import { CommentLawFinding, CommentLawSummary } from "@beep/repo-cli/commands/Laws/CommentLaw.model";
 import * as Imports from "@beep/repo-cli/commands/Laws/EffectImports";
 import * as Markdown from "@beep/repo-cli/commands/Laws/MarkdownFences";
 import { MarkdownFenceDiagnostic, MarkdownFencesSummary } from "@beep/repo-cli/commands/Laws/MarkdownFences.model";
@@ -33,37 +31,6 @@ const command = Effect.fn("LawsRenderingTest.command")(
 );
 
 it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
-  it.effect(
-    "renders a located finding without a comment kind using its rule name",
-    Effect.fnUntraced(function* () {
-      const spy = vi.spyOn(Comments, "runCommentLaw").mockReturnValue(
-        Effect.succeed(
-          CommentLawSummary.make({
-            enforcement: "advisory",
-            base: "base",
-            changedFiles: 1,
-            introduced: 0,
-            removed: 0,
-            failed: false,
-            findings: [
-              CommentLawFinding.make({
-                rule: "dangling-decision-pointer",
-                file: "a.ts",
-                line: 1,
-                excerpt: "missing decision",
-              }),
-            ],
-            advisories: [],
-          })
-        )
-      );
-      yield* Effect.addFinalizer(() => Effect.sync(() => spy.mockRestore()));
-      const result = yield* command(["comments"]);
-      result.exit.pipe(Exit.isSuccess, assertTrue);
-      expect(result.lines).toContain('  - a.ts:1  dangling-decision-pointer  "missing decision"');
-    })
-  );
-
   it.effect(
     "renders import rewrites, manual reviews and parser warnings and preserves JSON success",
     Effect.fnUntraced(function* () {

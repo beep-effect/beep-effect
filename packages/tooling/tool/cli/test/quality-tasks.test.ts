@@ -1435,7 +1435,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:allowlist",
         "goals:doctor",
         "lint:oxlint",
-        "lint:comment-law",
         "quality:jsdoc-ratchet:regenerated",
         "fallow:audit",
         "fallow:dead-code",
@@ -1472,12 +1471,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(qualityLaneArgs(lanes, "quality:catalog-usage")).toEqual(["run", "beep", "quality", "catalog-usage"]);
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"]);
-      expect(qualityLaneArgs(lanes, "lint:comment-law")).toEqual(
-        expectedTurboArgs("lint:comment-law", ["--summarize"])
-      );
-      expect(A.findFirst(lanes, (lane) => lane.id === "lint:comment-law").pipe(O.getOrThrow).step.env).toEqual({
-        BEEP_PROOF_BASE: "origin/main",
-      });
       // The regenerated ratchet rides the cached root chain
       // (`//#jsdoc:inventory:check` -> `//#jsdoc:ratchet:check`), not an in-process scan.
       expect(qualityLaneArgs(lanes, "quality:jsdoc-ratchet:regenerated")).toEqual(
@@ -4406,7 +4399,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       // D2 git-delta/clock checks and the uncertified binary walkers stay unfiltered.
       expect(taskNames(O.getOrThrow(A.get(local, 2)))).toEqual([
-        "lint:comment-law",
         "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
@@ -4456,7 +4448,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "lint:comment-law",
         "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
@@ -4475,14 +4466,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       const localFull = rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, false);
       expect(A.map(localFull, (step) => step.label)).toEqual(A.map(full, (step) => step.label));
-      expect(pipe(A.get(localFull, 1), O.getOrThrow, taskNames)).toEqual(
-        pipe(
-          A.get(full, 1),
-          O.getOrThrow,
-          taskNames,
-          A.filter((task) => task !== "lint:comment-law")
-        )
-      );
+      expect(pipe(A.get(localFull, 1), O.getOrThrow, taskNames)).toEqual(pipe(A.get(full, 1), O.getOrThrow, taskNames));
       expect(A.every(full, (step) => !A.contains(step.args, "--affected"))).toBe(true);
       expect(policyTurboStep("lint:jsdoc").args).toEqual([
         "oxlint",
@@ -4584,7 +4568,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:tracked-shell-allowlist",
           "lint:no-tracked-python",
           "lint:decisions",
-          "lint:comment-law",
           "lint:holds",
           "quality:test-tsgo",
           "docs:links",

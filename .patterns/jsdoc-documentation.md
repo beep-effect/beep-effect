@@ -18,7 +18,7 @@ dependency on `@effect/jsdocs`.
   non-exported declaration carries none unless it is tagged `@internal`,
   `@public`, `@expected-unused`, `@ignore` or `@deprecated`; put its reason in a
   name, type or schema annotation instead (Effect law 15,
-  `bun run beep laws comments`).
+  oxlint rule `beep/no-comments`).
 - Value-level exports require at least one Example. Pure type-level exports require
   useful prose, written or derived; their Example is optional.
 - Examples compile through the docgen TypeScript gate. Never remove an Example to

@@ -76,9 +76,6 @@
     "crispen": {
       "_tag": "local"
     },
-    "delete-comment": {
-      "_tag": "local"
-    },
     "deps-update": {
       "_tag": "local"
     },

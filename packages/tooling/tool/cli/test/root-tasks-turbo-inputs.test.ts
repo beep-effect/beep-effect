@@ -192,7 +192,6 @@ const trackedDiscoveryTasks = LiteralKit([
 ]);
 const nonReusableTasks: ReadonlyArray<string> = [
   ...trackedDiscoveryTasks.literals,
-  "lint:comment-law",
   "lint:identity-registry",
   "lint:oxlint",
   "lint:shadcn",
@@ -216,7 +215,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
-  "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
   "lint:holds": "hold-ledger/claims.jsonl",
   "lint:tsgo-rules": "tooling/c3-probe.cts",
   "lint:oxlint": "scripts/c3-probe.ts",
@@ -297,11 +295,7 @@ const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Re
     Match.orElse(() => [])
   );
   expect(task.env, id).toEqual(environment);
-  const passThroughEnvironment = Match.value(id).pipe(
-    Match.when("//#lint:comment-law", () => ["BEEP_PROOF_BASE"]),
-    Match.orElse(() => [])
-  );
-  expect(task.passThroughEnv, id).toEqual(passThroughEnvironment);
+  expect(task.passThroughEnv, id).toEqual([]);
   expect(task.outputs, id).toEqual(expectedOutputs(id, name));
 };
 
@@ -678,7 +672,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("fc970fa44ba838bffd832928048c6967b838694a52263ac2782dcabca3347316");
+        expect(Hex.encode(bytes)).toBe("b5f1de8861b9dcf0d59f0ce5f8998261a2739acad87ef15ff7fbf79be9eeb2e1");
       })
     );
   });
