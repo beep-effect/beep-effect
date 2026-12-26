@@ -27,7 +27,6 @@ User-facing semantics are in `README.md`. Keep the two files in step.
 | `DuckDbError.message` carries the native diagnostic of a failed statement when no explicit message is given | the native text is otherwise two levels down, in `cause.reason.cause` | keep the generic default message |
 | `threads`, `memory_limit` and `temp_directory` stay in `databaseOptions`; there is no default temp directory | a default needs a path policy the driver does not own | typed fields |
 | `ResolvedInstance` uses `Data.Class`, not a schema | it holds internal state, never wire data | a schema |
-| File-backed tests live in `test/DuckDb.service.test.ts` | any other file would add an EV010 effect-vitest row | new file plus an accepted row |
 
 ## Known hazards
 

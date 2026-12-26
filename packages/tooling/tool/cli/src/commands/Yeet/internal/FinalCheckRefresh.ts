@@ -24,32 +24,23 @@
  * `SPEC.md`, `PLAN.md`, `README.md`, `ops/manifest.json` and reuse ledgers.
  * Code, tests and config always need a full final-check.
  *
- * The effect-vitest inventory has one extra hazard: taking main's copy and
- * re-running `--write` can silently reopen or drop findings. When it is an own
- * change, the lane's net count per finding status (count at the head minus
- * count at its merge base) must match between R and F.
- *
  * @packageDocumentation
  * @since 0.0.0
  */
 
 import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constFalse, constTrue } from "effect/Function";
-import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { EffectVitestInventoryPath } from "../../Lint/Lint.schemas.ts";
 import {
   FINAL_CHECK_RECEIPT_DIR,
   finalCheckGateSetRefusal,
@@ -63,7 +54,6 @@ import {
   FinalCheckRefreshPass,
   FinalCheckRefreshRefused,
   FinalCheckRefreshRewrite,
-  FinalCheckStatusDrift,
 } from "./FinalCheckRefresh.schemas.ts";
 import {
   changedYeetPaths,
@@ -99,7 +89,6 @@ import type { YeetHeadMoveUnchanged } from "./HeadMove.schemas.ts";
  * @since 0.0.0
  */
 export const FINAL_CHECK_REFRESH_INVENTORIES: ReadonlyArray<string> = [
-  EffectVitestInventoryPath,
   "standards/schema-first.inventory.jsonc",
   "standards/fallow.boundaries.generated.jsonc",
   "standards/effect-laws.allowlist.jsonc",
@@ -144,12 +133,8 @@ export const finalCheckRefreshAllowance = (path: string): O.Option<FinalCheckRef
       ? O.some("goal-packet")
       : O.none();
 
-const renderDrift = (drift: FinalCheckStatusDrift): string =>
-  `${drift.status} ${drift.atReceipt >= 0 ? "+" : ""}${drift.atReceipt} at the receipt, ${drift.atFinal >= 0 ? "+" : ""}${drift.atFinal} at the final head`;
-
 /**
- * Judge the refresh facts: pass only when every own change is allowed and the
- * effect-vitest status counts the lane owns held.
+ * Judge the refresh facts: pass only when every own change is allowed.
  *
  * **Example** (A code change refuses)
  *
@@ -160,7 +145,6 @@ const renderDrift = (drift: FinalCheckStatusDrift): string =>
  *   FinalCheckReceipt,
  *   FinalCheckRefreshFacts,
  * } from "@beep/repo-cli/test/Yeet"
- * import * as O from "effect/Option"
  *
  * const verdict = decideFinalCheckRefresh(
  *   FinalCheckRefreshFacts.make({
@@ -172,8 +156,6 @@ const renderDrift = (drift: FinalCheckStatusDrift): string =>
  *     }),
  *     finalHead: "f".repeat(40),
  *     ownChanges: ["packages/demo/src/index.ts"],
- *     effectVitestStatusDrift: [],
- *     effectVitestUnreadable: O.none(),
  *   })
  * )
  * console.log(verdict._tag) // "refused"
@@ -206,21 +188,6 @@ export const decideFinalCheckRefresh = (facts: FinalCheckRefreshFacts): FinalChe
       )}; code, tests and config need a full final-check`
     );
   }
-  if (O.isSome(facts.effectVitestUnreadable)) {
-    return refuse(
-      "effect-vitest-status-drift",
-      `could not decode ${EffectVitestInventoryPath} at ${facts.effectVitestUnreadable.value}, so its status counts cannot be compared`
-    );
-  }
-  if (A.isReadonlyArrayNonEmpty(facts.effectVitestStatusDrift)) {
-    return refuse(
-      "effect-vitest-status-drift",
-      `the lane's effect-vitest status counts changed after the receipt (${A.join(
-        A.map(facts.effectVitestStatusDrift, renderDrift),
-        "; "
-      )}); take main's inventory and re-run \`bun run beep lint effect-vitest --write\` without changing statuses, or run a full final-check`
-    );
-  }
   return FinalCheckRefreshPass.make({ receipt: facts.receipt, finalHead: facts.finalHead, ownChanges });
 };
 
@@ -245,60 +212,6 @@ const filePatch = (repoRoot: string, from: string, to: string, path: string) =>
     finalCheckPatchIdentityDigest
   );
 
-const StatusCountDocument = S.Struct({ findings: S.Array(S.Struct({ status: S.String })) });
-
-const decodeStatusCountDocument = Jsonc.bind(StatusCountDocument).decode;
-
-// Finding count per status at one revision. Only a file absent at that revision has no findings;
-// a read that fails (an unknown revision, or output past the kit's bound) and an undecodable
-// document are both none, so the caller fails closed. The inventory outgrew the old 512 KiB
-// line capture, which failed every read and made each revision look like it had no findings.
-const statusCounts = Effect.fn("Yeet.finalCheckRefreshStatusCounts")(function* (repoRoot: string, revision: string) {
-  const git = yield* Git;
-  const read = yield* git.show(repoRoot, revision, EffectVitestInventoryPath).pipe(Effect.option);
-  if (O.isNone(read)) return O.none<HashMap.HashMap<string, number>>();
-  if (O.isNone(read.value)) return O.some(HashMap.empty<string, number>());
-  const document = yield* decodeStatusCountDocument(read.value.value).pipe(Effect.option);
-  return O.map(document, ({ findings }) =>
-    A.reduce(findings, HashMap.empty<string, number>(), (counts, finding) =>
-      HashMap.set(counts, finding.status, O.getOrElse(HashMap.get(counts, finding.status), () => 0) + 1)
-    )
-  );
-});
-
-const countOf = (counts: HashMap.HashMap<string, number>, status: string): number =>
-  O.getOrElse(HashMap.get(counts, status), () => 0);
-
-const laneDelta = (head: HashMap.HashMap<string, number>, base: HashMap.HashMap<string, number>, status: string) =>
-  countOf(head, status) - countOf(base, status);
-
-const noDrift = { drift: A.empty<FinalCheckStatusDrift>(), unreadable: O.none<string>() };
-
-const effectVitestDrift = Effect.fn("Yeet.finalCheckRefreshEffectVitestDrift")(function* (
-  repoRoot: string,
-  revisions: { readonly mbr: string; readonly r: string; readonly mbf: string; readonly f: string }
-) {
-  const read = (revision: string) =>
-    statusCounts(repoRoot, revision).pipe(
-      Effect.flatMap(O.match({ onNone: () => Effect.fail(revision), onSome: Effect.succeed }))
-    );
-  const all = yield* Effect.all([read(revisions.mbr), read(revisions.r), read(revisions.mbf), read(revisions.f)], {
-    concurrency: 1,
-  }).pipe(Effect.result);
-  if (Result.isFailure(all)) return { drift: A.empty<FinalCheckStatusDrift>(), unreadable: O.some(all.failure) };
-  const [mbr, r, mbf, f] = all.success;
-  const statuses = A.sort(
-    A.dedupe(A.flatMap([mbr, r, mbf, f], (map) => map.pipe(HashMap.keys, A.fromIterable))),
-    Order.String
-  );
-  const drift = A.flatMap(statuses, (status) => {
-    const atReceipt = laneDelta(r, mbr, status);
-    const atFinal = laneDelta(f, mbf, status);
-    return atReceipt === atFinal ? [] : [FinalCheckStatusDrift.make({ status, atReceipt, atFinal })];
-  });
-  return { drift, unreadable: O.none<string>() };
-});
-
 /**
  * Read the refresh facts for a receipt head R and a final head F against a base ref.
  *
@@ -314,7 +227,7 @@ const effectVitestDrift = Effect.fn("Yeet.finalCheckRefreshEffectVitestDrift")(f
  * @param base - Base ref main merges come from, usually `origin/main`.
  * @param receipt - The passing receipt recorded for R.
  * @param finalHead - The head the flip would mark ready.
- * @returns The own changes and effect-vitest status drift between R and F.
+ * @returns The own changes between R and F.
  * @category io
  * @since 0.0.0
  */
@@ -338,15 +251,10 @@ export const collectFinalCheckRefreshFacts = Effect.fn("Yeet.collectFinalCheckRe
       return atReceipt !== atFinal;
     })
   );
-  const ev = A.contains(ownChanges, EffectVitestInventoryPath)
-    ? yield* effectVitestDrift(repoRoot, { mbr, r, mbf, f: finalHead })
-    : noDrift;
   return FinalCheckRefreshFacts.make({
     receipt,
     finalHead,
     ownChanges,
-    effectVitestStatusDrift: ev.drift,
-    effectVitestUnreadable: ev.unreadable,
   });
 });
 
