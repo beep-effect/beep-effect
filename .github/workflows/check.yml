@@ -136,7 +136,7 @@ jobs:
     secrets: inherit
     with:
       # `false` skips every lane at job level, and each still reports its check.
-      admitted: false
+      admitted: ${{ needs.change-profile.outputs.docs_only != 'true' }}
       # Docgen skips before a runner boots when the pull request changes nothing it reads.
       lane_skips: ${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}
   # Repo Sanity starts for every diff and is the required gate for documentation
