@@ -1,5 +1,5 @@
 {
-  "description": "Checkout-local Yeet inbox backpressure and permission notices.",
+  "description": "Packet projections, session routes, law hints and permission notices.",
   "hooks": {
     "SessionStart": [
       {
@@ -9,13 +9,6 @@
             "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/packet-projections.sh\"",
             "timeout": 30,
             "statusMessage": "Refreshing packet projections"
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
-            "timeout": 10,
-            "additionalContextLimit": 1200,
-            "statusMessage": "Reading Yeet inbox"
           },
           {
             "type": "command",
@@ -32,13 +25,6 @@
           {
             "type": "command",
             "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
-            "timeout": 10,
-            "additionalContextLimit": 1200,
-            "statusMessage": "Checking Yeet inbox"
           }
         ]
       }
@@ -88,25 +74,6 @@
           {
             "type": "command",
             "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/permission-notice.sh\""
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
-            "timeout": 10,
-            "additionalContextLimit": 1200,
-            "statusMessage": "Reading Yeet inbox"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/yeet-inbox.sh\" codex",
-            "timeout": 10,
-            "statusMessage": "Checking Yeet inbox"
           }
         ]
       }
