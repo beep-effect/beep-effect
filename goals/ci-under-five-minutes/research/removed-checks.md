@@ -80,3 +80,20 @@ other workflows keep the 134 seconds. That is a time limit, not a check.
 The alarm for a lost runner now takes a failed job for an ordinary failure when
 its complete log, leaving out the output of finished test runs, holds no text a
 flake rule could match (#3942). The alarm never picks that job for a new run.
+
+## Checks the code deletion campaign replaced in the same days
+
+Benjamin answered great-deletion's questions on 2026-12-25 with "Small rule (Recommended)", "Replace all
+(Recommended)" and "Plain folders (Recommended)". Each answer amends D8 for the named checks only. The decision
+files say what takes their place and list what nothing refuses any more. They move to
+`goals/great-deletion/decisions/` when this packet is deleted.
+
+| Pull request | What left | Decision file |
+| --- | --- | --- |
+| #3952 | `lint effect-vitest` | `2026-12-25-test-style-checker-goes.md` |
+| #3953 | `lint schema-first`, `lint tooling-schema-first` | `2026-12-25-one-small-schema-rule.md` |
+| #3958 | `laws comments` | `2026-12-25-comment-scanner-goes.md` |
+| #3960 | `knowledge doctor`, `knowledge semantic-delta`, `knowledge refs --check`, `lint roadmap-refs` | `2026-12-25-knowledge-checks-go.md` |
+
+Two scheduled workflows went as well: `skills-update-train.yml` (#3949), because skills are now edited in the
+repository, and `knowledge-baseline-mint.yml` (#3960), because its baseline is gone.
