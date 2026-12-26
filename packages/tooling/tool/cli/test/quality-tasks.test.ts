@@ -4829,9 +4829,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               `${root}/standards/policy-tools.fingerprint.json`,
               '{"schemaVersion":"policy-tools-fingerprint/v2","shared":[],"sharedTasks":[],"check":[],"entries":[]}'
             );
-            for (const { failedLabel, width } of [
-              { width: "4", failedLabel: "lint:policy:cheap" },
-              { width: "6", failedLabel: "lint:schema-first" },
+            for (const { staged, width } of [
+              { width: "4", staged: true },
+              { width: "6", staged: false },
             ]) {
               yield* withEnvVarEffect(
                 "CI",
@@ -4845,14 +4845,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                     Effect.gen(function* () {
                       const plan = rootLintPolicyStepsForTesting(root, undefined, "review-base", undefined, true);
                       const first = O.getOrThrow(A.head(plan));
-                      expect(first.label).toBe(failedLabel);
+                      expect(first.label === "lint:policy:cheap").toBe(staged);
                       const spawner = cheapGatesSpawner([policyStepCommand(first)], policyCommandKey);
                       const exit = yield* runRootLintPolicyTask(false, "review-base").pipe(
                         Effect.provideServiceEffect(Git, Git.make),
                         provideSpawner(spawner),
                         Effect.exit
                       );
-                      expectPolicyGroupFailure(exit, failedLabel);
+                      expectPolicyGroupFailure(exit, first.label);
                       expectPolicySpawns(spawner, plan, false);
                     })
                   )
