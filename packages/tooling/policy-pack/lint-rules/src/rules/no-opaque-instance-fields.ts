@@ -3,7 +3,7 @@
  * `Schema.Opaque`, keeping opaque schema wrappers data-only.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -52,7 +52,7 @@ const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have i
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

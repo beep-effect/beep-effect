@@ -8,7 +8,7 @@
  * drift check, and the parity harness) reads the registry instead of hardcoding paths.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import * as NodeURL from "node:url";
@@ -46,7 +46,7 @@ const $I = $LintRulesId;
  * ```
  *
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const RULE_NAMES = [
   "no-file-url-pathname",
@@ -100,7 +100,7 @@ export const RuleNameSchema = S.Literals(RULE_NAMES);
  * ```
  *
  * @category type-level
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type RuleName = typeof RuleNameSchema.Type;
 
@@ -141,7 +141,7 @@ export const RuleSeveritySchema = S.Literals(["warn", "error"]);
  * ```
  *
  * @category type-level
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type RuleSeverity = typeof RuleSeveritySchema.Type;
 
@@ -210,7 +210,7 @@ export class RuleRegistrySchema extends S.Opaque<RuleRegistrySchema, { readonly 
  * ```
  *
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const RULES: { readonly [K in RuleName]: RuleMetadata } = RuleRegistrySchema.make({
   "no-file-url-pathname": RuleMetadataSchema.make({
@@ -342,7 +342,7 @@ export const RULES: { readonly [K in RuleName]: RuleMetadata } = RuleRegistrySch
  * @param name - The rule slug whose `.grit` file path to resolve.
  * @returns The absolute filesystem path to `<name>.grit`.
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const rulePath = (name: RuleName): string =>
   NodeURL.fileURLToPath(new URL(`../rules/${name}.grit`, import.meta.url));
@@ -363,6 +363,6 @@ export const rulePath = (name: RuleName): string =>
  *
  * @returns The absolute filesystem path to the `rules/` directory.
  * @category configuration
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const rulesDir = (): string => NodeURL.fileURLToPath(new URL("../rules/", import.meta.url));

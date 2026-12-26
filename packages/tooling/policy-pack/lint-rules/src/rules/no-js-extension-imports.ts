@@ -2,7 +2,7 @@
  * Oxlint rule requiring TypeScript extensions in relative module specifiers.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { FileSystem, Str } from "@beep/utils";
@@ -57,7 +57,7 @@ const isStringLiteral = (node: ESTree.Expression): node is ESTree.StringLiteral 
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

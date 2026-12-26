@@ -3,7 +3,7 @@
  * constructed inline inside a function body.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { thunkFalse } from "@beep/utils/thunk";
@@ -105,7 +105,7 @@ const inlineSchemaMessage = (method: string) =>
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {
