@@ -909,7 +909,8 @@ describe("a relaxed merge when the ruleset requires only Gate", () => {
   const decide = (
     checkRuns: ReadonlyArray<MergeGateCheckRun>,
     base: ReadonlyArray<MergeGateCheckRun>,
-    relaxed = true
+    relaxed = true,
+    named: ReadonlyArray<string> = []
   ) =>
     decideMergeGate(
       MergeGateInput.make({
@@ -918,7 +919,10 @@ describe("a relaxed merge when the ruleset requires only Gate", () => {
           checkRuns,
           baseRuns: O.some(upToDate(MergeGateBaseRuns.make({ sha: mergeBaseSha, checkRuns: base }))),
         }),
-        options: options({ relaxed }),
+        options: options({
+          relaxed,
+          tolerate: A.map(named, (check) => MergeGateTolerance.make({ check, attribution: "rate limited" })),
+        }),
       })
     );
 
@@ -937,6 +941,14 @@ describe("a relaxed merge when the ruleset requires only Gate", () => {
     expect(renderMergeGateDecision(decision)).toBe(
       `#1459 HOLD own-red: Lint (base run ${baseRunIdOf("Lint")} green at merge-base 2c1cb448ba)`
     );
+  });
+
+  it("asks for a reason for Gate too when only the check behind it has one", () => {
+    const reds = redOn(["Lint"]);
+    expect(renderMergeGateDecision(decide(reds, redOn([]), true, ["Lint"]))).toBe(
+      "#1459 HOLD own-red: Gate (base run 1 green at merge-base 2c1cb448ba)"
+    );
+    expect(decide(reds, redOn([]), true, ["Lint", "Gate"])._tag).toBe("merge");
   });
 
   it("holds on Gate itself when no check behind it is red", () => {

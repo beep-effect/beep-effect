@@ -225,7 +225,7 @@ export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly 
  * import { plannedFields } from "@beep/infra-github/RulesetGuard"
  * import * as O from "effect/Option"
  *
- * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 13
+ * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 3
  * ```
  *
  * @category models

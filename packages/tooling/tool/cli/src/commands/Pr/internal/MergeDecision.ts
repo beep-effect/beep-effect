@@ -61,7 +61,7 @@ import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { BEHIND_GATE, GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts";
+import { GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts";
 import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts";
 import { renderYeetReviewWindow, YeetReviewWindow } from "./ReviewWindow.ts";
 import { renderSquashCommitlintVerdict, SquashCommitlintReport } from "./SquashCommitlint.ts";
@@ -908,15 +908,10 @@ const ownRedHold = (
   const { read } = input;
   if (isUnblocksMain(read)) return O.none();
   const required = HashSet.fromIterable(contexts);
-  const reds = latest.pipe(
+  const unattributedReds = latest.pipe(
     HashMap.values,
     A.fromIterable,
-    A.filter((run) => HashSet.has(required, run.name) && isFinishedRed(run))
-  );
-  const gateHasNamedReds = A.some(reds, (run) => A.contains(BEHIND_GATE, run.name));
-  const unattributedReds = A.filter(
-    reds,
-    (run) => !isAttributed(input, run.name) && !(gateHasNamedReds && run.name === GATE_CHECK)
+    A.filter((run) => HashSet.has(required, run.name) && isFinishedRed(run) && !isAttributed(input, run.name))
   );
   if (!A.isReadonlyArrayNonEmpty(unattributedReds)) return O.none();
   return O.match(read.baseRuns, {
@@ -1173,9 +1168,9 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * the cheap structural refusals first and the two judgment calls (window,
  * threads) last, matching the hand-run gate.
  *
- * With `relaxed` (S11) a required `Gate` stands for each check behind it, so a
- * red `Gate` on the base excuses only the checks that are red there. `Gate`
- * itself is judged when no check behind it is red.
+ * With `relaxed` (S11) a required `Gate` is judged together with each check
+ * behind it, so a red `Gate` on the base excuses only the checks that are red
+ * there. An attribution for one of these checks does not cover `Gate`.
  * A pending check never holds, and a red one holds only
  * when the PR introduced it: a required red whose check is a completed success
  * on the merge-base commit or on the base tip, that neither `--tolerate` nor
