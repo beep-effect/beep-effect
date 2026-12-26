@@ -687,13 +687,106 @@ export class KnowledgeFileExports extends S.Opaque<KnowledgeFileExports, { reado
   )
 ) {}
 
+const KnowledgeSkillOrigin = S.Struct({
+  repository: S.optionalKey(S.String),
+  sourceRevision: S.optionalKey(S.String),
+}).pipe(
+  $I.annoteSchema("KnowledgeSkillOrigin", {
+    description: "Upstream block of a vendored entry in a version 2 skills lock.",
+  })
+);
+
+const KnowledgeSkillsLockEntry = S.Struct({
+  _tag: S.Literals(["local", "vendored"]),
+  repository: S.optionalKey(S.String),
+  commit: S.optionalKey(S.String),
+  license: S.optionalKey(S.Unknown),
+  upstream: S.optionalKey(KnowledgeSkillOrigin),
+}).pipe(
+  $I.annoteSchema("KnowledgeSkillsLockEntry", {
+    description: "Origin fields of one skills lock entry, each optional so a gap becomes a finding.",
+  })
+);
+
+const KnowledgeSkillsLockV1Entry = S.Struct({
+  source: S.String,
+  sourceType: S.Literals(["github", "local"]),
+  ref: S.optionalKey(S.String),
+}).pipe(
+  $I.annoteSchema("KnowledgeSkillsLockV1Entry", {
+    description: "Origin fields of one entry in a version 1 skills lock, which records no license.",
+  })
+);
+
 /**
- * One skills-lock entry, normalized across lock versions 1 and 2.
+ * **Details**
+ *
+ * Only historical trees hold this version. `knowledge doctor --report --tree` still reads them.
+ *
+ * **Example** (Read a version 1 lock)
+ *
+ * ```ts import.meta.vitest name="Read a version 1 lock"
+ * import { KnowledgeSkillsLockV1 } from "@beep/repo-cli/commands/Knowledge/KnowledgeDoctor.schemas"
+ *
+ * const lock = KnowledgeSkillsLockV1.make({
+ *   version: 1,
+ *   skills: { yeet: { source: "repo-local", sourceType: "local" } }
+ * })
+ *
+ * lock.skills.yeet?.sourceType // => "local"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class KnowledgeSkillsLockV1 extends S.Opaque<KnowledgeSkillsLockV1, { readonly brand: unique symbol }>()(
+  S.Struct({
+    version: S.Literal(1),
+    skills: S.Record(S.String, KnowledgeSkillsLockV1Entry),
+  }).pipe(
+    $I.annoteSchema("KnowledgeSkillsLockV1", {
+      description: "The part of a version 1 skills lock that the skills evaluator judges.",
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * The doctor also reads historical trees, whose lock is version 2 and keeps the origin under
+ * `upstream`. Version 3 keeps it on the entry.
+ *
+ * **Example** (Read a lock with one local skill)
+ *
+ * ```ts import.meta.vitest name="Read a lock with one local skill"
+ * import { KnowledgeSkillsLock } from "@beep/repo-cli/commands/Knowledge/KnowledgeDoctor.schemas"
+ *
+ * const lock = KnowledgeSkillsLock.make({ version: 3, skills: { yeet: { _tag: "local" } } })
+ *
+ * lock.version // => 3
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class KnowledgeSkillsLock extends S.Opaque<KnowledgeSkillsLock, { readonly brand: unique symbol }>()(
+  S.Struct({
+    version: S.Literals([2, 3]),
+    skills: S.Record(S.String, KnowledgeSkillsLockEntry),
+  }).pipe(
+    $I.annoteSchema("KnowledgeSkillsLock", {
+      description: "The part of a version 2 or 3 skills lock that the skills evaluator judges.",
+    })
+  )
+) {}
+
+/**
+ * One skills-lock entry, normalized across lock versions 1 to 3.
  *
  * **Details**
  *
- * `revision` is the pinned upstream revision (v2 `upstream.sourceRevision`) or the floating v1
- * `ref`; `licensed` records whether a `SkillLicense` is on the entry. A local skill needs neither.
+ * `revision` is the recorded upstream commit (v2 `upstream.sourceRevision`); `licensed` records
+ * whether a license is on the entry. A local skill needs neither.
  * `line` is the 1-based line of the entry's key in `skills-lock.json`.
  *
  * **Example** (Describe a local skill)
@@ -708,7 +801,6 @@ export class KnowledgeFileExports extends S.Opaque<KnowledgeFileExports, { reado
  *   source: O.none(),
  *   revision: O.none(),
  *   licensed: false,
- *   installedTargets: [".claude/skills/yeet"],
  *   line: O.some(3),
  * })
  *
@@ -725,11 +817,10 @@ export class KnowledgeSkillLockFacts extends S.Opaque<KnowledgeSkillLockFacts, {
     source: S.OptionFromOptionalKey(S.String),
     revision: S.OptionFromOptionalKey(S.String),
     licensed: S.Boolean,
-    installedTargets: S.Array(S.String),
     line: S.OptionFromOptionalKey(S.Natural),
   }).pipe(
     $I.annoteSchema("KnowledgeSkillLockFacts", {
-      description: "One skills-lock entry's source type, upstream, revision, license presence, and targets.",
+      description: "One skills-lock entry's source type, upstream, revision, and license presence.",
     })
   )
 ) {}
@@ -740,7 +831,7 @@ export class KnowledgeSkillLockFacts extends S.Opaque<KnowledgeSkillLockFacts, {
  * **Details**
  *
  * `installed` lists every `.claude/skills/<name>` directory that tracks a `SKILL.md`, the same rule
- * `skills update` uses; `lockVersion` is absent when the tree has no `skills-lock.json`.
+ * `skills check` uses; `lockVersion` is absent when the tree has no `skills-lock.json`.
  *
  * **Example** (A tree without skills)
  *
@@ -758,7 +849,7 @@ export class KnowledgeSkillLockFacts extends S.Opaque<KnowledgeSkillLockFacts, {
  */
 export class KnowledgeSkillsFacts extends S.Opaque<KnowledgeSkillsFacts, { readonly brand: unique symbol }>()(
   S.Struct({
-    lockVersion: S.OptionFromOptionalKey(S.Literals([1, 2])),
+    lockVersion: S.OptionFromOptionalKey(S.Literals([1, 2, 3])),
     entries: S.Array(KnowledgeSkillLockFacts),
     installed: S.Array(S.String),
   }).pipe(

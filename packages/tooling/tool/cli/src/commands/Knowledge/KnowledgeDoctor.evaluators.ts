@@ -7,7 +7,6 @@
  * @since 0.0.0
  */
 
-import { SkillGitRevision } from "@beep/ai-sync/Skills.schemas";
 import { Str } from "@beep/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -17,6 +16,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import { isGoalStatus } from "../Goals/Goals.schemas.ts";
+import { SkillGitRevision } from "../Skills/SkillsLock.schemas.ts";
 import { matchKnowledgeEntrypoint } from "./Knowledge.packages.ts";
 
 export { matchKnowledgeEntrypoint } from "./Knowledge.packages.ts";
@@ -747,7 +747,7 @@ const skillFailure = (span: KnowledgeSpan, kind: KnowledgeFindingKind, detail: s
     kind,
     subject: `skill:${span.raw}:${detail}`,
     message,
-    remediation: "Run bun run beep skills update, or pin and license the skill in skills-lock.json.",
+    remediation: "Run bun run beep skills check --write, or pin and license the skill in skills-lock.json.",
     causeKey: `skill:${span.raw}:${detail}`,
   });
 
@@ -785,16 +785,13 @@ const sourceFailures = (
             ),
       ]);
 
-const installedTarget = (tree: KnowledgeDoctorTree, entry: KnowledgeSkillLockFacts): O.Option<string> =>
-  A.findFirst(entry.installedTargets, (target) => HashSet.has(tree.entryIndex.paths, `${target}/SKILL.md`));
-
 const evaluateLockedSkill = (
   span: KnowledgeSpan,
   tree: KnowledgeDoctorTree,
   entry: KnowledgeSkillLockFacts
 ): KnowledgeEvaluationOutcome => {
-  const target = installedTarget(tree, entry);
-  const coverage = O.isNone(target)
+  const folder = `${KNOWLEDGE_SKILLS_DIR}/${span.raw}`;
+  const coverage = !HashSet.has(tree.entryIndex.paths, `${folder}/SKILL.md`)
     ? [
         skillFailure(
           span,
@@ -806,7 +803,7 @@ const evaluateLockedSkill = (
     : A.empty<KnowledgeEvaluationFailure>();
   return outcomeOf(A.appendAll(coverage, sourceFailures(span, entry)), () => [
     LockEntryWitness.make({ skill: span.raw }),
-    TreeEntryWitness.make({ path: O.getOrElse(target, () => `${KNOWLEDGE_SKILLS_DIR}/${span.raw}`) }),
+    TreeEntryWitness.make({ path: folder }),
   ]);
 };
 
@@ -839,9 +836,8 @@ const evaluateSkillSpan = Effect.fn("KnowledgeDoctor.evaluateSkillSpan")(functio
  * **Details**
  *
  * Its spans are synthesized from the tree (`treeSpans`), one per skill in the lock or under
- * `.claude/skills/<name>/SKILL.md`, rather than read from prose. Both lock versions are read: v2
- * through `SkillsLockDocument`, v1 through `SkillLockFile`. A resolved skill cites its lock entry
- * and its installed directory. Remote drift needs the network and stays in `skills update --check`.
+ * `.claude/skills/<name>/SKILL.md`, rather than read from prose. A resolved skill cites its lock
+ * entry and its installed directory. Whether the files match the lock is the job of `skills check`.
  *
  * **Example** (Read the evaluator kinds)
  *
@@ -873,8 +869,7 @@ export const KnowledgeSkillsLocalEvaluator: KnowledgeEvaluator = {
  * **Details**
  *
  * The returned effect requires nothing: no `HttpClient`, no filesystem, no process spawner. That is
- * the type-level proof that skill sources and licenses are checked from tree bytes alone; remote
- * drift belongs to `skills update --check`.
+ * the type-level proof that skill sources and licenses are checked from tree bytes alone.
  *
  * **Example** (Evaluate the skills of an empty fixture tree)
  *

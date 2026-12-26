@@ -968,6 +968,113 @@ layer(
     })
   );
 
+  const procfsEvidence = [
+    { evidence: "an unreadable procfs", boot: O.none<string>(), state: "S", alive: true },
+    { evidence: "an empty boot id", boot: O.some(""), state: "S", alive: false },
+    { evidence: "a later boot", boot: O.some("new-boot"), state: "S", alive: false },
+    { evidence: "a malformed process stat", boot: O.some("same"), state: "malformed", alive: false },
+    { evidence: "a zombie owner", boot: O.some("same"), state: "Z", alive: false },
+    { evidence: "an exited owner", boot: O.some("same"), state: "X", alive: false },
+  ];
+  for (const { alive, boot, evidence, state } of procfsEvidence) {
+    it.effect(`${alive ? "leaves" : "recovers"} a publication given ${evidence}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const target = yield* interrupted("recovery-procfs-", "refuse");
+        const { journal } = yield* onlyJournal(target.backups);
+        const owner = O.getOrThrow(trackedOf(journal.publication).owner);
+        const stat =
+          state === "malformed"
+            ? state
+            : `${owner.pid} (fixture) ${A.join([state, ...A.replicate("0", 18), owner.startTicks], " ")}`;
+        const procfs = FileSystem.FileSystem.of({
+          ...fs,
+          readFileString: Effect.fn("ModelsRecoveryTest.procfs")(function* (file, options) {
+            if (!Str.startsWith("/proc/")(file)) return yield* fs.readFileString(file, options);
+            if (O.isNone(boot)) return yield* fs.readFileString(`${target.root}/missing`);
+            if (!Str.endsWith("boot_id")(file)) return stat;
+            return boot.value === "same" ? owner.bootId : boot.value;
+          }),
+        });
+        const reports = yield* (yield* writerWithFs(procfs)).recover(target.backups);
+        expect(reports).toEqual([
+          alive
+            ? ModelsRecoveryReport.make({
+                journal: journal.id,
+                role: "publication",
+                result: ModelsRecoveryResult.cases.skipped.make({ reason: "owner-alive" }),
+              })
+            : recovered(journal.id, "preimage"),
+        ]);
+        const text = yield* fs.readFileString(target.file);
+        expect(text).toBe(native);
+      })
+    );
+  }
+
+  for (const race of ["missing-clock", "rename-failed", "stamp-replaced", "stamp-vanished", "discard-failed"]) {
+    it.effect(`keeps the evidence of a stale lock through ${race}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const target = yield* interrupted("recovery-lock-race-", "refuse");
+        const journal = yield* abandon(target.backups);
+        const lock = path.join(target.backups, `${journal.id}.recovering`);
+        yield* fs.writeFileString(lock, "unreadable stamp");
+        yield* fs.utimes(lock, 0, 0);
+        const racing = FileSystem.FileSystem.of({
+          ...fs,
+          stat: Effect.fn("ModelsRecoveryTest.raceStat")(function* (file) {
+            return yield* fs.stat(race === "missing-clock" && Str.endsWith(".clock")(file) ? `${file}.missing` : file);
+          }),
+          readFileString: Effect.fn("ModelsRecoveryTest.raceRead")(function* (file, options) {
+            if (race === "stamp-vanished" && file === lock) yield* fs.remove(lock);
+            return yield* fs.readFileString(file, options);
+          }),
+          rename: Effect.fn("ModelsRecoveryTest.raceRename")(function* (from, to) {
+            yield* fs.rename(race === "rename-failed" && from === lock ? `${from}.missing` : from, to);
+            if (race === "stamp-replaced" && from === lock) yield* fs.writeFileString(to, "replacement stamp");
+          }),
+          remove: Effect.fn("ModelsRecoveryTest.raceRemove")(function* (file, options) {
+            if (race === "discard-failed" && Str.endsWith(".stale")(file)) {
+              return yield* PlatformError.systemError({
+                _tag: "PermissionDenied",
+                module: "FileSystem",
+                method: "remove",
+                pathOrDescriptor: file,
+              });
+            }
+            yield* fs.remove(file, options);
+          }),
+        });
+        const writer = yield* writerWithFs(racing);
+        if (race === "discard-failed") {
+          const refusal = yield* Effect.flip(writer.recover(target.backups));
+          expect(refusal._tag).toBe("ModelsLocatorError");
+          expect(refusal.reason).not.toBe("lock-unavailable");
+          const left = yield* listing(target.backups);
+          expect(A.filter(left, Str.endsWith(".stale"))).toHaveLength(1);
+          expect(trackedOf((yield* onlyJournal(target.backups)).journal.publication).state._tag).toBe("staged");
+          return;
+        }
+        const reports = yield* writer.recover(target.backups);
+        if (race === "stamp-vanished") {
+          expect(reports).toEqual([recovered(journal.id, "preimage")]);
+          return;
+        }
+        expect(reports).toEqual([
+          ModelsRecoveryReport.make({
+            journal: journal.id,
+            role: "publication",
+            result: ModelsRecoveryResult.cases.skipped.make({ reason: "lock-held" }),
+          }),
+        ]);
+        const stamp = yield* fs.readFileString(lock);
+        expect(stamp).toBe(race === "stamp-replaced" ? "replacement stamp" : "unreadable stamp");
+      })
+    );
+  }
+
   it.effect("fails recovery with a typed error when the lock cannot be created", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

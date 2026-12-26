@@ -121,14 +121,8 @@ const unclosedFences = markdownOf(
 const brokenHistory = markdownOf(`${fence}ts`, "const history: number = 'text'", fence);
 const skillsLock = `${Result.getOrThrowWith(
   S.encodeUnknownResult(S.fromJsonString(S.Unknown))({
-    version: 2,
-    skills: {
-      demo: {
-        _tag: "local",
-        installedTargets: [".claude/skills/demo"],
-        installedTreeHash: Str.repeat(64)("0"),
-      },
-    },
+    version: 3,
+    skills: { demo: { _tag: "local" } },
   }),
   identity
 )}\n`;

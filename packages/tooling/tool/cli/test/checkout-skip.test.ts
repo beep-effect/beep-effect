@@ -98,7 +98,7 @@ const prepareReaderWorkspace = Effect.fnUntraced(function* (
 });
 
 const readerFixtures: ReadonlyArray<readonly [string, string, string, O.Option<string>]> = [
-  ["skills-relock", "renovate.json", "renovate.json", O.none()],
+  ["root config reader", "renovate.json", "renovate.json", O.none()],
   [
     "ci-runner-security policy",
     "packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt",

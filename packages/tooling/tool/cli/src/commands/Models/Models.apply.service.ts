@@ -813,29 +813,7 @@ const makeAtomicExchangeLive = () => makeExchangeSystemLive().pipe(Effect.flatMa
  */
 export const ModelsAtomicExchangeLive = Layer.effect(ModelsAtomicExchange, makeAtomicExchangeLive());
 
-/**
- * The atomic-exchange capability in context, or the live one when none is provided.
- *
- * **Details**
- *
- * Every journaled writer (the `beep models` writer and the skills projection
- * writer) takes its capability this way, so a test or a fixture that provides
- * {@link ModelsAtomicExchange} replaces the host primitives for all of them,
- * and {@link ModelsAtomicExchange.qualify} stays the only capability gate.
- *
- * **Example** (Resolve the capability)
- *
- * ```ts
- * import { modelsAtomicExchangeOrLive } from "@beep/repo-cli/commands/Models/Models.apply.service"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(modelsAtomicExchangeOrLive)) // true
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const modelsAtomicExchangeOrLive = Effect.serviceOption(ModelsAtomicExchange).pipe(
+const modelsAtomicExchangeOrLive = Effect.serviceOption(ModelsAtomicExchange).pipe(
   Effect.flatMap(O.match({ onNone: makeAtomicExchangeLive, onSome: Effect.succeed }))
 );
 

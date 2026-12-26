@@ -1,158 +1,46 @@
-import * as NodeURL from "node:url";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
+  checkSkills,
   decodeSkillsLockDocumentJson,
-  encodeSkillsLockDocumentJson,
   LocalSkillLockEntry,
+  LockedSkill,
   renderCodexConfigWithSkills,
-  runSkillsUpdate,
-  SkillEffective,
+  renewCodexConfig,
+  SkillGitRevision,
+  SkillLicense,
   SkillsLockDocument,
-  SkillUpstreamContentFile,
   skillsCommand,
   VendoredSkillLockEntry,
 } from "@beep/repo-cli/commands/Skills";
 import { checkInstalledSkills } from "@beep/repo-cli/test/SharedInternals";
-import { computeSkillTree, installedTargetsHash } from "@beep/repo-cli/test/Skills";
+import { readSkillTree } from "@beep/repo-cli/test/Skills";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A, O, Str } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, expect } from "@effect/vitest";
-import { assertExitFailure, assertSome, assertTrue } from "@effect/vitest/utils";
-import * as Cause from "effect/Cause";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Toml from "effect/encoding/Toml";
 import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientError from "effect/http/HttpClientError";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import * as Scope from "effect/Scope";
-import * as Tuple from "effect/Tuple";
 import * as TestConsole from "effect/testing/TestConsole";
 import { temporaryWorkingDirectory } from "./support/CommandTest.ts";
 
 const runSkillsCommand = Command.runWith(skillsCommand, { version: "0.0.0" });
 const CommandTestLayer = Layer.mergeAll(NodeServices.layer, TestConsole.layer, NodeCrypto.layer);
+const encodeSkillsLockJson = S.encodeEffect(S.fromJsonString(SkillsLockDocument));
 
-const remoteGrillMeSkill = `---
-name: grill-me
-description: Ask focused planning questions until the decision tree is clear.
----
+const LOCK = "skills-lock.json";
+const CONFIG = ".codex/config.toml";
 
-# Grill Me
-
-Ask direct questions before implementation.
-`;
-
-const githubTreeFixture = `{
-  "tree": [
-    {
-      "path": "skills/productivity/grill-me",
-      "type": "tree",
-      "sha": "tree-sha"
-    },
-    {
-      "path": "skills/productivity/grill-me/SKILL.md",
-      "type": "blob",
-      "sha": "skill-sha",
-      "size": 142
-    }
-  ],
-  "truncated": false
-}`;
-
-const traversalGithubTreeFixture = `{
-  "tree": [
-    {
-      "path": "skills/productivity/grill-me/SKILL.md",
-      "type": "blob",
-      "sha": "skill-sha",
-      "size": 142
-    },
-    {
-      "path": "skills/productivity/grill-me/../../pwned.md",
-      "type": "blob",
-      "sha": "pwned-sha",
-      "size": 11
-    }
-  ],
-  "truncated": false
-}`;
-
-const makeWebHandlerClient = (handler: (request: Request) => Effect.Effect<Response>) =>
-  HttpClient.make((request, url) =>
-    Effect.try({
-      try: () => new Request(url.toString(), { method: request.method, headers: request.headers }),
-      catch: (cause) =>
-        new HttpClientError.HttpClientError({
-          reason: new HttpClientError.TransportError({ request, cause }),
-        }),
-    }).pipe(
-      Effect.flatMap(handler),
-      Effect.map((response) => HttpClientResponse.fromWeb(request, response))
-    )
-  );
-
-const remoteGrillMeSkillWithVersion = Str.replace(
-  "---\n\n# Grill Me",
-  "version: 1.0\n---\n\n# Grill Me"
-)(remoteGrillMeSkill);
-
-const makeSkillsClient = (skillText: string = remoteGrillMeSkill) =>
-  makeWebHandlerClient((request) =>
-    Effect.sync(() => {
-      if (request.url === "https://api.github.com/repos/mattpocock/skills/git/trees/main?recursive=1") {
-        return new Response(githubTreeFixture, {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
-      }
-
-      if (
-        request.url === "https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/grill-me/SKILL.md"
-      ) {
-        return new Response(skillText, {
-          status: 200,
-          headers: { "content-type": "text/markdown" },
-        });
-      }
-
-      return new Response("missing", { status: 404 });
-    })
-  );
-
-const makeTraversalSkillsClient = () =>
-  makeWebHandlerClient((request) =>
-    Effect.sync(() => {
-      if (request.url === "https://api.github.com/repos/mattpocock/skills/git/trees/main?recursive=1") {
-        return new Response(traversalGithubTreeFixture, {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
-      }
-
-      if (Str.startsWith("https://raw.githubusercontent.com/mattpocock/skills/main/")(request.url)) {
-        return new Response(remoteGrillMeSkill, {
-          status: 200,
-          headers: { "content-type": "text/markdown" },
-        });
-      }
-
-      return new Response("missing", { status: 404 });
-    })
-  );
+const skillText = (name: string): string => `---\nname: ${name}\ndescription: A test skill.\n---\n\n# ${name}\n`;
 
 const temporaryRepository = Effect.gen(function* () {
   const root = yield* temporaryWorkingDirectory;
@@ -178,6 +66,125 @@ const readProjectFile = Effect.fn("SkillsCommandTest.readProjectFile")(function*
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   return yield* fs.readFileString(path.join(root, relativePath));
+});
+
+const writeLock = Effect.fn("SkillsCommandTest.writeLock")(function* (
+  root: string,
+  skills: SkillsLockDocument["skills"]
+) {
+  const lock = yield* encodeSkillsLockJson(SkillsLockDocument.make({ version: 3, skills }));
+  yield* writeProjectFile(root, LOCK, lock);
+});
+
+const readLock = Effect.fn("SkillsCommandTest.readLock")(function* (root: string) {
+  const text = yield* readProjectFile(root, LOCK);
+  return yield* decodeSkillsLockDocumentJson(text);
+});
+
+const vendoredEntry = (name: string, tree: VendoredSkillLockEntry["tree"]) =>
+  VendoredSkillLockEntry.make({
+    repository: "owner/repo",
+    treePath: `skills/${name}`,
+    commit: SkillGitRevision.make("91f21dfe1328585670275781b4525fff2507f917"),
+    license: SkillLicense.make({ spdxId: "MIT", path: "LICENSE", sha256: tree.treeHash }),
+    tree,
+  });
+
+const lockedEntries = Effect.fn("SkillsCommandTest.lockedEntries")(function* (root: string) {
+  const entries = yield* Effect.forEach(
+    LockedSkill.literals,
+    Effect.fn("SkillsCommandTest.lockedEntry")(function* (name: LockedSkill) {
+      yield* writeProjectFile(root, `.claude/skills/${name}/SKILL.md`, skillText(name));
+      const tree = yield* readSkillTree(`${root}/.claude/skills/${name}`, name);
+      const entry = name === "adhd" ? LocalSkillLockEntry.make({ tree }) : vendoredEntry(name, tree);
+      return [name, entry] as const;
+    }),
+    { concurrency: 1 }
+  );
+  return R.fromEntries(entries);
+});
+
+const isLocked = S.is(LockedSkill);
+
+const readOwnEntries = Effect.fn("SkillsCommandTest.readOwnEntries")(function* (root: string) {
+  const { skills } = yield* readLock(root);
+  return R.filter(skills, (_entry, name) => !isLocked(name));
+});
+
+const CURRENT = `skills:check: ${LockedSkill.literals.length + 2} skills are current`;
+
+const currentRepository = Effect.gen(function* () {
+  const root = yield* temporaryRepository;
+  const path = yield* Path.Path;
+  yield* writeProjectFile(root, ".claude/skills/alpha/SKILL.md", skillText("alpha"));
+  yield* writeProjectFile(root, ".claude/skills/beta/SKILL.md", skillText("beta"));
+  yield* writeProjectFile(root, ".claude/skills/beta/references/notes.md", "notes\n");
+  yield* writeProjectFile(root, CONFIG, "[skills]\n  include_instructions = true\n");
+  const tree = yield* readSkillTree(path.join(root, ".claude/skills/beta"), "beta");
+  const beta = vendoredEntry("beta", tree);
+  const locked = yield* lockedEntries(root);
+  yield* writeLock(root, { ...locked, alpha: LocalSkillLockEntry.make({}), beta });
+  yield* checkSkills(root, true);
+  return root;
+}).pipe(Effect.withSpan("SkillsCommandTest.currentRepository"));
+
+const lockedRepository = Effect.gen(function* () {
+  const root = yield* temporaryRepository;
+  yield* writeProjectFile(root, CONFIG, "[skills]\n  include_instructions = true\n");
+  const locked = yield* lockedEntries(root);
+  yield* writeLock(root, locked);
+  yield* checkSkills(root, true);
+  return root;
+}).pipe(Effect.withSpan("SkillsCommandTest.lockedRepository"));
+
+const stoppingInTheMiddleOf = Effect.fn("SkillsCommandTest.stoppingInTheMiddleOf")(function* (name: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return FileSystem.FileSystem.of({
+    ...fs,
+    writeFileString: Effect.fn("FileSystem.writeFileString")(function* (
+      ...[file, text, options]: Parameters<FileSystem.FileSystem["writeFileString"]>
+    ) {
+      if (!Str.endsWith(name)(file)) {
+        return yield* fs.writeFileString(file, text, options);
+      }
+      yield* fs.writeFileString(file, Str.takeLeft(text, 9), options);
+      return yield* PlatformError.systemError({
+        _tag: "Unknown",
+        module: "FileSystem",
+        method: "writeFileString",
+        description: "no space left",
+      });
+    }),
+  });
+});
+
+const newLines = Effect.fn("SkillsCommandTest.newLines")(function* <Value, Failure, Needs>(
+  action: Effect.Effect<Value, Failure, Needs>
+) {
+  const before = yield* TestConsole.logLines;
+  const result = yield* action;
+  const after = yield* TestConsole.logLines;
+  return { result, printed: A.filter(A.drop(after, before.length), P.isString) };
+});
+
+const expectDrift = Effect.fn("SkillsCommandTest.expectDrift")(function* (root: string, lines: ReadonlyArray<string>) {
+  const { printed, result: error } = yield* newLines(Effect.flip(checkSkills(root, false)));
+  assert(error._tag === "SkillsDriftError");
+  expect(error.driftCount).toBe(lines.length);
+  expect(printed).toEqual([`skills:check: drift (${lines.length})`, ...A.map(lines, (line) => `- ${line}`)]);
+});
+
+const expectRefusedWrite = Effect.fn("SkillsCommandTest.expectRefusedWrite")(function* (root: string, skill: string) {
+  const lock = yield* readProjectFile(root, LOCK);
+  const config = yield* readProjectFile(root, CONFIG);
+  const error = yield* Effect.flip(checkSkills(root, true));
+  const lockAfter = yield* readProjectFile(root, LOCK);
+  const configAfter = yield* readProjectFile(root, CONFIG);
+  expect(error._tag).toBe("SkillsDriftError");
+  expect(error.message).toContain(`would lose its record of ${skill}, so`);
+  expect(lockAfter).toBe(lock);
+  expect(configAfter).toBe(config);
+  return error.message;
 });
 
 describe("skills command", () => {
@@ -230,6 +237,23 @@ describe("skills command", () => {
     expect(renderCodexConfigWithSkills(rendered, ["closeout"])).toBe(rendered);
   });
 
+  it("enables a listed row without an enabled field and keeps a row without a name", () => {
+    const table = "include_instructions = true\n[[skills.config]]";
+    const unnamed = "[[skills.config]]\nenabled = false";
+    const rendered = renderCodexConfigWithSkills(`[skills]\n${table}\nname = "closeout"\n${unnamed}`, ["closeout"]);
+    expect(rendered).toBe(`[skills]\n  ${table}\nname = "closeout"\n    enabled = true\n${unnamed}`);
+  });
+
+  it("finds the skills table and its rows when their headers hold spaces or a comment", () => {
+    const native =
+      '[ skills ] # owned by the check\ninclude_instructions = true\n[[ skills . config ]] # one row\nname = "closeout"\nenabled = false\n';
+    const rendered = renderCodexConfigWithSkills(native, ["closeout"]);
+    expect(Result.getOrThrow(Toml.parse(rendered))).toEqual({
+      skills: { include_instructions: true, config: [{ name: "closeout", enabled: true }] },
+    });
+    expect(rendered).toContain("[ skills ] # owned by the check");
+  });
+
   it("renders Codex skills while preserving later tables", () => {
     const rendered = renderCodexConfigWithSkills(
       A.join(
@@ -257,592 +281,484 @@ describe("skills command", () => {
     expect(rendered).not.toContain('name = "stale"');
     expect(rendered).toContain("[mcp_servers.webstorm]");
   });
-
-  it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("preserves symlinked config, lockfile and remote skill targets with canonical backups", () =>
-      Effect.gen(function* () {
-        const root = yield* temporaryRepository;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        yield* writeProjectFile(root, ".codex/config.toml", "[skills]\ninclude_instructions = false\n");
-        yield* runSkillsCommand(["update", "--skill", "grill-me"]);
-        const originals = [".codex/config.toml", "skills-lock.json"];
-        for (const relative of originals) {
-          const link = path.join(root, relative);
-          const target = path.join(root, "canonical", path.basename(relative));
-          yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-          yield* fs.rename(link, target);
-          const before = Str.replace(
-            "include_instructions = true",
-            "include_instructions = false"
-          )(`\n${yield* fs.readFileString(target)}`);
-          yield* fs.writeFileString(target, before);
-          yield* fs.chmod(target, 0o644);
-          yield* fs.symlink(target, link);
-        }
-        const skillLink = path.join(root, ".claude/skills/grill-me");
-        const skillTarget = path.join(root, "canonical/remote");
-        yield* fs.rename(skillLink, skillTarget);
-        yield* fs.symlink(skillTarget, skillLink);
-        yield* fs.writeFileString(path.join(skillTarget, "SKILL.md"), "old skill\n");
-        const beforeConfig = yield* fs.readFileString(path.join(root, ".codex/config.toml"));
-        const beforeLock = yield* fs.readFileString(path.join(root, "skills-lock.json"));
-        yield* runSkillsCommand(["update", "--skill", "grill-me"]);
-        for (const [relative, before] of [
-          Tuple.make(".codex/config.toml", beforeConfig),
-          Tuple.make("skills-lock.json", beforeLock),
-        ]) {
-          const link = path.join(root, relative);
-          const target = path.join(root, "canonical", path.basename(relative));
-          const readLink1 = yield* fs.readLink(link);
-          expect(readLink1).toBe(target);
-          const readFileString2 = yield* fs.readFileString(target);
-          expect(readFileString2).not.toBe(before);
-          expect((yield* fs.stat(target)).mode & 0o777).toBe(0o644);
-          const backupRoot = path.join(root, ".beep/skills-backups");
-          const readDirectory3 = yield* fs.readDirectory(backupRoot);
-          const backups = A.filter(readDirectory3, (entry) => Str.startsWith(`${path.basename(relative)}.`)(entry));
-          const contents = yield* Effect.forEach(backups, (name) => fs.readFileString(path.join(backupRoot, name)), {
-            concurrency: 1,
-          });
-          expect(contents).toContain(before);
-        }
-        const readLink4 = yield* fs.readLink(skillLink);
-        expect(readLink4).toBe(skillTarget);
-        const readFileString5 = yield* fs.readFileString(path.join(skillTarget, "SKILL.md"));
-        expect(readFileString5).toBe(remoteGrillMeSkill);
-      }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-    );
-
-    for (const scenario of ["dangling", "outside root", "dangling parent"]) {
-      it.effect(`refuses ${scenario} skill destination links before any mutation`, () =>
-        Effect.gen(function* () {
-          const root = yield* temporaryRepository;
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          yield* fs.makeDirectory(path.join(root, ".codex"));
-          const target = scenario === "outside root" ? yield* fs.makeTempDirectoryScoped() : path.join(root, "absent");
-          if (scenario === "outside root") {
-            yield* fs.writeFileString(path.join(target, "config.toml"), "[skills]\n");
-          }
-          if (scenario === "dangling parent") {
-            yield* fs.remove(path.join(root, ".codex"), { recursive: true });
-            yield* fs.symlink(target, path.join(root, ".codex"));
-          } else {
-            yield* fs.symlink(path.join(target, "config.toml"), path.join(root, ".codex/config.toml"));
-          }
-          const result = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(Effect.result);
-          expect(result._tag).toBe("Failure");
-          const exists6 = yield* fs.exists(path.join(root, ".beep/skills-backups"));
-          expect(exists6).toBe(false);
-          const exists7 = yield* fs.exists(path.join(root, ".claude"));
-          expect(exists7).toBe(false);
-          if (scenario === "outside root") {
-            const readFileString1 = yield* fs.readFileString(path.join(target, "config.toml"));
-            expect(readFileString1).toBe("[skills]\n");
-          }
-        }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-      );
-    }
-
-    for (const scenario of ["backup and mode", "projection drift", "publish failure", "cleanup failure"]) {
-      it.effect(`protects skill projection and remote publication during ${scenario}`, () =>
-        Effect.gen(function* () {
-          const root = yield* temporaryRepository;
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const config = path.join(root, ".codex/config.toml");
-          const skill = path.join(root, ".claude/skills/grill-me/SKILL.md");
-          yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", "old skill\n");
-          yield* writeProjectFile(root, ".codex/config.toml", "[skills]\ninclude_instructions = false\n");
-          yield* fs.chmod(config, 0o644);
-          const lockfile = path.join(root, "skills-lock.json");
-          yield* fs.remove(lockfile, { force: true }).pipe(Effect.when(Effect.succeed(scenario === "backup and mode")));
-          const wrapped = FileSystem.FileSystem.of({
-            ...fs,
-            writeFileString: Effect.fn("SkillsTest.writeFileString")((target, content, options) =>
-              fs
-                .writeFileString(target, content, options)
-                .pipe(
-                  Effect.andThen(
-                    scenario === "projection drift" && Str.startsWith(`${config}.tmp-`)(target)
-                      ? fs.writeFileString(config, "[skills]\ninclude_instructions = false\nnew_native_key = true\n")
-                      : Effect.void
-                  )
-                )
-            ),
-            rename: Effect.fn("SkillsTest.rename")((from, to) =>
-              scenario === "publish failure" && Str.includes(".grill-me.stage-")(from)
-                ? fs.rename(path.join(root, "missing-stage"), to)
-                : fs.rename(from, to)
-            ),
-          });
-          const observed = FileSystem.FileSystem.of({
-            ...wrapped,
-            remove: Effect.fn("SkillsTest.remove")((target, options) =>
-              scenario === "cleanup failure" && Str.endsWith(".previous")(target)
-                ? fs.remove(path.join(root, "missing-cleanup"))
-                : fs.remove(target, options)
-            ),
-          });
-          const result = yield* runSkillsCommand(["update", "--skill", "grill-me"]).pipe(
-            Effect.provideService(FileSystem.FileSystem, observed),
-            Effect.result
-          );
-          const backupRoot = path.join(root, ".beep/skills-backups");
-          const entries = yield* fs.readDirectory(backupRoot);
-          const skillBackup = O.getOrThrow(A.findFirst(entries, (entry) => Str.startsWith("grill-me.")(entry)));
-          const readFileString8 = yield* fs.readFileString(path.join(backupRoot, skillBackup, "SKILL.md"));
-          expect(readFileString8).toBe("old skill\n");
-          if (scenario === "backup and mode" || scenario === "cleanup failure") {
-            expect(result).toMatchObject({ _tag: "Success" });
-            const readFileString9 = yield* fs.readFileString(skill);
-            expect(readFileString9).toBe(remoteGrillMeSkill);
-            expect((yield* fs.stat(config)).mode & 0o777).toBe(0o644);
-            expect((yield* fs.stat(lockfile)).mode & 0o777).toBe(0o644);
-            const configBackup = O.getOrThrow(A.findFirst(entries, (entry) => Str.startsWith("config.toml.")(entry)));
-            const readFileString10 = yield* fs.readFileString(path.join(backupRoot, configBackup));
-            expect(readFileString10).toBe("[skills]\ninclude_instructions = false\n");
-          } else {
-            expect(result._tag).toBe("Failure");
-            if (scenario === "projection drift") {
-              const readFileString3 = yield* fs.readFileString(config);
-              expect(readFileString3).toContain("new_native_key = true");
-            } else {
-              const readFileString4 = yield* fs.readFileString(skill);
-              expect(readFileString4).toBe("old skill\n");
-            }
-          }
-        }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-      );
-    }
-
-    it.effect("updates a selected remote skill, lockfile, Codex config, and agents mirror", () =>
-      Effect.gen(function* () {
-        const root = yield* temporaryRepository;
-        yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", "old skill\n");
-        yield* writeProjectFile(
-          root,
-          ".claude/skills/local-only/SKILL.md",
-          "---\nname: local-only\ndescription: Local test skill.\n---\n\n# Local\n"
-        );
-        yield* writeProjectFile(
-          root,
-          ".codex/config.toml",
-          A.join(
-            [
-              "[features]",
-              "  apps = false",
-              "",
-              "[skills]",
-              "  include_instructions = true",
-              "  [[skills.config]]",
-              '    name = "stale"',
-              "    enabled = true",
-              "",
-              "[mcp_servers.webstorm]",
-              '  url = "http://127.0.0.1:64542/stream"',
-              "",
-            ],
-            "\n"
-          )
-        );
-
-        yield* runSkillsCommand(["update", "--skill", "grill-me"]);
-
-        const updatedSkill = yield* readProjectFile(root, ".claude/skills/grill-me/SKILL.md");
-        const lockFile = yield* readProjectFile(root, "skills-lock.json");
-        const codexConfig = yield* readProjectFile(root, ".codex/config.toml");
-        const logs = yield* TestConsole.logLines;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const agentsRealPath = yield* fs.realPath(path.join(process.cwd(), ".agents", "skills"));
-        const claudeRealPath = yield* fs.realPath(path.join(process.cwd(), ".claude", "skills"));
-
-        expect(updatedSkill).toBe(remoteGrillMeSkill);
-        expect(lockFile).toContain('"grill-me"');
-        expect(lockFile).toContain('"source": "mattpocock/skills"');
-        expect(lockFile).toContain('"local-only"');
-        expect(lockFile).toContain('"sourceType": "local"');
-        expect(codexConfig).toContain('name = "grill-me"');
-        expect(codexConfig).toContain('name = "local-only"');
-        expect(codexConfig).not.toContain('name = "stale"');
-        expect(agentsRealPath).toBe(claudeRealPath);
-        expect(logs).toContain("skills:update: drift (4)");
-
-        const currentDrift = yield* runSkillsUpdate({ mode: "check", skill: O.some("grill-me") });
-        expect(currentDrift).toEqual([]);
-      }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-    );
-  });
-
-  it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("fails on frontmatter outside the Agent Skills format and advises on oversized skill files", () =>
-      Effect.gen(function* () {
-        const root = yield* temporaryRepository;
-        yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", remoteGrillMeSkill);
-        yield* writeProjectFile(
-          root,
-          ".claude/skills/local-only/SKILL.md",
-          "---\nname: local-only\ndescription: Local test skill.\nversion: 0.1.0\n---\n\n# Local\n"
-        );
-        yield* writeProjectFile(
-          root,
-          ".claude/skills/misnamed/SKILL.md",
-          "---\nname: other-name\ndescription: Misnamed test skill.\n---\n\n# Misnamed\n"
-        );
-        yield* writeProjectFile(
-          root,
-          ".claude/skills/json-fenced/SKILL.md",
-          '---json\n{"name":"json-fenced","description":"JSON-fenced test skill."}\n---\n\n# JSON\n'
-        );
-        yield* writeProjectFile(
-          root,
-          ".claude/skills/long-one/SKILL.md",
-          `---\nname: long-one\ndescription: Long test skill.\n---\n${Str.repeat(600)("line\n")}`
-        );
-        yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-
-        const error = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(Effect.flip);
-        const logLines11 = yield* TestConsole.logLines;
-        const logs = A.filter(logLines11, P.isString);
-
-        expect(error._tag).toBe("SkillFrontmatterError");
-        assert(error._tag === "SkillFrontmatterError");
-        expect(A.map(error.issues, (issue) => issue.skill)).toEqual(["json-fenced", "local-only", "misnamed"]);
-        expect(logs).toContain("skills:update: frontmatter issues (3)");
-        expect(logs).toContain(
-          "- json-fenced: SKILL.md frontmatter is json; the Agent Skills format requires a YAML block."
-        );
-        expect(A.some(logs, (line) => Str.startsWith("- local-only:")(line) && Str.includes("version")(line))).toBe(
-          true
-        );
-        expect(A.some(logs, (line) => Str.startsWith("- misnamed:")(line) && Str.includes("other-name")(line))).toBe(
-          true
-        );
-        expect(A.some(logs, (line) => Str.includes("advisory long-one/SKILL.md has 604 lines")(line))).toBe(true);
-      }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-    );
-  });
-
-  it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("reports a non-spec key on an upstream mirror as an advisory instead of failing", () =>
-      Effect.gen(function* () {
-        const root = yield* temporaryRepository;
-        yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", "old skill\n");
-        yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-
-        const drift = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") });
-        const logLines12 = yield* TestConsole.logLines;
-        const logs = A.filter(logLines12, P.isString);
-
-        expect(A.some(drift, (entry) => entry._tag === "RemoteSkillDrift")).toBe(true);
-        const readProjectFile13 = yield* readProjectFile(root, ".claude/skills/grill-me/SKILL.md");
-        expect(readProjectFile13).toBe(remoteGrillMeSkillWithVersion);
-        expect(
-          A.some(
-            logs,
-            (line) =>
-              Str.startsWith("skills:update: advisory upstream skill grill-me:")(line) && Str.includes("version")(line)
-          )
-        ).toBe(true);
-        expect(A.some(logs, (line) => Str.startsWith("skills:update: frontmatter issues")(line))).toBe(false);
-      }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient(remoteGrillMeSkillWithVersion)))
-    );
-  });
-
-  it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("rejects traversal paths from remote GitHub trees", () =>
-      Effect.gen(function* () {
-        const root = yield* temporaryRepository;
-        yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-
-        const result = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(Effect.flip);
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-
-        expect(result.message).toContain("unsafe file path");
-        const exists14 = yield* fs.exists(path.join(process.cwd(), ".claude", "pwned.md"));
-        expect(exists14).toBe(false);
-      }).pipe(Effect.provideService(HttpClient.HttpClient, makeTraversalSkillsClient()))
-    );
-  });
 });
 
-const emptyLockV2 = SkillsLockDocument.make({ version: 2, skills: {} });
-const oracleLockFixture = NodeURL.fileURLToPath(
-  new URL("./fixtures/skills-provenance/oracle-lock-v2.json", import.meta.url)
-);
-
-it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills update over a v2 lock", (it) => {
-  it.effect("refuses to refetch a vendored entry at its floating ref", () =>
+it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
+  it.effect("accepts a repository its own write brought up to date", () =>
     Effect.gen(function* () {
-      const root = yield* temporaryRepository;
-      const fs = yield* FileSystem.FileSystem;
-      const readFileString15 = yield* fs.readFileString(oracleLockFixture);
-      const fixture = yield* decodeSkillsLockDocumentJson(readFileString15);
-      const vendored = fixture.skills.oracle;
-      assert(vendored !== undefined);
-      // grill-me is a known floating remote source; here the lock already vendors it.
-      const lock = SkillsLockDocument.make({ version: 2, skills: { "grill-me": vendored } });
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(lock)}\n`);
-      yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", "vendored skill\n");
-
-      const error = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(Effect.flip);
-
-      expect(error._tag).toBe("SkillVendoredRefetchError");
-      expect(error.message).toContain("never refetches it at its floating ref main");
-      expect(error.message).toContain("pinned bump");
-      const readProjectFile16 = yield* readProjectFile(root, ".claude/skills/grill-me/SKILL.md");
-      expect(readProjectFile16).toBe("vendored skill\n");
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-  );
-
-  it.effect("treats a reformatted but JSON-equal lock as no drift and leaves its bytes alone", () =>
-    Effect.gen(function* () {
-      const root = yield* temporaryRepository;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(emptyLockV2)}\n`);
-      // The repo mirrors `.agents/skills` as a symlink onto `.claude/skills`.
-      const fs = yield* FileSystem.FileSystem;
-      yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-      yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-      yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") });
-      const readProjectFile17 = yield* readProjectFile(root, "skills-lock.json");
-      const canonical = yield* decodeSkillsLockDocumentJson(readProjectFile17);
-      // Same document, different bytes: compact JSON instead of the writer's two-space form.
-      const reformatted = yield* encodeSkillsLockDocumentJson(canonical);
-      const argument = expect(reformatted).not;
-      const readProjectFile5 = yield* readProjectFile(root, "skills-lock.json");
-      argument.toBe(readProjectFile5);
-      yield* writeProjectFile(root, "skills-lock.json", reformatted);
-
-      const checked = yield* runSkillsUpdate({ mode: "check", skill: O.some("grill-me") });
-      yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") });
-
-      expect(A.some(checked, (entry) => entry._tag === "LockDrift")).toBe(false);
-      const readProjectFile18 = yield* readProjectFile(root, "skills-lock.json");
-      expect(readProjectFile18).toBe(reformatted);
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-  );
-
-  it.effect("checks offline from tracked files only, with no request to a floating upstream", () =>
-    Effect.gen(function* () {
-      const root = yield* temporaryRepository;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(emptyLockV2)}\n`);
-      const fs = yield* FileSystem.FileSystem;
-      yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-      yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-      yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(
-        Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-      );
-      // Every request fails from here on, as on a rate-limited runner address.
-      const refusing = makeWebHandlerClient(() => Effect.succeed(new Response("rate limited", { status: 403 })));
-      const offline = (options: { readonly offline: boolean }) =>
-        runSkillsUpdate({ mode: "check", skill: O.none(), ...options }).pipe(
-          Effect.provideService(HttpClient.HttpClient, refusing)
-        );
-
-      // The online check needs the floating upstream; the offline one agrees with the lock without it.
-      const online = yield* offline({ offline: false }).pipe(Effect.flip);
-      expect(online.message).toContain("non-2xx");
-      const clean = yield* offline({ offline: true });
-      expect(clean).toEqual([]);
-
-      // A skill edited without refreshing the lock is the drift the hosted step exists for.
-      yield* writeProjectFile(
-        root,
-        ".claude/skills/grill-me/SKILL.md",
-        `${remoteGrillMeSkill}\nEdited after the lock.\n`
-      );
-      const stale = yield* offline({ offline: true }).pipe(Effect.flip);
-      expect(stale.message).toBe("Repo-local skills are stale.");
+      const root = yield* currentRepository;
+      const { printed } = yield* newLines(checkSkills(root, false));
+      expect(printed).toEqual([CURRENT]);
     })
   );
 
-  it.effect("leaves the lock unchanged when two branches edit the same repo-authored skill", () =>
+  it.effect("names a changed, an added and a missing file of a locked skill", () =>
     Effect.gen(function* () {
-      const root = yield* temporaryRepository;
+      const root = yield* currentRepository;
       const fs = yield* FileSystem.FileSystem;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(emptyLockV2)}\n`);
-      yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-      yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-      const demoSkill = (body: string) => `---\nname: demo\ndescription: Demo.\n---\n${body}`;
-      const relock = runSkillsUpdate({ mode: "write", skill: O.some("grill-me") });
-      const checkOffline = runSkillsUpdate({ mode: "check", skill: O.none(), offline: true });
+      yield* writeProjectFile(root, ".claude/skills/beta/SKILL.md", `${skillText("beta")}x`);
+      yield* writeProjectFile(root, ".claude/skills/beta/extra.md", "extra\n");
+      yield* fs.remove(`${root}/.claude/skills/beta/references/notes.md`);
+      yield* expectDrift(root, [
+        "changed .claude/skills/beta/SKILL.md",
+        "added .claude/skills/beta/extra.md",
+        "missing .claude/skills/beta/references/notes.md",
+      ]);
+    })
+  );
 
-      // The common ancestor: one repo-authored skill beside one fetched from a floating upstream.
-      yield* writeProjectFile(root, ".claude/skills/demo/SKILL.md", demoSkill("Base.\n"));
-      yield* relock;
-      const baseLock = yield* readProjectFile(root, "skills-lock.json");
-      const base = yield* decodeSkillsLockDocumentJson(baseLock);
-      expect(base.skills.demo).toEqual({
-        _tag: "local",
-        installedTargets: [".claude/skills/demo", ".agents/skills/demo"],
+  it.effect("sees a change made through the .agents mirror", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      yield* writeProjectFile(root, ".agents/skills/beta/references/notes.md", "other\n");
+      yield* expectDrift(root, ["changed .claude/skills/beta/references/notes.md"]);
+    })
+  );
+
+  it.effect("names a file whose mode changed and a file replaced by a link to the same text", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const notes = `${root}/.claude/skills/beta/references/notes.md`;
+      yield* fs.chmod(`${root}/.claude/skills/beta/SKILL.md`, 0o755);
+      yield* fs.remove(notes);
+      yield* writeProjectFile(root, "notes.md", "notes\n");
+      yield* fs.symlink(`${root}/notes.md`, notes);
+      yield* expectDrift(root, [
+        "changed .claude/skills/beta/SKILL.md",
+        "changed .claude/skills/beta/references/notes.md",
+      ]);
+    })
+  );
+
+  it.effect("names an installed skill without an entry and an entry without a skill", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.rename(`${root}/.claude/skills/alpha`, `${root}/.claude/skills/gamma`);
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      yield* expectDrift(root, [
+        "skills-lock.json has no entry for .claude/skills/gamma",
+        "missing .claude/skills/alpha/SKILL.md, which skills-lock.json lists",
+        ".codex/config.toml does not enable exactly the installed skills",
+      ]);
+    })
+  );
+
+  it.effect("fails and refuses to write once a locked skill has lost its tree", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const { skills } = yield* readLock(root);
+      yield* writeLock(root, { ...skills, adhd: LocalSkillLockEntry.make({}) });
+      yield* writeProjectFile(root, ".claude/skills/adhd/SKILL.md", `${skillText("adhd")}x`);
+      yield* expectDrift(root, ["skills-lock.json does not lock the files of adhd"]);
+      yield* expectRefusedWrite(root, "adhd");
+    })
+  );
+
+  for (const locked of [true, false]) {
+    it.effect(
+      `fails and refuses to write once a vendored skill is listed as local ${locked ? "with" : "without"} a tree`,
+      () =>
+        Effect.gen(function* () {
+          const root = yield* lockedRepository;
+          const { skills } = yield* readLock(root);
+          const tree = skills.teach?.tree;
+          assert(tree !== undefined);
+          yield* writeLock(root, { ...skills, teach: LocalSkillLockEntry.make(locked ? { tree } : {}) });
+          yield* writeProjectFile(root, ".claude/skills/teach/SKILL.md", `${skillText("teach")}x`);
+          yield* expectDrift(root, [
+            "skills-lock.json does not list teach as vendored",
+            ...(locked ? ["changed .claude/skills/teach/SKILL.md"] : []),
+          ]);
+          yield* expectRefusedWrite(root, "teach");
+        })
+    );
+  }
+
+  it.effect("refuses to write while the entry of a locked skill is missing", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const { skills } = yield* readLock(root);
+      yield* writeLock(root, R.remove(skills, "teach"));
+      yield* expectDrift(root, ["skills-lock.json has no entry for .claude/skills/teach"]);
+      yield* expectRefusedWrite(root, "teach");
+    })
+  );
+
+  it.effect("keeps the origin of a renamed vendored folder until its entry is moved by hand", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const { skills } = yield* readLock(root);
+      const beta = skills.beta;
+      assert(beta !== undefined);
+      yield* fs.rename(`${root}/.claude/skills/beta`, `${root}/.claude/skills/beta2`);
+      yield* writeProjectFile(root, ".claude/skills/beta2/SKILL.md", skillText("beta2"));
+      yield* expectRefusedWrite(root, "beta");
+
+      yield* writeLock(root, { ...R.remove(skills, "beta"), beta2: beta });
+      yield* checkSkills(root, true);
+      const tree = yield* readSkillTree(`${root}/.claude/skills/beta2`, "beta2");
+      const after = yield* readOwnEntries(root);
+      expect(after).toEqual({ alpha: { _tag: "local" }, beta2: { ...beta, tree } });
+    })
+  );
+
+  it.effect("drops the entry of a deleted vendored skill, but not while its folder is still there", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${root}/.claude/skills/beta/SKILL.md`);
+      yield* expectRefusedWrite(root, "beta");
+      yield* fs.remove(`${root}/.claude/skills/beta`, { recursive: true });
+      yield* checkSkills(root, true);
+      const after = yield* readOwnEntries(root);
+      expect(after).toEqual({ alpha: { _tag: "local" } });
+    })
+  );
+
+  it.effect("keeps the entry of a deleted skill that LockedSkill still names", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${root}/.claude/skills/teach`, { recursive: true });
+      const message = yield* expectRefusedWrite(root, "teach");
+      expect(message).toContain("remove a deleted skill from `LockedSkill`");
+      expect(message).not.toContain("Folders without an entry");
+    })
+  );
+
+  it.effect("refuses to write once a locked skill has lost both its folder and its entry", () =>
+    Effect.gen(function* () {
+      const root = yield* lockedRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const { skills } = yield* readLock(root);
+      yield* fs.remove(`${root}/.claude/skills/teach`, { recursive: true });
+      yield* writeLock(root, R.remove(skills, "teach"));
+      yield* expectDrift(root, [
+        "missing .claude/skills/teach/SKILL.md and its entry in skills-lock.json, which it must have",
+        ".codex/config.toml does not enable exactly the installed skills",
+      ]);
+      yield* expectRefusedWrite(root, "teach");
+    })
+  );
+
+  it.effect("names an empty folder that keeps the entry of a deleted vendored skill", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${root}/.claude/skills/beta`, { recursive: true });
+      yield* fs.makeDirectory(`${root}/.claude/skills/leftover`);
+      const message = yield* expectRefusedWrite(root, "beta");
+      expect(message).toContain("Folders without an entry: leftover.");
+    })
+  );
+
+  it.effect("skips a stray file and a dangling link beside the skill folders", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* writeProjectFile(root, ".claude/skills/notes.txt", "stray\n");
+      yield* fs.symlink(`${root}/absent`, `${root}/.claude/skills/dangling`);
+      const { printed } = yield* newLines(checkSkills(root, false));
+      expect(printed).toEqual([CURRENT]);
+    })
+  );
+
+  it.effect("names a repository and a skill that it cannot read", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const noRepository = yield* Effect.flip(checkSkills(`${root}/absent`, false));
+      expect(noRepository.message).toContain("Cannot resolve the repository root.");
+      yield* fs.remove(`${root}/.claude/skills/alpha/SKILL.md`);
+      yield* fs.makeDirectory(`${root}/.claude/skills/alpha/SKILL.md`);
+      const unreadable = yield* Effect.flip(checkSkills(root, false));
+      expect(unreadable).toMatchObject({ _tag: "SkillsCommandError", skill: "alpha" });
+    })
+  );
+
+  it.effect("refuses a lock whose folder hash was edited while its files still match", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const text = yield* readProjectFile(root, LOCK);
+      const edited = Str.replace(/"treeHash": "[0-9a-f]{64}"/, `"treeHash": "${Str.repeat(64)("0")}"`)(text);
+      expect(edited).not.toBe(text);
+      yield* writeProjectFile(root, LOCK, edited);
+      yield* expectDrift(root, ["skills-lock.json is not the text its skill files give"]);
+    })
+  );
+
+  it.effect("refuses a disabled Codex row and a mirror that is a real directory", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* readProjectFile(root, CONFIG);
+      yield* writeProjectFile(root, CONFIG, Str.replace("enabled = true", "enabled = false")(config));
+      yield* fs.remove(`${root}/.agents/skills`);
+      yield* writeProjectFile(root, ".agents/skills/beta/SKILL.md", skillText("beta"));
+      yield* expectDrift(root, [
+        ".codex/config.toml does not enable exactly the installed skills",
+        ".agents/skills is not a link to .claude/skills",
+      ]);
+    })
+  );
+
+  it.effect("renews hashes, rows and the mirror on write and keeps the recorded origin and license", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const before = yield* readLock(root);
+      yield* writeProjectFile(root, ".claude/skills/beta/SKILL.md", `${skillText("beta")}more\n`);
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      yield* fs.remove(`${root}/.claude/skills/alpha`, { recursive: true });
+      yield* fs.remove(`${root}/.agents`, { recursive: true });
+
+      const { printed } = yield* newLines(checkSkills(root, true));
+      yield* checkSkills(root, false);
+
+      expect(A.filter(printed, Str.includes("recorded as local"))).toEqual([
+        "- recorded as local, no origin: .claude/skills/gamma",
+      ]);
+      const after = yield* readOwnEntries(root);
+      const tree = yield* readSkillTree(`${root}/.claude/skills/beta`, "beta");
+      expect(after).toEqual({
+        beta: { ...before.skills.beta, tree },
+        gamma: { _tag: "local" },
       });
-      // Only the floating upstream's fetched tree is recorded: git cannot vouch for it offline.
-      const fetched = base.skills["grill-me"];
-      assert(fetched !== undefined && fetched._tag === "local");
-      expect(fetched.installedTreeHash).toBeDefined();
-
-      // Each branch edits the same skill and runs the same relock. Neither moves the lock, so
-      // both leave the ancestor's bytes and git has nothing to merge in skills-lock.json.
-      for (const edit of ["Branch one rewrote this line.\n", "Branch two rewrote it differently.\n"]) {
-        yield* writeProjectFile(root, ".claude/skills/demo/SKILL.md", demoSkill(edit));
-        const drift = yield* checkOffline;
-        expect(drift).toEqual([]);
-        yield* relock;
-        const branchLock = yield* readProjectFile(root, "skills-lock.json");
-        expect(branchLock).toBe(baseLock);
-      }
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
+      expect(tree.treeHash).not.toBe(before.skills.beta?.tree?.treeHash);
+      const mirror = yield* fs.readLink(`${root}/.agents/skills`);
+      expect(mirror).toBe("../.claude/skills");
+      const config = yield* readProjectFile(root, CONFIG);
+      expect(config).toContain('name = "gamma"');
+      expect(config).not.toContain('name = "alpha"');
+    })
   );
 
-  it.effect("reads a lock that still hashes a repo-authored skill, reports it stale and drops the hash", () =>
+  it.effect.each([
+    { file: LOCK, name: "skills-lock.json" },
+    { file: CONFIG, name: "config.toml" },
+  ])("changes no file when the write of $file stops half-way", ({ file, name }) =>
     Effect.gen(function* () {
-      const root = yield* temporaryRepository;
+      const root = yield* currentRepository;
       const fs = yield* FileSystem.FileSystem;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-      yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-      yield* writeProjectFile(root, ".claude/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo.\n---\n");
-      // The shape every local entry had before 2026-11-13.
-      const legacyLock = `{"version": 2, "skills": {"demo": {"_tag": "local", "installedTargets": [".claude/skills/demo", ".agents/skills/demo"], "installedTreeHash": "0000000000000000000000000000000000000000000000000000000000000000"}}}`;
-      yield* writeProjectFile(root, "skills-lock.json", `${legacyLock}\n`);
-      const checkOffline = runSkillsUpdate({ mode: "check", skill: O.none(), offline: true });
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      const folders = [root, `${root}/.codex`];
+      const names = yield* Effect.forEach(folders, (folder) => fs.readDirectory(folder), { concurrency: 1 });
+      const lock = yield* readProjectFile(root, LOCK);
+      const config = yield* readProjectFile(root, CONFIG);
+      const failing = yield* stoppingInTheMiddleOf(name);
 
-      const stale = yield* checkOffline.pipe(Effect.flip);
-      expect(stale.message).toBe("Repo-local skills are stale.");
-
-      yield* runSkillsUpdate({ mode: "write", skill: O.none(), offline: true });
-      const rewritten = yield* readProjectFile(root, "skills-lock.json");
-      expect(rewritten).not.toContain("installedTreeHash");
-      const clean = yield* checkOffline;
-      expect(clean).toEqual([]);
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-  );
-
-  it.effect("fails the check when a repo-authored skill's two installed targets disagree", () =>
-    Effect.gen(function* () {
-      const root = yield* temporaryRepository;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      const demoSkill = (body: string) => `---\nname: demo\ndescription: Demo.\n---\n${body}`;
-      // Two real directories instead of the symlink: the lock holds no hash to catch this, the
-      // on-the-fly comparison of the targets does.
-      yield* writeProjectFile(root, ".claude/skills/demo/SKILL.md", demoSkill("Claude copy.\n"));
-      yield* writeProjectFile(root, ".agents/skills/demo/SKILL.md", demoSkill("Agents copy.\n"));
-      const lock = SkillsLockDocument.make({
-        version: 2,
-        skills: {
-          demo: LocalSkillLockEntry.make({ installedTargets: [".claude/skills/demo", ".agents/skills/demo"] }),
-        },
-      });
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(lock)}\n`);
-
-      const error = yield* runSkillsUpdate({ mode: "check", skill: O.none(), offline: true }).pipe(Effect.flip);
-
-      expect(error.message).toContain("Installed skill targets disagree for demo");
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-  );
-
-  it.effect("refuses --offline outside a check, which would record a lock no upstream snapshot backs", () =>
-    Effect.gen(function* () {
-      yield* temporaryRepository;
-      const refused = yield* runSkillsCommand(["update", "--offline"]).pipe(Effect.flip);
-      expect(String(refused)).toContain("The --offline flag is only valid with --check.");
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
-  );
-
-  it.effect("fails closed on a lock that is neither a valid v2 nor a v1 lock", () =>
-    Effect.gen(function* () {
-      const root = yield* temporaryRepository;
-      // A broken v2 lock must not read as "no lock", which would bypass the vendored refusal.
-      yield* writeProjectFile(
-        root,
-        "skills-lock.json",
-        `{"version": 2, "skills": {"grill-me": {"_tag": "vendored"}}}\n`
+      const error = yield* checkSkills(root, true).pipe(
+        Effect.provideService(FileSystem.FileSystem, failing),
+        Effect.flip
       );
-      yield* writeProjectFile(root, ".claude/skills/grill-me/SKILL.md", "vendored skill\n");
 
-      const error = yield* runSkillsUpdate({ mode: "write", skill: O.some("grill-me") }).pipe(Effect.flip);
-
-      expect(error._tag).toBe("SkillsCommandError");
-      expect(error.message).toContain("neither a valid v2 lock nor a v1 lock");
-      const readProjectFile19 = yield* readProjectFile(root, ".claude/skills/grill-me/SKILL.md");
-      expect(readProjectFile19).toBe("vendored skill\n");
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
+      expect(error.message).toContain(`Failed to write ${file}.`);
+      expect(error.message).toContain("no space left");
+      const lockAfter = yield* readProjectFile(root, LOCK);
+      const configAfter = yield* readProjectFile(root, CONFIG);
+      const namesAfter = yield* Effect.forEach(folders, (folder) => fs.readDirectory(folder), { concurrency: 1 });
+      expect(lockAfter).toBe(lock);
+      expect(configAfter).toBe(config);
+      expect(namesAfter).toEqual(names);
+    })
   );
 
-  it.effect("reports hand-edited vendored output and names both remedies", () =>
+  it.effect.each([{ file: LOCK }, { file: CONFIG }])("replaces nothing when $file is saved meanwhile", ({ file }) =>
     Effect.gen(function* () {
-      const root = yield* temporaryRepository;
+      const root = yield* currentRepository;
       const fs = yield* FileSystem.FileSystem;
-      yield* writeProjectFile(root, ".codex/config.toml", "[skills]\n  include_instructions = true\n");
-      yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-      yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-      yield* writeProjectFile(root, ".claude/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo.\n---\n");
-      const argument1 = new TextEncoder();
-      const readProjectFile6 = yield* readProjectFile(root, ".claude/skills/demo/SKILL.md");
-      const tree = yield* computeSkillTree(
-        [
-          SkillUpstreamContentFile.make({
-            path: "SKILL.md",
-            mode: "100644",
-            bytes: argument1.encode(readProjectFile6),
-          }),
-        ],
-        "demo"
-      );
-      const readFileString20 = yield* fs.readFileString(oracleLockFixture);
-      const fixture = yield* decodeSkillsLockDocumentJson(readFileString20);
-      const base = fixture.skills.oracle;
-      assert(base !== undefined && base._tag === "vendored");
-      const targets = [".claude/skills/demo", ".agents/skills/demo"];
-      const demo = VendoredSkillLockEntry.make({
-        ...base,
-        effective: SkillEffective.make({
-          treeHash: tree.treeHash,
-          installedTargets: targets,
-          installedTreeHash: yield* installedTargetsHash(
-            A.map(targets, (target) => [target, tree.treeHash] as const),
-            "demo"
-          ),
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      const before = yield* Effect.forEach([LOCK, CONFIG], (name) => readProjectFile(root, name), { concurrency: 1 });
+      const original = yield* readProjectFile(root, file);
+      const saved = `${original}\n`;
+      const savedMeanwhile = FileSystem.FileSystem.of({
+        ...fs,
+        makeTempDirectoryScoped: Effect.fnUntraced(function* (options) {
+          yield* fs.writeFileString(`${root}/${file}`, saved);
+          return yield* fs.makeTempDirectoryScoped(options);
         }),
       });
-      const lock = SkillsLockDocument.make({ version: 2, skills: { demo } });
-      yield* writeProjectFile(root, "skills-lock.json", `${yield* encodeSkillsLockDocumentJson(lock)}\n`);
-      const vendoredDrift = (drift: ReadonlyArray<{ readonly _tag: string }>) =>
-        A.filter(drift, (entry) => entry._tag === "HandEditedVendoredOutput");
 
-      // The untouched install is not hand-edited output.
-      const resultSkillsUpdate = yield* runSkillsUpdate({ mode: "dry-run", skill: O.some("grill-me") });
-      expect(vendoredDrift(resultSkillsUpdate)).toEqual([]);
+      const error = yield* checkSkills(root, true).pipe(
+        Effect.provideService(FileSystem.FileSystem, savedMeanwhile),
+        Effect.flip
+      );
 
+      expect(error.message).toContain(`${file} was edited while this command ran`);
+      const after = yield* Effect.forEach([LOCK, CONFIG], (name) => readProjectFile(root, name), { concurrency: 1 });
+      expect(after).toEqual(A.map(before, (text, index) => ([LOCK, CONFIG][index] === file ? saved : text)));
+    })
+  );
+
+  it.effect("keeps the permissions of the files it replaces", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const fs = yield* FileSystem.FileSystem;
+      yield* writeProjectFile(root, ".claude/skills/gamma/SKILL.md", skillText("gamma"));
+      yield* fs.chmod(`${root}/${CONFIG}`, 0o600);
+      yield* fs.chmod(`${root}/${LOCK}`, 0o640);
+
+      yield* checkSkills(root, true);
+
+      const config = yield* fs.stat(`${root}/${CONFIG}`);
+      const lock = yield* fs.stat(`${root}/${LOCK}`);
+      expect(config.mode & 0o777).toBe(0o600);
+      expect(lock.mode & 0o777).toBe(0o640);
+    })
+  );
+
+  it.effect("names every front matter issue, advises on a long file and writes nothing", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
       yield* writeProjectFile(
         root,
-        ".claude/skills/demo/SKILL.md",
-        "---\nname: demo\ndescription: Edited by hand.\n---\n"
+        ".claude/skills/local-only/SKILL.md",
+        "---\nname: local-only\ndescription: Local test skill.\nversion: 0.1.0\n---\n\n# Local\n"
       );
-      const error = yield* runSkillsUpdate({ mode: "check", skill: O.some("grill-me") }).pipe(Effect.flip);
+      yield* writeProjectFile(root, ".claude/skills/misnamed/SKILL.md", skillText("other-name"));
+      yield* writeProjectFile(
+        root,
+        ".claude/skills/json-fenced/SKILL.md",
+        '---json\n{"name":"json-fenced","description":"JSON-fenced test skill."}\n---\n\n# JSON\n'
+      );
+      yield* writeProjectFile(
+        root,
+        ".claude/skills/long-one/SKILL.md",
+        `---\nname: long-one\ndescription: Long test skill.\n---\n${Str.repeat(600)("line\n")}`
+      );
+      const lock = yield* readProjectFile(root, LOCK);
+      const config = yield* readProjectFile(root, CONFIG);
 
-      expect(error._tag).toBe("SkillsDriftError");
-      const logLines21 = yield* TestConsole.logLines;
-      const line = A.findFirst(A.filter(logLines21, P.isString), Str.startsWith("- hand-edited"));
-      assertSome(
-        line,
-        "- hand-edited-vendored-output: demo no longer matches its effective tree; revert it with beep skills materialize --skill demo, or keep it as a patch with beep skills patch add --skill demo (plan, then --expect <planDigest>)"
+      const { printed, result: error } = yield* newLines(Effect.flip(checkSkills(root, true)));
+      assert(error._tag === "SkillFrontmatterError");
+      expect(A.map(error.issues, (issue) => issue.skill)).toEqual(["json-fenced", "local-only", "misnamed"]);
+      expect(printed).toContain("skills:check: frontmatter issues (3)");
+      expect(printed).toContain(
+        "- .claude/skills/json-fenced/SKILL.md: SKILL.md frontmatter is json; the Agent Skills format requires a YAML block."
       );
-      const readProjectFile22 = yield* readProjectFile(root, ".claude/skills/demo/SKILL.md");
-      expect(readProjectFile22).toContain("Edited by hand.");
-    }).pipe(Effect.provideService(HttpClient.HttpClient, makeSkillsClient()))
+      const names = (skill: string, text: string) =>
+        A.some(
+          printed,
+          (line) => Str.startsWith(`- .claude/skills/${skill}/SKILL.md:`)(line) && Str.includes(text)(line)
+        );
+      expect(names("local-only", "version")).toBe(true);
+      expect(names("misnamed", "other-name")).toBe(true);
+      expect(A.some(printed, Str.includes("advisory long-one/SKILL.md has 604 lines"))).toBe(true);
+      const lockAfter = yield* readProjectFile(root, LOCK);
+      const configAfter = yield* readProjectFile(root, CONFIG);
+      expect(lockAfter).toBe(lock);
+      expect(configAfter).toBe(config);
+    })
+  );
+
+  for (const [title, text] of [
+    ["an older version", '{ "version": 2, "skills": {} }'],
+    ["an unknown key", '{ "version": 3, "skills": { "alpha": { "_tag": "local", "ref": "main" } } }'],
+    ["a vendored entry without its commit", '{ "version": 3, "skills": { "beta": { "_tag": "vendored" } } }'],
+    ["broken JSON", "{"],
+  ] as const) {
+    it.effect(`fails closed on a lock with ${title}, on write too`, () =>
+      Effect.gen(function* () {
+        const root = yield* currentRepository;
+        yield* writeProjectFile(root, LOCK, text);
+        for (const write of [false, true]) {
+          const error = yield* Effect.flip(checkSkills(root, write));
+          expect(error._tag).toBe("SkillsCommandError");
+          expect(error.message).toContain("skills-lock.json is not a valid version 3 skills lock.");
+        }
+        const after = yield* readProjectFile(root, LOCK);
+        expect(after).toBe(text);
+      })
+    );
+  }
+
+  for (const file of [LOCK, CONFIG]) {
+    it.effect(`refuses a missing ${file} and links that dangle or leave the repository`, () =>
+      Effect.gen(function* () {
+        const root = yield* currentRepository;
+        const fs = yield* FileSystem.FileSystem;
+        const outside = yield* fs.makeTempDirectoryScoped();
+        yield* fs.copyFile(`${root}/${file}`, `${outside}/file`);
+        const original = yield* fs.readFileString(`${outside}/file`);
+        yield* fs.remove(`${root}/${file}`);
+        const missing = yield* Effect.flip(checkSkills(root, true));
+        expect(missing.message).toContain(`${file} is missing or a dangling link.`);
+        yield* fs.symlink(`${root}/absent`, `${root}/${file}`);
+        const dangling = yield* Effect.flip(checkSkills(root, true));
+        expect(dangling.message).toContain(`${file} is missing or a dangling link.`);
+        yield* fs.remove(`${root}/${file}`);
+        yield* fs.symlink(`${outside}/file`, `${root}/${file}`);
+        const escaping = yield* Effect.flip(checkSkills(root, true));
+        expect(escaping.message).toBe(`${file} resolves outside the repository.`);
+        const after = yield* fs.readFileString(`${outside}/file`);
+        expect(after).toBe(original);
+      })
+    );
+  }
+
+  it.effect("adds the skills table to a Codex config without one and keeps the rest", () =>
+    Effect.gen(function* () {
+      const renewed = yield* renewCodexConfig('model = "native"\n', ["closeout"]);
+      expect(Result.getOrThrow(Toml.parse(renewed))).toEqual({
+        model: "native",
+        skills: { include_instructions: true, config: [{ name: "closeout", enabled: true }] },
+      });
+    })
+  );
+
+  it.effect("refuses to write when a multi-line string holds a line that reads like a setting", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const config =
+        "[skills]\ninclude_instructions = true\n[[skills.config]]\nname = 'alpha'\nnotes = '''\nenabled = false\n'''\n";
+      yield* writeProjectFile(root, CONFIG, config);
+      const error = yield* Effect.flip(checkSkills(root, true));
+      expect(error.message).toContain("would change a setting that is not a skill row, so nothing was written");
+      const after = yield* readProjectFile(root, CONFIG);
+      expect(after).toBe(config);
+    })
+  );
+
+  it.effect("refuses a Codex config that is not TOML and leaves it alone", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      yield* writeProjectFile(root, CONFIG, "[skills\nbroken");
+      const error = yield* Effect.flip(checkSkills(root, true));
+      expect(error.message).toContain(".codex/config.toml is invalid.");
+      const after = yield* readProjectFile(root, CONFIG);
+      expect(after).toBe("[skills\nbroken");
+    })
+  );
+
+  it.effect("runs from the command line, lists its commands and reports a failure as an exit", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const group = yield* newLines(runSkillsCommand([]));
+      expect(group.printed).toEqual([
+        "Skills commands:\n- bun run beep skills check\n- bun run beep skills check --write",
+      ]);
+      const current = yield* newLines(runSkillsCommand(["check"]));
+      expect(current.printed).toEqual([CURRENT]);
+
+      yield* writeProjectFile(root, ".claude/skills/beta/SKILL.md", `${skillText("beta")}x`);
+      const errorsBefore = yield* TestConsole.errorLines;
+      const exit = yield* Effect.exit(runSkillsCommand(["check"]));
+      const errorsAfter = yield* TestConsole.errorLines;
+      expect(exit._tag).toBe("Failure");
+      const reported = A.filter(A.drop(errorsAfter, errorsBefore.length), P.isString);
+      expect(A.filter(reported, Str.startsWith("skills:check: Skill files differ"))).toHaveLength(1);
+
+      yield* runSkillsCommand(["check", "--write"]);
+      yield* runSkillsCommand(["check"]);
+    })
   );
 });
 
 const BiomeFileIncludes = S.Struct({ files: S.Struct({ includes: S.Array(S.String) }) });
 
-// A target is excluded when it, or a directory above it, appears as a negated include.
 const excludedByBiome = (includes: ReadonlyArray<string>) => (target: string) => {
   const segments = Str.split("/")(target);
   return A.some(A.range(1, segments.length), (depth) =>
@@ -851,7 +767,7 @@ const excludedByBiome = (includes: ReadonlyArray<string>) => (target: string) =>
 };
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in this repository", (it) => {
-  it.effect("keeps every vendored install target out of biome so it stays byte-exact upstream", () =>
+  it.effect("keeps every vendored skill folder out of biome so formatting never changes its locked files", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -861,12 +777,23 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in
       const argument2 = Jsonc.bind(BiomeFileIncludes);
       const readFileString7 = yield* fs.readFileString(path.join(repoRoot, "biome.jsonc"));
       const biome = yield* argument2.decode(readFileString7);
-      const vendoredTargets = A.flatMap(R.values(lock.skills), (entry) =>
-        entry._tag === "vendored" ? entry.effective.installedTargets : A.empty<string>()
+      const vendoredTargets = A.flatMap(R.toEntries(lock.skills), ([name, entry]) =>
+        entry._tag === "vendored" ? [`.claude/skills/${name}`, `.agents/skills/${name}`] : A.empty<string>()
       );
 
       expect(A.isArrayNonEmpty(vendoredTargets)).toBe(true);
       expect(A.filter(vendoredTargets, (target) => !excludedByBiome(biome.files.includes)(target))).toEqual([]);
+    })
+  );
+
+  it.effect("names exactly the skills whose files the lock holds, all vendored but adhd", () =>
+    Effect.gen(function* () {
+      const repoRoot = yield* findRepoRoot();
+      const { skills } = yield* readLock(repoRoot);
+      const locked = R.filter(skills, (entry) => entry.tree !== undefined);
+      const vendored = R.filter(skills, (entry) => entry._tag === "vendored");
+      expect(A.sort(R.keys(locked), Str.Order)).toEqual(LockedSkill.literals);
+      expect(A.sort(R.keys(vendored), Str.Order)).toEqual(LockedSkill.omit(["adhd"]).literals);
     })
   );
 });
@@ -890,8 +817,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("installed skill frontma
       }
       const report = yield* checkInstalledSkills(
         root,
-        A.map(skills, ([name]) => name),
-        HashSet.empty()
+        A.map(skills, ([name]) => name)
       );
       expect(A.map(report.issues, (issue) => [issue.skill, issue.message])).toEqual([
         ["broken", "Invalid YAML frontmatter (YAML parse failed with 1 error: MalformedFlowCollection at 1:7)."],
@@ -900,249 +826,5 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("installed skill frontma
         ["unclosed", "SKILL.md has no YAML frontmatter block."],
       ]);
     })
-  );
-});
-
-// Exercise the constructor used by the command cases, including its fallible
-// .git setup. The native services remain the subject; these overrides observe
-// acquisition/release and provoke native failures at the owning boundaries.
-it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills fixture ownership", (it) => {
-  for (const scenario of ["setup failure", "body failure", "interruption", "cleanup failure"]) {
-    it.effect(`restores cwd and owns the repository during ${scenario}`, () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const previousCwd = process.cwd();
-        const fiberId = yield* Effect.fiberId;
-        const rootRef = yield* Ref.make<O.Option<string>>(O.none());
-        const removeCwd = yield* Ref.make<O.Option<string>>(O.none());
-        const expectedError = yield* Ref.make<O.Option<PlatformError.PlatformError>>(O.none());
-        const observedFileSystem: FileSystem.FileSystem = {
-          ...fs,
-          makeTempDirectory: Effect.fn("SkillsCommandTest.observeRoot")(function* (options) {
-            const root = yield* fs.makeTempDirectory(options);
-            yield* Ref.set(rootRef, O.some(root));
-            return root;
-          }),
-          makeDirectory: Effect.fn("SkillsCommandTest.fixtureDirectory")(function* (directory, options) {
-            if (
-              scenario === "setup failure" &&
-              directory === `${yield* Effect.map(Ref.get(rootRef), O.getOrThrow)}/.git`
-            ) {
-              yield* fs.writeFileString(directory, "setup obstruction");
-            }
-            return yield* fs
-              .makeDirectory(directory, options)
-              .pipe(Effect.tapError((error) => Ref.set(expectedError, O.some(error))));
-          }),
-          remove: Effect.fn("SkillsCommandTest.observeRemoval")(function* (root, options) {
-            yield* Ref.set(removeCwd, O.some(process.cwd()));
-            return yield* fs
-              .remove(root, options)
-              .pipe(Effect.tapError((error) => Ref.set(expectedError, O.some(error))));
-          }),
-        };
-        const exit = yield* Effect.scopedWith((scope) =>
-          Effect.gen(function* () {
-            const root = yield* temporaryRepository;
-            if (scenario === "body failure") {
-              return yield* Effect.fail("fixture body failure");
-            }
-            if (scenario === "interruption") {
-              return yield* Effect.interrupt;
-            }
-            if (scenario === "cleanup failure") {
-              yield* fs.makeDirectory(`${root}/blocked`);
-              yield* fs.chmod(root, 0o000);
-            }
-          }).pipe(Scope.provide(scope), Effect.provideService(FileSystem.FileSystem, observedFileSystem))
-        ).pipe(Effect.exit);
-        const rootOption = yield* Ref.get(rootRef);
-        assertSome(rootOption, O.getOrThrow(rootOption));
-        const root = O.getOrThrow(rootOption);
-        // Ensure the deliberate permission fault cannot strand this control's
-        // root even if the cause assertion fails.
-        yield* Effect.gen(function* () {
-          expect(process.cwd()).toBe(previousCwd);
-          const got = yield* Ref.get(removeCwd);
-          assertSome(got, previousCwd);
-          if (scenario === "body failure") {
-            assertExitFailure(exit, Cause.fail("fixture body failure"));
-          } else if (scenario === "interruption") {
-            assertExitFailure(exit, Cause.interrupt(fiberId));
-          } else {
-            const errorOption = yield* Ref.get(expectedError);
-            const error = O.getOrThrow(errorOption);
-            assertSome(errorOption, error);
-            assert.instanceOf(error.reason, PlatformError.SystemError);
-            assert(exit._tag === "Failure");
-            if (scenario === "setup failure") {
-              expect(error.reason._tag).toBe("AlreadyExists");
-              expect(error.reason.method).toBe("makeDirectory");
-              expect(error.reason.pathOrDescriptor).toBe(`${root}/.git`);
-              assertExitFailure(exit, Cause.annotate(Cause.fail(error), Cause.annotations(exit.cause)));
-            } else {
-              expect(error.reason._tag).toBe("PermissionDenied");
-              expect(error.reason.method).toBe("remove");
-              expect(error.reason.pathOrDescriptor).toBe(root);
-              assertExitFailure(exit, Cause.annotate(Cause.die(error), Cause.annotations(exit.cause)));
-            }
-          }
-          if (scenario !== "cleanup failure") {
-            const exists8 = yield* fs.exists(root);
-            expect(exists8).toBe(false);
-          }
-        }).pipe(
-          Effect.ensuring(
-            scenario === "cleanup failure"
-              ? fs.chmod(root, 0o700).pipe(Effect.andThen(fs.remove(root, { recursive: true })), Effect.orDie)
-              : Effect.void
-          )
-        );
-        const exists24 = yield* fs.exists(root);
-        expect(exists24).toBe(false);
-      })
-    );
-  }
-});
-
-it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills command boundary reports", (it) => {
-  it.effect(
-    "renders an empty replay in both formats and refuses an unknown skill without changing the lock",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        const lock = yield* encodeSkillsLockDocumentJson(emptyLockV2);
-        yield* writeProjectFile(root, "skills-lock.json", lock);
-        yield* runSkillsCommand(["replay", "--json", "--markdown", "replay.md"]);
-        const logLines25 = yield* TestConsole.logLines;
-        expect(logLines25).toEqual(expect.arrayContaining([expect.stringContaining("skills-replay/v1")]));
-        const readProjectFile26 = yield* readProjectFile(root, "replay.md");
-        expect(readProjectFile26).toContain("<!-- beep-skills-replay -->");
-        yield* runSkillsCommand(["replay"]);
-        const refused = yield* Effect.exit(runSkillsCommand(["replay", "--skill", "not-registered"]));
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errorLines27 = yield* TestConsole.errorLines;
-        expect(errorLines27).toEqual(expect.arrayContaining([expect.stringContaining("skills:replay:")]));
-        const readProjectFile28 = yield* readProjectFile(root, "skills-lock.json");
-        expect(readProjectFile28).toBe(lock);
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
-  );
-
-  it.effect(
-    "reports an unknown relock entry and leaves the lock unchanged",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        const lock = yield* encodeSkillsLockDocumentJson(emptyLockV2);
-        yield* writeProjectFile(root, "skills-lock.json", lock);
-        const refused = yield* Effect.exit(runSkillsCommand(["relock", "--skill", "not-registered", "--json"]));
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errorLines29 = yield* TestConsole.errorLines;
-        expect(errorLines29).toEqual(expect.arrayContaining([expect.stringContaining("skills:relock:")]));
-        const readProjectFile30 = yield* readProjectFile(root, "skills-lock.json");
-        expect(readProjectFile30).toBe(lock);
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
-  );
-
-  it.effect(
-    "writes an empty train issue and preserves that output when pull-request input is malformed",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        yield* writeProjectFile(root, "prs.json", "[]");
-        const args = ["train-issue", "--batch", "2026-W42", "--prs", "prs.json", "--body-out", "issue.md"];
-        yield* runSkillsCommand(args);
-        const logLines31 = yield* TestConsole.logLines;
-        expect(logLines31).toEqual(expect.arrayContaining([expect.stringContaining("2026-W42")]));
-        const body = yield* readProjectFile(root, "issue.md");
-        expect(body).toContain("_No open skill update pull requests");
-        yield* writeProjectFile(root, "prs.json", "not-json");
-        const refused = yield* Effect.exit(runSkillsCommand(args));
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errorLines32 = yield* TestConsole.errorLines;
-        expect(errorLines32).toEqual(expect.arrayContaining([expect.stringContaining("skills:train-issue:")]));
-        const readProjectFile33 = yield* readProjectFile(root, "issue.md");
-        expect(readProjectFile33).toBe(body);
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
-  );
-
-  it.effect(
-    "reports materialization refusal for a legacy lock without changing it",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        const lock = '{"version":1,"skills":{}}\n';
-        yield* writeProjectFile(root, "skills-lock.json", lock);
-
-        const refused = yield* runSkillsCommand(["materialize", "--check"]).pipe(Effect.exit);
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errors = yield* TestConsole.errorLines;
-        expect(errors).toEqual(
-          expect.arrayContaining([
-            expect.stringContaining("skills:materialize: skills-lock.json is not a skills-lock/v2 document."),
-          ])
-        );
-        const readProjectFile34 = yield* readProjectFile(root, "skills-lock.json");
-        expect(readProjectFile34).toBe(lock);
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
-  );
-
-  it.effect(
-    "reports an unknown remote update refusal and preserves the existing lock",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        const lock = '{"version":1,"skills":{}}\n';
-        yield* writeProjectFile(root, "skills-lock.json", lock);
-
-        const refused = yield* runSkillsCommand(["update", "--skill", "not-registered"]).pipe(Effect.exit);
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errors = yield* TestConsole.errorLines;
-        expect(errors).toEqual(
-          expect.arrayContaining([expect.stringContaining("skills:update: Unknown remote-backed skill")])
-        );
-        const readProjectFile35 = yield* readProjectFile(root, "skills-lock.json");
-        expect(readProjectFile35).toBe(lock);
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
-  );
-
-  it.effect(
-    "renders both report formats without changing the lock and reports malformed input",
-    Effect.fnUntraced(
-      function* () {
-        const root = yield* temporaryRepository;
-        const lock =
-          '{"version":1,"skills":{"local-only":{"source":"beep-effect/beep-effect","sourceType":"local","computedHash":"0000000000000000000000000000000000000000000000000000000000000000"}}}';
-        yield* writeProjectFile(root, "skills-lock.json", lock);
-        yield* writeProjectFile(root, ".claude/skills/local-only/SKILL.md", "# Local-only fixture\n");
-        const fs = yield* FileSystem.FileSystem;
-        yield* fs.makeDirectory(`${root}/.agents`, { recursive: true });
-        yield* fs.symlink("../.claude/skills", `${root}/.agents/skills`);
-        yield* runSkillsCommand(["lock-plan"]);
-        const human = yield* TestConsole.logLines;
-        expect(human).toEqual(expect.arrayContaining([expect.stringContaining("1 local")]));
-        yield* runSkillsCommand(["lock-plan", "--json"]);
-        const lines = yield* TestConsole.logLines;
-        expect(lines).toEqual(expect.arrayContaining([expect.stringContaining("skills-lock-migration-plan/v3")]));
-        const readProjectFile36 = yield* readProjectFile(root, "skills-lock.json");
-        expect(readProjectFile36).toBe(lock);
-        yield* writeProjectFile(root, "skills-lock.json", "not-json");
-        const refused = yield* Effect.exit(runSkillsCommand(["lock-plan"]));
-        refused.pipe(Exit.isFailure, assertTrue);
-        const errors = yield* TestConsole.errorLines;
-        expect(errors).toEqual(expect.arrayContaining([expect.stringContaining("skills:lock-plan:")]));
-      },
-      Effect.provideService(HttpClient.HttpClient, makeSkillsClient())
-    )
   );
 });

@@ -33,6 +33,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type {
   KnowledgeCounterfactualVerdict,
@@ -123,6 +124,9 @@ const PACKAGE_FILES = {
     "}"
   ),
 };
+
+const decodeLockNames = S.decodeEffect(S.fromJsonString(S.Struct({ skills: S.Record(S.String, S.Unknown) })));
+const PINNED_COMMIT = "91f21dfe1328585670275781b4525fff2507f917";
 
 const SYMBOL_DOC = doc(
   "`@beep/a` `@beep/a#build` `@beep/*` `@beep/a/Sub` `@beep/a/internal/x`",
@@ -269,19 +273,18 @@ describe("knowledge doctor domain evaluators", () => {
     );
 
     it.effect(
-      "reports the v2 decode error for a broken v2 lock instead of the v1 fallback's",
+      "names the field that breaks a skills lock",
       Effect.fnUntraced(function* () {
-        // The lock is v2 since #1679; a broken v2 lock must not surface a v1 complaint (#1702).
         const tree = makeKnowledgeDoctorMemoryTree({
           files: {
-            "skills-lock.json": `{ "version": 2, "skills": { "alpha": { "_tag": "vendored", "sourceType": "github" } } }`,
+            "skills-lock.json": `{ "version": 3, "skills": { "alpha": { "repository": "owner/repo" } } }`,
             ".claude/skills/alpha/SKILL.md": "# alpha",
           },
         });
         const error = yield* Effect.flip(scanKnowledgeDoctorTree(tree));
         const detail = String(error.cause);
-        // v2 fails on the vendored entry's missing `upstream`; the v1 fallback would fail on `source`.
-        assert.include(detail, '["upstream"]');
+        assert.include(error.message, "skills-lock.json is not a version 1, 2 or 3 skills lock.");
+        assert.include(detail, '["_tag"]');
       })
     );
 
@@ -350,8 +353,7 @@ describe("knowledge doctor domain evaluators", () => {
         const report = yield* scanKnowledgeDoctorTree(
           makeKnowledgeDoctorMemoryTree({
             files: {
-              "skills-lock.json":
-                '{"version":1,"skills":{"beta":{"source":"owner/repo","sourceType":"github","computedHash":"h","skillPath":"skills/beta"}}}',
+              "skills-lock.json": '{"version":3,"skills":{"beta":{"_tag":"vendored","repository":"owner/repo"}}}',
               ".claude/skills/beta/SKILL.md": "# beta",
             },
           })
@@ -364,17 +366,17 @@ describe("knowledge doctor domain evaluators", () => {
       })
     );
     it.effect(
-      "evaluates v1 skills hermetically: coverage, floating sources, and missing licenses",
+      "evaluates skills hermetically: coverage, missing and floating sources, and missing licenses",
       Effect.fnUntraced(function* () {
         const tree = makeKnowledgeDoctorMemoryTree({
           files: {
             "skills-lock.json": doc(
               "{",
-              '  "version": 1,',
+              '  "version": 3,',
               '  "skills": {',
-              '    "alpha": { "source": "repo-local", "sourceType": "local", "computedHash": "h" },',
-              '    "beta": { "source": "owner/repo", "sourceType": "github", "computedHash": "h", "ref": "main", "skillPath": "skills/beta" },',
-              '    "gamma": { "source": "repo-local", "sourceType": "local", "computedHash": "h" }',
+              '    "alpha": { "_tag": "local" },',
+              '    "beta": { "_tag": "vendored", "commit": "main" },',
+              '    "gamma": { "_tag": "local" }',
               "  }",
               "}"
             ),
@@ -399,34 +401,107 @@ describe("knowledge doctor domain evaluators", () => {
             "skill-license-unrecorded skill:beta:license skills-lock.json:5",
             "skill-lock-coverage-drift skill:delta:unlocked .claude/skills/delta/SKILL.md:1",
             "skill-lock-coverage-drift skill:gamma:uninstalled skills-lock.json:6",
+            "unresolvable-skill-source skill:beta:source skills-lock.json:5",
           ]
         );
       })
     );
 
+    for (const [title, lock] of [
+      [
+        "a version 2 lock of an older tree",
+        `{ "version": 2, "skills": { "oracle": { "_tag": "vendored", "upstream": { "repository": "owner/repo", "sourceRevision": "${PINNED_COMMIT}" }, "license": { "spdxId": "MIT" } }, "yeet": { "_tag": "local", "installedTreeHash": "h" } } }`,
+      ],
+      [
+        "a version 3 lock",
+        `{ "version": 3, "skills": { "oracle": { "_tag": "vendored", "repository": "owner/repo", "commit": "${PINNED_COMMIT}", "license": { "spdxId": "MIT" } }, "yeet": { "_tag": "local" } } }`,
+      ],
+    ] as const) {
+      it.effect(
+        `resolves a pinned, licensed vendored skill and a local skill in ${title}`,
+        Effect.fnUntraced(function* () {
+          const tree = makeKnowledgeDoctorMemoryTree({
+            files: {
+              "skills-lock.json": lock,
+              ".claude/skills/oracle/SKILL.md": "# oracle",
+              ".claude/skills/yeet/SKILL.md": "# yeet",
+            },
+          });
+          const outcomes = yield* evaluateSkillsLocal(tree);
+          assert.deepStrictEqual(
+            A.map(outcomes, ([span, outcome]) => `${span.raw} ${outcome._tag}`),
+            ["oracle Resolved", "yeet Resolved"]
+          );
+        })
+      );
+    }
+
     it.effect(
-      "reads a v2 lock: a pinned, licensed vendored skill and a local skill both resolve",
+      "reads a version 1 lock of an older tree, whose entries record no license",
+      Effect.fnUntraced(function* () {
+        const tree = makeKnowledgeDoctorMemoryTree({
+          files: {
+            "skills-lock.json": `{ "version": 1, "skills": { "beta": { "source": "owner/repo", "sourceType": "github", "computedHash": "h", "ref": "${PINNED_COMMIT}", "skillPath": "skills/beta" }, "yeet": { "source": "repo-local", "sourceType": "local", "computedHash": "h" } } }`,
+            ".claude/skills/beta/SKILL.md": "# beta",
+            ".claude/skills/yeet/SKILL.md": "# yeet",
+          },
+        });
+        const report = yield* scanKnowledgeDoctorTree(tree);
+        assert.deepStrictEqual(
+          A.map(
+            A.filter(report.findings, (row) => O.exists(row.evaluator, (id) => id === "skills-local")),
+            (row) => `${row.finding.kind} ${row.finding.subject}`
+          ),
+          ["skill-license-unrecorded skill:beta:license"]
+        );
+      })
+    );
+
+    it.effect(
+      "counts a license that is null as not recorded",
+      Effect.fnUntraced(function* () {
+        const tree = makeKnowledgeDoctorMemoryTree({
+          files: {
+            "skills-lock.json": `{ "version": 3, "skills": { "oracle": { "_tag": "vendored", "repository": "owner/repo", "commit": "${PINNED_COMMIT}", "license": null } } }`,
+            ".claude/skills/oracle/SKILL.md": "# oracle",
+          },
+        });
+        const report = yield* scanKnowledgeDoctorTree(tree);
+        assert.deepStrictEqual(
+          A.map(
+            A.filter(report.findings, (row) => O.exists(row.evaluator, (id) => id === "skills-local")),
+            (row) => `${row.finding.kind} ${row.finding.subject}`
+          ),
+          ["skill-license-unrecorded skill:oracle:license"]
+        );
+      })
+    );
+
+    it.effect(
+      "reads the lock this checkout commits: every entry resolves once its skill is installed",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const fixture = yield* fs.readFileString(
-          path.join(import.meta.dirname, "fixtures", "skills-provenance", "oracle-lock-v2.json")
+        const lock = yield* fs.readFileString(
+          path.join(import.meta.dirname, "..", "..", "..", "..", "..", "skills-lock.json")
         );
-        const withLocal = Str.replace(
-          '"skills": {',
-          '"skills": {\n    "yeet": { "_tag": "local", "installedTargets": [".claude/skills/yeet"], "installedTreeHash": "7777777777777777777777777777777777777777777777777777777777777777" },'
-        )(fixture);
+        const names = R.keys((yield* decodeLockNames(lock)).skills);
         const tree = makeKnowledgeDoctorMemoryTree({
           files: {
-            "skills-lock.json": withLocal,
-            ".claude/skills/oracle/SKILL.md": "# oracle",
-            ".claude/skills/yeet/SKILL.md": "# yeet",
+            "skills-lock.json": lock,
+            ...R.fromEntries(A.map(names, (name) => [`.claude/skills/${name}/SKILL.md`, `# ${name}`] as const)),
           },
         });
         const outcomes = yield* evaluateSkillsLocal(tree);
         assert.deepStrictEqual(
-          A.map(outcomes, ([span, outcome]) => `${span.raw} ${outcome._tag}`),
-          ["oracle Resolved", "yeet Resolved"]
+          A.sort(
+            A.map(outcomes, ([span, outcome]) => `${span.raw} ${outcome._tag}`),
+            Str.Order
+          ),
+          A.sort(
+            A.map(names, (name) => `${name} Resolved`),
+            Str.Order
+          )
         );
       })
     );
@@ -441,7 +516,7 @@ describe("knowledge doctor domain evaluators", () => {
             ...PACKAGE_FILES,
             "docs/status.md": statusDoc,
             "docs/symbols.md": SYMBOL_DOC,
-            "skills-lock.json": `{ "version": 1, "skills": { "alpha": { "source": "repo-local", "sourceType": "local", "computedHash": "h" } } }`,
+            "skills-lock.json": `{ "version": 3, "skills": { "alpha": { "_tag": "local" } } }`,
             ".claude/skills/alpha/SKILL.md": "# alpha",
           },
         });
