@@ -91,7 +91,7 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 2,
+            "timeout": 10,
             "statusMessage": "Checking Yeet inbox"
           }
         ]
@@ -102,7 +102,7 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/push-guard.sh\"",
-            "timeout": 10,
+            "timeout": 30,
             "statusMessage": "Checking the push guard"
           }
         ]
@@ -188,7 +188,7 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 2,
+            "timeout": 10,
             "statusMessage": "Reading Yeet inbox"
           }
         ]
@@ -223,7 +223,7 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 2,
+            "timeout": 10,
             "statusMessage": "Reading Yeet inbox"
           }
         ]
@@ -245,7 +245,7 @@
           {
             "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/yeet-inbox.sh\" claude",
-            "timeout": 2,
+            "timeout": 10,
             "statusMessage": "Checking Yeet inbox"
           }
         ]

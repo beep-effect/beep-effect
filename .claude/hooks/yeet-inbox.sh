@@ -124,7 +124,7 @@ parse_timestamp_epoch() {
 active_ack_ids() {
   # Read ack files in batches rather than one jq process per file. The pipeline
   # has multiple jq stages, and find may split a large input into several batches.
-  # The former per-file loop outran the 2s UserPromptSubmit hook budget.
+  # The former per-file loop outran the UserPromptSubmit hook budget, then 2s.
   # `find -type f` skips symlinks, matching the old `-f && ! -L` guard, and
   # `find -exec ... {} +` stays portable to BSD userlands (no `xargs -d`).
   [ -d "$acks" ] || { printf '[]'; return 0; }
@@ -163,7 +163,7 @@ active_ack_ids() {
 # bookkeeping mutex must not hide inbox context or bypass the Stop P0 decision.
 if exec 9>"$inbox/hook-mutex.lock" 2>/dev/null; then
   if command -v flock >/dev/null 2>&1; then
-    # Wait well inside the 2s hook budget. Going on without the lock can only
+    # Wait well inside the 10s hook budget. Going on without the lock can only
     # repeat a reminder; timing out loses it.
     flock -w 0.3 9 2>/dev/null || true
   fi
