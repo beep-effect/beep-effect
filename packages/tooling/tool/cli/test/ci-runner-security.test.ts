@@ -2462,6 +2462,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
+        "heavy.yml:Heavy / Lane Results",
         "heavy-admit.yml:Heavy Admission",
         "heavy-admit.yml:Heavy",
         // Native Windows verification consumes only the sparse script artifact;
