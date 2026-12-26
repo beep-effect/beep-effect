@@ -6,6 +6,7 @@
  */
 
 export * from "@beep/repo-cli/commands/Yeet/index";
+export * from "../commands/Pr/internal/ReviewThreadState.ts";
 export { yeetGhCommand } from "../commands/Yeet/Gh.command.ts";
 export * from "../commands/Yeet/internal/Ack.ts";
 export * from "../commands/Yeet/internal/ArtifactPaths.ts";
@@ -106,7 +107,6 @@ export * from "../commands/Yeet/internal/Retire.ts";
 export * from "../commands/Yeet/internal/ReviewBodySignal.ts";
 export * from "../commands/Yeet/internal/ReviewLane.schemas.ts";
 export * from "../commands/Yeet/internal/ReviewLane.ts";
-export * from "../commands/Yeet/internal/ReviewThreadState.ts";
 export * from "../commands/Yeet/internal/ReviewWindow.ts";
 export * from "../commands/Yeet/internal/Settle.schemas.ts";
 export * from "../commands/Yeet/internal/Settle.ts";
