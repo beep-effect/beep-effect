@@ -104,7 +104,6 @@ const viewJson = (
       id: "PR_watch",
       isCrossRepository,
       isDraft,
-      labels: [],
       mergeable: "MERGEABLE",
       mergeStateStatus,
       number: 751,

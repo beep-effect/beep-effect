@@ -998,7 +998,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
 
     // Only a hold label stops the merge of a pull request that needs a hosted run before it is final:
     // a draft runs no heavy lane.
-    it("plans a ready create by default, a draft for --draft, and a held ready create for a stack layer or worker", () => {
+    it("plans a ready create by default, a draft for --draft, and a draft with the hold step for a stack layer or worker", () => {
       const tail = (openAs: "ready" | "draft" | "ready-held") => {
         const steps = buildYeetRunPlanForTesting({
           context,
@@ -1014,7 +1014,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       };
       expect(tail("ready")).toEqual({ draft: false, held: false, monitored: true });
       expect(tail("draft")).toEqual({ draft: true, held: false, monitored: true });
-      expect(tail("ready-held")).toEqual({ draft: false, held: true, monitored: true });
+      expect(tail("ready-held")).toEqual({ draft: true, held: true, monitored: true });
       expect(yeetPullRequestOpenModeFor({ requested: "ready", stackLayer: true })).toBe("ready-held");
       expect(yeetPullRequestOpenModeFor({ requested: "draft", stackLayer: true })).toBe("draft");
       expect(yeetPullRequestOpenModeFor({ requested: "ready", stackLayer: false })).toBe("ready");

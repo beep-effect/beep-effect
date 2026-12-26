@@ -18,6 +18,8 @@ What follows from it:
   binary still sets it, and the list of labels keeps it until that job is rewritten.
 - A stack layer, and a pull request from a worker machine, open as ready with
   `owner-merge-hold`. They were drafts with the label before, and a draft now runs no heavy lane.
+  Yeet opens a draft, sets the label and then marks it ready. A failed call leaves a draft, which
+  nothing merges, so there is never a moment when the pull request is ready and not held.
 - The heavy lanes of a fork's change run only after somebody with write access has read it and
   pushed it to a branch here. Those lanes run on our own runners.
 - `yeet ready` asks a draft for no green `Heavy / *` run, because those lanes start at the flip.

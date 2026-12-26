@@ -55,9 +55,9 @@ export type YeetRunMode = typeof YeetRunMode.Type;
  * when the head carries a passing final-check receipt, so hosted CI never runs
  * on unfinished work and the review window starts at the open. `draft` is
  * `--draft`: a draft runs no heavy lane until `yeet ready` flips it.
- * `ready-held` opens ready without a receipt and with the label
- * `owner-merge-hold`, so every hosted check runs and nothing merges until the
- * owner takes the label off. No flag selects it. Yeet chooses it for a stack
+ * `ready-held` needs no receipt: it opens a draft, adds the label
+ * `owner-merge-hold` and marks the draft ready, so every hosted check runs and
+ * our merge commands refuse until the owner takes the label off. No flag selects it. Yeet chooses it for a stack
  * layer, which has to exist before its parent merges, and on a worker compute
  * profile, whose final-check gates only hosted CI can prove. The mode applies
  * to a pull request the publish creates; an existing one keeps its state.

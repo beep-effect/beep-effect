@@ -356,7 +356,6 @@ export class YeetWatchThread extends S.Opaque<YeetWatchThread, { readonly brand:
   )
 ) {}
 
-const yeetWatchSnapshotLabelsDefault = A.empty<string>();
 /**
  * **Details**
  *
@@ -401,10 +400,6 @@ export class YeetWatchSnapshot extends S.Opaque<YeetWatchSnapshot, { readonly br
     mergeStateStatus: S.String.pipe(S.withConstructorDefault(Effect.succeed("UNKNOWN"))),
     prNumber: S.Finite,
     state: S.String,
-    labels: S.Array(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(yeetWatchSnapshotLabelsDefault)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(yeetWatchSnapshotLabelsDefault))
-    ),
     threads: S.Array(YeetWatchThread),
     criteria: YeetMergeReadyCriteria.pipe(
       S.withConstructorDefault(

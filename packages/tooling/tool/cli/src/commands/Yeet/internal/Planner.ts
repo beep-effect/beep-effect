@@ -488,7 +488,8 @@ const headInstallPreflightStep = (context: RepoRunContext, phase: RepoPlanStep["
 
 // A publish opens the pull request ready for review (decision
 // 2026-11-13, open ready at content-final); the planned create carries
-// `--draft` only for the two draft open modes. The title is resolved at
+// `--draft` unless it opens ready at once: a `ready-held` one becomes ready
+// after its label is on. The title is resolved at
 // execution: the `--message` first line, else the first non-merge commit
 // subject.
 const prCreateStep = (context: RepoRunContext, openAs: YeetPullRequestOpenMode): RepoPlanStep =>
@@ -502,7 +503,7 @@ const prCreateStep = (context: RepoRunContext, openAs: YeetPullRequestOpenMode):
     args: [
       "pr",
       "create",
-      ...(openAs === "draft" ? ["--draft"] : []),
+      ...(openAs === "ready" ? [] : ["--draft"]),
       "--base",
       "<default-branch>",
       "--title",
@@ -523,7 +524,8 @@ const prCreateStep = (context: RepoRunContext, openAs: YeetPullRequestOpenMode):
  * **Details**
  *
  * The id sorts between the create and the provenance stamp, so the label lands
- * on the pull request the create just opened. Only a `ready-held` open plans it.
+ * on the draft the create just opened, which then becomes ready. Only a
+ * `ready-held` open plans it.
  *
  * **Example** (Recognize the label step)
  *

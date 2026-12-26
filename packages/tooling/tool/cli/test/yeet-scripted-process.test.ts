@@ -11,7 +11,6 @@ import {
 import {
   activePacketsAmong,
   activePacketsOnBranch,
-  applyHoldLabel,
   buildPrBody,
   buildYeetRunPlan,
   checkTouchedCloseouts,
@@ -25,6 +24,7 @@ import {
   findOpenPullRequest,
   findOpenPullRequestViaRest,
   isMergeCommitSubject,
+  markReadyUnderHold,
   mergePr,
   mergeYeetPullRequestAtHead,
   ProofJobRecord,
@@ -1267,21 +1267,35 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
     });
   });
 
-  describe("applyHoldLabel", () => {
+  describe("markReadyUnderHold", () => {
     const pullRequest = (created: boolean) => YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created });
     const labelCommand = 'gh api -X POST repos/{owner}/{repo}/issues/7/labels labels=["owner-merge-hold"]';
+    const labelled: Reply = [labelCommand, 0, encodeJson([{ name: "owner-merge-hold" }, { name: "documentation" }])];
+    const readDraft: Reply = ["gh api repos/{owner}/{repo}/pulls/7", 0, restPullJson({ draft: true })];
+    const budget: Reply = [
+      "rateLimit",
+      0,
+      encodeJson({ data: { rateLimit: { remaining: 5000, resetAt: "2026-12-26T18:00:00Z" } } }),
+    ];
+    const marked: Reply = [
+      "markPullRequestReadyForReview",
+      0,
+      encodeJson({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }),
+    ];
+    const isMark = Str.includes("markPullRequestReadyForReview");
 
     it.effect("sets nothing without a planned step and on a pull request that was open already", () =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        yield* Effect.all(
+        const ready = yield* Effect.all(
           [
-            applyHoldLabel(recorder, O.none(), pullRequest(true)),
-            applyHoldLabel(recorder, O.some(labelStep), pullRequest(false)),
+            markReadyUnderHold(recorder, O.none(), pullRequest(true)),
+            markReadyUnderHold(recorder, O.some(labelStep), pullRequest(false)),
           ],
-          { concurrency: 1, discard: true }
+          { concurrency: 1 }
         ).pipe(withProcesses([], commands));
+        expect(ready).toEqual([false, false]);
         expect(commandLines(commands)).toEqual([]);
         const rows = yield* Ref.get(recorder);
         expect(laneRows(rows)).toEqual([
@@ -1290,34 +1304,42 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
       })
     );
 
-    it.effect("holds the merge of a pull request it just opened", () =>
+    it.effect("marks the draft ready only after its merge is held", () =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        yield* applyHoldLabel(recorder, O.some(labelStep), pullRequest(true)).pipe(
-          withProcesses(
-            [[labelCommand, 0, encodeJson([{ name: "owner-merge-hold" }, { name: "documentation" }])]],
-            commands
-          )
+        const ready = yield* markReadyUnderHold(recorder, O.some(labelStep), pullRequest(true)).pipe(
+          withProcesses([labelled, readDraft, marked, budget], commands)
         );
-        expect(commandLines(commands)).toEqual([labelCommand]);
+        expect(ready).toBe(true);
+        const lines = commandLines(commands);
+        expect(lines[0]).toBe(labelCommand);
+        expect(A.length(A.filter(lines, isMark))).toBe(1);
         const rows = yield* Ref.get(recorder);
         expect(laneRows(rows)).toEqual([[labelStep.id, "passed", 0, "owner-merge-hold,documentation"]]);
       })
     );
 
-    it.effect("records a failed label edit without failing the publish", () =>
+    it.effect.each<{ readonly call: string; readonly replies: ReadonlyArray<Reply>; readonly marks: number }>([
+      { call: "label", replies: [[labelCommand, 1, "call refused"]], marks: 0 },
+      {
+        call: "ready",
+        replies: [labelled, readDraft, ["markPullRequestReadyForReview", 1, "call refused"], budget],
+        marks: 1,
+      },
+    ])("leaves a draft and records the failure when the $call call fails", ({ marks, replies }) =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        yield* applyHoldLabel(recorder, O.some(labelStep), pullRequest(true)).pipe(
-          withProcesses([[labelCommand, 1, "label not found"]], commands)
+        const ready = yield* markReadyUnderHold(recorder, O.some(labelStep), pullRequest(true)).pipe(
+          withProcesses(replies, commands)
         );
-        expect(commandLines(commands)).toEqual([labelCommand]);
+        expect(ready).toBe(false);
+        expect(A.length(A.filter(commandLines(commands), isMark))).toBe(marks);
         const recorded = yield* Ref.get(recorder);
         const rows = laneRows(recorded);
         expect(A.map(rows, A.take(3))).toEqual([[labelStep.id, "failed", 1]]);
-        expect(rows[0]?.[3]).toContain("label not found");
+        expect(rows[0]?.[3]).toContain("call refused");
       })
     );
   });

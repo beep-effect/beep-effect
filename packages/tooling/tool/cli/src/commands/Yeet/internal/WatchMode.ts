@@ -124,13 +124,6 @@ import type { YeetWatchEvent } from "./WatchStream.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/WatchMode");
 
-class WatchPullRequestLabel extends S.Opaque<WatchPullRequestLabel, { readonly brand: unique symbol }>()(
-  S.Struct({ name: S.String }).pipe(
-    $I.annoteSchema("WatchPullRequestLabel", { description: "One label on the pull request as gh pr view reports it." })
-  )
-) {}
-
-const watchPullRequestViewLabelsDefault = A.empty<WatchPullRequestLabel>();
 class WatchPullRequestView extends S.Opaque<WatchPullRequestView, { readonly brand: unique symbol }>()(
   S.Struct({
     // Absent only in a payload read before the field was asked for.
@@ -139,10 +132,6 @@ class WatchPullRequestView extends S.Opaque<WatchPullRequestView, { readonly bra
     id: S.NonEmptyString,
     isDraft: S.Boolean,
     isCrossRepository: S.Boolean.pipe(S.withDecodingDefaultTypeKey(Effect.succeed(false))),
-    labels: S.Array(WatchPullRequestLabel).pipe(
-      S.withConstructorDefault(Effect.succeed(watchPullRequestViewLabelsDefault)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(watchPullRequestViewLabelsDefault))
-    ),
     mergeable: S.NullOr(S.String),
     mergeStateStatus: S.NullOr(S.String),
     number: S.Finite,
@@ -296,7 +285,7 @@ export const collectYeetWatchSnapshot = Effect.fn("Yeet.collectYeetWatchSnapshot
       "pr",
       "view",
       "--json",
-      "id,number,state,baseRefName,isDraft,isCrossRepository,mergeable,mergeStateStatus,reviewDecision,headRefOid,labels",
+      "id,number,state,baseRefName,isDraft,isCrossRepository,mergeable,mergeStateStatus,reviewDecision,headRefOid",
     ],
     context.repoRoot
   ).pipe(Effect.mapError(YeetCommandError.new("Failed to read the pull request for yeet watch.")));
@@ -388,7 +377,6 @@ export const collectYeetWatchSnapshot = Effect.fn("Yeet.collectYeetWatchSnapshot
     mergeStateStatus,
     prNumber: view.number,
     state: view.state,
-    labels: A.map(view.labels, (label) => label.name),
     threads: A.map(threadStates, (state) => YeetWatchThread.make({ id: state.threadId, state: state.state })),
     criteria,
   });
@@ -398,7 +386,7 @@ export const collectYeetWatchSnapshot = Effect.fn("Yeet.collectYeetWatchSnapshot
 // head, moved forward whenever the heavy admission verdict flips so time spent
 // held never counts toward the settle budget (ttc B8). `changedPaths` is read
 // once per head; `admission` is re-decided every poll from the snapshot's
-// labels, the only admission input that changes without a push.
+// draft state, the only admission input that changes without a push.
 const watchSettleStateFamiliesDefault = A.empty<YeetGatedContextFamily>();
 const watchSettleStateChangedPathsDefault = A.empty<string>();
 const watchSettleStateRegisteredDefault = HashSet.empty<string>();
@@ -462,7 +450,7 @@ const newWatchSettleState = Effect.fn("Yeet.newWatchSettleState")(function* (
   });
 });
 
-// Re-decide heavy admission from this poll's labels (a flip restarts the settle
+// Re-decide heavy admission from this poll's draft state (a flip restarts the settle
 // clock) and grow the registration memory, keeping remembered-but-absent
 // contexts pending; both are reported on stderr, never in the event stream.
 const advanceWatchSettleState = Effect.fn("Yeet.advanceWatchSettleState")(function* (
@@ -949,7 +937,7 @@ export const runYeetWatchStream = Effect.fn("Yeet.runYeetWatchStream")(function*
     yield* reportWatchRegistrationWait(current, emptyPolls);
     // Every successful collection passes through settle before entering this loop.
     // A held head has no budget to race: it sleeps the full interval and
-    // re-reads the labels, since only the label can move it.
+    // re-reads the pull request, since only its draft state can move it.
     const verdict = O.getOrThrow(current.settle);
     // A held head reports `budgetApplies: false`, so it keeps the interval here too.
     const sleepMillis = yeetWatchSettleSleepMillis(verdict, config.intervalMillis);

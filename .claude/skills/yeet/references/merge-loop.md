@@ -17,7 +17,9 @@ turbo work, so they are cheap to run mid-loop.
   repository, so somebody with write access reads the diff and pushes it there.
   Work that is not finished but needs every check stays a ready PR with the
   label `owner-merge-hold`, which our merge commands refuse. A stack layer and
-  a worker-profile open get that label at creation.
+  a worker-profile open start as a draft, get that label and are then marked
+  ready. If GitHub refuses one of those calls, the PR stays a draft and the
+  publish prints the commands that finish it.
   On a docs-only PR (`docs/**`, `explorations/**`, any `*.md`, packet prose)
   every heavy lane passes without work on a hosted runner and satisfies the
   ruleset. A PR whose diff gives Docgen nothing to do skips that lane the same

@@ -148,6 +148,16 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
     })
   );
 
+  it.effect(
+    "says only what gh said when it fails without a hold",
+    Effect.fnUntraced(function* () {
+      const spawner = programsWith({ [CREATE]: { exit: 1, stderr: "pull request create failed: HTTP 502\n" } });
+      const failure = yield* Effect.flip(open(spawner, "Adds x.\n", ["--title", "feat: add x"]));
+      expect(failure.message).toContain("pull request create failed: HTTP 502");
+      expect(failure.message).not.toContain("owner-merge-hold");
+    })
+  );
+
   it.effect.each(["", "  ", "feat: add x\nand y", "Merge branch 'main' into feat/x", "Merge pull request #7 from a/b"])(
     "runs no program at all with the title %j",
     (title) =>

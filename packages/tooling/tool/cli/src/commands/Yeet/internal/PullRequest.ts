@@ -19,7 +19,7 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { GhPrView, GithubRest, ghOutput } from "../../../internal/github/index.ts";
+import { GhPrView, GithubRest, GraphqlBudgetPolicy, ghOutput } from "../../../internal/github/index.ts";
 import { ComputeProfileProbe } from "../../../internal/repo-run/ComputeProfile.ts";
 import { COMPUTE_PROFILE_WORKER_LABEL } from "../../../internal/repo-run/GateRoute.schemas.ts";
 import { RepoStepRunResult } from "../../../internal/repo-run/index.ts";
@@ -31,6 +31,7 @@ import {
   writeTextFile,
 } from "./ArtifactPaths.ts";
 import { readFinalCheckReceipt } from "./FinalCheck.ts";
+import { markPullRequestReady } from "./GhOps.ts";
 import { currentCommitSha, yeetGitKitError } from "./GitExec.ts";
 import { PrPublishMonitor } from "./Provenance.ts";
 import {
@@ -1101,44 +1102,45 @@ export const ensurePullRequest = Effect.fn("Yeet.ensurePullRequest")(function* (
 });
 
 /**
- * Hold the merge of the pull request a publish opened before it was final.
+ * Mark the draft a publish opened ready for review, with the label that holds its merge.
  *
  * **Details**
  *
- * Adds the label `owner-merge-hold`, which every merge gate reads. A pull
- * request the publish only pushed to keeps its labels, so an owner who took the
- * label off is not held again. A failed edit is recorded and names the
- * equivalent `gh` call; it never fails the publish, whose branch and pull
- * request already exist.
+ * The label `owner-merge-hold`, which every merge gate reads, goes on before
+ * the draft becomes ready. When either call fails, the pull request stays a
+ * draft, which no gate lets through. The failure is recorded with the commands
+ * that finish the job, and the publish goes on. A pull request the publish only
+ * pushed to keeps its labels, so an owner who took the label off is not held
+ * again.
  *
  * **Example** (Skip without a planned label step)
  *
  * ```ts
- * import { applyHoldLabel, YeetEnsuredPullRequest } from "@beep/repo-cli/test/Yeet"
+ * import { markReadyUnderHold, YeetEnsuredPullRequest } from "@beep/repo-cli/test/Yeet"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
  * import * as Ref from "effect/Ref"
  *
  * const program = Effect.gen(function* () {
  *   const recorder = yield* Ref.make([])
- *   yield* applyHoldLabel(recorder, O.none(), YeetEnsuredPullRequest.make({ number: 1, created: true }))
+ *   return yield* markReadyUnderHold(recorder, O.none(), YeetEnsuredPullRequest.make({ number: 1, created: true }))
  * })
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
  * @param recorder - Execution recorder updated with the label lane.
- * @param labelStep - Planned label step; `None` skips the edit entirely.
+ * @param labelStep - Planned label step; `None` skips both calls.
  * @param pullRequest - The pull request the publish created or found.
- * @returns An Effect that completes after the label lane is recorded.
+ * @returns Whether this call made the pull request ready for review.
  * @category workflows
  * @since 0.0.0
  */
-export const applyHoldLabel = Effect.fn("Yeet.applyHoldLabel")(function* (
+export const markReadyUnderHold = Effect.fn("Yeet.markReadyUnderHold")(function* (
   recorder: Ref.Ref<ReadonlyArray<YeetExecutedStep>>,
   labelStep: O.Option<RepoPlanStep>,
   pullRequest: YeetEnsuredPullRequest
-): Effect.fn.Return<void, never, YeetGithubServices> {
-  if (O.isNone(labelStep)) return;
+): Effect.fn.Return<boolean, never, YeetGithubServices> {
+  if (O.isNone(labelStep)) return false;
   const commandText = `gh api -X POST repos/{owner}/{repo}/issues/${pullRequest.number}/labels -f labels[]=${MERGE_GATE_OWNER_HOLD_LABEL}`;
   const record = (status: "passed" | "failed" | "skipped", output: string) =>
     Ref.update(
@@ -1157,24 +1159,30 @@ export const applyHoldLabel = Effect.fn("Yeet.applyHoldLabel")(function* (
       )
     );
   if (!pullRequest.created) {
-    return yield* record(
-      "skipped",
-      `skipped: pull request #${pullRequest.number} was open already and keeps its labels`
-    );
+    yield* record("skipped", `skipped: pull request #${pullRequest.number} was open already and keeps its labels`);
+    return false;
   }
+  const rest = yield* GithubRest;
   const result = yield* Effect.result(
-    GithubRest.use((rest) => rest.addLabels(pullRequest.number, [MERGE_GATE_OWNER_HOLD_LABEL]))
+    Effect.gen(function* () {
+      const labels = yield* rest.addLabels(pullRequest.number, [MERGE_GATE_OWNER_HOLD_LABEL]);
+      const opened = yield* rest.pullRequest(pullRequest.number);
+      yield* markPullRequestReady(opened.nodeId, GraphqlBudgetPolicy.noWait);
+      return labels;
+    })
   );
   if (Result.isFailure(result)) {
     yield* Console.error(
-      `[yeet] warning: nothing holds the merge of PR #${pullRequest.number}: could not apply ${MERGE_GATE_OWNER_HOLD_LABEL}; run: ${commandText}\n${result.failure.message}`
+      `[yeet] warning: PR #${pullRequest.number} stays a draft: could not mark it ready with ${MERGE_GATE_OWNER_HOLD_LABEL}; run: ${commandText} && bun run beep yeet gh pr ready ${pullRequest.number}\n${result.failure.message}`
     );
-    return yield* record("failed", result.failure.message);
+    yield* record("failed", result.failure.message);
+    return false;
   }
   yield* Console.log(
-    `[yeet] applied ${MERGE_GATE_OWNER_HOLD_LABEL} to PR #${pullRequest.number}; when it is final, take the label off: gh api -X DELETE repos/{owner}/{repo}/issues/${pullRequest.number}/labels/${MERGE_GATE_OWNER_HOLD_LABEL}`
+    `[yeet] PR #${pullRequest.number} is ready for review with ${MERGE_GATE_OWNER_HOLD_LABEL}; when it is final, take the label off: gh api -X DELETE repos/{owner}/{repo}/issues/${pullRequest.number}/labels/${MERGE_GATE_OWNER_HOLD_LABEL}`
   );
   yield* record("passed", A.join(result.success, ","));
+  return true;
 });
 
 /**

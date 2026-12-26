@@ -168,9 +168,9 @@ import {
 } from "./PublishScope.ts";
 import {
   applyComputeProfileLabel,
-  applyHoldLabel,
   ensurePullRequest,
   findOpenPullRequest,
+  markReadyUnderHold,
   YeetPrBodyRequest,
 } from "./PullRequest.ts";
 import { buildQualityIssueIndex } from "./QualityIssueIndex.ts";
@@ -1201,12 +1201,9 @@ const renderReadyMonitorJob = (record: ProofJobRecord, reused: boolean): string 
   `[yeet] readiness monitor job: ${record.jobId}${reused ? ` (already ${record.phase}; not re-submitted)` : ""}\n[yeet] wait with: bun run beep yeet job wait ${record.jobId}`;
 
 // Whether the plan opens a pull request it creates ready for review: the
-// create step of the draft open mode carries `--draft`.
+// create step of the two other open modes carries `--draft`.
 const planOpensReady = (steps: ReadonlyArray<RepoPlanStep>): boolean =>
   A.some(steps, (step) => step.id === "publish:02-pr-create" && !A.contains(step.args, "--draft"));
-
-const planHoldsMerge = (steps: ReadonlyArray<RepoPlanStep>): boolean =>
-  A.some(steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID);
 
 // A publish opens a pull request ready, with nothing that holds its merge, only
 // on a head with a passing final-check receipt. Asked
@@ -1227,7 +1224,7 @@ const requireOpenReadyProof = Effect.fn("Yeet.requireOpenReadyProof")(function* 
   | Digest.Digest
   | Git
 > {
-  if (!options.pr || !planOpensReady(plan.steps) || planHoldsMerge(plan.steps)) return;
+  if (!options.pr || !planOpensReady(plan.steps)) return;
   const hooks = yield* YeetOpenReady;
   const existing = yield* hooks.findOpen === undefined
     ? findOpenPullRequest(plan.context).pipe(provideYeetGhLogin(plan.context.repoRoot))
@@ -1261,10 +1258,11 @@ const settleOpenedPullRequest = Effect.fn("Yeet.settleOpenedPullRequest")(functi
   plan: RepoRunPlan,
   prNumber: number,
   created: boolean,
+  readyUnderHold: boolean,
   noMonitor: boolean
 ) {
   if (!created) return false;
-  if (planOpensReady(plan.steps)) {
+  if (readyUnderHold || planOpensReady(plan.steps)) {
     const hooks = yield* YeetOpenReady;
     const openedHead = yield* readPublishedHead(plan.context);
     yield* hooks.afterOpen(plan.context, prNumber, openedHead);
@@ -1306,7 +1304,7 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
   const bodyRequest = yield* prBodyRequestFor(plan.context, options);
   const stackLayer = yield* YeetPublishStackLayer;
   // One gh login for the pull request create (or reuse), its provenance stamp, its label and its stack link.
-  const pullRequest = yield* Effect.gen(function* () {
+  const { pullRequest, readyUnderHold } = yield* Effect.gen(function* () {
     const ensured = yield* (dependencies.ensurePullRequest ?? ensureRequestedPullRequest)(
       plan.context,
       plan.steps,
@@ -1315,7 +1313,7 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
       bodyRequest,
       stackLayer
     );
-    yield* applyHoldLabel(
+    const readyUnderHold = yield* markReadyUnderHold(
       recorder,
       A.findFirst(plan.steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID),
       ensured
@@ -1329,9 +1327,15 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
         onSome: (layer) => Effect.asVoid(linkYeetStackLayer(layer.parentNumber, ensured.number)),
       }
     );
-    return ensured;
+    return { pullRequest: ensured, readyUnderHold };
   }).pipe(provideYeetGhLogin(plan.context.repoRoot));
-  const openedReady = yield* settleOpenedPullRequest(plan, pullRequest.number, pullRequest.created, options.noMonitor);
+  const openedReady = yield* settleOpenedPullRequest(
+    plan,
+    pullRequest.number,
+    pullRequest.created,
+    readyUnderHold,
+    options.noMonitor
+  );
   const opened = `[yeet] pull request: ${O.getOrElse(pullRequest.url, () => `#${pullRequest.number}`)}${pullRequest.created ? (openedReady ? " (ready for review)" : " (draft)") : ""}`;
   if (options.noMonitor) {
     yield* Console.log(
