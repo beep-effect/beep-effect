@@ -87,7 +87,7 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
  *
  * **Example** (Mint synchronously)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Mint synchronously"
  * import * as Result from "effect/Result"
  * import { DomainTag } from "@beep/schema/ContentHash"
  * import { mintContentHashResult } from "@beep/jsonc/Mint"
@@ -95,7 +95,7 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
  * const digest = (bytes: Uint8Array): Uint8Array => new Uint8Array(32).fill(bytes.length)
  * const hash = mintContentHashResult(digest)(DomainTag.make("example/v1"), ["a", 1])
  *
- * console.log(Result.getOrThrow(hash).length) // 71
+ * Result.getOrThrow(hash).length // => 71
  * ```
  *
  * @param digest - The consumer's SHA-256 implementation.

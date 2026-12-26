@@ -1101,7 +1101,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -1109,7 +1108,6 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/schema",
-          "@beep/test-runner",
           "@beep/utils"
         ]
       },
