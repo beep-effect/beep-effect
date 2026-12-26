@@ -130,13 +130,16 @@ describe("beep docs links", () => {
   it.effect("names every dead reference of a live document and exits 1", () =>
     pipe(
       Effect.gen(function* () {
-        expectReportedExit(yield* Effect.exit(runDocsLinks));
-        expect(A.take(yield* TestConsole.errorLines, 3)).toStrictEqual([
+        const exit = yield* Effect.exit(runDocsLinks);
+        const errorLines = yield* TestConsole.errorLines;
+        const logLines = yield* TestConsole.logLines;
+        expectReportedExit(exit);
+        expect(A.take(errorLines, 3)).toStrictEqual([
           "AGENTS.md:1 dead link: gone.md",
           "AGENTS.md:3 unknown command: bun run beep knowledge doctor",
           ".claude/skills/theirs/SKILL.md:1 dead link: gone.md",
         ]);
-        expect(yield* TestConsole.logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
+        expect(logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
       }),
       Effect.provide(
         checkoutLayer({
@@ -152,7 +155,8 @@ describe("beep docs links", () => {
     pipe(
       Effect.gen(function* () {
         yield* runDocsLinks;
-        expect(yield* TestConsole.logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
+        const logLines = yield* TestConsole.logLines;
+        expect(logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
       }),
       Effect.provide(
         checkoutLayer(
