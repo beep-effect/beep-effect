@@ -46,7 +46,6 @@ import {
 } from "../../../internal/repo-run/index.ts";
 import { patientGit } from "../../../internal/repo-run/PatientGit.ts";
 import { CiLocalStepPlan } from "../../Ci/CiLane.ts";
-import { HEAVY_ADMISSION_LABEL } from "../../Ci/HeavyAdmission.ts";
 import {
   FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH,
   FlakeQuarantineArtifactJson,
@@ -133,7 +132,7 @@ import {
   MONITOR_CONTEXT_STEP_ID,
   MONITOR_READY_SUBMIT_ARGV,
   MONITOR_READY_SUBMIT_STEP_ID,
-  PR_HEAVY_ADMISSION_LABEL_STEP_ID,
+  PR_HOLD_LABEL_STEP_ID,
   YeetProofTier,
   YeetRunPlanModeOptions,
 } from "./Planner.ts";
@@ -167,7 +166,13 @@ import {
   validatePublishBranch,
   warnOnMismatchedPublishUpstream,
 } from "./PublishScope.ts";
-import { applyPublishLabels, ensurePullRequest, findOpenPullRequest, YeetPrBodyRequest } from "./PullRequest.ts";
+import {
+  applyComputeProfileLabel,
+  applyHoldLabel,
+  ensurePullRequest,
+  findOpenPullRequest,
+  YeetPrBodyRequest,
+} from "./PullRequest.ts";
 import { buildQualityIssueIndex } from "./QualityIssueIndex.ts";
 import { linkYeetStackLayer, resolveYeetPublishStackLayer, YeetPublishStackLayer } from "./StackPublish.ts";
 import { collectRemoteChecks, collectYeetStatus, renderYeetStatusSummary, writeYeetStatusSnapshot } from "./Status.ts";
@@ -1196,12 +1201,15 @@ const renderReadyMonitorJob = (record: ProofJobRecord, reused: boolean): string 
   `[yeet] readiness monitor job: ${record.jobId}${reused ? ` (already ${record.phase}; not re-submitted)` : ""}\n[yeet] wait with: bun run beep yeet job wait ${record.jobId}`;
 
 // Whether the plan opens a pull request it creates ready for review: the
-// create step carries `--draft` for the two draft open modes.
+// create step of the draft open mode carries `--draft`.
 const planOpensReady = (steps: ReadonlyArray<RepoPlanStep>): boolean =>
   A.some(steps, (step) => step.id === "publish:02-pr-create" && !A.contains(step.args, "--draft"));
 
-// A publish opens a pull request ready only on a head with a passing
-// final-check receipt (decision 2026-11-13, open ready at content-final). Asked
+const planHoldsMerge = (steps: ReadonlyArray<RepoPlanStep>): boolean =>
+  A.some(steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID);
+
+// A publish opens a pull request ready, with nothing that holds its merge, only
+// on a head with a passing final-check receipt. Asked
 // before the push, so a refusal leaves nothing on the remote. A branch whose
 // pull request is already open is a fix push: it keeps that pull request's
 // state and needs no receipt to push.
@@ -1219,7 +1227,7 @@ const requireOpenReadyProof = Effect.fn("Yeet.requireOpenReadyProof")(function* 
   | Digest.Digest
   | Git
 > {
-  if (!options.pr || !planOpensReady(plan.steps)) return;
+  if (!options.pr || !planOpensReady(plan.steps) || planHoldsMerge(plan.steps)) return;
   const hooks = yield* YeetOpenReady;
   const existing = yield* hooks.findOpen === undefined
     ? findOpenPullRequest(plan.context).pipe(provideYeetGhLogin(plan.context.repoRoot))
@@ -1247,8 +1255,8 @@ export const requireOpenReadyProofForTesting = requireOpenReadyProof;
 
 // What follows the create of a pull request, by how it opened. Opened ready,
 // the open is the ready transition: record the review round and request the
-// reviewer, as a flip does. A `--draft` open plans no label step, so its owner
-// is told how its monitor behaves. Returns whether it opened ready.
+// reviewer, as a flip does. The owner of a draft is told how its monitor
+// behaves. Returns whether it opened ready.
 const settleOpenedPullRequest = Effect.fn("Yeet.settleOpenedPullRequest")(function* (
   plan: RepoRunPlan,
   prNumber: number,
@@ -1262,16 +1270,14 @@ const settleOpenedPullRequest = Effect.fn("Yeet.settleOpenedPullRequest")(functi
     yield* hooks.afterOpen(plan.context, prNumber, openedHead);
     return true;
   }
-  if (!A.some(plan.steps, (step) => step.id === PR_HEAVY_ADMISSION_LABEL_STEP_ID)) {
-    yield* Console.log(
-      `[yeet] draft #${prNumber} runs the cheap hosted tier only. ${noMonitor ? "" : "Its readiness monitor reports cheap-tier reds, then holds at heavy-not-admitted instead of ending green. "}When the content is final: \`bun run beep yeet final-check\`, then \`bun run beep yeet ready\` (flips it and applies ${HEAVY_ADMISSION_LABEL}).`
-    );
-  }
+  yield* Console.log(
+    `[yeet] draft #${prNumber} runs the cheap hosted tier only. ${noMonitor ? "" : "Its readiness monitor reports cheap-tier reds, then holds at heavy-not-admitted instead of ending green. "}When the content is final: \`bun run beep yeet final-check\`, then \`bun run beep yeet ready\`, which starts the heavy lanes.`
+  );
   return false;
 });
 
 // The pull-request tail every publish path shares (push-first-publish D4, D7):
-// ensure the pull request, apply the heavy-admission label, then reuse
+// ensure the pull request, apply its labels, then reuse
 // the readiness monitor already polling that pull request, submit a detached
 // one, or stay attached when `--monitor` asked to. A running monitor keeps
 // polling across fix pushes, so a second publish must not submit a second job.
@@ -1309,15 +1315,12 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
       bodyRequest,
       stackLayer
     );
-    // The worker label goes first, so the ready-for-heavy run is the newest Heavy Admit run and no later
-    // label run queues behind its matrix only to re-report it.
-    yield* applyPublishLabels(
-      plan.context,
+    yield* applyHoldLabel(
       recorder,
-      A.findFirst(plan.steps, (step) => step.id === PR_HEAVY_ADMISSION_LABEL_STEP_ID),
-      ensured,
-      options.hostedProof
+      A.findFirst(plan.steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID),
+      ensured
     );
+    if (options.hostedProof) yield* applyComputeProfileLabel(ensured);
     // A layer not yet in a stack (just created, or a link that failed after its create) is linked now.
     yield* O.match(
       O.filter(stackLayer, (layer) => O.isNone(layer.stackNumber)),
@@ -1511,7 +1514,7 @@ const recordReusedReadyMonitor = (
 
 const PUSH_PHASE_EXCLUDED_STEP_IDS: ReadonlyArray<string> = [
   "publish:02-pr-create",
-  PR_HEAVY_ADMISSION_LABEL_STEP_ID,
+  PR_HOLD_LABEL_STEP_ID,
   "publish:03-pr-provenance-stamp",
   HEAD_INSTALL_PREFLIGHT_STEP_ID,
 ];

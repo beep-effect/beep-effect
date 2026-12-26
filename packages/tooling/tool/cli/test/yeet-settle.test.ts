@@ -2,7 +2,7 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { fcRuns } from "@beep/fc-runs";
 import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { HEAVY_ADMISSION_LABEL, HeavyAdmission } from "@beep/repo-cli/commands/Ci";
+import { HeavyAdmission } from "@beep/repo-cli/commands/Ci";
 import {
   collectYeetStatus,
   deriveSettleVerdict,
@@ -105,10 +105,7 @@ const recordOf = (value: YeetSettleCheck) =>
 const admission = (verdict: HeavyAdmission["verdict"], docsOnly = false) =>
   HeavyAdmission.makeOption({
     verdict,
-    admitted: verdict === "run",
-    sources: verdict === "run" ? ["label"] : [],
     docsOnly,
-    changedPathCount: 1,
   });
 // Property-test predicates, named so the property body stays flat (fallow CRAP gate).
 const expectSettledVerdict = (input: YeetSettleInput, result: YeetSettleVerdict): void => {
@@ -198,7 +195,7 @@ const snapshot = (
   headSha = "aaa111",
   checks: ReadonlyArray<YeetSettleCheck> = [],
   state = "OPEN",
-  labels: ReadonlyArray<string> = [HEAVY_ADMISSION_LABEL]
+  isDraft = false
 ) =>
   YeetStatusSnapshot.make({
     base: "origin/main",
@@ -219,7 +216,7 @@ const snapshot = (
       headSha: O.some(headSha),
       checks: A.map(checks, recordOf),
       state,
-      labels,
+      isDraft,
     }),
   });
 
@@ -480,7 +477,6 @@ describe("B7 settle contracts", () => {
     expect(heavyFamilies).toEqual([
       YeetGatedContextFamily.make({
         prefix: "Heavy / ",
-        admittedBy: HEAVY_ADMISSION_LABEL,
         members: ["Heavy / Check", "Heavy / Docgen"],
       }),
     ]);
@@ -503,7 +499,7 @@ describe("B7 settle contracts", () => {
       })
     );
     expect(renderYeetSettleDetail(held)).toBe(
-      "settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Docgen; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited 5s (not counted toward the 1s settle timeout)"
+      "settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Docgen; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited 5s (not counted toward the 1s settle timeout)"
     );
     // (2) run: B7 exactly — missing, and settle-timeout past the budget.
     const running = verdict({ ...gated, checks: [check("Lint")], admission: admission("run"), waitedMs: 999 });
@@ -563,7 +559,7 @@ describe("B7 settle contracts", () => {
     expect(yeetSettleVerdictIsHeld(mixed)).toBe(false);
     expect(mixed.budgetApplies).toBe(false);
     expect(renderYeetSettleDetail(mixed)).toBe(
-      "settle: required-pending; pending: Lint; gated: Heavy / Check, Heavy / Docgen; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited 5s; registered checks are GitHub's to time out"
+      "settle: required-pending; pending: Lint; gated: Heavy / Check, Heavy / Docgen; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited 5s; registered checks are GitHub's to time out"
     );
     // Hold with a non-gated context never registered: it spends the budget and times out,
     // gated or not — the label cannot hide a required context that never came.
@@ -782,20 +778,20 @@ it.layer(platform, { timeout: "30 seconds" })("B7 merge-loop timing", (layerIt) 
               reviewWindowElapsed: true,
               greptileScore: O.none(),
             });
-          // Polls 0–2: tier 1 green, no label, heavy absent → held. Poll 3: the label
-          // lands and the heavy lanes report → settle → closeout (poll 4 rereads) → ready.
+          // Polls 0–2: tier 1 green, a draft, heavy absent → held. Poll 3: the draft is
+          // flipped and the heavy lanes report → settle → closeout (poll 4 rereads) → ready.
           const fiber = yield* runYeetMonitorUntilMerged(contextFor(root), {
             squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
             collectStatus: () =>
               Ref.getAndUpdate(calls, (n) => n + 1).pipe(
                 Effect.map((n) => {
-                  const labelled = n >= 3;
+                  const flipped = n >= 3;
                   const value = snapshot(
                     root,
                     "aaa111",
-                    labelled ? [check("Lint"), check("Heavy / Check"), check("Heavy / Docgen")] : [check("Lint")],
+                    flipped ? [check("Lint"), check("Heavy / Check"), check("Heavy / Docgen")] : [check("Lint")],
                     "OPEN",
-                    labelled ? ["size/M", HEAVY_ADMISSION_LABEL] : ["size/M"]
+                    !flipped
                   );
                   const ready = criteria(n >= 4);
                   return YeetStatusSnapshot.make({
@@ -852,7 +848,7 @@ it.layer(platform, { timeout: "30 seconds" })("B7 merge-loop timing", (layerIt) 
           expect(got10).toBe(3);
           const heldLines = yield* ownLines;
           expect(heldLines).toContain(
-            "settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Docgen; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited 200ms (not counted toward the 50ms settle timeout)"
+            "settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Docgen; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited 200ms (not counted toward the 50ms settle timeout)"
           );
           expect(heldLines).not.toContain("settle-timeout");
           yield* TestClock.adjust("100 millis");
@@ -881,7 +877,7 @@ it.layer(platform, { timeout: "30 seconds" })("B7 merge-loop timing", (layerIt) 
           const timeline = O.getOrThrow(saved.timeline);
           assertSome(timeline.settledAt, "1970-01-01T00:00:00.300Z");
           assertSome(timeline.readyAt, "1970-01-01T00:00:00.300Z");
-          expect(saved.remote.labels).toEqual(["size/M", HEAVY_ADMISSION_LABEL]);
+          expect(saved.remote.isDraft).toBe(false);
         })
       )
   );

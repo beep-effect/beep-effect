@@ -17,7 +17,7 @@
  * timeout expires.
  *
  * One exception (ttc B8): contexts of a gated family — today `Heavy / *`,
- * admitted by the `ready-for-heavy` label — are absent by design while the
+ * which GitHub starts for no draft and no fork — are absent by design while the
  * head's admission verdict is `hold`. Under `hold` they leave `missing` and
  * `pending` for the `gated` bucket, the wait reason becomes
  * `heavy-not-admitted` once nothing else is open, and the settle timeout is
@@ -52,7 +52,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError, runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import { HEAVY_CONTEXT_PREFIX } from "../../Ci/CiLaneJobs.ts";
-import { HEAVY_ADMISSION_LABEL, HeavyAdmission, HeavyAdmissionVerdict } from "../../Ci/HeavyAdmission.ts";
+import { HeavyAdmission, HeavyAdmissionVerdict } from "../../Ci/HeavyAdmission.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { YeetCheckOutcome, YeetSettleReason } from "./CheckOutcome.ts";
 import { YeetGitErrorWording, yeetGitErrorAdapter } from "./GitErrorAdapter.ts";
@@ -162,7 +162,7 @@ export class YeetRulesetRequiredContexts extends S.Opaque<
 ) {}
 
 /**
- * A family of expected contexts one label admits: every expected context
+ * A family of expected contexts that start together: every expected context
  * sharing `prefix`, held back from the census while admission is `hold`.
  *
  * **Example** (The heavy family)
@@ -172,7 +172,6 @@ export class YeetRulesetRequiredContexts extends S.Opaque<
  *
  * const family = YeetGatedContextFamily.make({
  *   prefix: "Heavy / ",
- *   admittedBy: "ready-for-heavy",
  *   members: ["Heavy / Check", "Heavy / Lint Policy"]
  * })
  * console.log(family.members.length) // 2
@@ -184,20 +183,18 @@ export class YeetRulesetRequiredContexts extends S.Opaque<
 export class YeetGatedContextFamily extends S.Opaque<YeetGatedContextFamily, { readonly brand: unique symbol }>()(
   S.Struct({
     prefix: S.NonEmptyString,
-    admittedBy: S.NonEmptyString,
     members: S.Array(S.NonEmptyString),
   }).pipe(
     $I.annoteSchema("YeetGatedContextFamily", {
-      description: "Expected contexts sharing a prefix that a single label admits, with the admitting label.",
+      description: "Expected contexts sharing a prefix that exist only while the heavy lanes are not held.",
     })
   )
 ) {}
 
 /**
  * Fold the expected set into its gated families: one family per distinct
- * gated prefix found among the contexts — today exactly `Heavy / `, admitted
- * by {@link HEAVY_ADMISSION_LABEL}. An expected set with no such context
- * yields no family.
+ * gated prefix found among the contexts — today exactly `Heavy / `. An
+ * expected set with no such context yields no family.
  *
  * **Example** (Fold the heavy family out of a ruleset)
  *
@@ -222,7 +219,7 @@ export const yeetGatedFamiliesFor = (expected: YeetRulesetRequiredContexts): Rea
   const members = A.filter(expected.contexts, Str.startsWith(HEAVY_CONTEXT_PREFIX));
   return A.isReadonlyArrayEmpty(members)
     ? A.empty<YeetGatedContextFamily>()
-    : [YeetGatedContextFamily.make({ prefix: HEAVY_CONTEXT_PREFIX, admittedBy: HEAVY_ADMISSION_LABEL, members })];
+    : [YeetGatedContextFamily.make({ prefix: HEAVY_CONTEXT_PREFIX, members })];
 };
 
 const isRequiredStatusChecksRule = (rule: GhBranchRule): boolean => rule.type === "required_status_checks";
@@ -1072,7 +1069,7 @@ export const deriveSettleVerdict = (input: YeetSettleInput): YeetSettleVerdict =
  * import * as O from "effect/Option"
  *
  * const census = YeetExpectedContextCensus.make({ matched: ["Lint"], unmatched: [], pending: [], missing: [], gated: ["Heavy / Check"] })
- * const hold = HeavyAdmission.make({ verdict: "hold", admitted: false, sources: [], docsOnly: false, changedPathCount: 1 })
+ * const hold = HeavyAdmission.make({ verdict: "hold", docsOnly: false })
  * const verdict = YeetSettleVerdict.make({ settled: false, reason: O.some("heavy-not-admitted"), census, waitedMs: 1, timeoutMs: 1, admission: O.some(hold) })
  * console.log(yeetSettleVerdictIsHeld(verdict)) // true
  * ```
@@ -1177,7 +1174,7 @@ const renderGated = (verdict: YeetSettleVerdict): ReadonlyArray<string> =>
     ? []
     : [
         ...renderNames("gated", verdict.census.gated),
-        `admit: bun run beep yeet ready (flips a draft at content-final and applies ${HEAVY_ADMISSION_LABEL})`,
+        "start: bun run beep yeet ready (a draft and a fork run no heavy lane)",
       ];
 
 const renderDocsOnly = (verdict: YeetSettleVerdict): ReadonlyArray<string> =>
@@ -1247,10 +1244,10 @@ const unnamedConflictBase = (): string => "the pull request's base";
  *   census: YeetExpectedContextCensus.make({ matched: ["Lint"], unmatched: [], pending: [], missing: [], gated: ["Heavy / Check", "Heavy / Lint Policy"] }),
  *   waitedMs: 180_000,
  *   timeoutMs: 1_800_000,
- *   admission: HeavyAdmission.makeOption({ verdict: "hold", admitted: false, sources: [], docsOnly: false, changedPathCount: 2 })
+ *   admission: HeavyAdmission.makeOption({ verdict: "hold", docsOnly: false })
  * })
  * console.log(renderYeetSettleDetail(verdict))
- * // settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Lint Policy; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited 3m (not counted toward the 30m settle timeout)
+ * // settle: heavy-not-admitted; gated: Heavy / Check, Heavy / Lint Policy; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited 3m (not counted toward the 30m settle timeout)
  * ```
  *
  * @param verdict - The verdict to render.

@@ -7,39 +7,25 @@ Read when the heavy matrix holds, when a monitor triages a red job, or when a sw
 the merge-loop porcelain. They read the clone and the PR; none of them plan
 turbo work, so they are cheap to run mid-loop.
 
-- **Heavy admission is applied when the PR is ready.** `yeet publish` and
-  `yeet open` open the PR ready for review and label it `ready-for-heavy` when
-  they create it (open ready at content-final, 2026-11-13), so the heavy
-  matrix starts with tier 1. A `--draft` PR is not labelled: it runs the cheap
-  tier only, and `yeet ready` applies the label when it flips the draft.
-  `Heavy Admission` in `check.yml` holds any code PR without the label
-  (`Heavy / *` stays "Expected", merge blocked): a draft that has not been
-  flipped, or a ready PR whose label edit failed. `bun run beep yeet ready`
-  repairs the second case too; the held `monitor --until-ready` loop prints
-  that command and does not burn its settle budget. A stack layer and a
-  worker-profile open are drafts labelled at creation, as before. Never remove and re-add the label, with one
-  exception: a `required-shadowed` hold from `yeet merge-gate` or `yeet gh`
-  (a required `Heavy / *` check green only in a Heavy Admit suite a newer run
-  replaced). Re-apply the label once: that admission label event runs the
-  heavy matrix again, so the newest run reports the check itself.
-  The label triggers `heavy-admit.yml`, which runs only the admission job and
-  the heavy matrix for that head; tier 1 is neither cancelled nor re-run. On a
-  same-repository PR that already carries the label, any later label re-reports
-  a passing heavy proof on that head as passed without work (no EC2 run),
-  because the base ruleset reads only the newest Heavy Admit run's suite. With
-  no passing proof, a proof that ran a different `heavy.yml` file than the
-  later run calls (the same commit, or two commits whose `heavy.yml` blobs
-  match, still re-reports; a changed file may add lanes), or a newer copy
-  of a heavy lane (Check's own suite on a reopened head) that is red or
-  unfinished, the later run skips, and the gates judge each hidden required
-  check by its newest copy: a red one is still `required-red` (relaxed mode
-  runs the own-red check on it), a green one is `required-shadowed`. An
-  optional check is judged on its newest run in any suite, so its red there
-  still holds strict mode and is recorded by a relaxed merge.
-  Docs-only PRs (`docs/**`, `explorations/**`,
-  any `*.md`, packet prose) need no label: every heavy lane passes without work on
-  a hosted runner and satisfies the ruleset. Removing the label changes nothing already reported;
-  cancel a heavy run from the Actions UI if it must stop.
+- **The heavy lanes run on every ready PR.** `check.yml` starts them after
+  Change Profile, together with tier 1. No label is needed. They do not run on
+  a draft or on a PR from a fork: `Heavy / *` stays "Expected" there and the
+  merge is blocked. `yeet ready` flips a draft and the `ready_for_review` event
+  starts a new Check run with the heavy lanes. A held
+  `monitor --until-ready` loop prints that command and does not burn its
+  settle budget. The lanes of a fork's change run only from a branch of this
+  repository, so somebody with write access reads the diff and pushes it there.
+  Work that is not finished but needs every check stays a ready PR with the
+  label `owner-merge-hold`, which our merge commands refuse. A stack layer and
+  a worker-profile open get that label at creation.
+  On a docs-only PR (`docs/**`, `explorations/**`, any `*.md`, packet prose)
+  every heavy lane passes without work on a hosted runner and satisfies the
+  ruleset. A PR whose diff gives Docgen nothing to do skips that lane the same
+  way. Cancel a heavy run from the Actions UI if it must stop.
+  A `required-shadowed` hold from `yeet merge-gate` or `yeet gh` means a newer
+  run of the workflow skipped a required check that was green in an older one.
+  Push again so that a new run reports it, or merge with `--relaxed` and an
+  attribution.
 - `monitor --until-merged` re-reads status every poll, so a push landing
   mid-session is picked up as the new budget scope. Job triage is job-level
   and mid-run: a completed red job is classified on the poll after it
@@ -113,8 +99,8 @@ merge. It does not, and nothing may.
 
 ## Ready
 
-`bun run beep yeet ready` flips an opt-in draft at content-final and applies
-`ready-for-heavy`. A PR that `yeet publish` or `yeet open` opened ready passed the same receipt rule
+`bun run beep yeet ready` flips an opt-in draft at content-final, which
+starts the heavy lanes. A PR that `yeet publish` or `yeet open` opened ready passed the same receipt rule
 before its push and needs no flip. It reads the PR with the monitor's own
 status read and flips the draft when, on the current head, the PR is open, no required
 check is known to be failing, every review thread is answered, and

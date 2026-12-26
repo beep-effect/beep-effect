@@ -296,14 +296,14 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
  * ```ts
  * import { SHADOWED_REQUIRED_REMEDY } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
  *
- * console.log(SHADOWED_REQUIRED_REMEDY.startsWith("re-apply ready-for-heavy")) // true
+ * console.log(SHADOWED_REQUIRED_REMEDY.startsWith("push again")) // true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const SHADOWED_REQUIRED_REMEDY =
-  "re-apply ready-for-heavy (remove and add the label) so the newest Heavy Admit run runs and reports it again, or merge with --relaxed and an attribution";
+  "push again so that a new run reports it, or merge with --relaxed and an attribution";
 
 /**
  * Reduce the head's workflow runs to the suites the ruleset compares.

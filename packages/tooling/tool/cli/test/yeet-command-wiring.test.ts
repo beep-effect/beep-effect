@@ -27,7 +27,6 @@ import {
   InstalledTreesLockfileUnchanged,
   isLiveReadyMonitorJob,
   MONITOR_READY_SUBMIT_STEP_ID,
-  PR_HEAVY_ADMISSION_LABEL_STEP_ID,
   ProofJobLauncher,
   ProofJobRecord,
   ProofJobRequest,
@@ -665,14 +664,13 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("yeet push-first publish p
     { arbitrary: fcRuns(25) }
   );
 
-  it("plans the default publish as cheap-gates, preflight, push, draft PR, label, stamp, detached monitor", () => {
+  it("plans the default publish as cheap-gates, preflight, push, ready PR, stamp, detached monitor", () => {
     expect(stepIds(publishPlan({ pr: true }))).toEqual([
       "commit:01-git-commit",
       "full:00-cheap-gates",
       "publish:00-head-install-preflight",
       "publish:01-git-push",
       "publish:02-pr-create",
-      PR_HEAVY_ADMISSION_LABEL_STEP_ID,
       "publish:03-pr-provenance-stamp",
       MONITOR_READY_SUBMIT_STEP_ID,
     ]);
@@ -740,15 +738,10 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("yeet push-first publish p
     })
   );
 
-  it("gives --prove-first and --push-only the same ready create, label, stamp, and detached monitor tail", () => {
-    const tail = [
-      "publish:02-pr-create",
-      PR_HEAVY_ADMISSION_LABEL_STEP_ID,
-      "publish:03-pr-provenance-stamp",
-      MONITOR_READY_SUBMIT_STEP_ID,
-    ];
-    expect(A.takeRight(stepIds(publishPlan({ pr: true, proveFirst: true })), 4)).toEqual(tail);
-    expect(A.takeRight(stepIds(publishPlan({ pr: true, pushOnly: true })), 4)).toEqual(tail);
+  it("gives --prove-first and --push-only the same ready create, stamp, and detached monitor tail", () => {
+    const tail = ["publish:02-pr-create", "publish:03-pr-provenance-stamp", MONITOR_READY_SUBMIT_STEP_ID];
+    expect(A.takeRight(stepIds(publishPlan({ pr: true, proveFirst: true })), 3)).toEqual(tail);
+    expect(A.takeRight(stepIds(publishPlan({ pr: true, pushOnly: true })), 3)).toEqual(tail);
     const proveFirst = publishPlan({ pr: true, proveFirst: true });
     assertSome(
       O.map(

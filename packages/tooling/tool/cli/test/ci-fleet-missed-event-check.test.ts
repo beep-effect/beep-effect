@@ -2723,7 +2723,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, TestConsole.layer), { timeout: "30 s
         expect(yamlAt(workflow, ["on", "schedule"])).toEqual([{ cron: "3-59/10 * * * *" }]);
         expect(yamlAt(workflow, ["on"])).toHaveProperty("workflow_dispatch");
         expect(yamlAt(workflow, ["on", "workflow_run"])).toEqual({
-          workflows: ["Check", "Heavy Admit"],
+          workflows: ["Check"],
           types: ["requested"],
         });
         expect(yamlAt(workflow, ["concurrency"])).toEqual({

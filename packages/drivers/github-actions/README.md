@@ -59,7 +59,7 @@ console.log(Layer.isLayer(TestOutputs)) // true
 
 - `@beep/repo-cli` — the `ci` commands publish their runner files through `ActionOutputs`
   (`commands/Ci/CiRunnerOutputs.ts` seeds `ActionEnvironment` from the current `ConfigProvider`): `ci job-env`
-  exports `GITHUB_ENV` entries, `ci admission` publishes its four step outputs, and `ci append-turbo-summary`,
+  exports `GITHUB_ENV` entries, and `ci append-turbo-summary`,
   `ci rerun-runner-loss` and `ci runner-resources` append to the job summary.
 
 ## Development

@@ -293,14 +293,14 @@ const titleFlag = Flag.String("title").pipe(
 const prFlag = Flag.Boolean("pr").pipe(
   Flag.withDefault(true),
   Flag.withDescription(
-    "Open a pull request after the push unless one is already open (default): ready for review and labelled ready-for-heavy, which needs the head's passing final-check receipt; --no-pr pushes without one, so no hosted checks run"
+    "Open a pull request after the push unless one is already open (default): ready for review, which needs the head's passing final-check receipt; --no-pr pushes without one, so no hosted checks run"
   )
 );
 
 const draftFlag = Flag.Boolean("draft").pipe(
   Flag.withDefault(false),
   Flag.withDescription(
-    "Open the pull request as a draft with no ready-for-heavy label, so only the cheap hosted tier runs and no final-check receipt is needed; yeet ready flips it and applies the label. For work that needs a hosted run before it is final"
+    "Open the pull request as a draft, so only the cheap hosted tier runs and no final-check receipt is needed; yeet ready flips it, which starts the heavy lanes. For work that needs a hosted run before it is final"
   )
 );
 
@@ -878,8 +878,8 @@ const runYeetPublish = Effect.fnUntraced(function* ({
 }, Effect.scoped);
 
 // `yeet open` pushes the committed HEAD with no cheap gate. On a worker
-// compute profile the final-check gates are hosted-only, so it opens a
-// heavy-admitted draft; everywhere else it opens ready on the head's receipt.
+// compute profile the final-check gates are hosted-only, so it opens ready with
+// the label that holds its merge; everywhere else on the head's receipt.
 const runYeetOpen = Effect.fnUntraced(function* ({
   draft,
   monitor,
@@ -1498,7 +1498,7 @@ const yeetReadyCommand = Command.make("ready", { ...porcelainFlags, inherited: r
   runYeetReady(YeetReadyOptions.make(options))
 ).pipe(
   Command.withDescription(
-    "Flip this branch's draft pull request to ready and apply the ready-for-heavy label once its head has a passing yeet final-check receipt, every review thread is answered, and no required check is red; under S11, --inherited attributes a required red inherited from main and records it in the PR body first"
+    "Flip this branch's draft pull request to ready once its head has a passing yeet final-check receipt, every review thread is answered, and no required check is red; under S11, --inherited attributes a required red inherited from main and records it in the PR body first"
   )
 );
 

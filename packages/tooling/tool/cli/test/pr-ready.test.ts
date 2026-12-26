@@ -27,7 +27,6 @@ const REQUIRED = "gh pr checks 7 --required --json name,bucket";
 const CHECKS = "gh pr checks 7 --json name,bucket";
 const EDIT = "gh pr edit 7 --body-file -";
 const FLIP = "gh pr ready 7";
-const LABEL = "gh pr edit 7 --add-label ready-for-heavy";
 const READY = "#7 is ready for review at aaaaaaaaaa.";
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -61,7 +60,6 @@ const programsWith = Effect.fnUntraced(function* (given: Given) {
     [CHECKS]: { stdout: checks },
     [EDIT]: {},
     [FLIP]: {},
-    [LABEL]: {},
     ...given.answers,
   };
   let views = 0;
@@ -221,27 +219,18 @@ const REFUSED: ReadonlyArray<{
   },
 ];
 
-const READY_ALREADY: ReadonlyArray<{
-  readonly does: string;
-  readonly labels: ReadonlyArray<string>;
-  readonly writes: ReadonlyArray<string>;
-}> = [
-  { does: "sets only the missing label on", labels: ["size/M"], writes: [LABEL] },
-  { does: "writes nothing to", labels: ["size/M", "ready-for-heavy"], writes: [] },
-];
-
 const UNCONFIRMED: ReadonlyArray<{ readonly when: string; readonly after: Fields; readonly says: string }> = [
   { when: "the head has changed", after: { headRefOid: OTHER_HEAD }, says: `GitHub shows it ready at ${OTHER_HEAD}` },
   { when: "it is still a draft", after: { isDraft: true }, says: `GitHub shows a draft at ${HEAD}` },
 ];
 
 it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
-  it.effect.each(FLIPPED)("flips the draft, then sets the label, when $when", ({ args, given, lines }) =>
+  it.effect.each(FLIPPED)("flips the draft when $when", ({ args, given, lines }) =>
     Effect.gen(function* () {
       const spawner = yield* programsWith(given);
       const printed = yield* runReady(["7", ...args]).pipe(printedLines(spawner));
       expect(printed).toEqual(lines);
-      expect(writesOf(spawner)).toEqual([FLIP, LABEL]);
+      expect(writesOf(spawner)).toEqual([FLIP]);
     })
   );
 
@@ -250,7 +239,7 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
       const spawner = yield* programsWith({ before: { body }, checks: { Lint: lint } });
       const printed = yield* runReady(["7", ...args]).pipe(printedLines(spawner));
       expect(printed).toEqual([READY]);
-      expect(writesOf(spawner)).toEqual([EDIT, FLIP, LABEL]);
+      expect(writesOf(spawner)).toEqual([EDIT, FLIP]);
       const [edit] = A.filter(spawner.spawns, (spawn) => A.contains(spawn.args, "--body-file"));
       const text = yield* stdinOf(edit);
       expect(text).toBe(written);
@@ -289,41 +278,22 @@ it.layer(PrCliLayer, { timeout: "60 seconds" })("beep pr ready", (it) => {
     })
   );
 
-  it.effect.each(READY_ALREADY)("$does a pull request that is no draft", ({ labels, writes }) =>
-    Effect.gen(function* () {
-      const before = { isDraft: false, labels: A.map(labels, (name) => ({ name })) };
-      const spawner = yield* programsWith({ before });
+  it.effect(
+    "writes nothing to a pull request that is no draft",
+    Effect.fnUntraced(function* () {
+      const spawner = yield* programsWith({ before: { isDraft: false } });
       const printed = yield* runReady(["7"]).pipe(printedLines(spawner));
       expect(printed).toEqual(["#7 is ready for review already."]);
-      expect(writesOf(spawner)).toEqual(writes);
+      expect(writesOf(spawner)).toEqual([]);
     })
   );
 
-  it.effect.each(UNCONFIRMED)("fails and sets no label when $when after the flip", ({ after, says }) =>
+  it.effect.each(UNCONFIRMED)("fails when $when after the flip", ({ after, says }) =>
     Effect.gen(function* () {
       const spawner = yield* programsWith({ after });
       const failure = yield* runReady(["7"]).pipe(printedLines(spawner), Effect.flip);
       expect(failure.message).toContain(says);
       expect(writesOf(spawner)).toEqual([FLIP]);
-    })
-  );
-
-  it.effect(
-    "sets no label on a draft that has it already",
-    Effect.fnUntraced(function* () {
-      const spawner = yield* programsWith({ after: { labels: [{ name: "ready-for-heavy" }] } });
-      const printed = yield* runReady(["7"]).pipe(printedLines(spawner));
-      expect(printed).toEqual([READY]);
-      expect(writesOf(spawner)).toEqual([FLIP]);
-    })
-  );
-
-  it.effect(
-    "succeeds and prints the command to run when the label cannot be set",
-    Effect.fnUntraced(function* () {
-      const spawner = yield* programsWith({ answers: { [LABEL]: { exit: 1, stderr: "HTTP 502" } } });
-      const printed = yield* runReady(["7"]).pipe(printedLines(spawner));
-      expect(printed).toEqual([expect.stringContaining(`The heavy checks may not start. Run: ${LABEL}\n`), READY]);
     })
   );
 

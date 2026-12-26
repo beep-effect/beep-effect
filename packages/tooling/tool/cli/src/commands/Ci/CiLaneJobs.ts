@@ -9,7 +9,6 @@ import * as A from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 import { CI_LANE_DESCRIPTORS, CiLaneId } from "./CiLane.ts";
 import type { CiLaneDescriptor } from "./CiLane.ts";
 
@@ -64,23 +63,3 @@ const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.
  * @since 0.0.0
  */
 export const ciLaneDescriptor = (lane: CiLaneId): CiLaneDescriptor => HashMap.getUnsafe(DESCRIPTOR_BY_LANE, lane);
-
-/**
- * Whether a lane runs in heavy.yml's verify matrix, which heavy admission
- * routes.
- *
- * **Example** (Check runs in heavy.yml, Test Unit does not)
- *
- * ```ts import.meta.vitest name="Check runs in heavy.yml, Test Unit does not"
- * import { isCiHeavyLane } from "@beep/repo-cli/commands/Ci/CiLaneJobs"
- *
- * isCiHeavyLane("check") // => true
- * isCiHeavyLane("test-unit") // => false
- * ```
- *
- * @param lane - The lane heavy admission may route.
- * @returns `true` when the lane's descriptor names the heavy workflow.
- * @category utilities
- * @since 0.0.0
- */
-export const isCiHeavyLane = (lane: CiLaneId): boolean => Str.Equivalence(ciLaneDescriptor(lane).workflow, "heavy");

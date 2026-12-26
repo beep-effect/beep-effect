@@ -129,8 +129,7 @@ const prView = (
     number: 42,
     headSha: O.some(headSha),
     isDraft: true,
-    // A draft admitted to heavy at its open, so the flip has no label to add.
-    labels: ["ready-for-heavy"],
+    labels: [],
     mergeable: "MERGEABLE",
     mergeStateStatus: "DRAFT",
     requiredCheckCount: 3,
@@ -478,60 +477,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       })
     );
 
-    // Open ready at content-final (2026-11-13): a `--draft` open carries no
-    // heavy-admission label, so the flip is what admits the heavy matrix.
-    it.effect("applies the heavy-admission label when it flips a cheap-tier draft", () =>
-      Effect.gen(function* () {
-        const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
-        const admitted = yield* Ref.make<ReadonlyArray<number>>([]);
-        const flip = (labels: ReadonlyArray<string>) =>
-          runYeetReadyGate(context, {
-            rewriteCarry: () => Effect.succeedNone,
-            finalCheck: passingFinalCheck,
-            squashCommitlint: passingSquashCommitlint,
-            recordInherited: () => Effect.void,
-            read: () => Effect.succeed(prView({ labels })),
-            markReady: recordingMarkReady(calls),
-            admitHeavy: (_context, prNumber) => Ref.update(admitted, A.append(prNumber)),
-            requestReview: stubReviewerRequest,
-            findMonitor: () => Effect.succeedNone,
-          });
-        const cheapTier = yield* flip([]);
-        expect(cheapTier._tag).toBe("flip");
-        const afterCheapTier = yield* Ref.get(admitted);
-        expect(afterCheapTier).toEqual([42]);
-        // A draft that already carries the label starts no second Heavy Admit run.
-        yield* flip(["ready-for-heavy"]);
-        const afterLabelled = yield* Ref.get(admitted);
-        expect(afterLabelled).toEqual([42]);
-        const flips = yield* Ref.get(calls);
-        expect(flips).toEqual([
-          ["ready", "42"],
-          ["ready", "42"],
-        ]);
-      })
-    );
-
-    it.effect("keeps the flip when the heavy-admission label cannot be applied", () =>
-      Effect.gen(function* () {
-        const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
-        const decision = yield* runYeetReadyGate(context, {
-          rewriteCarry: () => Effect.succeedNone,
-          finalCheck: passingFinalCheck,
-          squashCommitlint: passingSquashCommitlint,
-          recordInherited: () => Effect.void,
-          read: () => Effect.succeed(prView({ labels: [] })),
-          markReady: recordingMarkReady(calls),
-          admitHeavy: () => Effect.fail(YeetCommandError.make({ message: "label edit failed", exitCode: 1 })),
-          requestReview: stubReviewerRequest,
-          findMonitor: () => Effect.succeedNone,
-        });
-        expect(decision._tag).toBe("flip");
-        const errors = yield* TestConsole.errorLines;
-        expect(A.join(A.map(errors, String), "\n")).toContain("could not apply ready-for-heavy to PR #42");
-      })
-    );
-
     // Review r2 on #3251: the open may anchor a request only for a pull request
     // this checkout's ledger shows was opened ready and never flipped.
     it.effect("anchors an already-ready request on the open only when the ledger recorded a ready open", () =>
@@ -588,28 +533,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         expect(both).toEqual([false]);
         const unknown = yield* anchorFor(104, []);
         expect(unknown).toEqual([false]);
-      })
-    );
-
-    it.effect("repairs a ready pull request that lacks the heavy-admission label", () =>
-      Effect.gen(function* () {
-        const admitted = yield* Ref.make<ReadonlyArray<number>>([]);
-        const anchors = yield* Ref.make<ReadonlyArray<readonly [boolean | undefined, boolean | undefined]>>([]);
-        const decision = yield* runYeetReadyGate(context, {
-          rewriteCarry: () => Effect.succeedNone,
-          finalCheck: passingFinalCheck,
-          squashCommitlint: passingSquashCommitlint,
-          read: () => Effect.succeed(prView({ isDraft: false, labels: [] })),
-          admitHeavy: (_context, prNumber) => Ref.update(admitted, A.append(prNumber)),
-          requestReview: (_context, _prNumber, _head, allowPush, openedReady) =>
-            Ref.update(anchors, A.append([allowPush, openedReady] as const)).pipe(Effect.as("[yeet] requested")),
-        });
-        expect(decision._tag).toBe("already-ready");
-        const got = yield* Ref.get(admitted);
-        expect(got).toEqual([42]);
-        const asked = yield* Ref.get(anchors);
-        // This checkout's ledger has no ready open for #42, so the open does not anchor.
-        expect(asked).toEqual([[false, false]]);
       })
     );
 
@@ -1174,7 +1097,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     // Worker-profile final-check (compute-profile-gate-routing P1): a gate the
     // receipt deferred with reason compute-profile=worker is accepted only on
     // a green hosted run of its mapped context.
-    const deferredCheckReceipt = (reason: string) => (_context: RepoRunContext, head: string) =>
+    const deferredFallowReceipt = (reason: string) => (_context: RepoRunContext, head: string) =>
       Effect.map(
         passingFinalCheck(_context, head),
         O.map((receipt) =>
@@ -1182,9 +1105,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             ...receipt,
             steps: [
               FinalCheckStepResult.make({
-                gate: "check",
-                label: "final-check:check",
-                hostedContext: "Heavy / Check",
+                gate: "fallow",
+                label: "final-check:fallow",
+                hostedContext: "Fallow Advisory Envelopes",
                 command: "(skipped)",
                 status: "skipped",
                 durationMs: 0,
@@ -1198,8 +1121,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       (conclusion: string | null, status = "completed") =>
       () =>
         Effect.succeed([
-          MergeGateCheckRun.make({ id: 1, name: "Heavy / Check", status: "completed", conclusion: "failure" }),
-          MergeGateCheckRun.make({ id: 2, name: "Heavy / Check", status, conclusion }),
+          MergeGateCheckRun.make({ id: 1, name: "Fallow Advisory Envelopes", status: "completed", conclusion: "failure" }),
+          MergeGateCheckRun.make({ id: 2, name: "Fallow Advisory Envelopes", status, conclusion }),
         ]);
     const runDeferred = (
       calls: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>,
@@ -1208,7 +1131,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     ) =>
       runYeetReadyGate(context, {
         rewriteCarry: () => Effect.succeedNone,
-        finalCheck: deferredCheckReceipt(reason),
+        finalCheck: deferredFallowReceipt(reason),
         hostedChecks,
         squashCommitlint: passingSquashCommitlint,
         recordInherited: () => Effect.void,
@@ -1225,8 +1148,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         expect(decision._tag).toBe("flip");
         const lines = yield* TestConsole.logLines;
         const printed = A.join(A.map(lines, String), "\n");
-        expect(printed).toContain("hosted green stands in for check");
-        expect(printed).toContain("hosted-green check");
+        expect(printed).toContain("hosted green stands in for fallow");
+        expect(printed).toContain("hosted-green fallow");
         const flips = yield* Ref.get(calls);
         expect(flips).toEqual([["ready", "42"]]);
       })
@@ -1239,7 +1162,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           Effect.flip
         );
         expect(refused).toMatchObject({ _tag: "YeetReadyGateRefused", blocker: "final-check" });
-        expect(refused.message).toContain("wait for hosted Heavy / Check (worker profile defers check)");
+        expect(refused.message).toContain("wait for hosted Fallow Advisory Envelopes (worker profile defers fallow)");
         const flips = yield* Ref.get(calls);
         expect(flips).toEqual([]);
       })
@@ -1250,7 +1173,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
         const refused = yield* runDeferred(calls, "compute-profile=worker", hostedCheck("failure")).pipe(Effect.flip);
         expect(refused).toMatchObject({ _tag: "YeetReadyGateRefused", blocker: "final-check" });
-        expect(refused.message).toContain("hosted Heavy / Check is red (failure)");
+        expect(refused.message).toContain("hosted Fallow Advisory Envelopes is red (failure)");
         const flips = yield* Ref.get(calls);
         expect(flips).toEqual([]);
       })
@@ -1265,14 +1188,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         expect(decision._tag).toBe("flip");
         const lines = yield* TestConsole.logLines;
         const printed = A.join(A.map(lines, String), "\n");
-        expect(printed).toContain("check (admission waited 10 minutes); name them in the PR body");
+        expect(printed).toContain("fallow (admission waited 10 minutes); name them in the PR body");
       })
     );
 
     const runDeferredDefaultReader = (calls: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>) =>
       runYeetReadyGate(context, {
         rewriteCarry: () => Effect.succeedNone,
-        finalCheck: deferredCheckReceipt("compute-profile=worker"),
+        finalCheck: deferredFallowReceipt("compute-profile=worker"),
         squashCommitlint: passingSquashCommitlint,
         recordInherited: () => Effect.void,
         read: () => Effect.succeed(prView()),
@@ -1289,7 +1212,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             ? {
                 body: {
                   total_count: 1,
-                  check_runs: [{ id: 9, name: "Heavy / Check", status: "completed", conclusion: "success" }],
+                  check_runs: [{ id: 9, name: "Fallow Advisory Envelopes", status: "completed", conclusion: "success" }],
                 },
               }
             : undefined
@@ -1884,7 +1807,6 @@ it.layer(readyPlatform, { timeout: "10 seconds" })("ready gate runtime boundarie
       squashCommitlint: passingSquashCommitlint,
       recordInherited: () => Effect.void,
       requestReview: stubReviewerRequest,
-      admitHeavy: () => Effect.void,
       findMonitor: () => Effect.succeedNone,
       markReady: (prNumber) => Ref.update(flips, (all) => A.append(all, prNumber)),
     }).pipe(
@@ -3043,7 +2965,7 @@ describe("judgeHostedDeferrals", () => {
     });
 
   it("refuses a deferred gate that has no hosted context", () => {
-    const judged = judgeHostedDeferrals(deferredReceipt("lint"), []);
+    const judged = judgeHostedDeferrals(deferredReceipt("lint"), [], false);
     expect(judged.accepted).toStrictEqual([]);
     assertSome(
       judged.refusal,
@@ -3052,15 +2974,24 @@ describe("judgeHostedDeferrals", () => {
   });
 
   it("refuses with a wait when the deferred gate's hosted run is missing", () => {
-    const judged = judgeHostedDeferrals([])(deferredReceipt("check"));
+    const judged = judgeHostedDeferrals([], false)(deferredReceipt("check"));
     assertSome(judged.refusal, "wait for hosted Heavy / Check (worker profile defers check)");
   });
 
   it("accepts a green hosted run", () => {
-    const judged = judgeHostedDeferrals(deferredReceipt("check"), [
-      MergeGateCheckRun.make({ id: 1, name: "Heavy / Check", status: "completed", conclusion: "success" }),
-    ]);
+    const judged = judgeHostedDeferrals(
+      deferredReceipt("check"),
+      [MergeGateCheckRun.make({ id: 1, name: "Heavy / Check", status: "completed", conclusion: "success" })],
+      false
+    );
     expect(judged.accepted).toStrictEqual(["check"]);
     assertNone(judged.refusal);
+  });
+
+  it("asks a draft for no heavy run, which starts only at the flip, and still refuses any other gate", () => {
+    const heavy = judgeHostedDeferrals(deferredReceipt("check"), [], true);
+    expect(heavy.accepted).toStrictEqual([]);
+    assertNone(heavy.refusal);
+    assertTrue(O.isSome(judgeHostedDeferrals(deferredReceipt("lint"), [], true).refusal));
   });
 });

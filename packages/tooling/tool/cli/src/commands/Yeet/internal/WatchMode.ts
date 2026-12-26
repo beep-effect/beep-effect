@@ -516,9 +516,7 @@ const resumeWatchSettleClock = Effect.fn("Yeet.resumeWatchSettleClock")(function
 const decideWatchAdmission = (snapshot: YeetWatchSnapshot, changedPaths: ReadonlyArray<string>): HeavyAdmission =>
   decideHeavyAdmission(
     HeavyAdmissionEvent.make({
-      eventName: "pull_request",
-      labels: snapshot.labels,
-      headRepository: snapshot.isCrossRepository ? "fork" : "beep-effect/beep-effect",
+      fork: snapshot.isCrossRepository,
       draft: !snapshot.criteria.notDraft,
       changedPaths,
     })

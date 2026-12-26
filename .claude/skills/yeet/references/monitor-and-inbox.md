@@ -133,13 +133,13 @@ the wait never spends the budget. Under `--until-ready` it is also a
 P0 `base-conflict` inbox row, and neither it nor a required red ends the loop
 (see Inbox). A context once seen registered for
 a head stays `pending` when one poll omits it, never `missing`. `heavy-not-admitted` is tier-2 admission: the loop computes the
-heavy verdict every poll from the same function CI runs (`ready-for-heavy`
-label, docs-only diff) and, while the verdict is `hold` with `Heavy / *`
+heavy verdict every poll from the same function CI runs (draft,
+fork, docs-only diff) and, while the verdict is `hold` with `Heavy / *`
 contexts still open, moves them from `missing`/`pending` into a `gated` census
 bucket and prints
-`settle: heavy-not-admitted; gated: …; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited …`.
+`settle: heavy-not-admitted; gated: …; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited …`.
 Held time never counts toward `--settle-timeout`; the settle clock resets when
-the verdict changes, and the label admits within one poll. `skip-satisfied`
+the verdict changes, and a flip shows within one poll. `skip-satisfied`
 (docs-only) settles once every lane reports a terminal outcome: `pass` when it
 passed without work on a hosted runner, `skip` where a lane is still skipped.
 A settled head does not time out while waiting for review closeout. The final
@@ -270,11 +270,8 @@ monitor: it writes them as inbox rows and keeps polling, so pass
 (new P0/P1 rows on the PR): act on the rows, push any fix, and re-run
 `job wait` on the same job; the attached fallback also exits 2, so re-run it
 after the push. Any other non-zero exit ended the job: read its summary,
-fix, and re-submit. A code PR must carry the `ready-for-heavy` label before
-the `Heavy / *` matrix runs (docs-only PRs skip it); `yeet publish` and
-`yeet open` apply it when they open a ready PR, and `yeet ready` applies it
-when it flips a `--draft` PR or finds a ready PR without it —
-`--until-ready` prints that command while it holds.
+fix, and re-submit. The `Heavy / *` lanes run on every ready PR and never
+on a draft or a fork; `--until-ready` prints `yeet ready` while it holds.
 Unanswered review threads are a hard merge gate — answer every one and resolve
 every actionable one via `bun run beep yeet reply`
 (drafts in `.beep/yeet/reply-drafts.json`); never ask the operator to relay

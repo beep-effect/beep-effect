@@ -13,9 +13,7 @@
  * @since 0.0.0
  */
 
-import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import { dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
@@ -27,13 +25,10 @@ import { CI_LANE_ID_VALUES } from "./CiLane.ts";
 import {
   CHANGE_ATOM_KIND_VALUES,
   CheckFootprint,
-  RouteError,
   RouteLaneDecision,
   RouteRefinement,
   RouteRefinementMode,
 } from "./Route.schemas.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CiLaneId } from "./CiLane.ts";
 import type { ChangeAtom, ChangeAtomKind, FootprintPropagation } from "./Route.schemas.ts";
 
@@ -199,26 +194,6 @@ export const routeFootprintCanonicalJson = (): string =>
       }))
     ),
     identity
-  );
-
-/**
- * The sha256 hex digest of the footprint record's canonical JSON.
- *
- * **Example** (Build the digest effect)
- *
- * ```ts import.meta.vitest name="Build the digest effect"
- * import { routeFootprintDigest } from "@beep/repo-cli/commands/Ci"
- * import * as Effect from "effect/Effect"
- *
- * Effect.isEffect(routeFootprintDigest) // => true
- * ```
- *
- * @category queries
- * @since 0.0.0
- */
-export const routeFootprintDigest: Effect.Effect<string, RouteError, Digest.Digest | SecureRandom.SecureRandom> =
-  Effect.suspend(() => sha256Hex(routeFootprintCanonicalJson())).pipe(
-    Effect.mapError(RouteError.mapError("footprint", "Failed to digest the footprint record."))
   );
 
 const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>> =>

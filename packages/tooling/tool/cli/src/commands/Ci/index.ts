@@ -20,13 +20,6 @@ export * from "./Ci.command.ts";
  */
 export * from "./Ci.errors.ts";
 /**
- * Public heavy-admission subcommand export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./CiAdmission.ts";
-/**
  * The annotation workflow commands a job's lane steps wrote.
  *
  * @category cli-commands

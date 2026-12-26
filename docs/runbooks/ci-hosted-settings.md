@@ -22,7 +22,7 @@ A job that is not a deploy is killed after [seven minutes](../../packages/toolin
 
 ## Heavy workflow merge proof
 
-`check.yml` and `heavy-admit.yml` call `heavy.yml@main`, under the runner group's trusted-workflow restriction. A PR changing `heavy.yml` proves the previous main version. Every such PR requires a post-merge Heavy probe before its workflow change is accepted:
+`check.yml` calls `heavy.yml@main`, under the runner group's trusted-workflow restriction. A PR changing `heavy.yml` proves the previous main version. Every such PR requires a post-merge Heavy probe before its workflow change is accepted:
 
 1. Record the exact merge SHA and the Check main-push run for that SHA.
 2. Read its jobs and require all seven `Heavy / *` matrix lanes to execute successfully. A docs-only skip does not qualify.

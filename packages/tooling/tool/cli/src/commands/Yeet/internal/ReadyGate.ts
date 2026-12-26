@@ -60,7 +60,7 @@ import {
   gateHostedContextFor,
   patientGit,
 } from "../../../internal/repo-run/index.ts";
-import { HEAVY_ADMISSION_LABEL } from "../../Ci/HeavyAdmission.ts";
+import { HEAVY_CONTEXT_PREFIX } from "../../Ci/CiLaneJobs.ts";
 import { provideYeetHeadMoveClassifier } from "../../Pr/internal/HeadMove.ts";
 import { mergeGateLatestRunPerName, parseAttributedCheck } from "../../Pr/internal/MergeDecision.ts";
 import { MergeGateCheckRun, mergeGateGoodConclusion } from "../../Pr/internal/MergeGate.schemas.ts";
@@ -91,7 +91,6 @@ import { authorOnlyThreads, onlyAuthorThreadsOutstanding } from "./MergeReadines
 import { YEET_READY_COMMAND } from "./MonitorPolicy.ts";
 import { isLiveReadyMonitorJob } from "./ProofJob.ts";
 import { ProofJobLauncher, pickLiveReadyMonitor, readyMonitorRunnerStatus } from "./ProofJobLauncher.ts";
-import { admitPullRequestToHeavy } from "./PullRequest.ts";
 import { ReviewLaneFlipRow, ReviewLaneReadyTransition, YEET_REVIEW_LANE_SCHEMA_VERSION } from "./ReviewLane.schemas.ts";
 import { readYeetReviewLaneLedger, recordYeetReviewLaneRows } from "./ReviewLane.ts";
 import { readSquashCommitlintForPullRequest } from "./SquashCommitlint.ts";
@@ -667,10 +666,6 @@ const readPullRequestAuthor = Effect.fn("Yeet.ReadyGate.readPullRequestAuthor")(
 });
 
 interface YeetReadyGateDependencies {
-  readonly admitHeavy?: (
-    context: RepoRunContext,
-    prNumber: number
-  ) => Effect.Effect<void, YeetCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git>;
   readonly finalCheck?: (
     context: RepoRunContext,
     headSha: string
@@ -1182,28 +1177,6 @@ const openedReadyPerLedger = Effect.fn("Yeet.openedReadyPerLedger")(function* (
   return A.isReadonlyArrayNonEmpty(transitions) && A.every(transitions, ReviewLaneReadyTransition.is.open);
 });
 
-const admitHeavyForReady = (context: RepoRunContext, prNumber: number) =>
-  admitPullRequestToHeavy(context, prNumber).pipe(provideYeetGhLogin(context.repoRoot), Effect.asVoid);
-
-// A ready pull request is admitted to the heavy matrix. One that already
-// carries the label is left alone, so no second label event starts a Heavy
-// Admit run. The edit warns on its own failure; a failed diff read warns here.
-const ensureHeavyAdmission = Effect.fn("Yeet.ensureHeavyAdmission")(function* (
-  context: RepoRunContext,
-  dependencies: YeetReadyGateDependencies,
-  prNumber: number,
-  labels: ReadonlyArray<string>
-) {
-  if (A.contains(labels, HEAVY_ADMISSION_LABEL)) return;
-  yield* (dependencies.admitHeavy ?? admitHeavyForReady)(context, prNumber).pipe(
-    Effect.catchTag("YeetCommandError", (cause) =>
-      Console.error(
-        `[yeet] warning: could not apply ${HEAVY_ADMISSION_LABEL} to PR #${prNumber} (${cause.message}); run: gh api -X POST repos/{owner}/{repo}/issues/${prNumber}/labels -f labels[]=${HEAVY_ADMISSION_LABEL}`
-      )
-    )
-  );
-});
-
 // Advisory only: the merge gate holds on the same verdict, so the flip never
 // refuses on it, but the owner learns here, before the flip starts the review
 // window, that a reword is due. A read that fails loses only the advice.
@@ -1338,7 +1311,8 @@ const judgeHostedGate =
  * `gateHostedContextFor`; the newest run of that name decides. Success (or
  * skipped/neutral, as the merge gate counts them) accepts the gate; a pending
  * or missing run refuses with "wait for hosted <context>"; any other
- * conclusion refuses naming the red. Operator skips are not judged here.
+ * conclusion refuses naming the red. On a draft no gate waits for a `Heavy / *`
+ * run, because those lanes start at the flip. Operator skips are not judged here.
  *
  * **Example** (Accept a green hosted Check)
  *
@@ -1375,20 +1349,26 @@ const judgeHostedGate =
  *   expectationRewrites: [],
  * })
  * const runs = [MergeGateCheckRun.make({ id: 1, name: "Heavy / Check", status: "completed", conclusion: "success" })]
- * console.log(judgeHostedDeferrals(receipt, runs).accepted) // [ "check" ]
+ * console.log(judgeHostedDeferrals(receipt, runs, false).accepted) // [ "check" ]
  * ```
  *
  * @param receipt - The passing receipt the flip rests on.
  * @param runs - Every check run on the pull request head.
+ * @param draft - Whether the pull request is still a draft.
  * @returns The accepted gates and the refusal, if any.
  * @category policies
  * @since 0.0.0
  */
 export const judgeHostedDeferrals: {
-  (receipt: FinalCheckReceipt, runs: ReadonlyArray<MergeGateCheckRun>): YeetReadyHostedDeferral;
-  (runs: ReadonlyArray<MergeGateCheckRun>): (receipt: FinalCheckReceipt) => YeetReadyHostedDeferral;
-} = dual(2, (receipt: FinalCheckReceipt, runs: ReadonlyArray<MergeGateCheckRun>): YeetReadyHostedDeferral => {
-  const judgements = A.map(profileSkippedGates(receipt), judgeHostedGate(mergeGateLatestRunPerName(runs)));
+  (receipt: FinalCheckReceipt, runs: ReadonlyArray<MergeGateCheckRun>, draft: boolean): YeetReadyHostedDeferral;
+  (runs: ReadonlyArray<MergeGateCheckRun>, draft: boolean): (receipt: FinalCheckReceipt) => YeetReadyHostedDeferral;
+} = dual(3, (receipt: FinalCheckReceipt, runs: ReadonlyArray<MergeGateCheckRun>, draft: boolean) => {
+  const startsAtFlip = (gate: FinalCheckGate) =>
+    draft && O.exists(gateHostedContextFor(gate), Str.startsWith(HEAVY_CONTEXT_PREFIX));
+  const judgements = A.map(
+    A.filter(profileSkippedGates(receipt), (gate) => !startsAtFlip(gate)),
+    judgeHostedGate(mergeGateLatestRunPerName(runs))
+  );
   return YeetReadyHostedDeferral.make({
     accepted: A.flatMap(judgements, (judgement) => (judgement._tag === "accepted" ? [judgement.gate] : [])),
     refusal: A.head(A.flatMap(judgements, (judgement) => (judgement._tag === "refused" ? [judgement.detail] : []))),
@@ -1414,7 +1394,8 @@ const readHostedChecksForReady = (context: RepoRunContext, headSha: string) =>
 
 // Operator skips are named for the PR body and never checked; skips the
 // worker profile recorded are judged against the head's hosted check runs
-// and refuse the flip until each mapped run is green.
+// and refuse the flip until each mapped run is green. A draft has no heavy run
+// to wait for: those lanes start at the flip.
 const logReceiptSkips = (receipt: FinalCheckReceipt, label: string) => {
   const skipped = A.filter(
     receipt.steps,
@@ -1437,7 +1418,8 @@ const acceptHostedDeferrals = Effect.fn("Yeet.acceptHostedDeferrals")(function* 
   context: RepoRunContext,
   dependencies: YeetReadyGateDependencies,
   receipt: FinalCheckReceipt,
-  headSha: string
+  headSha: string,
+  draft: boolean
 ) {
   if (A.isReadonlyArrayEmpty(profileSkippedGates(receipt))) return A.empty<FinalCheckGate>();
   const runs = yield* (dependencies.hostedChecks ?? readHostedChecksForReady)(context, headSha).pipe(
@@ -1447,7 +1429,7 @@ const acceptHostedDeferrals = Effect.fn("Yeet.acceptHostedDeferrals")(function* 
       )
     )
   );
-  const judged = judgeHostedDeferrals(receipt, runs);
+  const judged = judgeHostedDeferrals(receipt, runs, draft);
   if (O.isSome(judged.refusal)) return yield* refuseFinalCheck(judged.refusal.value);
   yield* Effect.forEach(judged.accepted, (gate) => Console.log(`[yeet] hosted green stands in for ${gate}`), {
     concurrency: 1,
@@ -1472,10 +1454,11 @@ const acceptCarriedReceipt = Effect.fn("Yeet.acceptCarriedReceipt")(function* (
   receipt: FinalCheckReceipt,
   headSha: string,
   prNumber: O.Option<number>,
+  draft: boolean,
   label: string
 ) {
   yield* logReceiptSkips(receipt, label);
-  const accepted = yield* acceptHostedDeferrals(context, dependencies, receipt, headSha);
+  const accepted = yield* acceptHostedDeferrals(context, dependencies, receipt, headSha, draft);
   yield* Console.log(
     `[yeet] report this final as: final <sha40> ${renderFinalPr(prNumber)} receipt ${receipt.headSha}${renderHostedGreen(accepted)} (the sha is the head after the flip)`
   );
@@ -1494,10 +1477,11 @@ const acceptOwnReceipt = Effect.fn("Yeet.acceptOwnReceipt")(function* (
   dependencies: YeetReadyGateDependencies,
   passing: FinalCheckReceipt,
   headSha: string,
-  prNumber: O.Option<number>
+  prNumber: O.Option<number>,
+  draft: boolean
 ) {
   yield* logReceiptSkips(passing, Str.slice(0, 12)(headSha));
-  const accepted = yield* acceptHostedDeferrals(context, dependencies, passing, headSha);
+  const accepted = yield* acceptHostedDeferrals(context, dependencies, passing, headSha, draft);
   if (A.isReadonlyArrayNonEmpty(accepted)) {
     yield* Console.log(
       `[yeet] report this final as: final <sha40> ${renderFinalPr(prNumber)} receipt ${passing.headSha}${renderHostedGreen(accepted)} (the sha is the head after the flip)`
@@ -1530,14 +1514,15 @@ const requireFinalCheck = Effect.fn("Yeet.requireFinalCheck")(function* (
   context: RepoRunContext,
   dependencies: YeetReadyGateDependencies,
   prNumber: O.Option<number>,
-  headSha: string
+  headSha: string,
+  draft = false
 ) {
   const receipt = yield* (dependencies.finalCheck ?? readFinalCheckForReady)(context, headSha);
   const refusal = finalCheckRefusal(receipt, headSha);
   if (O.isNone(refusal)) {
     // A passing finalCheckRefusal requires a present receipt; an empty receipt
     // always has a refusal. Do not keep an unreachable success branch here.
-    yield* acceptOwnReceipt(context, dependencies, O.getOrThrow(receipt), headSha, prNumber);
+    yield* acceptOwnReceipt(context, dependencies, O.getOrThrow(receipt), headSha, prNumber, draft);
     return;
   }
   if (O.isSome(receipt)) return yield* refuseFinalCheck(refusal.value);
@@ -1555,7 +1540,7 @@ const requireFinalCheck = Effect.fn("Yeet.requireFinalCheck")(function* (
       yield* Console.log(
         `[yeet] head ${headSha} carries the receipt of ${passed.receipt.headSha}: it replays ${passed.receipt.headSha}'s ${passed.move.commits} commits onto ${passed.move.base} with identical patches`
       );
-      yield* acceptCarriedReceipt(context, dependencies, passed.receipt, headSha, prNumber, "GitHub rewrite");
+      yield* acceptCarriedReceipt(context, dependencies, passed.receipt, headSha, prNumber, draft, "GitHub rewrite");
     }),
     pass: Effect.fnUntraced(function* (passed) {
       yield* refuseStaleCarriedReceipt(passed.receipt, refusal.value, "from the ancestor");
@@ -1571,6 +1556,7 @@ const requireFinalCheck = Effect.fn("Yeet.requireFinalCheck")(function* (
         passed.receipt,
         headSha,
         prNumber,
+        draft,
         `ancestor ${Str.slice(0, 12)(receiptHead)}`
       );
     }),
@@ -1698,8 +1684,6 @@ export const runYeetReadyGate = Effect.fn("Yeet.runYeetReadyGate")(function* (
         `[yeet] pull request #${prNumber} is already ready for review; current-head final-check proof verified, nothing to flip`
       );
       yield* adviseSquashCommitlint(context, dependencies, prNumber);
-      // Repairs a ready pull request whose label edit failed at the open or the flip.
-      yield* ensureHeavyAdmission(context, dependencies, prNumber, read.remote.labels);
       // The open may anchor the request only for a pull request this checkout opened ready.
       const openedReady = yield* openedReadyPerLedger(context, prNumber);
       yield* ensureReviewerRequest(context, dependencies, prNumber, currentHead, false, openedReady);
@@ -1709,7 +1693,8 @@ export const runYeetReadyGate = Effect.fn("Yeet.runYeetReadyGate")(function* (
         context,
         dependencies,
         O.some(prNumber),
-        O.getOrElse(headSha, () => "unknown")
+        O.getOrElse(headSha, () => "unknown"),
+        true
       );
       yield* adviseSquashCommitlint(context, dependencies, prNumber);
       // The gate decided on a read taken moments ago. A push, a check rerun,
@@ -1741,8 +1726,6 @@ export const runYeetReadyGate = Effect.fn("Yeet.runYeetReadyGate")(function* (
       // shared budget is spent instead of failing the way `gh pr ready` did.
       yield* (dependencies.markReady ?? markReadyThroughBudget)(prNumber, sameHead);
       yield* Console.log(`[yeet] pull request #${prNumber} flipped from draft to ready for review`);
-      // A `--draft` open carries no heavy-admission label: the flip admits the heavy matrix.
-      yield* ensureHeavyAdmission(context, dependencies, prNumber, value2.remote.labels);
       // The flip opens the rounds-to-ready window (ruling 81); a failed
       // record is one warning and never touches the flip.
       yield* recordReadyTransition(context, dependencies, prNumber, sameHead, "flip");

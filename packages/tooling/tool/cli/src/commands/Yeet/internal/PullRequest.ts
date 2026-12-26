@@ -10,7 +10,6 @@ import { GitCommand } from "@beep/git/GitCommand";
 import { GitHubRepository } from "@beep/github/GitHubRepository";
 import { PullRequest as GithubPullRequest } from "@beep/github/PullRequest";
 import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -23,8 +22,8 @@ import * as Str from "effect/String";
 import { GhPrView, GithubRest, ghOutput } from "../../../internal/github/index.ts";
 import { ComputeProfileProbe } from "../../../internal/repo-run/ComputeProfile.ts";
 import { COMPUTE_PROFILE_WORKER_LABEL } from "../../../internal/repo-run/GateRoute.schemas.ts";
-import { RepoStepRunResult, sortedUniquePaths } from "../../../internal/repo-run/index.ts";
-import { HEAVY_ADMISSION_LABEL, isHeavyDocsOnlyPath } from "../../Ci/HeavyAdmission.ts";
+import { RepoStepRunResult } from "../../../internal/repo-run/index.ts";
+import { MERGE_GATE_OWNER_HOLD_LABEL } from "../../Pr/internal/MergeDecision.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import {
   runIdForContext,
@@ -1101,277 +1100,81 @@ export const ensurePullRequest = Effect.fn("Yeet.ensurePullRequest")(function* (
   return pullRequest;
 });
 
-interface HeavyAdmissionLabelDependencies {
-  readonly changedPaths?: (
-    context: RepoRunContext
-  ) => Effect.Effect<
-    ReadonlyArray<string>,
-    YeetCommandError,
-    SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
-  >;
-}
-
-const recordPrLabelLane = (
-  recorder: Ref.Ref<ReadonlyArray<YeetExecutedStep>>,
-  labelStep: RepoPlanStep,
-  status: "passed" | "failed" | "skipped",
-  output: string
-) =>
-  Ref.update(
-    recorder,
-    A.append(
-      YeetExecutedStep.make({
-        result: RepoStepRunResult.make({
-          stepId: labelStep.id,
-          commandText: `gh api -X POST repos/{owner}/{repo}/issues/<number>/labels -f labels[]=${HEAVY_ADMISSION_LABEL}`,
-          exitCode: status === "failed" ? 1 : 0,
-          output,
-        }),
-        status,
-        step: labelStep,
-      })
-    )
-  );
-
-const branchChangedPaths = (context: RepoRunContext) =>
-  Effect.flatMap(Git, (git) => git.changedFiles(context.repoRoot, { base: context.base, head: "HEAD" })).pipe(
-    Effect.mapBoth({
-      onFailure: yeetGitKitError(GitCommand.changedFiles(context.base, "HEAD")),
-      onSuccess: sortedUniquePaths,
-    })
-  );
-
 /**
- * What adding the heavy-admission label to one pull request did.
- *
- * **Example** (Recognize a docs-only skip)
- *
- * ```ts
- * import { YeetHeavyAdmissionLabelStatus } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(YeetHeavyAdmissionLabelStatus.is["docs-only"]("docs-only")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const YeetHeavyAdmissionLabelStatus = LiteralKit(["applied", "docs-only", "failed"]).pipe(
-  $I.annoteSchema("YeetHeavyAdmissionLabelStatus", {
-    description: "Whether the heavy-admission label was applied, skipped for a docs-only diff, or failed.",
-  })
-);
-
-/**
- * What adding the heavy-admission label to one pull request did.
- *
- * @category models
- * @since 0.0.0
- */
-export type YeetHeavyAdmissionLabelStatus = typeof YeetHeavyAdmissionLabelStatus.Type;
-
-/**
- * The outcome of one heavy-admission label attempt, with the text a recorded
- * lane keeps.
- *
- * **Example** (Describe an applied label)
- *
- * ```ts
- * import { YeetHeavyAdmissionLabelOutcome } from "@beep/repo-cli/test/Yeet"
- *
- * const outcome = YeetHeavyAdmissionLabelOutcome.make({ status: "applied", detail: "ready-for-heavy" })
- * console.log(outcome.status) // "applied"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class YeetHeavyAdmissionLabelOutcome extends S.Opaque<
-  YeetHeavyAdmissionLabelOutcome,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({ status: YeetHeavyAdmissionLabelStatus, detail: S.String }).pipe(
-    $I.annoteSchema("YeetHeavyAdmissionLabelOutcome", {
-      description: "Status and recorded detail of one heavy-admission label attempt.",
-    })
-  )
-) {}
-
-/**
- * Admit one pull request to the heavy matrix by adding the `ready-for-heavy`
- * label, unless its diff is docs-only.
+ * Hold the merge of the pull request a publish opened before it was final.
  *
  * **Details**
  *
- * The one label edit behind both callers: a publish that opens a pull request
- * ready (or as a heavy-admitted draft), and `yeet ready` when it flips a
- * cheap-tier draft. A diff whose every path is docs-only skips the label,
- * because the heavy matrix already treats it as satisfied. A failed edit is a
- * warning that names the equivalent `gh` call, never an error: the pull
- * request exists, and `monitor --until-ready` holds on `heavy-not-admitted`
- * until the label lands.
- *
- * **Example** (Build the admission effect)
- *
- * ```ts
- * import { admitPullRequestToHeavy, RepoRunContext } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect"
- *
- * const context = RepoRunContext.make({
- *   base: "origin/main", branch: "feature/x", cwd: ".", head: "HEAD", originalArgv: [],
- *   packetDir: ".beep/yeet", repoRoot: ".", turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] }
- * })
- * console.log(Effect.isEffect(admitPullRequestToHeavy(context, 7))) // true
- * ```
- *
- * @param context - Repo context whose branch diff decides the docs-only skip.
- * @param prNumber - The pull request to label.
- * @param dependencies - Injectable changed-path reader for tests.
- * @returns What the attempt did.
- * @category workflows
- * @since 0.0.0
- */
-export const admitPullRequestToHeavy = Effect.fn("Yeet.admitPullRequestToHeavy")(function* (
-  context: RepoRunContext,
-  prNumber: number,
-  dependencies: HeavyAdmissionLabelDependencies = {}
-): Effect.fn.Return<
-  YeetHeavyAdmissionLabelOutcome,
-  YeetCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git | YeetGithubServices
-> {
-  const changedPaths = yield* (dependencies.changedPaths ?? branchChangedPaths)(context);
-  if (A.isReadonlyArrayNonEmpty(changedPaths) && A.every(changedPaths, isHeavyDocsOnlyPath)) {
-    yield* Console.log(`[yeet] docs-only diff: ${HEAVY_ADMISSION_LABEL} not applied to PR #${prNumber}`);
-    return YeetHeavyAdmissionLabelOutcome.make({
-      status: "docs-only",
-      detail: "skipped: docs-only diff needs no heavy matrix",
-    });
-  }
-  // REST, not `gh pr edit` (GraphQL): labelling must not fail when the shared GraphQL budget is spent.
-  // `args` is the equivalent `gh` call the warning hands the operator.
-  const args = [
-    "api",
-    "-X",
-    "POST",
-    `repos/{owner}/{repo}/issues/${prNumber}/labels`,
-    "-f",
-    `labels[]=${HEAVY_ADMISSION_LABEL}`,
-    "--jq",
-    'map(.name) | join(",")',
-  ];
-  const result = yield* Effect.result(GithubRest.use((rest) => rest.addLabels(prNumber, [HEAVY_ADMISSION_LABEL])));
-  if (Result.isFailure(result)) {
-    yield* Console.error(
-      `[yeet] warning: could not apply ${HEAVY_ADMISSION_LABEL} to PR #${prNumber}; run: gh ${A.join(args, " ")}\n${result.failure.message}`
-    );
-    return YeetHeavyAdmissionLabelOutcome.make({ status: "failed", detail: result.failure.message });
-  }
-  yield* Console.log(`[yeet] applied ${HEAVY_ADMISSION_LABEL} to PR #${prNumber}`);
-  return YeetHeavyAdmissionLabelOutcome.make({ status: "applied", detail: A.join(result.success, ",") });
-});
-
-const labelHold = (status: "failed" | "skipped", detail: string) => O.some({ status, detail });
-
-const existingPullRequestLabelHold = Effect.fnUntraced(function* (prNumber: number) {
-  const pull = yield* Effect.result(GithubRest.use((rest) => rest.pullRequest(prNumber)));
-  if (Result.isFailure(pull)) {
-    yield* Console.error(
-      `[yeet] warning: could not read PR #${prNumber} to check ${HEAVY_ADMISSION_LABEL}\n${pull.failure.message}`
-    );
-    return labelHold("failed", `failed: could not read pull request #${prNumber}`);
-  }
-  if (pull.success.draft) {
-    return labelHold("skipped", `skipped: pull request #${prNumber} is a draft; yeet ready admits it`);
-  }
-  return A.contains(pull.success.labels, HEAVY_ADMISSION_LABEL)
-    ? labelHold("skipped", `skipped: pull request #${prNumber} already carries ${HEAVY_ADMISSION_LABEL}`)
-    : O.none();
-});
-
-/**
- * Apply the heavy-admission label to the pull request a publish created or pushed to.
- *
- * **Details**
- *
- * A publish that opens its pull request ready, or as a heavy-admitted draft
- * (a stack layer, a worker compute profile), admits the heavy matrix at
- * creation, so the hosted proof starts with the open instead of waiting for
- * someone to add the label. A `--draft` open plans no label step, so this
- * does nothing and `yeet ready` applies the label at the flip. A diff whose
- * every path is docs-only skips the label: the heavy matrix already treats it as
- * satisfied. A push to an existing ready pull request without the label admits
- * it the same way, so a pull request opened on a docs-only diff gains the label
- * once code lands; a draft keeps the cheap tier until `yeet ready`, and a pull
- * request already labelled is left alone. A failed read or edit is
- * recorded and warned about, never fatal: the branch is already pushed, and
- * `monitor --until-ready` names the same edit while the heavy matrix holds.
+ * Adds the label `owner-merge-hold`, which every merge gate reads. A pull
+ * request the publish only pushed to keeps its labels, so an owner who took the
+ * label off is not held again. A failed edit is recorded and names the
+ * equivalent `gh` call; it never fails the publish, whose branch and pull
+ * request already exist.
  *
  * **Example** (Skip without a planned label step)
  *
  * ```ts
- * import { applyHeavyAdmissionLabel, RepoRunContext, YeetEnsuredPullRequest } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect";
- * import * as Ref from "effect/Ref";
+ * import { applyHoldLabel, YeetEnsuredPullRequest } from "@beep/repo-cli/test/Yeet"
+ * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
+ * import * as Ref from "effect/Ref"
  *
- * const context = RepoRunContext.make({
- *   base: "origin/main", branch: "feature/x", cwd: ".", head: "HEAD", originalArgv: [],
- *   packetDir: ".beep/yeet", repoRoot: ".", turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] }
- * })
  * const program = Effect.gen(function* () {
  *   const recorder = yield* Ref.make([])
- *   yield* applyHeavyAdmissionLabel(context, recorder, O.none(), YeetEnsuredPullRequest.make({ number: 1, created: true }))
+ *   yield* applyHoldLabel(recorder, O.none(), YeetEnsuredPullRequest.make({ number: 1, created: true }))
  * })
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param context - Repo context whose branch diff decides the docs-only skip.
  * @param recorder - Execution recorder updated with the label lane.
  * @param labelStep - Planned label step; `None` skips the edit entirely.
  * @param pullRequest - The pull request the publish created or found.
- * @param dependencies - Injectable changed-path reader for tests.
  * @returns An Effect that completes after the label lane is recorded.
  * @category workflows
  * @since 0.0.0
  */
-export const applyHeavyAdmissionLabel = Effect.fn("Yeet.applyHeavyAdmissionLabel")(function* (
-  context: RepoRunContext,
+export const applyHoldLabel = Effect.fn("Yeet.applyHoldLabel")(function* (
   recorder: Ref.Ref<ReadonlyArray<YeetExecutedStep>>,
   labelStep: O.Option<RepoPlanStep>,
-  pullRequest: YeetEnsuredPullRequest,
-  dependencies: HeavyAdmissionLabelDependencies = {}
-): Effect.fn.Return<
-  void,
-  YeetCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git | YeetGithubServices
-> {
+  pullRequest: YeetEnsuredPullRequest
+): Effect.fn.Return<void, never, YeetGithubServices> {
   if (O.isNone(labelStep)) return;
-  const hold = pullRequest.created ? O.none() : yield* existingPullRequestLabelHold(pullRequest.number);
-  if (O.isSome(hold)) {
-    yield* recordPrLabelLane(recorder, labelStep.value, hold.value.status, hold.value.detail);
-    return;
-  }
-  const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies).pipe(
-    Effect.catch((error) =>
-      Console.error(
-        `[yeet] warning: could not read the branch diff for PR #${pullRequest.number}\n${error.message}`
-      ).pipe(
-        Effect.as(
-          YeetHeavyAdmissionLabelOutcome.make({ status: "failed", detail: `failed: could not read the branch diff` })
-        )
+  const commandText = `gh api -X POST repos/{owner}/{repo}/issues/${pullRequest.number}/labels -f labels[]=${MERGE_GATE_OWNER_HOLD_LABEL}`;
+  const record = (status: "passed" | "failed" | "skipped", output: string) =>
+    Ref.update(
+      recorder,
+      A.append(
+        YeetExecutedStep.make({
+          result: RepoStepRunResult.make({
+            stepId: labelStep.value.id,
+            commandText,
+            exitCode: status === "failed" ? 1 : 0,
+            output,
+          }),
+          status,
+          step: labelStep.value,
+        })
       )
-    )
+    );
+  if (!pullRequest.created) {
+    return yield* record(
+      "skipped",
+      `skipped: pull request #${pullRequest.number} was open already and keeps its labels`
+    );
+  }
+  const result = yield* Effect.result(
+    GithubRest.use((rest) => rest.addLabels(pullRequest.number, [MERGE_GATE_OWNER_HOLD_LABEL]))
   );
-  yield* recordPrLabelLane(
-    recorder,
-    labelStep.value,
-    YeetHeavyAdmissionLabelStatus.match(outcome.status, {
-      applied: () => "passed" as const,
-      "docs-only": () => "skipped" as const,
-      failed: () => "failed" as const,
-    }),
-    outcome.detail
+  if (Result.isFailure(result)) {
+    yield* Console.error(
+      `[yeet] warning: nothing holds the merge of PR #${pullRequest.number}: could not apply ${MERGE_GATE_OWNER_HOLD_LABEL}; run: ${commandText}\n${result.failure.message}`
+    );
+    return yield* record("failed", result.failure.message);
+  }
+  yield* Console.log(
+    `[yeet] applied ${MERGE_GATE_OWNER_HOLD_LABEL} to PR #${pullRequest.number}; when it is final, take the label off: gh api -X DELETE repos/{owner}/{repo}/issues/${pullRequest.number}/labels/${MERGE_GATE_OWNER_HOLD_LABEL}`
   );
+  yield* record("passed", A.join(result.success, ","));
 });
 
 /**
@@ -1417,67 +1220,6 @@ export const applyComputeProfileLabel = Effect.fn("Yeet.applyComputeProfileLabel
         `[yeet] warning: could not apply ${COMPUTE_PROFILE_WORKER_LABEL} to PR #${pullRequest.number}; run: gh api -X POST repos/{owner}/{repo}/issues/${pullRequest.number}/labels -f labels[]=${COMPUTE_PROFILE_WORKER_LABEL}\n${result.failure.message}`
       )
     : Console.log(`[yeet] applied ${COMPUTE_PROFILE_WORKER_LABEL} to PR #${pullRequest.number}`);
-});
-
-/**
- * Label the pull request a publish created or found: the compute-profile
- * worker label first (only for `yeet open`'s hosted-proof route), then the
- * heavy-admission label.
- *
- * **Details**
- *
- * Every label event starts a Heavy Admit run, and the base ruleset reads only
- * the newest run's check suite. On a same-repository pull request that carries
- * `ready-for-heavy`, a later label's run waits behind the admitted run in the
- * shared concurrency group, then re-reports that run's passing proof (every
- * `Heavy / <lane>` skipped, no EC2 work) or skips (`heavy-admit.yml`). Adding
- * the worker label first leaves the `ready-for-heavy` run the newest, so
- * opening a pull request queues no second run behind the admitted matrix and
- * leaves one Heavy Admit suite for the ruleset to read.
- *
- * **Example** (Build the label effect)
- *
- * ```ts
- * import { applyPublishLabels, RepoRunContext, YeetEnsuredPullRequest } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- * import * as Ref from "effect/Ref"
- *
- * const context = RepoRunContext.make({
- *   base: "origin/main", branch: "feature/x", cwd: ".", head: "HEAD", originalArgv: [],
- *   packetDir: ".beep/yeet", repoRoot: ".", turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] }
- * })
- * const program = Effect.gen(function* () {
- *   const recorder = yield* Ref.make([])
- *   yield* applyPublishLabels(context, recorder, O.none(), YeetEnsuredPullRequest.make({ number: 1, created: true }), false)
- * })
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param context - Repo context whose branch diff decides the docs-only skip.
- * @param recorder - Execution recorder updated with the heavy-admission label lane.
- * @param labelStep - Planned heavy-admission label step; `None` skips that label.
- * @param pullRequest - The pull request the publish created or found.
- * @param hostedProof - Whether this is `yeet open`'s hosted-proof route, which adds the worker label.
- * @param dependencies - Injectable changed-path reader for tests.
- * @returns An Effect that completes after both labels are added or skipped.
- * @category workflows
- * @since 0.0.0
- */
-export const applyPublishLabels = Effect.fn("Yeet.applyPublishLabels")(function* (
-  context: RepoRunContext,
-  recorder: Ref.Ref<ReadonlyArray<YeetExecutedStep>>,
-  labelStep: O.Option<RepoPlanStep>,
-  pullRequest: YeetEnsuredPullRequest,
-  hostedProof: boolean,
-  dependencies: HeavyAdmissionLabelDependencies = {}
-): Effect.fn.Return<
-  void,
-  YeetCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git | YeetGithubServices
-> {
-  if (hostedProof) yield* applyComputeProfileLabel(pullRequest);
-  yield* applyHeavyAdmissionLabel(context, recorder, labelStep, pullRequest, dependencies);
 });
 
 /**

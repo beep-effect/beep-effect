@@ -7,7 +7,6 @@ import {
   ciOperationalPatterns,
   classifyChangeProfile,
   decideHeavyAdmission,
-  decideHeavyLaneSkips,
   docgenLaneModeForChangedPaths,
   HeavyAdmissionEvent,
   plannedCiLanePartitions,
@@ -71,16 +70,7 @@ const ProfilePathSet = S.Array(
   ])
 );
 const admissionForPaths = (changedPaths: ReadonlyArray<string>) =>
-  decideHeavyAdmission(
-    HeavyAdmissionEvent.make({
-      eventName: "pull_request",
-      labels: [],
-      draft: false,
-      headRepository: "beep-effect/beep-effect",
-      baseRepository: "beep-effect/beep-effect",
-      changedPaths,
-    })
-  );
+  decideHeavyAdmission(HeavyAdmissionEvent.make({ changedPaths }));
 const decodeString = S.decodeUnknownEffect(S.String);
 const decodeSteps = S.decodeUnknownEffect(
   S.Array(
@@ -277,11 +267,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             A.map(routeLaneDecisions(atoms, []), ({ lane, decision }) => [lane, decision !== "skipped"] as const)
           );
           const admission = admissionForPaths(paths);
-          const heavySkips = decideHeavyLaneSkips("pull_request", O.some(paths), O.some(ciOperationalPatterns));
-          const profileSkips = profile.lanes.docgen ? [] : ["docgen"];
-          if (!profile.docsOnly) {
-            expect(heavySkips, "the change profile carries every skip of Heavy Admission").toEqual(profileSkips);
-          }
+          const heavy = admission.verdict === "run";
           const coverage = planCoverageAffectedScope(owners, paths);
           const coveredPackages = Match.valueTags(coverage, {
             full: () => covered,
@@ -330,7 +316,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             ...disagreement("docs-policy", { route: route.get("docs-policy") === true, hosted: profile.docsOnly }),
             ...disagreement("lint-policy", {
               route: route.get("lint-policy") === true,
-              heavy: !A.contains(heavySkips, "lint-policy"),
+              heavy,
               scope: lintPolicy._tag === "full",
               jsdocHook: hookRuns.get("jsdoc") === true,
             }),
@@ -338,7 +324,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             ...disagreement("coverage", { route: route.get("coverage") === true, scope: coverage._tag !== "noop" }),
             ...disagreement("docgen", {
               route: route.get("docgen") === true,
-              heavy: !A.contains(heavySkips, "docgen"),
+              heavy: heavy && profile.lanes.docgen,
               mode: docgenLaneModeForChangedPaths(paths) !== "none",
             }),
             ...A.flatMap(workflowLanes, ([lane, profile, matches]) =>

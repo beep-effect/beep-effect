@@ -58,7 +58,7 @@ its own budget. Use `bun run beep yeet gh <command>` instead of those `gh pr` co
   (an `op://` reference to the PEM key). Tokens stay in-process and are never
   printed. Default: the `gh` login.
 - `yeet publish|monitor` already use REST for the PR lookup, the
-  `ready-for-heavy` label, the provenance footer read/write, and the Greptile
+  `owner-merge-hold` label, the provenance footer read/write, and the Greptile
   re-trigger comment. Still GraphQL: review-thread resolution state and
   replies (`closeout`, `reply`, `status`, `watch`).
 

@@ -35,7 +35,7 @@ on:
     - cron: "3-59/10 * * * *"
   workflow_dispatch:
   workflow_run:
-    workflows: [Check, Heavy Admit]
+    workflows: [Check]
     types: [requested]
 
 concurrency:

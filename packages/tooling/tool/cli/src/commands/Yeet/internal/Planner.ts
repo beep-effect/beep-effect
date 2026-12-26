@@ -27,7 +27,7 @@ import {
   TurboPlanSnapshot,
 } from "../../../internal/repo-run/RepoRun.models.ts";
 import { repoProofStepDefinition } from "../../../internal/repo-run/RepoRun.proofs.ts";
-import { HEAVY_ADMISSION_LABEL } from "../../Ci/HeavyAdmission.ts";
+import { MERGE_GATE_OWNER_HOLD_LABEL } from "../../Pr/internal/MergeDecision.ts";
 import {
   githubCheckCheapGateLanes,
   githubCheckLanePlan,
@@ -502,7 +502,7 @@ const prCreateStep = (context: RepoRunContext, openAs: YeetPullRequestOpenMode):
     args: [
       "pr",
       "create",
-      ...(openAs === "ready" ? [] : ["--draft"]),
+      ...(openAs === "draft" ? ["--draft"] : []),
       "--base",
       "<default-branch>",
       "--title",
@@ -517,37 +517,33 @@ const prCreateStep = (context: RepoRunContext, openAs: YeetPullRequestOpenMode):
   });
 
 /**
- * Stable plan-step identifier for the heavy-admission label applied when a
- * publish creates its pull request.
+ * Stable plan-step identifier for the label that holds the merge of a pull
+ * request a publish opens before it is final.
  *
  * **Details**
  *
  * The id sorts between the create and the provenance stamp, so the label lands
- * on the pull request the create just opened. A `--draft` open plans no label
- * step: a draft runs only the cheap hosted tier until `yeet ready` flips it
- * and applies the label. The handler skips the edit when
- * every changed path is docs-only, because the heavy matrix already treats such
- * a diff as satisfied.
+ * on the pull request the create just opened. Only a `ready-held` open plans it.
  *
  * **Example** (Recognize the label step)
  *
  * ```ts
- * import { PR_HEAVY_ADMISSION_LABEL_STEP_ID } from "@beep/repo-cli/test/Yeet"
+ * import { PR_HOLD_LABEL_STEP_ID } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(PR_HEAVY_ADMISSION_LABEL_STEP_ID) // "publish:02-pr-ready-for-heavy-label"
+ * console.log(PR_HOLD_LABEL_STEP_ID) // "publish:02-pr-hold-label"
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const PR_HEAVY_ADMISSION_LABEL_STEP_ID = "publish:02-pr-ready-for-heavy-label" as const;
+export const PR_HOLD_LABEL_STEP_ID = "publish:02-pr-hold-label" as const;
 
-const prHeavyAdmissionLabelStep = (context: RepoRunContext): RepoPlanStep =>
+const prHoldLabelStep = (context: RepoRunContext): RepoPlanStep =>
   // not a spawn (W7 census, not a row): a lane record the publish handler hands to kit calls (#250e).
   // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: not a spawn (W7 census, not a row), reason above
   RepoPlanStep.make({
-    id: PR_HEAVY_ADMISSION_LABEL_STEP_ID,
-    label: "publish:pr-ready-for-heavy-label",
+    id: PR_HOLD_LABEL_STEP_ID,
+    label: "publish:pr-hold-label",
     phase: "publish",
     command: "gh",
     args: [
@@ -556,13 +552,12 @@ const prHeavyAdmissionLabelStep = (context: RepoRunContext): RepoPlanStep =>
       "POST",
       "repos/{owner}/{repo}/issues/<number>/labels",
       "-f",
-      `labels[]=${HEAVY_ADMISSION_LABEL}`,
+      `labels[]=${MERGE_GATE_OWNER_HOLD_LABEL}`,
     ],
     cwd: context.repoRoot,
     scope: "repo",
     mutability: "publish",
     resume: "never",
-    verification: "skipped-on-docs-only-diff",
   });
 
 const prProvenanceStampStep = (context: RepoRunContext): RepoPlanStep =>
@@ -837,9 +832,9 @@ const statusSteps = (context: RepoRunContext, options: YeetRunPlanModeOptions): 
 ];
 
 // The pull-request tail every publish path shares (push-first-publish D4, D7):
-// the pull request (ready, or a draft for the draft open modes), the
-// heavy-admission label unless it opens as a cheap-tier `draft`, the provenance
-// stamp, then the detached readiness monitor unless the operator stays attached.
+// the pull request, the label that holds its merge when it opens `ready-held`,
+// the provenance stamp, then the detached readiness monitor unless the operator
+// stays attached.
 const pullRequestTailSteps = (
   context: RepoRunContext,
   options: YeetRunPlanModeOptions
@@ -847,7 +842,7 @@ const pullRequestTailSteps = (
   ...(options.pr
     ? [
         prCreateStep(context, options.openAs),
-        ...(options.openAs === "draft" ? [] : [prHeavyAdmissionLabelStep(context)]),
+        ...(options.openAs === "ready-held" ? [prHoldLabelStep(context)] : []),
         prProvenanceStampStep(context),
       ]
     : []),

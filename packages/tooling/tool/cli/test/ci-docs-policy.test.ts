@@ -358,7 +358,12 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
         assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane);
         assert.include(guardText, "needs.change-profile.outputs.docs_only != 'true'", lane);
       }
-      // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty).
+      // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty). Docgen is a lane of
+      // the called workflow, so it is named as a skip instead: only an explicit 'false' names it.
+      assert.strictEqual(
+        yamlAt(workflow, ["jobs", "heavy", "with", "lane_skips"]),
+        "${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}"
+      );
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
@@ -368,7 +373,8 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
       );
       assert.isAbove(A.length(comparisons), 0);
       for (const match of comparisons) {
-        assert.strictEqual(`${match[2]} '${match[3]}'`, "!= 'false'", match[0]);
+        const expected = match[1] === "docgen" ? "== 'false'" : "!= 'false'";
+        assert.strictEqual(`${match[2]} '${match[3]}'`, expected, match[0]);
       }
     })
   );

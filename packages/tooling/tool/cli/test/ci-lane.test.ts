@@ -942,14 +942,12 @@ describe("CI lane partitions", () => {
         "needs.test-integration-shard.result == 'success'"
       );
       expect(yamlAt(workflow, ["jobs", "test-integration", "needs"])).toEqual([
-        "admission",
         "change-profile",
         "test-plan",
         "test-integration-shard",
       ]);
       const integrationGate = yamlAt(workflow, ["jobs", "test-integration", "steps", 0, "run"]);
       assertTrue(isWorkflowScript(integrationGate));
-      expect(integrationGate).toContain('[[ "${{ needs.admission.result }}" == "success" ]]');
       expect(integrationGate).toContain('[[ "${{ needs.change-profile.result }}" == "success" ]]');
       expect(integrationGate).toContain('[[ "${{ needs.test-plan.result }}" == "success" ]]');
       expect(integrationGate).toContain(
@@ -1073,7 +1071,7 @@ describe("CI lane partitions", () => {
         "drivers-tooling",
         "rest",
       ]);
-      // A test lane: created with the other test shards, never behind Heavy Admission.
+      // A test lane: created with the other test shards, never behind the heavy lanes.
       expect(yamlAt(workflow, ["jobs", "property-laws-shard", "needs"])).toEqual(["change-profile", "test-plan"]);
       expect(workflowText).toContain('repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;');
       expect(workflowText).toContain('repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;');
