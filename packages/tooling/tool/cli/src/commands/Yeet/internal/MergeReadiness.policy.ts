@@ -312,14 +312,15 @@ export const deriveYeetMergeReady: {
  *
  * **Example** (A pull request with an open thread does not read the window)
  *
- * ```ts
- * import { yeetReviewWindowDue, YeetMergeReadyCriteria } from "@beep/repo-cli/test/Yeet"
+ * ```ts import.meta.vitest name="A pull request with an open thread does not read the window"
+ * import { yeetReviewWindowDue } from "@beep/repo-cli/commands/Yeet/internal/MergeReadiness.policy"
+ * import { YeetMergeReadyCriteria } from "@beep/repo-cli/commands/Yeet/internal/Verdict"
  *
  * const criteria = YeetMergeReadyCriteria.make({
  *   prOpen: true, notDraft: true, closeoutRun: true, requiredChecksGreen: true, threadsResolved: false,
  *   mergeable: true, mergeStateAcceptable: true, reviewDecisionAcceptable: true, reviewWindowElapsed: false,
  * })
- * console.log(yeetReviewWindowDue(criteria)) // false
+ * yeetReviewWindowDue(criteria) // => false
  * ```
  *
  * @param criteria - The merge criteria observed without the review window.
@@ -339,11 +340,11 @@ export const yeetReviewWindowDue = (criteria: YeetMergeReadyCriteria): boolean =
  *
  * **Example** (Nothing is appended for another blocker)
  *
- * ```ts
- * import { renderYeetReviewWindowHold } from "@beep/repo-cli/test/Yeet"
+ * ```ts import.meta.vitest name="Nothing is appended for another blocker"
+ * import { renderYeetReviewWindowHold } from "@beep/repo-cli/commands/Yeet/internal/MergeReadiness.policy"
  * import * as O from "effect/Option"
  *
- * console.log(renderYeetReviewWindowHold(O.some("threads-resolved"), O.none())) // ""
+ * renderYeetReviewWindowHold(O.some("threads-resolved"), O.none()) // => ""
  * ```
  *
  * @param failing - The criterion the merge-readiness verdict names as its blocker.

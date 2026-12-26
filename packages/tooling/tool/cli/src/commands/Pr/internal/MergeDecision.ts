@@ -1100,7 +1100,7 @@ const judge = (input: MergeGateInput) => {
  *
  * **Example** (A draft with an unknown window has two reasons)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A draft with an unknown window has two reasons"
  * import { MergeGateRead, mergeGateHolds } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
  * import { SquashCommitlintPass, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
  * import * as DateTime from "effect/DateTime";
@@ -1129,7 +1129,7 @@ const judge = (input: MergeGateInput) => {
  *   read,
  *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [], forceWindow: false, relaxed: false },
  * })
- * console.log(holds.map((hold) => hold.reason)) // ["draft", "review-window-unknown"]
+ * holds.map((hold) => hold.reason) // => ["draft", "review-window-unknown"]
  * ```
  *
  * @param input - The read and the caller's assertions.
@@ -1257,11 +1257,11 @@ const attributedList = (
  *
  * **Example** (One pending check)
  *
- * ```ts
+ * ```ts import.meta.vitest name="One pending check"
  * import { atMergeLists, MergeGateCheckAtMerge } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
  *
  * const pending = MergeGateCheckAtMerge.make({ check: "Lint", state: "pending", required: true, attribution: "flake" })
- * console.log(atMergeLists([pending])) // ["pending at merge: Lint [flake]"]
+ * atMergeLists([pending]) // => ["pending at merge: Lint [flake]"]
  * ```
  *
  * @param atMerge - Every check that was not green at a relaxed merge.
@@ -1330,13 +1330,13 @@ export const renderMergeGateDecision = (decision: MergeGateDecision): string =>
  *
  * **Example** (Convert a finished run)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Convert a finished run"
  * import { GithubCheckRunRecord } from "@beep/repo-cli/test/SharedInternals"
  * import { toMergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
  * import * as O from "effect/Option"
  *
  * const run = GithubCheckRunRecord.make({ id: 1, name: "Lint", status: "completed", conclusion: O.some("success") })
- * console.log(toMergeGateCheckRun(run).conclusion) // "success"
+ * toMergeGateCheckRun(run).conclusion // => "success"
  * ```
  *
  * @param run - The check run as the GitHub client reads it.
