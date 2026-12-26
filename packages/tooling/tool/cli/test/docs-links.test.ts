@@ -1,0 +1,175 @@
+import { Git, LsFilesEntry } from "@beep/git/Git";
+import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { CommandTree, docsCommand, findDeadDocReferences } from "@beep/repo-cli/commands/Docs";
+import { it } from "@beep/test-runner";
+import { NodeServices } from "@effect/platform-node";
+import { describe, expect } from "@effect/vitest";
+import * as A from "effect/Array";
+import * as Command from "effect/cli/Command";
+import * as Effect from "effect/Effect";
+import { pipe } from "effect/Function";
+import * as HashSet from "effect/HashSet";
+import * as Layer from "effect/Layer";
+import * as R from "effect/Record";
+import * as TestConsole from "effect/testing/TestConsole";
+import { expectReportedExit } from "./support/CommandTest.ts";
+
+const root = Command.make("beep").pipe(
+  Command.withSubcommands([
+    Command.make("lint").pipe(Command.withSubcommands([Command.make("policy")])),
+    Command.make("docs").pipe(Command.withSubcommands([Command.make("links")])),
+    Command.make("yeet").pipe(
+      Command.withAlias("y"),
+      Command.withSubcommands([Command.make("job").pipe(Command.withSubcommands([Command.make("wait")]))])
+    ),
+  ])
+);
+
+const deadIn = (text: string, readsCommands = true): ReadonlyArray<string> =>
+  A.map(
+    findDeadDocReferences(
+      { file: "docs/page.md", text, readsCommands },
+      { paths: HashSet.make("docs/here.md", "docs/my file.md"), resolve: (_file, target) => `docs/${target}`, root }
+    ),
+    ({ line, message }) => `${line} ${message}`
+  );
+
+describe("findDeadDocReferences", () => {
+  it("refuses dead inline, wrapped, image and reference links with their line", () => {
+    expect(
+      deadIn("[a](gone.md)\n\n[wrapped\nlabel](gone.md#part)\n![i](<gone.png>)\n\n[ref]: gone-ref.md\n[b](a(1).md)")
+    ).toStrictEqual([
+      "1 dead link: gone.md",
+      "4 dead link: gone.md#part",
+      "5 dead link: gone.png",
+      "7 dead link: gone-ref.md",
+      "8 dead link: a(1).md",
+    ]);
+  });
+
+  it("accepts live, encoded, external, anchor and absolute links, and footnotes", () => {
+    expect(
+      deadIn(
+        "[a](here.md#x) [b](my%20file.md) [c](https://x.test/y) [d](mailto:a@x.test) [e](#top) [f](/root)\n\n[^1]: note"
+      )
+    ).toStrictEqual([]);
+  });
+
+  it("keeps a malformed escape as written", () => {
+    expect(deadIn("[a](gone%.md)")).toStrictEqual(["1 dead link: gone%.md"]);
+  });
+
+  it("reads no links inside code", () => {
+    expect(deadIn("`[a](gone.md)`\n\n```md\n[b](gone.md)\n```\n\n~~~\n[c](gone.md)\n~~~\n")).toStrictEqual([]);
+  });
+
+  it("refuses unknown commands in inline code and fenced blocks with their line", () => {
+    expect(
+      deadIn(
+        "`bun run beep nope`\n\n- run `bun run beep\n  yeet nope`\n\n```sh\necho\nbun run beep yeet job nope --x\n```\n\n````md\nbun run beep lint nope"
+      )
+    ).toStrictEqual([
+      "1 unknown command: bun run beep nope",
+      "3 unknown command: bun run beep yeet nope",
+      "8 unknown command: bun run beep yeet job nope",
+      "12 unknown command: bun run beep lint nope",
+    ]);
+  });
+
+  it("accepts known commands, aliases, root quality tasks, arguments, flags and placeholders", () => {
+    expect(
+      deadIn(
+        A.join(
+          [
+            "`bun run beep yeet job wait abc`",
+            "`bun run beep y job`",
+            "`bun run beep yeet`",
+            "`bun run beep check everything`",
+            "`bun run beep lint policy`",
+            "`bun run beep yeet <verb>`",
+            "`bun run beep yeet a|b`",
+            "`bun run beep --help nope`",
+            "bun run beep nope",
+          ],
+          "\n\n"
+        )
+      )
+    ).toStrictEqual([]);
+  });
+
+  it("skips commands in documents whose commands are not ours", () => {
+    expect(deadIn("`bun run beep nope` [a](gone.md)", false)).toStrictEqual(["1 dead link: gone.md"]);
+  });
+});
+
+const goalManifest = (status: string): string => `{ "initiative": { "status": "${status}" } }`;
+
+const checkoutLayer = (files: Readonly<Record<string, string>>, indexed: ReadonlyArray<string> = []) =>
+  Layer.mergeAll(
+    NodeServices.layer,
+    TestConsole.layer,
+    Layer.succeed(CommandTree, root),
+    MemoryFileSystem.layerWith({
+      [`${process.cwd()}/bun.lock`]: "",
+      ...R.mapKeys(files, (file) => `${process.cwd()}/${file}`),
+    }),
+    Git.layerTest({
+      lsFiles: () =>
+        Effect.succeed(
+          A.map(A.appendAll(R.keys(files), indexed), (path) =>
+            LsFilesEntry.make({ mode: "100644", oid: "0".repeat(40), stage: 0, path })
+          )
+        ),
+      untrackedFiles: () => Effect.succeed(["docs/new.md"]),
+    })
+  );
+
+const runDocsLinks = Command.runWith(docsCommand, { version: "0.0.0" })(["links"]);
+
+describe("beep docs links", () => {
+  it.effect("names every dead reference of a live document and exits 1", () =>
+    pipe(
+      Effect.gen(function* () {
+        expectReportedExit(yield* Effect.exit(runDocsLinks));
+        expect(A.take(yield* TestConsole.errorLines, 3)).toStrictEqual([
+          "AGENTS.md:1 dead link: gone.md",
+          "AGENTS.md:3 unknown command: bun run beep knowledge doctor",
+          ".claude/skills/theirs/SKILL.md:1 dead link: gone.md",
+        ]);
+        expect(yield* TestConsole.logLines).toStrictEqual(["[docs:links] documents=2 findings=3"]);
+      }),
+      Effect.provide(
+        checkoutLayer({
+          "AGENTS.md": "[a](gone.md)\n\n`bun run beep knowledge doctor`",
+          ".claude/skills/theirs/SKILL.md": "[a](gone.md) `bun run beep nope`",
+          "skills-lock.json": '{ "skills": { "theirs": { "_tag": "vendored" } } }',
+        })
+      )
+    )
+  );
+
+  it.effect("passes live links and leaves dated records, closed goals and other files unread", () =>
+    pipe(
+      Effect.gen(function* () {
+        yield* runDocsLinks;
+        expect(yield* TestConsole.logLines).toStrictEqual(["[docs:links] documents=5 findings=0"]);
+      }),
+      Effect.provide(
+        checkoutLayer(
+          {
+            "docs/README.md": "[r](..) [n](new.md) [d](../docs/) [i](../goals/INDEX.md) `bun run beep docs links`",
+            "docs/reports/old.md": "[a](gone.md)",
+            "goals/README.md": "[o](./open/SPEC.md)",
+            "goals/open/SPEC.md": "[d](./decisions/)",
+            "goals/open/research/PLAN.md": "[a](gone.md)",
+            "goals/open/ops/manifest.json": goalManifest("active"),
+            "goals/done/PLAN.md": "[a](gone.md)",
+            "goals/done/ops/manifest.json": goalManifest("completed-retained"),
+            "packages/a/README.md": "[a](gone.md)",
+          },
+          ["docs/absent-from-this-checkout.md"]
+        )
+      )
+    )
+  );
+});

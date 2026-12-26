@@ -10,3 +10,8 @@
  * @since 0.0.0
  */
 export * from "./Docs.command.ts";
+/**
+ * @category utilities
+ * @since 0.0.0
+ */
+export * from "./DocsLinks.ts";

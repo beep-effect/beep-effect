@@ -26,7 +26,6 @@ import { githubCommand } from "./Github/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
-import { knowledgeCommand } from "./Knowledge/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
@@ -66,7 +65,7 @@ import { yeetCommand } from "./Yeet/index.ts";
  * const registered = A.flatMap(rootCommand.subcommands, (group) => group.commands)
  *
  * console.log(rootCommand.name) // "beep-cli"
- * console.log(A.some(registered, (command) => command.name === "knowledge")) // true
+ * console.log(A.some(registered, (command) => command.name === "docs")) // true
  * ```
  *
  * @internal
@@ -92,7 +91,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     holdsCommand,
     identityCommand,
     refsCommand,
-    knowledgeCommand,
     lintCommand,
     gateCommand,
     lawsCommand,

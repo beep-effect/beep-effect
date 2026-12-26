@@ -3,11 +3,9 @@
  *
  * **Details**
  *
- * The knowledge-doctor lease binding and the skills patch series each carried a
- * byte-identical copy of the CODEOWNERS glob compiler and line parser. This
- * module owns them once. Each caller keeps its own projection of the winning
- * line's owners: the lease binding reads them as a set, the patch series joins
- * them into one owner string.
+ * This module owns the CODEOWNERS glob compiler and line parser. The caller keeps its own
+ * projection of the winning line's owners: the skills patch series joins them into one owner
+ * string.
  *
  * @internal
  * @packageDocumentation

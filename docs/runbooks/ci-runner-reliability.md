@@ -85,7 +85,7 @@ A `docs_only` pull request runs only the checks a documentation diff can fail:
 | Job | What it checks |
 | --- | --- |
 | Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, repository scans and the skills lock (`beep skills update --check --offline`) |
-| Docs Policy | The knowledge, packet and Markdown root tasks listed in `DocsPolicy.ts`, plus `knowledge doctor ci --base` |
+| Docs Policy | The packet and Markdown root tasks listed in `DocsPolicy.ts`, `docs:links` among them |
 | Secret Scanning, Commitlint | The commit range, as on every head |
 
 Three more jobs allocate a runner because they run before the classification

@@ -4,7 +4,7 @@
  * **Details**
  *
  * A docs_only pull request (`beep ci change-profile`) never starts Heavy / Lint Policy, which runs
- * the knowledge, packet and Markdown policy for code PRs and main pushes. The Docs Policy job
+ * the packet and Markdown policy for code PRs and main pushes. The Docs Policy job
  * (check.yml `docs-policy`, route-soundness-repair ROUT-02, exploration ruling D8) runs these tasks
  * on those pull requests instead. Repo Sanity's documentation path keeps the public-repo home path
  * law as a required context.
@@ -26,22 +26,21 @@ const $I = $RepoCliId.create("commands/Ci/DocsPolicy");
 /**
  * Root Turbo tasks the Docs Policy lane runs on documentation-only pull requests.
  *
- * **Example** (The lane runs the knowledge reference check)
+ * **Example** (The lane runs the document link check)
  *
  * ```ts
  * import { DOCS_POLICY_ROOT_TASKS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(DOCS_POLICY_ROOT_TASKS.includes("knowledge:refs-check")) // true
+ * console.log(DOCS_POLICY_ROOT_TASKS.includes("docs:links")) // true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const DOCS_POLICY_ROOT_TASKS = [
+  "docs:links",
   "goals:doctor",
   "goals:index-check",
-  "knowledge:refs-check",
-  "knowledge:semantic-delta",
   "lint:decisions",
   "lint:effect-imports-markdown",
   "lint:holds",
@@ -51,7 +50,6 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "lint:markdown-fences",
   "lint:no-tracked-python",
   "lint:reflection-artifacts",
-  "lint:roadmap-refs",
   "lint:tracked-shell-allowlist",
   "lint:typos",
 ] as const;

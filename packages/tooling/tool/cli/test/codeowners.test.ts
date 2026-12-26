@@ -1,4 +1,3 @@
-import { resolveKnowledgeCodeowners } from "@beep/repo-cli/commands/Knowledge";
 import { resolveCodeownersOwner } from "@beep/repo-cli/commands/Skills";
 import { describe, it } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
@@ -8,8 +7,6 @@ import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
 
-// Oracle: the CODEOWNERS compiler, parser and both resolvers exactly as they were inlined in
-// KnowledgeDoctor.leases.ts and Skills.patches.ts before the shared module (hand-rolled escape included).
 const oracleGlobTokens: Readonly<Record<string, string>> = {
   "**/": "(?:.*/)?",
   "/**": "(?:/.*)?",
@@ -50,13 +47,6 @@ const oracleParseLine = (
 
 const oracleWinningRule = (codeowners: string, repoPath: string) =>
   A.findLast(A.getSomes(A.map(Str.split(codeowners, "\n"), oracleParseLine)), (rule) => rule.pattern.test(repoPath));
-
-const oracleKnowledgeOwners = (codeowners: string, repoPath: string): ReadonlyArray<string> =>
-  pipe(
-    oracleWinningRule(codeowners, repoPath),
-    O.map((rule) => rule.owners),
-    O.getOrElse(A.empty<string>)
-  );
 
 const oracleSkillsOwner = (codeowners: string, repoPath: string): O.Option<string> =>
   O.flatMap(oracleWinningRule(codeowners, repoPath), (rule) =>
@@ -125,9 +115,8 @@ const CODEOWNERS = A.join(
 );
 
 describe("CODEOWNERS last-match owners", () => {
-  it("keeps both caller projections identical to the inlined resolvers", () => {
+  it("keeps the skills owner identical to the resolver once inlined in Skills.patches.ts", () => {
     for (const path of [...PATHS, ".agents/x.patch", "build/lib.c++", "docs/x.yaml"]) {
-      deepStrictEqual(resolveKnowledgeCodeowners(CODEOWNERS, path), oracleKnowledgeOwners(CODEOWNERS, path));
       deepStrictEqual(resolveCodeownersOwner(CODEOWNERS, path), oracleSkillsOwner(CODEOWNERS, path));
     }
   });

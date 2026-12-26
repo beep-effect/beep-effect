@@ -206,7 +206,7 @@ describe("lint policy plan stages", () => {
     });
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
-      ["lint:policy:medium", "lint:policy:state", "knowledge:doctor"],
+      ["lint:policy:medium", "lint:policy:state"],
       ["lint:jsdoc"],
       ["lint:deprecated-apis"],
       ["quality:test-tsgo"],
@@ -227,13 +227,12 @@ describe("lint policy plan stages", () => {
     expect(state.env?.TURBO_SCM_BASE).toBeUndefined();
     expect(state.env?.BEEP_PROOF_BASE).toBe("origin/main");
     expect(turboTaskNames(state)).toEqual([
-      "knowledge:semantic-delta",
-      "knowledge:refs-check",
       "lint:comment-law",
       "goals:doctor",
       "lint:oxlint",
       "lint:identity-registry",
       "lint:typos",
+      "docs:links",
       "lint:markdown-fences",
       "lint:private-home-paths",
       "lint:tracked-shell-allowlist",
@@ -248,26 +247,17 @@ describe("lint policy plan stages", () => {
   it("uses the live budget for changed-scope grouping and state width", () => {
     const stages = rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: false, targets });
     const graphLabels = A.filter(
-      A.take(labels(stages), width < 3 ? 4 : 2),
+      A.take(labels(stages), width < 3 ? 3 : 2),
       (stage) => !A.contains(stage, "lint:policy:cheap")
     );
     expect(graphLabels).toEqual(
-      width < 3
-        ? [["lint:policy:medium"], ["lint:policy:state"], ["knowledge:doctor"]]
-        : [["lint:policy:medium", "lint:policy:state", "knowledge:doctor"]]
+      width < 3 ? [["lint:policy:medium"], ["lint:policy:state"]] : [["lint:policy:medium", "lint:policy:state"]]
     );
     const stateWidth = width < 4 ? 1 : 2;
     const mediumWidth = width < 3 ? width : width - stateWidth;
     expect(stepLabelled(stages, "lint:policy:state").args).toContain(`--concurrency=${stateWidth}`);
     expect(stepLabelled(stages, "lint:policy:medium").args).toContain(`--concurrency=${mediumWidth}`);
     expect(stepLabelled(stages, "lint:policy:state").env?.BEEP_PROOF_BASE).toBe("origin/main");
-    expect(A.drop(stepLabelled(stages, "knowledge:doctor").args, 3)).toEqual([
-      "knowledge",
-      "doctor",
-      "ci",
-      "--base",
-      "origin/main",
-    ]);
   });
 
   it("runs one root oxlint per target task over Turbo's selected directories", () => {
@@ -331,7 +321,7 @@ describe("lint policy plan stages", () => {
     // The tail shares no inputs or outputs, so its three steps form one stage (perf plan P6).
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
-      ["lint:policy:medium", "knowledge:doctor"],
+      ["lint:policy:medium"],
       ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
     ]);
     expect(stepLabelled(stages, "lint:policy:medium").args).toContain("--concurrency=4");
@@ -346,7 +336,6 @@ describe("lint policy plan stages", () => {
     expect(A.drop(stepLabelled(stages, "lint:deprecated-apis").args, 3)).toEqual(["lint", "deprecated-apis", "--full"]);
     expect(A.drop(stepLabelled(stages, "quality:test-tsgo").args, 3)).toEqual(["quality", "test-tsgo"]);
     expect(A.every(A.flatten(stages), (step) => !A.contains(step.args, "--affected"))).toBe(true);
-    // A local full sweep leaves the knowledge doctor to the hosted plan and keeps the same tail.
     const local = rootLintPolicyStagesForTesting("/repo", { hosted: false });
     expect(labels(local)).toEqual([
       ["lint:policy:cheap"],
@@ -359,37 +348,6 @@ describe("lint policy plan stages", () => {
     );
   });
 
-  it("runs the knowledge doctor abreast of the medium graph in both scopes, never in a stage of its own", () => {
-    const cases = [
-      {
-        stages: rootLintPolicyStagesForTesting("/repo", {
-          base: "origin/main",
-          hosted: true,
-          targets,
-          plan: parallelPlan,
-        }),
-        holding: ["lint:policy:medium", "lint:policy:state", "knowledge:doctor"],
-        args: ["knowledge", "doctor", "ci", "--base", "origin/main"],
-        mediumWidth: 2,
-      },
-      {
-        stages: rootLintPolicyStagesForTesting("/repo", { hosted: true, plan: parallelPlan }),
-        holding: ["lint:policy:medium", "knowledge:doctor"],
-        args: ["knowledge", "doctor", "ci"],
-        mediumWidth: 4,
-      },
-    ];
-    for (const { stages, holding, args, mediumWidth } of cases) {
-      const withDoctor = A.filter(stages, (stage) => A.some(stage, (step) => step.label === "knowledge:doctor"));
-      // One stage holds the doctor, and it renders after the graphs it runs beside.
-      expect(A.map(withDoctor, (stage) => A.map(stage, (step) => step.label))).toEqual([holding]);
-      // The argv is the standalone command.
-      expect(A.drop(stepLabelled(stages, "knowledge:doctor").args, 3)).toEqual(args);
-      // It takes no Turbo slot: the medium graph keeps the width it had while the doctor ran alone.
-      expect(stepLabelled(stages, "lint:policy:medium").args).toContain(`--concurrency=${mediumWidth}`);
-    }
-  });
-
   it("keeps the Turbo deprecated-API rollback sweep in a stage of its own", () => {
     const stages = rootLintPolicyStagesForTesting("/repo", {
       hosted: true,
@@ -399,7 +357,7 @@ describe("lint policy plan stages", () => {
     // The rollback graph takes the whole policy width, so it never runs abreast of another graph.
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
-      ["lint:policy:medium", "knowledge:doctor"],
+      ["lint:policy:medium"],
       ["lint:jsdoc", "quality:test-tsgo"],
       ["lint:deprecated-apis"],
     ]);
