@@ -7,6 +7,8 @@
 
 import * as Command from "effect/cli/Command";
 import { bodyCommand } from "./Body.command.ts";
+import { listCommand } from "./List.command.ts";
+import { mergeCommand } from "./Merge.command.ts";
 import { openCommand } from "./Open.command.ts";
 import { readyCommand } from "./Ready.command.ts";
 import { replyCommand } from "./Reply.command.ts";
@@ -28,5 +30,13 @@ import { threadsCommand } from "./Threads.command.ts";
  */
 export const prCommand = Command.make("pr").pipe(
   Command.withDescription("Open a pull request, answer its review and merge it."),
-  Command.withSubcommands([openCommand, bodyCommand, readyCommand, threadsCommand, replyCommand])
+  Command.withSubcommands([
+    openCommand,
+    bodyCommand,
+    readyCommand,
+    threadsCommand,
+    replyCommand,
+    listCommand,
+    mergeCommand,
+  ])
 );

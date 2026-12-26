@@ -52,8 +52,7 @@
   ],
   // Approximates dead-code path suppression; Knip retired in October 2026; narrower detection is accepted.
   "ignorePatterns": [
-    // Vendored upstream skill trees that ship assets and scripts, pinned by
-    // skills-lock.json; beep skills update rewrites them byte-for-byte from upstream.
+    // Vendored skill trees that ship assets and scripts; skills-lock.json records their hashes.
     ".claude/skills/extract-taste/**",
     ".claude/skills/shadcn/**",
     "goals/**",

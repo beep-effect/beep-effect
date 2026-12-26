@@ -1833,8 +1833,7 @@ describe("ciLaneStepsForTesting", () => {
       ["run", "beep", "laws", "private-home-paths", "--check"],
       ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
       // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
-      // Offline: a hosted required step never calls the unauthenticated GitHub API.
-      ["run", "beep", "skills", "update", "--check", "--offline"],
+      ["run", "beep", "skills", "check"],
     ]);
   });
 
@@ -1865,8 +1864,7 @@ describe("ciLaneStepsForTesting", () => {
       ".claude/skills/yeet/references/gh-rest.md",
       // The mirror is a tracked symlink: a retargeted or deleted mirror shows as the bare path.
       ".agents/skills",
-      "packages/tooling/library/ai-sync/src/SkillsLock.schemas.ts",
-      ".agents/skill-patches/oracle/0001-skill-md.patch",
+      "packages/tooling/library/ai-sync/src/schemas.ts",
       "skills-lock.json",
       ".codex/config.toml",
       "packages/tooling/tool/cli/src/commands/Skills/Skills.command.ts",

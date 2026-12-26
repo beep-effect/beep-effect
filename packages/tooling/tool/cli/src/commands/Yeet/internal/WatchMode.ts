@@ -58,12 +58,14 @@ import {
   yeetReviewThreadStateInputFromNode,
   yeetReviewThreadStateOutstanding,
 } from "../../Pr/internal/ReviewThreadState.ts";
+import { yeetReviewWindowElapsed } from "../../Pr/internal/ReviewWindow.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext } from "./ArtifactPaths.ts";
 import { YeetCheckOutcome } from "./CheckOutcome.ts";
 import { closeoutIssueFromReviewThread, PrCloseoutReportJson } from "./Closeout.ts";
 import { convergeYeetInbox, YeetConvergeObservation } from "./Converge.ts";
 import { provideYeetGhLogin, readYeetReviewWindowAsGhLogin } from "./GhOps.ts";
+import { yeetReviewWindowDue } from "./MergeReadiness.policy.ts";
 import { NO_CHECKS_REPORTED } from "./MonitorChecks.ts";
 import {
   acknowledgeYeetMonitorComments,
@@ -75,7 +77,6 @@ import {
 } from "./MonitorComments.ts";
 import { YEET_SETTLE_TIMEOUT_DEFAULT_MILLIS } from "./MonitorPolicy.ts";
 import { supersedeYeetDispatchState } from "./Remediation.ts";
-import { yeetReviewWindowDue, yeetReviewWindowElapsed } from "./ReviewWindow.ts";
 import { YeetSettleVerdict } from "./Settle.schemas.ts";
 import {
   deriveSettleVerdict,

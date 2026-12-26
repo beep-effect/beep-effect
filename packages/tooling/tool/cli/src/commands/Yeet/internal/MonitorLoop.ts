@@ -62,6 +62,11 @@ export {
   YeetMonitorFlakeClass,
 } from "../../Ci/FlakeClass.ts";
 
+import {
+  renderSquashCommitlintVerdict,
+  SquashCommitlintUnavailable,
+  SquashCommitlintVerdict,
+} from "../../Pr/internal/SquashCommitlint.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import {
   readYeetAckState,
@@ -89,6 +94,7 @@ import {
   renderYeetPrWaveLine,
   YeetPrWaveReturn,
 } from "./InboxView.ts";
+import { renderYeetReviewWindowHold } from "./MergeReadiness.policy.ts";
 import {
   readYeetMonitorActingLogin,
   replayYeetMonitorComments,
@@ -132,7 +138,6 @@ import {
 } from "./Remediation.ts";
 import { ReviewLaneHeadRow, ReviewLaneMergeReadyRow, YEET_REVIEW_LANE_SCHEMA_VERSION } from "./ReviewLane.schemas.ts";
 import { recordYeetReviewLaneRows } from "./ReviewLane.ts";
-import { renderYeetReviewWindowHold } from "./ReviewWindow.ts";
 import { YeetSettleVerdict, yeetSettleCensusRequires } from "./Settle.schemas.ts";
 import {
   deriveSettleVerdict,
@@ -150,13 +155,7 @@ import {
   yeetGatedFamiliesFor,
   yeetSettleClockReset,
 } from "./Settle.ts";
-import {
-  readSquashCommitlint,
-  renderSquashCommitlintVerdict,
-  SquashCommitlintUnavailable,
-  SquashCommitlintVerdict,
-  SquashPullRequestFacts,
-} from "./SquashCommitlint.ts";
+import { readSquashCommitlint, SquashPullRequestFacts } from "./SquashCommitlint.ts";
 import {
   collectRemoteWorkflowRuns,
   collectYeetStatus,
@@ -186,12 +185,12 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as Scope from "effect/Scope";
 import type { GithubRateLimitSamplerShape } from "../../../internal/github/GithubRateLimitSampler.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
+import type { YeetReviewWindow } from "../../Pr/internal/ReviewWindow.ts";
 import type { YeetGithubServices } from "./GhOps.ts";
 import type { YeetPrCommentRow } from "./Inbox.ts";
 import type { YeetMonitorLoopPolicy } from "./MonitorPolicy.ts";
 import type { YeetGithubRateLimitKind, YeetGithubRateLimitSnapshot } from "./MonitorRateLimit.ts";
 import type { YeetBaseConflictWalk } from "./Remediation.ts";
-import type { YeetReviewWindow } from "./ReviewWindow.ts";
 import type { YeetStatusReviewThread } from "./Status.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/MonitorLoop");

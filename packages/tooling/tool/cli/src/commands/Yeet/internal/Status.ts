@@ -52,12 +52,12 @@ import {
   yeetReviewThreadStateInput,
 } from "../../Pr/internal/ReviewThreadState.ts";
 import { provideYeetGhLogin, readYeetReviewWindowAsGhLogin } from "./GhOps.ts";
+import { renderYeetReviewWindowHold, yeetReviewWindowDue } from "./MergeReadiness.policy.ts";
 import { NO_CHECKS_REPORTED } from "./MonitorChecks.ts";
 import { yeetCommentExcerpt } from "./MonitorComments.schemas.ts";
 import { YeetHeadTimeline } from "./MonitorPolicy.ts";
 import { YEET_STATUS_CHECK_FIELDS } from "./Planner.ts";
 import { findOpenPullRequestViaRest } from "./PullRequest.ts";
-import { renderYeetReviewWindowHold, yeetReviewWindowDue } from "./ReviewWindow.ts";
 import {
   YeetStatusArtifact,
   YeetStatusLaneDigest,
@@ -87,9 +87,9 @@ import type {
   YeetReviewThreadStateInput,
   YeetReviewThreadStateTag,
 } from "../../Pr/internal/ReviewThreadState.ts";
+import type { YeetReviewWindow } from "../../Pr/internal/ReviewWindow.ts";
 import type { PrCloseoutReport } from "./Closeout.ts";
 import type { GateStalenessVerdict } from "./GateStaleness.ts";
-import type { YeetReviewWindow } from "./ReviewWindow.ts";
 import type { YeetMergeReady } from "./Verdict.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Status");
