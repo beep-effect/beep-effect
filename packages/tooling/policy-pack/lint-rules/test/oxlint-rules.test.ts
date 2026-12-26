@@ -321,6 +321,7 @@ describe("root oxlint config", () => {
         expect(rows).toEqual([
           "apps/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
           "packages/x/src/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:10 beep(no-effect-barrel-reference) error",
           "packages/x/src/planted.ts:2 eslint(no-restricted-imports) error",
           "packages/x/src/planted.ts:3 eslint(no-restricted-imports) error",
           "packages/x/src/planted.ts:4 eslint(no-restricted-imports) error",
@@ -329,7 +330,6 @@ describe("root oxlint config", () => {
           "packages/x/src/planted.ts:7 beep(no-effect-barrel-reference) error",
           "packages/x/src/planted.ts:8 beep(no-effect-barrel-reference) error",
           "packages/x/src/planted.ts:9 eslint(no-restricted-imports) error",
-          "packages/x/src/planted.ts:10 beep(no-effect-barrel-reference) error",
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
         ]);
       })

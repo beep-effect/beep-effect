@@ -119,7 +119,7 @@ const writeJson = Effect.fn("PolicyFingerprintTurboTest.writeJson")(function* (
 const packageHash = Effect.fn("PolicyFingerprintTurboTest.packageHash")(function* (root: string, binary: string) {
   const run = yield* StepExec.runCaptured({
     command: binary,
-    args: ["run", "lint:jsdoc", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
+    args: ["run", "lint:judge-rubric", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
     cwd: root,
     source: "stdout",
     timeout: "20 seconds",
@@ -129,7 +129,7 @@ const packageHash = Effect.fn("PolicyFingerprintTurboTest.packageHash")(function
   expect(run.exitCode, run.output).toBe(0);
   expect(run.truncated).toBe(false);
   const summary = yield* decodeSummary(run.output);
-  const task = A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#lint:jsdoc");
+  const task = A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#lint:judge-rubric");
   expect(O.isSome(task)).toBe(true);
   const found = O.getOrThrow(task);
   expect(A.some(found.dependencies, isSeal)).toBe(true);
@@ -280,7 +280,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
         });
         yield* writeFixtureFiles(root, {
           ...policyCliFixtureFiles([
-            { group: "lint", leaves: [{ name: "jsdoc", imports: ["@beep/helper", "@beep/sweeps"] }] },
+            { group: "lint", leaves: [{ name: "judge-rubric", imports: ["@beep/helper", "@beep/sweeps"] }] },
             { group: "other", imports: ["@beep/sibling"] },
           ]),
           ...fixturePackageFiles("helper"),
@@ -291,7 +291,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
         });
         yield* writeJson(root, "packages/consumer/package.json", {
           name: "@fixture/consumer",
-          scripts: { "lint:jsdoc": "beep-cli lint jsdoc --package ." },
+          scripts: { "lint:judge-rubric": "beep-cli lint judge-rubric" },
         });
         yield* writeJson(root, "packages/unrelated/package.json", { name: "@fixture/unrelated", private: true });
         yield* writeFile(root, ".gitignore", "node_modules\n.turbo\n");
@@ -307,7 +307,7 @@ describe("policy fingerprint Turbo inputs", { concurrent: false }, () => {
           tasks: {
             "//#lint:policy-fingerprint": { cache: true, outputs: [], inputs: [] },
             "//#other:check": { cache: true, outputs: [], dependsOn: ["//#lint:policy-fingerprint"] },
-            "lint:jsdoc": {
+            "lint:judge-rubric": {
               cache: true,
               outputs: [],
               inputs: ["src/**", "package.json"],

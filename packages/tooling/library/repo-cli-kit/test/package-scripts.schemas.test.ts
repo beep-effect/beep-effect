@@ -313,7 +313,7 @@ describe("canonical package scripts schemas", () => {
   it.effect(
     "decodes every rule row and matches the ratified presence matrix literally",
     Effect.fnUntraced(function* () {
-      expect(taskScriptRules).toHaveLength(80);
+      expect(taskScriptRules).toHaveLength(70);
       yield* Effect.forEach(taskScriptRules, (rule) => decodeRule(rule), { concurrency: 1 });
       for (const [name, expected] of presenceRows) {
         const actual = A.map(PackageKind.literals, (kind) =>
