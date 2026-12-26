@@ -43,16 +43,13 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "knowledge:refs-check",
   "knowledge:semantic-delta",
   "lint:decisions",
-  "lint:effect-imports-markdown",
   "lint:holds",
   "lint:identity-registry",
   "lint:jsdoc-module-tags",
   "lint:judge-rubric",
-  "lint:markdown-fences",
   "lint:no-tracked-python",
   "lint:reflection-artifacts",
   "lint:roadmap-refs",
-  "lint:tracked-shell-allowlist",
   "lint:typos",
 ] as const;
 
@@ -126,10 +123,6 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
     task: "lint:comment-law",
     reason:
       "Reads TypeScript and JavaScript sources and the comment-law standards, all code-route shapes; Repo Sanity's code path runs it against the event base.",
-  }),
-  DocsPolicyExclusion.make({
-    task: "lint:opaque-roundtrips",
-    reason: "Reads TypeScript sources and tsconfig files, all code-route shapes.",
   }),
   DocsPolicyExclusion.make({
     task: "lint:shadcn",

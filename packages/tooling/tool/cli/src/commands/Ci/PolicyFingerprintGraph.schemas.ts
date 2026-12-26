@@ -112,7 +112,7 @@ export class PolicyCliLayout extends S.Opaque<PolicyCliLayout, { readonly brand:
  * ```ts
  * import { PolicyCommandNode } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas"
  *
- * const node = PolicyCommandNode.make({ module: "cli/src/commands/Lint/LintLaws.command.ts", binding: "lintLawsCommand", name: "laws" })
+ * const node = PolicyCommandNode.make({ module: "cli/src/commands/Laws/Laws.command.ts", binding: "lawsCommand", name: "laws" })
  * console.log(node.name) // "laws"
  * ```
  *

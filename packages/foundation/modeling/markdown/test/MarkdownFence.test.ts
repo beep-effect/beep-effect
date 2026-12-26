@@ -24,7 +24,7 @@ const slice = (source: string, start: number, end: number): string => Str.slice(
 
 const tick3 = Str.repeat(3)("`");
 
-describe("MarkdownFence.fences behind docgen example extraction and the repo-cli Markdown laws", () => {
+describe("MarkdownFence.fences behind docgen example extraction", () => {
   it.effect("spans the opening fence, the raw info string and the body of a closed fence", () =>
     Effect.sync(() => {
       const source = `before\n${tick3}ts  name='a' \nconst a = 1\n\nconst b = 2\n${tick3}  \nafter\n`;

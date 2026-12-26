@@ -88,10 +88,7 @@ import type { YeetHeadMoveUnchanged } from "./HeadMove.schemas.ts";
  * @category constants
  * @since 0.0.0
  */
-export const FINAL_CHECK_REFRESH_INVENTORIES: ReadonlyArray<string> = [
-  "standards/fallow.boundaries.generated.jsonc",
-  "standards/effect-laws.allowlist.jsonc",
-];
+export const FINAL_CHECK_REFRESH_INVENTORIES: ReadonlyArray<string> = ["standards/fallow.boundaries.generated.jsonc"];
 
 const inventorySet = HashSet.fromIterable(FINAL_CHECK_REFRESH_INVENTORIES);
 

@@ -587,39 +587,11 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
   ),
   tsconfigSyncLane(repoRoot, "cheap-gates"),
   githubCheckLane(
-    "lint:effect-imports",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:effect-imports", "lint:effect-imports")
-  ),
-  githubCheckLane(
-    "lint:effect-imports-markdown",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:effect-imports-markdown", "lint:effect-imports-markdown")
-  ),
-  githubCheckLane(
-    "lint:markdown-fences",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:markdown-fences", "lint:markdown-fences")
-  ),
-  githubCheckLane(
     "lint:private-home-paths",
     "cheap-gates",
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "lint:private-home-paths", "lint:private-home-paths")
-  ),
-  githubCheckLane(
-    "lint:tracked-shell-allowlist",
-    "cheap-gates",
-    "repo-quality",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:tracked-shell-allowlist", "lint:tracked-shell-allowlist")
   ),
   githubCheckLane(
     "lint:no-tracked-python",
@@ -634,13 +606,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "repo-quality",
     "preflight",
     rootTaskLane(repoRoot, "lint:holds", "lint:holds")
-  ),
-  githubCheckLane(
-    "lint:allowlist",
-    "cheap-gates",
-    "repo-sanity",
-    "preflight",
-    rootTaskLane(repoRoot, "lint:allowlist", "lint:allowlist")
   ),
   githubCheckLane(
     "goals:doctor",

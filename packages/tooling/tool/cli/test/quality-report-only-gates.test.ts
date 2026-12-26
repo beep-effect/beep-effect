@@ -1,4 +1,3 @@
-import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "@beep/repo-cli/commands/Laws/EffectImports";
 import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { collectGithubCheckLaneWavesForTesting } from "@beep/repo-cli/commands/Quality/Tasks";
 import { GithubCheckLaneSpec, GithubCheckLaneWaveSpec, listSourceFiles } from "@beep/repo-cli/test/Quality";
@@ -102,9 +101,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(root, ["add", "."]);
             yield* runGit(root, ["commit", "-m", "report fixture"]);
             const lanes = [
-              reportLane(root, "lint:effect-imports"),
+              reportLane(root, "quality:jsdoc-ratchet:regenerated"),
               reportLane(root, "goals:index-check", "exit 23"),
-              reportLane(root, "lint:effect-imports-markdown", "exit 24"),
+              reportLane(root, "lint:no-tracked-python", "exit 24"),
               reportLane(root, "lint:holds", "exit 26"),
             ];
             yield* holdEnvironment({
@@ -124,7 +123,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "failed",
               "failed",
             ]);
-            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "lint:effect-imports");
+            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "quality:jsdoc-ratchet:regenerated");
             expect(result.report.skippedAfterRed).toBe(0);
             const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
             expect(invoked).toBe(!accepted);
@@ -201,10 +200,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               Match.orElse(() => Effect.void)
             );
             const indexBefore = yield* fs.readFile(path.join(root, ".git/index"));
-            const lanes = [
-              reportLane(root, "lint:effect-imports"),
-              reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-            ];
+            const lanes = [reportLane(root, "quality:jsdoc-ratchet:regenerated"), reportLane(root, "lint:holds")];
             yield* holdEnvironment({
               BEEP_QUALITY_REPORT_ONLY_SKIP: control === "disabled" ? "0" : "1",
               BEEP_YEET_PROOF_BASE:
@@ -218,7 +214,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               undefined
             );
             expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(["failed", "not-run-early-stop"]);
-            assertSome(result.report.firstRed, "lint:effect-imports");
+            assertSome(result.report.firstRed, "quality:jsdoc-ratchet:regenerated");
             expect(result.report.skippedAfterRed).toBe(1);
             const indexAfter = yield* fs.readFile(path.join(root, ".git/index"));
             expect(indexAfter).toEqual(indexBefore);
@@ -334,25 +330,19 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               [
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
-                  lanes: [
-                    reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-                    reportLane(root, "lint:effect-imports"),
-                  ],
+                  lanes: [reportLane(root, "quality:jsdoc-ratchet:regenerated")],
                 }),
               ],
               "collect-all",
               undefined
             );
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(
-              A.replicate(
-                control === "benign directory link" ||
-                  control === "ignored build test" ||
-                  control === "ordinary generated artifacts"
-                  ? "skipped"
-                  : "failed",
-                2
-              )
-            );
+            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual([
+              control === "benign directory link" ||
+              control === "ignored build test" ||
+              control === "ordinary generated artifacts"
+                ? "skipped"
+                : "failed",
+            ]);
           }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
         );
       }
@@ -424,10 +414,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 [
                   GithubCheckLaneWaveSpec.make({
                     wave: "preflight",
-                    lanes: [
-                      reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-                      reportLane(root, "lint:effect-imports"),
-                    ],
+                    lanes: [reportLane(root, "quality:jsdoc-ratchet:regenerated")],
                   }),
                 ],
                 "collect-all",
@@ -459,30 +446,17 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               BEEP_QUALITY_REPORT_ONLY_SKIP: "1",
             });
             const result = yield* checked;
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(
-              A.replicate(kind === "tracked" || kind === "missing" ? "skipped" : "failed", 2)
-            );
+            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual([
+              kind === "tracked" || kind === "missing" ? "skipped" : "failed",
+            ]);
           }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
         );
       }
-
-      it.effect("preserves default import discovery with an explicit current root", () =>
-        Effect.gen(function* () {
-          const options = EffectImportRulesOptions.make({
-            includePaths: ["src/commands/Quality/Tasks.ts"],
-            excludePaths: [],
-          });
-          const explicit = yield* discoverEffectImportSourceFiles(options, process.cwd());
-          const implicit = yield* discoverEffectImportSourceFiles(options);
-          expect(explicit).toEqual(implicit);
-        })
-      );
 
       for (const control of [
         "all selected",
         "restored generator",
         "retained generator",
-        "between selected",
         "mixed checkouts",
         "opt-out",
         "automatic default",
@@ -509,7 +483,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const other = yield* fs.makeTempDirectoryScoped({ prefix: "report-only-other-" });
             const command = Match.value(control).pipe(
               Match.when("restored generator", () => "git restore --worktree -- source.ts"),
-              Match.whenOr("retained generator", "between selected", () => "echo changed > source.ts"),
+              Match.when("retained generator", () => "echo changed > source.ts"),
               Match.when("missing base", () => "git update-ref -d refs/remotes/origin/main"),
               Match.orElse(() => "exit 0")
             );
@@ -517,7 +491,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const selected = A.map(ReportOnlyInertLaneId.literals, (id) => reportLane(root, id));
             const ordered = Match.value(control).pipe(
               Match.when("mixed checkouts", () => [...selected, generator]),
-              Match.when("between selected", () => [O.getOrThrow(A.head(selected)), generator, ...A.drop(selected, 1)]),
               Match.orElse(() => [generator, ...selected])
             );
             yield* holdEnvironment({
@@ -536,12 +509,11 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "collect-all"
             );
             const opted = A.filter(result.laneReport.lanes, (lane) => S.is(ReportOnlyInertLaneId)(lane.id));
-            const statuses = Match.value(control).pipe(
-              Match.whenOr("all selected", "restored generator", "automatic default", () => ["skipped", "skipped"]),
-              Match.when("between selected", () => ["skipped", "failed"]),
-              Match.orElse(() => ["failed", "failed"])
+            const status = Match.value(control).pipe(
+              Match.whenOr("all selected", "restored generator", "automatic default", () => "skipped"),
+              Match.orElse(() => "failed")
             );
-            expect(A.map(opted, (lane) => lane.status)).toEqual(statuses);
+            expect(A.map(opted, (lane) => lane.status)).toEqual([status]);
           }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
         );
       }

@@ -29,46 +29,12 @@ export * from "./Lint.command.ts";
  */
 export * from "./Lint.errors.ts";
 /**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./LintCircular.command.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./LintDeprecatedApis.command.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./LintJsdoc.command.ts";
-/**
- * Package-scoped law lint command export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./LintLaws.command.ts";
-/**
  * Root policy sweep command export.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export * from "./LintPolicy.command.ts";
-/**
- * Type-aware generated Opaque sample roundtrip lint.
- *
- * **Example** (Inspect the roundtrip command)
- * ```ts
- * import { lintOpaqueRoundtripsCommand } from "@beep/repo-cli/commands/Lint"
- * console.log(lintOpaqueRoundtripsCommand.name)
- * ```
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./OpaqueRoundtrips.ts";
 /**
  * Workspace scripts policy command export.
  *

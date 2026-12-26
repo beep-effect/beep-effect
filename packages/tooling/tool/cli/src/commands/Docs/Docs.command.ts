@@ -112,7 +112,7 @@ const DocsSections: ReadonlyArray<DocsSection> = [
       "Reject unsafe typing escapes and untyped runtime errors.",
       "Keep domain logic free of native mutable runtime containers.",
       "Finish only when check, lint, test, and docgen pass.",
-      "Run: bun run beep laws effect-fn --check",
+      "Run: bun run lint:oxlint",
       "Run: bun run check",
       "Run: bun run lint",
       "Run: bun run test",

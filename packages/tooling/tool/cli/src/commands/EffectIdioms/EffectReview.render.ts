@@ -59,7 +59,7 @@ bun run beep effect-idioms try < .beep/suggestion.json
 
 - \`edits\` all go into the one file. Add a second edit for a new import, or for an import that is no longer used.
 - \`basis\` is \`changes\` when the list of recent changes led you to it, \`page\` when the page did, and \`knowledge\` otherwise.
-- The command applies the edits to a copy, checks its types and the package laws, and prints the outcome with an id.
+- The command applies the edits to a copy, checks its types, and prints the outcome with an id.
 - \`kept\`: hand it back. \`dropped\`: the problems it prints are new, so correct the suggestion and try again, or let it go. \`not-tried\`: it prints the reason.
 
 Hand back only the kept suggestions. Give each one's id, file and lines, the replacement as code, and the reason. If there are none, answer "Nothing to raise."

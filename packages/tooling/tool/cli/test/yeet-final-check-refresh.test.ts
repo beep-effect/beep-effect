@@ -131,9 +131,8 @@ const ownPaths = (verdict: { readonly ownChanges: ReadonlyArray<{ readonly path:
   A.map(verdict.ownChanges, (change) => change.path);
 
 describe("finalCheckRefreshAllowance", () => {
-  it("admits the regenerated inventories and goal-packet files, nothing else", () => {
+  it("admits the regenerated inventory and goal-packet files, nothing else", () => {
     assertSome(finalCheckRefreshAllowance("standards/fallow.boundaries.generated.jsonc"), "standards-inventory");
-    assertSome(finalCheckRefreshAllowance("standards/effect-laws.allowlist.jsonc"), "standards-inventory");
     assertSome(finalCheckRefreshAllowance("goals/demo/PLAN.md"), "goal-packet");
     assertSome(finalCheckRefreshAllowance("goals/demo/ops/manifest.json"), "goal-packet");
     assertSome(finalCheckRefreshAllowance("goals/demo/history/reuse-ledger.md"), "goal-packet");

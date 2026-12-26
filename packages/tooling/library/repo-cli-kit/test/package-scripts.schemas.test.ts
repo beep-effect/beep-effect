@@ -79,8 +79,6 @@ const presenceRows: ReadonlyArray<readonly [string, string]> = [
   ["package-test-typecheck", "required required required required optional"],
   ["codegen", "derived derived derived derived optional"],
   ["lint:deprecated-apis", "required required required required absent"],
-  ["lint:jsdoc", "required required required required absent"],
-  ["lint:laws", "required required required required absent"],
   ["doctest", "derived derived derived derived absent"],
 ];
 
@@ -328,7 +326,7 @@ describe("canonical package scripts schemas", () => {
           )
         ).toBe(expected);
       }
-      expect(TaskScriptName.literals).toHaveLength(16);
+      expect(TaskScriptName.literals).toHaveLength(14);
       expect(implScriptDefaults).toHaveLength(32);
     })
   );
@@ -339,7 +337,7 @@ describe("canonical package scripts schemas", () => {
         schemaVersion: "package-scripts-report/v1",
         rules: "package-scripts-rules/v1",
         manifests: 2,
-        drift: { "apps/a/package.json": [{ _tag: "missing-task", name: "lint:laws" }] },
+        drift: { "apps/a/package.json": [{ _tag: "missing-task", name: "lint:deprecated-apis" }] },
         implDrift: {
           "apps/a/package.json": [
             { name: "beep:check", actual: "custom check", expected: "tsrs -p tsconfig.check.json" },

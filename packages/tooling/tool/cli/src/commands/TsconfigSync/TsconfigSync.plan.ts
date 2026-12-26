@@ -640,10 +640,6 @@ const aliasPathEntriesEqual = (
   expected: Readonly<Record<string, ReadonlyArray<string>>>
 ): boolean => {
   const expectedKeys = R.keys(expected);
-
-  // Key order is not part of the contract: `beep quality tsgo-rules` compares
-  // the same two maps with `Equal.equals`, so a reordered but content-equal
-  // mirror must pass both gates.
   return (
     arraysEqual(uniqueSorted(R.keys(current)), uniqueSorted(expectedKeys)) &&
     A.every(R.toEntries(expected), ([key, expectedValue]) => pathValuesEqual(current[key], expectedValue))
@@ -656,8 +652,8 @@ const aliasPathEntriesEqual = (
  * **Details**
  *
  * `vitest.shared.ts` imports `vitest.aliases.generated.json`, and
- * `beep quality tsgo-rules` fails when it differs from the root
- * `compilerOptions.paths`. The plan compares against the root tsconfig content
+ * `beep tsconfig-sync --check` fails when it differs from the root
+ * `compilerOptions.paths`; key order does not count. The plan compares against the root tsconfig content
  * this same run is about to write, so one sync never leaves the mirror a run
  * behind. A repository that does not commit the file is left alone.
  *

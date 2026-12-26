@@ -100,8 +100,8 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       expect(kept).toEqual({ _tag: "kept" });
       const wrongExport = yield* outcomeOf(["xs.length", "A.countEverything(xs)"]);
       expect(wrongExport).toMatchObject({ _tag: "dropped", problems: [{ rule: "TS2339", line: 5 }] });
-      const secondOfAKind = yield* outcomeOf(["xs.length", "new Map([[1, xs.length]]).size"]);
-      expect(secondOfAKind).toMatchObject({ _tag: "dropped", problems: [{ rule: "native-runtime", line: 5 }] });
+      const secondOfAKind = yield* outcomeOf(["=> xs.length;", "=> xs.length;\nexport const wrongToo: string = 2;"]);
+      expect(secondOfAKind).toMatchObject({ _tag: "dropped", problems: [{ rule: "TS2322", line: 6 }] });
       const unimported = yield* outcomeOf(["xs[0]", "O.getOrUndefined(A.head(xs))"]);
       expect(unimported).toMatchObject({ _tag: "dropped" });
       const imported = yield* outcomeOf(
@@ -110,49 +110,12 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       );
       expect(imported).toEqual({ _tag: "kept" });
       const moved = yield* outcomeOf(
-        ["export const seen = new Map<string, number>();", "export const seen = MutableHashMap.empty();"],
-        ["=> xs[0];", "=>\n  new Map([[0, xs[0]]]).get(0);"],
-        ['from "effect/Array";', 'from "effect/Array";\nimport * as MutableHashMap from "effect/MutableHashMap";']
+        ["string = 1;", 'string = "1";'],
+        ["=> xs[0];", "=>\n  xs[0];\nexport const wrongInstead: string = 1;"]
       );
-      expect(moved).toMatchObject({ _tag: "dropped", problems: [{ rule: "native-runtime", line: 9 }] });
+      expect(moved).toMatchObject({ _tag: "dropped", problems: [{ rule: "TS2322", line: 9 }] });
       const left = yield* copies;
       expect(left).toEqual([]);
-    })
-  );
-
-  it.effect("reports what each of the three package laws finds, on the line it stands", () =>
-    Effect.gen(function* () {
-      const { root, advice } = yield* fixture;
-      const service = yield* EffectReview;
-      const added = [
-        'import * as Effect from "effect/Effect";',
-        "export const one = (n: number) => Effect.gen(function* () { return yield* Effect.succeed(n); });",
-        "export const names = new Set<string>();",
-        "type Options = Readonly<{ name: string }>;",
-        "export function named(name: string, options: Options): Options;",
-        "export function named(name: string): (options: Options) => Options;",
-        "export function named(name: string, options?: Options): Options | ((options: Options) => Options) {",
-        "  return options === undefined ? (self) => ({ ...self, name }) : { ...options, name };",
-        "}",
-      ];
-      const { outcome } = yield* service
-        .tryOut(
-          root,
-          suggest({
-            edits: [
-              ['import * as A from "effect/Array";', A.join(['import * as A from "effect/Array";', ...added], "\n")],
-            ],
-          })
-        )
-        .pipe(withAdviceRecord({ advice }));
-      expect(outcome).toMatchObject({
-        _tag: "dropped",
-        problems: expect.arrayContaining([
-          expect.objectContaining({ rule: "effect-fn", line: 3 }),
-          expect.objectContaining({ rule: "native-runtime", line: 4 }),
-          expect.objectContaining({ rule: "terse-effect", line: 8, message: "dual-overload" }),
-        ]),
-      });
     })
   );
 

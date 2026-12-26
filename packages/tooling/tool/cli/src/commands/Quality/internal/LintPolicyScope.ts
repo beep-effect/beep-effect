@@ -406,25 +406,24 @@ export const resolveLintPolicyScope = Effect.fn("LintPolicyScope.resolve")(funct
 });
 
 /**
- * Package directories Turbo's changed-scope plan selects for the package tasks the battery
- * runs as one root process each.
+ * Package directories Turbo's changed-scope plan selects for the package task the battery
+ * runs as one root process.
  *
- * **Example** (Inspect selected documentation targets)
+ * **Example** (Inspect the selected deprecated-API targets)
  *
  * ```ts
  * import { LintPolicyAffectedTargets } from "@beep/repo-cli/test/Quality"
  *
- * console.log(LintPolicyAffectedTargets.make({ jsdoc: ["packages/demo"], deprecatedApis: [], laws: [] }).jsdoc)
+ * console.log(LintPolicyAffectedTargets.make({ deprecatedApis: ["packages/demo"] }).deprecatedApis)
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTargets, { readonly brand: unique symbol }>()(
-  S.Struct({ jsdoc: S.Array(S.String), deprecatedApis: S.Array(S.String), laws: S.Array(S.String) }).pipe(
+  S.Struct({ deprecatedApis: S.Array(S.String) }).pipe(
     $I.annoteSchema("LintPolicyAffectedTargets", {
-      description:
-        "Package directories Turbo's changed-scope plan selects for the documentation, deprecated-API and law lints.",
+      description: "Package directories Turbo's changed-scope plan selects for the deprecated-API lint.",
     })
   )
 ) {}
@@ -435,7 +434,7 @@ export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTarget
  * @category configuration
  * @since 0.0.0
  */
-export const LINT_POLICY_TARGET_TASKS = ["lint:jsdoc", "lint:deprecated-apis", "lint:laws"] as const;
+export const LINT_POLICY_TARGET_TASKS = ["lint:deprecated-apis"] as const;
 
 class LintPolicyDryRunTask extends S.Opaque<LintPolicyDryRunTask, { readonly brand: unique symbol }>()(
   S.Struct({ task: S.String, directory: S.String, command: S.String }).pipe(
@@ -490,8 +489,6 @@ export const lintPolicyAffectedTargetsFromDryRun = Effect.fn("LintPolicyScope.ta
     QualityTaskConfigurationError.mapError("Turbo emitted an invalid dry-run plan for the lint policy targets.")
   );
   return LintPolicyAffectedTargets.make({
-    jsdoc: directoriesFor(dryRun, "lint:jsdoc"),
     deprecatedApis: directoriesFor(dryRun, "lint:deprecated-apis"),
-    laws: directoriesFor(dryRun, "lint:laws"),
   });
 });

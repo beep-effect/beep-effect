@@ -74,4 +74,4 @@ export * from "./Quality.schemas.ts";
  * @category use-cases
  * @since 0.0.0
  */
-export { readLintPolicySweeps, runRootDeprecatedApisTask, runRootLintPolicyTask } from "./Tasks.ts";
+export { readLintPolicySweeps, runRootLintPolicyTask } from "./Tasks.ts";

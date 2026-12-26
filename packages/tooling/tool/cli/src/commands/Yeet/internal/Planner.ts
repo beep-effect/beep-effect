@@ -217,40 +217,11 @@ export const emptyTurboPlanSnapshot = (warnings: ReadonlyArray<string>): TurboPl
     tasks: [],
   });
 
-// Deterministic auto-fixers run sequentially (runPhase concurrency:1). Code
-// rewriters run first, then config generation, then the git-ignored local
-// projections (`goals/INDEX.md`, `explorations/ATLAS.md` plus the generated
-// README status regions). Those projections are regenerated here so their
-// cheap gates prove current bytes instead of a stale copy left behind by a
-// pull; hosted lanes never carry the ignored files, so only local proofs were
-// going red on them. The collected cheap tier runs before formatting, docgen,
-// or affected feedback can consume heavyweight work. terse-effect applies only
-// safe rewrites here; its manual candidates stay advisory during verification.
 const repairSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> => [
+  bunRunStep(context, "prepare:01-config-sync", "prepare:config-sync", "prepare", "config-sync", [], "write", "repo"),
   bunRunStep(
     context,
-    "prepare:01-effect-imports",
-    "prepare:laws:effect-imports",
-    "prepare",
-    "beep",
-    ["laws", "effect-imports", "--write"],
-    "write",
-    "repo"
-  ),
-  bunRunStep(
-    context,
-    "prepare:02-terse-effect",
-    "prepare:laws:terse-effect",
-    "prepare",
-    "beep",
-    ["laws", "terse-effect", "--write"],
-    "write",
-    "repo"
-  ),
-  bunRunStep(context, "prepare:03-config-sync", "prepare:config-sync", "prepare", "config-sync", [], "write", "repo"),
-  bunRunStep(
-    context,
-    "prepare:04-goals-index",
+    "prepare:02-goals-index",
     "prepare:goals:index",
     "prepare",
     "beep",
@@ -260,7 +231,7 @@ const repairSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> => [
   ),
   bunRunStep(
     context,
-    "prepare:05-explore-atlas",
+    "prepare:03-explore-atlas",
     "prepare:explore:atlas",
     "prepare",
     "beep",

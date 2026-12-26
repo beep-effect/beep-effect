@@ -21,8 +21,6 @@ export {
   renderClosureInputs,
   resolvePackageSubpath,
 } from "../commands/Ci/PolicyFingerprintGraph.ts";
-/** @internal @category testing @since 0.0.0 */
-export { validateLintProgramAssignment } from "../commands/Lint/internal/LintProgramAssignment.ts";
 /**
  * Policy fingerprint JSON rendering, for focused tests.
  *

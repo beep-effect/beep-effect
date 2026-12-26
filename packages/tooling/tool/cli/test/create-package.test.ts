@@ -228,9 +228,8 @@ const ExpectedGeneratedQualityScripts = {
   build: "bun run beep:build",
   check: "beep-cli gate run check",
   coverage: "bunx vitest run --coverage --exclude=test/integration/**",
-  "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
-  "lint:jsdoc": "beep-cli lint jsdoc --package .",
-  "lint:laws": "beep-cli lint laws --package .",
+  "lint:deprecated-apis":
+    'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .',
   "package-test-typecheck": "beep-cli quality test-tsgo-package",
   lint: "bun run beep:lint",
   "lint:fix": "bun run beep:lint:fix",
@@ -247,9 +246,8 @@ const ExpectedNextjsAppScripts = {
   build: "bun run beep:build",
   check: "beep-cli gate run check",
   coverage: "bunx vitest run --coverage",
-  "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
-  "lint:jsdoc": "beep-cli lint jsdoc --package .",
-  "lint:laws": "beep-cli lint laws --package .",
+  "lint:deprecated-apis":
+    'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .',
   "package-test-typecheck": "beep-cli quality test-tsgo-package",
   lint: "bun run beep:lint",
   "lint:fix": "bun run beep:lint:fix",
@@ -1455,7 +1453,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "A fresh service app",
             ]);
 
-            // config-sync:check, fallow:boundaries:config-check, and the tsgo-rules alias mirror.
             const check = yield* syncTsconfigAtRoot(
               rootDir,
               TsconfigSyncRunOptionsCheck.make({ mode: "check", filter: undefined, verbose: false })

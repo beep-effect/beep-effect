@@ -14,7 +14,7 @@
  * through the same command hosted CI runs (`beep ci lane <id>` via
  * {@link ciLaneDispatchStep}, the single argv source `beep ci local` shares),
  * narrowed to the merge base with Turbo's `--affected`, or a repo-wide sweep
- * where that sweep is cheap (root docs oxlint ~10 s, deprecated APIs ~1 min).
+ * where that sweep is cheap (deprecated APIs ~1 min).
  * Steps run one at a time and every lane body carries its own Turbo
  * concurrency cap (2-4), so the whole run fits a 4-core worker.
  *
@@ -390,13 +390,12 @@ const FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY = 4;
  * lanes dispatch through {@link ciLaneDispatchStep} with the pull-request
  * `--affected --base <merge-base>` shape, so the argv cannot drift from what
  * `beep ci local` and hosted CI run. Lint Policy keeps its affected law tasks
- * (`beep lint policy --base`) and adds the two repo-wide sweeps that the
- * affected local scope omits but the hosted `--full` lane runs: root docs
- * oxlint and the deprecated-API oxlint sweep. A caller that resolved full scope
+ * (`beep lint policy --base`), root docs oxlint among them, and adds the
+ * repo-wide sweep that the affected local scope omits but the hosted `--full`
+ * lane runs: the deprecated-API oxlint sweep. A caller that resolved full scope
  * supplies the existing sweep configuration: the policy command explicitly
- * runs `--full`, owns root docs once, and owns the full deprecated-API sweep
- * when its configured engine is oxlint. Unknown/affected scope retains the
- * standalone sweeps. Lint adds the pre-commit Biome
+ * runs `--full` and owns the full deprecated-API sweep when its configured
+ * engine is oxlint. Unknown/affected scope retains the standalone sweep. Lint adds the pre-commit Biome
  * pass over the diff's changed files, because package `lint` tasks never see
  * paths outside a workspace package (#2187 landed an EF-40 GritQL violation in
  * `goals/` that no hosted lane flagged and lefthook then rejected on every
@@ -504,28 +503,13 @@ export const planFinalCheckSteps: {
         "lint-policy:laws",
         ["bun", "run", "beep", "lint", "policy", ...(O.isSome(fullPolicy) ? ["--full"] : []), "--base", mergeBase]
       ),
-      ...(O.isSome(fullPolicy)
-        ? []
-        : [
-            command("lint-policy", "Heavy / Lint Policy (root docs oxlint)", "lint-policy:docs", [
-              "bunx",
-              "oxlint",
-              ".",
-              "--config",
-              ".oxlintrc.docs.json",
-              "--max-warnings=0",
-            ]),
-          ]),
       ...(O.exists(fullPolicy, (sweeps) => sweeps.deprecatedApis === "oxlint")
         ? []
         : [
             command("lint-policy", "Heavy / Lint Policy (deprecated APIs)", "lint-policy:deprecated-apis", [
               "bun",
               "run",
-              "beep",
-              "lint",
-              "deprecated-apis",
-              "--full",
+              "lint:deprecated-apis",
             ]),
           ]),
       lane("lint", "Lint (package Biome, GritQL laws)", "lint"),

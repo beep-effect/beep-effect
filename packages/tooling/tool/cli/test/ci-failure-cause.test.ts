@@ -16,13 +16,13 @@ const silent = (source: string) => ({ source, lines: ["printed nothing that name
 const lintPolicyLog = [
   "[beep-cli] ci:lint-policy: running 1 streaming step(s)",
   "//:lint:holds: [holds] ok",
-  "//:lint:opaque-roundtrips: cache bypass, force executing 0d1b0d5fd1f4a7c2",
-  "//:lint:opaque-roundtrips: $ bun run beep lint opaque-roundtrips",
-  "//:lint:opaque-roundtrips: [opaque-roundtrips] 1 new finding(s)",
-  "//:lint:opaque-roundtrips: [opaque-roundtrips]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
-  "//:lint:opaque-roundtrips: ",
-  '//:lint:opaque-roundtrips: error: script "lint:opaque-roundtrips" exited with code 1',
-  " Failed:    //#lint:opaque-roundtrips",
+  "//:lint:judge-rubric: cache bypass, force executing 0d1b0d5fd1f4a7c2",
+  "//:lint:judge-rubric: $ bun run beep lint judge-rubric",
+  "//:lint:judge-rubric: [judge-rubric] 1 new finding(s)",
+  "//:lint:judge-rubric: [judge-rubric]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
+  "//:lint:judge-rubric: ",
+  '//:lint:judge-rubric: error: script "lint:judge-rubric" exited with code 1',
+  " Failed:    //#lint:judge-rubric",
   "\u001B[31m//:lint:oxlint: ::error file=test/accounts-t3-usage.test.ts,line=126,endLine=126,col=54,endColumn=68,title=beep(no-inline-schema-compile)::test/accounts-t3-usage.test.ts:126:54: Hoist the schema\u001B[0m",
   "//:lint:oxlint: Found 15643 warnings and 1 error.",
   "//:lint:typos: ok",
@@ -35,10 +35,10 @@ describe("ciFailureCauses", () => {
   it("names each failing Turbo task with its own lines, and leaves the step around them out", () => {
     deepStrictEqual(causesOf(lintPolicyLog), [
       {
-        source: "//#lint:opaque-roundtrips",
+        source: "//#lint:judge-rubric",
         lines: [
-          "[opaque-roundtrips] 1 new finding(s)",
-          "[opaque-roundtrips]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
+          "[judge-rubric] 1 new finding(s)",
+          "[judge-rubric]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
         ],
       },
       {
@@ -162,34 +162,34 @@ describe("ciFailureCauses", () => {
     });
   });
 
-  it("names a red law sweep by the packages it lists, beside the steps that ran abreast of it", () => {
+  it("names a red step by the packages it lists, beside the steps that ran abreast of it", () => {
     const listed = [
-      "[lint:laws] strict law findings in 2 package(s):",
-      "  - packages/a native-runtime: [error] packages/a/src/index.ts:1:22 Use HashSet",
-      "  - packages/b effect-fn: packages/b/src/Load.ts:7:3 Use Effect.fn",
+      "[identity-registry] findings in 2 package(s):",
+      "  - packages/a identity: [error] packages/a/src/index.ts:1:22 Register the package",
+      "  - packages/b identity: packages/b/src/Load.ts:7:3 Use the package identity",
     ];
     const causes = causesOf([
       "[beep-cli] ci:lint-policy: running 1 streaming step(s)",
       "[beep-cli] ci:lint-policy: bun run beep lint policy",
       "[beep-cli] lint:policy: running 3 ordered step(s)",
-      "[beep-cli] lint:opaque-roundtrips: bunx turbo run lint:opaque-roundtrips",
-      "[beep-cli] lint:laws:1/2: bun run beep lint laws --all-packages --shard 1/2",
-      "[beep-cli] lint:laws:2/2: bun run beep lint laws --all-packages --shard 2/2",
-      "[beep-cli] lint:laws:2/2: done in 81000ms",
-      "[beep-cli] lint:laws:1/2: done in 92000ms",
-      "[beep-cli] lint:opaque-roundtrips: done in 110000ms",
-      "[beep-cli] lint:opaque-roundtrips output:",
-      "//:lint:opaque-roundtrips: [opaque-roundtrips] ok",
-      "[beep-cli] lint:laws:1/2 output:",
+      "[beep-cli] lint:deprecated-apis: bun run lint:deprecated-apis",
+      "[beep-cli] lint:identity-registry: bun run beep lint identity-registry",
+      "[beep-cli] lint:policy:medium: bunx turbo run lint:circular",
+      "[beep-cli] lint:policy:medium: done in 81000ms",
+      "[beep-cli] lint:identity-registry: done in 92000ms",
+      "[beep-cli] lint:deprecated-apis: done in 110000ms",
+      "[beep-cli] lint:deprecated-apis output:",
+      "Found 0 warnings and 0 errors.",
+      "[beep-cli] lint:identity-registry output:",
       ...listed,
-      "[beep-cli] lint:laws:2/2 output:",
-      "lint laws: swept 108 package(s); failed=0",
+      "[beep-cli] lint:policy:medium output:",
+      "//:lint:circular: Found 0 warnings and 0 errors.",
       "[beep-cli] lint:policy: failed 1 step(s)",
-      "[beep-cli]   lint:laws:1/2: exit 1",
-      "[beep-cli]     command: bun run beep lint laws --all-packages --shard 1/2",
+      "[beep-cli]   lint:identity-registry: exit 1",
+      "[beep-cli]     command: bun run beep lint identity-registry",
       "[beep-cli] ci:lint-policy: failed in 111000ms",
     ]);
-    deepStrictEqual(causes, [{ source: "lint:laws:1/2", lines: listed }]);
+    deepStrictEqual(causes, [{ source: "lint:identity-registry", lines: listed }]);
   });
 
   it("keeps an error whose path is under node_modules, and a step's own count of failures", () => {

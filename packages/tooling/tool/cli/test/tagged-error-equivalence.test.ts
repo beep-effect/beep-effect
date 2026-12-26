@@ -15,13 +15,7 @@ import {
   KnowledgeOperationalError,
   KnowledgeProbeBootError,
 } from "@beep/repo-cli/commands/Knowledge/Knowledge.errors";
-import {
-  EffectImportRulesConfigurationError,
-  EffectImportRulesPersistenceError,
-  NoNativeRuntimeRulesExecutionError,
-  TerseEffectRulesPersistenceError,
-} from "@beep/repo-cli/commands/Laws/Laws.errors";
-import { LintCircularAnalysisError, TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors";
+import { TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors";
 import {
   QualityScriptCommandError,
   QualityTaskConfigurationError,
@@ -298,71 +292,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(KnowledgeCloneAttributesError, first, second, different);
-  });
-  it("compares EffectImportRulesPersistenceError by declared fields", () => {
-    const first = EffectImportRulesPersistenceError.make({
-      message: "same",
-    });
-    const second = EffectImportRulesPersistenceError.make({
-      message: "same",
-    });
-    const different = EffectImportRulesPersistenceError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(EffectImportRulesPersistenceError, first, second, different);
-  });
-  it("compares EffectImportRulesConfigurationError by declared fields", () => {
-    const first = EffectImportRulesConfigurationError.make({
-      message: "same",
-    });
-    const second = EffectImportRulesConfigurationError.make({
-      message: "same",
-    });
-    const different = EffectImportRulesConfigurationError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(EffectImportRulesConfigurationError, first, second, different);
-  });
-  it("compares NoNativeRuntimeRulesExecutionError by declared fields", () => {
-    const first = NoNativeRuntimeRulesExecutionError.make({
-      message: "same",
-    });
-    const second = NoNativeRuntimeRulesExecutionError.make({
-      message: "same",
-    });
-    const different = NoNativeRuntimeRulesExecutionError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(NoNativeRuntimeRulesExecutionError, first, second, different);
-  });
-  it("compares TerseEffectRulesPersistenceError by declared fields", () => {
-    const first = TerseEffectRulesPersistenceError.make({
-      message: "same",
-    });
-    const second = TerseEffectRulesPersistenceError.make({
-      message: "same",
-    });
-    const different = TerseEffectRulesPersistenceError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(TerseEffectRulesPersistenceError, first, second, different);
-  });
-  it("compares LintCircularAnalysisError by declared fields", () => {
-    const first = LintCircularAnalysisError.make({
-      message: "same",
-    });
-    const second = LintCircularAnalysisError.make({
-      message: "same",
-    });
-    const different = LintCircularAnalysisError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(LintCircularAnalysisError, first, second, different);
   });
   it("compares TestTypecheckBaselineError by declared fields", () => {
     const first = TestTypecheckBaselineError.make({

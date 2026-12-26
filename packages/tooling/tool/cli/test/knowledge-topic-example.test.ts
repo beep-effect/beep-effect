@@ -1,4 +1,5 @@
-import { collectMarkdownFences } from "@beep/repo-cli/commands/Laws";
+import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
+import { MarkdownFence } from "@beep/markdown/MarkdownFence";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -24,7 +25,8 @@ it.layer(BunServices.layer)("TopicName documentation contract", (it) => {
           const path = yield* Path.Path;
           const repoRoot = yield* findRepoRoot();
           const markdown = yield* fs.readFileString(path.join(repoRoot, sourcePath));
-          const fences = A.filter(collectMarkdownFences(sourcePath, markdown), (fence) =>
+          const document = yield* MarkdownDocument.parse(markdown);
+          const fences = A.filter(MarkdownFence.fences(document), (fence) =>
             Str.includes("export const TopicName =")(fence.body)
           );
           expect(fences).toHaveLength(1);

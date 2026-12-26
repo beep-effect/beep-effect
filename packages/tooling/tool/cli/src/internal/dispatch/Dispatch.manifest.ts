@@ -160,7 +160,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "knowledge", description: "Knowledge-surface verification commands" },
     []
   )(() => import("../../commands/Knowledge/index.ts").then((module) => module.knowledgeCommand)),
-  // `lint deprecated-apis` resolves the admission-aware concurrency plan (memory-stats).
   groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
     () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),
