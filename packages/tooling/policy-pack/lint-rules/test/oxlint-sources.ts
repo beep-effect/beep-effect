@@ -834,6 +834,15 @@ export const OXLINT_SOURCES: {
       { count: 1, source: lines(`export const x = 1; // trailing note`) },
       { count: 1, source: lines(`// Copyright is checked by the validator`, `export const x = 1;`) },
       { count: 1, source: lines(`// oxlint-disable-next-line beep/no-comments-- -- x`, `export const x = 1;`) },
+      { count: 1, source: lines(`/* oxlint-disable */`, `// hidden note`, `export const x = 1;`) },
+      { count: 2, source: lines(`/* oxlint-disable */`, `export const x = 1;`, `// oxlint-disable-next-line`) },
+      { count: 1, source: lines(`/* eslint-disable */`, `export const x = 1;`) },
+      { count: 1, source: lines(`export const x = 1; // oxlint-disable-line`) },
+      { count: 1, source: lines(`/* oxlint-disable - because */`, `export const x = 1;`) },
+      {
+        count: 1,
+        source: `export const x = 1;\n/* oxlint-disable beep/no-comments */\nexport const y = 1;`,
+      },
     ],
     valid: [
       { count: 0, source: lines(`/** Public. */`, `export const x = 1;`) },

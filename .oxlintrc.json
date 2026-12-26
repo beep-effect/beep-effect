@@ -30,14 +30,13 @@
     ".codex/**",
     ".claude/**",
     "docs/generated/**",
-    "**/scripts/**",
     "goals/**",
     // Deliberate Semgrep positive/negative cases; see the header of .semgrep/first-party.ts.
     ".semgrep/**",
     "explorations/**"
   ],
   "rules": {
-    "beep/no-comments": "warn",
+    "beep/no-comments": "error",
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
     "beep/no-manual-effect-runtime-in-tests": "error",
@@ -71,6 +70,62 @@
             ]
           }
         ]
+      }
+    },
+    {
+      // Packages that still hold comments from before the rule. Clean one, then remove its row.
+      "files": [
+        "apps/oip-web/**",
+        "apps/practice-kg-mcp/**",
+        "packages/drivers/github/**",
+        "packages/drivers/github-actions/**",
+        "packages/drivers/occt/**",
+        "packages/foundation/capability/chalk/**",
+        "packages/foundation/capability/cli-kit/**",
+        "packages/foundation/capability/colors/**",
+        "packages/foundation/capability/mcp-kit/**",
+        "packages/foundation/capability/observability/**",
+        "packages/foundation/capability/runtime-env/**",
+        "packages/foundation/capability/technical-drawing/**",
+        "packages/foundation/capability/walker/**",
+        "packages/foundation/modeling/github-commands/**",
+        "packages/foundation/modeling/github-reporting/**",
+        "packages/foundation/modeling/glob/**",
+        "packages/foundation/modeling/html/**",
+        "packages/foundation/modeling/identity/**",
+        "packages/foundation/modeling/lockfiles/**",
+        "packages/foundation/modeling/managed-section/**",
+        "packages/foundation/modeling/markdown/**",
+        "packages/foundation/modeling/md/**",
+        "packages/foundation/modeling/package-json/**",
+        "packages/foundation/modeling/rdf/**",
+        "packages/foundation/modeling/sbom/**",
+        "packages/foundation/modeling/schema/**",
+        "packages/foundation/modeling/spdx/**",
+        "packages/foundation/modeling/utils/**",
+        "packages/foundation/modeling/yaml/**",
+        "packages/foundation/primitive/data/**",
+        "packages/foundation/ui-system/ui/**",
+        "packages/law-practice/domain/**",
+        "packages/tooling/infra/ci-runners/**",
+        "packages/tooling/library/alchemy-aws-extras/**",
+        "packages/tooling/library/alchemy-github-runners/**",
+        "packages/tooling/library/mcpb-kit/**",
+        "packages/tooling/library/repo-cli-kit/**",
+        "packages/tooling/library/repo-utils/**",
+        "packages/tooling/policy-pack/lint-rules/**",
+        "packages/tooling/policy-pack/repo-configs/**",
+        "packages/tooling/test-kit/memfs/**",
+        "packages/tooling/test-kit/repo-gate-vitest/**",
+        "packages/tooling/test-kit/test-runner/**",
+        "packages/tooling/tool/cli/**",
+        "packages/tooling/tool/docgen/**",
+        "tools/tsgo-shim/**",
+        "vitest.setup.ts",
+        "vitest.shared.ts"
+      ],
+      "rules": {
+        "beep/no-comments": "warn"
       }
     }
   ]

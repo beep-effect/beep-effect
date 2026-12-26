@@ -205,6 +205,31 @@ describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
 
 describe("root oxlint config", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("refuses a prose comment and a blanket disable in source, tests, scripts and tools", () =>
+      Effect.gen(function* () {
+        const prose = "// explains the constant\nexport const x = 1;";
+        const rows = yield* lintWithRootConfig([
+          ["pkg/src/planted.ts", prose],
+          ["pkg/src/planted.tsx", "export const X = () => <div>{/* a note */}</div>;"],
+          ["pkg/src/silenced.ts", `export const first = 0;\n/* oxlint-disable */\n${prose}`],
+          ["pkg/scripts/planted.ts", prose],
+          ["pkg/test/planted.test.ts", prose],
+          ["tools/planted.mjs", prose],
+          ["pkg/src/allowed.ts", "/** Documents an export. */\nexport const x = 1;"],
+        ]);
+        expect(rows).toEqual([
+          "pkg/scripts/planted.ts:1 beep(no-comments) error",
+          "pkg/src/planted.ts:1 beep(no-comments) error",
+          "pkg/src/planted.tsx:1 beep(no-comments) error",
+          "pkg/src/silenced.ts:1 beep(no-comments) error",
+          "pkg/test/planted.test.ts:1 beep(no-comments) error",
+          "tools/planted.mjs:1 beep(no-comments) error",
+        ]);
+      })
+    )
+  );
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("refuses plain vitest, fast-check and manual runtimes in tests and nowhere else", () =>
       Effect.gen(function* () {
         const imports = 'import { describe, vi } from "vitest";\nimport fc from "fast-check";';

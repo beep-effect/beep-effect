@@ -1,4 +1,3 @@
-/** Options for an eager, raw-text glob import. */
 interface RawGlobOptions {
   readonly eager: true;
   readonly import: "default";

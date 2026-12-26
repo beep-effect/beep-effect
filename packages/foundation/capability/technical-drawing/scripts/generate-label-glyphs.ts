@@ -26,7 +26,7 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { identity, pipe } from "effect/Function";
+import { flow, identity, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -38,6 +38,8 @@ import type { LabelFace } from "../src/internal/LabelOutline.ts";
 
 const DEFAULT_SANS = "/usr/share/fonts/liberation/LiberationSans-Regular.ttf";
 const DEFAULT_SERIF = "/usr/share/fonts/liberation/LiberationSerif-Regular.ttf";
+
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
 
 const hexOf = (bytes: ArrayBuffer): string =>
   pipe(
@@ -60,14 +62,8 @@ const serialize = (face: LabelFace): string => {
   const glyphs = pipe(
     R.toEntries(face.glyphs),
     A.map(([char, glyph]) => {
-      const commands = pipe(
-        glyph.commands,
-        A.map((command) =>
-          Result.getOrThrowWith(S.encodeUnknownResult(S.fromJsonString(S.Unknown))(command), identity)
-        ),
-        A.join(", ")
-      );
-      return `    ${Result.getOrThrowWith(S.encodeUnknownResult(S.fromJsonString(S.Unknown))(char), identity)}: {\n      advance: ${glyph.advance},\n      ink: ${Result.getOrThrowWith(S.encodeUnknownResult(S.fromJsonString(S.Unknown))(glyph.ink), identity)},\n      commands: [${commands}],\n    },`;
+      const commands = pipe(glyph.commands, A.map(encodeJson), A.join(", "));
+      return `    ${encodeJson(char)}: {\n      advance: ${glyph.advance},\n      ink: ${encodeJson(glyph.ink)},\n      commands: [${commands}],\n    },`;
     }),
     A.join("\n")
   );

@@ -1,13 +1,14 @@
 /**
- * `beep/no-comments`: the comment law as an editor-facing oxlint rule.
+ * `beep/no-comments`: the comment law as an oxlint rule.
  *
  * **Details**
  *
- * The rule reports every comment {@link classifyComments} calls banned. It is
- * switched on per swept path through `overrides.files` in `.oxlintrc.json`;
- * the `beep laws comments` growth check is the gate, because a source
- * disable directive can silence any oxlint rule and the scanner rejects
- * those directives.
+ * The rule reports every comment {@link classifyComments} calls banned. One
+ * override in `.oxlintrc.json` lists the packages that still hold old comments.
+ * Oxlint drops a finding inside the range a disable directive covers, the
+ * directive's own line included, so a directive that turns this rule off is
+ * reported as an empty range at the start of the file, which no directive
+ * covers, and the message names its line.
  *
  * @packageDocumentation
  * @since 0.1.0
@@ -27,13 +28,23 @@ import {
   makeAttachmentIndex,
   SourceComment,
 } from "./comment-grammar.ts";
-import type { Visitor } from "@oxlint/plugins";
-import type { AttachmentIndex, GrammarNode } from "./comment-grammar.ts";
+import type { SourceCode, Visitor } from "@oxlint/plugins";
+import type { AttachmentIndex, BannedCommentKind, ClassifiedComment, GrammarNode } from "./comment-grammar.ts";
 
 const indexedTypes = A.appendAll(
   A.appendAll(ExportNodeType.literals, DeclarationNodeType.literals),
   MemberNodeType.literals
 );
+
+const findingOf = (sourceCode: SourceCode, comment: ClassifiedComment, kind: BannedCommentKind) => {
+  const start = sourceCode.getLocFromIndex(comment.start);
+  const message = commentLawMessage(kind);
+  if (kind === "law-disable") {
+    const fileStart = sourceCode.getLocFromIndex(0);
+    return { loc: { start: fileStart, end: fileStart }, message: `${message} It is on line ${start.line}.` };
+  }
+  return { loc: { start, end: sourceCode.getLocFromIndex(comment.end) }, message };
+};
 
 /**
  * Oxlint rule that bans free prose, local JSDoc and law-disabling directives.
@@ -79,13 +90,7 @@ export default defineRule({
         const input = CommentGrammarInput.make({ source: context.sourceCode.text, program, comments, attachment });
         for (const comment of classifyComments(input)) {
           if (!isBannedCommentKind(comment.kind)) continue;
-          context.report({
-            loc: {
-              start: context.sourceCode.getLocFromIndex(comment.start),
-              end: context.sourceCode.getLocFromIndex(comment.end),
-            },
-            message: commentLawMessage(comment.kind),
-          });
+          context.report(findingOf(context.sourceCode, comment, comment.kind));
         }
       },
     } as Visitor;
