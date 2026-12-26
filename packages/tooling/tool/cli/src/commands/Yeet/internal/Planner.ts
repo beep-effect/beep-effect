@@ -895,7 +895,7 @@ const pushFirstPublishSteps = (
 
 // `yeet open` (the constrained-compute escape, operator 2026-10-24): push the
 // committed HEAD and run the shared pull-request tail with no cheap gate, so
-// the pull request, its heavy-admission label and its provenance footer come
+// the pull request, its hold label and its provenance footer come
 // from Yeet even when local admission is saturated.
 const hostedProofPublishSteps = (
   context: RepoRunContext,

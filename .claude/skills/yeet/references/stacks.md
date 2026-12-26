@@ -34,7 +34,8 @@ one push from the top.
 A layer created during the pilot targeted the parent's branch. If creation
 succeeded but linking failed, confirm the PR, parent and branches before
 retrying the original `--stack-on` command. It finds the existing PR and
-links it. If the PR does not exist, use step 2c instead. A PR on a
+links it. The layer is still a draft then: add the label `owner-merge-hold`
+and run `bun run beep yeet gh pr ready <n>`. If the PR does not exist, use step 2c instead. A PR on a
 non-`main` base outside a stack receives no workflow.
 
 For a linked layer, use ordinary `yeet publish` for subsequent pushes.

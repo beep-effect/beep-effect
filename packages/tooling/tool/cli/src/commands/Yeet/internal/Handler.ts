@@ -1313,11 +1313,6 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
       bodyRequest,
       stackLayer
     );
-    const readyUnderHold = yield* markReadyUnderHold(
-      recorder,
-      A.findFirst(plan.steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID),
-      ensured
-    );
     if (options.hostedProof) yield* applyComputeProfileLabel(ensured);
     // A layer not yet in a stack (just created, or a link that failed after its create) is linked now.
     yield* O.match(
@@ -1326,6 +1321,12 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
         onNone: () => Effect.void,
         onSome: (layer) => Effect.asVoid(linkYeetStackLayer(layer.parentNumber, ensured.number)),
       }
+    );
+    // GitHub starts the checks of a layer only inside its stack, so the layer becomes ready after the link.
+    const readyUnderHold = yield* markReadyUnderHold(
+      recorder,
+      A.findFirst(plan.steps, (step) => step.id === PR_HOLD_LABEL_STEP_ID),
+      ensured
     );
     return { pullRequest: ensured, readyUnderHold };
   }).pipe(provideYeetGhLogin(plan.context.repoRoot));
@@ -1462,7 +1463,7 @@ const pushAndFinishPublish = Effect.fn("Yeet.pushAndFinishPublish")(function* (
 });
 
 /**
- * Run the publish pull-request tail — pull request, heavy-admission label, and
+ * Run the publish pull-request tail — pull request, hold label, and
  * the readiness monitor reuse-or-submit — in isolation.
  *
  * **Example** (Reference the tail for a wiring test)

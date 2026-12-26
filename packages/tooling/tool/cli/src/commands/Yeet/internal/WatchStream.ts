@@ -640,7 +640,7 @@ const yeetSettleChangedGatedDefault = A.empty<string>();
  * the state in which merge readiness is evaluated. `pending`, `missing` and
  * `gated` carry the open census at the moment of the change so a stream
  * consumer sees which contexts hold the wait — and which wait only for the
- * heavy admission label — without re-reading the ruleset.
+ * draft to become ready — without re-reading the ruleset.
  *
  * **Example** (Registration ended, required contexts still pending)
  *

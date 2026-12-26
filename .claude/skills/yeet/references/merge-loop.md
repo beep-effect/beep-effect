@@ -19,7 +19,9 @@ turbo work, so they are cheap to run mid-loop.
   label `owner-merge-hold`, which our merge commands refuse. A stack layer and
   a worker-profile open start as a draft, get that label and are then marked
   ready. If GitHub refuses one of those calls, the PR stays a draft and the
-  publish prints the commands that finish it.
+  publish prints the commands that finish it. A ready PR whose head has no
+  Heavy run gets one from its next push, such as a merge of `origin/main`;
+  setting a label or running `yeet ready` again starts nothing.
   On a docs-only PR (`docs/**`, `explorations/**`, any `*.md`, packet prose)
   every heavy lane passes without work on a hosted runner and satisfies the
   ruleset. A PR whose diff gives Docgen nothing to do skips that lane the same

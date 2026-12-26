@@ -1071,7 +1071,7 @@ export const ensurePullRequest = Effect.fn("Yeet.ensurePullRequest")(function* (
         O.map(stackLayer, (layer) => layer.parentHeadSha)
       )
     : yield* createPullRequest(context, recorder, prStep, message, bodyRequest, stackLayer);
-  // A failed provenance stamp must not stop the heavy-admission label or the
+  // A failed provenance stamp must not stop the hold label or the
   // readiness monitor that follow: the pull request already exists on the
   // remote, so record the failure and carry on.
   yield* stampPullRequestProvenance(

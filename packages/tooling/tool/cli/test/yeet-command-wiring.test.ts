@@ -1295,7 +1295,7 @@ it.layer(publishTailLayer, { timeout: "30 seconds" })("publish readiness-monitor
   );
 
   it.effect(
-    "opens a --draft pull request without the heavy-admission label or the ready-open hooks",
+    "opens a --draft pull request without a hold label or the ready-open hooks",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "yeet-open-draft-" });

@@ -33,4 +33,4 @@ A job that is not a deploy is killed after [seven minutes](../../packages/toolin
 
 Most required contexts use PR-ref workflows. A same-repository author can modify those workflows. This repository deliberately accepts that single-operator posture; the trusted reusable Heavy workflow and environment-only writer secret are independent boundaries. Reconsider this posture when independent contributors or maintainers become regular users.
 
-Cache-writer expressions stay in trusted caller workflows. The composite setup action and its environment exporter execute PR code and may only receive the already-guarded tuple. Fork Heavy execution requires both admission labels; fork documentation changes stay held rather than marking required contexts satisfied without proof.
+Cache-writer expressions stay in trusted caller workflows. The composite setup action and its environment exporter execute PR code and may only receive the already-guarded tuple. No label starts the Heavy lanes for a fork. Somebody with write access reads the change, pushes it to a branch of this repository and opens a ready pull request from there.

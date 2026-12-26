@@ -1229,7 +1229,7 @@ const yeetOpenCommand = Command.make("open", openFlags, ({ stateRoot, ...options
   provideYeetStateRoot(runYeetOpen(options), stateRoot)
 ).pipe(
   Command.withDescription(
-    "Push the committed HEAD and open (or reuse) its PR ready for review with the heavy-admission label, provenance footer and detached readiness monitor, running no cheap gate. Needs the head's passing final-check receipt, where each gate this machine could not run is a recorded --skip; --draft opens a cheap-tier draft instead; --no-monitor starts no monitor"
+    "Push the committed HEAD and open (or reuse) its PR ready for review with a provenance footer and a detached readiness monitor, running no cheap gate. Needs the head's passing final-check receipt, where each gate this machine could not run is a recorded --skip; --draft opens a cheap-tier draft instead; --no-monitor starts no monitor"
   )
 );
 
