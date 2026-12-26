@@ -1121,7 +1121,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       (conclusion: string | null, status = "completed") =>
       () =>
         Effect.succeed([
-          MergeGateCheckRun.make({ id: 1, name: "Fallow Advisory Envelopes", status: "completed", conclusion: "failure" }),
+          MergeGateCheckRun.make({
+            id: 1,
+            name: "Fallow Advisory Envelopes",
+            status: "completed",
+            conclusion: "failure",
+          }),
           MergeGateCheckRun.make({ id: 2, name: "Fallow Advisory Envelopes", status, conclusion }),
         ]);
     const runDeferred = (
@@ -1212,7 +1217,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             ? {
                 body: {
                   total_count: 1,
-                  check_runs: [{ id: 9, name: "Fallow Advisory Envelopes", status: "completed", conclusion: "success" }],
+                  check_runs: [
+                    { id: 9, name: "Fallow Advisory Envelopes", status: "completed", conclusion: "success" },
+                  ],
                 },
               }
             : undefined

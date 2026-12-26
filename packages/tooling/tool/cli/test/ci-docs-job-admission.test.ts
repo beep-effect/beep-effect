@@ -4,9 +4,10 @@ import { assert } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
@@ -101,6 +102,7 @@ const planCases = A.flatMap(["success", "failure", "skipped", "cancelled", ""], 
   A.map(["[]", '["int-rest"]', '["unit-a","int-rest"]', "", "null", '"unit-a"'], (planned) => ({ plan, planned }))
 );
 const decodeWorkflowSteps = S.decodeUnknownEffect(S.Array(S.Unknown));
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 const isWorkflowText = S.is(S.String);
 const isWorkflowTextList = S.is(S.Array(S.String));
 const isWorkflowRecord = S.is(S.Record(S.String, S.Unknown));
@@ -741,23 +743,19 @@ it.effect(
       "reopened",
       "ready_for_review",
     ]);
-    for (const [draft, fork, docs] of A.flatMap([false, true], (draft) =>
-      A.flatMap([false, true], (fork) => A.map([false, true], (docs) => [draft, fork, docs] as const))
-    )) {
+    for (const { event, outputs, repository, started } of heavyCallerRows) {
       const results = simulateJobs(workflow, {
         forced: {},
         github: {
           ...thisRepository,
-          "github.event.pull_request.draft": `${draft}`,
-          "github.event.pull_request.head.repo.full_name": fork ? "contributor/fork" : "beep-effect/beep-effect",
+          "github.event.pull_request.draft": `${event.draft}`,
+          "github.event.pull_request.head.repo.full_name": repository,
         },
-        outputs: docs ? docsOutputs : codeOutputs,
+        outputs,
       });
-      const started = R.get(results, "heavy").pipe(O.getOrThrow) === "success";
-      const { verdict } = decideHeavyAdmission(
-        HeavyAdmissionEvent.make({ draft, fork, changedPaths: [docs ? "README.md" : "packages/a/src/index.ts"] })
-      );
-      assert.strictEqual(started ? (docs ? "skip-satisfied" : "run") : "hold", verdict, `${draft}/${fork}/${docs}`);
+      const { verdict } = decideHeavyAdmission(event);
+      assert.strictEqual(R.get(results, "heavy").pipe(O.getOrThrow), started, verdict);
+      assert.strictEqual(verdict !== "hold", started === "success", verdict);
     }
     const push = { ...thisRepository, "github.event_name": "push", "github.event.pull_request.draft": "" };
     const pushed = simulateJobs(workflow, { forced: {}, github: push, outputs: codeOutputs });
@@ -783,6 +781,31 @@ const allRoutedOutputs = {
   "test-plan.test_unit_hosted": "[]",
   "test-plan.test_unit_overflow": '["unit-a","repo-cli-1"]',
 };
+
+const heavyCallerRow = (
+  outputs: Readonly<Record<string, string>>,
+  changedPaths: ReadonlyArray<string>,
+  draft: boolean,
+  fork: boolean,
+  started: "success" | "skipped"
+) => ({
+  event: HeavyAdmissionEvent.make({ draft, fork, changedPaths }),
+  outputs,
+  repository: fork ? "contributor/fork" : "beep-effect/beep-effect",
+  started,
+});
+const heavyCallerRows = A.flatMap(
+  [
+    [codeOutputs, ["packages/a/src/index.ts"]],
+    [docsOutputs, ["README.md"]],
+  ] as const,
+  ([outputs, changedPaths]) => [
+    heavyCallerRow(outputs, changedPaths, false, false, "success"),
+    heavyCallerRow(outputs, changedPaths, true, false, "skipped"),
+    heavyCallerRow(outputs, changedPaths, false, true, "skipped"),
+    heavyCallerRow(outputs, changedPaths, true, true, "skipped"),
+  ]
+);
 
 // Which of the four aggregates a simulated code run starts: exactly `started`, every other one skipped.
 const assertAggregatesStarted = (
