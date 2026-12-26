@@ -2,7 +2,7 @@
  * Oxlint rule reporting functions and methods that directly return `Effect.gen(...)`.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -64,7 +64,7 @@ const isEffectFnBody = ({ parent }: FunctionNode): boolean =>
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {

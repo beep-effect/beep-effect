@@ -3,7 +3,7 @@
  * `import("effect")` types and `require("effect")` calls.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -33,7 +33,7 @@ const namesEffectBarrel = (source: MaybeNode): boolean =>
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {
