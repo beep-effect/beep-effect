@@ -14,7 +14,7 @@
 
 - `.claude/skills` is the source of truth. `.agents/skills -> ../.claude/skills`
   serves Codex; `.codex/config.toml` `[[skills.config]]` enumerates enabled
-  skills and `bun run beep skills update` keeps lock + config + mirror in sync
+  skills and "bun run beep skills update" keeps lock + config + mirror in sync
   (`packages/tooling/tool/cli/src/commands/Skills/Skills.command.ts`).
 - Grok CLI scans `.claude/skills` and `.agents/skills` at repo tier, according
   to the locally installed Grok skills guide. Cursor scans `.agents/skills`,
