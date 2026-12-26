@@ -147,19 +147,16 @@ own change when it is absent from `git diff MBR MBF` or when its lane patch
 headers and hunk line numbers) differs. It passes
 only when every own change is on the allowlist:
 
-- regenerated standards inventories: `effect-vitest.inventory.jsonc`,
+- regenerated standards inventories:
   `fallow.boundaries.generated.jsonc`,
   `effect-laws.allowlist.jsonc`;
 - goal-packet files: `goals/<slug>/SPEC.md`, `PLAN.md`, `README.md`,
   `ops/manifest.json`, and any `reuse-ledger.md` under the packet.
 
-Code, tests and config always need a full final-check. When the effect-vitest
-inventory is an own change, the lane's net count per finding status (head minus
-its merge base) must also match between R and F: taking main's copy and
-re-running `--write` must not reopen or drop findings. A pass prints R, the own
+Code, tests and config always need a full final-check. A pass prints R, the own
 changes with their allowance, and R's skipped gates; report it to the
 orchestrator as `final <F> #N receipt <R>`, where F is the head `yeet ready`
-reports. A refusal names R and the files or statuses that broke it.
+reports. A refusal names R and the files that broke it.
 
 It then asks `beep-reviewer` for the review, because the reviewer ignores heads
 pushed while draft. For a PR the shared login authored it posts an exact-head

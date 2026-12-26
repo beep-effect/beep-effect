@@ -11,7 +11,6 @@ import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import { lintCoverageOwnersCommand } from "./CoverageOwners.ts";
-import { lintEffectVitestCommand } from "./EffectVitest.ts";
 import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts";
 import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
 import { lintCircularCommand } from "./LintCircular.command.ts";
@@ -37,7 +36,6 @@ const lintSubcommands = [
   lintDeprecatedApisCommand,
   lintJsdocCommand,
   lintLawsCommand,
-  lintEffectVitestCommand,
   lintOpaqueRoundtripsCommand,
   lintIdentityRegistryCommand,
   lintJudgeRubricCommand,

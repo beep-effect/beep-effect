@@ -15,14 +15,14 @@ const silent = (source: string) => ({ source, lines: ["printed nothing that name
 
 const lintPolicyLog = [
   "[beep-cli] ci:lint-policy: running 1 streaming step(s)",
-  "//:lint:opaque-roundtrips: [opaque-roundtrips] ok",
-  "//:lint:effect-vitest: cache bypass, force executing 0d1b0d5fd1f4a7c2",
-  "//:lint:effect-vitest: $ bun run beep lint effect-vitest",
-  "//:lint:effect-vitest: [effect-vitest] 1 new finding(s)",
-  "//:lint:effect-vitest: [effect-vitest]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
-  "//:lint:effect-vitest: ",
-  '//:lint:effect-vitest: error: script "lint:effect-vitest" exited with code 1',
-  " Failed:    //#lint:effect-vitest",
+  "//:lint:holds: [holds] ok",
+  "//:lint:opaque-roundtrips: cache bypass, force executing 0d1b0d5fd1f4a7c2",
+  "//:lint:opaque-roundtrips: $ bun run beep lint opaque-roundtrips",
+  "//:lint:opaque-roundtrips: [opaque-roundtrips] 1 new finding(s)",
+  "//:lint:opaque-roundtrips: [opaque-roundtrips]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
+  "//:lint:opaque-roundtrips: ",
+  '//:lint:opaque-roundtrips: error: script "lint:opaque-roundtrips" exited with code 1',
+  " Failed:    //#lint:opaque-roundtrips",
   "\u001B[31m//:lint:oxlint: ::error file=test/accounts-t3-usage.test.ts,line=126,endLine=126,col=54,endColumn=68,title=beep(no-inline-schema-compile)::test/accounts-t3-usage.test.ts:126:54: Hoist the schema\u001B[0m",
   "//:lint:oxlint: Found 15643 warnings and 1 error.",
   "//:lint:typos: ok",
@@ -35,10 +35,10 @@ describe("ciFailureCauses", () => {
   it("names each failing Turbo task with its own lines, and leaves the step around them out", () => {
     deepStrictEqual(causesOf(lintPolicyLog), [
       {
-        source: "//#lint:effect-vitest",
+        source: "//#lint:opaque-roundtrips",
         lines: [
-          "[effect-vitest] 1 new finding(s)",
-          "[effect-vitest]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
+          "[opaque-roundtrips] 1 new finding(s)",
+          "[opaque-roundtrips]   packages/tooling/tool/cli/test/accounts-t3-usage.test.ts: 1 new finding(s)",
         ],
       },
       {

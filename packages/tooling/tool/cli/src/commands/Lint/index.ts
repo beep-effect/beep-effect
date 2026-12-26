@@ -5,13 +5,6 @@
  * @since 0.0.0
  */
 /**
- * Effect Vitest canon detector utilities.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./EffectVitest.ts";
-/**
  * Judge-rubric lens drift lint utilities.
  *
  * @category cli-commands
@@ -35,40 +28,6 @@ export * from "./Lint.command.ts";
  * @since 0.0.0
  */
 export * from "./Lint.errors.ts";
-/**
- * Effect Vitest lint schemas.
- *
- * @category models
- * @since 0.0.0
- */
-export {
-  decodeEffectVitestFindingJson,
-  decodeEffectVitestInventoryDocument,
-  decodeEffectVitestPrimitiveGraphDocument,
-  EffectVitestCensusPath,
-  EffectVitestCensusRow,
-  EffectVitestConfigFileGlobs,
-  EffectVitestFinding,
-  EffectVitestFindingRuleId,
-  EffectVitestInventoryDocument,
-  EffectVitestInventoryPath,
-  EffectVitestLintOptions,
-  EffectVitestPackageTiming,
-  EffectVitestPrimitive,
-  EffectVitestPrimitiveCoverage,
-  EffectVitestPrimitiveGraphDocument,
-  EffectVitestPrimitiveGraphPath,
-  EffectVitestReplacement,
-  EffectVitestRuleId,
-  EffectVitestScanTiming,
-  EffectVitestSourceFileGlobs,
-  encodeEffectVitestFindingJson,
-  encodeEffectVitestInventoryDocument,
-  encodeEffectVitestPrimitiveGraphDocument,
-  isEffectVitestScopePath,
-  isEffectVitestTestFilePath,
-  makeEffectVitestFindingKey,
-} from "./Lint.schemas.ts";
 /**
  * @category cli-commands
  * @since 0.0.0

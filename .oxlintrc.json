@@ -1,7 +1,7 @@
 {
-  // Lint-only oxlint lane (P3). Biome stays the formatter + primary linter; oxlint runs ONLY
+  // Lint-only oxlint lane (P3). Biome stays the formatter + primary linter; oxlint runs
   // the @beep/lint-rules custom plugin for the stateful/path-aware rules that GritQL cannot
-  // express or cannot fix precisely. No native oxlint rule categories are enabled, to avoid
+  // express or cannot fix precisely, and the native no-restricted-imports in tests. No native oxlint rule categories are enabled, to avoid
   // overlap with Biome. Severity is per rule: zero-violation rules are mandatory
   // (error), while rules with existing violations remain advisory (warn).
   // `lint:oxlint` runs in the blocking Lint Policy CI lane (via `beep lint policy`).
@@ -40,11 +40,38 @@
     "beep/no-comments": "warn",
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
+    "beep/no-manual-effect-runtime-in-tests": "error",
     "beep/no-exported-data-type-in-domain": "error",
-    "beep/no-manual-effect-runtime-in-tests": "warn",
     "beep/namespace-node-imports": "warn",
     "beep/no-global-process-runtime": "warn",
     "beep/no-direct-process-io": "error",
     "beep/no-inline-schema-compile": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/test/**/*.{ts,tsx,mts,cts}",
+        "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "vitest",
+                // Vitest hoists vi.mock and vi.hoisted only when vi comes from "vitest" itself.
+                "allowImportNames": ["vi"],
+                "message": "Import from \"@effect/vitest\". Only vi may come from \"vitest\"."
+              },
+              {
+                "name": "fast-check",
+                "message": "Import \"effect/testing/FastCheck\"."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -136,7 +136,6 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
-  ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
   ["standards/effect-laws.allowlist.jsonc", "@beep/repo-configs"],
   [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],
   // The final-check docs-drift test reads these documents (ciTestedDocumentPatterns).
@@ -148,6 +147,7 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
   [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-cli"],
   ["biome.jsonc", "@beep/lint-rules"],
+  [".oxlintrc.json", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],
   ["packages/foundation/**/package.json", "@beep/repo-cli"],

@@ -1,7 +1,6 @@
 import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "@beep/repo-cli/commands/Laws/EffectImports";
 import { ReportOnlyInertLaneId } from "@beep/repo-cli/commands/Quality";
 import { collectGithubCheckLaneWavesForTesting } from "@beep/repo-cli/commands/Quality/Tasks";
-import { detectEffectVitestFindings } from "@beep/repo-cli/test/Lint";
 import { GithubCheckLaneSpec, GithubCheckLaneWaveSpec, listSourceFiles } from "@beep/repo-cli/test/Quality";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -18,7 +17,6 @@ import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
 import * as TestConsole from "effect/testing/TestConsole";
-import { Project } from "ts-morph";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import { initializeLaneProofRepository, laneProofTestLane, runGit } from "./support/LaneProofRepository.ts";
 import { holdEnvironment } from "./support/ProcessEnvironment.ts";
@@ -107,7 +105,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               reportLane(root, "lint:effect-imports"),
               reportLane(root, "goals:index-check", "exit 23"),
               reportLane(root, "lint:effect-imports-markdown", "exit 24"),
-              reportLane(root, "lint:effect-vitest", "exit 25"),
               reportLane(root, "lint:holds", "exit 26"),
             ];
             yield* holdEnvironment({
@@ -123,7 +120,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             );
             expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual([
               accepted ? "skipped" : "failed",
-              "failed",
               "failed",
               "failed",
               "failed",
@@ -314,14 +310,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* fs.makeDirectory(path.join(root, ".beep/targets"), { recursive: true });
             const badSource =
               'import * as Effect from "effect/Effect"; import { it } from "vitest"; it("probe", () => Effect.runSync(Effect.void));';
-            const project = new Project({ skipAddingFilesFromTsConfig: true });
-            const source = project.createSourceFile("packages/example/test/probe.test.ts", badSource);
-            const findings = yield* detectEffectVitestFindings(
-              source,
-              "packages/example/test/probe.test.ts",
-              "@beep/example"
-            );
-            expect(A.some(findings, (finding) => finding.ruleId === "EV001")).toBe(true);
             yield* fs.writeFileString(
               path.join(root, ".git/info/exclude"),
               ".beep/\n.oxlintrc.docs.prebuilt.json\ntsdoc.json\npnpm-workspace.yaml\npackages/example/tsconfig.json\npackages/example/.next/\npackages/example/src/\npackages/example/build/\npackages/example/test/ignored.test.ts\npackages/example/docgen.json\n"
