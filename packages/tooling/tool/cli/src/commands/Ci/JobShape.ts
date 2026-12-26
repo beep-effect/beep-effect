@@ -12,10 +12,8 @@
  *
  * Both are read from the fields `gh run view --json jobs` and the REST
  * `/actions/runs/{id}/jobs` endpoint already return, so a caller that has the
- * job list has the classification for free. That matters twice over: the merge
- * loop avoids a log fetch it would often fail anyway, and the lane-timings
- * collector can separate infrastructure failures from code failures across
- * hundreds of jobs without touching the log API.
+ * job list has the classification for free. That matters: the merge
+ * loop avoids a log fetch it would often fail anyway.
  *
  * **Gotchas**
  *

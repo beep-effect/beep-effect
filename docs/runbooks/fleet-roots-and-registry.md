@@ -10,8 +10,6 @@ Every path-dependent surface reads one ordered list of discovery roots:
 - `beep worktree fleet` (mirror, `--join`, `describe`, `register`)
 - `beep quality residue-reap --fleet` (it asks the fleet mirror for its
   checkouts)
-- `beep ci certainty --fleet` (it reads the Yeet attempt journals of every
-  checkout)
 
 Each root is a directory whose immediate children are candidates. Discovery
 reads one level, never recurses and never follows symlinks. A child counts when
@@ -56,10 +54,7 @@ Every root must be an absolute path. A relative entry, such as a path starting w
 resolving against the working directory. With a configured list, a root that does not exist yet contributes nothing
 instead of failing. A linked worktree directly under a root (a `beep/lanes`
 lane) brings in the clone that owns its `.git`. `roots.json` that does not
-decode makes `worktree fleet` fail, and makes `ci certainty --fleet` warn and
-fall back to the derived root. The journal read takes each candidate's origin
-from its clone's `.git/config` and admits only checkouts that share the invoking
-clone's origin, the same membership rule the mirror applies.
+decode makes `worktree fleet` fail.
 
 Check what a scan will read:
 
@@ -80,19 +75,6 @@ projects directory.
 - `beep worktree fleet` and `beep quality residue-reap --fleet` already see
   them without a root: the mirror lists every linked worktree of each
   origin-matched clone through `git worktree list`, wherever it lives.
-- `beep ci certainty --fleet` reads the filesystem without git, so it counts
-  a T3 lane only through the `<home>/.t3/worktrees/beep-effect` row. Each lane
-  passes the origin rule through its `.git` file, which names the clone. In
-  derived mode (no `roots.json`, no `BEEP_FLEET_ROOTS`) T3 lanes are not
-  counted. A checkout that two roots reach, such as a lane under a symlinked
-  alias of the T3 root, or a nested lane listed under its clone and again under
-  a root at the clone's Claude Code worktrees directory, is read once.
-- Writing the list switches the journal read from the derived root to configured
-  mode, which admits only checkouts whose clone shares the invoking clone's
-  origin. Two kinds of checkout that the derived root counted then leave the
-  census: a sibling clone of another repository named `beep-effect*` (such as
-  `beep-effect-private`), and an orphaned lane whose clone was deleted, since
-  its `.git` file names a clone that no longer exists.
 - Removal knows the T3 root. The removal fence behind `beep worktree remove`,
   `beep yeet sweep --retire` and `beep worktree reap` admits a lane directly under any of its
   clone's worktree roots: the sibling `-worktrees` directory, the worktrees

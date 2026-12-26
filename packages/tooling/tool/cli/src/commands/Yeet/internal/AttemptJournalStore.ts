@@ -6,7 +6,7 @@
  * A checkout's attempt journals live in its git-ignored
  * `.beep/yeet/runs/<runId>/attempts.ndjson`. Removing the checkout deletes
  * them, and an archive retirement does not keep `.beep/yeet` as material, so
- * `beep ci certainty` lost every retired lane. Before the worktree
+ * the attempt statistics lost every retired lane. Before the worktree
  * removal service deletes a checkout, and before residue-reap deletes a
  * directory that holds checkouts, {@link AttemptJournalStore} files each
  * readable journal under

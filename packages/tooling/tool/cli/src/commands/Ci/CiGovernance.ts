@@ -34,8 +34,8 @@ import { runRepoCommandCaptureSplit } from "../../internal/repo-run/RepoRun.exec
 import { CiCommandError } from "./Ci.errors.ts";
 import { ciPullRequestBaseSha } from "./CiEventBase.ts";
 import { CI_LANE_DESCRIPTORS } from "./CiLane.ts";
-import { CiSupportJobName, ciCalledJobName } from "./CiLaneJobs.ts";
-import { githubStatusSuffix, layerCiGithub } from "./LaneTimings.ts";
+import { HEAVY_CONTEXT_PREFIX } from "./CiLaneJobs.ts";
+import { githubStatusSuffix, layerCiGithub } from "./WorkflowJobs.ts";
 import type { GitHubError } from "@beep/github/GitHubError";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -534,9 +534,7 @@ export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")
       O.getOrElse(A.empty)
     );
     const names = name === "${{ matrix.name }}" ? A.map(include, (row) => stringAt(row, "name")) : [name];
-    return A.map(names, (context) =>
-      file === "heavy.yml" ? ciCalledJobName(context, CiSupportJobName.Enum.Heavy) : context
-    );
+    return A.map(names, (context) => (file === "heavy.yml" ? `${HEAVY_CONTEXT_PREFIX}${context}` : context));
   });
 });
 

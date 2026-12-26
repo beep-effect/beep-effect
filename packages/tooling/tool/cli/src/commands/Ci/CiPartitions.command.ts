@@ -47,7 +47,7 @@ import {
   VitestFileTimings,
 } from "./CiPartitions.schemas.ts";
 import { CiPartitionTimingSource, CiPartitionTimingSourceLive } from "./CiPartitions.service.ts";
-import { withCiGithub } from "./LaneTimings.ts";
+import { withCiGithub } from "./WorkflowJobs.ts";
 import type { CiLanePartition } from "./CiLanePartitions.ts";
 import type { LptBin } from "./CiLptAssign.ts";
 import type { CiPartitionFileTiming, CiShardedPartitionSource } from "./CiPartitions.schemas.ts";

@@ -25,9 +25,9 @@ import {
   ciMedianOf,
   ciRanToAKillLimit,
   ciTimestampSpanSeconds,
-} from "./LaneTimings.ts";
+} from "./WorkflowJobs.ts";
 import type { CiJobBudgetRun, CiJobBudgetRunJobs, CiJobBudgetSample } from "./JobBudget.schemas.ts";
-import type { CiWorkflowJob } from "./LaneTimings.ts";
+import type { CiWorkflowJob } from "./WorkflowJobs.ts";
 
 const MEASURED_RUNS = 9;
 const FEWEST_SAMPLES = 3;

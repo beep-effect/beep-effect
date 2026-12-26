@@ -46,11 +46,11 @@ import {
   splitCiJobBudgetRuns,
 } from "./JobBudget.ts";
 import {
-  CiLaneTimingGithubClient,
+  CiWorkflowJobsClient,
   collectCiWorkflowRunAttemptJobs,
-  makeCiLaneTimingGithubClient,
+  makeCiWorkflowJobsClient,
   withCiGithub,
-} from "./LaneTimings.ts";
+} from "./WorkflowJobs.ts";
 import type { CiJobBudgetReport, CiJobBudgetWorkflow } from "./JobBudget.schemas.ts";
 
 const WINDOW_DAYS = 30;
@@ -71,7 +71,7 @@ const populationQuery = CiJobBudgetPopulation.match({
 const newestRunFirst = Order.flip(Order.mapInput(Order.String, (run: CiJobBudgetRun) => run.created_at));
 
 const readWorkflows = Effect.fn("Ci.readJobBudgetWorkflows")(function* (repoRoot: string) {
-  const github = yield* CiLaneTimingGithubClient;
+  const github = yield* CiWorkflowJobsClient;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const endpoint = `repos/{owner}/{repo}/actions/workflows?per_page=${PAGE_SIZE}`;
@@ -96,7 +96,7 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
   workflow: CiJobBudgetWorkflow,
   population: CiJobBudgetPopulation
 ) {
-  const github = yield* CiLaneTimingGithubClient;
+  const github = yield* CiWorkflowJobsClient;
   const now = yield* DateTime.now;
   const since = now.pipe(DateTime.subtract({ days: WINDOW_DAYS }), DateTime.formatIsoDateUtc);
   const readListing = (
@@ -137,11 +137,11 @@ const readRuns = Effect.fn("Ci.readJobBudgetRuns")(function* (
 
 const readFirstAttempt = Effect.fn("Ci.readJobBudgetFirstAttempt")(function* (
   run: CiJobBudgetRun
-): Effect.fn.Return<CiJobBudgetRun, CiCommandError, CiLaneTimingGithubClient> {
+): Effect.fn.Return<CiJobBudgetRun, CiCommandError, CiWorkflowJobsClient> {
   if (run.run_attempt === 1) {
     return run;
   }
-  const github = yield* CiLaneTimingGithubClient;
+  const github = yield* CiWorkflowJobsClient;
   return yield* github
     .getJson(`repos/{owner}/{repo}/actions/runs/${run.id}/attempts/1`)
     .pipe(Effect.flatMap(decodeRun), CiCommandError.mapError(`Failed to read the first attempt of run ${run.id}.`));
@@ -149,7 +149,7 @@ const readFirstAttempt = Effect.fn("Ci.readJobBudgetFirstAttempt")(function* (
 
 const readFirstAttemptJobs = Effect.fn("Ci.readJobBudgetJobs")(function* (
   run: CiJobBudgetRun
-): Effect.fn.Return<CiJobBudgetRunJobs, CiCommandError, CiLaneTimingGithubClient> {
+): Effect.fn.Return<CiJobBudgetRunJobs, CiCommandError, CiWorkflowJobsClient> {
   const { conclusion, created_at } = yield* readFirstAttempt(run);
   const read = yield* collectCiWorkflowRunAttemptJobs(run.id, 1);
   return yield* A.match(read.partialReads, {
@@ -161,7 +161,7 @@ const readFirstAttemptJobs = Effect.fn("Ci.readJobBudgetJobs")(function* (
 
 const readRunJobs = Effect.fn("Ci.readJobBudgetRunJobs")(function* (
   runs: ReadonlyArray<CiJobBudgetRun>
-): Effect.fn.Return<ReadonlyArray<CiJobBudgetRunJobs>, CiCommandError, CiLaneTimingGithubClient> {
+): Effect.fn.Return<ReadonlyArray<CiJobBudgetRunJobs>, CiCommandError, CiWorkflowJobsClient> {
   const [newest, older] = splitCiJobBudgetRuns(runs);
   const newestJobs = yield* Effect.forEach(newest, readFirstAttemptJobs, { concurrency: READ_CONCURRENCY });
   if (hasEveryCiJobBudgetTime(newestJobs)) {
@@ -190,7 +190,7 @@ const readRunJobs = Effect.fn("Ci.readJobBudgetRunJobs")(function* (
  */
 export const measureCiJobBudget = Effect.fn("Ci.measureJobBudget")(function* (
   repoRoot: string
-): Effect.fn.Return<CiJobBudgetReport, CiCommandError, CiLaneTimingGithubClient | FileSystem.FileSystem | Path.Path> {
+): Effect.fn.Return<CiJobBudgetReport, CiCommandError, CiWorkflowJobsClient | FileSystem.FileSystem | Path.Path> {
   const workflows = yield* readWorkflows(repoRoot);
   const listings = yield* Effect.forEach(
     A.cartesian(workflows, CiJobBudgetPopulation.literals),
@@ -237,7 +237,7 @@ export const ciJobBudgetCommand = Command.make("job-budget", {}, () =>
     CiCommandError.mapError("Failed to find the repository root."),
     Effect.flatMap((repoRoot) =>
       measureCiJobBudget(repoRoot).pipe(
-        Effect.provideServiceEffect(CiLaneTimingGithubClient, makeCiLaneTimingGithubClient()),
+        Effect.provideServiceEffect(CiWorkflowJobsClient, makeCiWorkflowJobsClient()),
         withCiGithub(repoRoot)
       )
     ),

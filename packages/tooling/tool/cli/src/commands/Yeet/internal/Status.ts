@@ -22,7 +22,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GhActor, GithubRest, ghOutput } from "../../../internal/github/index.ts";
 import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
-import { CI_RECOGNIZED_KILL_LIMIT_SECONDS } from "../../Ci/LaneTimings.ts";
+import { CI_RECOGNIZED_KILL_LIMIT_SECONDS } from "../../Ci/WorkflowJobs.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext, runIdForContext } from "./ArtifactPaths.ts";
 import { closeoutIssueFromReviewThread, PrCloseoutReportJson } from "./Closeout.ts";

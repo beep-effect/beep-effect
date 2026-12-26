@@ -53,7 +53,7 @@ import {
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../Ci/JobShape.ts";
-import { ciRanToAKillLimit } from "../../Ci/LaneTimings.ts";
+import { ciRanToAKillLimit } from "../../Ci/WorkflowJobs.ts";
 
 export {
   detectYeetMonitorFlakeClass,

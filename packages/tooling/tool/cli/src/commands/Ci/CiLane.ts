@@ -283,18 +283,11 @@ const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
   $I.annoteSchema("CiWorkflow", { description: "The workflow that produces a declared CI lane context." })
 );
 
-const ciLaneJobAliasesDefault: ReadonlyArray<string> = A.empty();
-
 /**
  * **Details**
  *
- * The descriptors are the one map from a lane to the hosted jobs it reports
- * through: `contextName` is the reporting job's name as GitHub prints it
- * (`Heavy / <job>` for a job of the called heavy workflow), `jobAliases` are
- * the earlier and conditional names that job has carried, and `shardFamily`
- * names the lane's partition jobs (`<shardFamily> (<partition>)`) when they do
- * not report under `contextName`. `CiLaneJobs.ts` derives every job-name join
- * from these fields.
+ * `contextName` is the name of the lane's reporting job as GitHub prints it: `Heavy / <job>` for a job
+ * of the called heavy workflow.
  *
  * **Example** (Configure a CI lane)
  *
@@ -319,11 +312,6 @@ export class CiLaneDescriptor extends S.Opaque<CiLaneDescriptor, { readonly bran
   S.Struct({
     id: S.String,
     contextName: S.String,
-    jobAliases: S.Array(S.String).pipe(
-      S.withConstructorDefault(Effect.succeed(ciLaneJobAliasesDefault)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(ciLaneJobAliasesDefault))
-    ),
-    shardFamily: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     workflow: CiWorkflow.pipe(
       S.withConstructorDefault(Effect.succeed(CiWorkflow.Enum.check)),
       S.withDecodingDefaultTypeKey(Effect.succeed(CiWorkflow.Enum.check))
@@ -349,11 +337,8 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
  * **Details**
  *
  * Every partitioned lane takes both `--plan-partitions` and `--planned-partitions`, so it can plan
- * its partitions and prove a plan it was handed. A `jobAliases` entry is a name the same lane
- * reported under before: check.yml's conditional name on a legacy-integration head
- * (`Test Integration Partitions`) or legacy-coverage head (`Coverage Artifact Migration`), or the
- * context's name before its lane moved under Heavy (`Build`, until 2026-09-09). The
- * integration shards run in check.yml as `Test Integration (<partition>)`.
+ * its partitions and prove a plan it was handed. The integration shards run in check.yml as
+ * `Test Integration (<partition>)`.
  *
  * Build runs on pull requests affected-scoped with remote-cache read; trusted main pushes run it
  * unscoped and are its only cache writer. It dispatches from heavy.yml, because the heavy runner
@@ -446,8 +431,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "test-integration",
     contextName: "Heavy / Test Integration",
-    jobAliases: ["Test Integration Partitions"],
-    shardFamily: O.some("Test Integration"),
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
@@ -459,7 +442,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "coverage",
     workflow: "check",
     contextName: "Heavy / Coverage Regression",
-    jobAliases: ["Coverage Artifact Migration"],
     required: false,
     laneClass: "cli-runnable",
     replay: "exact",
@@ -520,7 +502,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "build",
     workflow: "heavy",
     contextName: "Heavy / Build",
-    jobAliases: ["Build"],
     required: false,
     laneClass: "cli-runnable",
     replay: "exact",

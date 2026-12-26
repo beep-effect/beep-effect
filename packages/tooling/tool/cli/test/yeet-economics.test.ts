@@ -624,20 +624,19 @@ describe("yeet economics attempt class", () => {
 });
 
 describe("shared nearest rank", () => {
-  // The helper `Ci/LaneTimings.ts` carried before the promotion, kept as the oracle.
-  const previousLaneTimingsNearestRank = (values: ReadonlyArray<number>, quantile: number): O.Option<number> => {
+  const oracleNearestRank = (values: ReadonlyArray<number>, quantile: number): O.Option<number> => {
     const sorted = A.sort(values, Order.Number);
     return A.length(sorted) === 0 ? O.none() : O.fromNullishOr(sorted[Math.ceil(quantile * A.length(sorted)) - 1]);
   };
 
   it.prop(
-    "matches the previous LaneTimings helper for every quantile in (0, 1]",
+    "matches a plain nearest-rank count for every quantile in (0, 1]",
     {
       values: S.Array(S.Finite),
       quantile: S.Finite.check(S.isGreaterThan(0), S.isLessThanOrEqualTo(1)),
     },
     ({ values, quantile }) => {
-      expect(nearestRank(values, quantile)).toEqual(previousLaneTimingsNearestRank(values, quantile));
+      expect(nearestRank(values, quantile)).toEqual(oracleNearestRank(values, quantile));
     },
     { arbitrary: fcRuns(60) }
   );
