@@ -13,11 +13,10 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { LiteralKit, SchemaUtils, Sha256Hex, Sha256HexFromBytes } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { constant, dual, flow, pipe } from "effect/Function";
+import { dual, flow, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
@@ -25,22 +24,13 @@ import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { ts } from "ts-morph";
 import { decodeGoalManifest } from "../Goals/Goals.schemas.ts";
 import { parseGoalManifestText } from "../Goals/Inventory.ts";
-import {
-  decodeEffectVitestInventoryDocument,
-  EffectVitestInventoryPath,
-  isEffectVitestTestFilePath,
-} from "../Lint/Lint.schemas.ts";
 import { KnowledgeOperationalError } from "./Knowledge.errors.ts";
 import { KnowledgeFindingLocation } from "./Knowledge.schemas.ts";
-import type { JsoncNode } from "@beep/jsonc/JsoncNode";
 import type * as AST from "effect/SchemaAST";
-import type { EffectVitestFinding } from "../Lint/Lint.schemas.ts";
 import type { KnowledgeTrackedEntry } from "./Knowledge.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Knowledge/Knowledge.refs");
@@ -2420,206 +2410,10 @@ const goalUriRef = (raw: string, slug: string, displayPath: O.Option<string>): K
     onSome: (value) => KnowledgeGoalUriRef.make({ raw, slug, displayPath: value }),
   });
 
-type GeneratedEvidenceSource = {
-  readonly source: ts.SourceFile;
-  readonly literals: ReadonlyArray<ts.StringLiteralLike>;
-  readonly ranges: MutableHashMap.MutableHashMap<string, ReadonlyArray<ts.Node>>;
-};
-
-const evidenceWhitespace = /\s+/gu;
-
-const uniqueJsonProperties = (node: JsoncNode): boolean => {
-  const children = node.children ?? [];
-  if (node.type === "object") {
-    const names = A.map(children, (property) => property.children?.[0]?.value);
-    if (A.dedupe(names).length !== names.length) return false;
-  }
-  return A.every(children, uniqueJsonProperties);
-};
-
-const parsedEvidenceDocument = (text: string): O.Option<JsoncNode> =>
-  Jsonc.parseTreeResult(text).pipe(Result.getSuccess, O.flatten, O.filter(uniqueJsonProperties));
-
-const closedSourceLiteral = (node: ts.Node, source: ts.SourceFile): node is ts.StringLiteralLike => {
-  if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node)) return false;
-  let invalid = false;
-  const raw = node.getText(source);
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, raw, () => {
-    invalid = true;
-  });
-  scanner.scan();
-  return !invalid && !scanner.isUnterminated() && scanner.getTokenEnd() === raw.length;
-};
-
-const indexGeneratedEvidenceSource = (file: string, text: string): GeneratedEvidenceSource => {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const literals = A.empty<ts.StringLiteralLike>();
-  const ranges = MutableHashMap.empty<string, ReadonlyArray<ts.Node>>();
-  const visit = (node: ts.Node): void => {
-    if (closedSourceLiteral(node, source)) literals.push(node);
-    const start = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-    const end = source.getLineAndCharacterOfPosition(node.getEnd()).line + 1;
-    const key = `${start}:${end}`;
-    MutableHashMap.set(ranges, key, [...O.getOrElse(MutableHashMap.get(ranges, key), A.empty<ts.Node>), node]);
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return { source, literals, ranges };
-};
-
-const compactEvidenceSourceOffsets = (node: ts.Node, source: ts.SourceFile) => {
-  const raw = node.getText(source);
-  const offsets = A.empty<number>();
-  const chunks = A.empty<string>();
-  let cursor = 0;
-  for (const whitespace of Str.matchAll(evidenceWhitespace)(raw)) {
-    const whitespaceIndex = O.getOrElse(O.fromUndefinedOr(whitespace.index), constant(0));
-    for (let index = cursor; index < whitespaceIndex; index++) {
-      chunks.push(Str.slice(index, index + 1)(raw));
-      offsets.push(node.getStart(source) + index);
-    }
-    chunks.push(" ");
-    offsets.push(node.getStart(source) + whitespaceIndex);
-    cursor = whitespaceIndex + whitespace[0].length;
-  }
-  for (let index = cursor; index < raw.length; index++) {
-    chunks.push(Str.slice(index, index + 1)(raw));
-    offsets.push(node.getStart(source) + index);
-  }
-  const prefix = Str.slice(0, 200)(A.join(chunks, ""));
-  const leading = prefix.length - Str.trimStart(prefix).length;
-  const evidence = Str.trim(prefix);
-  return { evidence, offsets: A.take(A.drop(offsets, leading), evidence.length) };
-};
-
-const sourceEvidenceAnchor = (
-  finding: EffectVitestFinding,
-  decodedOffset: number,
-  source: GeneratedEvidenceSource
-): boolean => {
-  if (O.isNone(finding.endLine)) return false;
-  const candidates = O.getOrElse(
-    MutableHashMap.get(source.ranges, `${finding.line}:${finding.endLine.value}`),
-    A.empty<ts.Node>
-  );
-  const matches = A.getSomes(
-    A.map(candidates, (node) => {
-      const normalized = compactEvidenceSourceOffsets(node, source.source);
-      return normalized.evidence === finding.evidence ? O.some(normalized.offsets) : O.none();
-    })
-  );
-  return (
-    matches.length > 0 &&
-    A.every(matches, (offsets) =>
-      O.exists(A.get(offsets, decodedOffset), (start) =>
-        A.some(source.literals, (literal) => start > literal.getStart(source.source) && start < literal.getEnd() - 1)
-      )
-    )
-  );
-};
-
-const serializedStringOffsets = (text: string, node: JsoncNode): ReadonlyArray<number> => {
-  const offsets = A.empty<number>();
-  for (let index = node.offset + 1; index < node.offset + node.length - 1; index++) {
-    offsets.push(index);
-    if (text[index] === "\\") index += text[index + 1] === "u" ? 5 : 1;
-  }
-  return offsets;
-};
-
-const generatedEvidenceRow = (node: JsoncNode, finding: EffectVitestFinding) =>
-  node.find(["evidence"]).pipe(
-    O.filter((evidence) => evidence.type === "string"),
-    O.filter(() => extractKnowledgeHostAnchors(finding.evidence).length > 0),
-    O.map((evidence) => ({ finding, evidence }))
-  );
-
-const generatedEvidenceRows = Effect.fnUntraced(function* (documentPath: string, text: string) {
-  if (documentPath !== EffectVitestInventoryPath) return [];
-  const tree = parsedEvidenceDocument(text);
-  if (O.isNone(tree)) return [];
-  const document = yield* Effect.option(decodeEffectVitestInventoryDocument(tree.value.toValue()));
-  if (O.isNone(document)) return [];
-  const nodes = tree.value.find(["findings"]).pipe(
-    O.flatMap((findings) => O.fromUndefinedOr(findings.children)),
-    O.getOrElse(A.empty<JsoncNode>)
-  );
-  return A.getSomes(
-    A.map(document.value.findings, (finding, index) =>
-      A.get(nodes, index).pipe(O.flatMap((node) => generatedEvidenceRow(node, finding)))
-    )
-  );
-});
-
-const generatedEvidenceSource = Effect.fnUntraced(function* (
-  file: string,
-  oracle: KnowledgeTreeOracle,
-  pathIndex: HashMap.HashMap<string, KnowledgeTrackedEntry>,
-  sources: MutableHashMap.MutableHashMap<string, O.Option<GeneratedEvidenceSource>>
-) {
-  const entry = HashMap.get(pathIndex, file).pipe(O.filter(isRegularBlob));
-  if (O.isNone(entry) || !isEffectVitestTestFilePath(file)) return O.none<GeneratedEvidenceSource>();
-  const cached = MutableHashMap.get(sources, file);
-  if (O.isSome(cached)) return cached.value;
-  const source = yield* oracle.readBytes(file).pipe(
-    Effect.flatMap((bytes) => decodeUtf8(bytes, file)),
-    Effect.map((content) => indexGeneratedEvidenceSource(file, content)),
-    Effect.option
-  );
-  MutableHashMap.set(sources, file, source);
-  return source;
-});
-
-const generatedEvidenceAnchorPositions = (
-  finding: EffectVitestFinding,
-  evidence: JsoncNode,
-  text: string,
-  source: GeneratedEvidenceSource
-) => {
-  const offsets = serializedStringOffsets(text, evidence);
-  const raw = Str.slice(evidence.offset, evidence.offset + evidence.length)(text);
-  return A.getSomes(
-    A.map(
-      A.filter(
-        extractKnowledgeHostAnchors(raw),
-        (anchor) => anchor.anchor === "temp" || anchor.anchor === "home-absolute"
-      ),
-      (anchor) => {
-        const rawOffset = evidence.offset + anchor.column - 1;
-        return A.findFirstIndex(offsets, (offset) => offset === rawOffset).pipe(
-          O.filter((decodedOffset) => sourceEvidenceAnchor(finding, decodedOffset, source)),
-          O.map(() => rawOffset)
-        );
-      }
-    )
-  );
-};
-
-const generatedEvidencePositions = Effect.fnUntraced(function* (
-  documentPath: string,
-  text: string,
-  oracle: KnowledgeTreeOracle,
-  pathIndex: HashMap.HashMap<string, KnowledgeTrackedEntry>,
-  sources: MutableHashMap.MutableHashMap<string, O.Option<GeneratedEvidenceSource>>
-) {
-  let positions = HashSet.empty<number>();
-  for (const { finding, evidence } of yield* generatedEvidenceRows(documentPath, text)) {
-    const source = yield* generatedEvidenceSource(finding.file, oracle, pathIndex, sources);
-    const verified = source.pipe(
-      O.map((value) => generatedEvidenceAnchorPositions(finding, evidence, text, value)),
-      O.getOrElse(A.empty<number>)
-    );
-    positions = A.reduce(verified, positions, (set, position) => HashSet.add(set, position));
-  }
-  return positions;
-});
-
 const hostCandidates = (
   documentPath: string,
   line: KnowledgeDocumentLine,
-  surface: KnowledgeRefSurface,
-  evidencePositions: HashSet.HashSet<number>,
-  lineOffset: number
+  surface: KnowledgeRefSurface
 ): ReadonlyArray<RefCandidate> =>
   A.map(extractKnowledgeHostAnchors(line.text), (match) => ({
     kind: KnowledgeRefKind.Enum["host-path"],
@@ -2629,8 +2423,7 @@ const hostCandidates = (
     line: line.number,
     column: match.column,
     surface,
-    patternContext:
-      knowledgeRefPatternContext(line.text) || HashSet.has(evidencePositions, lineOffset + match.column - 1),
+    patternContext: knowledgeRefPatternContext(line.text),
     pairingAmbiguous: false,
     ungoverned: false,
     anchor: O.some(match.anchor),
@@ -2857,15 +2650,12 @@ const beepRefCandidates = (
 const extractDocumentRefs = (
   documentPath: string,
   text: string,
-  surface: KnowledgeRefSurface,
-  evidencePositions: HashSet.HashSet<number>
+  surface: KnowledgeRefSurface
 ): ReadonlyArray<RefCandidate> => {
   const lines = knowledgeDocumentLines(text);
-  let lineOffset = 0;
   const markdown = Str.endsWith(MARKDOWN_EXTENSION)(documentPath);
   return A.flatMap(lines, (line, index) => {
-    const host = hostCandidates(documentPath, line, surface, evidencePositions, lineOffset);
-    lineOffset += line.text.length + (text[lineOffset + line.text.length] === "\r" ? 2 : 1);
+    const host = hostCandidates(documentPath, line, surface);
     if (!markdown || !line.prose) {
       return host;
     }
@@ -3012,7 +2802,6 @@ export const scanKnowledgeRefsTree = Effect.fn("Knowledge.scanRefsTree")(functio
     A.sort(entryPathOrder)
   );
 
-  const evidenceSources = MutableHashMap.empty<string, O.Option<GeneratedEvidenceSource>>();
   let skipped = A.getSomes(A.map(scoped, skippedEntry));
   let chunks = A.empty<ReadonlyArray<RefCandidate>>();
   for (const entry of documents) {
@@ -3028,14 +2817,7 @@ export const scanKnowledgeRefsTree = Effect.fn("Knowledge.scanRefsTree")(functio
     const surface = isKnowledgeArchivalPath(entry.path)
       ? KnowledgeRefSurface.Enum.archival
       : KnowledgeRefSurface.Enum.live;
-    const evidencePositions = yield* generatedEvidencePositions(
-      entry.path,
-      decoded.value,
-      oracle,
-      pathIndex,
-      evidenceSources
-    );
-    chunks = A.append(chunks, extractDocumentRefs(entry.path, decoded.value, surface, evidencePositions));
+    chunks = A.append(chunks, extractDocumentRefs(entry.path, decoded.value, surface));
   }
   const candidates = A.flatten(chunks);
 

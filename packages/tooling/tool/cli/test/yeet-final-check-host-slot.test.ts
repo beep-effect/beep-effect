@@ -188,13 +188,12 @@ describe("the host slot of a final-check run", () => {
             planned: planFinalCheckSteps("/repo", "abc123", changedFiles),
             profile,
             forceLocal: false,
-            changedFiles,
           }),
           (entry) => !entry.takesHostSlot
         ),
         (entry) => entry.step.label
       );
     expect(light("workstation")).toEqual(["final-check:lint:changed-files"]);
-    expect(light("worker")).toEqual(["final-check:lint:changed-files", "final-check:lint:effect-vitest-files"]);
+    expect(light("worker")).toEqual(["final-check:lint:changed-files"]);
   });
 });
