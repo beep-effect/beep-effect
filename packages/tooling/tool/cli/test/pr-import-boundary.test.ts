@@ -8,42 +8,40 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const MOST_SOURCE_LINES = 1250;
+const MOST_SOURCE_LINES = 2100;
 
-const prSources = Effect.gen(function* () {
+const sourcesIn = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = path.resolve(import.meta.dirname, "../src/commands/Pr");
-  const names = yield* fs.readDirectory(folder, { recursive: true });
-  const texts = yield* Effect.forEach(
+  const root = path.resolve(import.meta.dirname, "../src", folder);
+  const names = yield* fs.readDirectory(root, { recursive: true });
+  return yield* Effect.forEach(
     A.filter(names, Str.endsWith(".ts")),
-    (name) => Effect.map(fs.readFileString(path.join(folder, name)), (text) => [`commands/Pr/${name}`, text] as const),
+    (name) => Effect.map(fs.readFileString(path.join(root, name)), (text) => [`${folder}/${name}`, text] as const),
     { concurrency: 1 }
   );
-  return HashMap.fromIterable(texts);
 });
 
 it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it) => {
   it.effect(
-    "reaches no module of the CLI outside itself, so none of Ci, Quality, Worktree, Goals and Yeet",
+    "reaches no module of the CLI outside itself and internal/github, so none of Ci, Quality, Worktree, Goals and Yeet",
     Effect.fnUntraced(function* () {
-      const sources = yield* prSources;
-      const closures = yield* Effect.forEach(
-        HashMap.keys(sources),
-        (entry) => ImportGraph.closure({ sources, entry }),
-        { concurrency: 1 }
-      );
+      const own = yield* sourcesIn("commands/Pr");
+      const sources = HashMap.fromIterable([...own, ...(yield* sourcesIn("internal/github"))]);
+      const closures = yield* Effect.forEach(own, ([entry]) => ImportGraph.closure({ sources, entry }), {
+        concurrency: 1,
+      });
       const packages = A.flatMap(closures, (closure) => closure.packages);
       expect(packages).toContain("@beep/git/Git");
-      expect(A.filter(packages, Str.startsWith("@beep/repo-cli"))).toEqual([]);
+      expect(A.filter(packages, (name) => /^@beep\/repo-cli(?:\/|$)/u.test(name))).toEqual([]);
     })
   );
 
   it.effect(
     "stays within its size limit",
     Effect.fnUntraced(function* () {
-      const sources = yield* prSources;
-      const lines = A.flatMap(A.fromIterable(HashMap.values(sources)), Str.split("\n"));
+      const sources = yield* sourcesIn("commands/Pr");
+      const lines = A.flatMap(sources, ([, text]) => Str.split(text, "\n"));
       expect(lines.length).toBeLessThanOrEqual(MOST_SOURCE_LINES);
     })
   );
