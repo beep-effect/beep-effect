@@ -50,6 +50,7 @@ import {
   KnowledgeSkillLockFacts,
   KnowledgeSkillsFacts,
   KnowledgeSkillsLock,
+  KnowledgeSkillsLockV1,
   KnowledgeWorkspacePackage,
 } from "./KnowledgeDoctor.schemas.ts";
 import type { CheckoutInventory } from "@beep/repo-cli-kit/CheckoutSubject";
@@ -622,7 +623,8 @@ const deriveFileExports = (oracle: KnowledgeTreeOracle, paths: HashSet.HashSet<s
     })
   );
 
-const decodeSkillsLock = S.decodeUnknownEffect(S.fromJsonString(KnowledgeSkillsLock));
+const AnySkillsLock = S.Union([KnowledgeSkillsLockV1, KnowledgeSkillsLock]);
+const decodeSkillsLock = S.decodeUnknownEffect(S.fromJsonString(AnySkillsLock));
 
 const installedSkill = (repoPath: string): O.Option<string> => {
   const segments = Str.split("/")(repoPath);
@@ -637,14 +639,26 @@ const lockLine = (lockText: string, skill: string) =>
     O.map((index) => S.Natural.make(index + 1))
   );
 
-const lockFacts = (lock: KnowledgeSkillsLock, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
+const v1LockFacts = (lock: KnowledgeSkillsLockV1, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
+  A.map(R.toEntries(lock.skills), ([skill, entry]) =>
+    KnowledgeSkillLockFacts.make({
+      skill,
+      sourceType: entry.sourceType,
+      source: entry.sourceType === "local" ? O.none() : O.some(entry.source),
+      revision: O.fromUndefinedOr(entry.ref),
+      licensed: false,
+      line: lockLine(lockText, skill),
+    })
+  );
+
+const originLockFacts = (lock: KnowledgeSkillsLock, lockText: string): ReadonlyArray<KnowledgeSkillLockFacts> =>
   A.map(R.toEntries(lock.skills), ([skill, entry]) =>
     KnowledgeSkillLockFacts.make({
       skill,
       sourceType: entry._tag,
       source: O.fromUndefinedOr(entry.upstream?.repository ?? entry.repository),
       revision: O.fromUndefinedOr(entry.upstream?.sourceRevision ?? entry.commit),
-      licensed: entry.license !== undefined,
+      licensed: P.isNotNullish(entry.license),
       line: lockLine(lockText, skill),
     })
   );
@@ -662,11 +676,11 @@ const deriveSkills = Effect.fn("KnowledgeDoctorDomain.skills")(function* (
     return KnowledgeSkillsFacts.make({ lockVersion: O.none(), entries: [], installed });
   }
   const lock = yield* decodeSkillsLock(lockText.value).pipe(
-    KnowledgeOperationalError.mapError(`${KNOWLEDGE_SKILLS_LOCK_PATH} is not a version 2 or 3 skills lock.`)
+    KnowledgeOperationalError.mapError(`${KNOWLEDGE_SKILLS_LOCK_PATH} is not a version 1, 2 or 3 skills lock.`)
   );
   return KnowledgeSkillsFacts.make({
     lockVersion: O.some(lock.version),
-    entries: lockFacts(lock, lockText.value),
+    entries: lock.version === 1 ? v1LockFacts(lock, lockText.value) : originLockFacts(lock, lockText.value),
     installed,
   });
 });

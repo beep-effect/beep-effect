@@ -708,6 +708,48 @@ const KnowledgeSkillsLockEntry = S.Struct({
   })
 );
 
+const KnowledgeSkillsLockV1Entry = S.Struct({
+  source: S.String,
+  sourceType: S.Literals(["github", "local"]),
+  ref: S.optionalKey(S.String),
+}).pipe(
+  $I.annoteSchema("KnowledgeSkillsLockV1Entry", {
+    description: "Origin fields of one entry in a version 1 skills lock, which records no license.",
+  })
+);
+
+/**
+ * **Details**
+ *
+ * Only historical trees hold this version. `knowledge doctor --report --tree` still reads them.
+ *
+ * **Example** (Read a version 1 lock)
+ *
+ * ```ts import.meta.vitest name="Read a version 1 lock"
+ * import { KnowledgeSkillsLockV1 } from "@beep/repo-cli/commands/Knowledge/KnowledgeDoctor.schemas"
+ *
+ * const lock = KnowledgeSkillsLockV1.make({
+ *   version: 1,
+ *   skills: { yeet: { source: "repo-local", sourceType: "local" } }
+ * })
+ *
+ * lock.skills.yeet?.sourceType // => "local"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class KnowledgeSkillsLockV1 extends S.Opaque<KnowledgeSkillsLockV1, { readonly brand: unique symbol }>()(
+  S.Struct({
+    version: S.Literal(1),
+    skills: S.Record(S.String, KnowledgeSkillsLockV1Entry),
+  }).pipe(
+    $I.annoteSchema("KnowledgeSkillsLockV1", {
+      description: "The part of a version 1 skills lock that the skills evaluator judges.",
+    })
+  )
+) {}
+
 /**
  * **Details**
  *
@@ -739,7 +781,7 @@ export class KnowledgeSkillsLock extends S.Opaque<KnowledgeSkillsLock, { readonl
 ) {}
 
 /**
- * One skills-lock entry, normalized across lock versions 2 and 3.
+ * One skills-lock entry, normalized across lock versions 1 to 3.
  *
  * **Details**
  *
@@ -807,7 +849,7 @@ export class KnowledgeSkillLockFacts extends S.Opaque<KnowledgeSkillLockFacts, {
  */
 export class KnowledgeSkillsFacts extends S.Opaque<KnowledgeSkillsFacts, { readonly brand: unique symbol }>()(
   S.Struct({
-    lockVersion: S.OptionFromOptionalKey(S.Literals([2, 3])),
+    lockVersion: S.OptionFromOptionalKey(S.Literals([1, 2, 3])),
     entries: S.Array(KnowledgeSkillLockFacts),
     installed: S.Array(S.String),
   }).pipe(

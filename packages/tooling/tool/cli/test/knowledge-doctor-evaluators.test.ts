@@ -283,7 +283,7 @@ describe("knowledge doctor domain evaluators", () => {
         });
         const error = yield* Effect.flip(scanKnowledgeDoctorTree(tree));
         const detail = String(error.cause);
-        assert.include(error.message, "skills-lock.json is not a version 2 or 3 skills lock.");
+        assert.include(error.message, "skills-lock.json is not a version 1, 2 or 3 skills lock.");
         assert.include(detail, '["_tag"]');
       })
     );
@@ -435,6 +435,47 @@ describe("knowledge doctor domain evaluators", () => {
         })
       );
     }
+
+    it.effect(
+      "reads a version 1 lock of an older tree, whose entries record no license",
+      Effect.fnUntraced(function* () {
+        const tree = makeKnowledgeDoctorMemoryTree({
+          files: {
+            "skills-lock.json": `{ "version": 1, "skills": { "beta": { "source": "owner/repo", "sourceType": "github", "computedHash": "h", "ref": "${PINNED_COMMIT}", "skillPath": "skills/beta" }, "yeet": { "source": "repo-local", "sourceType": "local", "computedHash": "h" } } }`,
+            ".claude/skills/beta/SKILL.md": "# beta",
+            ".claude/skills/yeet/SKILL.md": "# yeet",
+          },
+        });
+        const report = yield* scanKnowledgeDoctorTree(tree);
+        assert.deepStrictEqual(
+          A.map(
+            A.filter(report.findings, (row) => O.exists(row.evaluator, (id) => id === "skills-local")),
+            (row) => `${row.finding.kind} ${row.finding.subject}`
+          ),
+          ["skill-license-unrecorded skill:beta:license"]
+        );
+      })
+    );
+
+    it.effect(
+      "counts a license that is null as not recorded",
+      Effect.fnUntraced(function* () {
+        const tree = makeKnowledgeDoctorMemoryTree({
+          files: {
+            "skills-lock.json": `{ "version": 3, "skills": { "oracle": { "_tag": "vendored", "repository": "owner/repo", "commit": "${PINNED_COMMIT}", "license": null } } }`,
+            ".claude/skills/oracle/SKILL.md": "# oracle",
+          },
+        });
+        const report = yield* scanKnowledgeDoctorTree(tree);
+        assert.deepStrictEqual(
+          A.map(
+            A.filter(report.findings, (row) => O.exists(row.evaluator, (id) => id === "skills-local")),
+            (row) => `${row.finding.kind} ${row.finding.subject}`
+          ),
+          ["skill-license-unrecorded skill:oracle:license"]
+        );
+      })
+    );
 
     it.effect(
       "reads the lock this checkout commits: every entry resolves once its skill is installed",

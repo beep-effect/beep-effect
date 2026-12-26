@@ -8,10 +8,14 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
 import { A, O, Str } from "@beep/utils";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { SkillsCommandError } from "./Skills.errors.ts";
 
 const $I = $RepoCliId.create("commands/Skills/CodexSkillsConfig");
 
@@ -83,6 +87,9 @@ const renderSkillsBlock = (names: ReadonlyArray<string>): string =>
     "\n"
   );
 
+const SKILLS_HEADER = /^\s*\[\s*skills\s*\]\s*(?:#.*)?$/;
+const SKILL_ROW_HEADER = /^\s*\[\[\s*skills\s*\.\s*config\s*\]\]\s*(?:#.*)?$/;
+
 const renderEnabledSkillRow = (row: ReadonlyArray<string>): ReadonlyArray<string> => {
   const rendered = A.map(row, Str.replace(/^(\s*enabled\s*=\s*)(?:true|false)/, "$1true"));
   return A.some(row, (entry) => /^\s*enabled\s*=/.test(entry)) ? rendered : A.append(rendered, "    enabled = true");
@@ -117,7 +124,7 @@ export const renderCodexConfigWithSkills: {
   (names: ReadonlyArray<string>): (configText: string) => string;
 } = dual(2, (configText: string, names: ReadonlyArray<string>): string => {
   const lines = Str.split(configText, "\n");
-  const start = A.findFirstIndex(lines, (line) => /^\s*\[skills\]\s*$/.test(line));
+  const start = A.findFirstIndex(lines, (line) => SKILLS_HEADER.test(line));
   const skillsBlock = renderSkillsBlock(names);
 
   if (O.isNone(start)) {
@@ -140,7 +147,7 @@ export const renderCodexConfigWithSkills: {
   let cursor = 0;
   let inManagedBlock = true;
   for (let line = remainder[cursor]; line !== undefined; line = remainder[cursor]) {
-    if (!/^\s*\[\[skills\.config\]\]\s*$/.test(line)) {
+    if (!SKILL_ROW_HEADER.test(line)) {
       if (/^\s*\[/.test(line)) inManagedBlock = false;
       kept = A.append(kept, line);
       cursor += 1;
@@ -173,8 +180,7 @@ export const renderCodexConfigWithSkills: {
   const missing = A.filter(names, (name) => !HashSet.has(seen, name));
   return A.join(
     [
-      ...A.take(lines, start.value),
-      "[skills]",
+      ...A.take(lines, start.value + 1),
       "  include_instructions = true",
       ...parentLines,
       ...(A.isReadonlyArrayEmpty(missing) ? [] : A.drop(Str.split(renderSkillsBlock(missing), "\n"), 2)),
@@ -182,4 +188,69 @@ export const renderCodexConfigWithSkills: {
     ],
     "\n"
   );
+});
+
+const Settings = S.Record(S.String, S.Unknown);
+
+const CodexSettings = S.StructWithRest(
+  S.Struct({
+    skills: S.optionalKey(S.StructWithRest(S.Struct({ config: S.optionalKey(S.Array(Settings)) }), [Settings])),
+  }),
+  [Settings]
+);
+
+const decodeCodexSettings = decodeTomlTextWith(S.decodeUnknownEffect(CodexSettings));
+
+const ownerSettings = ({ skills = {}, ...rest }: typeof CodexSettings.Type) => {
+  const { config = [], include_instructions: _, ...others } = skills;
+  const rows = A.map(config, R.remove("enabled"));
+  return { rest, others, rows: A.filter(rows, (row) => R.size(row) > 1) };
+};
+
+/**
+ * Renders the Codex settings and proves that every value of their owner survives.
+ *
+ * **When to use**
+ *
+ * Use to renew `.codex/config.toml`: the rows are edited as text, so that comments stay, and text
+ * alone cannot tell a setting from a line inside a multi-line string.
+ *
+ * **Details**
+ *
+ * Both texts are decoded. Everything except `include_instructions`, `enabled` and rows that hold
+ * nothing but a name must read the same before and after.
+ *
+ * **Example** (Refuse to change a note)
+ *
+ * ```ts import.meta.vitest name="Refuse to change a note"
+ * import { renewCodexConfig } from "@beep/repo-cli/commands/Skills"
+ * import * as Effect from "effect/Effect"
+ *
+ * const row = "[[skills.config]]\nname = 'improve'\nnote = '''\nenabled = false\n'''"
+ * const error = await Effect.runPromise(Effect.flip(renewCodexConfig(`[skills]\n${row}`, ["improve"])))
+ * error._tag // => "SkillsCommandError"
+ * ```
+ *
+ * @param configText - Existing Codex config text.
+ * @param names - Installed skill names, each enabled by one row.
+ * @returns The renewed text, or a failure when the text is not valid or a value of its owner would change.
+ * @category commands
+ * @since 0.0.0
+ */
+export const renewCodexConfig = Effect.fn("Skills.renewCodexConfig")(function* (
+  configText: string,
+  names: ReadonlyArray<string>
+): Effect.fn.Return<string, SkillsCommandError> {
+  const invalid = SkillsCommandError.mapError(".codex/config.toml is invalid.");
+  const rendered = renderCodexConfigWithSkills(configText, names);
+  const before = yield* decodeCodexSettings(configText).pipe(invalid);
+  const after = yield* decodeCodexSettings(rendered).pipe(invalid);
+  if (!Equal.equals(ownerSettings(before), ownerSettings(after))) {
+    return yield* SkillsCommandError.make({
+      message:
+        "Renewing .codex/config.toml would change a setting that is not a skill row, so nothing was written. Look for a multi-line string that holds a line like `enabled = false` or `[skills]`.",
+    });
+  }
+  yield* decodeCodexSkillsConfig(rendered).pipe(invalid);
+  return rendered;
 });

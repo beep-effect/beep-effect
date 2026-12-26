@@ -14,7 +14,7 @@
 
 - `.claude/skills` is the source of truth. `.agents/skills -> ../.claude/skills`
   serves Codex; `.codex/config.toml` `[[skills.config]]` enumerates enabled
-  skills and `bun run beep skills check --write` keeps lock + config + mirror in sync
+  skills and `bun run beep skills update` keeps lock + config + mirror in sync
   (`packages/tooling/tool/cli/src/commands/Skills/Skills.command.ts`).
 - Grok CLI scans `.claude/skills` and `.agents/skills` at repo tier, according
   to the locally installed Grok skills guide. Cursor scans `.agents/skills`,
@@ -43,3 +43,9 @@
   GPT-5.6 Sol = precisely specified implementation, Grok 4.6 = fast
   mechanical + x-search, Luna = default children. Direct `claude` sessions
   cannot route non-Anthropic models; `claudex`/`claudeg` proxy sessions can.
+
+## 2026-12-25 — correction to the scouting facts
+
+- The command that keeps lock, Codex config and mirror in sync is now
+  `bun run beep skills check --write`. The update command named on 2026-08-29
+  is gone, and nothing downloads new versions of a vendored skill any more.

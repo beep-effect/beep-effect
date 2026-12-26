@@ -5,6 +5,7 @@ import {
   LocalSkillLockEntry,
   LockedSkill,
   renderCodexConfigWithSkills,
+  renewCodexConfig,
   SkillGitRevision,
   SkillLicense,
   SkillsLockDocument,
@@ -241,6 +242,16 @@ describe("skills command", () => {
     const unnamed = "[[skills.config]]\nenabled = false";
     const rendered = renderCodexConfigWithSkills(`[skills]\n${table}\nname = "closeout"\n${unnamed}`, ["closeout"]);
     expect(rendered).toBe(`[skills]\n  ${table}\nname = "closeout"\n    enabled = true\n${unnamed}`);
+  });
+
+  it("finds the skills table and its rows when their headers hold spaces or a comment", () => {
+    const native =
+      '[ skills ] # owned by the check\ninclude_instructions = true\n[[ skills . config ]] # one row\nname = "closeout"\nenabled = false\n';
+    const rendered = renderCodexConfigWithSkills(native, ["closeout"]);
+    expect(Result.getOrThrow(Toml.parse(rendered))).toEqual({
+      skills: { include_instructions: true, config: [{ name: "closeout", enabled: true }] },
+    });
+    expect(rendered).toContain("[ skills ] # owned by the check");
   });
 
   it("renders Codex skills while preserving later tables", () => {
@@ -565,8 +576,10 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       const saved = `${original}\n`;
       const savedMeanwhile = FileSystem.FileSystem.of({
         ...fs,
-        makeTempDirectoryScoped: (options) =>
-          fs.writeFileString(`${root}/${file}`, saved).pipe(Effect.andThen(fs.makeTempDirectoryScoped(options))),
+        makeTempDirectoryScoped: Effect.fnUntraced(function* (options) {
+          yield* fs.writeFileString(`${root}/${file}`, saved);
+          return yield* fs.makeTempDirectoryScoped(options);
+        }),
       });
 
       const error = yield* checkSkills(root, true).pipe(
@@ -685,6 +698,29 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       })
     );
   }
+
+  it.effect("adds the skills table to a Codex config without one and keeps the rest", () =>
+    Effect.gen(function* () {
+      const renewed = yield* renewCodexConfig('model = "native"\n', ["closeout"]);
+      expect(Result.getOrThrow(Toml.parse(renewed))).toEqual({
+        model: "native",
+        skills: { include_instructions: true, config: [{ name: "closeout", enabled: true }] },
+      });
+    })
+  );
+
+  it.effect("refuses to write when a multi-line string holds a line that reads like a setting", () =>
+    Effect.gen(function* () {
+      const root = yield* currentRepository;
+      const config =
+        "[skills]\ninclude_instructions = true\n[[skills.config]]\nname = 'alpha'\nnotes = '''\nenabled = false\n'''\n";
+      yield* writeProjectFile(root, CONFIG, config);
+      const error = yield* Effect.flip(checkSkills(root, true));
+      expect(error.message).toContain("would change a setting that is not a skill row, so nothing was written");
+      const after = yield* readProjectFile(root, CONFIG);
+      expect(after).toBe(config);
+    })
+  );
 
   it.effect("refuses a Codex config that is not TOML and leaves it alone", () =>
     Effect.gen(function* () {

@@ -14,7 +14,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { decodeCodexSkillsConfig, renderCodexConfigWithSkills } from "./CodexSkillsConfig.ts";
+import { renewCodexConfig } from "./CodexSkillsConfig.ts";
 import { checkInstalledSkills } from "./internal/SkillFrontmatterCheck.ts";
 import { readSkillsLockDocument, readSkillTree, SKILLS_LOCK_PATH } from "./internal/SkillTree.ts";
 import { SkillFrontmatterError, SkillsCommandError, SkillsDriftError } from "./Skills.errors.ts";
@@ -331,8 +331,10 @@ const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.
  * matter issue is open or while the lock would lose the record of a locked
  * skill: an entry with files goes only when its folder is gone, no unlisted
  * folder is there and {@link LockedSkill} no longer names it. A replaced file
- * keeps its permissions, and `write` replaces nothing when the lock or the Codex
- * settings changed while it ran.
+ * keeps its permissions. Right before the replacement, `write` reads the lock and the
+ * Codex settings again and replaces neither when one changed since it began. A save
+ * between that last read and the renames is not seen: files have no swap that
+ * compares first.
  *
  * **Example** (Build the check)
  *
@@ -369,10 +371,7 @@ export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
   const config = yield* fs
     .readFileString(configPath)
     .pipe(SkillsCommandError.mapError(`Failed to read ${CODEX_CONFIG_PATH}.`, configPath));
-  const desiredConfig = renderCodexConfigWithSkills(config, installed);
-  yield* decodeCodexSkillsConfig(desiredConfig).pipe(
-    SkillsCommandError.mapError(`${CODEX_CONFIG_PATH} is invalid.`, configPath)
-  );
+  const desiredConfig = yield* renewCodexConfig(config, installed);
   const mirrored = yield* mirrorIsCurrent(repoRoot);
   const drift = [
     ...lock.drift,
