@@ -190,8 +190,11 @@ Known gotchas:
 
 ### MCP availability in a Claude cloud session
 
-Workstation-only servers are documented as expected
-failures, not forked out of `.mcp.json`. No documented host-conditional MCP
+A committed agent server file holds only servers that can start in every checkout: a remote `https` address,
+an exact `bunx` or `npx` version, or repository code run through `bun`. Any other server goes in your user config,
+or needs a row in `packages/tooling/tool/cli/test/agent-server-files.test.ts` that says what it depends on.
+
+Servers with such a row are documented here as expected failures. No documented host-conditional MCP
 setting was found in the sources reviewed (Claude Code `2.1.316`
 help and the official `mcp`, `managed-mcp`, `settings`, `settings-reference`,
 `cloud-environments` and `claude-code-on-the-web` pages), so none is used here.
@@ -214,18 +217,17 @@ Hermetic or simulated runs are not counted.
 
 | Server | Transport | Committed approval | Observed (2026-11-02) | Cloud expectation |
 | --- | --- | --- | --- | --- |
-| `nlp` | stdio (`bun`) | — | connected in both recorded starts | expected to connect after the bootstrap installs dependencies (connection only; tool calls not exercised) |
-| `fallow` | stdio (`node_modules/.bin`) | — | connected in both recorded starts | expected to connect after the bootstrap (connection only; tool calls not exercised); fails `ENOENT` before it |
+| `fallow` | stdio (`bunx`) | — | connected in both recorded starts, when it still started from `node_modules/.bin` | expected to connect without installed dependencies; the first start downloads the package and can time out like the other `bunx` servers |
 | `shadcn` | stdio (`bunx`) | — | connected at startup; 30 s connect timeout at the cold resume, which reinstalled dependencies | optional, can time out; cause not established |
 | `next-devtools` | stdio (`bunx`) | — | same as `shadcn` | optional, can time out; cause not established |
 | `beep-m365-outbox` | stdio (`op`) | — | failed: `op` not found, every start | expected failure: Claude cloud lanes skip `op` (`BEEP_CLOUD_SKIP_OP=1`) and carry no secrets |
 | `ui-skills` | http | enabled | not recorded; added 2026-12-21 | expected failure under the current network allowlist (not expanded) |
-| `serena` | stdio | disabled | not attempted | not connected wherever the committed settings are read |
 | `chrome-devtools` | stdio | disabled | not attempted | not connected |
-| `webstorm` | http (loopback IDE) | disabled | not attempted | not connected; workstation IDE only |
 
 Names outside the table:
 
+- **User scope only:** `serena` and `webstorm` need a JetBrains IDE running on the same machine. Add them to
+  each harness's user config there, never to a shared file.
 - **User scope only:** `paper` (paper.design). Its CLI is a relay to a running Paper Desktop, which the
   workers and cloud VMs do not have, so a shared entry fails to start there. On a machine with Paper
   Desktop, add it to each harness's user config; for Claude Code run
@@ -236,8 +238,7 @@ Names outside the table:
 - **Retired, never re-add:** `basic-memory` and `codegraph` (removed
   2026-08-29) and the `graft` code graph (removed 2026-10-28); see
   `standards/memory-architecture/04-decision-log.md`.
-- **Workstation-only:** `serena`, `webstorm` and `chrome-devtools` are disabled by
-  the committed settings.
+- **Off by default:** `chrome-devtools` is disabled by the committed settings.
 
 A failed optional server is a connection error, not a repo-hook or bootstrap
 failure: do not block a lane on it, and do not expand the allowlist or add
