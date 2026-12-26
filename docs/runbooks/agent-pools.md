@@ -392,7 +392,7 @@ is the truth; this copy is rendered by hand from it.
 time (concurrency 1), and the receipt records `forceLocal: true`, or refuses it. A gate whose
 measured run did not complete inside dankserver's 7 GiB slice, or that has no measured worker
 budget, is refused: final-check prints the measurement and where it is recorded, tells you to push
-with `bun run beep yeet open --body-file <md>` and let hosted CI prove it, and skips the gate with
+with `bun run beep push`, then `bun run beep pr open`, and let hosted CI prove it, and skips the gate with
 the reason `compute-profile=worker`. Refusing is the correct result on a 7 GiB slice. A run that
 forced nothing writes `forceLocal: false`. The table in `GateRoute.schemas.ts`
 (`workerForcedRouteTable`) is the truth. The rule: a forced gate on a worker completes serially
@@ -580,8 +580,7 @@ Native `.cursor/hooks.json` (schema `version: 1`) registers one hook: `beforeShe
 `beforeShellExecution` and `afterShellExecution` fired. `stop` and `beforeSubmitPrompt` did not, and
 Cursor has no Notification event. `afterFileEdit` has no output channel. law-pulse belongs on
 `postToolUse`, the only Cursor event that returns `additional_context`, matched on write tools
-(Cursor's write `tool_input` carries `path`/`fileText`, not `file_path`). It and the yeet-inbox P0
-deny on `preToolUse` are not shipped.
+(Cursor's write `tool_input` carries `path`/`fileText`, not `file_path`). It is not shipped.
 
 **Cloud Agent differences (D19):** Cloud Agents load only repo command hooks — no `sessionStart` /
 `sessionEnd`. Use native `.cursor/hooks.json`; do not rely on the account-flagged third-party
@@ -733,7 +732,7 @@ and the proxy ([R13](../../goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-
 | Sudo / YubiKey prompt hang | `Shell(sudo)` and `Shell(pkexec)` in deny list (D21). |
 | Workspace trust hang | `--trust` on every headless lane. |
 | Missing `result/success` + exit 0 | Treat as failure; inspect stderr. |
-| `GraphQL: API rate limit exceeded` from `gh pr view\|edit\|ready\|merge\|checks` | GitHub GraphQL is one 5,000-point hourly budget shared by every session on the account (resets at the hour's `resetAt`). Use `bun run beep yeet gh <command>` (REST for PR status, labels, comments, checks, and merge; the ready flip and thread read go through a budget guard that waits for the reset, or exits 75 with `--no-wait`). `bun run beep yeet gh rate-limit` shows both budgets. An identity with its own budget: `--token-ref op://…` / `BEEP_GH_TOKEN_REF`, or a GitHub App via `BEEP_GH_APP_ID`, `BEEP_GH_APP_INSTALLATION_ID`, `BEEP_GH_APP_KEY_REF`. |
+| `GraphQL: API rate limit exceeded` from `gh pr view\|edit\|ready\|merge\|checks` | GitHub GraphQL is one 5,000-point hourly budget shared by every session on the account (resets at the hour's `resetAt`). Use `bun run beep pr <command>`, which reads over REST where it can, and `gh api` with REST paths. `gh api rate_limit` shows both budgets and costs nothing. |
 | Linux sandbox `unshare EPERM` | Host fix `sysctl kernel.apparmor_restrict_unprivileged_userns=0`; if the lane still cannot run, stop and report the blocked path — never `--sandbox disabled` (https://forum.cursor.com/t/agent-cli-linux-sandbox-preflight-fails-unshare-eperm-unless-run-under-strace-apparmor-restrict-unprivileged-userns-1/160039). |
 
 ## Sources

@@ -3458,7 +3458,7 @@ const noteAdmissionWait = Effect.fnUntraced(function* <JournalRequirements = nev
           "[yeet] admission: waited 10 minutes; inspect holders with `bun run beep quality scheduler status` and reap dead state with `bun run beep quality scheduler reap`"
         ),
         Console.log(
-          "[yeet] admission: to defer a final-check gate to hosted CI, stop the local wait and record `final-check --skip <gate>=<reason>` before `yeet open`"
+          "[yeet] admission: to leave this work to hosted CI, stop the local wait and run `bun run beep push`"
         )
       ),
   });
@@ -3739,7 +3739,7 @@ const workerProfileRefusal = (
         gate,
         ceilingGib,
         envelopeGib,
-        message: `[yeet] admission: ${gate} is hosted-only on compute-profile=worker (ceiling ${Num.round(ceilingGib, 1)} GiB < envelope ${envelopeGib} GiB). Push first and let hosted CI prove it: bun run beep yeet open --body-file <md>. Pass --force-local to run it here anyway.`,
+        message: `[yeet] admission: ${gate} is hosted-only on compute-profile=worker (ceiling ${Num.round(ceilingGib, 1)} GiB < envelope ${envelopeGib} GiB). Push first and let hosted CI prove it: bun run beep push, then bun run beep pr open --title <title> --body-file <md>. Pass --force-local to run it here anyway.`,
       })
     )
   );

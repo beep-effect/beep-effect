@@ -56,8 +56,7 @@ the three-line recap, name any optional follow-ups in one line, and end with
    (yours or a sibling's) sees at start through `bun run beep session open`;
    the prompt below is for the operator, the row is for the fleet. The note
    also records this session's message routes, so `session resolve` can find
-   it. `yeet
-   sweep` and `yeet sweep --retire` write the `done` row themselves.
+   it. Write a `done` row yourself after the merge.
 1. **Recap, three lines at most, above the prompt.** What landed (PR numbers,
    commits), what is verified, what is not. Numbers in a short table if more
    than two.
@@ -82,11 +81,10 @@ Prefer these, so prompts read the same across sessions:
 - `Continue with <next step> (Recommended)` — the work that follows naturally.
 - `Open the follow-up PR for <x>` — when the next step is a separate branch.
 - `Run /grill-with-docs on <decision>` — when direction, not execution, is next.
-- `Retire the lane` / `Sweep the clone` — post-merge closeout.
+- `Remove the lane` — post-merge closeout.
 - `Verify the <slug> closeout (Recommended)` — after a goal's final PR merges:
   `goals completion refresh --slug <slug>`, then `goals doctor --online`.
-  `yeet sweep --retire` runs the same check and leaves a P0 inbox row when it
-  fails. A red required check needs a committed `redAttribution` decision
+  A red required check needs a committed `redAttribution` decision
   file naming it with its cause and fix PR; a final GitHub can no longer
   verify needs an `operatorRuling` decision file. A goal is not done, and
   `/goal` must not stop, until it verifies or an operator ruling closes it.
@@ -108,5 +106,5 @@ Prefer these, so prompts read the same across sessions:
 - Not a permission laundering path: an action the harness denied is reported
   as denied, never offered as an option for the operator to "approve" on your
   behalf.
-- Not a reason to skip the on-disk handoff: packet state, memory, and the
-  yeet inbox are still written before the prompt.
+- Not a reason to skip the on-disk handoff: packet state and memory
+  are still written before the prompt.

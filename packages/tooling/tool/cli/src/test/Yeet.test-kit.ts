@@ -62,6 +62,7 @@ export {
 } from "../commands/Yeet/internal/GitExec.ts";
 export * from "../commands/Yeet/internal/Guards.ts";
 export * from "../commands/Yeet/internal/Handler.ts";
+export * from "../commands/Yeet/internal/HandOver.ts";
 export * from "../commands/Yeet/internal/HeadInstallReceipt.ts";
 export * from "../commands/Yeet/internal/Inbox.ts";
 export * from "../commands/Yeet/internal/InboxPorcelain.ts";

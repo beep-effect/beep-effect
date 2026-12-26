@@ -1153,9 +1153,9 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
         expect(warnings).toHaveLength(1);
         expect(A.join(warnings, "\n")).toContain("quality scheduler status");
         expect(A.join(warnings, "\n")).toContain("quality scheduler reap");
-        const hosted = pipe(lines, A.filter(S.is(S.String)), A.filter(Str.includes("defer a final-check gate")));
+        const hosted = pipe(lines, A.filter(S.is(S.String)), A.filter(Str.includes("leave this work to hosted CI")));
         expect(hosted).toHaveLength(1);
-        expect(A.join(hosted, "\n")).toContain("final-check --skip");
+        expect(A.join(hosted, "\n")).toContain("bun run beep push");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
@@ -7137,7 +7137,7 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
       release: (_: string) => Ref.update(releases, (count) => count + 1),
     });
 
-    it.effect("refuses a hosted-only gate on a worker compute profile and names yeet open", () =>
+    it.effect("refuses a hosted-only gate on a worker compute profile and names the push commands", () =>
       Effect.gen(function* () {
         const { runtimeDir, tempRoot } = yield* admissionTemporaryRoot;
         return yield* Effect.gen(function* () {
@@ -7155,7 +7155,9 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
           expect(error.refusal?.gate).toBe("check");
           expect(error.refusal?.ceilingGib).toBe(7);
           expect(error.refusal?.envelopeGib).toBe(20);
-          expect(error.message).toContain("bun run beep yeet open --body-file <md>");
+          expect(error.message).toContain(
+            "bun run beep push, then bun run beep pr open --title <title> --body-file <md>"
+          );
           const ranValue = yield* Ref.get(ran);
           expect(ranValue).toBe(false);
           const queued = yield* listDirectory(tempRoot.queue);

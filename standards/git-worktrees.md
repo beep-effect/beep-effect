@@ -333,8 +333,8 @@ Still useful to know:
   any worktree.
 - The tracked Claude permissions auto-approve only named read-only `gh pr` and
   `gh run` commands from the GitHub CLI. The repository workflow retains the
-  intentional `beep yeet publish` grant, but direct `git push` requires an
-  approval. Direct `gh` mutations, unrestricted `gh api`, `codex exec`, force
+  intentional `beep push`, `beep pr open` and `beep pr reply` grants, but direct
+  `git push` and every merge require an approval. Direct `gh` mutations, unrestricted `gh api`, `codex exec`, force
   pushes, admin merges, and repository deletion require a separate approval or
   remain denied.
 - Gitignored files like `.claude/settings.local.json`, `CLAUDE.local.md`, and
@@ -487,12 +487,10 @@ When several agents (or an agent team) write into the **same** worktree
 concurrently, the working directory and index are shared mutable state. Rules:
 
 - **Cleanup must preserve shared state.** Direct `git stash drop` remains denied because
-  its permission pattern cannot verify stash ownership. Yeet owns restoration and cleanup
-  of its marked stashes. Agents may retire a worktree through `bun run beep worktree
+  its permission pattern cannot verify stash ownership. Agents may retire a worktree through `bun run beep worktree
   remove` (raw `git worktree remove` is not auto-approved because a trailing `--force`
-  would slip past the prefix denial), delete a local branch, create
-  archive refs under `refs/archive/`, and retire merged branches with `bun run beep yeet
-  sweep`, all without operator approval. The committed `.claude/settings.json` allows exactly
+  would slip past the prefix denial), delete a local branch and create
+  archive refs under `refs/archive/`, all without operator approval. The committed `.claude/settings.json` allows exactly
   those and still denies the destroyers: `git worktree remove --force`, `git clean`,
   `git reset --hard`, `git checkout .`, `git stash clear/pop`, raw remote branch deletion,
   and force pushes. Preserve residue before removal; the archive-first
@@ -503,9 +501,7 @@ concurrently, the working directory and index are shared mutable state. Rules:
   lanes' in-flight edits out from under them; a later `stash pop` then
   reapplies them onto a tree that has moved, producing conflicts or quiet
   duplication. If you personally need a clean tree, that is the signal to move
-  your lane to its own worktree instead. (Yeet's `--staged-only` marked-stash
-  flow is the one sanctioned exception — it is serialized inside a single
-  publish operation, not a lane parking mechanism.)
+  your lane to its own worktree instead.
 - Same discipline for other whole-tree mutations while lanes are active:
   `git checkout -- .`, `git reset --hard`, and branch switches affect every
   writer, not just you.

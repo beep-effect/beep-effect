@@ -696,7 +696,7 @@ describe("session resolve", () => {
         expect(liveness(resolution)).toStrictEqual([["claude-peer", "dead"]]);
         assertNone(resolution.routes[0]?.send ?? O.some("missing"));
         expect(A.map(resolution.steps, (step) => step.rung)).toStrictEqual(["pr-comment", "takeover"]);
-        expect(resolution.steps[0]?.instruction).toBe('bun run beep yeet gh pr comment 3172 --body "<message>"');
+        expect(resolution.steps[0]?.instruction).toBe('gh pr comment 3172 --body "<message>"');
       })
     );
 
@@ -798,7 +798,7 @@ describe("session resolve", () => {
         const parent = T3ThreadRoute.make({ environmentId: LOCAL_ENV, threadId: "garbled-parent", provider: "codex" });
         expect(A.map(resolution.steps, (step) => [step.rung, step.instruction])).toStrictEqual([
           ["send", `${renderT3Send(parent)}  # liveness unknown: send, then confirm with t3_thread_read`],
-          ["pr-comment", 'bun run beep yeet gh pr comment 9 --body "<message>"'],
+          ["pr-comment", 'gh pr comment 9 --body "<message>"'],
           ["takeover", resolution.steps[2]?.instruction ?? ""],
         ]);
       })
@@ -920,7 +920,7 @@ describe("session resolve", () => {
             "search-environments",
             'tbk-worker (reachable): t3_thread_search({ query: "3122", environmentId: "env-tbk" })',
           ],
-          ["pr-comment", 'bun run beep yeet gh pr comment 3122 --body "<message>"'],
+          ["pr-comment", 'gh pr comment 3122 --body "<message>"'],
           ["takeover", resolution.steps[3]?.instruction ?? ""],
         ]);
         expect(resolution.steps[3]?.instruction).toContain("--pr 3122");

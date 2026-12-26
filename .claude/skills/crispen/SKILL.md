@@ -123,7 +123,7 @@ line of the output. When the reason must live with the code, record it under
 ```bash
 bunx oxlint <changed files>
 bun run beep lint schema-topology
-bun run beep yeet verify                    # full proof
+bun run beep quality package-verify <@beep/package>   # one package; CI checks the rest
 ```
 
 Smell-checks before you start — the walls to demolish:
@@ -143,7 +143,7 @@ rest acted on local variables, platform values or parser input. Fix the
 definition when the value does come from a schema; the compensating line then
 goes with it.
 
-Do not run manual `turbo`/`docgen`/`vitest` while a background `yeet verify` is
+Do not run manual `turbo`/`docgen`/`vitest` while a background `package-verify` is
 in flight — daemon contention emits spurious failures; use read-only probes.
 
 ## Reference & escalation

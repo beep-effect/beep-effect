@@ -866,4 +866,40 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a r
         expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
       })
   );
+
+  it.effect("refuses a push and lets a plain git command run when the guard program is missing or stops", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-broken-" });
+      const hooks = path.join(root, ".claude", "hooks");
+      const program = path.join(root, "packages/tooling/tool/cli/src/commands/Git");
+      const script = path.join(hooks, "push-guard.sh");
+      yield* fs.makeDirectory(hooks, { recursive: true });
+      yield* fs.copyFile(SCRIPT, script);
+      const judge = Effect.fn("test.judge")(function* (command: string) {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const stdin = yield* payload(command, "/repo");
+        const handle = yield* spawner.spawn(
+          ChildProcess.make("bash", [script], { stdin: Stream.make(stdin).pipe(Stream.encodeText) })
+        );
+        const [stderr, code] = yield* Effect.all(
+          [handle.stderr.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
+          {
+            concurrency: "unbounded",
+          }
+        );
+        return { stderr, code: Number(code) };
+      }, Effect.scoped);
+      const commands = ["git push origin feat/x", "git ${V}sh origin main", "git status"];
+      const missing = yield* Effect.forEach(commands, judge, { concurrency: "unbounded" });
+      yield* fs.makeDirectory(program, { recursive: true });
+      yield* fs.writeFileString(path.join(program, "PushGuard.hook.entry.ts"), "throw new Error('broken');\n");
+      const stopped = yield* Effect.forEach(commands, judge, { concurrency: "unbounded" });
+      expect(A.map(missing, ({ code }) => code)).toEqual([2, 2, 0]);
+      expect(A.map(stopped, ({ code }) => code)).toEqual([2, 2, 0]);
+      expect(missing[0]?.stderr).toContain("its program is missing");
+      expect(stopped[0]?.stderr).toContain("its program stopped with an error");
+    })
+  );
 });

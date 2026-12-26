@@ -25,7 +25,7 @@ Route full checks, long test suites and pre-push gates to `beep-worker` or
 `tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
 checks its worker profile allows. Run only the gates the host’s compute
 profile allows. On `worker`, these include `expectation-rewrite` and
-package-scoped lint. Use `bun run beep yeet open` for hosted CI to prove the
+package-scoped lint. Hosted CI proves the
 hosted-only gates. Each worker keeps one
 subscription Codex instance enabled in each delegate project. In step 2 verify
 that instance for the target environment, then use `delegate_task` with
@@ -84,11 +84,9 @@ that instance for the target environment, then use `delegate_task` with
 `bun run beep compute profile` detects the `worker` profile from the memory
 ceiling; dankserver's slice resolves to it. On `worker`, only
 `expectation-rewrite` and package-scoped `lint` run locally.
-Every other gate is hosted-only: the scheduler refuses it and
-`yeet final-check` skips it as `compute-profile=worker`. Publish with
-`bun run beep yeet open --body-file <md>`; `yeet publish` redirects to the
-same posture and labels the PR `compute-profile-worker`.
-`--force-local` runs `fallow`
+Every other gate is hosted-only and the scheduler refuses it. Push with
+`bun run beep push` and open the PR with `bun run beep pr open`; hosted CI
+runs them. `--force-local` runs `fallow`
 and `coverage` one task at a time, and the receipt records it; the other
 hosted-only gates are refused there. Per-host table and forced-gate budgets:
 `docs/runbooks/agent-pools.md` "Compute profiles".

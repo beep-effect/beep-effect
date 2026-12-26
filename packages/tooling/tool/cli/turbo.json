@@ -20,10 +20,7 @@
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/recent-changes.md",
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/effect-reader.md",
         "$TURBO_ROOT$/.claude/hooks/**",
-        "$TURBO_ROOT$/.codex/hooks/**",
-        "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
+        "$TURBO_ROOT$/.codex/hooks/**"
       ]
     },
     "test:property": {
@@ -37,10 +34,7 @@
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/recent-changes.md",
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/effect-reader.md",
         "$TURBO_ROOT$/.claude/hooks/**",
-        "$TURBO_ROOT$/.codex/hooks/**",
-        "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
+        "$TURBO_ROOT$/.codex/hooks/**"
       ]
     },
     "coverage": {
@@ -54,10 +48,7 @@
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/recent-changes.md",
         "$TURBO_ROOT$/.claude/skills/effect-first-development/references/effect-reader.md",
         "$TURBO_ROOT$/.claude/hooks/**",
-        "$TURBO_ROOT$/.codex/hooks/**",
-        "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
-        "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
+        "$TURBO_ROOT$/.codex/hooks/**"
       ]
     }
   }

@@ -2740,7 +2740,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       expect(renderYeetStatusSummary(snapshot)).toContain("- next: Run `bun run docgen:local`.");
     });
 
-    it("suggests staged-only publish when local status sees a dirty worktree", () => {
+    it("suggests a git commit and beep push when local status sees a dirty worktree", () => {
       const command = yeetStatusNextCommandForTesting(
         YeetStatusWorktree.make({ clean: false, staged: 1, unstaged: 2, untracked: 3 }),
         YeetStatusArtifact.make({ detail: "missing", path: "verdict.json", state: "missing" }),
@@ -2748,7 +2748,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         YeetStatusRemote.make({ available: false, checked: false, detail: "pass --remote" })
       );
 
-      expect(command).toContain("publish --staged-only --message");
+      expect(command).toBe("commit the intended files with git, then run `bun run beep push`");
     });
 
     it("names unresolved threads and records the same-SHA rerun-failed decision", () => {
