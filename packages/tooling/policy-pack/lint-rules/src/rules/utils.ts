@@ -3,7 +3,7 @@
  * classification, path matching) reused by every `@beep/lint-rules` rule.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $LintRulesId } from "@beep/identity/packages";
@@ -38,7 +38,7 @@ const $I = $LintRulesId.create("rules/utils");
  * @param names - Global identifiers whose local bindings the rule must ignore.
  * @returns A fresh scope tracker and its Oxlint visitors.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
   const tracked = HashSet.fromIterable(names);
@@ -96,7 +96,7 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type AstNode =
   | ESTree.Expression
@@ -121,7 +121,7 @@ export type AstNode =
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type MaybeNode = AstNode | null | undefined;
 
@@ -161,7 +161,7 @@ const isExpressionWrapper = (node: AstNode): node is ExpressionWrapper =>
  * @param node - The node (or empty slot) to unwrap.
  * @returns The innermost non-wrapper node, or `None` for an empty slot.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const unwrapExpression = (node: MaybeNode): O.Option<AstNode> => {
   let current = asAstNode(node);
@@ -190,7 +190,7 @@ export const unwrapExpression = (node: MaybeNode): O.Option<AstNode> => {
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type MemberAccess = {
   readonly object: O.Option<AstNode>;
@@ -219,7 +219,7 @@ const staticProperty = ({ computed, property }: ESTree.MemberExpression): MaybeN
  * @param node - The candidate member-access node (or empty slot).
  * @returns The unwrapped receiver and raw property, or `None` when not a member access.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const unwrapMemberExpression = (node: MaybeNode): O.Option<MemberAccess> =>
   O.flatMap(unwrapExpression(node), (expression) =>
@@ -253,7 +253,7 @@ const carriedSlot = (expression: AstNode): unknown =>
  * @param node - The node (or empty slot) to read a name from.
  * @returns The string name/value, or `None` when absent or non-string.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const getPropertyName = (node: MaybeNode): O.Option<string> =>
   asAstNode(node).pipe(O.map(carriedSlot), O.filter(P.isString));
@@ -275,7 +275,7 @@ export const getPropertyName = (node: MaybeNode): O.Option<string> =>
  * @param name - When provided, also require the identifier to carry this exact name.
  * @returns `true` when `node` is a matching identifier.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const isIdentifier: {
   (name?: string): (node: O.Option<AstNode>) => boolean;
@@ -308,7 +308,7 @@ export const isIdentifier: {
  * @param node - The node (or empty slot) to read a literal value from.
  * @returns The string literal value, or `None` when not a string literal.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const literalStringValue = (node: MaybeNode): O.Option<string> =>
   O.flatMap(asAstNode(node), (expression) =>
@@ -331,7 +331,7 @@ export const literalStringValue = (node: MaybeNode): O.Option<string> =>
  * @param node - The node (or empty slot) to read an identifier name from.
  * @returns The identifier name, or `None` when not an identifier.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const identifierName = (node: MaybeNode): O.Option<string> =>
   O.flatMap(asAstNode(node), (expression) =>
@@ -403,7 +403,7 @@ export const ImportBinding = S.Union([NamedImportBinding, NamespaceImportBinding
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type ImportBinding = typeof ImportBinding.Type;
 
@@ -418,7 +418,7 @@ const makeModuleBinding = (kind: "namespace" | "default", local: string): Import
  * @param specifier - The import specifier to classify.
  * @returns The binding, or `None` for a type-only named specifier.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 const MODULE_BINDING_KINDS = HashMap.fromIterable<string, "namespace" | "default">([
   ["ImportNamespaceSpecifier", "namespace"],
@@ -442,7 +442,7 @@ const MODULE_BINDING_KINDS = HashMap.fromIterable<string, "namespace" | "default
  * @param specifier - The import specifier AST node to classify.
  * @returns The binding (kind + local name, plus `imported` for named), or `None` for type-only.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const classifyImportSpecifier = (
   specifier: ESTree.ImportDeclaration["specifiers"][number]
@@ -481,7 +481,7 @@ const normalizePath = (path: string): string => Str.replaceAll("\\", "/")(path);
  * @param cwd - The lint working directory (repo root).
  * @returns The repo-relative path, forward-slash normalized.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const toRepoPath: {
   (cwd: string): (filename: string) => string;
@@ -511,7 +511,7 @@ export const toRepoPath: {
  * @param suffix - The repo-relative suffix to match on a path boundary.
  * @returns `true` when `path` is exactly `suffix` or ends with `/suffix`.
  * @category utilities
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const pathMatchesSuffix: {
   (suffix: string): (path: string) => boolean;

@@ -11,7 +11,7 @@
  * covers, and the message names its line.
  *
  * @packageDocumentation
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { defineRule } from "@oxlint/plugins";
@@ -58,7 +58,7 @@ const findingOf = (sourceCode: SourceCode, comment: ClassifiedComment, kind: Ban
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export default defineRule({
   meta: {
