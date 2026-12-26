@@ -41,6 +41,7 @@ jobs:
       docs_only: ${{ steps.profile.outputs.docs_only }}
       goals_only: ${{ steps.profile.outputs.goals_only }}
       codegen_relevant: ${{ steps.profile.outputs.codegen_relevant }}
+      docgen_relevant: ${{ steps.profile.outputs.docgen_relevant }}
       sast_relevant: ${{ steps.profile.outputs.sast_relevant }}
       security_relevant: ${{ steps.profile.outputs.security_relevant }}
     steps:

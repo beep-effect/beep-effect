@@ -307,11 +307,11 @@ const readCheckWorkflow = Effect.fnUntraced(function* () {
   return parseWorkflowYaml(text);
 });
 
-const RELEVANCE_JOBS = {
-  codegen: "codegen",
-  sast: "sast",
-  security: "security",
-} as const;
+const RELEVANCE_JOBS = [
+  ["codegen", "codegen"],
+  ["sast", "sast"],
+  ["security", "security"],
+] as const;
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane relevance workflow contract", (it) => {
   it.effect(
@@ -350,7 +350,9 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
           `\${{ steps.profile.outputs.${lane}_relevant }}`,
           lane
         );
-        const guard = yamlAt(workflow, ["jobs", RELEVANCE_JOBS[lane], "if"]);
+      }
+      for (const [lane, job] of RELEVANCE_JOBS) {
+        const guard = yamlAt(workflow, ["jobs", job, "if"]);
         assert.isTrue(isText(guard), lane);
         const guardText = isText(guard) ? guard : "";
         assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane);
@@ -374,41 +376,41 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
 
 // [changed path, the relevance lanes it selects]
 const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-  ["README.md", []],
-  ["docs/runbooks/ci.md", []],
-  ["goals/demo/research/notes.md", []],
+  ["README.md", ["docgen"]],
+  ["docs/runbooks/ci.md", ["docgen"]],
+  ["goals/demo/research/notes.md", ["docgen"]],
   ["goals/demo/ops/tool.py", []],
   // Outside the @beep/repo-cli closure: only the source scan applies.
-  ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
-  ["packages/law-practice/server/src/Citation.ts", ["sast"]],
-  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
-  ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
+  ["apps/beep-effect-web/src/app/page.tsx", ["docgen", "sast"]],
+  ["packages/law-practice/server/src/Citation.ts", ["docgen", "sast"]],
+  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "docgen", "sast", "security"]],
+  ["packages/foundation/modeling/html/package.json", ["codegen", "docgen", "sast", "security"]],
+  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "docgen", "sast", "security"]],
   [".gitattributes", ["codegen"]],
-  ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "docgen", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
-  // Every job runs the shared setup actions.
-  [".github/actions/setup-bun/action.yml", CI_RELEVANCE_LANE_VALUES],
-  [".github/actions/fetch-beep-ci/action.yml", CI_RELEVANCE_LANE_VALUES],
-  [".github/actions/setup-monorepo-ci/action.yml", CI_RELEVANCE_LANE_VALUES],
-  ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "sast", "security"]],
+  // Every check.yml job runs the shared setup actions; the CI binary pin alone leaves Docgen out.
+  [".github/actions/setup-bun/action.yml", ["codegen", "sast", "security"]],
+  [".github/actions/fetch-beep-ci/action.yml", ["codegen", "sast", "security"]],
+  [".github/actions/setup-monorepo-ci/action.yml", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "docgen", "sast", "security"]],
   // The hosted GitHub policy reads run through the CLI closure (WorkflowJobs' client layer, the
   // GitHub driver's transport), so Security runs on those sources too.
-  ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "sast", "security"]],
-  ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "docgen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
-  ["packages/law-practice/domain/package.json", ["security"]],
-  ["packages/tooling/library/repo-utils/package.json", ["codegen", "sast", "security"]],
+  ["packages/law-practice/domain/package.json", ["docgen", "security"]],
+  ["packages/tooling/library/repo-utils/package.json", ["codegen", "docgen", "sast", "security"]],
   ["tsconfig.base.json", ["codegen", "sast", "security"]],
   ["bun.lock", ["codegen", "sast", "security"]],
-  [".github/workflows/check.yml", CI_RELEVANCE_LANE_VALUES],
-  ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", CI_RELEVANCE_LANE_VALUES],
-  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", CI_RELEVANCE_LANE_VALUES],
+  [".github/workflows/check.yml", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", ["codegen", "docgen", "sast", "security"]],
 ];
 
 it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 seconds" })(

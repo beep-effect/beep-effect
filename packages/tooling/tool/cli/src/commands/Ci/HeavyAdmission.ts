@@ -47,7 +47,7 @@ import { patientGit } from "../../internal/repo-run/PatientGit.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLane.ts";
 import { isCiHeavyLane } from "./CiLaneJobs.ts";
-import { isHeavyDocsOnlyPath } from "./CiOperational.schemas.ts";
+import { HEAVY_DOCGEN_RELEVANT_SOURCE, isHeavyDocsOnlyPath } from "./CiOperational.schemas.ts";
 import { readBaseCiPatterns, readPinnedPrDiff } from "./CiOperational.service.ts";
 import type { CiOperationalPatterns } from "./CiOperational.schemas.ts";
 
@@ -677,28 +677,6 @@ export const readHeavyAdmissionRoute = Effect.fn("Ci.readHeavyAdmissionRoute")(f
     return receipt.length > 8192 ? unavailableRoute : HeavyAdmissionRoute.make({ lanes, receipt });
   }).pipe(failOpenWithin(readTimeout, "verification route unavailable", unavailableRoute));
 });
-
-/**
- * The Docgen relevance expression, as `grep -E` source text.
- *
- * **Details**
- *
- * `heavy.yml`'s retired in-VM `Determine lane execution` step grepped the
- * pinned PR diff with this text; Heavy Admission now decides the Docgen skip
- * with it and the lane job skips at job level.
- *
- * **Example** (Print the expression)
- *
- * ```ts
- * import { HEAVY_DOCGEN_RELEVANT_SOURCE } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(HEAVY_DOCGEN_RELEVANT_SOURCE.startsWith("(^apps/")) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const HEAVY_DOCGEN_RELEVANT_SOURCE = "(^apps/|^packages/|/docgen\\.json$|\\.(ts|tsx|mts|cts|md)$)";
 
 /**
  * The Docgen relevance pattern: a pull-request path matching it (`grep -E`
