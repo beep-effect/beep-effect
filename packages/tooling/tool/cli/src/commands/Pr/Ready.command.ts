@@ -18,7 +18,6 @@ import { joinBlocks, withFooterOf } from "./internal/BodyFooter.ts";
 import { numberArgument, readPullRequest } from "./internal/PullRequest.ts";
 import { readReviewThreads } from "./internal/ReviewThreads.ts";
 import { PrError } from "./Pr.errors.ts";
-import type { PullRequest } from "./internal/PullRequest.ts";
 
 const BEHIND_GATE = [
   "Lint",
@@ -33,8 +32,6 @@ const BEHIND_GATE = [
   "Heavy / Doctest",
   "JSDoc Ratchet",
 ];
-
-const HEAVY_LABEL = "ready-for-heavy";
 
 const REDS_START = "<!-- yeet-inherited-reds:start -->";
 const REDS_END = "<!-- yeet-inherited-reds:end -->";
@@ -88,16 +85,6 @@ const withInheritedReds = Effect.fnUntraced(function* (body: string, reasons: Re
   return A.join(Str.split(body, REDS_SECTION), section);
 });
 
-const admitHeavy = Effect.fnUntraced(function* (cwd: string, number: number, labels: PullRequest["labels"]) {
-  if (A.some(labels, (label) => label.name === HEAVY_LABEL)) return;
-  const edit = ["pr", "edit", `${number}`, "--add-label", HEAVY_LABEL];
-  yield* gh(cwd, edit, "").pipe(
-    Effect.catch((error) =>
-      Console.log(`The heavy checks may not start. Run: gh ${A.join(edit, " ")}\n${error.message}`)
-    )
-  );
-});
-
 const readReasonsInUse = Effect.fnUntraced(function* (cwd: string, number: number, inherited: Reasons) {
   const threads = yield* readReviewThreads(cwd, number);
   if (A.some(threads, (thread) => thread.waiting)) {
@@ -134,24 +121,19 @@ const flipAt = Effect.fnUntraced(function* (cwd: string, number: number, head: s
       message: `#${number} was to be ready at ${head}. GitHub shows ${after.isDraft ? "a draft" : "it ready"} at ${after.headRefOid}. Look at it before you go on.`,
     });
   }
-  return after;
 });
 
 const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: number, inherited: Reasons) {
   const before = yield* readPullRequest(cwd, number);
   if (before.state !== "OPEN") return yield* PrError.make({ message: `#${number} is not open: ${before.state}.` });
-  if (!before.isDraft) {
-    yield* admitHeavy(cwd, number, before.labels);
-    return yield* Console.log(`#${number} is ready for review already.`);
-  }
+  if (!before.isDraft) return yield* Console.log(`#${number} is ready for review already.`);
   const reasons = yield* readReasonsInUse(cwd, number, inherited);
-  const after = yield* flipAt(cwd, number, before.headRefOid, reasons);
-  yield* admitHeavy(cwd, number, after.labels);
+  yield* flipAt(cwd, number, before.headRefOid, reasons);
   return yield* Console.log(`#${number} is ready for review at ${Str.takeLeft(before.headRefOid, 10)}.`);
 });
 
 /**
- * Marks a draft pull request ready for review and starts its heavy checks.
+ * Marks a draft pull request ready for review, which starts its heavy checks.
  *
  * **Details**
  *
@@ -159,7 +141,7 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
  * red or cancelled. `--inherited "<check>=<reason>"` lets one such check pass and
  * writes the reason into the body. Checks that still run do not hold it. It reads
  * the pull request again before and after the change and fails if the head has
- * changed. A pull request that is ready already only gets its missing label.
+ * changed.
  *
  * **Example** (Read the command name)
  *

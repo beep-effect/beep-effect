@@ -879,6 +879,49 @@ record that names one can still be read.
 
 Reverse: Delete the two helpers with their tests. Bring a deleted module back from git history.
 
+### Heavy lanes run on every ready pull request, 2026-12-26
+
+Benjamin's answer to question 7 of the CLI round: a pull request opens as ready, the label
+`owner-merge-hold` stops the merge while work goes on, a draft gets only the light checks, and no
+label starts heavy checks for outside contributors. It replaces the label rule of 13 November.
+
+What follows from it:
+
+- The job `heavy` in `check.yml` carries the whole rule as its condition: a push to main, a merge
+  group, or a pull request that is not a draft and comes from this repository. The workflow
+  `heavy-admit.yml`, the job Heavy Admission and the command `ci admission` are gone, so each pull
+  request run has one job less in front of the heavy lanes.
+- The label `ready-for-heavy` starts nothing. The job that opens the pin pull request for the CI
+  binary still sets it, and the list of labels keeps it until that job is rewritten.
+- A stack layer, and a pull request from a worker machine, open as ready with
+  `owner-merge-hold`. They were drafts with the label before, and a draft now runs no heavy lane.
+  Yeet opens a draft, sets the label and then marks it ready. A failed call leaves a draft, which
+  nothing merges, so there is never a moment when the pull request is ready and not held.
+- The heavy lanes of a fork's change run only after somebody with write access has read it and
+  pushed it to a branch here. Those lanes run on our own runners.
+- `yeet ready` asks a draft for no green `Heavy / *` run, because those lanes start at the flip.
+
+Reverse: Revert the commit that deleted heavy-admit.yml. It brings back the label rule, the job Heavy Admission and `ci admission`.
+
+### Three retired checks stay deleted, 2026-12-26
+
+#3925 deleted the checks `retired-effect-paths`, `retired-iri-authorities` and `schema-tag-idioms`,
+about 4,300 lines with their tests. It cited `2026-12-24-cli-in-two-cuts.md`, which does not name
+them, so nobody had ruled on them.
+
+The campaign agent asked Benjamin on 26 December and got no answer within an hour. The agent then
+chose its recommended option: they stay deleted. This is the agent's choice, not a ruling by
+Benjamin.
+
+What this leaves:
+
+- An old Effect import path in code still fails the type check.
+- Nothing refuses an old Effect path in a document, an old web address, or a schema tag written by
+  hand. A quick search on that day found no `effect/unstable` import and no simple hand-written tag
+  in source. It did not look for old web addresses.
+
+Reverse: Restore the three checks from the parent of commit 2abd3dd51c6 (#3925).
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

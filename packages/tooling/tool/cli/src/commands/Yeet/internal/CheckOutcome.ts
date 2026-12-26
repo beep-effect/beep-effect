@@ -69,7 +69,7 @@ export type YeetCheckOutcome = typeof YeetCheckOutcome.Type;
  * head yet (GitHub's post-push registration window). `required-pending`: expected required
  * contexts are missing or still pending. `heavy-not-admitted`: the only open
  * contexts belong to a gated family (`Heavy / *`) whose admission verdict is
- * `hold` — absent by design until the admitting label lands, so the wait is
+ * `hold` — absent by design until a draft becomes ready, so the wait is
  * named and never counted toward the settle timeout (ttc B8).
  * `closeout-pending`: the required census settled and the read-first closeout
  * has not yet bound this head. `settle-timeout`: the census never settled

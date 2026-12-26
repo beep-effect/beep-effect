@@ -7,7 +7,6 @@ import {
   ciCommand,
   ciOperationalPatterns,
   HEAVY_DOCGEN_RELEVANT_SOURCE,
-  HEAVY_LANE_IDS,
   isHeavyDocsOnlyPath,
   workflowJobContexts,
   workflowPolicyDiagnostics,
@@ -165,6 +164,7 @@ const heavyLaneParameters = (document: unknown) =>
   );
 
 const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
+const HEAVY_LANE_IDS = ["build", "check", "docgen", "doctest", "lint-policy"];
 
 const jobSteps = (jobs: WorkflowJobs, jobId: string): ReadonlyArray<WorkflowStep> =>
   O.getOrThrowWith(
@@ -470,10 +470,10 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
 ];
 
 // decision: a-stalled-checkout-connection-is-dropped
-const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy-admit.yml", "heavy.yml", "shard-overflow.yml"];
+const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy.yml", "shard-overflow.yml"];
 
 // decision: an-unanswered-connection-ends-after-20-seconds
-const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "heavy-admit.yml", "shard-overflow.yml"];
+const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "shard-overflow.yml"];
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
   it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
@@ -567,10 +567,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(heavy, ["name"])).toBe("Heavy");
       expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
       expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" });
-      for (const { file, job } of [
-        { file: "check.yml", job: "heavy" },
-        { file: "heavy-admit.yml", job: "heavy" },
-      ]) {
+      for (const { file, job } of [{ file: "check.yml", job: "heavy" }]) {
         const workflowYaml = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
         const workflow = parseWorkflowYaml(workflowYaml);
         expect(yamlAt(workflow, ["jobs", job, "uses"])).toBe(
@@ -1807,7 +1804,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // The input is additive (empty default) so callers that predate it keep today's behaviour.
       assert.deepStrictEqual(yamlAt(heavyWorkflow, ["on", "workflow_call", "inputs", "lane_skips", "default"]), "");
       // Slice 6 retired the in-VM gate: no lane greps the diff or runs a change profile in the VM, so
-      // Heavy Admission (on HEAVY_DOCGEN_RELEVANT_SOURCE) is the only decider.
+      // Change Profile (on HEAVY_DOCGEN_RELEVANT_SOURCE) is the only decider.
       assert.notInclude(heavyWorkflowText, HEAVY_DOCGEN_RELEVANT_SOURCE);
       assert.notInclude(heavyWorkflowText, "beep ci change-profile");
       assert.notInclude(heavyWorkflowText, "should_run");
@@ -2434,7 +2431,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "job-context-contract-pr.yml:All Skipped Context Contract Probe",
         // Publishes the compiled pre-toolchain binary from main; a release step, not a quality lane.
         "beep-ci-binary.yml:Publish Beep CI Binary",
-        "check.yml:Heavy Admission",
         "check.yml:Heavy",
         // Decides which shard jobs a run allocates; the aggregates and Coverage Regression judge them.
         "check.yml:Test Plan",
@@ -2464,8 +2460,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
         "heavy.yml:Heavy / Lane Results",
-        "heavy-admit.yml:Heavy Admission",
-        "heavy-admit.yml:Heavy",
         // Native Windows verification consumes only the sparse script artifact;
         // these platform-specific jobs cannot run through the local CLI lane dispatcher.
         "hub-pipe-security.yml:Collect Windows pipe scripts",
@@ -3552,10 +3546,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const root = yield* findRepoRoot();
       const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
       const heavy = parseWorkflowYaml(heavyText);
-      const callers = [
-        ["check.yml", "heavy"],
-        ["heavy-admit.yml", "heavy"],
-      ] as const;
+      const callers = [["check.yml", "heavy"]] as const;
       for (const [file, job] of callers) {
         const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
         const caller = parseWorkflowYaml(text);
@@ -3596,29 +3587,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell");
     })
   );
-  it.effect("passes the admission route outputs to the optional hosted route inputs", () =>
+  it.effect("calls Heavy with the skips Change Profile decided and leaves its route inputs at their defaults", () =>
     Effect.gen(function* () {
       const policy = yield* readCredentialPolicySources();
       for (const name of ["route_skips", "route_receipt", "lane_skips"]) {
         expect(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs", name, "type"])).toBe("string");
         expect(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs", name, "default"])).toBe("");
-        expect(yamlAt(policy.workflow, ["jobs", "heavy", "with", name])).toBe(
-          `\${{ needs.admission.outputs.${name} }}`
-        );
-        expect(yamlAt(policy.workflow, ["jobs", "admission", "outputs", name])).toBe(
-          `\${{ steps.decide.outputs.${name} }}`
-        );
       }
-      // The label-triggered caller is usually a pull request's first admission, so it forwards the
-      // same route outputs as check.yml.
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const admitText = yield* fs.readFileString(`${root}/.github/workflows/heavy-admit.yml`);
-      const admit = parseWorkflowYaml(admitText);
-      for (const name of ["route_skips", "route_receipt", "lane_skips"]) {
-        expect(yamlAt(admit, ["jobs", "heavy", "with", name])).toBe(`\${{ needs.admission.outputs.${name} }}`);
-        expect(yamlAt(admit, ["jobs", "admission", "outputs", name])).toBe(`\${{ steps.decide.outputs.${name} }}`);
-      }
+      expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
+        admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
+        lane_skips: "${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}",
+      });
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
       for (const jobId of ["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"]) {
         const steps = jobSteps(jobs, jobId);
@@ -3638,13 +3617,13 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const policy = yield* readCredentialPolicySources();
       const jobs = yield* workflowJobs(policy.workflow);
       const comparison = jobSteps(jobs, "coverage-regression");
-      expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile", "admission"]);
+      expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile"]);
       expect(
         yamlAt(policy.workflow, ["jobs", "coverage-regression", "needs"]),
         "the comparison waits for Test Plan and both Test Unit halves, not for the whole verify matrix"
-      ).toEqual(["change-profile", "admission", "test-plan", "test-unit", "test-unit-shard", "test-unit-overflow"]);
+      ).toEqual(["change-profile", "test-plan", "test-unit", "test-unit-shard", "test-unit-overflow"]);
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
-        "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}"
+        "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' }}"
       );
       const coverageName = yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"]);
       expect(coverageName).toBe("Heavy / Coverage Regression");
@@ -3729,7 +3708,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         });
         expect(check.exitCode === 0, `${unit}/${plan}/${hosted}:${shards}/${overflow}:${routed}`).toBe(proceeds);
       }
-      expect(gate.run).toContain('[[ "$ADMISSION_RESULT" == "success" ]]');
       expect(gate.run).not.toContain("verify.result");
     })
   );
@@ -3742,10 +3720,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const text = yield* fs.readFileString(path.join(root, ".github/workflows/check.yml"));
       const workflow = parseWorkflowYaml(text);
       const jobs = yield* workflowJobs(workflow);
-      // heavy.yml@main declares neither context any more, so admission no longer
-      // reads the resolved reusable revision to choose a migration name.
-      const admission = jobSteps(jobs, "admission");
-      expect(A.some(admission, (step) => step.name === "Determine coverage rollout context")).toBe(false);
       expect(text).not.toContain("steps.coverage-rollout");
       expect(text).not.toContain(".referenced_workflows[]?");
       expect(text).not.toContain("legacy_integration");

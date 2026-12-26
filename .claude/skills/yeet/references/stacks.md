@@ -34,7 +34,8 @@ one push from the top.
 A layer created during the pilot targeted the parent's branch. If creation
 succeeded but linking failed, confirm the PR, parent and branches before
 retrying the original `--stack-on` command. It finds the existing PR and
-links it. If the PR does not exist, use step 2c instead. A PR on a
+links it. The layer is still a draft then: add the label `owner-merge-hold`
+and run `bun run beep yeet gh pr ready <n>`. If the PR does not exist, use step 2c instead. A PR on a
 non-`main` base outside a stack receives no workflow.
 
 For a linked layer, use ordinary `yeet publish` for subsequent pushes.
@@ -109,12 +110,9 @@ cascade as normal.
 being merged alone, open one review thread on it that says so and resolve it
 when you gate the top: an unresolved thread blocks every merge that does not
 bypass the ruleset. Open it from the PR author's login: `yeet ready` warns about
-a thread only the author has commented on and refuses on any other. Do not use a label for this. Any label a user or agent
-adds after `ready-for-heavy` starts a Heavy Admit run whose jobs all skip, and
-GitHub's rules can then count the required `Heavy / *` checks as missing (seen
-on #3133, 2026-11-12). If a label was added anyway, re-apply
-`ready-for-heavy` last so the newest Heavy Admit run is a real one, and wait
-for it.
+a thread only the author has commented on and refuses on any other. The label
+`owner-merge-hold` holds only our own merge commands, not GitHub's merge
+button.
 
 ## After GitHub rewrites a layer
 

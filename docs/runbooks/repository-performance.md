@@ -112,7 +112,6 @@ unsafe cache/history shortcuts, and identified the early Storybook browser gate.
 | Duplicate cheap-gate/law tasks and many Turbo starts | Structural hypothesis; task-level receipt parity must precede skipping or batching gates |
 | Cache coverage results | Rejected as a shortcut: current coverage evidence is bound to the run and head |
 | Partial JSDoc inventory from committed baseline | Rejected: full-scan equivalence and complete invalidation were not established |
-| Reuse Heavy Admission to skip docs-only shard jobs | Not enabled: adding an admission dependency also delays every code run behind admission setup; required-context and critical-path parity must be measured first |
 | Security-only shallow checkout | Bounded candidate; pinned action inputs were inspected, but full same-head scanner/governance parity was not run, so checkout depth remains unchanged |
 | Shared PR build with a cache write token | Rejected: would violate cache producer trust; any shared-build design must preserve PR read-only access |
 | CI shard rebalance and property-law sharding | Requires test-only durations and fixed-seed/run-count parity; do not mix setup/build time into test weights |

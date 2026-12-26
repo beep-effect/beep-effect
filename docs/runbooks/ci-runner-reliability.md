@@ -26,32 +26,15 @@ before retrying; changing the alert does not change running workers.
 ## Admission and capacity
 
 Admission bounds what enters the heavy pool's queue (`beep-fleet-heavy`); it
-does not add capacity. Two workflows share one decision,
-`bun run beep ci admission`: the `Heavy Admission` job in `check.yml` runs it
-on every push (a pull request
-enters the heavy matrix only with the `ready-for-heavy` label, or as a main
-push / merge group; an unlabelled code PR holds outside the queue). A docs-only
-diff from this repository skips the job before it requests a runner, and the
-Heavy caller passes `admitted: false` straight from Change Profile so every
-lane context reports without work. `heavy-admit.yml` runs the same job plus the
-heavy caller when the label is applied, so labelling never cancels or re-runs
-tier 1. On a same-repository
-PR that carries the label, a later label re-reports: the base ruleset reads
-only the newest Heavy Admit run's check suite, so a run that skipped would hide
-the heavy checks. When the newest earlier Heavy Admit run on the head that
-reported heavy lanes succeeded, the later run calls the heavy caller with
-`admitted: false` and every lane is reported skipped without an EC2 runner,
-provided that proof ran the same `heavy.yml` file the later run calls (the
-same commit, or two commits whose `heavy.yml` blobs match; a lane main added
-since never ran on the head) and every newer copy of those
-lanes on the head (Check's own suite re-runs them on a reopened head) has
-passed. Otherwise it skips, and `yeet merge-gate`, `yeet gh` and
-`yeet gate-table` judge each hidden required check by its newest copy: a red
-one stays `required-red`, a green one is `required-shadowed`. Optional checks
-keep their newest run in any suite, so their reds still count. Fork admission
-still needs the admission label event itself. Throughput is
-still heavy duration times queue depth. The operator controls the VM cap and
-purchase model. Admission controls which runs enter the queue.
+does not add capacity. The condition on the job `heavy` in `check.yml` decides
+it: a pull request enters when it is not a draft and comes from this
+repository, and every main push and merge group enters. The job starts after
+Change Profile and passes `admitted: false` for a docs-only diff, so every lane
+context reports without an EC2 runner. It passes `lane_skips: docgen` when the
+diff gives Docgen nothing to do. No label takes part, and a fork's change runs
+the heavy lanes only from a branch of this repository. Throughput is still
+heavy duration times queue depth. The operator controls the VM cap and purchase
+model.
 
 ## Documentation and planning changes
 
@@ -225,7 +208,7 @@ failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `runner-loss`, and `install-failure`. The shared implementation is
 `src/commands/Ci/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
-The explicit pull-request workflow list is Check, Heavy Admit, Vercel
+The explicit pull-request workflow list is Check, Vercel
 Deploy, Job Context Contract PR, and Hub pipe
 security. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
@@ -270,7 +253,7 @@ this lands on `main`:
    until the fallback lands.
 
 The planned fallback (not implemented) is a `schedule:` trigger every 15
-minutes that calls the same command for every `Check` and `Heavy Admit` run
+minutes that calls the same command for every `Check` run
 that completed in the last hour. The command's gates already make repeated
 evaluation of a run safe.
 

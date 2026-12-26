@@ -13,27 +13,21 @@
  * @since 0.0.0
  */
 
-import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
 import { dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { CI_LANE_ID_VALUES } from "./CiLane.ts";
 import {
   CHANGE_ATOM_KIND_VALUES,
   CheckFootprint,
-  RouteError,
   RouteLaneDecision,
   RouteRefinement,
   RouteRefinementMode,
 } from "./Route.schemas.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CiLaneId } from "./CiLane.ts";
 import type { ChangeAtom, ChangeAtomKind, FootprintPropagation } from "./Route.schemas.ts";
 
@@ -201,26 +195,6 @@ export const routeFootprintCanonicalJson = (): string =>
     identity
   );
 
-/**
- * The sha256 hex digest of the footprint record's canonical JSON.
- *
- * **Example** (Build the digest effect)
- *
- * ```ts import.meta.vitest name="Build the digest effect"
- * import { routeFootprintDigest } from "@beep/repo-cli/commands/Ci"
- * import * as Effect from "effect/Effect"
- *
- * Effect.isEffect(routeFootprintDigest) // => true
- * ```
- *
- * @category queries
- * @since 0.0.0
- */
-export const routeFootprintDigest: Effect.Effect<string, RouteError, Digest.Digest | SecureRandom.SecureRandom> =
-  Effect.suspend(() => sha256Hex(routeFootprintCanonicalJson())).pipe(
-    Effect.mapError(RouteError.mapError("footprint", "Failed to digest the footprint record."))
-  );
-
 const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>> =>
   pipe(
     routeFootprintList(),
@@ -294,27 +268,6 @@ export const requiredLanes = (
     )
   );
 
-/**
- * The footprint record as a plain record keyed by lane id, for JSON output.
- *
- * **Example** (Security is the external lane)
- *
- * ```ts import.meta.vitest name="Security is the external lane"
- * import { routeFootprintRecord } from "@beep/repo-cli/commands/Ci"
- *
- * routeFootprintRecord().security.external // => true
- * ```
- *
- * @returns The same rows as {@link ROUTE_FOOTPRINTS}, typed as a plain record.
- * @category queries
- * @since 0.0.0
- */
-export const routeFootprintRecord = (): Record<CiLaneId, CheckFootprint> =>
-  R.fromEntries(A.map(CI_LANE_ID_VALUES, (lane) => [lane, ROUTE_FOOTPRINTS[lane]] as const)) as Record<
-    CiLaneId,
-    CheckFootprint
-  >;
-
 const decideLane =
   (
     atoms: ReadonlyArray<ChangeAtom>,
@@ -374,32 +327,4 @@ export const routeLaneDecision: {
   3,
   (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision =>
     decideLane(atoms, requiredLanes(atoms), revoked)(lane)
-);
-
-/**
- * The route decision for every lane, in lane-id declaration order.
- *
- * **Example** (Unknown selects every lane)
- *
- * ```ts import.meta.vitest name="Unknown selects every lane"
- * import { ChangeAtom, routeLaneDecisions } from "@beep/repo-cli/commands/Ci"
- * import * as A from "effect/Array"
- *
- * const atom = ChangeAtom.make({ kind: "unknown", path: "x", digest: "00" })
- * A.every(routeLaneDecisions([atom], []), (row) => row.decision === "selected") // => true
- * ```
- *
- * @param atoms - The classified change.
- * @param revoked - Refinement ids the sentinel revoked.
- * @returns One decision per lane.
- * @category queries
- * @since 0.0.0
- */
-export const routeLaneDecisions: {
-  (revoked: ReadonlyArray<string>): (atoms: ReadonlyArray<ChangeAtom>) => ReadonlyArray<RouteLaneDecision>;
-  (atoms: ReadonlyArray<ChangeAtom>, revoked: ReadonlyArray<string>): ReadonlyArray<RouteLaneDecision>;
-} = dual(
-  2,
-  (atoms: ReadonlyArray<ChangeAtom>, revoked: ReadonlyArray<string>): ReadonlyArray<RouteLaneDecision> =>
-    A.map(CI_LANE_ID_VALUES, decideLane(atoms, requiredLanes(atoms), revoked))
 );

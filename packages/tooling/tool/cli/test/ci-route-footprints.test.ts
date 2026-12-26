@@ -5,10 +5,7 @@ import {
   ROUTE_FOOTPRINTS,
   requiredLanes,
   routeFootprintCanonicalJson,
-  routeFootprintDigest,
 } from "@beep/repo-cli/commands/Ci";
-import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
-import { NodeCrypto } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -67,16 +64,6 @@ describe("route footprint record", () => {
       ).toEqual(["security"]);
     })
   );
-
-  it.layer(NodeCrypto.layer)((it) => {
-    it.effect("digests the canonical JSON", () =>
-      Effect.gen(function* () {
-        const expected = yield* sha256Hex(routeFootprintCanonicalJson());
-        const digest = yield* routeFootprintDigest;
-        expect(digest).toBe(expected);
-      })
-    );
-  });
 
   it("renders byte-stable canonical JSON", () => {
     const first = routeFootprintCanonicalJson();

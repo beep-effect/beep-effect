@@ -20,7 +20,10 @@ const COMMITLINT = "bunx commitlint --verbose";
 const READ_REMOTE = `git ls-remote origin ${REF}`;
 const FETCH = "git fetch origin refs/heads/main:refs/remotes/origin/main";
 const MERGE = `git merge-tree --write-tree -z --name-only --end-of-options origin/main ${HEAD}`;
-const CREATE = "gh pr create --base main --head feat/x --title feat: add x --body-file - --label ready-for-heavy";
+const CREATE = "gh pr create --base main --head feat/x --title feat: add x --body-file -";
+
+const HELD = `${CREATE} --draft --label owner-merge-hold`;
+const READY = "gh pr ready feat/x";
 
 type Answers = Readonly<Record<string, ScriptResult.Encoded>>;
 
@@ -33,7 +36,8 @@ const ACCEPTING: Answers = {
   [FETCH]: {},
   [MERGE]: { stdout: `${OLD}\0` },
   [CREATE]: { stdout: `${ADDRESS}\n` },
-  [`${CREATE},owner-merge-hold`]: { stdout: `${ADDRESS}\n` },
+  [HELD]: { stdout: `${ADDRESS}\n` },
+  [READY]: {},
 };
 
 const programsWith = (answers: Answers) => {
@@ -52,21 +56,21 @@ const OPENED: ReadonlyArray<{
   readonly when: string;
   readonly text: string;
   readonly flags: ReadonlyArray<string>;
-  readonly write: string;
+  readonly writes: ReadonlyArray<string>;
 }> = [
-  { when: "every check passes", text: "Adds x.\n", flags: ["--title", "feat: add x"], write: CREATE },
-  { when: "the title has blanks around it", text: "Adds x.", flags: ["--title", " feat: add x "], write: CREATE },
+  { when: "every check passes", text: "Adds x.\n", flags: ["--title", "feat: add x"], writes: [CREATE] },
+  { when: "the title has blanks around it", text: "Adds x.", flags: ["--title", " feat: add x "], writes: [CREATE] },
   {
     when: "the file has a footer already",
     text: `Adds x.\n\n${OPEN_FOOTER}\n`,
     flags: ["--title", "feat: add x"],
-    write: CREATE,
+    writes: [CREATE],
   },
   {
     when: "it is given --hold",
     text: "Adds x.\n",
     flags: ["--title", "feat: add x", "--hold"],
-    write: `${CREATE},owner-merge-hold`,
+    writes: [HELD, READY],
   },
 ];
 
@@ -102,12 +106,12 @@ const REFUSED: ReadonlyArray<{ readonly when: string; readonly answers: Answers;
 ];
 
 it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
-  it.effect.each(OPENED)("opens one pull request when $when", ({ flags, text, write }) =>
+  it.effect.each(OPENED)("opens one pull request when $when", ({ flags, text, writes }) =>
     Effect.gen(function* () {
       const spawner = programsWith({});
       const lines = yield* open(spawner, text, flags);
       expect(lines).toEqual([ADDRESS]);
-      expect(writesOf(spawner)).toEqual([write]);
+      expect(writesOf(spawner)).toEqual(writes);
       const [create] = A.filter(spawner.spawns, (spawn) => spawn.command === "gh");
       const body = yield* stdinOf(create);
       expect(body).toBe(`Adds x.\n\n${OPEN_FOOTER}`);
@@ -135,14 +139,28 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
     })
   );
 
-  it.effect(
-    "says how to set the labels when gh fails after it may have opened the pull request",
-    Effect.fnUntraced(function* () {
+  it.effect.each([
+    { call: "create", failing: HELD, writes: [HELD] },
+    { call: "ready", failing: READY, writes: [HELD, READY] },
+  ])(
+    "leaves a draft and says how to finish when the $call call of a held open fails",
+    Effect.fnUntraced(function* ({ failing, writes }) {
       const failed = { exit: 1, stderr: "pull request update failed: HTTP 502\n" };
-      const spawner = programsWith({ [`${CREATE},owner-merge-hold`]: failed });
+      const spawner = programsWith({ [failing]: failed });
       const failure = yield* Effect.flip(open(spawner, "Adds x.\n", ["--title", "feat: add x", "--hold"]));
       expect(failure.message).toContain("pull request update failed: HTTP 502");
-      expect(failure.message).toContain("Run: gh pr edit feat/x --add-label ready-for-heavy,owner-merge-hold");
+      expect(failure.message).toContain("gh pr edit feat/x --add-label owner-merge-hold && gh pr ready feat/x");
+      expect(writesOf(spawner)).toEqual(writes);
+    })
+  );
+
+  it.effect(
+    "says only what gh said when it fails without a hold",
+    Effect.fnUntraced(function* () {
+      const spawner = programsWith({ [CREATE]: { exit: 1, stderr: "pull request create failed: HTTP 502\n" } });
+      const failure = yield* Effect.flip(open(spawner, "Adds x.\n", ["--title", "feat: add x"]));
+      expect(failure.message).toContain("pull request create failed: HTTP 502");
+      expect(failure.message).not.toContain("owner-merge-hold");
     })
   );
 

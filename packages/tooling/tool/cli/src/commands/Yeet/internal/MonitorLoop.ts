@@ -1287,9 +1287,7 @@ class MonitorHeadState extends S.Opaque<MonitorHeadState, { readonly brand: uniq
 const decideMonitorAdmission = (snapshot: YeetStatusSnapshot, changedPaths: ReadonlyArray<string>): HeavyAdmission =>
   decideHeavyAdmission(
     HeavyAdmissionEvent.make({
-      eventName: "pull_request",
-      labels: snapshot.remote.labels,
-      headRepository: snapshot.remote.isCrossRepository === true ? "fork" : "beep-effect/beep-effect",
+      fork: snapshot.remote.isCrossRepository === true,
       draft: snapshot.remote.isDraft ?? false,
       changedPaths,
     })

@@ -357,8 +357,8 @@ standing authority for procedural work and states what requires Benjamin.
   head, then `bun run beep yeet open`. `publish` commits and runs cheap-gates
   and the head-install preflight; it pushes a fix to an open PR as before,
   and refuses before the push when it would open a new PR on a head without
-  a passing receipt. The open applies `ready-for-heavy`, starts the review
-  window and submits the detached readiness monitor; hosted CI is the
+  a passing receipt. The open starts the review window and submits the
+  detached readiness monitor; hosted CI is the
   authoritative proof and `yeet verify` is on-demand. One push per fully
   addressed wave, never per file or comment; a fix push after the open restarts
   the review window (push-first-publish D1–D11).
@@ -368,11 +368,12 @@ standing authority for procedural work and states what requires Benjamin.
   rewritten to match new output). Do not wait for hosted heavy CI, which
   doubles as the review window.
 - Drafts are opt-in (`--draft` on `publish` or `open`) for work that needs a
-  hosted run before it is final. A draft needs no receipt and gets the cheap
-  hosted tier only: no `ready-for-heavy`, no heavy runners.
-  `bun run beep yeet ready` flips it on the head's passing receipt and applies
-  the label. Yeet opens a heavy-admitted draft on its own for a stack layer
-  and on a worker compute profile, whose gates only hosted CI can prove.
+  hosted run before it is final. A draft needs no receipt and gets the light
+  hosted checks only; the `Heavy / *` lanes start when
+  `bun run beep yeet ready` flips it on the head's passing receipt. For a
+  stack layer and on a worker compute profile, whose gates only hosted CI can
+  prove, Yeet opens the PR ready with the label `owner-merge-hold`: every
+  check runs, and our merge commands refuse until the owner takes the label off.
 - When local compute is constrained (operator 2026-10-24): if scheduler
   admission or a local gate has waited 10 minutes, stop that local run and
   keep the package-scoped checks that already passed (`quality
@@ -386,8 +387,8 @@ standing authority for procedural work and states what requires Benjamin.
   `bun run beep yeet gh pr body <n> --body-file <md>`, which keeps it.
   The 10-minute rule is the `workstation` profile's: on the `worker` profile
   (`bun run beep compute profile`) the scheduler refuses hosted-only gates and
-  `yeet publish` takes the `yeet open` posture with a heavy-admitted draft, so
-  no local proof queues.
+  `yeet publish` takes the `yeet open` posture with a held ready PR, so no
+  local proof queues.
 - Heavy admitted work and detached proofs run under systemd
   (`agent-run-<ticket>.scope`, `beep-proof-<jobId>.service`): use `--detach`
   plus `yeet job wait <jobId>` for a proof that may outlive the repair loop.

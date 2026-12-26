@@ -11,7 +11,6 @@ import {
 import {
   activePacketsAmong,
   activePacketsOnBranch,
-  applyHeavyAdmissionLabel,
   buildPrBody,
   buildYeetRunPlan,
   checkTouchedCloseouts,
@@ -25,6 +24,7 @@ import {
   findOpenPullRequest,
   findOpenPullRequestViaRest,
   isMergeCommitSubject,
+  markReadyUnderHold,
   mergePr,
   mergeYeetPullRequestAtHead,
   ProofJobRecord,
@@ -53,7 +53,6 @@ import {
   validateProofJobDetach,
   validateRequiredMessage,
   withYeetGithubCredentialHint,
-  YeetCommandError,
   YeetEnsuredPullRequest,
   YeetExecutedStep,
   YeetPrBodyRequest,
@@ -141,7 +140,7 @@ const planStep = (id: string, args: ReadonlyArray<string>) =>
 const createStep = planStep("publish:pr-create", ["pr", "create"]);
 const draftCreateStep = planStep("publish:pr-create", ["pr", "create", "--draft"]);
 const stampStep = planStep("publish:pr-provenance-stamp", ["pr", "edit"]);
-const labelStep = planStep("publish:pr-ready-for-heavy-label", ["pr", "edit"]);
+const labelStep = planStep("publish:pr-hold-label", ["pr", "edit"]);
 
 const prView = (
   overrides: {
@@ -1268,134 +1267,79 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
     });
   });
 
-  describe("applyHeavyAdmissionLabel", () => {
-    const created = YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created: true });
-    const existing = YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created: false });
-    const labelCommand = 'gh api -X POST repos/{owner}/{repo}/issues/7/labels labels=["ready-for-heavy"]';
-    const EXISTING_PULL_READ = "gh api repos/{owner}/{repo}/pulls/7";
+  describe("markReadyUnderHold", () => {
+    const pullRequest = (created: boolean) => YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created });
+    const labelCommand = 'gh api -X POST repos/{owner}/{repo}/issues/7/labels labels=["owner-merge-hold"]';
+    const labelled: Reply = [labelCommand, 0, encodeJson([{ name: "owner-merge-hold" }, { name: "documentation" }])];
+    const readDraft: Reply = ["gh api repos/{owner}/{repo}/pulls/7", 0, restPullJson({ draft: true })];
+    const budget: Reply = [
+      "rateLimit",
+      0,
+      encodeJson({ data: { rateLimit: { remaining: 5000, resetAt: "2026-12-26T18:00:00Z" } } }),
+    ];
+    const marked: Reply = [
+      "markPullRequestReadyForReview",
+      0,
+      encodeJson({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }),
+    ];
+    const isMark = Str.includes("markPullRequestReadyForReview");
 
-    it.effect("skips the edit without a planned step and for a docs-only diff", () =>
+    it.effect("sets nothing without a planned step and on a pull request that was open already", () =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        const context = contextAt("/repo");
-        yield* Effect.all(
+        const ready = yield* Effect.all(
           [
-            applyHeavyAdmissionLabel(context, recorder, O.none(), created),
-            applyHeavyAdmissionLabel(context, recorder, O.some(labelStep), created, {
-              changedPaths: () => Effect.succeed(["docs/runbooks/ci.md", "README.md"]),
-            }),
+            markReadyUnderHold(recorder, O.none(), pullRequest(true)),
+            markReadyUnderHold(recorder, O.some(labelStep), pullRequest(false)),
           ],
-          { concurrency: 1, discard: true }
+          { concurrency: 1 }
         ).pipe(withProcesses([], commands));
+        expect(ready).toEqual([false, false]);
         expect(commandLines(commands)).toEqual([]);
-        const recorderValue21 = yield* Ref.get(recorder);
-        expect(laneRows(recorderValue21)).toEqual([
-          [labelStep.id, "skipped", 0, "skipped: docs-only diff needs no heavy matrix"],
+        const rows = yield* Ref.get(recorder);
+        expect(laneRows(rows)).toEqual([
+          [labelStep.id, "skipped", 0, "skipped: pull request #7 was open already and keeps its labels"],
         ]);
       })
     );
 
-    it.effect("leaves an existing pull request that already carries the label or is a draft", () =>
-      Effect.gen(function* () {
-        for (const [pull, detail] of [
-          [{ labels: [{ name: "ready-for-heavy" }] }, "skipped: pull request #7 already carries ready-for-heavy"],
-          [{ draft: true }, "skipped: pull request #7 is a draft; yeet ready admits it"],
-        ] as const) {
-          const commands = yield* makeCommands;
-          const recorder = yield* makeRecorder;
-          yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing).pipe(
-            withProcesses([[EXISTING_PULL_READ, 0, encodeJson(restPullRequest(pull))]], commands)
-          );
-          expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
-          const rows = yield* Ref.get(recorder);
-          expect(laneRows(rows)).toEqual([[labelStep.id, "skipped", 0, detail]]);
-        }
-      })
-    );
-
-    it.effect("admits an existing ready pull request opened on docs once its diff carries code", () =>
+    it.effect("marks the draft ready only after its merge is held", () =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing, {
-          changedPaths: () => Effect.succeed(["docs/a.md", "packages/tooling/infra/ci-runners/src/Policy.ts"]),
-        }).pipe(
-          withProcesses(
-            [
-              [EXISTING_PULL_READ, 0, encodeJson(restPullRequest({ labels: [{ name: "size/S" }] }))],
-              [labelCommand, 0, encodeJson([{ name: "size/S" }, { name: "ready-for-heavy" }])],
-            ],
-            commands
-          )
+        const ready = yield* markReadyUnderHold(recorder, O.some(labelStep), pullRequest(true)).pipe(
+          withProcesses([labelled, readDraft, marked, budget], commands)
         );
-        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ, labelCommand]);
+        expect(ready).toBe(true);
+        const lines = commandLines(commands);
+        expect(lines[0]).toBe(labelCommand);
+        expect(A.length(A.filter(lines, isMark))).toBe(1);
         const rows = yield* Ref.get(recorder);
-        expect(laneRows(rows)).toEqual([[labelStep.id, "passed", 0, "size/S,ready-for-heavy"]]);
+        expect(laneRows(rows)).toEqual([[labelStep.id, "passed", 0, "owner-merge-hold,documentation"]]);
       })
     );
 
-    it.effect("records a failed branch diff read as a failed label step instead of failing the publish", () =>
+    it.effect.each<{ readonly call: string; readonly replies: ReadonlyArray<Reply>; readonly marks: number }>([
+      { call: "label", replies: [[labelCommand, 1, "call refused"]], marks: 0 },
+      {
+        call: "ready",
+        replies: [labelled, readDraft, ["markPullRequestReadyForReview", 1, "call refused"], budget],
+        marks: 1,
+      },
+    ])("leaves a draft and records the failure when the $call call fails", ({ marks, replies }) =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
-        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing, {
-          changedPaths: () => Effect.fail(YeetCommandError.make({ message: "diff unreadable" })),
-        }).pipe(withProcesses([[EXISTING_PULL_READ, 0, encodeJson(restPullRequest())]], commands));
-        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
-        const rows = yield* Ref.get(recorder);
-        expect(laneRows(rows)).toEqual([[labelStep.id, "failed", 1, "failed: could not read the branch diff"]]);
-      })
-    );
-
-    it.effect("records a failed read of an existing pull request without labelling it", () =>
-      Effect.gen(function* () {
-        const commands = yield* makeCommands;
-        const recorder = yield* makeRecorder;
-        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing).pipe(
-          withProcesses([[EXISTING_PULL_READ, 1, "rate limited"]], commands)
+        const ready = yield* markReadyUnderHold(recorder, O.some(labelStep), pullRequest(true)).pipe(
+          withProcesses(replies, commands)
         );
-        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
-        const rows = yield* Ref.get(recorder);
-        expect(laneRows(rows)).toEqual([[labelStep.id, "failed", 1, "failed: could not read pull request #7"]]);
-      })
-    );
-
-    it.effect("labels a created pull request whose branch diff carries code", () =>
-      Effect.gen(function* () {
-        const commands = yield* makeCommands;
-        const recorder = yield* makeRecorder;
-        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), created).pipe(
-          withProcesses(
-            [
-              [
-                "diff --name-only -z --no-relative origin/main...HEAD",
-                0,
-                "docs/a.md\0packages/tooling/tool/cli/src/bin.ts\0",
-              ],
-              [labelCommand, 0, encodeJson([{ name: "ready-for-heavy" }, { name: "documentation" }])],
-            ],
-            commands
-          )
-        );
-        assertSome(A.last(commandLines(commands)), labelCommand);
-        const recorderValue22 = yield* Ref.get(recorder);
-        expect(laneRows(recorderValue22)).toEqual([[labelStep.id, "passed", 0, "ready-for-heavy,documentation"]]);
-      })
-    );
-
-    it.effect("records a failed label edit without failing the publish, even for an empty diff", () =>
-      Effect.gen(function* () {
-        const commands = yield* makeCommands;
-        const recorder = yield* makeRecorder;
-        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), created, {
-          changedPaths: () => Effect.succeed([]),
-        }).pipe(withProcesses([[labelCommand, 1, "label not found"]], commands));
-        expect(commandLines(commands)).toEqual([labelCommand]);
-        const recorderValue23 = yield* Ref.get(recorder);
-        const rows = laneRows(recorderValue23);
+        expect(ready).toBe(false);
+        expect(A.length(A.filter(commandLines(commands), isMark))).toBe(marks);
+        const recorded = yield* Ref.get(recorder);
+        const rows = laneRows(recorded);
         expect(A.map(rows, A.take(3))).toEqual([[labelStep.id, "failed", 1]]);
-        expect(rows[0]?.[3]).toContain("label not found");
+        expect(rows[0]?.[3]).toContain("call refused");
       })
     );
   });

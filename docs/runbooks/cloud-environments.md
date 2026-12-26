@@ -184,9 +184,8 @@ Known gotchas:
   depends on them. See [MCP availability in a Claude cloud session](#mcp-availability-in-a-claude-cloud-session).
 - To publish, commit, push the assigned branch,
   open a draft PR through the session's GitHub integration with the proof
-  output in the body, and request `ready-for-heavy` plus the Yeet closeout
-  there. `monitor --until-ready`, the label and `sweep --retire` stay
-  operator-side.
+  output in the body, and request the flip to ready plus the Yeet closeout
+  there. `monitor --until-ready` and `sweep --retire` stay operator-side.
 
 ### MCP availability in a Claude cloud session
 

@@ -4,7 +4,14 @@ The pinned corpus covers 8,321 heads and has 39 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `500d71b60492e12f32ddb8c23143e2d02aa6f0586b8650d6c2f62a8ecf9a308a`
+Corpus admission SHA-256: `31863162c7aaf2bea9c674d0cfe749c308745e37172623f37b2741e0285e0730`
+
+## Documentation-only heads
+
+`heavy` in the `docgen` and `lint-policy` groups is what the heavy caller does with the head: a
+documentation-only head runs no heavy lane. The comparison used to read the lane skips alone, so
+it counted 1,121 of the 1,176 documentation-only heads as heavy runs that hosted CI never made.
+The lanes that run on each head are unchanged.
 
 ## Turbo inputs
 

@@ -120,7 +120,7 @@ bun run beep yeet verify --tier review-fix
 ```
 
 - Open the PR at content-final (operator 2026-11-13). A PR opens ready for
-  review, labelled `ready-for-heavy`, and only on a head with a passing
+  review, and only on a head with a passing
   `final-check` receipt, so hosted CI never runs on unfinished work and the
   review window starts at the open. Commit, run `bun run beep yeet final-check`
   on that head, then push the committed HEAD and open:
@@ -148,11 +148,12 @@ bun run beep yeet publish --message "type(scope): summary"
 ```
 
 - Open a draft instead, for work that needs a hosted run before it is final.
-  A draft needs no receipt and gets the cheap hosted tier only: no
-  `ready-for-heavy` label, no heavy runners. `yeet ready` flips it on the
-  head's passing receipt and applies the label. `yeet open --draft` is the
-  same for a committed head. A stack layer (`--stack-on`) and a worker
-  compute profile open a heavy-admitted draft without the flag:
+  A draft needs no receipt and gets the light hosted checks only: no
+  `Heavy / *` lane runs until `yeet ready` flips it on the head's passing
+  receipt. `yeet open --draft` is the same for a committed head. A stack
+  layer (`--stack-on`) and a worker compute profile open a ready PR with the
+  label `owner-merge-hold` instead, so every check runs and our merge
+  commands refuse until you take the label off:
 
 ```bash
 bun run beep yeet publish --draft --message "type(scope): summary"
@@ -182,8 +183,8 @@ bun run beep yeet final-check
 
 - Flip this branch's opt-in draft PR to ready as soon as its content is final:
   no further push planned, a passing `final-check` receipt for the head, every
-  review thread answered. The flip applies `ready-for-heavy`, so the heavy
-  matrix starts with it; only a required check that is already red holds the
+  review thread answered. The flip starts the heavy
+  matrix; only a required check that is already red holds the
   flip (it refuses and names the blocker; there is no `--force`):
 
 ```bash
@@ -398,8 +399,7 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
    snapshot before publishing.
 4. Commit, run `bun run beep yeet final-check` on the committed head, then
    `bun run beep yeet open`. It pushes, opens the PR **ready for review**
-   labelled `ready-for-heavy` (docs-only diffs skip the label), requests the
-   reviewer, submits `monitor --until-ready --detach`, prints the PR URL and
+   and requests the reviewer, submits `monitor --until-ready --detach`, prints the PR URL and
    job id, and exits. The review window starts at the open. Without a passing
    receipt for the head it refuses before the push and names the next
    command. `bun run beep yeet publish --message "..."` commits and runs
@@ -431,11 +431,8 @@ Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
    without reporting to the orchestrator first; the monitor never merges on its
    own.
    On exit 1 or 3, read the summary line, fix the named blocker, publish, and
-   re-submit the monitor. The open applies the `ready-for-heavy` label when it
-   creates a ready PR, so a code PR is admitted to the heavy matrix from the
-   open. A `--draft` PR holds at `heavy-not-admitted` by design until
-   `yeet ready` flips it and applies the label; `yeet ready` also repairs a
-   ready PR whose label edit failed (see
+   re-submit the monitor. A `--draft` PR holds at `heavy-not-admitted` by
+   design until `yeet ready` flips it (see
    [`references/merge-loop.md`](references/merge-loop.md)). Act on unresolved review threads through the reply
    flow while the loop waits. The loop runs read-first closeout automatically
    after the required checks settle. `monitor --summary` remains a one-shot
@@ -501,8 +498,7 @@ comments exist). Deep review is on-demand:
   `yeet final-check --skip <gate>=<reason>`, and run `yeet open`.
 - After the push: ready PR (REST create; `--body-file <md>` replaces the commit-log
   summary; the body's "Final check" section names the receipt's gates and skips),
-  `ready-for-heavy` label (skipped on docs-only diffs, on `--draft` and on PRs that
-  already existed), provenance stamp, reviewer request, then
+  provenance stamp, reviewer request, then
   `monitor --until-ready --detach` is submitted and publish exits with the PR URL
   and job id. `--monitor` stays
   attached. Never `gh pr create` or `gh pr edit --body*` (footer lost): use
@@ -519,7 +515,7 @@ comments exist). Deep review is on-demand:
 
 `bun run beep yeet ready` flips an opt-in draft at content-final once the head
 has a passing `yeet final-check` receipt, no required check is red, and every
-thread is answered (one only the PR author's login has commented on, a merge hold or an agent review posted under that login, is a warning here and is caught at the merge gate only), then applies `ready-for-heavy`; refusals name `pr-open`, `no-required-red`, `threads-resolved` or
+thread is answered (one only the PR author's login has commented on, a merge hold or an agent review posted under that login, is a warning here and is caught at the merge gate only); the flip starts the heavy lanes. Refusals name `pr-open`, `no-required-red`, `threads-resolved` or
 `final-check`. A main-merge head that only refreshed inventories or packet files carries an
 ancestor's receipt (`final <F> #N receipt <R>`); that rule, the reviewer request, the review window: [`references/merge-loop.md`](references/merge-loop.md#ready).
 
@@ -533,7 +529,7 @@ Load these on demand; `SKILL.md` keeps the path, the references keep the depth.
 | [`references/gates-and-proof.md`](references/gates-and-proof.md) | a cheap gate is red, reproducing a hosted red locally, plan mode, a CI or security-gate change (CI token permissions) |
 | [`references/monitor-and-inbox.md`](references/monitor-and-inbox.md) | monitor exits, `--watch` rows, resume, settle rule, inbox rows and waves |
 | [`references/review-threads.md`](references/review-threads.md) | thread states, review bodies, comment replay, `yeet reply` drafts |
-| [`references/merge-loop.md`](references/merge-loop.md) | heavy admission label, job triage, branch-deletion contract, base-conflict rows, `yeet siblings` |
+| [`references/merge-loop.md`](references/merge-loop.md) | when the heavy lanes run, job triage, branch-deletion contract, base-conflict rows, `yeet siblings` |
 | [`references/gh-rest.md`](references/gh-rest.md) | any GitHub call: `yeet gh` instead of `gh pr` |
 | [`references/sweep-retire.md`](references/sweep-retire.md) | `sweep --retire` refusals and holders |
 | [`references/stacks.md`](references/stacks.md) | recover an existing two-layer stack, diagnose `stack-*` holds and adopt a rewritten layer |

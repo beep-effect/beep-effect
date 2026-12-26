@@ -150,11 +150,6 @@
       "classification": "production"
     },
     {
-      "path": ".github/workflows/heavy-admit.yml",
-      "source": "dependency-graph",
-      "classification": "production"
-    },
-    {
       "path": ".github/workflows/heavy.yml",
       "source": "dependency-graph",
       "classification": "production"

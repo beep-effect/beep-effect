@@ -19,6 +19,7 @@ import * as Stream from "effect/Stream";
 import { checkedOutBranch, remoteShows } from "./Checkout.ts";
 import { gh } from "./Gh.ts";
 import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts";
+import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts";
 import { PrError } from "./Pr.errors.ts";
 
 const ONE_LINE_AND_NO_MERGE =
@@ -51,15 +52,18 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`,
     });
   }
-  const labels = hold ? "ready-for-heavy,owner-merge-hold" : "ready-for-heavy";
-  const address = yield* gh(
+  const held = hold ? ["--draft", "--label", MERGE_GATE_OWNER_HOLD_LABEL] : [];
+  const create = gh(
     cwd,
-    ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", "--label", labels],
+    ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", ...held],
     withFooterOf(OPEN_FOOTER)(text)
-  ).pipe(
+  );
+  if (!hold) return yield* Effect.flatMap(create, Console.log);
+  const address = yield* create.pipe(
+    Effect.tap(() => gh(cwd, ["pr", "ready", branch], "")),
     Effect.mapError(({ message }) =>
       PrError.make({
-        message: `${message}\nIf the pull request was opened, its labels may be missing. Run: gh pr edit ${branch} --add-label ${labels}`,
+        message: `${message}\nIf the pull request was opened, it is still a draft. Run: gh pr edit ${branch} --add-label ${MERGE_GATE_OWNER_HOLD_LABEL} && gh pr ready ${branch}`,
       })
     )
   );
@@ -74,8 +78,8 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * It prints the address of the pull request. The title must pass commitlint as
  * the title of a squash commit, the branch must be on origin at the local head,
  * and it must merge with `main` without a conflict. The body is the file and a
- * provenance footer. The label `ready-for-heavy` starts the heavy checks.
- * `--hold` adds `owner-merge-hold`, so that only the owner lets it merge.
+ * provenance footer. `--hold` opens a draft with the label `owner-merge-hold` and then marks it
+ * ready, so that only the owner lets it merge.
  *
  * **Example** (Read the command name)
  *

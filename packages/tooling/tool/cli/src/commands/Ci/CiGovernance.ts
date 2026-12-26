@@ -494,17 +494,8 @@ export const setupActionSavesNoCache = Effect.fn("CiGovernance.setupActionSavesN
   );
 });
 
-const migrationJobName = /^\$\{\{ needs\.admission\.outputs\.[a-z_]+ == 'true' && '([^']+)' \|\| '([^']+)' \}\}$/u;
-
 /**
  * Expand YAML job names into their hosted check contexts.
- *
- * **Details**
- *
- * A check.yml job named by a `needs.admission.outputs.<flag> == 'true' && 'A' || 'B'`
- * expression advertises both contexts: the coverage and integration migration
- * jobs take their live name from whether the resolved reusable heavy workflow
- * still declares the context they are taking over.
  *
  * **Example** (A static job name)
  *
@@ -526,8 +517,6 @@ export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")
   );
   return A.flatMap(jobsFor(workflow), ([id, job]) => {
     const name = job.name ?? id;
-    const migration = file === "check.yml" ? O.fromNullOr(migrationJobName.exec(name)) : O.none();
-    if (O.isSome(migration)) return [migration.value[1] ?? name, migration.value[2] ?? name];
     const include = pipe(
       O.fromUndefinedOr(job.strategy?.matrix.include),
       O.flatMap(textRecordsOption),

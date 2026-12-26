@@ -1,7 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { HEAVY_ADMISSION_LABEL } from "@beep/repo-cli/commands/Ci";
 import {
   collectYeetWatchSnapshot,
   GreptileSummary,
@@ -96,7 +95,7 @@ const viewJson = (
   headSha: string,
   mergeStateStatus = "CLEAN",
   reviewDecision: string | null = null,
-  labels: ReadonlyArray<string> = [],
+  isDraft = false,
   isCrossRepository = false
 ): string =>
   Result.getOrThrowWith(
@@ -104,8 +103,7 @@ const viewJson = (
       headRefOid: headSha,
       id: "PR_watch",
       isCrossRepository,
-      isDraft: false,
-      labels: A.map(labels, (name) => ({ name, color: "0e8a16" })),
+      isDraft,
       mergeable: "MERGEABLE",
       mergeStateStatus,
       number: 751,
@@ -256,8 +254,8 @@ const scriptedSpawnerLayer = (
     // `diff --name-only` argv the router above answers by prefix.
   ).pipe((scripted) => Layer.provideMerge(legacyGhGithubLayer, Layer.provideMerge(Git.layer, scripted)));
 
-const greenScript = (headSha: string, labels: ReadonlyArray<string> = []): PollScript => ({
-  view: { exitCode: 0, output: viewJson("OPEN", headSha, "CLEAN", null, labels) },
+const greenScript = (headSha: string, isDraft = false, isCrossRepository = false): PollScript => ({
+  view: { exitCode: 0, output: viewJson("OPEN", headSha, "CLEAN", null, isDraft, isCrossRepository) },
   checks: { exitCode: 0, output: checksJson([{ bucket: "pass", name: "Check", state: "SUCCESS" }]) },
   threads: { exitCode: 0, output: threadsJson([]) },
 });
@@ -2000,12 +1998,7 @@ describe("B7 watch settle cache and timeout", () => {
     Layer.mergeAll(
       TestConsole.layer,
       scriptedSpawnerLayer(
-        [
-          greenScript("aaa111", [HEAVY_ADMISSION_LABEL]),
-          greenScript("bbb222", [HEAVY_ADMISSION_LABEL]),
-          greenScript("bbb222", [HEAVY_ADMISSION_LABEL]),
-          greenScript("bbb222", [HEAVY_ADMISSION_LABEL]),
-        ],
+        [greenScript("aaa111"), greenScript("bbb222"), greenScript("bbb222"), greenScript("bbb222")],
         codeDiff,
         MemoryLayer
       )
@@ -2206,11 +2199,14 @@ describe("B8 watch heavy admission", () => {
       TestConsole.layer,
       scriptedSpawnerLayer(
         [
-          greenScript("aaa111"),
-          greenScript("aaa111"),
-          greenScript("aaa111"),
-          greenScript("aaa111"),
-          { ...greenScript("aaa111"), view: { exitCode: 0, output: viewJson("MERGED", "aaa111") } },
+          greenScript("aaa111", true),
+          greenScript("aaa111", true),
+          greenScript("aaa111", true),
+          greenScript("aaa111", true),
+          {
+            ...greenScript("aaa111"),
+            view: { exitCode: 0, output: viewJson("MERGED", "aaa111", "CLEAN", null, true) },
+          },
         ],
         codeDiff,
         MemoryLayer
@@ -2218,7 +2214,7 @@ describe("B8 watch heavy admission", () => {
     ),
     { timeout: "10 seconds" }
   )((it) => {
-    it.effect("holds an unlabelled code head past the budget and never reaches settle-timeout", () =>
+    it.effect("holds a draft past the budget and never reaches settle-timeout", () =>
       inTempRepo((root) =>
         Effect.gen(function* () {
           const ticks = yield* Ref.make(0);
@@ -2238,7 +2234,7 @@ describe("B8 watch heavy admission", () => {
           expect(settleRows35).toEqual([]);
           const lines = yield* stderr;
           expect(lines).toContain(
-            "settle: heavy-not-admitted; gated: Heavy / Check; admit: bun run beep yeet ready (flips a draft at content-final and applies ready-for-heavy); waited 1s 500ms (not counted toward the 1s settle timeout)"
+            "settle: heavy-not-admitted; gated: Heavy / Check; start: bun run beep yeet ready (a draft and a fork run no heavy lane); waited 1s 500ms (not counted toward the 1s settle timeout)"
           );
           expect(lines).not.toContain("settle-timeout");
         })
@@ -2251,11 +2247,11 @@ describe("B8 watch heavy admission", () => {
       TestConsole.layer,
       scriptedSpawnerLayer(
         [
-          // Held: 2s of wall clock pass before the label, more than the budget.
-          greenScript("aaa111"),
-          greenScript("aaa111"),
+          // Held: 2s of wall clock pass before the flip, more than the budget.
+          greenScript("aaa111", true),
+          greenScript("aaa111", true),
           {
-            ...greenScript("aaa111", [HEAVY_ADMISSION_LABEL]),
+            ...greenScript("aaa111"),
             checks: {
               exitCode: 0,
               output: checksJson([
@@ -2271,7 +2267,7 @@ describe("B8 watch heavy admission", () => {
     ),
     { timeout: "10 seconds" }
   )((it) => {
-    it.effect("streams one settle-changed row when the label lands and the heavy lane reports", () =>
+    it.effect("streams one settle-changed row when the draft is flipped and the heavy lane reports", () =>
       inTempRepo((root) =>
         Effect.gen(function* () {
           const ticks = yield* Ref.make(0);
@@ -2307,33 +2303,12 @@ describe("B8 watch heavy admission", () => {
       TestConsole.layer,
       scriptedSpawnerLayer(
         [
+          greenScript("aaa111", false, true),
+          greenScript("aaa111", false, true),
+          greenScript("aaa111", false, true),
           {
-            ...greenScript("aaa111", [HEAVY_ADMISSION_LABEL]),
-            view: {
-              exitCode: 0,
-              output: viewJson("OPEN", "aaa111", "CLEAN", null, [HEAVY_ADMISSION_LABEL], true),
-            },
-          },
-          {
-            ...greenScript("aaa111", [HEAVY_ADMISSION_LABEL]),
-            view: {
-              exitCode: 0,
-              output: viewJson("OPEN", "aaa111", "CLEAN", null, [HEAVY_ADMISSION_LABEL], true),
-            },
-          },
-          {
-            ...greenScript("aaa111", [HEAVY_ADMISSION_LABEL, "ready-for-heavy-fork"]),
-            view: {
-              exitCode: 0,
-              output: viewJson("OPEN", "aaa111", "CLEAN", null, [HEAVY_ADMISSION_LABEL, "ready-for-heavy-fork"], true),
-            },
-            checks: {
-              exitCode: 0,
-              output: checksJson([
-                { name: "Check", bucket: "pass", state: "SUCCESS" },
-                { name: "Heavy / Check", bucket: "pass", state: "SUCCESS" },
-              ]),
-            },
+            ...greenScript("aaa111"),
+            view: { exitCode: 0, output: viewJson("MERGED", "aaa111", "CLEAN", null, false, true) },
           },
         ],
         codeDiff,
@@ -2342,7 +2317,7 @@ describe("B8 watch heavy admission", () => {
     ),
     { timeout: "10 seconds" }
   )((it) => {
-    it.effect("holds a fork until separate fork approval lands, then admits its heavy lane", () =>
+    it.effect("holds a fork past the budget, because no heavy lane ever starts for it", () =>
       inTempRepo((root) =>
         Effect.gen(function* () {
           const ticks = yield* Ref.make(0);
@@ -2354,16 +2329,11 @@ describe("B8 watch heavy admission", () => {
             ),
             rulesetRead: heavyRuleset,
           });
-          expect(ended.reason).toBe("all-terminal");
-          expect(yeetWatchExitFailure(ended)).toBe(false);
-          const got38 = yield* Ref.get(ticks);
-          expect(got38).toBe(3);
-          const settleRows39 = yield* settleRows();
-          expect(settleRows39).toMatchObject([
-            { from: "heavy-not-admitted", to: "closeout-pending", pending: [], missing: [], gated: [] },
-          ]);
+          expect(ended.reason).toBe("pr-merged");
+          const rows = yield* settleRows();
+          expect(rows).toEqual([]);
           const lines = yield* stderr;
-          expect(lines).toContain("[yeet] heavy admission: hold → run");
+          expect(lines).toContain("settle: heavy-not-admitted; gated: Heavy / Check");
           expect(lines).not.toContain("settle-timeout");
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
@@ -2392,7 +2362,7 @@ describe("B8 watch heavy admission", () => {
     ),
     { timeout: "10 seconds" }
   )((it) => {
-    it.effect("settles a docs-only head on heavy lanes that pass without work, without the label", () =>
+    it.effect("settles a docs-only head on heavy lanes that pass without work", () =>
       inTempRepo((root) =>
         Effect.gen(function* () {
           const ended = yield* runYeetWatchStream(contextFor(root), {

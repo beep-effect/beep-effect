@@ -328,7 +328,7 @@ export class QualityIssueIndex extends S.Opaque<QualityIssueIndex, { readonly br
  * opens or reuses its pull request without running the cheap gates. `openAs`
  * is how a pull request the run creates opens: `ready` (the default, which
  * needs the head's passing final-check receipt), `draft` (`--draft`, cheap
- * hosted tier only) or `draft-heavy` (chosen by Yeet for a worker compute
+ * hosted tier only) or `ready-held` (chosen by Yeet for a worker compute
  * profile). `bodyFile` names Markdown that replaces the
  * generated commit-log summary of a pull request the run creates; an existing
  * pull request keeps its body. `stackOn` is `--stack-on`: the open pull

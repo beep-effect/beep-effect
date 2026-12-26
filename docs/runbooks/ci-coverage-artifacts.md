@@ -147,8 +147,7 @@ in a PR does not change the revision already executing from main.
 `heavy.yml@main` declares no Coverage Regression job. The Check
 `coverage-regression` comparator reports `Heavy / Coverage Regression`, a
 literal job name, so a skipped comparator still shows its context name. Other
-Heavy jobs retain their parallel execution. Label-triggered heavy admission
-does not replay unit tests or create a second artifact comparison.
+Heavy jobs retain their parallel execution.
 
 ## Retained local tooling and rollback
 

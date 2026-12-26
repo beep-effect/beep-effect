@@ -149,22 +149,19 @@ const diffLines = (stdout: string): ReadonlyArray<string> =>
  * ```ts
  * import { readPinnedPrDiff } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
  *
- * console.log(Effect.isEffect(readPinnedPrDiff("base", "head", O.none()))) // true
+ * console.log(Effect.isEffect(readPinnedPrDiff("base", "head"))) // true
  * ```
  *
  * @param base - The pull request's base SHA.
  * @param head - The pull request's head SHA.
- * @param cwd - The checkout to diff in; `None` uses the process directory.
  * @returns The changed paths, or `None` when the diff is unreadable.
  * @category services
  * @since 0.0.0
  */
 export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
   base: string,
-  head: string,
-  cwd: O.Option<string>
+  head: string
 ): Effect.fn.Return<O.Option<ReadonlyArray<string>>, never, ChildProcessSpawner.ChildProcessSpawner> {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   return yield* Effect.gen(function* () {
@@ -177,7 +174,6 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
         stdin: "ignore",
         stdout: "pipe",
         stderr: "inherit",
-        ...O.match(cwd, { onNone: () => ({}), onSome: (dir) => ({ cwd: dir }) }),
       })
     );
     const [stdout, status] = yield* Effect.all(
@@ -205,46 +201,37 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
  * ```ts
  * import { readBaseCiPatterns } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
  *
- * console.log(Effect.isEffect(readBaseCiPatterns("base", O.none()))) // true
+ * console.log(Effect.isEffect(readBaseCiPatterns("base"))) // true
  * ```
  *
  * @param base - The pull request's base SHA.
- * @param cwd - The checkout to read from; `None` uses the process directory.
  * @returns The base's pattern data, the compiled-in data when the base has no pattern file, or
  * `None` when the base's file is unreadable.
  * @category services
  * @since 0.0.0
  */
 export const readBaseCiPatterns = Effect.fn("Ci.readBaseCiPatterns")(function* (
-  base: string,
-  cwd: O.Option<string>
+  base: string
 ): Effect.fn.Return<O.Option<CiOperationalPatterns>, never, ChildProcessSpawner.ChildProcessSpawner> {
   const git = yield* Git.make;
-  return yield* git
-    .show(
-      O.getOrElse(cwd, () => "."),
-      base,
-      PATTERN_FILE
+  return yield* git.show(".", base, PATTERN_FILE).pipe(
+    Effect.flatMap(
+      O.match({
+        onNone: () =>
+          Console.error(
+            `ci-patterns: base ${base} has no ${PATTERN_FILE}; classifying with the compiled-in patterns`
+          ).pipe(Effect.as(routePlanRegistry.rules.changeProfile)),
+        onSome: decodePatterns,
+      })
+    ),
+    Effect.asSome,
+    Effect.catchCause((cause) =>
+      Console.error(
+        `ci-patterns: the CI patterns at base ${base} are unreadable; keeping every verification profile active: ${Cause.pretty(cause)}`
+      ).pipe(Effect.as(O.none<CiOperationalPatterns>()))
     )
-    .pipe(
-      Effect.flatMap(
-        O.match({
-          onNone: () =>
-            Console.error(
-              `ci-patterns: base ${base} has no ${PATTERN_FILE}; classifying with the compiled-in patterns`
-            ).pipe(Effect.as(routePlanRegistry.rules.changeProfile)),
-          onSome: decodePatterns,
-        })
-      ),
-      Effect.asSome,
-      Effect.catchCause((cause) =>
-        Console.error(
-          `ci-patterns: the CI patterns at base ${base} are unreadable; keeping every verification profile active: ${Cause.pretty(cause)}`
-        ).pipe(Effect.as(O.none<CiOperationalPatterns>()))
-      )
-    );
+  );
 });
 
 /**
@@ -326,11 +313,9 @@ export const CiOperationalLive = Layer.effect(
       return { stdout, status };
     }, Effect.scoped);
     const pinnedDiff = (base: string, head: string) =>
-      readPinnedPrDiff(base, head, O.none()).pipe(
-        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner)
-      );
+      readPinnedPrDiff(base, head).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
     const basePatterns = (base: string) =>
-      readBaseCiPatterns(base, O.none()).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+      readBaseCiPatterns(base).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
     const emitChangeProfile = Effect.fn("Ci.emitChangeProfile")(
       function* (positionalBase: O.Option<string>, positionalHead: O.Option<string>) {
         const event = yield* Config.String("GITHUB_EVENT_NAME").pipe(Config.withDefault("local"));

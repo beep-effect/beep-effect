@@ -21,7 +21,6 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { ciAdmissionCommand } from "./CiAdmission.ts";
 import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts";
 import { ciBinaryPinCommand } from "./CiBinaryPin.ts";
 import { ciBinaryPinSyncCommand } from "./CiBinaryPinSync.ts";
@@ -351,7 +350,6 @@ const appendTurboSummaryCommand = Command.make(
 export const ciCommand = Command.make("ci", {}, () =>
   printLines([
     "CI commands:",
-    "- bun run beep ci admission [--event-name n] [--event-path p] [--base b] [--no-json] [--github-output]",
     "- bun run beep ci append-gate-reports --artifact <name> [--annotations-used n]",
     "- bun run beep ci append-turbo-summary",
     "- bun run beep ci change-profile [base] [head] (BEEP_CI_PR_BASE_SHA/BEEP_CI_PR_HEAD_SHA win)",
@@ -389,7 +387,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciBinaryPinSyncCommand,
     ciCompileBinaryCommand,
     ...ciGovernanceCommands,
-    ciAdmissionCommand,
     appendTurboSummaryCommand,
     ciDependencyReviewCommand,
     ciFailuresCommand,

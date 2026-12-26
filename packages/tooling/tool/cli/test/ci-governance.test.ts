@@ -2,10 +2,8 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git, UnknownRefError } from "@beep/git/Git";
 import {
   ciGovernanceCommands,
-  decideHeavyAdmission,
   GithubPolicyClient,
   GithubPolicyClientLive,
-  HeavyAdmissionEvent,
   HeldRun,
   heldGroupRunIds,
   prSizeLabelDiff,
@@ -166,25 +164,6 @@ describe("CI governance policy", () => {
       expect(heldGroupRunIds([HeldRun.make(next)], now)).toEqual([]);
       expect(heldGroupRunIds([HeldRun.make({ ...old, status: "completed" }), HeldRun.make(next)], now)).toEqual([]);
       expect(heldGroupRunIds([HeldRun.make(old), HeldRun.make(next)], 1791547200000)).toEqual([]);
-    })
-  );
-  it.effect("holds forks even when docs-only until distinctly approved", () =>
-    Effect.sync(() => {
-      const fork = HeavyAdmissionEvent.make({
-        eventName: "pull_request",
-        headRepository: "external/fork",
-        baseRepository: "beep-effect/beep-effect",
-        labels: ["ready-for-heavy"],
-        changedPaths: ["docs/a.md"],
-      });
-      expect(decideHeavyAdmission(fork).verdict).toBe("hold");
-      expect(
-        decideHeavyAdmission(HeavyAdmissionEvent.make({ ...fork, labels: ["ready-for-heavy", "ready-for-heavy-fork"] }))
-          .verdict
-      ).toBe("run");
-      expect(
-        decideHeavyAdmission(HeavyAdmissionEvent.make({ ...fork, headRepository: "beep-effect/beep-effect" })).verdict
-      ).toBe("run");
     })
   );
 });

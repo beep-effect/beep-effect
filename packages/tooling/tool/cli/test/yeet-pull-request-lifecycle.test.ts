@@ -2,18 +2,14 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
 import { GitHubError } from "@beep/github/GitHubError";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { ComputeProfileProbe, makeComputeProfileProbe } from "@beep/repo-cli/test/RepoRun";
 import { GithubRest } from "@beep/repo-cli/test/SharedInternals";
 import {
-  applyHeavyAdmissionLabel,
-  applyPublishLabels,
   buildYeetRunPlan,
   defaultYeetRunOptions,
   FinalCheckReceipt,
   FinalCheckStepResult,
   findOpenPullRequest,
   findOpenPullRequestViaRest,
-  RepoPlanStep,
   RepoRunContext,
   renderFinalCheckBodySection,
   runGhPullRequestView,
@@ -21,7 +17,6 @@ import {
   validateMonitorBranch,
   validateMonitorGuards,
   validateOpenPullRequest,
-  YeetEnsuredPullRequest,
 } from "@beep/repo-cli/test/Yeet";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect, it } from "@effect/vitest";
@@ -32,12 +27,10 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
-import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import { captureGithub, provideLegacyGh, recordedGithub, restPullRequest } from "./support/YeetGithub.ts";
-import type { YeetExecutedStep } from "@beep/repo-cli/test/Yeet";
+import { provideLegacyGh, restPullRequest } from "./support/YeetGithub.ts";
 
 const context = RepoRunContext.make({
   repoRoot: "/repo",
@@ -49,18 +42,6 @@ const context = RepoRunContext.make({
   originalArgv: [],
   turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] },
 });
-const labelStep = RepoPlanStep.make({
-  id: "publish:pr-label",
-  label: "publish:pr-label",
-  phase: "publish",
-  command: "gh",
-  args: [],
-  cwd: "/repo",
-  scope: "repo",
-  mutability: "write",
-  resume: "never",
-});
-const created = YeetEnsuredPullRequest.make({ number: 42, created: true });
 // `Git` is rebuilt over each substituted spawner: the pull request's remote and diff reads run
 // through the kit (W2b). The kit's GitHub calls reach the same spawner as the `gh api` argv they
 // replaced (W6).
@@ -363,73 +344,6 @@ describe("Yeet pull request lifecycle boundaries", () => {
           expect(failure.message).toContain(view.state === "CLOSED" ? "is CLOSED" : "expected PR head");
         }
       })
-    );
-
-    it.effect("admits code and empty diffs, skips docs, and records failed reads and edits", () =>
-      Effect.gen(function* () {
-        for (const paths of [["package.json"], [], ["README.md"]]) {
-          const recorder = yield* Ref.make<ReadonlyArray<YeetExecutedStep>>([]);
-          const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
-          const labelled = yield* encodeList([{ name: "ready-for-heavy" }]);
-          yield* applyHeavyAdmissionLabel(context, recorder, O.some(labelStep), created, {
-            changedPaths: () => Effect.succeed(paths),
-          }).pipe(
-            captureGithub((_command, args) =>
-              Ref.update(calls, A.append(args)).pipe(Effect.as({ exitCode: 0, output: labelled }))
-            ).provide
-          );
-          const docs = A.contains(paths, "README.md");
-          const recorderValue3 = yield* Ref.get(recorder);
-          expect(A.map(recorderValue3, (entry) => entry.status)).toEqual([docs ? "skipped" : "passed"]);
-          const callsValue4 = yield* Ref.get(calls);
-          expect(callsValue4).toEqual(
-            docs ? [] : [["api", "-X", "POST", "repos/{owner}/{repo}/issues/42/labels", 'labels=["ready-for-heavy"]']]
-          );
-        }
-        const recorder = yield* Ref.make<ReadonlyArray<YeetExecutedStep>>([]);
-        const denied = captureGithub(() => Effect.succeed({ exitCode: 1, output: "label denied" }));
-        yield* applyHeavyAdmissionLabel(context, recorder, O.none(), created).pipe(denied.provide);
-        const recorderValue5 = yield* Ref.get(recorder);
-        expect(recorderValue5).toEqual([]);
-        yield* applyHeavyAdmissionLabel(
-          context,
-          recorder,
-          O.some(labelStep),
-          YeetEnsuredPullRequest.make({ number: 42, created: false })
-        ).pipe(denied.provide);
-        yield* applyHeavyAdmissionLabel(context, recorder, O.some(labelStep), created, {
-          changedPaths: () => Effect.succeed(["package.json"]),
-        }).pipe(denied.provide);
-        const recorderValue6 = yield* Ref.get(recorder);
-        expect(A.map(recorderValue6, (entry) => [entry.status, entry.result.exitCode, entry.result.output])).toEqual([
-          ["failed", 1, "failed: could not read pull request #42"],
-          ["failed", 1, "POST /repos/{owner}/{repo}/issues/{issue_number}/labels failed (500): label denied"],
-        ]);
-      }).pipe(withGh(""))
-    );
-
-    // Every label starts a Heavy Admit run and admission is sticky, so the worker label goes first:
-    // the ready-for-heavy run is then the newest, the one suite the base ruleset reads.
-    it.effect("requests the worker label before ready-for-heavy when a worker opens a pull request", () =>
-      Effect.gen(function* () {
-        const github = recordedGithub((call) =>
-          Str.endsWith("/issues/42/labels")(call.path) ? { body: [{ name: "label" }] } : undefined
-        );
-        const recorder = yield* Ref.make<ReadonlyArray<YeetExecutedStep>>([]);
-        const worker = makeComputeProfileProbe({
-          constrainedMemoryBytes: () => 7 * 1024 ** 3,
-          totalMemoryBytes: () => 125 * 1024 ** 3,
-          residentBytes: () => 0,
-        });
-        yield* applyPublishLabels(context, recorder, O.some(labelStep), created, true, {
-          changedPaths: () => Effect.succeed(["package.json"]),
-        }).pipe(github.provide, Effect.provideService(ComputeProfileProbe, worker));
-        const labelled = A.filter(github.calls, (call) => Str.endsWith("/issues/42/labels")(call.path));
-        expect(A.map(labelled, (call) => call.body)).toEqual([
-          { labels: ["compute-profile-worker"] },
-          { labels: ["ready-for-heavy"] },
-        ]);
-      }).pipe(withGh(""))
     );
   });
 

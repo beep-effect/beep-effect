@@ -496,6 +496,8 @@ const repoScopedFeedbackStep = (label: string, task: string, filters: ReadonlyAr
     task,
   });
 
+const HOLD_STEP_LABEL = "publish:pr-hold-label";
+
 const findStep = (steps: ReadonlyArray<RepoPlanStep>, label: string): RepoPlanStep =>
   pipe(
     steps,
@@ -994,10 +996,10 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       ]);
     });
 
-    // Open ready at content-final (2026-11-13): the create is a draft only for the two draft open modes,
-    // and a `--draft` open plans no heavy-admission label.
-    it("plans a ready create by default, a label-free draft for --draft, and a labelled draft for a stack layer or worker", () => {
-      const tail = (openAs: "ready" | "draft" | "draft-heavy") => {
+    // Only a hold label stops the merge of a pull request that needs a hosted run before it is final:
+    // a draft runs no heavy lane.
+    it("plans a ready create by default, a draft for --draft, and a draft with the hold step for a stack layer or worker", () => {
+      const tail = (openAs: "ready" | "draft" | "ready-held") => {
         const steps = buildYeetRunPlanForTesting({
           context,
           message: O.some("feat(repo-cli): add yeet"),
@@ -1006,22 +1008,22 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         }).steps;
         return {
           draft: A.contains(findStep(steps, "publish:pr-create").args, "--draft"),
-          labelled: A.some(steps, (step) => step.label === "publish:pr-ready-for-heavy-label"),
+          held: A.some(steps, (step) => step.label === HOLD_STEP_LABEL),
           monitored: A.some(steps, (step) => step.label === "monitor:until-ready:submit"),
         };
       };
-      expect(tail("ready")).toEqual({ draft: false, labelled: true, monitored: true });
-      expect(tail("draft")).toEqual({ draft: true, labelled: false, monitored: true });
-      expect(tail("draft-heavy")).toEqual({ draft: true, labelled: true, monitored: true });
-      expect(yeetPullRequestOpenModeFor({ requested: "ready", stackLayer: true })).toBe("draft-heavy");
+      expect(tail("ready")).toEqual({ draft: false, held: false, monitored: true });
+      expect(tail("draft")).toEqual({ draft: true, held: false, monitored: true });
+      expect(tail("ready-held")).toEqual({ draft: true, held: true, monitored: true });
+      expect(yeetPullRequestOpenModeFor({ requested: "ready", stackLayer: true })).toBe("ready-held");
       expect(yeetPullRequestOpenModeFor({ requested: "draft", stackLayer: true })).toBe("draft");
       expect(yeetPullRequestOpenModeFor({ requested: "ready", stackLayer: false })).toBe("ready");
       expect(yeetRequestedOpenMode({ draft: false, hostedOnlyProof: false })).toBe("ready");
-      expect(yeetRequestedOpenMode({ draft: false, hostedOnlyProof: true })).toBe("draft-heavy");
+      expect(yeetRequestedOpenMode({ draft: false, hostedOnlyProof: true })).toBe("ready-held");
       expect(yeetRequestedOpenMode({ draft: true, hostedOnlyProof: true })).toBe("draft");
     });
 
-    it("builds the push-first default as cheap-gates, preflight, push, ready PR, label, stamp, then the detached monitor", () => {
+    it("builds the push-first default as cheap-gates, preflight, push, ready PR, stamp, then the detached monitor", () => {
       const plan = buildYeetRunPlanForTesting({
         context,
         message: O.some("feat(repo-cli): add yeet"),
@@ -1039,7 +1041,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "publish:head-install-preflight",
         "publish:git:push",
         "publish:pr-create",
-        "publish:pr-ready-for-heavy-label",
         "publish:pr-provenance-stamp",
         "monitor:until-ready:submit",
       ]);
@@ -1050,14 +1051,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         )
       ).not.toContain("full:pre-push");
       expect(findStep(plan.steps, "publish:pr-create").args).not.toContain("--draft");
-      expect(findStep(plan.steps, "publish:pr-ready-for-heavy-label").args).toEqual([
-        "api",
-        "-X",
-        "POST",
-        "repos/{owner}/{repo}/issues/<number>/labels",
-        "-f",
-        "labels[]=ready-for-heavy",
-      ]);
       expect(findStep(plan.steps, "monitor:until-ready:submit").args).toEqual([
         "run",
         "beep",
@@ -1151,7 +1144,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       expect(A.map(open.steps, (step) => step.label)).toEqual([
         "publish:git:push",
         "publish:pr-create",
-        "publish:pr-ready-for-heavy-label",
         "publish:pr-provenance-stamp",
         "monitor:until-ready:submit",
       ]);
@@ -1169,7 +1161,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       expect(A.map(attached.steps, (step) => step.label)).toEqual([
         "publish:git:push",
         "publish:pr-create",
-        "publish:pr-ready-for-heavy-label",
         "publish:pr-provenance-stamp",
         "monitor:pr-context",
         "monitor:pr-checks:watch",
@@ -1189,7 +1180,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "publish:head-install-preflight",
         "publish:git:push",
         "publish:pr-create",
-        "publish:pr-ready-for-heavy-label",
         "publish:pr-provenance-stamp",
         "monitor:until-ready:submit",
       ]);
@@ -4271,7 +4261,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "publish:head-install-preflight",
         "publish:git:push",
         "publish:pr-create",
-        "publish:pr-ready-for-heavy-label",
         "publish:pr-provenance-stamp",
         "monitor:until-ready:submit",
       ]);
