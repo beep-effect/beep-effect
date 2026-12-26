@@ -89,8 +89,6 @@ export const TaskScriptName = LiteralKit([
   "package-test-typecheck",
   "codegen",
   "lint:deprecated-apis",
-  "lint:jsdoc",
-  "lint:laws",
   "doctest",
 ]).pipe($I.annoteSchema("TaskScriptName", { description: "Task-facing keys governed by strict bindings." }));
 /**
@@ -451,7 +449,7 @@ export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json";
  * **Gotchas**
  *
  * A gitignored directory such as `.beep/` is not enough: Turbo hashes
- * gitignored files that an explicit input glob matches (`lint:laws` globs every
+ * gitignored files that an explicit input glob matches (`lint:deprecated-apis` globs every
  * `.ts` and `.tsx` file), and test-tsgo discovery reads emitted test
  * declarations as test sources.
  *
@@ -568,6 +566,8 @@ export class OwnSourceCheckOverride extends S.Opaque<OwnSourceCheckOverride, { r
 
 const isTaskScriptName = S.is(TaskScriptName);
 const isImplScriptName = S.is(ImplScriptName);
+const DEPRECATED_APIS_COMMAND =
+  'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .';
 
 const ExtraScriptName = S.String.check(
   S.makeFilter(
@@ -1000,10 +1000,7 @@ export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.T
  * @category schemas
  * @since 0.0.0
  */
-export const CodegenGeneratorPackage = LiteralKit([
-  "packages/tooling/policy-pack/repo-configs",
-  "packages/foundation/modeling/identity",
-]).pipe(
+export const CodegenGeneratorPackage = LiteralKit(["packages/foundation/modeling/identity"]).pipe(
   $I.annoteSchema("CodegenGeneratorPackage", {
     description: "Explicit generator registry independent of current manifest script presence.",
   })
@@ -1362,25 +1359,25 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     kind: "library",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint deprecated-apis --package ." },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
   }),
   TaskScriptRule.make({
     kind: "exempt",
@@ -1388,56 +1385,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     presence: { _tag: "absent" },
     binding: { _tag: "owned" },
   }),
-  TaskScriptRule.make({
-    kind: "library",
-    name: "lint:jsdoc",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "tool",
-    name: "lint:jsdoc",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "ecosystem",
-    name: "lint:jsdoc",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "app",
-    name: "lint:jsdoc",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint jsdoc --package ." },
-  }),
-  TaskScriptRule.make({ kind: "exempt", name: "lint:jsdoc", presence: { _tag: "absent" }, binding: { _tag: "owned" } }),
-  TaskScriptRule.make({
-    kind: "library",
-    name: "lint:laws",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "tool",
-    name: "lint:laws",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "ecosystem",
-    name: "lint:laws",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
-  }),
-  TaskScriptRule.make({
-    kind: "app",
-    name: "lint:laws",
-    presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli lint laws --package ." },
-  }),
-  TaskScriptRule.make({ kind: "exempt", name: "lint:laws", presence: { _tag: "absent" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "doctest",
@@ -1573,9 +1520,8 @@ const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel";
  * **Details**
  *
  * Every managed kind retires the Babel build, the plain JavaScript-emitting
- * `tsrs -p tsconfig.json`, and the codegen-first Babel build of
- * `@beep/repo-configs`, so no `beep:build` still calls the retired `babel`
- * script. A package listed in `javaScriptBuildOverrides` keeps its `beep:build`
+ * `tsrs -p tsconfig.json`, and the codegen-first Babel build, so no
+ * `beep:build` still calls the retired `babel` script. A package listed in `javaScriptBuildOverrides` keeps its `beep:build`
  * as written.
  * Apps generate a no-emit build, but `practice-kg-mcp` carries the library
  * build, so the retirements cover every kind except `exempt`.

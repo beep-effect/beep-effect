@@ -15,40 +15,6 @@ const messageWithCause = (message: string, cause: unknown): string =>
   `${message}: ${Inspectable.toStringUnknown(cause, 0)}`;
 
 /**
- * Failure raised when circular dependency analysis cannot complete.
- *
- * **Example** (Create circular analysis error)
- *
- * ```ts
- * import { LintCircularAnalysisError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = LintCircularAnalysisError.new("Circular dependency analysis failed.")
- * console.log(error.message)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class LintCircularAnalysisError extends S.TaggedError<
-  LintCircularAnalysisError,
-  { readonly brand: unique symbol }
->($I`LintCircularAnalysisError`)(
-  "LintCircularAnalysisError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<LintCircularAnalysisError>("LintCircularAnalysisError", {
-    description: "Circular dependency analysis failed for a target directory.",
-  })
-) {
-  static readonly new = (message: string): LintCircularAnalysisError => LintCircularAnalysisError.make({ message });
-
-  static readonly mapError = Err.mapCauseError<LintCircularAnalysisError, [message: string]>((cause, message) =>
-    LintCircularAnalysisError.new(messageWithCause(message, cause))
-  );
-}
-
-/**
  * **Example** (Create baseline error from cause)
  *
  * ```ts
@@ -154,30 +120,3 @@ export class TsconfigOverlayReadError extends S.TaggedError<
     TsconfigOverlayReadError.new(cause, message)
   );
 }
-
-/**
- * **Example** (Report an unassigned script)
- *
- * ```ts
- * import { LintProgramAssignmentError } from "@beep/repo-cli/commands/Lint/Lint.errors"
- *
- * const error = LintProgramAssignmentError.make({
- *   files: ["packages/drivers/hubspot/scripts/nested/seed.ts"],
- *   message: "TypeScript file has no tsconfig owner.",
- * })
- * console.log(error.files)
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class LintProgramAssignmentError extends S.TaggedError<
-  LintProgramAssignmentError,
-  { readonly brand: unique symbol }
->($I`LintProgramAssignmentError`)(
-  "LintProgramAssignmentError",
-  { message: S.String, files: S.Array(S.String) },
-  $I.annoteError<LintProgramAssignmentError>("LintProgramAssignmentError", {
-    description: "The deprecated-API worker could not prove assignment of every TypeScript lint subject.",
-  })
-) {}

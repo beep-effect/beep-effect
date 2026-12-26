@@ -124,7 +124,7 @@ Always:
 | Whitespace | `git diff --check -- goals/design-figure-review-loop` | Passes |
 | Packet doctor | `bun run beep goals doctor` | No finding for this slug |
 | Exploration projection | `bun run beep explore atlas --check` | Passes |
-| Planned commands and paths | `bun run beep knowledge semantic-delta` | No introduced findings |
+| Links and commands in documents | `bun run beep docs links` | Passes |
 | Default output unchanged | drawings-live golden on the synthetic fixture | Byte-identical unless a re-record is logged |
 | Package handoff | `bun run beep quality package-verify <pkg>` per touched package | Green |
 | Round-2 set | `beep drawings validate` on the corpus set, two renders | Zero findings; same sheet-set hash |

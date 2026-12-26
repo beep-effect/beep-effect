@@ -183,8 +183,7 @@ describe("yeet final-check command", () => {
         assertInclude(planned, "skip coverage: hosted proves it");
         assertInclude(planned, "expectation-rewrite: scan the diff's test files");
         assertInclude(planned, "scope probe unavailable; retaining standalone root sweeps");
-        assertInclude(planned, "lint-policy: bunx oxlint . --config .oxlintrc.docs.json");
-        assertInclude(planned, "lint-policy: bun run beep lint deprecated-apis --full");
+        assertInclude(planned, "lint-policy: bun run lint:deprecated-apis");
         assertInclude(planned, "lint: bunx biome check --files-ignore-unknown=true --no-errors-on-unmatched README.md");
 
         expect((yield* finalCheck(["--gates", "heavy"]).pipe(Effect.flip)).message).toContain(
@@ -259,7 +258,7 @@ describe("yeet final-check command", () => {
         const planned = A.join(A.map(A.drop(after, A.length(before)), String), "\n");
         assertInclude(planned, "lint-policy: bun run beep lint policy --full --base");
         expect(planned).not.toContain("bunx oxlint");
-        expect(planned).not.toContain("lint deprecated-apis --full");
+        expect(planned).not.toContain("lint:deprecated-apis");
 
         yield* commit(
           root,
@@ -273,8 +272,7 @@ describe("yeet final-check command", () => {
         const affectedAfter = yield* TestConsole.logLines;
         const affected = A.join(A.map(A.drop(affectedAfter, A.length(affectedBefore)), String), "\n");
         expect(affected).not.toContain("lint policy --full");
-        assertInclude(affected, "lint-policy: bunx oxlint . --config .oxlintrc.docs.json");
-        assertInclude(affected, "lint-policy: bun run beep lint deprecated-apis --full");
+        assertInclude(affected, "lint-policy: bun run lint:deprecated-apis");
       })
     );
 

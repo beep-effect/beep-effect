@@ -820,7 +820,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           id: "preflight",
           laneIds: expect.arrayContaining([
             "repo-sanity:tsconfig-sync",
-            "lint:effect-imports",
+            "lint:no-tracked-python",
             "lint:oxlint",
             "quality:jsdoc-ratchet:regenerated",
           ]),
@@ -1534,8 +1534,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.label)
         )
       ).toEqual([
-        "prepare:laws:effect-imports",
-        "prepare:laws:terse-effect",
         "prepare:config-sync",
         "prepare:goals:index",
         "prepare:explore:atlas",
@@ -1546,13 +1544,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "feedback:check",
         "feedback:lint",
         "feedback:test",
-      ]);
-      expect(findStep(plan.steps, "prepare:laws:effect-imports").args).toEqual([
-        "run",
-        "beep",
-        "laws",
-        "effect-imports",
-        "--write",
       ]);
       // The ignored projections are regenerated before the cheap tier proves them,
       // so a stale local copy left behind by a pull never fails repair.
@@ -1673,8 +1664,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.map((step) => step.label)
         )
       ).toEqual([
-        "prepare:laws:effect-imports",
-        "prepare:laws:terse-effect",
         "prepare:config-sync",
         "prepare:goals:index",
         "prepare:explore:atlas",
@@ -2465,10 +2454,10 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
     });
 
     it("routes cheap-gate failures to the focused repair command", () => {
-      const remediation = knownSubLaneRemediationFromOutput("[beep-cli] lint:effect-imports: failed in 1200ms");
+      const remediation = knownSubLaneRemediationFromOutput("[beep-cli] repo-sanity:tsconfig-sync: failed in 1200ms");
 
-      expect(O.getOrThrow(remediation)).toContain("bun run beep laws effect-imports --write");
-      expect(O.getOrThrow(remediation)).toContain("cheap-gates tier");
+      expect(O.getOrThrow(remediation)).toContain("bun run config-sync");
+      expect(O.getOrThrow(remediation)).toContain("--tier cheap-gates");
     });
 
     it("prefers the failing tail when broad proof output mentions earlier successful lanes", () => {
@@ -2491,8 +2480,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           commandText: "bun run beep quality github-checks review-fix",
           exitCode: 1,
           output:
-            "[beep-cli] lint:terse-effect: bun run beep laws terse-effect --check\n" +
-            "terse-effect: OK\n" +
+            "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check\n" +
+            "private-home-paths: OK\n" +
             "[github-checks] review-fix: local docgen\n" +
             'docgen:local: full docgen proof required; re-run with "--full" to execute it.\n' +
             "review-fix:docgen-local failed with exit code 1.",

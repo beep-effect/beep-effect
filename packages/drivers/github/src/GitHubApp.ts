@@ -1247,8 +1247,7 @@ const unstubbed = unstubbedFor({ service: "GitHubApp" });
 const mintJwt = (credentials: AppCredentials.Encoded): Effect.Effect<Redacted.Redacted<string>, GitHubAppError> =>
   Effect.tryPromise({
     try: () => githubAppJwt({ id: credentials.appId, privateKey: Redacted.value(credentials.privateKey) }),
-    catch: (error) =>
-      GitHubAppError.of("jwt", error instanceof Error ? error.message : "could not sign the app JWT", error),
+    catch: (error) => GitHubAppError.of("jwt", P.isError(error) ? error.message : "could not sign the app JWT", error),
   }).pipe(Effect.map((result) => Redacted.make(result.token)));
 
 const asApp: {

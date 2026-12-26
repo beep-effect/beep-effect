@@ -481,7 +481,7 @@ export const withAdmissionWorkloadBinding: {
     )
 );
 
-const causeMessage = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
+const causeMessage = (cause: unknown): string => (P.isError(cause) ? cause.message : String(cause));
 
 const writeAdmissionWorkload = Effect.fn("StepExec.writeAdmissionWorkload")(function* (
   workloadPath: string,

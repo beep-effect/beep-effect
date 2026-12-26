@@ -1890,20 +1890,15 @@ describe("ciLaneStepsForTesting", () => {
     }
   });
 
-  it("runs the docs policy tasks in one Turbo graph, then the knowledge doctor against the base", () => {
-    const steps = ciLaneStepsForTesting(
-      REPO_ROOT,
-      "docs-policy",
-      CiLaneRunOptions.make({ ...baseOptions, base: "origin/release" })
-    );
-    expect(A.map(steps, (step) => step.label)).toEqual(["ci:docs-policy:tasks", "ci:docs-policy:knowledge-doctor"]);
+  it("runs the docs policy tasks in one Turbo graph", () => {
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "docs-policy", baseOptions);
+    expect(A.map(steps, (step) => step.label)).toEqual(["ci:docs-policy:tasks"]);
     const turboFlags = ["--concurrency=4", "--continue=dependencies-successful", "--summarize"];
     expect(firstOf(steps)).toMatchObject({
       command: "bunx",
       args: ["turbo", "run", ...DOCS_POLICY_ROOT_TASKS, ...expectedTurboCacheArgs(turboFlags), ...turboFlags],
       cwd: REPO_ROOT,
     });
-    expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
   it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
@@ -2513,13 +2508,13 @@ it.layer(ciExecutionLayer(redRepoCliDoctest), { timeout: "10 seconds" })("Doctes
 
 const docsPolicy = ciSpawner([]);
 it.layer(ciExecutionLayer(docsPolicy), { timeout: "10 seconds" })("Docs Policy CI lane execution", (it) => {
-  it.effect("runs the root tasks and the knowledge doctor as one buffered group, with no census step", () =>
+  it.effect("runs the root tasks, the document link check among them, with no census step", () =>
     Effect.gen(function* () {
       yield* runCiLane("docs-policy", baseOptions);
 
       const commands = spawnLines(docsPolicy);
-      expect(commands).toHaveLength(2);
-      expect(A.some(commands, Str.endsWith("beep knowledge doctor ci --base origin/main"))).toBe(true);
+      expect(commands).toHaveLength(1);
+      expect(A.some(commands, Str.includes(" docs:links "))).toBe(true);
       expect(A.some(commands, Str.includes("quality check-census"))).toBe(false);
     })
   );

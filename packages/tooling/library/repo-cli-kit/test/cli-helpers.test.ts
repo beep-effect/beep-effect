@@ -153,8 +153,8 @@ describe("cli/EntryPath and cli/LintRouting", () => {
   });
 
   it("routes the policy lint subcommands without duplicates", () => {
-    expect(A.contains(LINT_POLICY_SUBCOMMANDS, "circular")).toBe(true);
-    expect(A.contains(LINT_POLICY_SUBCOMMANDS, "jsdoc")).toBe(true);
+    expect(A.contains(LINT_POLICY_SUBCOMMANDS, "judge-rubric")).toBe(true);
+    expect(A.contains(LINT_POLICY_SUBCOMMANDS, "schema-topology")).toBe(true);
     expect(A.length(A.dedupe(LINT_POLICY_SUBCOMMANDS))).toBe(A.length(LINT_POLICY_SUBCOMMANDS));
   });
 });

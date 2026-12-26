@@ -9,9 +9,8 @@ the canonical law, and to [the architecture standard](../standards/ARCHITECTURE.
 for package topology. The applicable package's `AGENTS.md` still governs work
 inside that package.
 
-Every TypeScript example below is compiled by `bun run beep laws markdown-fences --check`.
 Examples that show a forbidden form keep it visible and mark the failing line
-with `// @ts-expect-error`, so the gate proves the form is rejected.
+with `// @ts-expect-error`.
 
 Disposition recorded 2026-10-23 for #1856 wave 3: rewritten for this
 repository. The earlier text was an adapted copy of upstream Effect library

@@ -5,13 +5,6 @@
  * @since 0.0.0
  */
 /**
- * Shared package project handed to the law visitors by the package scanner.
- *
- * @category services
- * @since 0.0.0
- */
-export { LawScanProject } from "./internal/LawScan.ts";
-/**
  * @category cli-commands
  * @since 0.0.0
  */
@@ -23,34 +16,6 @@ export * from "./Laws.command.ts";
  * @since 0.0.0
  */
 export * from "./Laws.errors.ts";
-/**
- * Markdown TypeScript fence typecheck law schemas.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./MarkdownFences.model.ts";
-/**
- * Markdown TypeScript fence typecheck law: fence collection, compile service, and repository runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./MarkdownFences.ts";
-/**
- * No-tracked-python law schemas and the banned file extensions.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./NoTrackedPython.model.ts";
-/**
- * No-tracked-python law: path predicate and git index runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./NoTrackedPython.ts";
 /**
  * Private home path law schemas, placeholder users, and sealed-archive exemptions.
  *
@@ -65,17 +30,3 @@ export * from "./PrivateHomePaths.model.ts";
  * @since 0.0.0
  */
 export * from "./PrivateHomePaths.ts";
-/**
- * Tracked shell allowlist law schemas and the allowed roots and files.
- *
- * @category models
- * @since 0.0.0
- */
-export * from "./TrackedShellAllowlist.model.ts";
-/**
- * Tracked shell allowlist law: path predicate and git index runner.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./TrackedShellAllowlist.ts";

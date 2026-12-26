@@ -14,8 +14,7 @@
  *
  * The seals are script-less tasks of the CLI workspace, like `transit`, not
  * root tasks: Turbo hashes the root `turbo.json` into every root task, so a
- * root seal replayed every per-package policy task (188 `lint:laws`, 183
- * `lint:jsdoc`) on any `turbo.json` edit. A CLI task hashes the CLI manifest
+ * root seal replayed every per-package policy task on any `turbo.json` edit. A CLI task hashes the CLI manifest
  * and overlay instead, and the manifest is already a shared input.
  *
  * `//#lint:policy-fingerprint` itself is the drift check. No policy task

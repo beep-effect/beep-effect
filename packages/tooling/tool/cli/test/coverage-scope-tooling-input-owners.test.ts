@@ -13,7 +13,7 @@ import * as A from "effect/Array";
 import * as Order from "effect/Order";
 import { rowFixtureOwners, rowFixtureReaders } from "./support/CoverageOwnerRows.ts";
 
-const CLAUDE_READERS = ["@beep/ai-sync", "@beep/repo-cli", "@beep/repo-cli-kit", "@beep/repo-configs"];
+const CLAUDE_READERS = ["@beep/ai-sync", "@beep/lint-rules", "@beep/repo-cli", "@beep/repo-configs"];
 const REPO_CLI = ["@beep/repo-cli"];
 
 const unrelated = CoverageScopeOwner.make({
@@ -195,7 +195,7 @@ describe("coverage owners for root tooling inputs", () => {
         {
           readerPath: ".claude",
           rowOwners: CLAUDE_READERS,
-          scannedOwners: ["@beep/repo-cli", "@beep/repo-cli-kit", "@beep/repo-configs"],
+          scannedOwners: ["@beep/lint-rules", "@beep/repo-cli", "@beep/repo-configs"],
         },
       ]);
     });

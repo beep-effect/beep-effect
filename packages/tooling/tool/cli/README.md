@@ -134,13 +134,10 @@ bun run beep docgen quality --all --score codex --packet-limit 25 -o /tmp/jsdoc-
 
 ### `docs`
 
-Discover repository laws, skills, and policy gates through command-first output.
+Refuse dead relative links and unknown `bun run beep` commands in the live documents.
 
 ```bash
-bunx @beep/repo-cli docs laws
-bunx @beep/repo-cli docs skills
-bunx @beep/repo-cli docs policies
-bunx @beep/repo-cli docs find <topic>
+bunx @beep/repo-cli docs links
 ```
 
 ### `quality`
@@ -153,7 +150,6 @@ bun run beep quality github-checks repo-sanity
 bun run beep quality bun-audit
 bun run beep quality test-tsgo
 bun run beep quality tsgo-smoke
-bun run beep quality tsgo-rules
 bun run beep quality jsdoc-module-tags
 bun run beep quality jsdoc-inventory
 ```

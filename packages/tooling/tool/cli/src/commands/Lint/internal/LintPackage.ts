@@ -1,52 +1,14 @@
 /**
- * Flags, configuration paths and package resolution shared by the lint subcommands.
+ * Flags of the root policy sweep.
  *
  * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { normalizePath } from "@beep/schema";
-import { Str } from "@beep/utils";
 import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as Path from "effect/Path";
 
-/** Root config the deprecated-apis oxlint profile reads. @internal @category configuration @since 0.0.0 */
-export const OXLINT_DEPRECATED_APIS_CONFIG = ".oxlintrc.deprecated-apis.jsonc";
-
-/** Root config the circular-import oxlint profile reads. @internal @category configuration @since 0.0.0 */
-export const OXLINT_CIRCULAR_CONFIG = ".oxlintrc.circular.json";
-
-const isContainedLintPath = (path: Path.Path, root: string, candidate: string): boolean => {
-  const relativeFromRoot = normalizePath(path.relative(root, candidate));
-
-  return !path.isAbsolute(relativeFromRoot) && relativeFromRoot !== ".." && !Str.startsWith("../")(relativeFromRoot);
-};
-
-/** `--package` flag of the package-scoped lint subcommands. @internal @category configuration @since 0.0.0 */
-export const lintPackageFlag = Flag.String("package").pipe(Flag.optional);
 /** `--base` flag of the root sweep subcommands. @internal @category configuration @since 0.0.0 */
 export const lintBaseFlag = Flag.String("base").pipe(Flag.withDefault("origin/main"));
 /** `--full` flag of the root sweep subcommands. @internal @category configuration @since 0.0.0 */
 export const lintFullFlag = Flag.Boolean("full").pipe(Flag.withDefault(false));
-
-/**
- * Resolve a `--package` directory to a repo-relative prefix inside the repository.
- *
- * @param root - Repository root the prefix is relative to.
- * @param directory - Raw `--package` flag value, relative to the working directory.
- * @returns The repo-relative package prefix, or `.` for the root.
- * @internal
- * @category utilities
- * @since 0.0.0
- */
-export const resolveLintPackage = Effect.fn("Lint.resolvePackage")(function* (root: string, directory: string) {
-  const path = yield* Path.Path;
-  const absolute = path.resolve(directory);
-  if (!isContainedLintPath(path, root, absolute)) {
-    return yield* failWithPrintedExit("Lint package directory must stay inside the repository.");
-  }
-  return normalizePath(path.relative(root, absolute)) || ".";
-});

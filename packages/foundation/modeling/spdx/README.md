@@ -55,7 +55,7 @@ From the repository root:
 bun run beep quality package-verify @beep/spdx
 ```
 
-From the package directory: `bun run check`, `bun run lint`, `bun run test`, `bun run test:integration`, `bun run lint:laws`, `bun run lint:jsdoc` and `bun run docgen`. The oracle suite needs the `spdx-expression-parse` devDependency, typed by the test-only ambient shim `test/spdx-expression-parse.d.ts`.
+From the package directory: `bun run check`, `bun run lint`, `bun run test`, `bun run test:integration` and `bun run docgen`. The oracle suite needs the `spdx-expression-parse` devDependency, typed by the test-only ambient shim `test/spdx-expression-parse.d.ts`.
 
 ## Reference material
 

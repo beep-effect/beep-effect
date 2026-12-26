@@ -32,8 +32,7 @@ memory. Training data predates the move.
 
 The move changed paths, not stability. The relocated modules still carry
 `@stability unstable`, so the `@effect/tsgo` rules `unstableApiUsage`,
-`experimentalApiUsage`, and `apiStabilityLeak` stay off in `tsconfig.base.json`
-(declared in `tsgoDisabledRules`, enforced by `beep quality tsgo-rules`).
+`experimentalApiUsage`, and `apiStabilityLeak` stay off in `tsconfig.base.json`.
 
 The tag is also no reason to avoid a module: use any `@stability unstable`
 Effect module or feature wherever it fits, instead of hand-rolling what it
@@ -66,16 +65,15 @@ copies).
 
 ## Per-module enforcement
 
-`bun run beep laws effect-imports --check` rejects imports through both the
-root barrel and public nested barrels. The checker discovers nested barrels
-from the installed Effect export map and their namespace re-exports, then
-validates each destination against the public exports. Leaf imports remain
-valid, including named functions from `effect/Function`.
+The root `.oxlintrc.json` refuses the root barrel and every folder barrel.
+`no-restricted-imports` covers imports and re-exports, and
+`beep/no-effect-barrel-reference` covers type references, dynamic imports and
+`require`. `effect-import-deny-table.test.ts` compares the pattern with the
+installed Effect export map. Leaf imports remain valid, including named
+functions from `effect/Function`.
 
-Use the same command with `--write` for mechanical repairs. Run `--mode jsdoc`
-and `--mode markdown` for examples; `--check --enforce-documentation` makes
-those checks blocking. Unknown bindings and unsupported barrel usages require
-review and fail the check. The write command never guesses their destinations.
+`bun run lint:oxlint` runs both rules over TypeScript source. Neither reads the
+examples in JSDoc or Markdown.
 
 On 2026-10-14, a published `@effect/tsgo` 0.53.0 compiler probe verified that
 `preferNamespaceImport` reports `Command` imported from `effect/cli` and

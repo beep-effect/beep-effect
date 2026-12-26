@@ -1,5 +1,5 @@
 import { PolicyToolsFingerprintPolicy } from "@beep/repo-cli/test/PackageScripts";
-import { A, O, Str } from "@beep/utils";
+import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { identity } from "effect/Function";
@@ -117,42 +117,6 @@ export const writeFixtureFiles = Effect.fnUntraced(function* (root: string, file
     yield* fs.writeFileString(target, content);
   }
 });
-
-const CHECK_TASK = "//#lint:policy-fingerprint";
-/** Every seal id carries it, whether CLI-workspace (`@beep/repo-cli#…`) or a legacy root seal (`//#…`). */
-const isSealTask = Str.includes("#lint:policy-fingerprint:");
-const isFingerprintEdge = (dependency: string) => dependency === CHECK_TASK || isSealTask(dependency);
-
-/**
- * Point every fingerprint edge of copied live task definitions back at the
- * drift-check marker and drop the live seal tasks, so the real writer can
- * generate the fixture's own seals.
- */
-export const withFingerprintMarker = (
-  tasks: Readonly<Record<string, unknown>>
-): Record<string, Readonly<Record<string, unknown>>> =>
-  R.fromEntries(
-    A.getSomes(
-      A.map(R.toEntries(tasks), ([task, value]) => {
-        if (isSealTask(task) || value === null || typeof value !== "object")
-          return O.none<readonly [string, Readonly<Record<string, unknown>>]>();
-        const record = value as Readonly<Record<string, unknown>>;
-        const dependsOn = record.dependsOn;
-        if (!A.isArray(dependsOn)) return O.some([task, record] as const);
-        const edges = A.filter(dependsOn, (dependency): dependency is string => typeof dependency === "string");
-        const first = A.findFirstIndex(edges, isFingerprintEdge);
-        const rewritten = O.match(first, {
-          onNone: () => edges,
-          onSome: (index) => [
-            ...A.filter(A.take(edges, index), (dependency) => !isFingerprintEdge(dependency)),
-            CHECK_TASK,
-            ...A.filter(A.drop(edges, index), (dependency) => !isFingerprintEdge(dependency)),
-          ],
-        });
-        return O.some([task, { ...record, dependsOn: rewritten }] as const);
-      })
-    )
-  );
 
 /** Generate a fixture's seal tasks, edges and declaration with the real `--write`. */
 export const writeFixtureFingerprint = Effect.fnUntraced(function* (root: string) {

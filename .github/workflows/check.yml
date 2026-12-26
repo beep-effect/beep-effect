@@ -267,7 +267,7 @@ jobs:
   # too. A docs_only diff (prose, packet files) skips the lane body
   # and runs only what such a diff can fail: the private home path law (the
   # public repository must not record an absolute home path).
-  # Docs Policy runs the knowledge and packet policy on the same diffs.
+  # Docs Policy runs the packet and Markdown policy on the same diffs.
   verify:
     name: Repo Sanity
     # Admitted after the test shards. GitHub
@@ -487,7 +487,7 @@ jobs:
             echo "::warning::Runner image provenance is stale or invalid. See docs/runbooks/aws-cost-operations.md before the next attended image refresh."
           fi
 
-  # Knowledge, packet and Markdown policy for documentation-only pull requests. A docs_only diff
+  # Packet and Markdown policy for documentation-only pull requests. A docs_only diff
   # never starts Heavy / Lint Policy, which runs the same tasks for code pull
   # requests and main pushes. The task set and its justified exclusions live in
   # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
@@ -520,11 +520,7 @@ jobs:
           tool: typos-cli@1.50.3
 
       - name: Run docs policy lane
-        env:
-          # The knowledge doctor's seal guard admits a baseline change only on the
-          # mint App's pull request, as in Heavy / Lint Policy.
-          KNOWLEDGE_MINT_APP_SLUG: ${{ vars.KNOWLEDGE_MINT_APP_SLUG }}
-        run: bun run beep ci lane docs-policy --base "origin/${GITHUB_BASE_REF:-main}"
+        run: bun run beep ci lane docs-policy
 
       # The gate-report projection (grouped log, annotations, step summary) and the
       # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.

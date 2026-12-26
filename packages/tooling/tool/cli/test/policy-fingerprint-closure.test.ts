@@ -124,31 +124,6 @@ describe("policy fingerprint import graph", () => {
     }
   });
 
-  it("routes the workspace-manifest family by the manifest walk's span, never by a bare package.json", () => {
-    const manifests = [
-      "!**/.beep/**/package.json",
-      "!**/.next/**/package.json",
-      "!**/.turbo/**/package.json",
-      "!**/build/**/package.json",
-      "!**/coverage/**/package.json",
-      "!**/dist/**/package.json",
-      "!**/node_modules/**/package.json",
-      "packages/**/package.json",
-    ];
-    // The walk's span and its nested `.walk` span both name the family.
-    expect(
-      moduleRootFileReads("a.ts", 'const walk = Effect.fn("PackageTestImports.collectPackageSourceRoots")(body);')
-    ).toEqual(manifests);
-    expect(
-      moduleRootFileReads("b.ts", "const walk = Effect.fn(`PackageTestImports.collectPackageSourceRoots.walk`)(body);")
-    ).toEqual(manifests);
-    // Shared-seal modules name `package.json`; that literal alone routes nothing.
-    expect(moduleRootFileReads("c.ts", 'const manifest = path.join(root, "package.json");')).toEqual([]);
-    expect(
-      moduleRootFileReads("d.ts", "/** PackageTestImports.collectPackageSourceRoots */ export const x = 1;")
-    ).toEqual([]);
-  });
-
   it("resolves exports subpaths with wildcards and runtime conditions", () => {
     assertSome(resolvePackageSubpath({ ".": "./src/index.ts" }, "."), "./src/index.ts");
     assertSome(resolvePackageSubpath({ "./*": "./src/*.ts" }, "./A/B"), "./src/A/B.ts");
@@ -173,8 +148,8 @@ describe("policy fingerprint closures", () => {
               group: "lint",
               imports: ["@beep/group"],
               leaves: [
-                { name: "laws", imports: ["@beep/helper"] },
-                { name: "jsdoc", imports: [] },
+                { name: "judge-rubric", imports: ["@beep/helper"] },
+                { name: "schema-topology", imports: [] },
               ],
             },
           ]),
@@ -187,28 +162,28 @@ describe("policy fingerprint closures", () => {
           "packages/helper/src/index.ts": 'export { value } from "@beep/nested";\n',
           "packages/helper/src/template.hbs": "{{asset}}\n",
           "package.json": rootManifest({
-            "lint:laws:root": "beep-cli lint laws --check",
-            "jsdoc:root": "bun run docs",
-            docs: "bun run beep lint jsdoc --root-only",
+            "lint:judge-rubric": "beep-cli lint judge-rubric",
+            topology: "bun run docs",
+            docs: "bun run beep lint schema-topology",
           }),
-          "turbo.json": turbo(["//#lint:laws:root", "//#jsdoc:root"]),
+          "turbo.json": turbo(["//#lint:judge-rubric", "//#topology"]),
         });
         const first = yield* computePolicyFingerprint(root);
         const lint = entry(first, "lint");
-        const laws = entry(first, "lint-laws");
+        const rubric = entry(first, "lint-judge-rubric");
         expect(lint.parent).toBe("shared");
-        expect(laws.parent).toBe("lint");
+        expect(rubric.parent).toBe("lint");
         expect(lint.inputs).toContain("packages/group/src/index.ts");
-        expect(lint.inputs).not.toContain("packages/cli/src/commands/Lint/Laws.command.ts");
-        expect(laws.inputs).toContain("packages/cli/src/commands/Lint/Laws.command.ts");
-        expect(laws.inputs).toContain("packages/nested/src/index.ts");
-        expect(laws.inputs).toContain("packages/nested/package.json");
-        expect(laws.inputs).toContain("packages/helper/src/**/*.hbs");
+        expect(lint.inputs).not.toContain("packages/cli/src/commands/Lint/JudgeRubric.command.ts");
+        expect(rubric.inputs).toContain("packages/cli/src/commands/Lint/JudgeRubric.command.ts");
+        expect(rubric.inputs).toContain("packages/nested/src/index.ts");
+        expect(rubric.inputs).toContain("packages/nested/package.json");
+        expect(rubric.inputs).toContain("packages/helper/src/**/*.hbs");
         // Declared but never imported: not an input.
-        expect(laws.inputs).not.toContain("packages/unrelated/package.json");
+        expect(rubric.inputs).not.toContain("packages/unrelated/package.json");
         // The sibling leaf adds a module of its own; the root script chain resolves through `bun run docs`.
-        expect(entry(first, "lint-jsdoc").tasks).toEqual(["//#jsdoc:root"]);
-        expect(laws.tasks).toEqual(["//#lint:laws:root"]);
+        expect(entry(first, "lint-schema-topology").tasks).toEqual(["//#topology"]);
+        expect(rubric.tasks).toEqual(["//#lint:judge-rubric"]);
         expect(first.shared).toContain("packages/cli/src/bin-main.ts");
         expect(first.shared).toContain("packages/cli/src/commands/Root.ts");
         expect(first.check).toContain("packages/nested/src/**");
@@ -221,7 +196,7 @@ describe("policy fingerprint closures", () => {
         // A new import edge does.
         yield* fs.writeFileString(`${root}/packages/nested/src/index.ts`, 'export { value } from "@beep/unrelated";\n');
         const expanded = yield* computePolicyFingerprint(root);
-        expect(entry(expanded, "lint-laws").inputs).toContain("packages/unrelated/src/index.ts");
+        expect(entry(expanded, "lint-judge-rubric").inputs).toContain("packages/unrelated/src/index.ts");
       })
     );
 
@@ -233,8 +208,8 @@ describe("policy fingerprint closures", () => {
             {
               group: "lint",
               leaves: [
-                { name: "laws", imports: ["@beep/oxlint-reader"] },
-                { name: "jsdoc", imports: [] },
+                { name: "judge-rubric", imports: ["@beep/oxlint-reader"] },
+                { name: "schema-topology", imports: [] },
               ],
             },
             { group: "topo-sort", imports: ["@beep/turbo-reader"] },
@@ -244,22 +219,22 @@ describe("policy fingerprint closures", () => {
           ...fixturePackageFiles("turbo-reader"),
           "packages/turbo-reader/src/index.ts": "export const value = (root: string) => `${root}/turbo.json`;\n",
           "package.json": rootManifest({
-            "lint:laws:root": "beep-cli lint laws --check",
-            "jsdoc:root": "beep-cli lint jsdoc --root-only",
+            "lint:judge-rubric": "beep-cli lint judge-rubric",
+            topology: "beep-cli lint schema-topology",
             "topo-sort": "beep-cli topo-sort",
           }),
-          "turbo.json": turbo(["//#lint:laws:root", "//#jsdoc:root", "//#topo-sort"]),
+          "turbo.json": turbo(["//#lint:judge-rubric", "//#topology", "//#topo-sort"]),
         });
         const fingerprint = yield* computePolicyFingerprint(root);
         // The shell reads no checker configuration: the shared seal holds only what Bun loads.
         expect(A.filter(fingerprint.shared, (input) => !Str.startsWith("packages/")(input))).toEqual([
           ...POLICY_SHARED_ROOT_FILES,
         ]);
-        const laws = entry(fingerprint, "lint-laws").inputs;
-        expect(laws).toEqual(expect.arrayContaining([".oxlintrc.json", ".oxlintrc.docs.json", "tsdoc.json"]));
-        expect(laws).not.toContain("turbo.json");
-        expect(laws).not.toContain("biome.jsonc");
-        expect(entry(fingerprint, "lint-jsdoc").inputs).not.toContain(".oxlintrc.json");
+        const rubric = entry(fingerprint, "lint-judge-rubric").inputs;
+        expect(rubric).toEqual(expect.arrayContaining([".oxlintrc.json", ".oxlintrc.docs.json", "tsdoc.json"]));
+        expect(rubric).not.toContain("turbo.json");
+        expect(rubric).not.toContain("biome.jsonc");
+        expect(entry(fingerprint, "lint-schema-topology").inputs).not.toContain(".oxlintrc.json");
         expect(entry(fingerprint, "topo-sort").inputs).toContain("turbo.json");
         expect(entry(fingerprint, "topo-sort").inputs).not.toContain(".oxlintrc.json");
         // The drift check reads the declaration and every routed file a seal declares.
@@ -304,10 +279,15 @@ describe("policy fingerprint closures", () => {
       "rejects policy scripts it cannot attribute to one beep command",
       Effect.fnUntraced(function* () {
         const files = {
-          ...policyCliFixtureFiles([{ group: "lint", leaves: [{ name: "laws", imports: [] }] }]),
+          ...policyCliFixtureFiles([{ group: "lint", leaves: [{ name: "judge-rubric", imports: [] }] }]),
           "turbo.json": turbo(["//#policy"]),
         };
-        for (const script of ["echo laws", "beep-cli lint laws && echo done", "beep-cli check", "beep-cli ci run"]) {
+        for (const script of [
+          "echo rubric",
+          "beep-cli lint judge-rubric && echo done",
+          "beep-cli check",
+          "beep-cli ci run",
+        ]) {
           const root = yield* fixture({ ...files, "package.json": rootManifest({ policy: script }) });
           const result = yield* computePolicyFingerprint(root).pipe(Effect.flip);
           expect(result.message, script).toMatch(

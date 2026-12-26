@@ -119,7 +119,7 @@ const COMMIT = [...UNSIGNED_WITHOUT_HOOKS, "commit", "--quiet", "--allow-empty",
 
 const TURBO_STUB_THAT_MOVES_HEAD = `#!/bin/sh
 git ${A.join(COMMIT, " ")} pulled
-echo 'error: Script not found "lint:laws"' >&2
+echo 'error: Script not found "lint:deprecated-apis"' >&2
 exit 1
 `;
 

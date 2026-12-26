@@ -132,13 +132,13 @@ const fullProofLanes: ReadonlyArray<QualityTaskLaneRun> = [
 const cheapGatesOutput = A.join(
   [
     "[beep-cli] cheap-gates: running lane goals:index-check",
-    "[beep-cli] cheap-gates: running lane lint:effect-imports",
+    "[beep-cli] cheap-gates: running lane lint:private-home-paths",
     "[beep-cli] cheap-gates: running lane quality:cache-policy",
     "[beep-cli] goals:index-check: bun run beep goals index --check",
-    "[beep-cli] lint:effect-imports: bun run beep laws effect-imports --check",
+    "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check",
     "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
-    "effect-imports: 0 errors in 412 files",
-    "[beep-cli] lint:effect-imports: ok in 300ms",
+    "private-home-paths: 0 errors in 412 files",
+    "[beep-cli] lint:private-home-paths: ok in 300ms",
     "Cache policy passed.",
     "[beep-cli] quality:cache-policy: ok in 900ms",
     "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
@@ -152,7 +152,7 @@ const cheapGatesOutput = A.join(
 );
 
 const cheapGatesLanes: ReadonlyArray<QualityTaskLaneRun> = [
-  laneRun("lint:effect-imports", "passed", O.some("bun run beep laws effect-imports --check")),
+  laneRun("lint:private-home-paths", "passed", O.some("bun run beep laws private-home-paths --check")),
   laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
   laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
 ];
@@ -177,8 +177,8 @@ describe("yeet packet issue lane record", () => {
   });
 
   it("uses diagnostic order rather than catalog order within an uncollected lane", () => {
-    const hint = knownSubLaneHintFromOutput("typos finished\nlint:allowlist failed");
-    expect(O.getOrThrow(hint)).toMatchObject({ category: "repo-law", subCategory: "allowlist-check" });
+    const hint = knownSubLaneHintFromOutput("typos finished\nrepo-sanity:tsconfig-sync failed");
+    expect(O.getOrThrow(hint)).toMatchObject({ category: "repo-law", subCategory: "tsconfig-sync" });
   });
 
   it("does not infer a failed lane from passing siblings when the record is missing", () => {

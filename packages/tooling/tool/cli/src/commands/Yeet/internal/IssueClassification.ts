@@ -81,8 +81,6 @@ export const routeForCategory = (category: QualityIssueCategory): ReadonlyArray<
     ],
   });
 
-// Ordered label needles: the first rule whose needle appears in the label wins,
-// so `lint:effect-imports` classifies as effect-tsgo-policy before lint-tool.
 const labelCategoryRules: ReadonlyArray<readonly [needles: ReadonlyArray<string>, category: QualityIssueCategory]> = [
   [["docgen"], "docgen-jsdoc-quality"],
   [["schema"], "schema-first-policy"],
@@ -203,36 +201,10 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
       "Commit or restage the required lockfile and manifest changes; if needed, run `bun install` and restage `bun.lock`.",
   },
   {
-    needle: "terse-effect",
-    subCategory: "terse-effect",
-    category: "repo-law",
-    remediation:
-      "Run `bun run beep laws terse-effect --check` and inspect blocking, rewritable, and informational files.",
-  },
-  {
     needle: "repo-sanity:tsconfig-sync",
     subCategory: "tsconfig-sync",
     category: "repo-law",
     remediation: "Run `bun run config-sync`, then rerun `bun run beep yeet verify --tier cheap-gates`.",
-  },
-  {
-    needle: "lint:tsgo-rules",
-    subCategory: "tsgo-rules",
-    category: "effect-tsgo-policy",
-    remediation: "Repair the reported tsgo or Vitest alias drift, then rerun `bun run beep quality tsgo-rules`.",
-  },
-  {
-    needle: "lint:effect-imports",
-    subCategory: "effect-imports",
-    category: "repo-law",
-    remediation:
-      "Run `bun run beep laws effect-imports --write`, inspect the changes, then rerun the cheap-gates tier.",
-  },
-  {
-    needle: "lint:allowlist",
-    subCategory: "allowlist-check",
-    category: "repo-law",
-    remediation: "Run `bun run beep laws allowlist-check`, fix every finding, then rerun the cheap-gates tier.",
   },
   {
     needle: "goals:index-check",
@@ -478,7 +450,7 @@ export const knownSubLaneRemediationFromOutput = (output: string | undefined): O
  *
  * The `quality-task-lane-run/v1` record names the red lane precisely, so this
  * lookup never scans output. It matches only catalog needles that are
- * themselves lane ids (`goals:index-check`, `lint:effect-imports`, ...).
+ * themselves lane ids (`goals:index-check`, `goals:doctor`, ...).
  *
  * **Example** (Look up the goals index gate by lane id)
  *
@@ -506,7 +478,7 @@ export const knownSubLaneHintForLaneId = (laneId: string): O.Option<KnownSubLane
  *
  * The `quality-task-lane-run/v1` record names the red lane precisely, so this
  * lookup never scans output. It matches only catalog needles that are
- * themselves lane ids (`goals:index-check`, `lint:effect-imports`, ...).
+ * themselves lane ids (`goals:index-check`, `goals:doctor`, ...).
  * Lanes whose catalog needle is a marker inside their output (`osv`,
  * `typos`) are served by
  * {@link knownSubLaneRemediationFromLaneOutput} instead.

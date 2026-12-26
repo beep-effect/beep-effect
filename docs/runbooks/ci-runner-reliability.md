@@ -68,8 +68,8 @@ configuration files can change verification.
 Some files stay on the code route wherever they sit, including inside a docs
 root (`ciCodeShapedPathPatterns`):
 
-- JavaScript and TypeScript in every module variant. SAST, oxlint and
-  effect-imports read them.
+- JavaScript and TypeScript in every module variant. SAST and oxlint
+  read them.
 - Dependency manifests and lockfiles: every file GitHub's dependency graph recognizes
   (npm, Composer, Maven, Gradle, NuGet, pip, Poetry, RubyGems, Cargo, Go, pub, Swift, Bazel,
   OpenTofu and others). Dependency review and OSV read them.
@@ -85,7 +85,7 @@ A `docs_only` pull request runs only the checks a documentation diff can fail:
 | Job | What it checks |
 | --- | --- |
 | Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, repository scans and the skills lock (`beep skills check`) |
-| Docs Policy | The knowledge, packet and Markdown root tasks listed in `DocsPolicy.ts`, plus `knowledge doctor ci --base` |
+| Docs Policy | The packet and Markdown root tasks listed in `DocsPolicy.ts`, `docs:links` among them |
 | Secret Scanning, Commitlint | The commit range, as on every head |
 
 Three more jobs allocate a runner because they run before the classification

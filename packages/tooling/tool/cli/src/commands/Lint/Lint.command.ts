@@ -13,37 +13,23 @@ import * as Effect from "effect/Effect";
 import { lintCoverageOwnersCommand } from "./CoverageOwners.ts";
 import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts";
 import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
-import { lintCircularCommand } from "./LintCircular.command.ts";
-import { lintDeprecatedApisCommand } from "./LintDeprecatedApis.command.ts";
-import { lintJsdocCommand } from "./LintJsdoc.command.ts";
-import { lintLawsCommand } from "./LintLaws.command.ts";
 import { lintPolicyCommand } from "./LintPolicy.command.ts";
-import { lintOpaqueRoundtripsCommand } from "./OpaqueRoundtrips.ts";
 import { lintPackageScriptsCommand } from "./PackageScripts.command.ts";
-import { lintPackageTestImportsCommand } from "./PackageTestImports.ts";
 import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts";
 import { lintPolicyFingerprintCommand } from "./PolicyFingerprint.ts";
 import { lintReflectionArtifactsCommand } from "./ReflectionArtifact.ts";
-import { lintRoadmapRefsCommand } from "./RoadmapRefs.ts";
 import { lintSchemaTopologyCommand } from "./SchemaTopology.ts";
 import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts";
 
 const lintSubcommands = [
   lintPackageScriptsCommand,
   lintPolicyFingerprintCommand,
-  lintCircularCommand,
   lintCoverageOwnersCommand,
-  lintDeprecatedApisCommand,
-  lintJsdocCommand,
-  lintLawsCommand,
-  lintOpaqueRoundtripsCommand,
   lintIdentityRegistryCommand,
   lintJudgeRubricCommand,
-  lintPackageTestImportsCommand,
   lintPackageTestTypecheckCommand,
   lintPolicyCommand,
   lintReflectionArtifactsCommand,
-  lintRoadmapRefsCommand,
   lintSchemaTopologyCommand,
   lintTsconfigOverlayCommand,
 ];

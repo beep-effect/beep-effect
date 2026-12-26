@@ -68,21 +68,24 @@ describe("Turbo lane digests", () => {
       "folds selected task hashes by bare name, independent of row order",
       Effect.fnUntraced(function* () {
         const rows = [
-          task("//#lint:allowlist", "a1", "MISS"),
-          task("@beep/schema#lint:laws", "b2", "HIT"),
+          task("//#lint:circular", "a1", "MISS"),
+          task("@beep/schema#lint:deprecated-apis", "b2", "HIT"),
           task("//#lint:typos", "c3", "MISS"),
         ];
-        const forward = yield* turboLaneDigestFromSummary(summary("run", 100, rows), ["lint:allowlist", "lint:laws"]);
+        const forward = yield* turboLaneDigestFromSummary(summary("run", 100, rows), [
+          "lint:circular",
+          "lint:deprecated-apis",
+        ]);
         const reversed = yield* turboLaneDigestFromSummary(summary("run", 100, A.reverse(rows)), [
-          "lint:laws",
-          "lint:allowlist",
+          "lint:deprecated-apis",
+          "lint:circular",
         ]);
         forward.pipe(O.isSome, assertTrue);
         if (O.isSome(forward) && O.isSome(reversed)) {
           expect(forward.value.digest).toBe(reversed.value.digest);
           expect(A.map(forward.value.tasks, (row) => row.taskId)).toEqual([
-            "//#lint:allowlist",
-            "@beep/schema#lint:laws",
+            "//#lint:circular",
+            "@beep/schema#lint:deprecated-apis",
           ]);
           expect(forward.value.summaryIds).toEqual(["run"]);
         }
@@ -105,9 +108,9 @@ describe("Turbo lane digests", () => {
     it.effect(
       "folds a failed task's hash as an observation and refuses only an empty selection",
       Effect.fnUntraced(function* () {
-        const red = [task("//#lint:allowlist", "a1", "MISS", 1), task("//#lint:typos", "c3", "MISS")];
-        const green = [task("//#lint:allowlist", "a1", "MISS"), task("//#lint:typos", "c3", "HIT")];
-        const names = ["lint:allowlist", "lint:typos"];
+        const red = [task("//#lint:circular", "a1", "MISS", 1), task("//#lint:typos", "c3", "MISS")];
+        const green = [task("//#lint:circular", "a1", "MISS"), task("//#lint:typos", "c3", "HIT")];
+        const names = ["lint:circular", "lint:typos"];
         const turboLaneDigestFromSummary1 = yield* turboLaneDigestFromSummary(summary("green", 100, green), names);
         const greenDigest = yield* Effect.fromOption(turboLaneDigestFromSummary1);
         const redDigest = yield* turboLaneDigestFromSummary(summary("red", 200, red), names);
@@ -139,22 +142,22 @@ describe("Turbo lane digests", () => {
         const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-09-12T04:00:00.000Z"));
         const write = (name: string, value: TurboRunSummary) =>
           Effect.flatMap(encodeSummary(value), (text) => fs.writeFileString(path.join(runs, name), text));
-        yield* write("stale.json", summary("stale", startedAt - 5_000, [task("//#lint:allowlist", "old", "MISS")]));
-        yield* write("fresh.json", summary("fresh", startedAt + 1_000, [task("//#lint:allowlist", "new", "MISS")]));
+        yield* write("stale.json", summary("stale", startedAt - 5_000, [task("//#lint:circular", "old", "MISS")]));
+        yield* write("fresh.json", summary("fresh", startedAt + 1_000, [task("//#lint:circular", "new", "MISS")]));
         yield* write(
           "newest-red.json",
-          summary("red", startedAt + 2_000, [task("//#lint:allowlist", "bad", "MISS", 2)])
+          summary("red", startedAt + 2_000, [task("//#lint:circular", "bad", "MISS", 2)])
         );
         yield* fs.writeFileString(path.join(runs, "broken.json"), "{not json");
 
         // TTC ruling 72: the newest fresh summary's hash wins even when that run was red.
-        const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.000Z", ["lint:allowlist"]);
+        const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.000Z", ["lint:circular"]);
         assertSome(
           O.map(digest, (value) => A.map(value.tasks, (row) => `${row.taskId}=${row.hash}`)),
-          ["//#lint:allowlist=bad"]
+          ["//#lint:circular=bad"]
         );
         yield* fs.remove(path.join(runs, "newest-red.json"));
-        const folded = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.000Z", ["lint:allowlist"]);
+        const folded = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.000Z", ["lint:circular"]);
         assertSome(
           O.map(folded, (value) => value.summaryIds),
           ["fresh"]
@@ -164,9 +167,9 @@ describe("Turbo lane digests", () => {
           ["new"]
         );
 
-        const beforeAny = yield* readTurboLaneDigest(root, "2026-09-12T05:00:00.000Z", ["lint:allowlist"]);
+        const beforeAny = yield* readTurboLaneDigest(root, "2026-09-12T05:00:00.000Z", ["lint:circular"]);
         assertNone(beforeAny);
-        const unparseable = yield* readTurboLaneDigest(root, "not-a-timestamp", ["lint:allowlist"]);
+        const unparseable = yield* readTurboLaneDigest(root, "not-a-timestamp", ["lint:circular"]);
         assertNone(unparseable);
 
         const noRuns = yield* readTurboLaneDigest(path.join(root, "elsewhere"), "2026-09-12T04:00:00.000Z", []);
@@ -175,7 +178,7 @@ describe("Turbo lane digests", () => {
         yield* write(
           "second.json",
           summary("second", startedAt + 3_000, [
-            task("//#lint:allowlist", "newer", "HIT"),
+            task("//#lint:circular", "newer", "HIT"),
             task("//#lint:typos", "t1", "MISS"),
           ])
         );
@@ -186,7 +189,7 @@ describe("Turbo lane digests", () => {
         );
         assertSome(
           O.map(every, (value) => A.map(value.tasks, (row) => `${row.taskId}=${row.hash}`)),
-          ["//#lint:allowlist=newer", "//#lint:typos=t1"]
+          ["//#lint:circular=newer", "//#lint:typos=t1"]
         );
       })
     );
@@ -205,13 +208,13 @@ describe("Turbo lane digests", () => {
         const freshPath = path.join(runs, "fresh.json");
         yield* fs.writeFileString(stalePath, "historical output must not be read");
         yield* fs.utimes(stalePath, 1, 1);
-        yield* encodeSummary(summary("fresh", 1_789_185_601_000, [task("//#lint:allowlist", "new", "MISS")])).pipe(
+        yield* encodeSummary(summary("fresh", 1_789_185_601_000, [task("//#lint:circular", "new", "MISS")])).pipe(
           Effect.flatMap((text) => fs.writeFileString(freshPath, text))
         );
         // Include a same-second write even when the filesystem rounds its mtime.
         yield* fs.utimes(freshPath, 1_789_185_600, 1_789_185_600);
         const reads = yield* Ref.make(A.empty<string>());
-        const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.500Z", ["lint:allowlist"]).pipe(
+        const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.500Z", ["lint:circular"]).pipe(
           Effect.provideService(FileSystem.FileSystem, {
             ...fs,
             readFileString: (file, ...args) =>
@@ -245,12 +248,12 @@ describe("Turbo lane digests", () => {
         const first = TurboLaneDigest.make({
           digest: "a",
           summaryIds: ["run-1"],
-          tasks: [row("//#lint:allowlist", "h1", "MISS")],
+          tasks: [row("//#lint:circular", "h1", "MISS")],
         });
         const second = TurboLaneDigest.make({
           digest: "b",
           summaryIds: ["run-2"],
-          tasks: [row("//#lint:allowlist", "h2", "HIT"), row("//#lint:typos", "t1", "MISS")],
+          tasks: [row("//#lint:circular", "h2", "HIT"), row("//#lint:typos", "t1", "MISS")],
         });
         yield* appendTurboLaneLedger(ledger, first);
         yield* appendTurboLaneLedger(ledger, second);
@@ -265,7 +268,7 @@ describe("Turbo lane digests", () => {
         );
         assertSome(
           O.map(folded, (value) => A.map(value.tasks, (task) => `${task.taskId}=${task.hash}`)),
-          ["//#lint:allowlist=h2", "//#lint:typos=t1"]
+          ["//#lint:circular=h2", "//#lint:typos=t1"]
         );
         const expectation = expect(folded);
         const foldTurboLaneDigests1 = yield* foldTurboLaneDigests([first, second]);
@@ -298,7 +301,7 @@ describe("Turbo lane digests", () => {
         yield* write("own.json", summary("own", startedAt + 1_000, [task("//#lint:typos", "mine", "MISS")]));
         yield* write(
           "other.json",
-          summary("other", startedAt + 1_500, [task("//#lint:allowlist", "theirs", "MISS", 1)])
+          summary("other", startedAt + 1_500, [task("//#lint:circular", "theirs", "MISS", 1)])
         );
 
         const ledger = path.join(root, "lane-a", "ledger.jsonl");

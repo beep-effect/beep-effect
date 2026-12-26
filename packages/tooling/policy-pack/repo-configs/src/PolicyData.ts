@@ -34,22 +34,6 @@ const DATA_ROOT = "packages/tooling/policy-pack/repo-configs/data";
 export const ReferencesManifestPath = `${DATA_ROOT}/references.json`;
 
 /**
- * Checkout-relative path of the knowledge reference rewrite rules read by `beep knowledge`.
- *
- * **Example** (Join the rules onto a checkout root)
- *
- * ```ts
- * import { KnowledgeRefsRewriteRulesPath } from "@beep/repo-configs/PolicyData"
- *
- * console.log(`/checkout/${KnowledgeRefsRewriteRulesPath}`)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const KnowledgeRefsRewriteRulesPath = `${DATA_ROOT}/knowledge-refs-rewrite.rules.json`;
-
-/**
  * GitHub Apps whose registration manifest this package owns.
  *
  * **Example** (Recognize an App name)

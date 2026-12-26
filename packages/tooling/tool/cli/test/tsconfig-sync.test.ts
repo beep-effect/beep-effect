@@ -358,7 +358,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     );
 
     it.effect(
-      "generates the source-only Knowledge test seam from the repo-cli registry",
+      "generates the source-only Laws test seam from the repo-cli registry",
       flow(
         Effect.fnUntraced(function* () {
           yield* Effect.andThen(
@@ -378,7 +378,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 packageName: "@beep/repo-cli",
                 exports: {
                   ".": "./src/index.ts",
-                  "./commands/Knowledge": "./src/commands/Knowledge/index.ts",
+                  "./commands/Laws": "./src/commands/Laws/index.ts",
                   "./test/*": "./src/test/*.test-kit.ts",
                   "./package.json": "./package.json",
                 },
@@ -395,8 +395,8 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
               const readJsoncFile6 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
               const paths = yield* decodeTsconfigPaths(readJsoncFile6);
-              assert.deepStrictEqual(paths.compilerOptions.paths["@beep/repo-cli/test/Knowledge"], [
-                "./packages/tooling/tool/cli/src/test/Knowledge.test-kit.ts",
+              assert.deepStrictEqual(paths.compilerOptions.paths["@beep/repo-cli/test/Laws"], [
+                "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts",
               ]);
             })
           );
@@ -1449,8 +1449,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             yield* writeTextFile(aliasesPath, "{}\n");
             yield* runMode("sync");
 
-            // `beep quality tsgo-rules` compares the mirror with `Equal.equals`;
-            // a hand-placed entry (as #1470 did) must not red `config-sync:check`.
             const readJsoncFile26 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootPaths = yield* decodeTsconfigPaths(readJsoncFile26);
             const reversed = R.fromEntries(A.reverse(R.toEntries(rootPaths.compilerOptions.paths)));

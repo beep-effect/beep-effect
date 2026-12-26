@@ -38,7 +38,7 @@ an arbitrary tracked file does not authorize archival.
   "state": "completed",
   "disposition": "regenerable",
   "evidence": "goals/example/history/retention/obsolete-scanner-run.json",
-  "regeneration": "bun run beep quality audit",
+  "regeneration": "bun run beep audit",
   "reason": "obsolete generated derivative; durable receipt retained"
 }
 ```

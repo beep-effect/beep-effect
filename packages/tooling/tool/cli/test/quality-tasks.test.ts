@@ -1425,14 +1425,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "explore:atlas-check",
         "quality:catalog-usage",
         "repo-sanity:tsconfig-sync",
-        "lint:effect-imports",
-        "lint:effect-imports-markdown",
-        "lint:markdown-fences",
         "lint:private-home-paths",
-        "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:holds",
-        "lint:allowlist",
         "goals:doctor",
         "lint:oxlint",
         "quality:jsdoc-ratchet:regenerated",
@@ -1451,20 +1446,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "repo-sanity:tsconfig-sync")).toEqual(
         expectedTurboArgs("config-sync:check", ["--summarize"])
       );
-      expect(qualityLaneArgs(lanes, "lint:effect-imports")).toEqual(
-        expectedTurboArgs("lint:effect-imports", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:effect-imports-markdown")).toEqual(
-        expectedTurboArgs("lint:effect-imports-markdown", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:markdown-fences")).toEqual(
-        expectedTurboArgs("lint:markdown-fences", ["--summarize"])
-      );
       expect(qualityLaneArgs(lanes, "lint:private-home-paths")).toEqual(
         expectedTurboArgs("lint:private-home-paths", ["--summarize"])
-      );
-      expect(qualityLaneArgs(lanes, "lint:tracked-shell-allowlist")).toEqual(
-        expectedTurboArgs("lint:tracked-shell-allowlist", ["--summarize"])
       );
       expect(qualityLaneArgs(lanes, "lint:no-tracked-python")).toEqual(
         expectedTurboArgs("lint:no-tracked-python", ["--summarize"])
@@ -3508,7 +3491,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             wave: "preflight",
             lanes: [
               githubCheckTestLane("repo-sanity:tsconfig-sync", "preflight", "process.exit(2)"),
-              githubCheckTestLane("lint:effect-imports", "preflight", "process.exit(3)"),
+              githubCheckTestLane("lint:no-tracked-python", "preflight", "process.exit(3)"),
             ],
           }),
         ],
@@ -3519,7 +3502,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(report.failurePolicy).toBe("collect-all");
           expect(A.map(failures, (failure) => failure.label)).toEqual([
             "repo-sanity:tsconfig-sync",
-            "lint:effect-imports",
+            "lint:no-tracked-python",
           ]);
           expect(A.map(report.lanes, (lane) => lane.status)).toEqual(["failed", "failed"]);
         }),
@@ -3537,7 +3520,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const tempDir = yield* fs.makeTempDirectoryScoped();
         const artifactPath = path.join(tempDir, "cheap-gates.ndjson");
-        const laneIds = ["goals:index-check", "lint:holds", "lint:allowlist", "goals:doctor"];
+        const laneIds = ["goals:index-check", "lint:holds", "lint:no-tracked-python", "goals:doctor"];
         const result = yield* withEnvVarEffect(
           QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
           artifactPath,
@@ -3551,7 +3534,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                   // later green finish first.
                   githubCheckTestLane("goals:index-check", "preflight", "setTimeout(() => process.exit(2), 400)"),
                   githubCheckTestLane("lint:holds", "preflight", "setTimeout(() => process.exit(0), 200)"),
-                  githubCheckTestLane("lint:allowlist", "preflight", "process.exit(3)"),
+                  githubCheckTestLane("lint:no-tracked-python", "preflight", "process.exit(3)"),
                   githubCheckTestLane("goals:doctor", "preflight", "process.exit(0)"),
                 ],
               }),
@@ -3564,20 +3547,23 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         );
         const runOf = (id: string) => O.getOrThrow(A.findFirst(result.laneReport.lanes, (lane) => lane.id === id));
 
-        expect(A.map(result.failures, (failure) => failure.label)).toEqual(["goals:index-check", "lint:allowlist"]);
+        expect(A.map(result.failures, (failure) => failure.label)).toEqual([
+          "goals:index-check",
+          "lint:no-tracked-python",
+        ]);
         assertSome(result.report.firstRed, "goals:index-check");
         expect(result.report.skippedAfterRed).toBe(0);
         expect(A.map(result.report.lanes, (lane) => [lane.id, lane.status])).toEqual([
           ["goals:index-check", "failed"],
           ["lint:holds", "passed"],
-          ["lint:allowlist", "failed"],
+          ["lint:no-tracked-python", "failed"],
           ["goals:doctor", "passed"],
         ]);
         expect(A.map(result.laneReport.lanes, (lane) => lane.id)).toEqual(laneIds);
         // Proof that the lanes overlapped: the instant red started before the slow red ended.
-        expect(O.getOrThrow(runOf("lint:allowlist").startedAt) < O.getOrThrow(runOf("goals:index-check").endedAt)).toBe(
-          true
-        );
+        expect(
+          O.getOrThrow(runOf("lint:no-tracked-python").startedAt) < O.getOrThrow(runOf("goals:index-check").endedAt)
+        ).toBe(true);
         const readFileString39 = yield* fs.readFileString(artifactPath);
         const journaled = yield* Effect.forEach(
           pipe(readFileString39, Str.split("\n"), A.filter(Str.isNonEmpty)),
@@ -3724,7 +3710,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
             const failedCommands = A.map(
               A.filter(cheapGateLanes, (lane) =>
-                A.contains(["repo-sanity:tsconfig-sync", "lint:effect-imports"], lane.id)
+                A.contains(["repo-sanity:tsconfig-sync", "lint:no-tracked-python"], lane.id)
               ),
               (lane) => policyStepCommand(lane.step)
             );
@@ -3745,7 +3731,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                   if (isQualityTaskGroupFailed(failure)) {
                     expect(A.map(failure.failures, (step) => step.label)).toEqual([
                       "repo-sanity:tsconfig-sync",
-                      "lint:effect-imports",
+                      "lint:no-tracked-python",
                     ]);
                   }
                 }
@@ -3756,7 +3742,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
                 expect(logText).toContain('"failurePolicy":"collect-all"');
                 expect(logText).toContain('"id":"repo-sanity:tsconfig-sync","stage":"repo-sanity","status":"failed"');
-                expect(logText).toContain('"id":"lint:effect-imports","stage":"repo-quality","status":"failed"');
+                expect(logText).toContain('"id":"lint:no-tracked-python","stage":"repo-quality","status":"failed"');
                 expect(logText).toContain('"status":"passed"');
               })
             ).pipe(
@@ -4164,8 +4150,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         cwd: "/repo",
       });
       expect(steps[0]?.args).toEqual(expectedRootTurboArgs("check", ["--affected", "--summarize"]));
-      // tsgo-rules (`lint:tsgo-rules`) and the test-file typecheck (`quality:test-tsgo`)
-      // are owned by lint-policy alone; check carries no copy of either.
       expect(A.some(steps, (step) => step.label === "quality:test-tsgo")).toBe(false);
       expect(A.slice(steps, { start: 1 })).toEqual([
         expect.objectContaining({
@@ -4370,7 +4354,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:policy:cheap",
         "lint:policy:medium",
         "lint:policy:state",
-        "knowledge:doctor",
+        "lint:jsdoc",
         "lint:deprecated-apis",
         "quality:test-tsgo",
       ]);
@@ -4380,41 +4364,29 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:package-scripts",
         "lint:deprecated-imports",
         "lint:policy-fingerprint",
-        "lint:tsgo-rules",
-        "lint:allowlist",
         "goals:index-check",
         "lint:reflection-artifacts",
-        "lint:roadmap-refs",
         "lint:judge-rubric",
       ]);
       expect(taskNames(O.getOrThrow(A.get(local, 1)))).toEqual([
-        "lint:laws",
         "lint:circular",
-        "lint:effect-imports",
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "lint:jsdoc",
-        "lint:jsdoc:root",
         "jsdoc:inventory:check",
         "jsdoc:ratchet:check",
       ]);
       // D2 git-delta/clock checks and the uncertified binary walkers stay unfiltered.
       expect(taskNames(O.getOrThrow(A.get(local, 2)))).toEqual([
-        "knowledge:semantic-delta",
-        "knowledge:refs-check",
         "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
         "lint:typos",
-        "lint:markdown-fences",
+        "docs:links",
         "lint:private-home-paths",
-        "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:decisions",
-        "lint:opaque-roundtrips",
         "lint:jsdoc-module-tags",
-        "lint:effect-imports-markdown",
       ]);
       for (const index of [0, 1, 4]) {
         const step = O.getOrThrow(A.get(local, index));
@@ -4424,10 +4396,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }
       expect(local[2]?.args).not.toContain("--affected");
       expect(policyTurboScmBase(O.getOrThrow(A.get(local, 2)))).toBeUndefined();
-      expect(O.getOrThrow(A.get(local, 3)).args).toEqual(
-        repoCliEntryArgs("knowledge", "doctor", "ci", "--base", "review-base")
-      );
-      for (const step of A.filter(A.take(local, 5), (planned) => planned.label !== "knowledge:doctor")) {
+      for (const step of A.filter(A.take(local, 5), (planned) => planned.label !== "lint:jsdoc")) {
         expect(step.args).toContain("--summarize");
         expect(step.args).toContain("--continue=dependencies-successful");
       }
@@ -4440,57 +4409,33 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(O.getOrThrow(optionUnderTest)).toEqual(expectedOptionValue);
       }
       const full = stagedHostedPolicySteps();
-      expect(O.getOrThrow(A.get(full, 2)).args).toEqual(repoCliEntryArgs("knowledge", "doctor", "ci"));
       expect(A.map(full, (step) => step.label)).toEqual([
         "lint:policy:cheap",
         "lint:policy:medium",
-        "knowledge:doctor",
         "lint:jsdoc",
         "lint:deprecated-apis",
         "quality:test-tsgo",
       ]);
       expect(taskNames(O.getOrThrow(A.get(full, 1)))).toEqual([
-        "lint:laws",
         "lint:circular",
-        "lint:effect-imports",
         "lint:holds",
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
-        "knowledge:semantic-delta",
-        "knowledge:refs-check",
         "goals:doctor",
         "lint:oxlint",
         "lint:identity-registry",
         "lint:typos",
         "jsdoc:inventory:check",
         "jsdoc:ratchet:check",
-        "lint:markdown-fences",
+        "docs:links",
         "lint:private-home-paths",
-        "lint:tracked-shell-allowlist",
         "lint:no-tracked-python",
         "lint:decisions",
-        "lint:opaque-roundtrips",
         "lint:jsdoc-module-tags",
-        "lint:effect-imports-markdown",
       ]);
-      // A local full-scope plan (no review base) leaves the two git-delta knowledge checks and the
-      // knowledge doctor (report-only until the first seal) to the hosted plan; the changed-scope
-      // plan still carries them.
       const localFull = rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, false);
-      expect(A.map(localFull, (step) => step.label)).toEqual(
-        A.filter(
-          A.map(full, (step) => step.label),
-          (label) => label !== "knowledge:doctor"
-        )
-      );
-      expect(pipe(A.get(localFull, 1), O.getOrThrow, taskNames)).toEqual(
-        pipe(
-          A.get(full, 1),
-          O.getOrThrow,
-          taskNames,
-          A.filter((task) => task !== "knowledge:semantic-delta" && task !== "knowledge:refs-check")
-        )
-      );
+      expect(A.map(localFull, (step) => step.label)).toEqual(A.map(full, (step) => step.label));
+      expect(pipe(A.get(localFull, 1), O.getOrThrow, taskNames)).toEqual(pipe(A.get(full, 1), O.getOrThrow, taskNames));
       expect(A.every(full, (step) => !A.contains(step.args, "--affected"))).toBe(true);
       expect(policyTurboStep("lint:jsdoc").args).toEqual([
         "oxlint",
@@ -4503,9 +4448,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(rootLintPolicyStepsForTesting("/repo", undefined, undefined, undefined, true, "abc123")).toContainEqual(
         expect.objectContaining({ label: "lint:jsdoc", args: expect.arrayContaining([".oxlintrc.docs.json"]) })
       );
-      expect(policyTurboStep("lint:deprecated-apis").args).toEqual(
-        repoCliEntryArgs("lint", "deprecated-apis", "--full")
-      );
+      expect(policyTurboStep("lint:deprecated-apis").args).toEqual(["run", "lint:deprecated-apis"]);
       expect(policyTurboStep("lint:deprecated-apis", undefined, "turbo").args).toContain("turbo");
       expect(policyTurboStep("lint:deprecated-apis", "review-base", "turbo")).toEqual(
         policyTurboStep("lint:deprecated-apis", "review-base", "oxlint")
@@ -4547,30 +4490,22 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("preserves every pre-D policy check as a task or aggregate with explicit additions", () => {
       const before = [
         "lint:deprecated-apis",
-        "knowledge:semantic-delta",
-        "knowledge:refs-check",
-        "lint:laws",
         "lint:jsdoc",
         "lint:identity-registry",
         "lint:circular",
-        "lint:effect-imports",
-        "lint:effect-imports-markdown",
         "lint:package-test-typecheck",
         "lint:tsconfig-overlay",
-        "lint:tsgo-rules",
         "lint:oxlint",
-        "lint:allowlist",
         "lint:jsdoc-module-tags",
         "goals:doctor",
         "goals:index-check",
         "lint:reflection-artifacts",
-        "lint:roadmap-refs",
         "lint:judge-rubric",
         "lint:package-scripts",
         "lint:policy-fingerprint",
         "lint:typos",
       ];
-      expect(before).toHaveLength(23);
+      expect(before).toHaveLength(15);
       for (const base of [undefined, "review-base"]) {
         const steps = stagedHostedPolicySteps(undefined, base);
         const after = pipe(
@@ -4582,22 +4517,16 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           ),
           A.dedupe
         );
-        // Residual tasks expand the existing laws/JSDoc checks; the other three
-        // checks are the new aggregate contract, not hidden losses or aliases.
         const additions = [
           "lint:deprecated-imports",
-          "lint:jsdoc:root",
           "jsdoc:inventory:check",
           "jsdoc:ratchet:check",
-          "lint:opaque-roundtrips",
-          "lint:markdown-fences",
           "lint:private-home-paths",
-          "lint:tracked-shell-allowlist",
           "lint:no-tracked-python",
           "lint:decisions",
           "lint:holds",
           "quality:test-tsgo",
-          "knowledge:doctor",
+          "docs:links",
         ];
         expect(
           A.sort(
@@ -4759,11 +4688,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "local:rw",
               Effect.gen(function* () {
                 for (const full of [false, true]) {
-                  // The knowledge doctor runs abreast of the medium and state graphs; its red fails the
-                  // group with every step of the plan still spawned.
                   for (const failedLabel of full
                     ? ["lint:policy:cheap", "lint:policy:medium"]
-                    : ["lint:policy:cheap", "lint:policy:state", "knowledge:doctor"]) {
+                    : ["lint:policy:cheap", "lint:policy:state"]) {
                     const plan = rootLintPolicyStepsForTesting(root, undefined, full ? undefined : "review-base");
                     const failed = pipe(
                       plan,
@@ -9667,8 +9594,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(commandLog).toContain("op run -- true");
       // The aggregate fails first; ordered policy diagnostics still execute.
       expect(commandLog).toContain("cache execute -- run lint");
-      expect(commandLog).toContain("lint:effect-imports");
-      expect(commandLog).toContain("lint:roadmap-refs");
+      expect(commandLog).toContain("lint:circular");
+      expect(commandLog).toContain("docs:links");
       expect(commandLog).toContain("lint:typos");
 
       const logLines89 = yield* TestConsole.logLines;
@@ -9958,9 +9885,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     );
 
     it("leaves lint policy subcommands on the existing command tree", () => {
-      parseQualityTaskInvocation(["lint", "circular"]).pipe(assertNone);
-      parseQualityTaskInvocation(["lint", "deprecated-apis"]).pipe(assertNone);
-      parseQualityTaskInvocation(["lint", "package-test-imports"]).pipe(assertNone);
+      parseQualityTaskInvocation(["lint", "tsconfig-overlay"]).pipe(assertNone);
+      parseQualityTaskInvocation(["lint", "package-test-typecheck"]).pipe(assertNone);
       parseQualityTaskInvocation(["lint", "policy"]).pipe(assertNone);
     });
 

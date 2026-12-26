@@ -127,11 +127,7 @@ const lintPolicyOwners = (
         "changed",
         {
           base: "origin/main",
-          targets: LintPolicyAffectedTargets.make({
-            jsdoc: ["packages/a"],
-            deprecatedApis: ["packages/a"],
-            laws: ["packages/a"],
-          }),
+          targets: LintPolicyAffectedTargets.make({ deprecatedApis: ["packages/a"] }),
         },
       ],
     ] as const,

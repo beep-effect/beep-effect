@@ -217,8 +217,8 @@ const renderEntry = (decision: GoalDecision): ReadonlyArray<string> => [
  * **Gotchas**
  *
  * A lane and a completion-claim context render as plain text, never as code spans: a lane is a
- * branch name and a context such as "Heavy / Check" is a check name, so the knowledge gates must
- * never probe either as a repository path.
+ * branch name and a context such as "Heavy / Check" is a check name, so no check may
+ * probe either as a repository path.
  *
  * **Example** (Render an empty block)
  *

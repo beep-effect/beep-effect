@@ -8,24 +8,20 @@
   "scripts": {
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
-    "codegen": "bun run ./scripts/GenerateEffectLawsAllowlistSnapshot.ts",
     "coverage": "bunx vitest run --coverage",
     "docgen": "bun run beep:docgen",
     "lint": "bun run beep:lint",
-    "lint:deprecated-apis": "beep-cli lint deprecated-apis --package .",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
     "lint:fix": "bun run beep:lint:fix",
-    "lint:jsdoc": "beep-cli lint jsdoc --package .",
-    "lint:laws": "beep-cli lint laws --package .",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
     "test:property": "bun run beep:test",
-    "beep:build": "bun run codegen && tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:scripts && bun run beep:check:tests",
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
     "beep:test": "bunx --bun vitest run",
-    "beep:check:scripts": "tsrs -p tsconfig.scripts.json --noEmit",
     "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -60,9 +56,7 @@
     "./cache/*": null,
     "./next": "./src/next/index.ts",
     "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
-    "./laws/*": "./src/laws/*.ts",
-    "./internal/laws/*": "./src/internal/laws/*.ts"
+    "./internal/*": null
   },
   "files": [
     "src/**/*.ts",
@@ -92,9 +86,7 @@
       "./cache/*": null,
       "./next": "./dist/next/index.js",
       "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
-      "./laws/*": "./dist/laws/*.js",
-      "./internal/laws/*": "./dist/internal/laws/*.js"
+      "./internal/*": null
     }
   }
 }

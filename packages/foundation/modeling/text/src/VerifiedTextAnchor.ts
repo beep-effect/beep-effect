@@ -46,7 +46,9 @@ type VerifiedTextAnchorSnapshot = {
   readonly source: SourceTextIdentity;
 };
 
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const verifiedSourceTextSnapshots = new WeakMap<object, VerifiedSourceTextSnapshot>();
+// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
 const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>();
 
 const copySourceTextIdentity = (source: SourceTextIdentity): SourceTextIdentity =>

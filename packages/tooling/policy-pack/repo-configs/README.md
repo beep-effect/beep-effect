@@ -1,6 +1,6 @@
 # @beep/repo-configs
 
-Shared docs-lane tooling configuration and governance data for the beep-effect monorepo.
+Shared tooling configuration and policy data for the beep-effect monorepo.
 
 ## Installation
 
@@ -13,12 +13,10 @@ bun add @beep/repo-configs
 The repository documentation lint lane uses repo-owned oxlint rules in `@beep/lint-rules`:
 
 ```sh
-bun run beep lint jsdoc --package packages/tooling/library/repo-utils
+bun run lint:jsdoc
 bunx oxlint --config .oxlintrc.docs.json packages/tooling/library/repo-utils/src
 ```
 
-Governance helpers live under `@beep/repo-configs/laws/*`; schema and snapshot
-implementation modules live under `@beep/repo-configs/internal/laws/*`.
 Both documentation and deprecated-API lint run on oxlint.
 
 ## Development
