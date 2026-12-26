@@ -114,7 +114,16 @@
                 "message": "Import the module itself, such as \"effect/Effect\" or \"effect/http/HttpClient\"."
               },
               {
-                "regex": "^(?:\\./)?\\.\\./(?:.*/)?src(?:/|$)",
+                "group": [
+                  "../**/src",
+                  "../**/src/**",
+                  "./../**/src",
+                  "./../**/src/**",
+                  "!../**/fixtures/**/src",
+                  "!../**/fixtures/**/src/**",
+                  "!./../**/fixtures/**/src",
+                  "!./../**/fixtures/**/src/**"
+                ],
                 "message": "Import package source through its @beep/* alias."
               }
             ]

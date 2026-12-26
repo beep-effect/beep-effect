@@ -447,18 +447,23 @@ describe("root oxlint config", () => {
         const rows = yield* lintWithRootConfig([
           [
             "packages/x/test/planted.test.ts",
-            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";',
+            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";',
           ],
           ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
           [
             "packages/x/test/allowed.test.ts",
             'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";\nimport { c } from "./fixtures/app/src/main.ts";\nimport { d } from "./src/fixture.ts";',
           ],
+          [
+            "packages/x/test/support/allowed.ts",
+            'export { a } from "../fixtures/src/example.ts";\nexport { b } from "../../fixtures/app/src/main.ts";\nexport { c } from "./../fixtures/src/example.ts";',
+          ],
           ["packages/x/src/a.ts", 'import { b } from "../src/b.ts";'],
         ]);
         expect(rows).toEqual([
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
           "packages/x/test/planted.test.ts:2 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:3 eslint(no-restricted-imports) error",
           "packages/x/test/support/planted.ts:1 eslint(no-restricted-imports) error",
         ]);
       })
