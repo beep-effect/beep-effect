@@ -41,7 +41,7 @@ describe("packet path parsing", () => {
 
   it("rejects root-level files, placeholders and foreign roots", () => {
     assertNone(packetFromPath("goals/INDEX.md"));
-    assertNone(packetFromPath("goals/knowledge-doctor.baseline.jsonc"));
+    assertNone(packetFromPath("goals/loose.baseline.jsonc"));
     assertNone(packetFromPath("goals/<slug>/README.md"));
     assertNone(packetFromPath("docs/goals/hold-ledger/README.md"));
     assertNone(packetFromPath("goals"));

@@ -41,6 +41,9 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { YeetHeadMoveRequest } from "../../Pr/internal/HeadMove.schemas.ts";
+import { YeetHeadMoveClassifier } from "../../Pr/internal/HeadMove.ts";
+import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "../../Pr/internal/PatchIdentity.ts";
 import {
   FINAL_CHECK_RECEIPT_DIR,
   finalCheckGateSetRefusal,
@@ -62,16 +65,13 @@ import {
   runGitFoldedStdout,
   YeetChangedPathsQuery,
 } from "./GitExec.ts";
-import { YeetHeadMoveRequest } from "./HeadMove.schemas.ts";
-import { YeetHeadMoveClassifier } from "./HeadMove.ts";
-import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "./PatchIdentity.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type { YeetHeadMoveUnchanged } from "../../Pr/internal/HeadMove.schemas.ts";
 import type { YeetCommandError } from "../Yeet.errors.ts";
 import type { FinalCheckReceipt } from "./FinalCheck.schemas.ts";
 import type { FinalCheckRefreshAllowance, FinalCheckRefreshVerdict } from "./FinalCheckRefresh.schemas.ts";
-import type { YeetHeadMoveUnchanged } from "./HeadMove.schemas.ts";
 
 /**
  * The tool-regenerated standards inventories a lane may refresh after its

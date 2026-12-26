@@ -84,8 +84,8 @@ A `docs_only` pull request runs only the checks a documentation diff can fail:
 
 | Job | What it checks |
 | --- | --- |
-| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, repository scans and the skills lock (`beep skills update --check --offline`) |
-| Docs Policy | The knowledge, packet and Markdown root tasks listed in `DocsPolicy.ts`, plus `knowledge doctor ci --base` |
+| Repo Sanity (required) | `beep ci lane repo-sanity --docs-only`: the private home path law, repository scans and the skills lock (`beep skills check`) |
+| Docs Policy | The packet and Markdown root tasks listed in `DocsPolicy.ts`, `docs:links` among them |
 | Secret Scanning, Commitlint | The commit range, as on every head |
 
 Three more jobs allocate a runner because they run before the classification
@@ -114,24 +114,27 @@ has a written reason in `DOCS_POLICY_EXCLUSIONS`.
 
 Repo Sanity is the one hosted owner of the skills lock check, on its
 documentation path and its full path alike, because a `SKILL.md` edit is a
-documentation diff. The check reads each skill's two installed targets
-(`.claude/skills` and its `.agents` mirror), hashes them on the fly and requires
-them to agree; it validates every `SKILL.md` frontmatter and the Codex skill
-configuration; and it compares the set of skills and their targets with
-`skills-lock.json`. The lock holds a content hash only where git cannot vouch
-for the content by itself: the vendored skills (upstream pin, patch series
-and effective tree) and a skill refetched from a floating upstream. A
-repo-authored skill's entry is its targets alone, so editing one never changes
-the lock and two pull requests that edit the same skill do not conflict there. The
-step passes `--offline`, so it reads tracked files only and takes about a
-second: the plain check also refetches each floating upstream skill through the
-unauthenticated GitHub API, which rate-limits shared runner addresses and would
-turn an upstream push into a red on an unrelated pull request. Upstream drift
-stays with the Skills Update Train and local `beep skills update --check`. On a pull request the job's
+documentation diff. The check hashes every file of the vendored skills and of
+`adhd` and compares them with `skills-lock.json`. It names each changed, added or missing file. It
+also requires that the lock lists exactly the installed skills, that `.agents/skills` is
+`.claude/skills`, that every `SKILL.md` frontmatter is valid and that the Codex
+configuration enables each skill. A repo-authored skill has no hashes in the
+lock, so two pull requests that edit the same skill do not conflict there. The
+step reads tracked files only and takes about a second. To accept a changed
+vendored skill, run `beep skills check --write` and commit the lock.
+
+To add a vendored skill, copy the upstream folder to `.claude/skills/<name>`, add the name to `LockedSkill` in the
+`skills` command and write its `vendored` entry in `skills-lock.json` by hand: repository, tree path, commit,
+license, and a `tree` with any 64-digit hash and no files. To refresh one, replace the folder and edit the commit
+and the license digest. Then run `beep skills check --write`, which fills in the file hashes. It records a folder
+without an entry as local, with no origin, and refuses to drop the entry of a renamed one. To delete a vendored
+skill, remove its folder and its name in `LockedSkill`, then run the same command.
+
+On a pull request the job's
 lane gate reads the `skills` row of the change-profile pattern data and passes
 `--skip-skills-lock` when the diff touches none of its paths (skills, mirror,
-patch series, lock, Codex configuration, the `skills` command, the
-`@beep/ai-sync` schemas it decodes the lock with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
+lock, Codex configuration, the `skills` command, the
+`@beep/ai-sync` schemas it decodes frontmatter with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
 
 On code pull requests, Change Profile also reports per-lane relevance
 (`codegen_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
@@ -222,8 +225,8 @@ failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `src/commands/Ci/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
 The explicit pull-request workflow list is Check, Heavy Admit, Vercel
-Deploy, Job Context Contract PR, Hub pipe security, and Skills Update
-Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
+Deploy, Job Context Contract PR, and Hub pipe
+security. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
 for those runs.
 

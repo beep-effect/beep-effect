@@ -180,11 +180,6 @@
       "classification": "production"
     },
     {
-      "path": ".github/workflows/skills-update-train.yml",
-      "source": "dependency-graph",
-      "classification": "production"
-    },
-    {
       "path": ".github/workflows/storybook.yml",
       "source": "dependency-graph",
       "classification": "production"

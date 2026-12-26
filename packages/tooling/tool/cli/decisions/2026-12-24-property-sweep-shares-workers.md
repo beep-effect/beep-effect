@@ -1,7 +1,7 @@
 ---
 title: The CLI's property sweep shares Vitest workers as the unit lane does and starts its slowest suites first
 date: 2026-12-24
-reversal: Merge one isolated config when fcDeepSweepActive is set in vitest.config.ts, use MeasuredSequencer in every mode, and delete this file and its pointers.
+reversal: Merge one isolated config when fcDeepSweepActive is set in vitest.config.ts, use TimedSequencer in every mode, and delete this file and its pointers.
 governs:
   - vitest.config.ts#SweepSequencer
   - vitest.config.ts#isolatedSweepSuites

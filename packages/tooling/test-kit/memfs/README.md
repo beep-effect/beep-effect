@@ -128,7 +128,7 @@ vol.symlink("../target/text", "sub/link"); // link at /r/sub/link, target verbat
 
 Seed keys and mutator paths join the root differently, on purpose. A seed key is plain data and joins **lexically**: `"../x"` under `/ws/repo` is `/ws/x`, whatever links exist. A mutator path is a filesystem call and resolves `..` **after following links**, POSIX-style: with `/r/link` pointing at `/elsewhere/dir`, `write("link/../x")` lands at `/elsewhere/x`, exactly as `write("/r/link/../x")` and the host's `writeFileSync` do.
 
-With `options.faults`, `handle.fileSystem` and `handle.layer` are faulted while the view, the ports and the mutators work beneath the faults: they are setup and inspection, not the code under test. `options.faults` is `FileSystem`-scoped and never reaches `handle.sync` or `handle.promises`; to fault the ports, `handle.withFaults({ sync?, promises? })` returns a fresh `{ sync, promises }` pair over the same volume with those faults (same machinery as the port constructors, unknown-key `RangeError` and async rejection included), leaving the handle's own ports untouched.
+With `options.faults`, `handle.fileSystem` and `handle.layer` are faulted while the view, the ports and the mutators work beneath the faults: they are setup and inspection, not the code under test. `options.faults` is `FileSystem`-scoped and never reaches `handle.sync` or `handle.promises`; to fault the ports, `handle.withFaults({ sync?, promises? })` returns a fresh `{ sync, promises }` pair over the same volume with those faults (same machinery as the port constructors, unknown-key `UnknownFaultKeyError` and async rejection included), leaving the handle's own ports untouched.
 
 `MemoryFileSystem.makeSync(seed, options)` builds the same handle **synchronously**, for Promise-style suites that construct their volume at `describe` scope and never touch `Effect`:
 
@@ -269,7 +269,7 @@ const program = Effect.gen(function* () {
 });
 ```
 
-A fault key naming no member — a typo like `readFileSting` — is a wiring bug: it throws a `RangeError` naming the key at construction (a layer build dies), rather than being ignored while the test passes without its fault ever firing.
+A fault key naming no member — a typo like `readFileSting` — is a wiring bug: it throws an `UnknownFaultKeyError` naming the key at construction (a layer build dies), rather than being ignored while the test passes without its fault ever firing.
 
 `MemoryFileSystem.layerFaulty(faults)` and `makeFaulty(base, faults)` apply the same injection to *any* `FileSystem` — the node adapter, a hand-built double — decorating whatever is provided (`layerFaulty` leaves `FileSystem` in `R`). Keys are checked against the target's own enumerable function members, so a class instance with prototype methods must be wrapped in `FileSystem.make({ ... })` first.
 

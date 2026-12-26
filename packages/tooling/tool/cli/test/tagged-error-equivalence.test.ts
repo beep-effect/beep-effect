@@ -8,13 +8,6 @@ import {
   GoalStatusInputError,
   GoalsGitError,
 } from "@beep/repo-cli/commands/Goals/Goals.errors";
-import {
-  KnowledgeCloneAttributesError,
-  KnowledgeHostPathDebtError,
-  KnowledgeIntroducedFindingsError,
-  KnowledgeOperationalError,
-  KnowledgeProbeBootError,
-} from "@beep/repo-cli/commands/Knowledge/Knowledge.errors";
 import { TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors";
 import {
   QualityScriptCommandError,
@@ -215,83 +208,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(PacketCasConflictError, first, second, different);
-  });
-  it("compares KnowledgeOperationalError by declared fields", () => {
-    const first = KnowledgeOperationalError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = KnowledgeOperationalError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = KnowledgeOperationalError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(KnowledgeOperationalError, first, second, different);
-  });
-  it("compares KnowledgeProbeBootError by declared fields", () => {
-    const first = KnowledgeProbeBootError.make({
-      message: "same",
-    });
-    const second = KnowledgeProbeBootError.make({
-      message: "same",
-    });
-    const different = KnowledgeProbeBootError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(KnowledgeProbeBootError, first, second, different);
-  });
-  it("compares KnowledgeIntroducedFindingsError by declared fields", () => {
-    const first = KnowledgeIntroducedFindingsError.make({
-      message: "same",
-      introducedCount: S.Natural.make(1),
-    });
-    const second = KnowledgeIntroducedFindingsError.make({
-      message: "same",
-      introducedCount: S.Natural.make(1),
-    });
-    const different = KnowledgeIntroducedFindingsError.make({
-      message: "different",
-      introducedCount: S.Natural.make(1),
-    });
-
-    expectDeclaredEquivalence(KnowledgeIntroducedFindingsError, first, second, different);
-  });
-  it("compares KnowledgeHostPathDebtError by declared fields", () => {
-    const first = KnowledgeHostPathDebtError.make({
-      message: "same",
-      liveDebtCount: S.Natural.make(1),
-    });
-    const second = KnowledgeHostPathDebtError.make({
-      message: "same",
-      liveDebtCount: S.Natural.make(1),
-    });
-    const different = KnowledgeHostPathDebtError.make({
-      message: "different",
-      liveDebtCount: S.Natural.make(1),
-    });
-
-    expectDeclaredEquivalence(KnowledgeHostPathDebtError, first, second, different);
-  });
-  it("compares KnowledgeCloneAttributesError by declared fields", () => {
-    const first = KnowledgeCloneAttributesError.make({
-      message: "same",
-      attributesPath: "same",
-    });
-    const second = KnowledgeCloneAttributesError.make({
-      message: "same",
-      attributesPath: "same",
-    });
-    const different = KnowledgeCloneAttributesError.make({
-      message: "different",
-      attributesPath: "same",
-    });
-
-    expectDeclaredEquivalence(KnowledgeCloneAttributesError, first, second, different);
   });
   it("compares TestTypecheckBaselineError by declared fields", () => {
     const first = TestTypecheckBaselineError.make({

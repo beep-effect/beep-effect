@@ -34,6 +34,7 @@ import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as HttpClient from "effect/http/HttpClient";
 import type * as Scope from "effect/Scope";
+import type { CommandTree } from "../../commands/Docs/index.ts";
 import type { QualityScheduler } from "../repo-run/QualityScheduler.service.ts";
 import type { MemoryStats } from "../repo-run/QualityScheduler.ts";
 import type { RuntimeService } from "./Dispatch.schemas.ts";
@@ -55,6 +56,7 @@ export type BaseServices =
 
 // The service each `RuntimeService` key provides; a type-level map, never a value.
 interface RuntimeServiceTypes {
+  readonly "command-tree": CommandTree;
   readonly "fs-utils": FsUtils;
   readonly "memory-stats": MemoryStats | QualityScheduler;
   readonly "ts-morph": TSMorphService;
@@ -109,9 +111,9 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "docgen", description: "Documentation generation, analysis, and report-only quality review utilities" },
     ["fs-utils"]
   )(() => import("../../commands/Docgen/index.ts").then((module) => module.docgenCommand)),
-  groupRoute({ name: "docs", description: "Discover laws, skills, and policies without path references" }, [
-    "fs-utils",
-  ])(() => import("../../commands/Docs/index.ts").then((module) => module.docsCommand)),
+  groupRoute({ name: "docs", description: "Check the repository's live documents" }, ["fs-utils", "command-tree"])(() =>
+    import("../../commands/Docs/index.ts").then((module) => module.docsCommand)
+  ),
   groupRoute(
     {
       name: "drawings",
@@ -156,10 +158,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "refs", description: "Manage the manifest-defined reference workspace" },
     []
   )(() => import("../../commands/Refs/index.ts").then((module) => module.refsCommand)),
-  groupRoute(
-    { name: "knowledge", description: "Knowledge-surface verification commands" },
-    []
-  )(() => import("../../commands/Knowledge/index.ts").then((module) => module.knowledgeCommand)),
   groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
     () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),

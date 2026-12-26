@@ -24,7 +24,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GithubRest } from "../../../internal/github/GithubRest.ts";
-import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts";
+import { MergeGateCheckRun, mergeGateGoodConclusion } from "../../Pr/internal/MergeGate.schemas.ts";
 import { YeetTrunkCommitChecks, YeetTrunkHealth } from "./Stack.schemas.ts";
 import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";

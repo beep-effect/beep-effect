@@ -95,6 +95,7 @@ describe("comment grammar", () => {
 
   it.each([
     ["/* oxlint-disable */", "law-disable"],
+    ["/* oxlint-disable - the reason */", "law-disable"],
     ["// oxlint-disable-next-line beep/no-comments -- hide", "law-disable"],
     ["// eslint-disable-line beep/no-comments, no-console", "law-disable"],
     ["// oxlint-disable-next-line -- the reason -- more words", "law-disable"],
@@ -429,6 +430,16 @@ describe("no-comments rule in process", () => {
       commentLawMessage("bad-suppression"),
     ]);
     expect(reports[0]?.loc).toEqual({ start: { line: 1, column: 77 }, end: { line: 1, column: 102 } });
+  });
+
+  it("reports a directive that turns the rule off at the start of the file and names its line", () => {
+    const reports = lintInProcess("export const a = 1;\n/* oxlint-disable */\n");
+    expect(reports).toEqual([
+      {
+        message: `${commentLawMessage("law-disable")} It is on line 1.`,
+        loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
+      },
+    ]);
   });
 
   it("reports nothing for a file whose comments are all exempt", () => {

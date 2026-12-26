@@ -178,15 +178,15 @@ describe("owner drift rows", () => {
   });
 
   it("reports a new test-tree reader in another package that the rows miss", () => {
-    const kitReader = source(
-      "packages/repo-cli-kit/test/Inventory.test.ts",
+    const configsReader = source(
+      "packages/repo-configs/test/Inventory.test.ts",
       'const inventory = "standards/fallow.boundaries.generated.jsonc";'
     );
-    expect(coverageOwnerDriftRows(rowOwners, [...rowReaders, kitReader])).toEqual([
+    expect(coverageOwnerDriftRows(rowOwners, [...rowReaders, configsReader])).toEqual([
       {
         readerPath: "standards/fallow.boundaries.generated.jsonc",
         rowOwners: ["@beep/repo-cli"],
-        scannedOwners: ["@beep/repo-cli", "@beep/repo-cli-kit"],
+        scannedOwners: ["@beep/repo-cli", "@beep/repo-configs"],
       },
     ]);
   });

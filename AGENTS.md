@@ -218,9 +218,9 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   test title or assertion; a real decision in `<package>/decisions/`, cited
   where the code needs it by one `// decision: <slug>` line naming that
   file. Directives
-  keep their exact tokens with a one-line reason. `bun run beep laws
-  comments` enforces it against the merge base; remove old ones with the
-  delete-comment skill.
+  keep their exact tokens with a one-line reason. The oxlint rule
+  `beep/no-comments` (`bun run lint:oxlint`) enforces it; `.oxlintrc.json`
+  lists the packages that still hold old comments.
 - In `packages/**/test/**/*.{ts,tsx}`, import package source through
   `@beep/*` aliases instead of relative paths into any workspace `src/`;
   relatives only for local helpers, fixtures, snapshots, and other
@@ -230,7 +230,7 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   `compatibility`, `metadata`, `allowed-tools`, plus Claude Code's native
   keys. Repo extras such as `version` and `status` go under `metadata`;
   keep `SKILL.md` under 500 lines and move depth into `references/`.
-  `bun run beep skills update --check` enforces the keys and advises on
+  `bun run beep skills check` enforces the keys and advises on
   length.
 - No Python in tracked source; run it outside the repo if you must, never commit it.
 
@@ -271,21 +271,24 @@ standing authority for procedural work and states what requires Benjamin.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
-- Agents merge their own PRs through `bun run beep yeet merge` once all
-  merge conditions hold (see Quality Operator). The command refuses an
-  open or unknown review window using the same check as `merge-gate`.
-  An orchestrator’s merges (including another session’s PR), an S11
-  `--relaxed` merge and a stack go through
-  `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
-  bare `gh pr merge`. A draft is
-  flipped by its owner, or by the orchestrator only after the owner calls it
-  final; nobody un-drafts and merges in one step. Whoever merges re-reads the
-  review threads immediately before merging: a failed or rate-limited thread
-  read is unknown, never zero.
-- Fix findings where they are found (operator 2026-10-24): every actionable
-  review finding, any severity and any round, and every defect observed while
-  working is fixed in the current PR before it merges; a defect outside the
-  PR's files gets a small PR opened the same hour. Never file a "tracked
+- The session that owns a PR merges it with `bun run beep yeet merge` once
+  all merge conditions hold (see Quality Operator), without reporting “final”
+  or asking first (R19). The command refuses an open or unknown review window
+  using the same check as `merge-gate`. The orchestrator merges only automatic
+  version bumps, PRs whose owner is gone, S11 `--relaxed` merges and stacks,
+  with `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
+  bare `gh pr merge`. A draft is flipped by its owner; nobody un-drafts and
+  merges in one step. Whoever merges re-reads the review threads immediately
+  before merging: a failed or rate-limited thread read is unknown, never zero.
+- Fix findings where they are found (operator 2026-10-24, R19): in review
+  rounds 1 and 2 every actionable finding, any severity, is fixed in the
+  current PR before it merges. From round 3 only P1 and worse findings hold
+  the merge; answer a smaller one with where you will fix it, resolve it and
+  fix it in your next PR the same day. Round 1 reviews the PR as opened, and
+  each review of a later fix push is one more. Rate a finding without a
+  severity yourself: wrong results, lost data or a security hole is P1. Every
+  defect observed while working is fixed in the current PR too; one outside
+  the PR's files gets a small PR opened the same hour. Never file a "tracked
   follow-up" issue to defer fixable work. File an issue only for work blocked
   on the operator, on elapsed time or on money, or for a deferral the
   operator explicitly authorized (such as an S11 merge over reds with one
@@ -303,13 +306,16 @@ standing authority for procedural work and states what requires Benjamin.
   branch) for the lane owner, whatever the acceptance or merge arrangement
   says; no brief or delegation model may forbid a lane from merging its
   base. A goal packet has at most three concurrently open PRs (a
-  fourth is sequenced through one lane), and the gate merges
-  finals one at a time as they arrive, telling the remaining siblings to
-  merge main between merges (operator 2026-11-05,
+  fourth is sequenced through one lane), and they merge one at a time; the
+  gate tells the remaining siblings to merge main between merges (operator
+  2026-11-05,
   `goals/agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md`).
-- One orchestrator session coordinates the rest: it routes threads, reds and
-  conflicts to the owning session, merges at the gate, and relays the
-  operator's answers. Sessions report blockers to it, not to the operator.
+- Each session handles the threads, reds and conflicts of its own PRs. One
+  orchestrator session coordinates the rest: inherited reds, work without an
+  owner, and the operator's answers. Write to it only when something you
+  cannot resolve blocks you, never for progress, “final” or a merge (R19).
+  A PR that nothing moves is reported to its owner after 30 minutes, to the
+  orchestrator after 60 and to the operator after two hours.
   The role is held, run and handed over by the `orchestrate` skill
   (register, `HANDOFF.md`, `yeet merge-gate`); `bun run beep session open`
   names the holder. Cross-session and cross-provider messaging runs only
@@ -424,9 +430,9 @@ standing authority for procedural work and states what requires Benjamin.
     (`docs/ops/beep-reviewer-app.md`).
 
   S11 exception (operator 2026-10-09, standing repo-wide since 2026-10-13):
-  a PR whose owner called final may merge over failing jobs, required ones
-  included, when the thread and window conditions hold and it has no base
-  conflict; record each red with its attribution. Every required red that
+  when its owner asks, the orchestrator may merge a PR over failing jobs,
+  required ones included, if the thread and window conditions hold and it
+  has no base conflict; record each red with its attribution. Every required red that
   reaches `main` gets a named owner and a fix PR the same working day.
 - PR closeout: open the PR at content-final (or flip an opt-in draft with
   `bun run beep yeet ready`), then block on the readiness monitor the open
@@ -476,7 +482,6 @@ If you touch this, load or run this first. Do not hand-author around it.
 | Tailwind className / style props in UI code | bun run lint:shadcn (strict @shadcn/lint; policy .oxlintrc.shadcn.json, runbook docs/runbooks/design-system-lint.md) |
 | `@effect/tsgo` / `tsrs` / `@typescript/native` bumps | [TypeScript toolchain runbook](docs/runbooks/typescript-toolchain.md) |
 | PR publish / checks | yeet skill |
-| Deleting or moving existing source comments | delete-comment skill |
 | A file in a package that has `decisions/` | `bun run beep decisions for <path>` |
 | Any stopping point (done, blocked, merge-ready, retired) | closeout skill |
 

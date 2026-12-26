@@ -3641,22 +3641,20 @@ const policyCheapTasks = [
   "lint:policy-fingerprint",
   "goals:index-check",
   "lint:reflection-artifacts",
-  "lint:roadmap-refs",
   "lint:judge-rubric",
 ];
 const policyMediumTasks = ["lint:circular", "lint:holds", "lint:tsconfig-overlay", "lint:package-test-typecheck"];
 // Index-only membership changes cannot drive native affected selection until
 // the complete discovery boundary is qualified, even with result caching off.
 const policyTrackedDiscoveryTasks = [
+  "docs:links",
   "lint:private-home-paths",
   "lint:no-tracked-python",
   "lint:decisions",
   "lint:jsdoc-module-tags",
 ];
-const policyGitDeltaTasks = ["knowledge:semantic-delta", "knowledge:refs-check", "lint:comment-law"];
 // decision: lint-shadcn-owned-by-repo-sanity
 const policyStateTasks = [
-  ...policyGitDeltaTasks,
   "goals:doctor",
   "lint:oxlint",
   "lint:identity-registry",
@@ -3672,7 +3670,7 @@ const requiredLanePolicyTasks = [
   { context: "Repo Sanity", tasks: ["lint:private-home-paths"] },
 ];
 const fullScopeStateTasks = (hosted: boolean, tasksLeft: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.difference(policyStateTasks, hosted ? tasksLeft : policyGitDeltaTasks);
+  hosted ? A.difference(policyStateTasks, tasksLeft) : policyStateTasks;
 const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
 // decision: policy-state-width-from-remaining-slots
 const POLICY_UNSCOPED_STATE_MAX_WIDTH = 2;
@@ -3753,17 +3751,6 @@ export const rootDocsCacheKey = Effect.fn("QualityTasks.rootDocsCacheKey")(
   },
   Effect.orElseSucceed(() => UNKEYED_ROOT_DOCS_CACHE)
 );
-
-// The Stage-2 knowledge doctor runs wherever the semantic delta runs (hosted full scope, and every
-// changed-scope plan with its base). `doctor ci` stays report-only (exit 0 on findings) until the
-// merge-base tracks the sealed baseline the CI mint opens; a branch touching the baseline or
-// promotions gets the gate and its seal guard even before then. Under the gate only promoted kinds
-// and governance findings block (K24). A local full-scope plan leaves it to the hosted plan.
-const knowledgeDoctorPolicySteps = (repoRoot: string, base: string | undefined, hosted: boolean) =>
-  O.match(O.fromUndefinedOr(base), {
-    onNone: () => (hosted ? [repoCliStep(repoRoot, "knowledge:doctor", ["knowledge", "doctor", "ci"])] : []),
-    onSome: (ref) => [repoCliStep(repoRoot, "knowledge:doctor", ["knowledge", "doctor", "ci", "--base", ref])],
-  });
 
 type LintPolicyPlanOptions = {
   readonly docsConfig?: string | undefined;
@@ -3880,8 +3867,7 @@ const stagedFullScopeStages = (context: LintPolicyContext): ReadonlyArray<LintPo
         [...policyMediumTasks, ...fullScopeStateTasks(hosted, tasksLeft)],
         undefined,
         plan
-      ),
-      ...knowledgeDoctorPolicySteps(repoRoot, undefined, hosted)
+      )
     ),
     policyStage(...fullScopeTailSteps(context)),
     ...fullScopeRollbackStages(context),
@@ -3894,7 +3880,6 @@ const abreastFullScopeStages = (context: LintPolicyContext): ReadonlyArray<LintP
   return [
     policyStage(
       policyLintTurboStep(repoRoot, "lint:policy:medium", grouped, undefined, plan),
-      ...knowledgeDoctorPolicySteps(repoRoot, undefined, hosted),
       ...fullScopeTailSteps(context)
     ),
     ...fullScopeRollbackStages(context),
@@ -3949,16 +3934,13 @@ const stagedChangedScopeStages = (
   base: string,
   targets: O.Option<LintPolicyAffectedTargets>
 ): ReadonlyArray<LintPolicyStage> => {
-  const { hosted, plan, repoRoot } = context;
+  const { plan, repoRoot } = context;
   const [medium, state] = changedScopeGraphSteps(context, base, policyMediumTasks);
-  const doctor = knowledgeDoctorPolicySteps(repoRoot, base, hosted);
   const deprecatedApis = changedScopeDeprecatedApis(context, base, targets);
   const tail = [docsStep(context), ...deprecatedApis.abreast, ...deprecatedApis.wholeWidth, testTsgoStep(repoRoot)];
   return [
     policyStage(policyLintTurboStep(repoRoot, "lint:policy:cheap", policyCheapTasks, base, plan)),
-    ...(plan.policyLint < 3
-      ? [policyStage(medium), policyStage(state), ...A.map(doctor, (step) => policyStage(step))]
-      : [policyStage(medium, state, ...doctor)]),
+    ...(plan.policyLint < 3 ? [policyStage(medium), policyStage(state)] : [policyStage(medium, state)]),
     ...A.map(tail, (step) => policyStage(step)),
   ];
 };
@@ -3968,17 +3950,11 @@ const abreastChangedScopeStages = (
   base: string,
   targets: O.Option<LintPolicyAffectedTargets>
 ): ReadonlyArray<LintPolicyStage> => {
-  const { hosted, repoRoot } = context;
+  const { repoRoot } = context;
   const graphs = changedScopeGraphSteps(context, base, [...policyCheapTasks, ...policyMediumTasks]);
   const deprecatedApis = changedScopeDeprecatedApis(context, base, targets);
   return [
-    policyStage(
-      ...graphs,
-      ...knowledgeDoctorPolicySteps(repoRoot, base, hosted),
-      docsStep(context),
-      ...deprecatedApis.abreast,
-      testTsgoStep(repoRoot)
-    ),
+    policyStage(...graphs, docsStep(context), ...deprecatedApis.abreast, testTsgoStep(repoRoot)),
     ...A.map(deprecatedApis.wholeWidth, (step) => policyStage(step)),
   ];
 };
@@ -4078,8 +4054,7 @@ const runPolicyStages = Effect.fn("QualityTasks.runPolicyStages")(function* (
  * @param base - Caller base for affected Turbo tasks; omitted for full scope.
  * @param sweeps - Explicit sweep selection; pure test plans default to oxlint.
  * @param hosted - Whether the plan is a hosted (CI) plan; a local full-scope plan leaves the
- *   git-delta knowledge checks and the report-only knowledge doctor to the hosted run. Defaults to
- *   the live CI detection.
+ *   git-delta checks to the hosted run. Defaults to the live CI detection.
  * @param docsCacheKey - Documentation input digest; the runtime digests the docs
  *   configuration sources, a pure plan carries `unkeyed`.
  * @param options - Runtime-resolved documentation config and Turbo target probe; a pure plan
@@ -4137,10 +4112,9 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * over the profile's policy budget), and graphs running abreast split it.
  * Stages run in order and the steps of one stage run abreast.
  *
- * A local full-scope plan leaves the uncached git-delta checks and the knowledge
- * doctor to the hosted plan and to a changed-scope run with a base. Changed scope
+ * Changed scope
  * splits the state phase: certified cached tasks join the affected medium graph,
- * while git-delta, clock and uncertified checks stay unfiltered in a graph
+ * while clock and uncertified checks stay unfiltered in a graph
  * running abreast of it. A hosted plan whose ruleset snapshot requires
  * `JSDoc Ratchet` leaves the JSDoc inventory and ratchet to that lane, and one
  * whose snapshot requires `Repo Sanity` leaves the home path law to that lane; a
@@ -4149,8 +4123,7 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * The documentation lint is one root oxlint process over the whole tree in
  * every scope. With a Turbo target probe, the changed-scope deprecated-API lint
  * is one root oxlint process over the selected directories, and an empty
- * selection plans no step; a pure plan keeps the per-package task. The
- * knowledge doctor runs wherever the semantic delta runs. The full sweep's tail
+ * selection plans no step; a pure plan keeps the per-package task. The full sweep's tail
  * runs the root documentation lint, the deprecated-API sweep and the test-file
  * typecheck abreast, while the Turbo rollback sweep takes the whole width in a
  * stage of its own.

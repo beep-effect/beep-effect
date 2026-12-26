@@ -12,7 +12,7 @@
  * Heavy Admit runs are the recorded ones; the Check run's are stand-ins.
  */
 
-import { HeadWorkflowSuite } from "@beep/repo-cli/test/Yeet";
+import { HeadWorkflowSuite } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as O from "effect/Option";

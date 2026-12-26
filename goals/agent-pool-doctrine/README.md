@@ -54,7 +54,9 @@ Keep the Cursor pool bounded with a committed deny list and reusable launch reci
 15. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
 16. [R18](./history/2026-12-24-one-hour-default.md) sets the one-hour default for questions that are
     easy to undo, and the question before 50 helpers.
-17. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
+17. [R19](./history/2026-12-25-owners-merge.md) has owners merge their own PRs, limits what holds a merge from
+    review round 3, and says when the orchestrator is woken.
+18. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
     [decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D22. The
     [archived packet](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool)
     has the research, including the hooks smoke test and the Codex meter proof.

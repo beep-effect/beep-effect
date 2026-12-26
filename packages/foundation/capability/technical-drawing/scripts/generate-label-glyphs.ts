@@ -39,7 +39,7 @@ import type { LabelFace } from "../src/internal/LabelOutline.ts";
 const DEFAULT_SANS = "/usr/share/fonts/liberation/LiberationSans-Regular.ttf";
 const DEFAULT_SERIF = "/usr/share/fonts/liberation/LiberationSerif-Regular.ttf";
 
-const jsonText = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
 
 const hexOf = (bytes: ArrayBuffer): string =>
   pipe(
@@ -64,10 +64,10 @@ const serialize = (face: LabelFace): string => {
     A.map(([char, glyph]) => {
       const commands = pipe(
         glyph.commands,
-        A.map((command) => jsonText(command)),
+        A.map((command) => encodeJson(command)),
         A.join(", ")
       );
-      return `    ${jsonText(char)}: {\n      advance: ${glyph.advance},\n      ink: ${jsonText(glyph.ink)},\n      commands: [${commands}],\n    },`;
+      return `    ${encodeJson(char)}: {\n      advance: ${glyph.advance},\n      ink: ${encodeJson(glyph.ink)},\n      commands: [${commands}],\n    },`;
     }),
     A.join("\n")
   );

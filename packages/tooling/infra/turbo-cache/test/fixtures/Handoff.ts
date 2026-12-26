@@ -6,8 +6,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-// Runs in its own process: the receiver echoes the token to its stdout and
-// stderr, and this process must still print nothing.
 const token = "test-only-handoff-secret";
 
 const policy = CachePolicy.make({

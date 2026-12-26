@@ -83,23 +83,14 @@ describe("hosted lint policy width", () => {
 describe("lint policy steps on a heavy hosted runner", () => {
   it("starts every step of the full sweep at once", () => {
     const stages = hostedStages({});
-    expect(labels(stages)).toEqual([
-      ["lint:policy:medium", "knowledge:doctor", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
-    ]);
+    expect(labels(stages)).toEqual([["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]]);
     expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(6);
   });
 
   it("starts every step of a changed scope at once", () => {
     const stages = hostedStages({ base: BASE, targets });
     expect(labels(stages)).toEqual([
-      [
-        "lint:policy:medium",
-        "lint:policy:state",
-        "knowledge:doctor",
-        "lint:jsdoc",
-        "lint:deprecated-apis",
-        "quality:test-tsgo",
-      ],
+      ["lint:policy:medium", "lint:policy:state", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"],
     ]);
     expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(4);
     expect(turboWidth(stepLabelled(stages, "lint:policy:state"))).toBe(2);
@@ -177,7 +168,7 @@ describe("checks a heavy hosted runner leaves to a required lane", () => {
         "jsdoc:ratchet:check",
         "lint:private-home-paths",
       ]);
-      expect(kept).toContain("lint:comment-law");
+      expect(kept).toContain("lint:oxlint");
     }
   });
 

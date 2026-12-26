@@ -23,6 +23,41 @@ const nestedLockdownTree = {
 } as const;
 
 describe("MemoryFileSystem.layerFaulty", () => {
+  it.effect("lstat faults preserve path selection and unfaulted symlink semantics", () =>
+    Effect.gen(function* () {
+      const base = yield* MemoryFileSystem.makeWith({ "/target.txt": "content" });
+      yield* base.symlink("/target.txt", "/link.txt");
+      const error = denied("lstat", "/target.txt");
+      const faulty = MemoryFileSystem.makeFaulty(base, {
+        lstat: (path) => (path === "/target.txt" ? Effect.fail(error) : undefined),
+      });
+
+      const failure = yield* Effect.exit(faulty.lstat("/target.txt"));
+      assertExitFailure(failure, Cause.fail(error));
+      const link = yield* faulty.lstat("/link.txt");
+      assert.strictEqual(link.type, "SymbolicLink");
+      const followed = yield* faulty.stat("/link.txt");
+      assert.strictEqual(followed.type, "File");
+      const original = yield* base.lstat("/target.txt");
+      assert.strictEqual(original.type, "File");
+    })
+  );
+
+  it.effect("lstat transient faults are consumed on execution and then delegate", () =>
+    Effect.gen(function* () {
+      const base = yield* MemoryFileSystem.makeWith({ "/target.txt": "content" });
+      const error = denied("lstat", "/target.txt");
+      const faulty = MemoryFileSystem.makeFaulty(base, {
+        lstat: MemoryFileSystem.failTimes(1, error),
+      });
+      const pending = faulty.lstat("/target.txt");
+      const failure = yield* Effect.exit(pending);
+      assertExitFailure(failure, Cause.fail(error));
+      const recovered = yield* pending;
+      assert.strictEqual(recovered.type, "File");
+    })
+  );
+
   it.layer(MemoryFileSystem.layerFaulty({}).pipe(Layer.provide(MemoryFileSystem.layerWith(nestedLockdownTree))), {
     timeout: "30 seconds",
   })((it) => {

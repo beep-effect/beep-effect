@@ -85,6 +85,8 @@ and hard-stop boundaries for standing authority.
 [Ruling R18](./history/2026-12-24-one-hour-default.md) amends R14. After one hour without an
 answer, an agent takes its recommended option if every option is easy to undo. It also asks
 before one job starts more than 50 helpers.
+[Ruling R19](./history/2026-12-25-owners-merge.md) has the owning session merge its PRs, lets only
+P1 and worse findings hold a merge from review round 3, and wakes the orchestrator for blockers only.
 
 ## Acceptance Criteria
 
@@ -230,6 +232,17 @@ The R18 record, `goals/agent-pool-doctrine/history/2026-12-24-one-hour-default.m
 Lane docs/asking-timed-answer
 
 Reverse: Restore the R14 text in the canonical Asking Benjamin block and re-project it with beep models
+
+### R19: Owners merge their own PRs, and the orchestrator handles blockers, 2026-12-25
+
+The session that owns a PR merges it. From review round 3 only P1 and worse findings hold a merge. Only a blocker wakes
+the orchestrator. A script reports stuck PRs after 30 minutes, 60 minutes and two hours, and T3 Code offers a restart
+once a day.
+The R19 record, `goals/agent-pool-doctrine/history/2026-12-25-owners-merge.md`, holds the rulings.
+
+Lane docs/orchestration-rules
+
+Reverse: Revert the PR that added the R19 record
 
 <!-- beep:decisions:end -->
 

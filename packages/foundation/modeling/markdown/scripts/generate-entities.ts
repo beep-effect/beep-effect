@@ -33,7 +33,7 @@ const SOURCE = "https://html.spec.whatwg.org/entities.json";
 
 const EntitiesDocument = S.Record(S.String, S.Struct({ characters: S.String }));
 
-const jsonText = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
 
 const byName: Order.Order<readonly [string, string]> = Order.mapInput(Order.String, ([name]) => name);
 
@@ -66,7 +66,7 @@ import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
-const DATA = ${jsonText(jsonText(entries))};
+const DATA = ${encodeJson(encodeJson(entries))};
 
 const decodeEntities = S.Tuple([S.String, S.String]).pipe(S.Array, S.fromJsonString, S.decodeResult);
 

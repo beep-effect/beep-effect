@@ -389,7 +389,7 @@ export type ClaudeCodeSkillShell = typeof ClaudeCodeSkillShell.Type;
  * `disable-model-invocation`, `user-invocable`, `disallowed-tools`, `model`,
  * `effort`, `context`, `agent`, `background`, `hooks`, `paths`, `shell`).
  * Decoding with {@link AgentSkillFrontmatterStrictParseOptions} rejects any
- * key outside that union, which is how `beep skills update` keeps repo extras
+ * key outside that union, which is how `beep skills check` keeps repo extras
  * under `metadata`.
  *
  * **Gotchas**

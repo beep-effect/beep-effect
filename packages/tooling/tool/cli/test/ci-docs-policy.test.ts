@@ -332,7 +332,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
         A.map(isStepList(steps) ? steps : [], (step) => yamlAt(step, ["run"])),
         isText
       );
-      assert.include(runs, 'bun run beep ci lane docs-policy --base "origin/${GITHUB_BASE_REF:-main}"');
+      assert.include(runs, "bun run beep ci lane docs-policy");
       const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (row) => row.id === "docs-policy"));
       assert.strictEqual(descriptor.contextName, "Docs Policy");
       // Repo Sanity keeps the merge-blocking documentation checks; Docs Policy is advisory.

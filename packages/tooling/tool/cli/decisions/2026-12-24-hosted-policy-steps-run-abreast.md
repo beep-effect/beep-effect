@@ -10,7 +10,7 @@ enforcedBy: []
 
 On cold full sweeps the longest scan at the time (107 to 130 seconds, since deleted) started 245 to 270 seconds into the lane, and the runner's 8 vCPUs were 66% busy. Nothing orders these steps against each other. They write no shared output, and the one dependent pair (JSDoc inventory, then ratchet) stays in one graph.
 
-The six slots go to one graph, or four and two when a changed scope needs a state graph. The knowledge doctor takes no slot: it reads only committed Git state, so no task beside it can change its verdict.
+The six slots go to one graph, or four and two when a changed scope needs a state graph.
 
 The cheap-first order of `policy-cheap-tasks-partition` lets a local run stop early. A hosted run always collects every failure, so there the order only cost time. Local runs and smaller hosted runners keep the stages. The Turbo rollback sweep for deprecated APIs still runs alone, at the full width.
 

@@ -2922,24 +2922,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Skills Relock",
-      "routeLane": null,
-      "timingsLane": "Skills Relock",
-      "timingsComponent": null
-    },
-    {
-      "name": "Skills Replay",
-      "routeLane": null,
-      "timingsLane": "Skills Replay",
-      "timingsComponent": null
-    },
-    {
-      "name": "Skills Train Batch Issue",
-      "routeLane": null,
-      "timingsLane": "Skills Train Batch Issue",
-      "timingsComponent": null
-    },
-    {
       "name": "Skipped Static Context",
       "routeLane": null,
       "timingsLane": "Skipped Static Context",

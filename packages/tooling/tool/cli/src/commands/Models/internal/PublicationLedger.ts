@@ -1,14 +1,11 @@
 /**
- * Durable journal primitives shared by every journaled publication writer.
+ * Durable journal primitives of the `beep models` writer.
  *
  * **Details**
  *
- * Lifted from the `beep models` writer so the skills projection writer runs
- * the same protocol; both writers build their primitives here. A journal
- * record is published as an fsynced sibling file, then an exclusive `link`
- * for the first state or a `rename` for every later one, then a directory
- * `fsync`. A publication
- * owner is the boot id, pid and start time of a process, read from procfs, so
+ * A journal record is published as an fsynced sibling file, then an exclusive
+ * `link` for the first state or a `rename` for every later one, then a
+ * directory `fsync`. A publication owner is the boot id, pid and start time of a process, read from procfs, so
  * a dead, reaped or reused pid never reads as alive.
  *
  * @packageDocumentation
@@ -20,14 +17,13 @@ import { A, O, Str } from "@beep/utils";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual } from "effect/Function";
+import { constant } from "effect/Function";
 import * as Path from "effect/Path";
 import * as Random from "effect/Random";
 import * as S from "effect/Schema";
-import { ModelsPublicationOwner, ModelsPublicationState } from "../Models.exchange.schemas.ts";
+import { ModelsPublicationOwner } from "../Models.exchange.schemas.ts";
 import type * as PlatformError from "effect/PlatformError";
 import type * as Scope from "effect/Scope";
-import type { ModelsPublicationStep, ModelsRecoveryResult } from "../Models.exchange.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Models/internal/PublicationLedger");
 const encodeOwner = S.encodeEffect(S.fromJsonString(ModelsPublicationOwner));
@@ -71,41 +67,9 @@ const parsePublicationProcessStat = (
   );
 };
 
-/**
- * Durable journal and owner-liveness primitives over one `FileSystem`.
- *
- * **Details**
- *
- * `writeDurable` creates a file exclusively, writes every byte and fsyncs it
- * before closing. `syncFile` and `syncDirectory` fsync an existing entry.
- * `publishRecord` publishes one journal record as described in the module
- * notes. `currentOwner` names this process, or none without procfs.
- * `ownerAlive` is true while the named process still runs; a recorded owner
- * with an unreadable boot id now counts as alive, so recovery stays out of the
- * way of an anomaly. `discard` removes an entry and tolerates one that is
- * already gone. `recoveryLock` takes the exclusive per-journal lock
- * `<directory>/<id>.recovering` for the enclosing scope and answers whether it
- * is held.
- *
- * The lock's owner stamp is written and fsynced to a uniquely named sibling,
- * then published with `link`, so the lock is never visible without its
- * complete stamp. Only `EEXIST` means held; any other failure is
- * {@link PublicationLockUnavailable}. A held lock whose stamp names a dead
- * owner is reclaimed. A stamp that does not decode holds the lock for ten
- * minutes, measured against a fresh file's mtime on the same filesystem, and
- * is stale after that. A stale lock is renamed aside and reclaimed only when
- * the renamed bytes are still the stale bytes read, so a fresh lock taken in
- * the meantime is put back.
- *
- * @category services
- * @since 0.0.0
- */
 interface PublicationLedgerPrimitives {
   readonly currentOwner: Effect.Effect<O.Option<ModelsPublicationOwner>>;
-  readonly discard: (
-    entry: string,
-    options?: { readonly recursive?: boolean }
-  ) => Effect.Effect<void, PlatformError.PlatformError>;
+  readonly discard: (entry: string) => Effect.Effect<void, PlatformError.PlatformError>;
   readonly ownerAlive: (owner: O.Option<ModelsPublicationOwner>) => Effect.Effect<boolean>;
   readonly publishRecord: (
     directory: string,
@@ -117,19 +81,37 @@ interface PublicationLedgerPrimitives {
     directory: string,
     id: string
   ) => Effect.Effect<boolean, PublicationLockUnavailable | PlatformError.PlatformError, Scope.Scope>;
-  readonly syncDirectory: (directory: string) => Effect.Effect<void>;
-  readonly syncFile: (file: string) => Effect.Effect<void, PlatformError.PlatformError>;
   readonly writeDurable: (file: string, bytes: Uint8Array) => Effect.Effect<void, PlatformError.PlatformError>;
 }
 
 /**
- * Build the shared primitives over the `FileSystem` in context.
+ * Build the ledger primitives over the `FileSystem` in context.
  *
  * **Details**
  *
  * The primitives capture the `FileSystem` they were built with, so a writer
  * that wraps its file system (for example a crash fixture that halts after a
  * journal link) sees every journal write through its wrapper.
+ *
+ * `writeDurable` creates a file exclusively, writes every byte and fsyncs it
+ * before closing. `publishRecord` publishes one journal record as described in
+ * the module notes. `currentOwner` names this process, or none without procfs.
+ * `ownerAlive` is true while the named process still runs; a recorded owner
+ * with an unreadable boot id now counts as alive, so recovery stays out of the
+ * way of an anomaly. `discard` removes an entry and tolerates one that is
+ * already gone. `recoveryLock` takes the exclusive per-journal lock
+ * `<directory>/<id>.recovering` for the enclosing scope and answers whether it
+ * is held.
+ *
+ * The lock's owner stamp is written and fsynced to a uniquely named sibling,
+ * then published with `link`, so the lock is never visible without its
+ * complete stamp. Only `EEXIST` means held; any other failure is
+ * a `PublicationLockUnavailable` error. A held lock whose stamp names a dead
+ * owner is reclaimed. A stamp that does not decode holds the lock for ten
+ * minutes, measured against a fresh file's mtime on the same filesystem, and
+ * is stale after that. A stale lock is renamed aside and reclaimed only when
+ * the renamed bytes are still the stale bytes read, so a fresh lock taken in
+ * the meantime is put back.
  *
  * **Example** (Build the primitives)
  *
@@ -154,9 +136,13 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
         yield* handle.sync;
       })
     );
-  const syncFile: PublicationLedgerPrimitives["syncFile"] = (file) =>
-    Effect.scoped(Effect.flatMap(fs.open(file, { flag: "r" }), (handle) => handle.sync));
-  const syncDirectory: PublicationLedgerPrimitives["syncDirectory"] = (directory) => Effect.ignore(syncFile(directory));
+  const syncDirectory = Effect.fnUntraced(function* (directory: string) {
+    yield* fs.open(directory, { flag: "r" }).pipe(
+      Effect.flatMap((handle) => handle.sync),
+      Effect.scoped,
+      Effect.ignore
+    );
+  });
   const publishRecord: PublicationLedgerPrimitives["publishRecord"] = Effect.fnUntraced(
     function* (directory, file, bytes, exclusive) {
       const partial = `${path.join(directory, file)}.${yield* Random.nextIntBetween(0, 0xffffff)}.partial`;
@@ -194,14 +180,12 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
       (entry) => entry.startTicks === owner.value.startTicks && entry.state !== "Z" && entry.state !== "X"
     );
   });
-  const discard: PublicationLedgerPrimitives["discard"] = (entry, options) =>
-    fs
-      .remove(entry, { recursive: options?.recursive === true })
-      .pipe(
-        Effect.catchTag("PlatformError", (error) =>
-          error.reason._tag === "NotFound" ? Effect.void : Effect.fail(error)
-        )
-      );
+  const discard: PublicationLedgerPrimitives["discard"] = Effect.fnUntraced(
+    function* (entry) {
+      yield* fs.remove(entry);
+    },
+    Effect.catchTag("PlatformError", (error) => (error.reason._tag === "NotFound" ? Effect.void : Effect.fail(error)))
+  );
   const lockUnavailable = (lock: string) => (error: PlatformError.PlatformError) =>
     PublicationLockUnavailable.make({
       path: lock,
@@ -275,49 +259,9 @@ export const makePublicationLedger = Effect.fn("PublicationLedger.make")(functio
     ownerAlive,
     publishRecord,
     recoveryLock,
-    syncDirectory,
-    syncFile,
     writeDurable,
   } satisfies PublicationLedgerPrimitives;
 });
-
-type SettledResult = Exclude<ModelsRecoveryResult, { readonly _tag: "skipped" }>;
-
-/**
- * The terminal state a settled recovery records.
- *
- * **Details**
- *
- * A recovered result closes the publication as `recovered` with its outcome,
- * and a refused result as `refused` with its reason and detail. Both name the
- * step recovery started from.
- *
- * **Example** (Close out a refusal)
- *
- * ```ts
- * import { ModelsRecoveryResult } from "@beep/repo-cli/commands/Models/Models.exchange.schemas"
- * import { publicationTerminalState } from "@beep/repo-cli/test/SharedInternals"
- *
- * const refused = ModelsRecoveryResult.cases.refused.make({ reason: "competing-writer", detail: "Changed." })
- * console.log(publicationTerminalState("staged", refused)._tag) // "refused"
- * ```
- *
- * @param from - Publication step the interrupted run had reached when recovery began.
- * @param result - Recovery outcome: `recovered` with its outcome, or `refused` with reason and detail.
- * @returns A `recovered` or `refused` ledger state carrying `from`, ready to record.
- * @category constructors
- * @since 0.0.0
- */
-export const publicationTerminalState: {
-  (result: SettledResult): (from: ModelsPublicationStep) => ModelsPublicationState;
-  (from: ModelsPublicationStep, result: SettledResult): ModelsPublicationState;
-} = dual(
-  2,
-  (from: ModelsPublicationStep, result: SettledResult): ModelsPublicationState =>
-    result._tag === "recovered"
-      ? ModelsPublicationState.cases.recovered.make({ from, outcome: result.outcome })
-      : ModelsPublicationState.cases.refused.make({ from, reason: result.reason, detail: result.detail })
-);
 
 /**
  * A unique, sortable publication suffix: the ISO time without separators and a salt.
@@ -338,75 +282,4 @@ export const publicationSuffix: Effect.Effect<string> = Effect.gen(function* () 
   const now = yield* DateTime.now;
   const salt = yield* Random.nextIntBetween(0, 0xffffff);
   return `${now.pipe(DateTime.formatIso, Str.replace(/[:.]/g, ""))}-${salt}`;
-});
-
-/**
- * Read one journal record, keeping it only when its file is named for its id.
- *
- * **Details**
- *
- * An unreadable, undecodable or misnamed record is none: it is not this
- * writer's record to judge.
- *
- * **Example** (Read a record)
- *
- * ```ts
- * import { readPublicationRecord } from "@beep/repo-cli/test/SharedInternals"
- * import * as Effect from "effect/Effect"
- * import * as S from "effect/Schema"
- *
- * const decode = S.decodeEffect(S.fromJsonString(S.Struct({ id: S.String })))
- * console.log(Effect.isEffect(readPublicationRecord("/repo/journals", "a.json", decode))) // true
- * ```
- *
- * @param directory - The journal directory.
- * @param entry - The record's file name.
- * @param decode - The record decoder.
- * @returns The decoded record, or none.
- * @category parsing
- * @since 0.0.0
- */
-export const readPublicationRecord = Effect.fn("PublicationLedger.readRecord")(function* <
-  Record extends { readonly id: string },
->(directory: string, entry: string, decode: (text: string) => Effect.Effect<Record, S.SchemaError>) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fs
-    .readFileString(path.join(directory, entry))
-    .pipe(Effect.flatMap(decode), Effect.option, Effect.map(O.filter((record) => entry === `${record.id}.json`)));
-});
-
-/**
- * Remove the partial record writes a crash left beside one journal.
- *
- * **Example** (Drop stale partials)
- *
- * ```ts
- * import { dropStalePublicationPartials } from "@beep/repo-cli/test/SharedInternals"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(dropStalePublicationPartials("/repo/journals", "skills-1"))) // true
- * ```
- *
- * @param directory - The journal directory.
- * @param id - The journal id.
- * @returns An effect that removes `<id>.json.<n>.partial` entries.
- * @category utilities
- * @since 0.0.0
- */
-export const dropStalePublicationPartials = Effect.fn("PublicationLedger.dropStalePartials")(function* (
-  directory: string,
-  id: string
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const readDirectory4 = yield* fs.readDirectory(directory);
-  const stale = A.filter(
-    readDirectory4,
-    (entry) => Str.startsWith(`${id}.json.`)(entry) && Str.endsWith(".partial")(entry)
-  );
-  yield* Effect.forEach(stale, (entry) => fs.remove(path.join(directory, entry), { force: true }), {
-    concurrency: 1,
-    discard: true,
-  });
 });

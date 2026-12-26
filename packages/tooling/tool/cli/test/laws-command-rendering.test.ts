@@ -1,6 +1,6 @@
 import { lawsCommand } from "@beep/repo-cli/commands/Laws";
-import * as Comments from "@beep/repo-cli/commands/Laws/CommentLaw";
-import { CommentLawFinding, CommentLawSummary } from "@beep/repo-cli/commands/Laws/CommentLaw.model";
+import * as Homes from "@beep/repo-cli/commands/Laws/PrivateHomePaths";
+import { PrivateHomePathsSummary } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model";
 import { it } from "@beep/test-runner";
 import { expect, vi } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -27,33 +27,26 @@ const command = Effect.fn("LawsRenderingTest.command")(
 
 it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
   it.effect(
-    "renders a located finding without a comment kind using its rule name",
+    "keeps a text law's strict failure exit and renders skipped exemptions",
     Effect.fnUntraced(function* () {
-      const spy = vi.spyOn(Comments, "runCommentLaw").mockReturnValue(
+      const homes = vi.spyOn(Homes, "runPrivateHomePaths").mockReturnValue(
         Effect.succeed(
-          CommentLawSummary.make({
-            enforcement: "advisory",
-            base: "base",
-            changedFiles: 1,
-            introduced: 0,
-            removed: 0,
-            failed: false,
-            findings: [
-              CommentLawFinding.make({
-                rule: "dangling-decision-pointer",
-                file: "a.ts",
-                line: 1,
-                excerpt: "missing decision",
-              }),
-            ],
-            advisories: [],
+          PrivateHomePathsSummary.make({
+            scannedFiles: 1,
+            skippedBinaryFiles: 0,
+            exemptFiles: 0,
+            strictFailure: true,
+            skippedExemptions: ["goals/absent/SPEC.md"],
           })
         )
       );
-      yield* Effect.addFinalizer(() => Effect.sync(() => spy.mockRestore()));
-      const result = yield* command(["comments"]);
-      result.exit.pipe(Exit.isSuccess, assertTrue);
-      expect(result.lines).toContain('  - a.ts:1  dangling-decision-pointer  "missing decision"');
+      yield* Effect.addFinalizer(() => Effect.sync(() => homes.mockRestore()));
+      const result = yield* command(["private-home-paths", "--check"]);
+      result.exit.pipe(Exit.isFailure, assertTrue);
+      expect(String(result.exit)).toContain("check failed");
+      expect(result.lines).toContain(
+        "[effect-governance-private-home-paths] skipped goals/absent/SPEC.md: its packet is absent from this checkout"
+      );
     })
   );
 });

@@ -5,7 +5,6 @@ import {
   makeGoalPacketFilesystemReader,
 } from "@beep/repo-cli/commands/Goals/Doctor";
 import { GoalPacketRecord } from "@beep/repo-cli/commands/Goals/Inventory";
-import { makeKnowledgeDoctorMemoryTree, makeKnowledgeGoalPacketReader } from "@beep/repo-cli/commands/Knowledge";
 import { it } from "@beep/test-runner";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe } from "@effect/vitest";
@@ -99,52 +98,6 @@ describe("goal packet code files", () => {
         A.map(findings, (finding) => finding.key),
         ["demo code-in-packet ops/bench.ts", "demo manifest-invalid"]
       );
-    })
-  );
-
-  it.effect("the tree reader lists every tracked file under one packet's ops/", () =>
-    Effect.gen(function* () {
-      const tree = makeKnowledgeDoctorMemoryTree({
-        files: {
-          "goals/demo/ops/manifest.json": "{}",
-          "goals/demo/ops/nested/b.ts": "",
-          "goals/demo/ops/a.ts": "",
-          "goals/demo/SPEC.md": "",
-          "goals/demo-two/ops/c.ts": "",
-        },
-      });
-      const reader = makeKnowledgeGoalPacketReader(tree);
-      const opsFiles1 = yield* reader.opsFiles("goals/demo");
-      assert.deepStrictEqual(opsFiles1, ["ops/a.ts", "ops/manifest.json", "ops/nested/b.ts"]);
-      const opsFiles2 = yield* reader.opsFiles("goals/demo-two");
-      assert.deepStrictEqual(opsFiles2, ["ops/c.ts"]);
-      const opsFiles3 = yield* reader.opsFiles("goals/absent");
-      assert.deepStrictEqual(opsFiles3, []);
-    })
-  );
-
-  it.effect("the tree reader lists every tracked file under one packet's research/", () =>
-    Effect.gen(function* () {
-      const tree = makeKnowledgeDoctorMemoryTree({
-        files: {
-          "goals/demo/research/SOURCES.md": "",
-          "goals/demo/research/evidence/run.json": "",
-          "goals/demo/research/.gitkeep": "",
-          "goals/demo/ops/manifest.json": "{}",
-          "goals/demo-two/research/notes.md": "",
-        },
-      });
-      const reader = makeKnowledgeGoalPacketReader(tree);
-      const researchFiles1 = yield* reader.researchFiles("goals/demo");
-      assert.deepStrictEqual(researchFiles1, [
-        "research/.gitkeep",
-        "research/SOURCES.md",
-        "research/evidence/run.json",
-      ]);
-      const researchFiles2 = yield* reader.researchFiles("goals/demo-two");
-      assert.deepStrictEqual(researchFiles2, ["research/notes.md"]);
-      const researchFiles3 = yield* reader.researchFiles("goals/absent");
-      assert.deepStrictEqual(researchFiles3, []);
     })
   );
 

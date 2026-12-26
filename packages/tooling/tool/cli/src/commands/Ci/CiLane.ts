@@ -410,7 +410,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: ["--docs-only", "--skip-skills-lock"],
     notes:
-      "Runs the private home path law. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
+      "Runs the private home path law. Both shapes run `beep skills check` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
   }),
   CiLaneDescriptor.make({
     id: "docs-policy",
@@ -418,9 +418,9 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: false,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: ["--base"],
+    flags: [],
     notes:
-      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the knowledge, packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS plus `knowledge doctor ci --base`, which Heavy / Lint Policy runs for code pull requests and main pushes.",
+      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS, which Heavy / Lint Policy runs for code pull requests and main pushes.",
   }),
   CiLaneDescriptor.make({
     id: "check",
@@ -619,7 +619,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  */
 export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    push: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     affected: S.Boolean,
     base: S.String,
     head: S.String,
@@ -1788,14 +1787,6 @@ export const ciLaneStepsForTesting: {
             "--summarize",
           ]),
         }),
-        bunRunStep(repoRoot, "ci:docs-policy:knowledge-doctor", [
-          "beep",
-          "knowledge",
-          "doctor",
-          "ci",
-          "--base",
-          options.base,
-        ]),
       ],
       "repo-sanity": () => {
         const homePaths = bunRunStep(repoRoot, "lint:private-home-paths", [
@@ -1806,7 +1797,7 @@ export const ciLaneStepsForTesting: {
         ]);
         const skillsLock = options.skipSkillsLock
           ? A.empty<QualityTaskStep>()
-          : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "update", "--check", "--offline"])];
+          : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "check"])];
         const repoScans = bunRunStep(repoRoot, "ci:repo-sanity:repo-scans", [
           "--cwd",
           "packages/tooling/tool/cli",
@@ -1835,15 +1826,8 @@ export const ciLaneStepsForTesting: {
             "--stamp-only",
           ]),
           homePaths,
-          bunRunStep(repoRoot, "lint:comment-law", [
-            "beep",
-            "laws",
-            "comments",
-            "--check",
-            "--base",
-            options.base,
-            ...(options.push ? ["--push"] : []),
-          ]),
+          rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
+          rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
           bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
           rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
           ...skillsLock,
@@ -2187,9 +2171,8 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  * Repo Sanity's steps only read the hosted checkout, so they run three at a
  * time, each with its output held and printed as one block when it ends;
  * `serial` streams them one at a time in plan order, which is what a run
- * outside GitHub Actions does. Two lanes planned here use their own runner,
- * and both run their steps abreast as one collecting group: `docs-policy`
- * buffers its output and `doctest` streams it. The `check` lane runs its body
+ * outside GitHub Actions does. `doctest` uses its own runner, which streams its
+ * steps abreast as one collecting group. The `check` lane runs its body
  * here and, only once the body is green, its check-census gate step.
  *
  * **Example** (Run a lane body)
@@ -2246,10 +2229,6 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   }
 
   yield* Match.value(laneId).pipe(
-    // The knowledge doctor reads only committed Git state (its own archive extractions of HEAD and
-    // the merge-base), never a Turbo output, so it runs abreast of the task graph as it does in the
-    // Lint Policy plan. Buffered output keeps each step's log whole; every red is still collected.
-    Match.when("docs-policy", () => runQualityTaskStreamingStepGroup(`ci:${laneId}`, steps, A.length(steps), true)),
     // The census needs the declarations the Turbo run builds and a tree that type-checks, so it
     // runs only after a green Turbo run; a red census fails the lane like any other task.
     Match.when("check", () =>
@@ -3119,10 +3098,7 @@ export const ciLaneCommand = Command.make(
     const base = yield* resolveCiLaneBase(baseFlag, eventBase).pipe(
       Effect.catchTag("CiCommandError", reportCiCommandError)
     );
-    const eventName = yield* configStringOption("GITHUB_EVENT_NAME");
-    const push = O.contains(eventName, "push");
     const options = CiLaneRunOptions.make({
-      push,
       affected,
       base,
       head,
@@ -3303,7 +3279,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     commitlint: () => ["--from", plan.base],
     coverage: () => turboShapeFlags,
     docgen: () => ["--mode", plan.affected ? "auto" : "full", "--base", plan.base],
-    "docs-policy": () => ["--base", plan.base],
+    "docs-policy": A.empty<string>,
     doctest: A.empty<string>,
     fallow: () => ["--base", plan.base, "--validate-envelopes"],
     "jsdoc-ratchet": A.empty<string>,

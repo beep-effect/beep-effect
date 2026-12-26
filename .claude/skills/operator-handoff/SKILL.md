@@ -34,8 +34,8 @@ Do these in order, without asking the operator anything:
 
 1. Read `~/.cache/beep/orchestrator/HANDOFF.md` whole, then
    `tail -40 ~/.cache/beep/orchestrator/STATE.md`. The handoff is the brief:
-   rulings in force (verbatim, dated), the gate snapshot, outstanding
-   "final" promises, pending operator decisions, operator-hands items,
+   rulings in force (verbatim, dated), the gate snapshot, the
+   merges this role owns, pending operator decisions, operator-hands items,
    ordered next actions,
    recipes, register rows, communication routes and broadcast text.
 2. Load the [orchestrate skill](../orchestrate/SKILL.md) and follow its
@@ -46,8 +46,8 @@ Do these in order, without asking the operator anything:
    header) are steps 5, 4 and 7 below; run them once, from here.
 3. If the gate clone's CLI fails to load a module after main moved, run
    `bun install --frozen-lockfile` there first.
-4. Restore PR watches with `watch_pull_request` for outstanding promises.
-   When a watch update or child completion shows the gate is met, the
+4. Restore PR watches with `watch_pull_request` for the merges this role
+   owns. When a watch update shows the gate is met, the
    orchestrator runs `bun run beep yeet merge-gate <pr> <sha>` directly.
    Never schedule a merge or poll for readiness.
    - For detached non-merge jobs only, use `bun run beep yeet job wait <id>`.
@@ -67,10 +67,9 @@ Do these in order, without asking the operator anything:
    its brief on disk and gets only the authorized parts of its orphan plan.
    Never resume a dormant Codex or Claude Desktop task to deliver a message.
 6. Work the "Next actions" list. The standing loop is the orchestrate
-   skill's "Run" section: verify each `final <sha40>` (head, draft, threads,
-   conflicts, leak grep, coverage-baseline removals), watch the PR, route
-   threads and reds to owners, declare one `unblocks-main` PR per main red
-   episode, relay `MERGED` and retire lanes.
+   skill's "Run" section: declare one `unblocks-main` PR per main red episode,
+   unblock stuck PRs, merge the PRs no owner can merge, relay the operator's
+   answers and retire lanes. Owners handle their own threads, reds and merges.
 7. Run `bun run beep session handoff --write` and set its `Holder thread:`
    line to this session's T3 thread link, then
    give the operator a five-line status: role claimed, open PRs by owner,
@@ -84,7 +83,7 @@ you hand off, so the operator starts the successor, the successor broadcasts
 the move (Take-over step 5 above), and this session goes idle only after the
 successor's claim appears.
 
-1. Record each watched PR, its owner, promised head SHA and pending
+1. Record each watched PR, its owner, head SHA and pending
    condition in the handoff. Include detached non-merge job IDs and each
    one-time wake’s task ID and deadline.
 2. Render `HANDOFF.md` in
@@ -94,7 +93,7 @@ successor's claim appears.
    ~/.cache/beep/orchestrator/gate-snapshot.txt --write`. It backs the old
    file up and regenerates the holder, the rulings (`session ruling add`),
    the gate snapshot, the live register and the journal pointer. Then fill
-   the prose sections by hand: outstanding "final" promises (with owner
+   the prose sections by hand: the merges this role owns (with owner
    addresses), pending operator decisions, operator-hands items, ordered
    next actions, recipes (PR watches, one-time wakes, detached jobs, workers),
    the communication routes table (thread links, pins, last
