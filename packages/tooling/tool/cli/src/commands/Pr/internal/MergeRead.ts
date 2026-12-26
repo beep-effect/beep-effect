@@ -114,8 +114,22 @@ const readThreads = Effect.fnUntraced(function* (prNumber: number) {
   return yield* known(Effect.map(threads.list(prNumber), outstanding));
 });
 
-const readWindow = (cwd: string, pull: GithubPullRequestRecord, headSha: string) =>
-  readYeetReviewWindow({ prNumber: pull.number, headSha, pull }).pipe(provideYeetHeadMoveClassifier(cwd));
+const readHead = Effect.fnUntraced(function* (cwd: string, pull: GithubPullRequestRecord, headSha: string) {
+  const rest = yield* GithubRest;
+  const { checkRuns, window, workflowRuns } = yield* Effect.all(
+    {
+      checkRuns: rest.checkRuns(headSha),
+      window: readYeetReviewWindow({ prNumber: pull.number, headSha, pull }).pipe(provideYeetHeadMoveClassifier(cwd)),
+      workflowRuns: rest.workflowRunsForSha(headSha),
+    },
+    { concurrency: "unbounded" }
+  );
+  return {
+    checkRuns: A.map(checkRuns, toMergeGateCheckRun),
+    window,
+    workflowSuites: headWorkflowSuites(workflowRuns, headSha),
+  };
+});
 
 const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull.mergeableState, () => "unknown");
 
@@ -227,16 +241,15 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
 ) {
   const rest = yield* GithubRest;
   const prNumber = pull.number;
-  const { checkRuns, requiredContexts, text, window, workflowRuns } = yield* Effect.all(
+  const { head, requiredContexts, text } = yield* Effect.all(
     {
-      checkRuns: rest.checkRuns(pull.headSha),
+      head: readHead(cwd, pull, pull.headSha),
       requiredContexts: known(rest.requiredStatusContexts(BASE)),
       text: readMergeText(pull),
-      window: readWindow(cwd, pull, pull.headSha),
-      workflowRuns: rest.workflowRunsForSha(pull.headSha),
     },
     { concurrency: "unbounded" }
   ).pipe(orRefuse(`#${prNumber}:`));
+  const { window } = head;
   if (window._tag === "elapsed" && window.windowMs < Duration.toMillis(YEET_REVIEW_WINDOW_DEFAULT)) {
     return yield* PrError.make({
       message: `${YEET_REVIEW_WINDOW_ENV} shortens the review window. Unset it, then run the command again.`,
@@ -255,13 +268,11 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
       labels: pull.labels,
       attributedChecks: [],
       requiredContexts,
-      checkRuns: A.map(checkRuns, toMergeGateCheckRun),
+      ...head,
       baseRuns: O.none(),
-      window,
       unresolvedThreads,
       squashCommitlint,
       readAt: now,
-      workflowSuites: headWorkflowSuites(workflowRuns, pull.headSha),
     }),
     options: MergeGateOptions.make({ wantSha, now, tolerate, forceWindow: false, relaxed: false }),
   });
@@ -269,7 +280,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
 });
 
 /**
- * Reads the pull request, its review window and then its threads once more, right before the merge call.
+ * Reads the pull request, its checks and review window, and then its threads once more, right before the merge call.
  *
  * **Details**
  *
@@ -292,18 +303,18 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  */
 export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
   const pull = yield* readPull(read.prNumber);
-  const window = yield* readWindow(cwd, pull, read.headSha);
+  const head = yield* readHead(cwd, pull, read.headSha).pipe(orRefuse(`#${read.prNumber}:`));
   const unresolvedThreads = yield* readThreads(read.prNumber);
   return holdsOf(
     MergeGateInput.make({
       read: MergeGateRead.make({
         ...read,
+        ...head,
         title: pull.title,
         headSha: pull.headSha,
         draft: pull.draft,
         mergeableState: mergeability(pull),
         labels: pull.labels,
-        window,
         unresolvedThreads,
       }),
       options,

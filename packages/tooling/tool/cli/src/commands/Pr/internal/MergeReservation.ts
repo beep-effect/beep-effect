@@ -13,9 +13,15 @@ import * as FileSystem from "effect/FileSystem";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { PrError } from "../Pr.errors.ts";
 
+const held = () =>
+  PrError.make({
+    message:
+      "Merge reservation held: cannot validate the reservation owner and exact-head proof. Check the workstation reservation helper and owner evidence.",
+  });
+
 const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
   const fs = yield* FileSystem.FileSystem;
-  const home = yield* Effect.sync(() => NodeOS.userInfo().homedir);
+  const home = yield* Effect.try({ try: () => NodeOS.userInfo().homedir, catch: held });
   const active = yield* fs.exists(`${home}/.local/state/beep/merge-reservations/active`);
   if (!active) return true;
   const code = yield* Run.exitCode(
@@ -63,9 +69,6 @@ export const requireMergeReservation = Effect.fn("Pr.requireMergeReservation")(f
 ) {
   const free = yield* mayMerge(prNumber, sha).pipe(Effect.orElseSucceed(() => false));
   if (!free) {
-    return yield* PrError.make({
-      message:
-        "Merge reservation held: cannot validate the reservation owner and exact-head proof. Check the workstation reservation helper and owner evidence.",
-    });
+    return yield* held();
   }
 });

@@ -2,6 +2,7 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Order from "effect/Order";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import {
@@ -28,6 +29,7 @@ import {
 } from "./support/PrGithub.ts";
 import type { PrAnswers, PrScene } from "./support/PrGithub.ts";
 
+const WORKFLOW_RUNS = "GET {repo}/actions/runs";
 const NAMED = ["merge", "7", "--head", HEAD];
 const SOON_AFTER_READY = "2026-12-25T10:19:00Z";
 const MERGED_MAIN_AT = "2026-12-25T10:30:00Z";
@@ -209,6 +211,11 @@ const CHANGED_SINCE: ReadonlyArray<{ readonly what: string; readonly answers: Pr
     reason: "review-window-open",
   },
   {
+    what: "a new run of a required check",
+    answers: { [CHECKS]: [checks({ Lint: "success" }), checks({ Lint: null })] },
+    reason: "required-pending",
+  },
+  {
     what: "a rate limit on the timeline",
     answers: { [TIMELINE]: [timeline(PARENT), rateLimited] },
     reason: "review-window-unknown",
@@ -282,7 +289,12 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
           commit_message: "",
         },
       ]);
-      expect(A.takeRight(run.calls, 5)).toEqual([PULL, TIMELINE, SUITES, THREADS, MERGE]);
+      const lastLook = A.takeRight(run.calls, 7);
+      expect(lastLook[0]).toBe(PULL);
+      expect(A.sort(A.take(A.drop(lastLook, 1), 4), Order.String)).toEqual(
+        A.sort([CHECKS, SUITES, TIMELINE, WORKFLOW_RUNS], Order.String)
+      );
+      expect(A.takeRight(run.calls, 2)).toEqual([THREADS, MERGE]);
     })
   );
 
@@ -453,6 +465,15 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
       const run = yield* runPr([...NAMED, "--wait"], { answers: { [CHECKS]: [checks({ Lint: null })] } });
       expect(run.refusal).toBe("#7 does not merge: required-pending.");
       expect(run.waited).toBe("2h");
+      expect(run.merges).toEqual([]);
+    })
+  );
+
+  it.effect("with --wait counts the time of slow reads against the two hours", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr([...NAMED, "--wait"], { answers: pullIs({ mergeable_state: "unknown" }) });
+      expect(run.refusal).toBe("#7 does not merge: mergeable-unknown.");
+      expect(run.waited).toBe("1h 59m 30s");
       expect(run.merges).toEqual([]);
     })
   );
