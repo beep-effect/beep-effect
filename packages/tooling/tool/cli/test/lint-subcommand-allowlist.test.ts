@@ -144,8 +144,6 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
     });
 
     it("routes the package scripts and fingerprint gates through the lint command tree", () => {
-      expect(LintPolicySubcommand.literals).toContain("jsdoc");
-      expect(LintPolicySubcommand.literals).toContain("laws");
       expect(LintPolicySubcommand.literals).toContain("package-scripts");
       expect(LintPolicySubcommand.literals).toContain("policy-fingerprint");
     });

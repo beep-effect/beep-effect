@@ -105,7 +105,7 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  */
 export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ...A.map(
-    ["@beep/ai-sync", "@beep/repo-cli", "@beep/repo-configs"],
+    ["@beep/ai-sync", "@beep/lint-rules", "@beep/repo-cli", "@beep/repo-configs"],
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
