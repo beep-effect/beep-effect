@@ -603,6 +603,20 @@ export const OXLINT_SOURCES: {
         filename: "other.test.ts",
         source: lines(`import { runPromise } from "./runner.ts";`, `export const a = runPromise(program);`),
       },
+      {
+        scenario: "A parameter or variable that hides the imported runner is not a runner.",
+        count: 0,
+        filename: "hidden.test.ts",
+        source: lines(
+          `import { runSync as run } from "effect/Effect";`,
+          `import * as Effect from "effect/Effect";`,
+          `export const invoke = (run: () => number) => run();`,
+          `export const local = (host: Host) => {`,
+          `  const Effect = host.effects;`,
+          `  return () => Effect.runSync(program);`,
+          `};`
+        ),
+      },
     ],
   },
 

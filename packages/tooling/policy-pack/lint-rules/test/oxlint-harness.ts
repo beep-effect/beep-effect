@@ -276,7 +276,7 @@ export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-oxlint-root-" });
-  yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { discard: true });
+  yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { concurrency: 1, discard: true });
   const sourcePaths = A.map(files, ([filename]) => path.join(tempDir, filename));
   const report = yield* spawnOxlint("--format=json", rootConfigPath, sourcePaths).pipe(Effect.flatMap(parseReport));
   if (report.number_of_files !== A.length(files))
