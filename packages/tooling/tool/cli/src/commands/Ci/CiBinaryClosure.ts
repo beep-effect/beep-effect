@@ -6,7 +6,7 @@
  *
  * The closure is the static runtime import graph of `src/bin-ci.ts` (every
  * workspace module `bun build --compile` bundles, walked from source text by
- * the policy-fingerprint graph reader), the manifest of each workspace it
+ * the import graph reader), the manifest of each workspace it
  * reaches, the `tsconfig.json` of each such workspace with every file on its
  * relative `extends` chain plus the root `tsconfig.json` (Bun resolves
  * `compilerOptions.paths` and honours emit options such as `jsx` and

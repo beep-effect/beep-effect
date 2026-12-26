@@ -1,14 +1,14 @@
 # Checks this goal removed or narrowed
 
 Read on 2026-12-25 over the 18 pull requests of this packet that had merged by
-then, #3867 to #3945, and on 2026-12-26 over #3951, #3957, #3961 and #3963. One
+then, #3867 to #3945, and on 2026-12-26 over #3951, #3957, #3961, #3963 and #3977. One
 group of readers listed every check that left a job, a second group tried to
 refute each entry, and the doubtful ones were run or read again by hand. #3951,
 #3961 and #3963 removed no check. Work that great-deletion removed has its own
 decision files and is not listed here, but a row says so when a later deletion
 changed what it describes.
 
-Nine entries have no exact replacement. They come last, each with its reason.
+Ten entries have no exact replacement. They come last, each with its reason.
 
 ## Removed as an exact repeat
 
@@ -66,6 +66,7 @@ back:
 | #3898 | A fresh worker for each `@beep/markdown` test file under coverage | It cost 80 s. Every spy in those files is restored in a `finally` block, and other packages already share workers under coverage. |
 | #3898 | A second shard reporting the same unloaded source file as uncovered | One shard still reports each file, and the merge fails when none does. |
 | #3957 | Three refusals of the committed list: another number of shards than the job table, a shard weight that differs from the table, and a file in two shards | The list is gone, so it can no longer disagree with the table. Nothing refuses old, thin or empty timings. Every file still runs then, but the shards get uneven. The kill limit and the CI Job Budget show that. The tests of the division use made-up names, so only Coverage Regression checks it on the real files. |
+| #3977 | The nightly score of the time from push to all required checks green, of green `main` runs and of runner minutes (Certainty Nightly) | D12 kept it only until this goal closes. It read finished runs and held no merge back. CI Job Budget reads the runner time of every job once a day, and `beep ci certainty` still gives the score by hand. |
 
 A manual fleet probe can no longer finish a whole Test Unit or coverage lane on
 one machine, because of the seven-minute limit (#3945). A pull request that
@@ -80,3 +81,28 @@ other workflows keep the 134 seconds. That is a time limit, not a check.
 The alarm for a lost runner now takes a failed job for an ordinary failure when
 its complete log, leaving out the output of finished test runs, holds no text a
 flake rule could match (#3942). The alarm never picks that job for a new run.
+
+## Checks the code deletion campaign replaced or ended in the same days
+
+Benjamin answered great-deletion's questions on 2026-12-25 with "Small rule (Recommended)", "Replace all
+(Recommended)" and "Plain folders (Recommended)". Each answer amends D8 for the named checks only. The decision
+files say what takes their place and list what nothing refuses any more. They move to
+`goals/great-deletion/decisions/` when this packet is deleted.
+
+| Pull request | What left | Decision file |
+| --- | --- | --- |
+| #3952 | `lint effect-vitest` | `2026-12-25-test-style-checker-goes.md` |
+| #3953 | `lint schema-first`, `lint tooling-schema-first` | `2026-12-25-one-small-schema-rule.md` |
+| #3958 | `laws comments` | `2026-12-25-comment-scanner-goes.md` |
+| #3960 | `knowledge doctor`, `knowledge semantic-delta`, `knowledge refs --check`, `lint roadmap-refs` | `2026-12-25-knowledge-checks-go.md` |
+| #3966 | The code law scanners, among them `laws effect-imports`, `laws native-runtime`, `lint opaque-roundtrips`, `laws markdown-fences` and `quality tsgo-rules` | `2026-12-25-law-scanners-become-lint-rules.md` |
+
+One more pull request ended checks before those answers. #3925 deleted three laws that Lint Policy and Docs Policy ran:
+`lint:retired-effect-paths`, `lint:retired-iri-authorities` and `lint:schema-tag-idioms`. They refused the old import
+paths of Effect, the old addresses in identifiers, and `S.Literal` for a required tag field. The old forms were gone
+from the code, and nothing refuses a new one. The pull request says so, but no decision file names these laws or amends
+D8 for them.
+
+Two scheduled workflows went as well. `skills-update-train.yml` (#3949) went because skills are now edited in the
+repository, and with it the weekly comparison of the vendored skills with their authors' repositories.
+`knowledge-baseline-mint.yml` (#3960) went because its baseline is gone.

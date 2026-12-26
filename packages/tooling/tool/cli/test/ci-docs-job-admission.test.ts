@@ -1007,3 +1007,68 @@ it.effect(
     );
   })
 );
+
+it.effect(
+  "gives the caller each heavy lane's own result, with the Docgen shards judged as one lane",
+  Effect.fnUntraced(function* () {
+    const source = yield* Effect.tryPromise({
+      try: () => Bun.file(new URL("../../../../../.github/workflows/heavy.yml", import.meta.url)).text(),
+      catch: CiCommandError.new("Unable to read the heavy lane results contract."),
+    });
+    const workflow = parseWorkflowYaml(source);
+    const job = "lane-results";
+    const laneJobs = ["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"];
+    assert.deepEqual(yamlAt(workflow, ["jobs", job, "needs"]), laneJobs);
+    assert.strictEqual(yamlAt(workflow, ["jobs", job, "if"]), "${{ !cancelled() && inputs.admitted }}");
+    assert.deepEqual(yamlAt(workflow, ["jobs", job, "steps", 0, "env"]), { NEEDS: "${{ toJSON(needs) }}" });
+    assert.strictEqual(
+      yamlAt(workflow, ["on", "workflow_call", "outputs", "lane_results", "value"]),
+      "${{ jobs.lane-results.outputs.lane_results }}"
+    );
+    assert.strictEqual(
+      yamlAt(workflow, ["jobs", job, "outputs", "lane_results"]),
+      "${{ steps.results.outputs.lane_results }}"
+    );
+    assert.strictEqual(yamlAt(workflow, ["jobs", job, "steps", 0, "id"]), "results");
+    const script = aggregateScript(workflow, job);
+
+    const oneLaneEach = A.flatMap(laneJobs, (lane) =>
+      A.map(jobResults, (result) => A.map(laneJobs, (other) => (other === lane ? result : "success")))
+    );
+    const docgenShards = A.flatMap(jobResults, (first) =>
+      A.flatMap(jobResults, (second) =>
+        A.map(jobResults, (third) => ["success", "success", first, second, third, "success", "success"])
+      )
+    );
+    const states = [...oneLaneEach, ...docgenShards];
+    const needsOf = (results: ReadonlyArray<string>) =>
+      encodeJson(R.fromEntries(A.map(A.zip(laneJobs, results), ([lane, result]) => [lane, { result, outputs: {} }])));
+    const entries = A.map(
+      states,
+      (results) => `( export NEEDS='${needsOf(results)}' GITHUB_OUTPUT=/dev/null\n${script}\n)`
+    );
+    const ran = Bun.spawnSync(["bash"], {
+      stdin: new TextEncoder().encode(`${A.join(entries, "\n")}\n`),
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const reported = A.filter(Str.split(ran.stdout.toString(), "\n"), Str.isNonEmpty);
+    const docgenOf = (shards: ReadonlyArray<string>): string => {
+      const distinct = A.dedupe(shards);
+      return A.length(distinct) === 1
+        ? O.getOrThrow(A.head(distinct))
+        : A.contains(distinct, "cancelled")
+          ? "cancelled"
+          : "failure";
+    };
+    assert.deepEqual(
+      reported,
+      A.map(states, (results) => {
+        const [lintPolicy, check] = results;
+        const [doctest, build] = A.drop(results, 5);
+        const docgen = docgenOf(A.take(A.drop(results, 2), 3));
+        return `lane_results=${encodeJson({ "lint-policy": lintPolicy, check, docgen, doctest, build })}`;
+      })
+    );
+  })
+);

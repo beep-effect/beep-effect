@@ -2459,6 +2459,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
+        "heavy.yml:Heavy / Lane Results",
         // Native Windows verification consumes only the sparse script artifact;
         // these platform-specific jobs cannot run through the local CLI lane dispatcher.
         "hub-pipe-security.yml:Collect Windows pipe scripts",

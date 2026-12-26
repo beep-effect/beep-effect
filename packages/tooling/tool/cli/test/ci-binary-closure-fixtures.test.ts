@@ -20,9 +20,20 @@ import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
-import { writeFixtureFiles } from "./support/PolicyCliFixture.ts";
+
+const writeFixtureFiles = Effect.fnUntraced(function* (root: string, files: Readonly<Record<string, string>>) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const [file, content] of R.toEntries(files)) {
+    const target = path.join(root, file);
+    yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+    yield* fs.writeFileString(target, content);
+  }
+});
 
 type SourceTree = Parameters<typeof ciBinaryClosureOf>[0]["tree"];
 

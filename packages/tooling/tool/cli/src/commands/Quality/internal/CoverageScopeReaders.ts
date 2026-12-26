@@ -150,9 +150,9 @@ export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSou
  * ```ts
  * import { CoverageReaderSource, coverageSourceReadsPath } from "@beep/repo-cli/test/Quality"
  *
- * const text = 'const p = path.join(root, "standards", "policy-tools.fingerprint.json")'
+ * const text = 'const p = path.join(root, "standards", "root-package.projection.generated.json")'
  * const source = CoverageReaderSource.make({ filePath: "a.ts", text })
- * console.log(coverageSourceReadsPath(source, "standards/policy-tools.fingerprint.json")) // true
+ * console.log(coverageSourceReadsPath(source, "standards/root-package.projection.generated.json")) // true
  * ```
  *
  * @param source - Module whose string tokens are scanned.

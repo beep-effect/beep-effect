@@ -385,7 +385,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
     notes:
-      "Pull-request runs pass --affected --base: `beep lint policy --affected` runs Turbo's changed scope unless the change set escalates it; push runs state --full.",
+      "Pull-request runs pass --affected --base: `beep lint policy --affected` runs every root policy task and limits only the deprecated-API lint to Turbo's changed scope; push runs state --full.",
   }),
   CiLaneDescriptor.make({
     id: "repo-sanity",

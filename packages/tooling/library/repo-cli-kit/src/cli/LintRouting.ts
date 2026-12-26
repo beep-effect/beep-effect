@@ -36,7 +36,6 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "package-scripts",
   "package-test-typecheck",
   "policy",
-  "policy-fingerprint",
   "reflection-artifacts",
   "schema-topology",
   "tsconfig-overlay"

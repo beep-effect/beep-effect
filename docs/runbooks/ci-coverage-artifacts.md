@@ -147,7 +147,8 @@ in a PR does not change the revision already executing from main.
 `heavy.yml@main` declares no Coverage Regression job. The Check
 `coverage-regression` comparator reports `Heavy / Coverage Regression`, a
 literal job name, so a skipped comparator still shows its context name. Other
-Heavy jobs retain their parallel execution. 
+Heavy jobs retain their parallel execution.
+
 ## Retained local tooling and rollback
 
 Root and package coverage commands still produce reports for local diagnosis.

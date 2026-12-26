@@ -83,7 +83,6 @@ import {
   persistLaneProofs,
   prepareLaneProofSession,
 } from "../../Quality/internal/LaneProofReuse.ts";
-import { resolveLintPolicyScope } from "../../Quality/internal/LintPolicyScope.ts";
 import {
   localQualityConcurrencyPlan,
   resolveLiveQualityConcurrencyPlan,
@@ -91,7 +90,7 @@ import {
   VITEST_MAX_WORKERS_ENV,
 } from "../../Quality/Quality.plan.ts";
 import { GithubCheckLaneSpec } from "../../Quality/Quality.schemas.ts";
-import { readLintPolicySweeps, resolveAffectedCoverageScope } from "../../Quality/Tasks.ts";
+import { resolveAffectedCoverageScope } from "../../Quality/Tasks.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import {
   appendYeetAttemptJournalEventForCheckout,
@@ -137,7 +136,7 @@ import type { CiLaneId } from "../../Ci/CiLane.ts";
 import type { ChangeAtom } from "../../Ci/Route.schemas.ts";
 import type { CoverageAffectedScope } from "../../Quality/internal/CoverageScope.ts";
 import type { LaneProofSession } from "../../Quality/internal/LaneProofReuse.ts";
-import type { LintPolicySweeps, QualityConcurrencyPlan } from "../../Quality/Quality.schemas.ts";
+import type { QualityConcurrencyPlan } from "../../Quality/Quality.schemas.ts";
 import type { ExpectationRewriteVerdict, YeetFinalCheckOptions } from "./FinalCheck.schemas.ts";
 
 /**
@@ -389,13 +388,9 @@ const FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY = 4;
  * `expectation-rewrite` is evaluated in process and has no step here. Hosted
  * lanes dispatch through {@link ciLaneDispatchStep} with the pull-request
  * `--affected --base <merge-base>` shape, so the argv cannot drift from what
- * `beep ci local` and hosted CI run. Lint Policy keeps its affected law tasks
- * (`beep lint policy --base`), root docs oxlint among them, and adds the
- * repo-wide sweep that the affected local scope omits but the hosted `--full`
- * lane runs: the deprecated-API oxlint sweep. A caller that resolved full scope
- * supplies the existing sweep configuration: the policy command explicitly
- * runs `--full` and owns the full deprecated-API sweep when its configured
- * engine is oxlint. Unknown/affected scope retains the standalone sweep. Lint adds the pre-commit Biome
+ * `beep ci local` and hosted CI run. Lint Policy runs `beep lint policy --full`,
+ * the sweep the hosted lane runs, so no change can leave the local proof
+ * narrower than the hosted one. Lint adds the pre-commit Biome
  * pass over the diff's changed files, because package `lint` tasks never see
  * paths outside a workspace package (#2187 landed an EF-40 GritQL violation in
  * `goals/` that no hosted lane flagged and lefthook then rejected on every
@@ -421,7 +416,6 @@ const FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY = 4;
  * @param repoRoot - Checkout root used as every subprocess working directory.
  * @param mergeBase - Merge base of the branch with its base ref.
  * @param changedFiles - Files the diff adds or modifies, repo-relative.
- * @param fullLintPolicySweeps - Validated sweep configuration when planning an explicit full policy run.
  * @param concurrencyPlan - The local concurrency plan bounding the doctest widths.
  * @returns Planned steps in gate order.
  * @category planning
@@ -432,13 +426,11 @@ export const planFinalCheckSteps: {
     repoRoot: string,
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps,
     concurrencyPlan?: QualityConcurrencyPlan
   ): ReadonlyArray<FinalCheckPlannedStep>;
   (
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps,
     concurrencyPlan?: QualityConcurrencyPlan
   ): (repoRoot: string) => ReadonlyArray<FinalCheckPlannedStep>;
 } = dual(
@@ -447,10 +439,8 @@ export const planFinalCheckSteps: {
     repoRoot: string,
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps,
     concurrencyPlan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
   ): ReadonlyArray<FinalCheckPlannedStep> => {
-    const fullPolicy = O.fromUndefinedOr(fullLintPolicySweeps);
     const hostBudget = concurrencyPlan;
     const doctestTurboWidth = isCiSync()
       ? FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY
@@ -495,23 +485,16 @@ export const planFinalCheckSteps: {
         "github-checks",
         "cheap-gates",
       ]),
-      command(
-        "lint-policy",
-        O.isSome(fullPolicy)
-          ? "Heavy / Lint Policy (full law tasks and root sweeps)"
-          : "Heavy / Lint Policy (affected law tasks)",
-        "lint-policy:laws",
-        ["bun", "run", "beep", "lint", "policy", ...(O.isSome(fullPolicy) ? ["--full"] : []), "--base", mergeBase]
-      ),
-      ...(O.exists(fullPolicy, (sweeps) => sweeps.deprecatedApis === "oxlint")
-        ? []
-        : [
-            command("lint-policy", "Heavy / Lint Policy (deprecated APIs)", "lint-policy:deprecated-apis", [
-              "bun",
-              "run",
-              "lint:deprecated-apis",
-            ]),
-          ]),
+      command("lint-policy", "Heavy / Lint Policy (full law tasks and root sweeps)", "lint-policy", [
+        "bun",
+        "run",
+        "beep",
+        "lint",
+        "policy",
+        "--full",
+        "--base",
+        mergeBase,
+      ]),
       lane("lint", "Lint (package Biome, GritQL laws)", "lint"),
       ...(A.isReadonlyArrayEmpty(changedFiles)
         ? []
@@ -545,20 +528,6 @@ export const planFinalCheckSteps: {
       ),
     ];
   }
-);
-
-// Resolve scope before planning, then force --full so the child cannot silently
-// downgrade. A missing/failed probe keeps both standalone root guards.
-const resolveFullLintPolicySweeps = Effect.fn("Yeet.resolveFullLintPolicySweeps")(
-  function* (repoRoot: string, base: string) {
-    const scope = yield* resolveLintPolicyScope(repoRoot, base);
-    return scope._tag === "full" ? yield* Effect.asSome(readLintPolicySweeps(repoRoot)) : O.none<LintPolicySweeps>();
-  },
-  Effect.catch((error) =>
-    Console.log(
-      `[yeet] final-check lint-policy: scope probe unavailable; retaining standalone root sweeps (${error.message})`
-    ).pipe(Effect.as(O.none<LintPolicySweeps>()))
-  )
 );
 
 // The receipt reason for a coverage gate whose affected plan is noop. The step passes rather
@@ -2057,19 +2026,9 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     repoRoot,
     YeetChangedPathsQuery.make({ base: mergeBase, head: "HEAD", diffFilter: "d" })
   );
-  const fullPolicySweeps =
-    A.contains(gates, "lint-policy") && !A.some(skips, (skip) => skip.gate === "lint-policy")
-      ? yield* resolveFullLintPolicySweeps(repoRoot, mergeBase)
-      : O.none<LintPolicySweeps>();
   const plannedAt = (concurrencyPlan: QualityConcurrencyPlan) =>
     routeFinalCheckStepsForProfile({
-      planned: planFinalCheckSteps(
-        repoRoot,
-        mergeBase,
-        changedFiles,
-        O.getOrUndefined(fullPolicySweeps),
-        concurrencyPlan
-      ),
+      planned: planFinalCheckSteps(repoRoot, mergeBase, changedFiles, concurrencyPlan),
       profile: computeProfile,
       forceLocal: options.forceLocal,
     });

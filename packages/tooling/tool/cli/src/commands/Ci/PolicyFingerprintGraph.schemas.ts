@@ -1,6 +1,6 @@
 /**
- * Schemas of the static import graph: its failure, the workspaces it enters,
- * the CLI layout and command nodes it walks and the closure it returns.
+ * Schemas of the static import graph: its failure, the workspaces it enters
+ * and the closure it returns.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -12,9 +12,9 @@ import * as S from "effect/Schema";
 const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint.schemas");
 
 /**
- * A fingerprint computation or materialization failed.
+ * Reading the source tree or walking its import graph failed.
  *
- * **Example** (Construct a fingerprint error)
+ * **Example** (Construct a graph error)
  *
  * ```ts
  * import { PolicyFingerprintError } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas"
@@ -33,7 +33,7 @@ export class PolicyFingerprintError extends S.TaggedError<PolicyFingerprintError
     cause: S.Defect({ includeStack: true }),
   },
   $I.annoteError<PolicyFingerprintError>("PolicyFingerprintError", {
-    description: "Reading, computing or writing the per-task policy fingerprint failed.",
+    description: "Reading the source tree or walking its import graph failed.",
   })
 ) {}
 
@@ -68,70 +68,6 @@ export class PolicyWorkspace extends S.Opaque<PolicyWorkspace, { readonly brand:
 ) {}
 
 /**
- * **Example** (Describe the repo CLI layout)
- *
- * ```ts
- * import { PolicyCliLayout } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas"
- *
- * const layout = PolicyCliLayout.make({
- *   shell: ["cli/src/bin.ts"],
- *   rootModule: "cli/src/commands/Root.ts",
- *   rootBinding: "rootCommand",
- *   commandsDirectory: "cli/src/commands",
- * })
- * console.log(layout.rootBinding) // "rootCommand"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PolicyCliLayout extends S.Opaque<PolicyCliLayout, { readonly brand: unique symbol }>()(
-  S.Struct({
-    shell: S.Array(S.String).pipe(
-      $I.annoteKey("PolicyCliLayout.shell", { description: "Modules the bin loads for every invocation." })
-    ),
-    rootModule: S.String.pipe(
-      $I.annoteKey("PolicyCliLayout.rootModule", { description: "The module that defines the root command." })
-    ),
-    rootBinding: S.String.pipe(
-      $I.annoteKey("PolicyCliLayout.rootBinding", { description: "The root command's binding in its module." })
-    ),
-    commandsDirectory: S.String.pipe(
-      $I.annoteKey("PolicyCliLayout.commandsDirectory", {
-        description: "Directory of every command module; the shell walk never enters it.",
-      })
-    ),
-  }).pipe($I.annoteSchema("PolicyCliLayout", { description: "Entry points of the CLI being fingerprinted." }))
-) {}
-
-/**
- * One resolved command on an argv path.
- *
- * **Example** (Describe a command node)
- *
- * ```ts
- * import { PolicyCommandNode } from "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas"
- *
- * const node = PolicyCommandNode.make({ module: "cli/src/commands/Laws/Laws.command.ts", binding: "lawsCommand", name: "laws" })
- * console.log(node.name) // "laws"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PolicyCommandNode extends S.Opaque<PolicyCommandNode, { readonly brand: unique symbol }>()(
-  S.Struct({
-    module: S.String,
-    binding: S.String,
-    name: S.String,
-  }).pipe(
-    $I.annoteSchema("PolicyCommandNode", {
-      description: "A command on an argv path: its defining module, binding and command name.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Describe an empty closure)
  *
  * ```ts
@@ -155,5 +91,5 @@ export class PolicyClosure extends S.Opaque<PolicyClosure, { readonly brand: uni
         description: "Workspace directories holding a reached non-literal dynamic import.",
       })
     ),
-  }).pipe($I.annoteSchema("PolicyClosure", { description: "The modules one fingerprint key reaches." }))
+  }).pipe($I.annoteSchema("PolicyClosure", { description: "The modules an entry reaches." }))
 ) {}

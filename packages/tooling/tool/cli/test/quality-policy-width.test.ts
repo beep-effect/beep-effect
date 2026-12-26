@@ -33,7 +33,6 @@ describe("changed-scope policy width", () => {
         const stages = rootLintPolicyStagesForTesting("/repo", { base: "review-base", hosted: profile.ci, plan });
         const steps = A.flatten(stages);
         const medium = O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:policy:medium"));
-        const state = O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:policy:state"));
         const width = (args: ReadonlyArray<string>) =>
           A.findFirst(args, Str.startsWith("--concurrency=")).pipe(
             O.map(Str.slice("--concurrency=".length)),
@@ -45,16 +44,9 @@ describe("changed-scope policy width", () => {
             A.reduce(stage, 0, (sum, step) => sum + (step.args[0] === "turbo" ? width(step.args) : 0))
           ).toBeLessThanOrEqual(plan.policyLint);
         }
-        expect(width(medium.args)).toBeGreaterThanOrEqual(plan.policyLint === 1 ? 1 : 2);
-        expect(width(state.args)).toBeGreaterThanOrEqual(1);
-        expect(width(state.args)).toBeLessThanOrEqual(2);
-        if (plan.policyLint >= 4) expect(width(state.args)).toBe(2);
-        expect(state.args).not.toContain("--affected");
-        expect(state.args).not.toContain("--filter");
-        expect(state.env).toMatchObject({ BEEP_PROOF_BASE: "review-base" });
-        expect(medium.args).toContain("--affected");
-        const graphStages = A.filter(stages, (stage) => A.some(stage, (step) => step === medium || step === state));
-        expect(A.map(graphStages, A.length)).toEqual(plan.policyLint < 3 ? [1, 1] : [2]);
+        expect(width(medium.args)).toBe(plan.policyLint);
+        expect(medium.args).not.toContain("--affected");
+        expect(medium.args).not.toContain("--filter");
         const full = rootLintPolicyStagesForTesting("/repo", { hosted: true, plan });
         expect(A.map(full, (stage) => A.map(stage, (step) => step.label))).toEqual([
           ["lint:policy:cheap"],

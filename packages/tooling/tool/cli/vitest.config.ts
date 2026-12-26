@@ -104,7 +104,6 @@ const isolatedSuites = [
   "test/lint-command.test.ts",
   "test/lint-coverage-owners.test.ts",
   "test/lint-identity-registry.test.ts",
-  "test/lint-policy-fingerprint.test.ts",
   "test/lint-tsconfig-overlay.test.ts",
   "test/package-verify.test.ts",
   "test/process-identity.test.ts",

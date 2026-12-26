@@ -137,8 +137,8 @@ telemetry are excluded from tracked reports.
   both successful.
 - CLI suite: 411 test files and 8,699 tests passed; one file and 10 existing
   tests skipped. This includes batch-verification and Storybook-selection cases.
-- CI security/selection tests, workflow policy, generated config drift and
-  policy-fingerprint checks pass.
+- CI security/selection tests, workflow policy and generated config drift checks
+  pass.
 - Full JSDoc inventory equivalence and the positive compiler diagnostic control
   are retained with the local timing receipts.
 
