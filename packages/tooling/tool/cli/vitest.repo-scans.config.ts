@@ -2,6 +2,7 @@ import { defineConfig, mergeConfig } from "vitest/config";
 import shared, { packageTestTimeout } from "../../../../vitest.shared.ts";
 
 export const repoScanSuites = [
+  "test/agent-server-files.test.ts",
   "test/ci-classifier-differential.test.ts",
   "test/cross-package-read-census.test.ts",
   "test/property-sweep-live-checkout.test.ts",

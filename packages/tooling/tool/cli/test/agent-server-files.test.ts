@@ -206,11 +206,12 @@ describe("committed agent server files", () => {
           args: [
             "grep",
             "-lzE",
-            '"(mcpServers|mcp)"[[:space:]]*:|^[[:space:]]*[[]mcp_servers',
+            '"(mcpServers|mcp|servers|context_servers)"[[:space:]]*:|^[[:space:]]*[[]mcp_servers',
             "--",
             "*.json",
             "*.jsonc",
             "*.toml",
+            ":(exclude)packages/*/test/fixtures/*",
           ],
           cwd: yield* repositoryRoot,
           source: "stdout",

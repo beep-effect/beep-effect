@@ -22,14 +22,6 @@
         "$TURBO_ROOT$/.claude/hooks/**",
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/.mcp.json",
-        "$TURBO_ROOT$/opencode.jsonc",
-        "$TURBO_ROOT$/.claude/settings.json",
-        "$TURBO_ROOT$/.codex/config.toml",
-        "$TURBO_ROOT$/.cursor/mcp.json",
-        "$TURBO_ROOT$/.grok/config.toml",
-        "$TURBO_ROOT$/.junie/mcp/mcp.json",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
         "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
@@ -47,14 +39,6 @@
         "$TURBO_ROOT$/.claude/hooks/**",
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/.mcp.json",
-        "$TURBO_ROOT$/opencode.jsonc",
-        "$TURBO_ROOT$/.claude/settings.json",
-        "$TURBO_ROOT$/.codex/config.toml",
-        "$TURBO_ROOT$/.cursor/mcp.json",
-        "$TURBO_ROOT$/.grok/config.toml",
-        "$TURBO_ROOT$/.junie/mcp/mcp.json",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
         "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
@@ -72,14 +56,6 @@
         "$TURBO_ROOT$/.claude/hooks/**",
         "$TURBO_ROOT$/.codex/hooks/**",
         "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/.mcp.json",
-        "$TURBO_ROOT$/opencode.jsonc",
-        "$TURBO_ROOT$/.claude/settings.json",
-        "$TURBO_ROOT$/.codex/config.toml",
-        "$TURBO_ROOT$/.cursor/mcp.json",
-        "$TURBO_ROOT$/.grok/config.toml",
-        "$TURBO_ROOT$/.junie/mcp/mcp.json",
         "$TURBO_ROOT$/.claude/skills/yeet/SKILL.md",
         "$TURBO_ROOT$/.claude/skills/yeet/references/gates-and-proof.md"
       ]
