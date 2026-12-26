@@ -121,8 +121,10 @@ const testTitles = ({ file, text }: SourceText): O.Option<ReadonlyArray<string>>
   return O.some(visit(source));
 };
 
+const decodeJsonSections = S.decodeOption(S.fromJsonString(S.Record(S.String, S.Unknown)));
+
 const jsonKeys = (text: string): O.Option<ReadonlyArray<string>> =>
-  O.map(S.decodeOption(S.fromJsonString(S.Record(S.String, S.Unknown)))(text), (sections) =>
+  O.map(decodeJsonSections(text), (sections) =>
     A.flatMap(R.toEntries(sections), ([section, value]) =>
       P.isObject(value) ? A.map(Struct.keys(value), (key) => `${section}.${String(key)}`) : []
     )
