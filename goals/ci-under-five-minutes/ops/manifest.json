@@ -4,13 +4,13 @@
     "id": "ci-under-five-minutes",
     "packetId": "goal-packet/v1:31352298137ce3b213400985b932a97b4de263d4ad42aa19b47215dc098ab755",
     "title": "CI Under Five Minutes",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-12-24",
     "updated": "2026-12-26",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/ci-under-five-minutes",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Every CI job finishes in under five minutes of runner time, without weakening a check.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -19,7 +19,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3980,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -72,7 +78,7 @@
     {
       "id": "P4",
       "name": "Close",
-      "status": "in-progress"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -87,5 +93,9 @@
     "A job that can only reach the target by weakening a check.",
     "A finding that contradicts a ruling in decisions/.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3980
+  }
 }

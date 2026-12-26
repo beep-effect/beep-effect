@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `in-progress`
+Status: `complete`
 
 ## Phases
 
@@ -12,7 +12,7 @@ Status: `in-progress`
 | P1 Implement | complete | Steps 1 to 10 below. | Every job that outlives great-deletion has a 3:30 median cold, as far as 70 hosted jobs allow. |
 | P2 Verify | complete | Step 11, after great-deletion phase 5. | The acceptance criteria in `SPEC.md` hold. |
 | P3 Yeet: PR to mergeable | complete | Drive each pull request through yeet. | Required checks green and no open review thread. |
-| P4 Close | in-progress | Reflection and closeout. | `goals completion refresh` prints verified. |
+| P4 Close | complete | Reflection and closeout. | #3980 records the closeout. After it merges, `goals completion refresh` must print verified before the folder goes. |
 
 ## Steps
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -28,8 +28,8 @@ Every CI job finishes in under five minutes of runner time, without weakening a 
 
 ## Current Phase
 
-Closing. The target is met and the runs on `main` are counted. What is left is to merge the closing pull request and to
-verify it.
+Closed with #3980. The target is met and the runs on `main` are counted. After the merge,
+`goals completion refresh` must print verified, and then this folder is deleted.
 
 ## Latest Evidence
 
