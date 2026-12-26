@@ -1,11 +1,10 @@
 /**
- * Record helpers and typed constructors.
+ * Record helpers and `effect/Record` re-exports.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import { dual } from "effect/Function";
-import * as R from "effect/Record";
 
 /**
  * **Example** (Import Record helpers)
@@ -23,29 +22,6 @@ import * as R from "effect/Record";
  * @since 0.0.0
  */
 export * from "effect/Record";
-
-/**
- * Creates a typed empty readonly record.
- *
- * **Example** (Create empty readonly record)
- *
- * ```ts
- * import * as R from "@beep/utils/Record"
- *
- * const emptyRecord = R.emptyReadonly<string, number>()
- * console.log(emptyRecord) // {}
- *
- * const withValue = R.set(emptyRecord, "count", 42)
- * console.log(withValue) // { count: 42 }
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const emptyReadonly = <K extends string | symbol = never, V = never>(): R.ReadonlyRecord<
-  R.ReadonlyRecord.NonLiteralKey<K>,
-  V
-> => R.empty();
 
 /**
  * Writes `value` as an own, enumerable data property of a mutable record.

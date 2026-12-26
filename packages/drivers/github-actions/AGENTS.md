@@ -1,6 +1,6 @@
 # @beep/github-actions
 
-The GitHub Actions runtime for Effect: env, inputs, outputs, state, logging, cache, artifacts, blob storage, OIDC and the token bridge.
+The GitHub Actions runner for Effect: the runner environment, step outputs, exported variables, the job summary and log masks.
 
 ## Surface
 

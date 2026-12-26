@@ -1,5 +1,5 @@
 import { ClaimId } from "@beep/epistemics/ClaimCore.schema";
-import { appendProjection, checkClaimLog, claimsAt } from "@beep/epistemics/ClaimLog";
+import { appendProjection, checkClaimLog } from "@beep/epistemics/ClaimLog";
 import {
   AppendResult,
   ClaimKnowledgeInterval,
@@ -69,13 +69,4 @@ it("L4-1 knowledge intervals refuse an end before their start and keep equal bou
   assertTrue(decode({ start: 2000, end: 1000 }).pipe(Result.isFailure));
   assertTrue(decode({ start: 1000, end: 1000 }).pipe(Result.isSuccess));
   expect(() => ClaimKnowledgeInterval.make({ start: at(2000), end: O.some(at(1000)) })).toThrow();
-});
-it("L4-1 a claim whose successor starts earlier is never selected", () => {
-  const prior = entryOf([1, 6, false, 0, 20, false, 0, 2]);
-  const inverted = entryOf([2, 1, false, 0, 10, false, 0, 2]);
-  const log = [prior, inverted];
-  expect(A.map(claimsAt(log, at(25)), (row) => row.claim)).toEqual([inverted.claim]);
-  expect(A.map(claimsAt(log, at(15)), (row) => row.claim)).toEqual([inverted.claim]);
-  const duplicate = ClaimLogEntry.make({ ...prior, knowledgeStart: at(40) });
-  expect(A.map(claimsAt([prior, duplicate], at(25)), (row) => row.knowledgeStart)).toEqual([at(20), at(40)]);
 });

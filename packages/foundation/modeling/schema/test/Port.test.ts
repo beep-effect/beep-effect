@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs";
-import { Port, PortFromString } from "@beep/schema/Port";
+import { Port } from "@beep/schema/Port";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -11,12 +11,8 @@ import { pipe } from "effect/Function";
 import * as Option from "effect/Option";
 import * as S from "effect/Schema";
 
-const decodePort = S.decodeEffect(Port);
 const decodeUnknownPort = S.decodeUnknownEffect(Port);
-const decodeUnknownPortFromString = S.decodeUnknownEffect(PortFromString);
 const decodeUnknownPortEffect = S.decodeUnknownEffect(Port);
-const decodeUnknownPortFromStringEffect = S.decodeUnknownEffect(PortFromString);
-const encodePortFromString = S.encodeEffect(PortFromString);
 const isPort2 = S.is(Port);
 
 const portMinimum = 1;
@@ -83,63 +79,5 @@ describe("Port", () => {
       return true;
     }),
     { arbitrary: fcRuns(100) }
-  );
-});
-
-describe("PortFromString", () => {
-  it.effect(
-    "decodes decimal strings into branded transport ports",
-    Effect.fnUntraced(function* () {
-      const decodedUnknownPortFromString = yield* decodeUnknownPortFromString("1");
-      expect(decodedUnknownPortFromString).toBe(portMinimum);
-      const decodedUnknownPortFromString3 = yield* decodeUnknownPortFromString("443");
-      expect(decodedUnknownPortFromString3).toBe(443);
-      const decodedUnknownPortFromString4 = yield* decodeUnknownPortFromString("080");
-      expect(decodedUnknownPortFromString4).toBe(80);
-      const decodedUnknownPortFromString5 = yield* decodeUnknownPortFromString("65535");
-      expect(decodedUnknownPortFromString5).toBe(portMaximum);
-    })
-  );
-
-  it.effect(
-    "encodes branded transport ports back to decimal strings",
-    Effect.fnUntraced(function* () {
-      const value = yield* decodePort(443);
-
-      const encodedPortFromString = yield* encodePortFromString(value);
-      expect(encodedPortFromString).toBe("443");
-    })
-  );
-
-  it.effect(
-    "rejects malformed and out-of-range port strings",
-    Effect.fnUntraced(function* () {
-      const empty = yield* Effect.exit(decodeUnknownPortFromString(""));
-      const whitespace = yield* Effect.exit(decodeUnknownPortFromString(" 443"));
-      const hexadecimal = yield* Effect.exit(decodeUnknownPortFromString("0x50"));
-      const fractional = yield* Effect.exit(decodeUnknownPortFromString("1.5"));
-      const zero = yield* Effect.exit(decodeUnknownPortFromString("0"));
-      const aboveMaximum = yield* Effect.exit(decodeUnknownPortFromString("65536"));
-
-      pipe(empty, Exit.isFailure, assertTrue);
-      pipe(whitespace, Exit.isFailure, assertTrue);
-      pipe(hexadecimal, Exit.isFailure, assertTrue);
-      pipe(fractional, Exit.isFailure, assertTrue);
-      pipe(zero, Exit.isFailure, assertTrue);
-      pipe(aboveMaximum, Exit.isFailure, assertTrue);
-    })
-  );
-
-  it.effect(
-    "uses the annotated decimal-string error message",
-    Effect.fnUntraced(function* () {
-      const failure2 = yield* Effect.exit(decodeUnknownPortFromStringEffect("0x50"));
-      pipe(failure2, Exit.hasFails, assertTrue);
-      if (Exit.isFailure(failure2) && Exit.hasFails(failure2)) {
-        expect(pipe(failure2.cause, Cause.findErrorOption, Option.getOrThrow).message).toContain(
-          "Port strings must contain only ASCII decimal digits"
-        );
-      }
-    })
   );
 });

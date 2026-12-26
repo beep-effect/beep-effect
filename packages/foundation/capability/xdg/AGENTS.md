@@ -1,6 +1,6 @@
 # @beep/xdg
 
-XDG Base Directory resolution for Effect: the resolved environment, base-directory defaults, app-namespaced directories, OS-native mapping and config-file discovery
+XDG Base Directory resolution for Effect: the resolved environment, base-directory defaults, app-namespaced directories and OS-native mapping
 
 ## Surface
 

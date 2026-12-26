@@ -1,7 +1,7 @@
 {
   "name": "@beep/github-reporting",
   "version": "0.0.0",
-  "description": "GitHub check-run reporting: check states, managed documents, check documents and the GitHub-flavored Markdown writer as Effect schemas",
+  "description": "The GitHub-flavored Markdown writer for pull request comments, check-run summaries and job summaries",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -63,7 +63,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/managed-section": "workspace:^",
     "@beep/markdown": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
@@ -71,7 +70,6 @@
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
-    "@beep/github": "workspace:^",
     "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",

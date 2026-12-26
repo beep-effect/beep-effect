@@ -12,8 +12,8 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import { GhActor, GhComment, GhPageInfo, ghOutput } from "../../../../internal/github/index.ts";
+import { ghActorFromReviewThread } from "../../../Pr/internal/ReviewThreadState.ts";
 import { YeetCommandError } from "../../Yeet.errors.ts";
-import { ghActorFromReviewThread } from "../ReviewThreadState.ts";
 import { PrCloseoutWriteAction } from "./Closeout.schemas.ts";
 import {
   commentsPageQuery,

@@ -21,7 +21,7 @@ import type { SkipCursor } from "./skip.ts";
 const $I = $JsoncId.create("internal/parser");
 
 /**
- * The parse-error code vocabulary shared by the parser, the visitor and the
+ * The parse-error code vocabulary shared by the parser and the
  * public `JsoncParseErrorCode` kit the facade derives from it.
  *
  * **Example** (Guard a code with the kit)
@@ -184,8 +184,7 @@ export class ParseTreeResult extends S.Opaque<ParseTreeResult, { readonly brand:
 ) {}
 
 /**
- * The single scan-error to parse-code translation, shared by the parser and
- * the visitor.
+ * The single scan-error to parse-code translation.
  *
  * **Details**
  *

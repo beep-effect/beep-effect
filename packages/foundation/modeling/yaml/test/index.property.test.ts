@@ -44,15 +44,4 @@ describe("YAML barrel schema property floor", () => {
   roundTrips("YamlRange", Y.YamlRange);
   roundTrips("YamlFormattingOptions", Y.YamlFormattingOptions);
   roundTrips("YamlModificationError", Y.YamlModificationError);
-  roundTrips("StyleConflict", Y.StyleConflict);
-  roundTrips("StyleEvidence", Y.StyleEvidence);
-  roundTrips("StyleFloorTally", Y.StyleFloorTally);
-  roundTrips("StyleVoteTally", Y.StyleVoteTally);
-  roundTrips("YamlLintConfig", Y.YamlLintConfig);
-  roundTrips("YamlLintRuleSetting", Y.YamlLintRuleSetting);
-  roundTrips("YamlStyleConflictError", Y.YamlStyleConflictError);
-  roundTrips("StyleFloor", Y.StyleFloor);
-  roundTrips("StyleVote", Y.StyleVote);
-  roundTrips("YamlLintDiagnostic", Y.YamlLintDiagnostic);
-  roundTrips("YamlLintSeverity", Y.YamlLintSeverity);
 });

@@ -66,6 +66,15 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GhActor, GhPageInfo, ghOutput } from "../../../internal/github/index.ts";
+import {
+  deriveYeetReviewThreadState,
+  ghActorFromReviewThread,
+  YeetReviewThreadNewestComment,
+  YeetReviewThreadStateSource,
+  YeetReviewThreadStateTag,
+  yeetReviewCommentAuthorKind,
+  yeetReviewThreadStateInput,
+} from "../../Pr/internal/ReviewThreadState.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { artifactDirForContext, writeTextFile } from "./ArtifactPaths.ts";
 import { decodeGhRepoView } from "./closeout/Gh.schemas.ts";
@@ -93,15 +102,6 @@ import {
   YeetThreadDisposition,
 } from "./ReviewLane.schemas.ts";
 import { recordYeetReviewLaneRows, yeetReviewerIdentity } from "./ReviewLane.ts";
-import {
-  deriveYeetReviewThreadState,
-  ghActorFromReviewThread,
-  YeetReviewThreadNewestComment,
-  YeetReviewThreadStateSource,
-  YeetReviewThreadStateTag,
-  yeetReviewCommentAuthorKind,
-  yeetReviewThreadStateInput,
-} from "./ReviewThreadState.ts";
 import type { Git } from "@beep/git/Git";
 import type { GitHubGraphQLError } from "@beep/github/GraphQL";
 import type { ReviewThreadActor, ReviewThreadNode } from "@beep/github/ReviewThread";
@@ -110,8 +110,8 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as Scope from "effect/Scope";
 import type { GhCommandFailure } from "../../../internal/github/index.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
+import type { YeetReviewThreadStateInput } from "../../Pr/internal/ReviewThreadState.ts";
 import type { GhRepoView } from "./closeout/Gh.schemas.ts";
-import type { YeetReviewThreadStateInput } from "./ReviewThreadState.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Reply");
 

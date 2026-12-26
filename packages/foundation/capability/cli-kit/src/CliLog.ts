@@ -246,8 +246,8 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
      * host set it. The audience-override warning is a
      * configuration error and is never silenced: it is written exactly once, as NDJSON when the build-time format is
      * NDJSON and as a plain line otherwise, whatever this option says, to stderr alone (never stdout, whatever
-     * `logger.stderrFrom` says) and never to `extraLoggers` or the file sink. The failure report and the `CliMessage` lines
-     * always go through a plain `CliLogger`.
+     * `logger.stderrFrom` says) and never to `extraLoggers` or the file sink. The failure report always
+     * goes through a plain `CliLogger`.
      */
     plainLogger: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("CliLogOptions.plainLogger", { description: "The plainLogger field of CliLogOptions." })
@@ -487,9 +487,8 @@ const logColor = (terminal: typeof TerminalEnv.Service | undefined) => terminal?
  *
  * **Details**
  *
- * Two kinds of line must never be silenced by a diagnostics default: the failure report
- * `CliRuntime.reportFailures` writes through `CliLogger`, and the `CliMessage` lines. This package therefore
- * never makes the diagnostics level a global switch. The diagnostics logger filters on its **own** threshold,
+ * The failure report `CliRuntime.reportFailures` writes through `CliLogger` must never be silenced by a
+ * diagnostics default. This package therefore never makes the diagnostics level a global switch. The diagnostics logger filters on its **own** threshold,
  * {@link CliLog.Level}, and writes to stderr only.
  *
  * `CliLog.layer` **owns the whole logger set**. It builds a `CliLogger` for ordinary log lines and the
@@ -759,9 +758,6 @@ export class CliLog {
         const underActionsIn = actionsDecision(options.neutralize ?? "auto", fallback);
 
         const color = logColor(terminal);
-        // Decided per record, not once at build: the logger is built outermost, before an audience flag is read,
-        // so the format follows the `Audience` in force in the fiber that logs (`CliAudience.run` provides it
-        // around the whole run), falling back to the one the layer was built with.
         const isPretty = (record: Logger.Options<unknown>): boolean => {
           if (format !== "auto") return format === "pretty";
           const inForce = Context.getOption(record.fiber.context, Audience);
@@ -958,11 +954,6 @@ export class CliLog {
       Effect.annotateLogs(self, "component", name);
 }
 
-/**
- * The audience while the platform builds, from what needs no platform: a flag in `argv` (the rule `CliAudience` reads
- * argv with), else the override variable, else detection from the environment. No terminal is consulted. Silent: the
- * environment layer warns about an invalid override value itself, once.
- */
 const buildTimeAudience: {
   (
     argv: ReadonlyArray<string> | undefined,

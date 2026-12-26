@@ -1,10 +1,9 @@
 import { fcRuns } from "@beep/fc-runs";
-import { decodeMarkdownTextAs, Markdown, MarkdownTextToHtml } from "@beep/schema/Markdown";
+import { Markdown } from "@beep/schema/Markdown";
 import { loadMarkdownGfmModule, loadMarkdownModule, makeParseMarkdownForSchema } from "@beep/schema/test/Markdown";
 import { it } from "@beep/test-runner";
-import { throwInTest } from "@beep/test-throw";
 import { describe, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
+import { assertFailure, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -90,6 +89,24 @@ describe("Markdown", { concurrent: false }, () => {
     }
   });
 
+  it("reports the message of a parser that throws", () => {
+    const parseWithFailingBun = makeParseMarkdownForSchema(
+      {
+        Bun: {
+          markdown: {
+            html: () => {
+              throw new Error("parser exploded");
+            },
+          },
+        },
+      },
+      loadMarkdownModule,
+      { loadMarkdownGfm: loadMarkdownGfmModule }
+    );
+
+    assertFailure(parseWithFailingBun("# Hello"), "Invalid Markdown input (parser exploded).");
+  });
+
   it.effect(
     "maps parser output failures into SchemaIssue.InvalidValue",
     Effect.fnUntraced(function* () {
@@ -104,95 +121,6 @@ describe("Markdown", { concurrent: false }, () => {
         const rendered = Cause.pretty(result.cause);
 
         expect(rendered).toContain("Invalid Markdown input (Expected HTML string output).");
-      }
-    })
-  );
-
-  it.effect(
-    "fails Markdown-to-HTML decoding when the Bun renderer is unavailable",
-    Effect.fnUntraced(function* () {
-      const result = yield* Effect.acquireUseRelease(
-        replaceGlobalBunMarkdownHtml(undefined),
-        () => Effect.exit(S.decodeEffect(MarkdownTextToHtml())("# Hello")),
-        restoreGlobalBunMarkdownHtml
-      );
-
-      pipe(result, Exit.isFailure, assertTrue);
-      if (Exit.isFailure(result)) {
-        const rendered = Cause.pretty(result.cause);
-
-        expect(rendered).toContain("Bun.markdown.html is unavailable in the current runtime.");
-      }
-    })
-  );
-
-  it.effect(
-    "maps renderer exceptions into markdown parse failures",
-    Effect.fnUntraced(function* () {
-      const errorResult = yield* Effect.acquireUseRelease(
-        replaceGlobalBunMarkdownHtml(() => throwInTest(new Error("renderer failed"))),
-        () => Effect.exit(S.decodeEffect(MarkdownTextToHtml())("# Hello")),
-        restoreGlobalBunMarkdownHtml
-      );
-      const unknownResult = yield* Effect.acquireUseRelease(
-        replaceGlobalBunMarkdownHtml(() => throwInTest("renderer failed")),
-        () => Effect.exit(S.decodeEffect(MarkdownTextToHtml())("# Hello")),
-        restoreGlobalBunMarkdownHtml
-      );
-
-      pipe(errorResult, Exit.isFailure, assertTrue);
-      if (Exit.isFailure(errorResult)) {
-        const rendered = Cause.pretty(errorResult.cause);
-
-        expect(rendered).toContain("Invalid Markdown input (renderer failed).");
-      }
-
-      pipe(unknownResult, Exit.isFailure, assertTrue);
-      if (Exit.isFailure(unknownResult)) {
-        const rendered = Cause.pretty(unknownResult.cause);
-
-        expect(rendered).toContain("Invalid Markdown input.");
-      }
-    })
-  );
-
-  it.effect(
-    "renders Markdown text to HTML with raw HTML filtering by default",
-    Effect.fnUntraced(function* () {
-      const html = yield* decodeMarkdownTextAs(S.String)("<script>x</script>");
-
-      expect(html).toBe("&lt;script>x&lt;/script>\n");
-    })
-  );
-
-  it.effect(
-    "forwards Bun Markdown options through the schema factory",
-    Effect.fnUntraced(function* () {
-      const html = yield* decodeMarkdownTextAs(S.String, { tagFilter: false })("<script>x</script>");
-
-      expect(html).toBe("<script>x</script>\n");
-    })
-  );
-
-  it.effect(
-    "decodes rendered HTML into a target string schema",
-    Effect.fnUntraced(function* () {
-      const rendered = yield* decodeMarkdownTextAs(S.NonEmptyString)("# Hello");
-
-      expect(rendered).toBe("<h1>Hello</h1>\n");
-    })
-  );
-
-  it.effect(
-    "fails to encode HTML output back into Markdown text",
-    Effect.fnUntraced(function* () {
-      const result = yield* Effect.exit(S.encodeEffect(MarkdownTextToHtml())("<h1>Hello</h1>\n"));
-
-      pipe(result, Exit.isFailure, assertTrue);
-      if (Exit.isFailure(result)) {
-        const rendered = Cause.pretty(result.cause);
-
-        expect(rendered).toContain("Encoding HTML output back into Markdown text is not supported");
       }
     })
   );

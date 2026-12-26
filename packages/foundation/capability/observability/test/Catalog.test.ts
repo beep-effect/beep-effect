@@ -21,7 +21,6 @@ import {
   ObservabilityInstruments,
   PackageName,
   ProtocolSpanName,
-  packageOf,
   Server,
   Serverless,
   SpanInstrument,
@@ -513,23 +512,6 @@ describe("emitter context tiers", () => {
       decodeContext({ _tag: "StrictDesktop", identitySource: "vouched" }).pipe(O.map(tierCeiling)),
       "shape-only"
     );
-  });
-});
-
-describe("packageOf", () => {
-  it("resolves a span name to its package and family", () => {
-    const catalog = successOf(mergeDeclarations([], [span("Parcels.read", { origin: "harvested" })]));
-    const owner = catalog.pipe(
-      O.flatMap(packageOf("Parcels.read")),
-      O.map(({ family, package: name }) => ({ family, name }))
-    );
-    assertSome(owner, { family: "foundation", name: pkgA });
-    assertNone(catalog.pipe(O.flatMap(packageOf("Parcels.write"))));
-  });
-
-  it("does not resolve metric names", () => {
-    const catalog = InstrumentCatalog.make({ attributes: [], instruments: [metric([])] });
-    assertNone(packageOf(catalog, "beep.docket.intake_runs"));
   });
 });
 

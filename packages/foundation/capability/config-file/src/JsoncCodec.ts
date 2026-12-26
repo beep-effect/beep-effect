@@ -17,7 +17,7 @@ import type { ConfigCodec } from "./ConfigCodec.ts";
  *
  * Both directions use the module's own parse and stringify operations;
  * comments never survive a round-trip encode. Stringify uses two-space
- * indentation, matching `JsonCodec`.
+ * indentation. Plain JSON parses too.
  * Both directions preserve the underlying failure structurally in `cause` —
  * never stringified.
  *

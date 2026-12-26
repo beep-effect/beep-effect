@@ -1,6 +1,6 @@
 # @beep/epistemics
 
-Tenant-free epistemic vocabulary: claim records and logs, admission, assessments, reported confidence and intervals.
+Tenant-free epistemic vocabulary: claim records and logs, reported confidence and intervals.
 
 ## Surface
 

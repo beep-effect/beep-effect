@@ -1,6 +1,6 @@
 # @beep/lockfiles
 
-Lockfile parsing for [Effect](https://effect.website) v4: bun (`bun.lock`), npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`) and yarn Berry (`yarn.lock`) all normalized into one `Lockfile` schema model, plus pure integrity checking of that model against workspace manifests. Four formats, one model, no IO and no third-party runtime dependencies (the JSONC and YAML engines are `@beep/jsonc` and `@beep/yaml`).
+Lockfile parsing for [Effect](https://effect.website) v4: bun (`bun.lock`), npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`) and yarn Berry (`yarn.lock`) all normalized into one `Lockfile` schema model. Four formats, one model, no IO and no third-party runtime dependencies (the JSONC and YAML engines are `@beep/jsonc` and `@beep/yaml`).
 
 ## Why this package
 
@@ -10,11 +10,10 @@ Every entrypoint takes content as a **string**. The package performs no IO at al
 
 ## Usage
 
-### Parse, name and check
+### Parse and name
 
 ```ts
 import { Lockfile } from "@beep/lockfiles/Lockfile";
-import { LockfileIntegrity, WorkspaceManifest } from "@beep/lockfiles/LockfileIntegrity";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -30,16 +29,11 @@ const program = Effect.gen(function* () {
 
   // Total lookups over the model.
   const versions = A.map(named.packagesNamed("typescript"), (p) => p.version);
-
-  // Pure integrity checking — no Effect, no error channel, no IO.
-  const report = LockfileIntegrity.compare(named, [
-    WorkspaceManifest.make({ name: "@acme/core", dependencies: { lodash: "^4.17.0" } }),
-  ]);
-  return { versions, workspaces: named.workspacePackages.length, valid: report.valid };
+  return { versions, workspaces: named.workspacePackages.length };
 });
 
 const result = Effect.runSync(program);
-console.log(result.versions.length, result.workspaces, result.valid); // 0 1 true
+console.log(result.versions.length, result.workspaces); // 0 1
 ```
 
 ### Formats
@@ -133,13 +127,10 @@ console.log(O.getOrUndefined(react)?.version); // 18.3.1
 - `Lockfile#packagesNamed(name)`, `Lockfile#packageByInstanceId(id)` (`Option`-answering, over a lazily built index) and `Lockfile#workspacePackages` — total lookups over the model.
 - `Lockfile#rootPackage(name)` — the instance the workspace root resolves `name` to, read the way each format records it (bun's bare key, npm's `node_modules/<name>`, pnpm's root importer; `None` for yarn).
 - `LockfileFormat` with `filenameFor` / `fromFilename` — the format literal and its mapping to lockfile filenames.
-- `LockfileIntegrity.compare(lockfile, manifests)` — total, pure integrity checking with no error channel; the report carries `valid`, `missingWorkspaces`, `extraWorkspaces` and `unsatisfiedConstraints`. Constraint checking is best-effort by design: `workspace:` / `link:` / `file:` specifiers and rows whose range does not parse as SemVer are skipped.
-- `WorkspaceManifest` — the manifest input shape for integrity checking: a package name plus four optional dependency records. Deliberately a plain value rather than a strict manifest model, so consumers can derive it from anything.
 - `ResolvedPackage` — one package *instance*: name, the `alias` a bun or npm instance is installed under and the alias-aware `installName`, version, optional integrity hash, workspace flag and relative path, dependency map, the peer declarations (`peerDependencies`, `peerDependenciesMeta`), the opaque `instanceId`, the `resolved` name-to-instance map and the `unresolvedEdges` the model could not name.
 - `isUnsupportedLockfileVersion` and the `UnsupportedLockfileVersion` type — the predicate that narrows a `LockfileParseError.cause` to a version-gate rejection, so "too old" and "malformed" are told apart on a tag rather than on prose.
 - `WorkspaceDependency` — a `from`/`to` edge between workspace packages, with `depType` spelled in `@beep/npm-spec`'s `DependencyField` vocabulary and its declared constraint.
 - `PnpmExtension` (with `PnpmCatalogPin`) and `BunExtension` — format-specific data such as pnpm catalogs and bun trusted dependencies, preserved on the model's optional `extension` field.
-- `PnpmEnvLockfile` — the pnpm 11+ env preamble reader (pinned package manager and config dependencies).
 - `@beep/lockfiles/internal/*` — the per-format parsers and shared helpers, exported for tests and adopters (D-15); not a stable surface.
 
 ## Development
@@ -178,10 +169,10 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 Promotion (wave 3-5):
 
-- **schema-first** — the plain-data records are branded `S.Opaque` structs built with `X.make`, which copies its input: compare them structurally, never with `===`. That covers `ImporterDependency`, `PackageManagerLock`, `ConfigDependencyLock`, `WorkspaceManifest`, `BunExtension`, `PnpmExtension`, `PnpmCatalogPin`, `LockfileIntegrity` (which keeps its static `compare`) and the internal records. A rewritten lockfile's `extension` is therefore deep-equal to the receiver's, not identical (`Lockfile.coverage.test.ts`), and the env reader's records are checked with `S.is` (`PnpmEnvLockfile.test.ts`).
+- **schema-first** — the plain-data records are branded `S.Opaque` structs built with `X.make`, which copies its input: compare them structurally, never with `===`. That covers `ImporterDependency`, `BunExtension`, `PnpmExtension`, `PnpmCatalogPin` and the internal records. A rewritten lockfile's `extension` is therefore deep-equal to the receiver's, not identical (`Lockfile.coverage.test.ts`).
 - **performance** — `ResolvedPackage`, `WorkspaceDependency` and `LockfileImporter` stay `S.Class`. Made Opaque, they cost `withImporterNames` +889% on the repo's `bun.lock` (0.96 ms to 8.2 ms), because the one `Lockfile.make` then re-validates every package structurally where a class schema checks `instanceof`. Their behaviour moved onto them as instance members (`withName`, `withEndpoints`, `dependency`); `dependency` has no src or adopter caller yet, and 3-A1 adopts or replaces it. Each `parse` and each `withImporterNames` admits the lockfile through exactly one `Lockfile.make`; `Lockfile` keeps its three lazy indexes.
 - **effect-string** — string, array and record operations go through `effect/String`, `effect/Array` and `effect/Record`; key splitting shares named helpers in `internal/shared.ts`, and the four `toFields` parsers are decomposed under the complexity ceiling.
-- **option-returns** — internal helpers return `Option` instead of `null`/`undefined`: `splitNameVersion`, `toIntegrityHash` (an `Effect` of `Option`), `readPnpmPackageManager` and the yarn and pnpm path helpers.
+- **option-returns** — internal helpers return `Option` instead of `null`/`undefined`: `splitNameVersion`, `toIntegrityHash` (an `Effect` of `Option`) and the yarn and pnpm path helpers.
 - **test-environment** — the fixtures are read through `import.meta.glob` (`?raw`, eager), and the digest guard hashes with `JsoncFingerprint.hashText` on a WebCrypto `Crypto` layer, so no test imports `node:fs` or `node:crypto` and the four archived EV010 exceptions are cleared.
 
 Adoption (3-A1):
@@ -191,11 +182,10 @@ Adoption (3-A1):
 
 Carried from the port:
 
-- **native-runtime** — Lab uses Effect collections and Record/Array helpers for parser indexes and edges, and returns HashMap with Option lookup and unspecified iteration order for config dependencies where upstream returns a native Map. (packages/foundation/modeling/lockfiles/test/PnpmEnvLockfile.test.ts:340,457; Lockfile.test.ts instance identity and resolved edges; hostile.test.ts hostile keys; LockfileIntegrity.test.ts)
-- **tagged-errors** — Lab represents unaccounted pnpm preamble causes as PnpmEnvPreambleError with a schema tag where upstream uses native Error, preserving validation stage and message text. (packages/foundation/modeling/lockfiles/test/PnpmEnvLockfile.test.ts:213,230,237,409,416,420)
-- **schema-first** — Lab derives shared, catalog, document and resolution payload types from schemas, uses LiteralKit for named domains and schema codecs for JSON formatting where upstream uses handwritten types, Schema.Literals and JSON serialization. (packages/foundation/modeling/lockfiles/test/LockfileFormat.test.ts; roundtrip.property.test.ts codec round-trips; documents.test.ts document framing; hostile.test.ts:556; PnpmEnvLockfile.test.ts:213,230,409)
+- **native-runtime** — Lab uses Effect collections and Record/Array helpers for parser indexes and edges where upstream uses native collections. (Lockfile.test.ts instance identity and resolved edges; hostile.test.ts hostile keys)
+- **schema-first** — Lab derives shared, catalog, document and resolution payload types from schemas, uses LiteralKit for named domains and schema codecs for JSON formatting where upstream uses handwritten types, Schema.Literals and JSON serialization. (packages/foundation/modeling/lockfiles/test/LockfileFormat.test.ts; roundtrip.property.test.ts codec round-trips; documents.test.ts document framing; hostile.test.ts:556)
 - **numeric-domains** — Lab rejects non-finite numeric versions at finite-schema boundaries and refines document-count schemas where upstream permits unrestricted numbers and either reports an unsupported version or stringifies it. (packages/foundation/modeling/lockfiles/test/hostile.test.ts:505,518,531,543; documents.test.ts document framing; Lockfile.test.ts supported lockfile versions)
-- **type-safety** — Lab proves lookup, record and integrity types with assertions, schema decoding and Option checks where upstream relies on unsafe type casts. (packages/foundation/modeling/lockfiles/test/Lockfile.test.ts instance identity and resolved edges; roundtrip.property.test.ts:64,141,223; hostile.test.ts:28; PnpmEnvLockfile.test.ts:303)
+- **type-safety** — Lab proves lookup and record types with assertions, schema decoding and Option checks where upstream relies on unsafe type casts. (packages/foundation/modeling/lockfiles/test/Lockfile.test.ts instance identity and resolved edges; roundtrip.property.test.ts:64,141,223; hostile.test.ts:28)
 - **tsgo-diagnostics** — Lab adds pipeable dual overloads, requires three data-first peerDeclarations arguments and exposes SchemaError for malformed npm JSON where upstream uses fixed-arity helpers and preserves JSON.parse throwables, while adopting make and schema-safe checks. (packages/foundation/modeling/lockfiles/test/importers.test.ts:185,197,209; hostile.test.ts:579; documents.test.ts:357; roundtrip.property.test.ts:101,246; module suite packages/foundation/modeling/lockfiles/test/**)
 - **effect-first** — Lab uses Effect.fn/fnUntraced, exhaustive Match dispatch and Option helpers where upstream uses ordinary generator-returning functions, switch dispatch and conditional spreads. (module suite packages/foundation/modeling/lockfiles/test/**; packages/foundation/modeling/lockfiles/test/importers.test.ts:218)
 - **effect-imports** — Lab imports Effect APIs from dedicated effect/Module paths in source, tests and affected examples where upstream uses the root effect barrel. (module suite packages/foundation/modeling/lockfiles/test/**)

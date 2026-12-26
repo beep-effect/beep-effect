@@ -1,12 +1,10 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import {
   UnstubbedAccess,
-  UnstubbedMember,
   UnstubbedMemberError,
   UnstubbedTarget,
   unstubbed,
   unstubbedFor,
-  unstubbedShapeFor,
 } from "@beep/utils/TestDouble";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure } from "@effect/vitest/utils";
@@ -59,31 +57,9 @@ describe("TestDouble", () => {
     }
   });
 
-  it.effect("an unstubbed shape throws for call members and dies for effect members", () =>
-    Effect.gen(function* () {
-      interface CacheShape {
-        readonly save: (key: string) => Effect.Effect<void>;
-        readonly size: Effect.Effect<number>;
-      }
-      const cache = unstubbedShapeFor({ service: "Cache" })<CacheShape>({ save: "call", size: "effect" });
-      assert.throws(() => cache.save("k"), "Cache.makeTest: save() was called but not stubbed — pass an override.");
-      const exit = yield* Effect.exit(cache.size);
-      assertExitFailure(
-        exit,
-        Cause.die(
-          UnstubbedMemberError.make({
-            message: "Cache.makeTest: size() was called but not stubbed — pass an override.",
-          })
-        )
-      );
-    })
-  );
-
-  it("the access and member kinds and the target decode their literal domains", () => {
+  it("the access kind and the target decode their literal domains", () => {
     assert.isTrue(S.is(UnstubbedAccess)("called"));
     assert.isFalse(S.is(UnstubbedAccess)("written"));
-    assert.isTrue(S.is(UnstubbedMember)("call"));
-    assert.isFalse(S.is(UnstubbedMember)("value"));
     const target = UnstubbedTarget.make({ service: "Cache", access: "read" });
     assert.strictEqual(target.access, "read");
   });

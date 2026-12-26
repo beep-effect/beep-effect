@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { CommitComparison, CommitFile, CommitSummary, FileStatus } from "@beep/github/GitHubCommit";
+import { CommitFile, FileStatus } from "@beep/github/GitHubCommit";
 import { describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -23,8 +23,6 @@ const roundTrips = <A, I>(name: string, schema: S.Codec<A, I>): void => {
 };
 
 describe("GitHubCommit schema property floor", () => {
-  roundTrips("CommitSummary", CommitSummary);
   roundTrips("FileStatus", FileStatus);
   roundTrips("CommitFile", CommitFile);
-  roundTrips("CommitComparison", CommitComparison);
 });

@@ -3,7 +3,28 @@
     "prefix": "epistemic",
     "iri": "https://beep-effect.com/ns/epistemic/"
   },
-  "terms": ["Claim", "claim", "coreJson", "hasEvidenceQuote", "sourceDigest"],
+  "terms": [],
   "bindings": [],
-  "deprecations": []
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/epistemic/Claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/coreJson",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/hasEvidenceQuote",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/epistemic/sourceDigest",
+      "since": "6.0.0"
+    }
+  ]
 }

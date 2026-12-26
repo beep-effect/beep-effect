@@ -36,9 +36,4 @@ describe("public barrel schema property floor", () => {
   roundTrips("TomlParseErrorCode encode/decode", Public.TomlParseErrorCode);
   roundTrips("TomlSemanticErrorCode encode/decode", Public.TomlSemanticErrorCode);
   roundTrips("TomlStringifyErrorCode encode/decode", Public.TomlStringifyErrorCode);
-  roundTrips("TomlDocument encode/decode", Public.TomlDocument);
-  roundTrips("TomlEdit encode/decode", Public.TomlEdit);
-  roundTrips("TomlRange encode/decode", Public.TomlRange);
-  roundTrips("TomlFormattingOptions encode/decode", Public.TomlFormattingOptions);
-  roundTrips("TomlModificationError encode/decode", Public.TomlModificationError);
 });

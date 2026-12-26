@@ -21,9 +21,6 @@
       "path": "../schema/tsconfig.json"
     },
     {
-      "path": "../semver/tsconfig.json"
-    },
-    {
       "path": "../utils/tsconfig.json"
     },
     {

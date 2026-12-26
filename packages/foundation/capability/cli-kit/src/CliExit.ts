@@ -31,15 +31,6 @@ class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonl
 ) {}
 
 /**
- * The shape behind {@link CliExit}.
- *
- * @public
- * @category models
- * @since 0.0.0
- */
-export type CliExitShape = (typeof CliExit)["Service"];
-
-/**
  * The exit code a successful run wants, for commands whose findings are a
  * result rather than a failure (a linter that found problems, say).
  *

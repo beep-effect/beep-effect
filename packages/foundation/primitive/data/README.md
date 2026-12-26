@@ -11,7 +11,9 @@ bun add @beep/data
 ## Usage
 
 ```ts
-import { Timezones } from "@beep/data"
+import { MimeTypesData } from "@beep/data"
+
+MimeTypesData.lookup("letter.pdf") // "application/pdf"
 ```
 
 ## Development

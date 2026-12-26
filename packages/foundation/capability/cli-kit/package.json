@@ -73,7 +73,6 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@beep/config-file": "workspace:^",
     "@beep/fc-runs": "workspace:^",
     "@beep/markdown": "workspace:^",
     "@beep/memfs": "workspace:^",

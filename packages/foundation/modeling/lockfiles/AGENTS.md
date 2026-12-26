@@ -1,6 +1,6 @@
 # @beep/lockfiles
 
-bun, npm, pnpm and yarn Berry lockfile parsing into one Effect schema model, with pure workspace integrity checks
+bun, npm, pnpm and yarn Berry lockfile parsing into one Effect schema model
 
 ## Surface
 

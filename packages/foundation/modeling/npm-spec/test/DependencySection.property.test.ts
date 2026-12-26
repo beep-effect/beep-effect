@@ -1,5 +1,5 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { DependencyField, DependencyKind, DependencySection } from "@beep/npm-spec/DependencySection";
+import { DependencyField, DependencyKind } from "@beep/npm-spec/DependencySection";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -27,6 +27,4 @@ const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
 describe("DependencySection property floor", () => {
   roundTrips("DependencyKind", DependencyKind);
   roundTrips("DependencyField", DependencyField);
-  roundTrips("DependencySection.Kind", DependencySection.Kind);
-  roundTrips("DependencySection.Field", DependencySection.Field);
 });

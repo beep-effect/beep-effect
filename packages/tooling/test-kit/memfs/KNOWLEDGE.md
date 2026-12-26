@@ -822,7 +822,7 @@ point — a double that exists to control *timing* is a different
 artifact from one that exists to hold *bytes*, and only the second is
 this package's job.
 
-Not yet migrated: `schemastore`, `app`, `xdg`'s `XdgConfig` suite, and
+Not yet migrated: `schemastore`, `app` and
 `jsonl`'s storage half.
 
 ## Test strategy: the differential oracle

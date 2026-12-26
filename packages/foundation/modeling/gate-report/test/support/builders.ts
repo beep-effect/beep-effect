@@ -12,7 +12,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import type { RunDelta } from "@beep/gate-report/ConsoleDocument";
 
-export const epoch = DateTime.makeUnsafe(0);
+const epoch = DateTime.makeUnsafe(0);
 
 export const FILE = "src/math.test.ts";
 

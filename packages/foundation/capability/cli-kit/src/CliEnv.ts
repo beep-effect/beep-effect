@@ -119,8 +119,8 @@ export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: uni
      * build-time format is NDJSON (`json`, or `auto` for an agent or a CI; see `CliLogOptions.format`) and through a plain
      * `CliLogger` otherwise, routed by `logger.stderrFrom` as the host set it. The audience-override warning is never silenced: it is written exactly once, in NDJSON when
      * the build-time format is NDJSON and as a plain line otherwise, to stderr alone (never stdout, whatever
-     * `logger.stderrFrom` says) and never to the host's `extraLoggers` or log file. The failure report and the `CliMessage` lines always
-     * go through a plain `CliLogger`.
+     * `logger.stderrFrom` says) and never to the host's `extraLoggers` or log file. The failure report always goes
+     * through a plain `CliLogger`.
      */
     log: S.optionalKey(S.Union([CliLogOptions, CliLogFileOptions])).pipe(
       $I.annoteKey("CliEnvOptions.log", { description: "The log field of CliEnvOptions." })

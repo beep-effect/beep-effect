@@ -1,13 +1,7 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { CommentStyle, SectionDialect, SectionDocument, SectionId } from "@beep/managed-section";
 import { ReconcileInput, ReconcileOutput } from "@beep/managed-section/internal/reconcile";
-import {
-  SCAN_FAILURE_REASONS,
-  ScanFailure,
-  ScanFailureReason,
-  ScanResult,
-  scan,
-} from "@beep/managed-section/internal/scan";
+import { ScanFailure, ScanFailureReason, ScanResult, scan } from "@beep/managed-section/internal/scan";
 import { Eol } from "@beep/managed-section/SectionDialect";
 import { SectionParseError, SectionReconciliation } from "@beep/managed-section/SectionDocument";
 import { CheckOutcome, SyncOutcome } from "@beep/managed-section/SectionOutcome";
@@ -363,8 +357,7 @@ describe("SectionDocument review regressions", () => {
   });
 
   it("retains scan result discriminants and the required undefined-capable failure key", () => {
-    assert.strictEqual(SCAN_FAILURE_REASONS, ScanFailureReason.literals);
-    for (const reason of SCAN_FAILURE_REASONS) {
+    for (const reason of ScanFailureReason.literals) {
       const failure = { reason, line: 1, key: undefined };
       assert.isTrue(S.is(ScanFailure)(failure));
       assert.isTrue(S.is(ScanResult)({ ok: false, failure }));

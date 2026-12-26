@@ -1,16 +1,9 @@
-import { ArtifactMetadata, StorageRecordInput } from "@beep/github/ArtifactMetadata";
-import { GitBranch } from "@beep/github/GitBranch";
 import { PermissionLevel, TokenPermissions } from "@beep/github/TokenPermissions";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { harness } from "./support/harness.ts";
-
-const JsonObject = S.fromJsonString(S.Record(S.String, S.Unknown));
-const JsonGraphQL = S.fromJsonString(S.Struct({ query: S.String, variables: S.Unknown }));
 
 describe("TokenPermissions", () => {
   const granted = TokenPermissions.fromGitHub({ contents: "write", metadata: "read", issues: "admin" });
@@ -201,79 +194,5 @@ describe("TokenPermissions", () => {
 
   it.effect("assertExact passes on an exact match", () =>
     granted.assertExact({ contents: "write", metadata: "read", issues: "admin" })
-  );
-});
-
-describe("ArtifactMetadata", () => {
-  it.effect("posts the fields the endpoint actually accepts", () =>
-    Effect.gen(function* () {
-      const { script, base } = harness([{ status: 201, body: { storage_records: [{ id: 11 }, { id: 12 }] } }]);
-      const ids = yield* Effect.scopedWith((scope) =>
-        Effect.flatMap(Layer.buildWithScope(ArtifactMetadata.layer.pipe(Layer.provideMerge(base)), scope), (context) =>
-          Effect.provideContext(
-            Effect.flatMap(ArtifactMetadata, (metadata) =>
-              metadata.createStorageRecord(
-                StorageRecordInput.make({
-                  name: "libfoo-1.2.3",
-                  digest: "sha256:abc",
-                  registryUrl: "https://reg.example.com/",
-                  repository: "bar/libfoo",
-                })
-              )
-            ),
-            context
-          )
-        )
-      );
-      assert.deepStrictEqual([...ids], [11, 12]);
-      assert.include(
-        script.calls[0]?.path ?? "",
-        "/orgs/acme/artifacts/metadata/storage-record",
-        "the organization comes from the Repo owner, not a positional argument"
-      );
-      const body = yield* S.decodeEffect(JsonObject)(script.calls[0]?.body ?? "{}");
-      assert.deepStrictEqual(body, {
-        name: "libfoo-1.2.3",
-        digest: "sha256:abc",
-        registry_url: "https://reg.example.com/",
-        repository: "bar/libfoo",
-      });
-      assert.notProperty(body, "version", "the endpoint has no version field");
-    })
-  );
-});
-
-describe("GitBranch.createLinked", () => {
-  it.effect("sends the one mutation with no REST equivalent", () =>
-    Effect.gen(function* () {
-      const { script, base } = harness([{ status: 200, body: { data: { createLinkedBranch: {} } } }]);
-      yield* Effect.scopedWith((scope) =>
-        Effect.flatMap(Layer.buildWithScope(GitBranch.layer.pipe(Layer.provideMerge(base)), scope), (context) =>
-          Effect.provideContext(
-            Effect.flatMap(GitBranch, (branch) =>
-              branch.createLinked({
-                issueNodeId: "I_1",
-                repositoryNodeId: "R_1",
-                name: "refs/heads/42-fix-thing",
-                sha: "abc",
-              })
-            ),
-            context
-          )
-        )
-      );
-      const body = yield* S.decodeEffect(JsonGraphQL)(script.calls[0]?.body ?? "{}");
-      assert.include(body.query, "createLinkedBranch");
-      assert.deepStrictEqual(
-        body.variables,
-        {
-          issueId: "I_1",
-          repositoryId: "R_1",
-          name: "42-fix-thing",
-          oid: "abc",
-        },
-        "a qualified name is normalized, never a branch literally named refs/heads/..."
-      );
-    })
   );
 });

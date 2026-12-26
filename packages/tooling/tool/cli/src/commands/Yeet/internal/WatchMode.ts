@@ -53,6 +53,11 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
+import {
+  deriveYeetReviewThreadState,
+  yeetReviewThreadStateInputFromNode,
+  yeetReviewThreadStateOutstanding,
+} from "../../Pr/internal/ReviewThreadState.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext } from "./ArtifactPaths.ts";
 import { YeetCheckOutcome } from "./CheckOutcome.ts";
@@ -70,11 +75,6 @@ import {
 } from "./MonitorComments.ts";
 import { YEET_SETTLE_TIMEOUT_DEFAULT_MILLIS } from "./MonitorPolicy.ts";
 import { supersedeYeetDispatchState } from "./Remediation.ts";
-import {
-  deriveYeetReviewThreadState,
-  yeetReviewThreadStateInputFromNode,
-  yeetReviewThreadStateOutstanding,
-} from "./ReviewThreadState.ts";
 import { yeetReviewWindowDue, yeetReviewWindowElapsed } from "./ReviewWindow.ts";
 import { YeetSettleVerdict } from "./Settle.schemas.ts";
 import {

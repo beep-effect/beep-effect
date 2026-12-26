@@ -1,49 +1,21 @@
-/**
- * Token position-fidelity conformance (#129).
- *
- * The invariant the whole lint layer rests on: every diagnostic position and
- * every autofix span is a token position. The public `text` field is the raw
- * source slice BY CONSTRUCTION (see YamlToken.ts), so the falsifiable
- * invariant pinned here is the COVERAGE contract: across every
- * yaml-test-suite fixture — valid AND invalid alike, since the tokenizer is
- * total — the tokens must be in order and non-overlapping, every gap between
- * consecutive tokens must be horizontal-whitespace-only (the lexer consumes
- * some insignificant whitespace without emitting a token, e.g. the run
- * before a `:` indicator), every non-whitespace source unit must be covered,
- * and each token's `line`/`character` must agree with a direct scan.
- */
-
-import { YamlTokens } from "@beep/yaml";
 import { parseCSTAll } from "@beep/yaml/internal/cst-parser";
+import { lexAll } from "@beep/yaml/internal/lexer";
 import { assert, describe, it } from "@effect/vitest";
-import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { identity } from "effect/Function";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { loadAllTestCases } from "./support/suite.ts";
-import type { YamlToken } from "@beep/yaml";
+import type { YamlToken } from "@beep/yaml/internal/token";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
 
 const allCases = loadAllTestCases();
 
-function positionByDirectScan(text: string, offset: number): { line: number; character: number } {
-  let line = 0;
-  let lineStart = 0;
-  for (let i = 0; i < offset && i < text.length; i++) {
-    if (text[i] === "\n") {
-      line++;
-      lineStart = i + 1;
-    }
-  }
-  return { line, character: offset - lineStart };
-}
-
 type CorpusCase = (typeof allCases)[number];
 
-function checkTokenTiling(tc: CorpusCase, token: YamlToken, cursor: number): void {
+function checkTokenTiling(tc: CorpusCase, token: YamlToken.Data, cursor: number): void {
   if (token.offset < cursor) {
     assert.fail(`[${tc.id}] ${token.kind}@${token.offset}: overlaps previous token ending at ${cursor}`);
   }
@@ -54,35 +26,17 @@ function checkTokenTiling(tc: CorpusCase, token: YamlToken, cursor: number): voi
   }
 }
 
-function checkTokenText(tc: CorpusCase, token: YamlToken): void {
-  if (token.text !== Str.slice(token.offset, token.offset + token.length)(tc.yaml)) {
-    assert.fail(`[${tc.id}] ${token.kind}@${token.offset}: text disagrees with its slice`);
-  }
-}
-
-function checkTokenPosition(tc: CorpusCase, token: YamlToken): void {
-  const pos = positionByDirectScan(tc.yaml, token.offset);
-  if (pos.line !== token.line || pos.character !== token.character) {
-    assert.fail(
-      `[${tc.id}] ${token.kind}@${token.offset}: claimed ${token.line}:${token.character}, actual ${pos.line}:${pos.character}`
-    );
-  }
-}
-
 function checkCaseTokens(tc: CorpusCase): number {
-  const totalTokenization = YamlTokens.tokenize(tc.yaml);
-  assertSuccess(totalTokenization, Result.getOrThrow(totalTokenization));
+  const tokens = lexAll(tc.yaml);
   let cursor = 0;
-  for (const token of totalTokenization.success) {
+  for (const token of tokens) {
     checkTokenTiling(tc, token, cursor);
-    checkTokenText(tc, token);
-    checkTokenPosition(tc, token);
     cursor = token.offset + token.length;
   }
   if (cursor < tc.yaml.length && !/^[ \t\r\n]*$/.test(Str.slice(cursor)(tc.yaml))) {
     assert.fail(`[${tc.id}] tokens cover ${cursor} of ${tc.yaml.length} source units`);
   }
-  return totalTokenization.success.length;
+  return tokens.length;
 }
 
 describe("token position fidelity (yaml-test-suite corpus)", () => {
@@ -98,17 +52,16 @@ describe("token position fidelity (yaml-test-suite corpus)", () => {
 describe("EOF source fidelity regressions", () => {
   for (const source of ["hello  ", "a: hello \t", "- hello  ", "hello  # comment", "a: hello  \r\nb: world  "]) {
     it(`tiles token and CST spans through EOF for ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(source), identity)}`, () => {
-      const tokens = Result.getOrThrow(YamlTokens.tokenize(source));
+      const tokens = lexAll(source);
       let cursor = 0;
       for (const token of tokens) {
         assert.strictEqual(token.offset, cursor);
-        assert.strictEqual(token.text, Str.slice(token.offset, token.offset + token.length)(source));
         cursor += token.length;
       }
       assert.strictEqual(cursor, source.length);
       assert.strictEqual(
         A.join(
-          A.map(tokens, (token) => token.text),
+          A.map(tokens, (token) => Str.slice(token.offset, token.offset + token.length)(source)),
           ""
         ),
         source

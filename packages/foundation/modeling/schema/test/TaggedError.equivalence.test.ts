@@ -19,8 +19,7 @@ import {
   XssProtectionError,
 } from "@beep/schema/SecureHeaderError";
 import { it } from "@beep/test-runner";
-import { describe, expect, vi } from "@effect/vitest";
-import * as Effect from "effect/Effect";
+import { describe, expect } from "@effect/vitest";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
@@ -207,28 +206,5 @@ describe("@beep/schema tagged-error declared equivalence", { concurrent: false }
       expect(same(first, second)).toBe(true);
       expect(same(first, different)).toBe(false);
     }
-  });
-
-  it.effect("refuses a Float16 decode in a runtime without Float16Array as a typed schema issue", () => {
-    const descriptor = Reflect.getOwnPropertyDescriptor(globalThis, "Float16Array");
-    const restore = Effect.sync(() => {
-      if (P.isNotUndefined(descriptor)) {
-        Reflect.defineProperty(globalThis, "Float16Array", descriptor);
-      } else {
-        Reflect.deleteProperty(globalThis, "Float16Array");
-      }
-      vi.resetModules();
-    });
-
-    return Effect.gen(function* () {
-      Reflect.deleteProperty(globalThis, "Float16Array");
-      vi.resetModules();
-
-      const { Float16ArrayFromArray } = yield* Effect.promise(() => import("@beep/schema/Float16Array"));
-      const refusal = yield* S.decodeEffect(Float16ArrayFromArray)([0.5, 1.25]).pipe(Effect.flip);
-
-      expect(S.isSchemaError(refusal)).toBe(true);
-      expect(refusal.message).toContain("Float16Array is not available in this runtime");
-    }).pipe(Effect.ensuring(restore));
   });
 });

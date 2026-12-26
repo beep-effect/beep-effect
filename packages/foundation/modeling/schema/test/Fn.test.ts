@@ -1,4 +1,4 @@
-import { AnyFn, Fn, ThunkOf } from "@beep/schema/Fn";
+import { Fn } from "@beep/schema/Fn";
 import { it } from "@beep/test-runner";
 import { Str } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
@@ -9,8 +9,6 @@ import * as Exit from "effect/Exit";
 import { pipe } from "effect/Function";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
-
-const decodeAnyFnEffect = S.decodeEffect(AnyFn);
 
 describe("Fn schema", () => {
   it.effect(
@@ -88,6 +86,39 @@ describe("Fn thunks", () => {
       assertExitFailure(result, Cause.fail("boom"));
     })
   );
+
+  it.effect("passes the outcome of a handler through when no error schema is given", () =>
+    Effect.gen(function* () {
+      const schema = Fn({ output: S.NonEmptyString });
+      const failed = yield* Effect.exit(schema.implementEffect(() => Effect.fail("boom" as const))());
+      const succeeded = yield* schema.implementEffect(() => Effect.succeed("hello"))();
+      const refused = yield* Effect.exit(schema.implementEffect(() => Effect.succeed(""))());
+
+      assertExitFailure(failed, Cause.fail("boom"));
+      expect(succeeded).toBe("hello");
+      pipe(refused, Exit.isFailure, assertTrue);
+    })
+  );
+
+  it.effect("validates the output of a handler that declares an error schema", () =>
+    Effect.gen(function* () {
+      const schema = Fn({ output: S.NonEmptyString, error: S.String });
+      const succeeded = yield* schema.implementEffect(() => Effect.succeed("hello"))();
+      const refused = yield* Effect.exit(schema.implementEffect(() => Effect.succeed(""))());
+
+      expect(succeeded).toBe("hello");
+      pipe(refused, Exit.isFailure, assertTrue);
+    })
+  );
+
+  it("treats explicit Never and Void inputs as thunks", () => {
+    const never = Fn({ input: S.Never, output: S.String });
+    const nothing = Fn({ input: S.Void, output: S.String });
+
+    expect(never.inputSchema).toBe(S.Never);
+    expect(nothing.inputSchema).toBe(S.Void);
+    expect(nothing.implementSync(() => "hello")()).toBe("hello");
+  });
 
   it("provides a synchronous helper for service-free schemas", () => {
     const schema = Fn({ output: S.String });
@@ -183,6 +214,24 @@ describe("Fn unary functions", () => {
     })
   );
 
+  it.effect("passes the outcome of a unary handler through when no error schema is given", () =>
+    Effect.gen(function* () {
+      const schema = Fn({ input: S.FiniteFromString, output: S.String });
+      const succeeded = yield* schema.implementEffect((count) => Effect.succeed(`${count + 1}`))("1");
+      const failed = yield* Effect.exit(schema.implementEffect(() => Effect.fail("boom" as const))("1"));
+
+      expect(succeeded).toBe("2");
+      assertExitFailure(failed, Cause.fail("boom"));
+    })
+  );
+
+  it("throws a schema error from implementSync when the input does not decode", () => {
+    const schema = Fn({ input: S.Finite, output: S.String });
+    const impl = schema.implementSync((count) => `${count}`);
+
+    expect(() => impl("nope")).toThrow(S.SchemaError);
+  });
+
   it("supports implementSync for transformed input schemas", () => {
     const schema = Fn({
       input: S.FiniteFromString,
@@ -245,26 +294,6 @@ describe("Fn convenience exports", () => {
     expect(schema.errorSchema).toBe(S.Finite);
     expect(annotated.errorSchema).toBe(S.Finite);
     expect(annotated.implementSync(() => "hello")()).toBe("hello");
-  });
-
-  it.effect(
-    "accepts any runtime function via AnyFn",
-    Effect.fnUntraced(function* () {
-      const handler = () => "ok";
-
-      const decodedAnyFnEffect = yield* decodeAnyFnEffect(handler);
-      expect(decodedAnyFnEffect).toBe(handler);
-    })
-  );
-
-  it("creates thunk schemas with ThunkOf", () => {
-    const schema = ThunkOf({ output: S.FiniteFromString, error: S.String });
-    const impl = schema.implementSync(() => 1);
-    const infallible = ThunkOf(S.String);
-
-    expect(impl()).toBe(1);
-    expect(schema.errorSchema).toBe(S.String);
-    expect(infallible.errorSchema).toBe(S.Never);
   });
 
   it("derives formatter and equivalence instances", () => {

@@ -10,9 +10,6 @@
   "references": [
     {
       "path": "../identity/tsconfig.json"
-    },
-    {
-      "path": "../schema/tsconfig.json"
     }
   ]
 }

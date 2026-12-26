@@ -1,6 +1,6 @@
 # @beep/config-file
 
-Composable Effect config file loading: resolver chains, JSON/JSONC/YAML/TOML codecs, merge strategies, migrations and a ConfigProvider bridge
+Composable Effect config file loading: resolver chains, JSONC and YAML codecs and merge strategies
 
 ## Surface
 

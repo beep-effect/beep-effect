@@ -222,7 +222,7 @@ export declare namespace MetricInstrument {
  * whose literal name predates the `Concept.action` form are kept with
  * `conforms: false`, so no codemod is needed. `conforms` must equal
  * `protocol || SpanName.is(name)`. `family` records the owning package's
- * family so export-time enrichment can stamp it.
+ * family.
  *
  * **Example** (Declare a span)
  *
@@ -628,30 +628,6 @@ export declare namespace InstrumentCatalog {
    */
   export type Encoded = typeof InstrumentCatalog.Encoded;
 }
-
-/**
- * **Example** (Construct a span owner)
- *
- * ```ts import.meta.vitest name="Construct a span owner"
- * import { PackageName, SpanOwner } from "@beep/observability/catalog"
- *
- * const owner = SpanOwner.make({ package: PackageName.make("@beep/observability"), family: "foundation" })
- * owner.family // => "foundation"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SpanOwner extends S.Opaque<SpanOwner, { readonly brand: unique symbol }>()(
-  S.Struct({
-    package: PackageName,
-    family: PackageFamily,
-  }).pipe(
-    $I.annoteSchema("SpanOwner", {
-      description: "Package and package family that own a span name.",
-    })
-  )
-) {}
 
 /**
  * **Example** (Describe a workstation)

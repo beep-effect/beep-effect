@@ -1,7 +1,7 @@
 {
   "name": "@beep/config-file",
   "version": "0.0.0",
-  "description": "Composable Effect config file loading: resolver chains, JSON/JSONC/YAML/TOML codecs, merge strategies, migrations and a ConfigProvider bridge",
+  "description": "Composable Effect config file loading: resolver chains, JSONC and YAML codecs and merge strategies",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -64,8 +64,6 @@
   "dependencies": {
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
-    "@beep/schema": "workspace:^",
-    "@beep/toml": "workspace:^",
     "@beep/utils": "workspace:^",
     "@beep/walker": "workspace:^",
     "@beep/yaml": "workspace:^",
@@ -78,7 +76,6 @@
     "@types/node": "catalog:",
     "bun-types": "catalog:",
     "jsonc-parser": "catalog:",
-    "smol-toml": "^1.9.1",
     "yaml": "catalog:"
   }
 }

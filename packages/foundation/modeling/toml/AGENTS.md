@@ -1,6 +1,6 @@
 # @beep/toml
 
-TOML 1.1.0 parsing, editing and formatting as Effect schemas and pure functions
+TOML 1.1.0 parsing and stringification as Effect schemas and pure functions
 
 ## Surface
 
