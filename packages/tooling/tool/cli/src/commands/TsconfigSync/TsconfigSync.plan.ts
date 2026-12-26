@@ -646,34 +646,6 @@ const aliasPathEntriesEqual = (
   );
 };
 
-/**
- * Plan the generated root Vitest alias data so it mirrors root tsconfig paths.
- *
- * **Details**
- *
- * `vitest.shared.ts` imports `vitest.aliases.generated.json`, and
- * `beep tsconfig-sync --check` fails when it differs from the root
- * `compilerOptions.paths`; key order does not count. The plan compares against the root tsconfig content
- * this same run is about to write, so one sync never leaves the mirror a run
- * behind. A repository that does not commit the file is left alone.
- *
- * **Example** (Plan tsconfig synchronization)
- *
- * ```ts
- * import { planRootVitestAliasSync } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan"
- * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const program = planRootVitestAliasSync("/repo", O.none())
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @param rootDir - Absolute repository root directory.
- * @param plannedRootTsconfig - Root tsconfig content planned by the alias sync, when it changes.
- * @returns The planned alias-data rewrite, or none when the mirror is current or absent.
- * @category utilities
- * @since 0.0.0
- */
 const planRootVitestAliasSync = Effect.fn(function* (rootDir: string, plannedRootTsconfig: O.Option<string>) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
