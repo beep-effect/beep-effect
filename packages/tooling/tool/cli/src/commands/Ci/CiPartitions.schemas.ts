@@ -97,7 +97,7 @@ export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly br
     fileMilliseconds: S.Record(S.String, S.Finite),
   }).pipe(
     $I.annoteSchema("VitestFileTimings", {
-      description: "Saved test file durations of one package and the green run they were measured in.",
+      description: "Saved test file durations of one package and the newest of the green runs they were measured in.",
     })
   )
 ) {}
